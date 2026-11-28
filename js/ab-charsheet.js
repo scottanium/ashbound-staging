@@ -133,6 +133,8 @@
     h.push('<span class="stat-name"><span>' + esc(a.label) + "</span><strong>" + br.total + "</strong></span>");
     h.push(plus);
     h.push("</button></div></h3>");
+    var boost = (root.ABScale && root.ABScale.sheetLine) ? root.ABScale.sheetLine(a.id) : "";
+    if (boost) h.push('<div class="small ab-scale-boost">' + esc(boost) + "</div>");
     h.push('<div class="cs-attr-detail">');
     h.push('<div class="small muted">' + esc(T.base || "Base") + " " + br.base + " \xB7 " + esc(T.gear || "Gear") + " " + (br.gear >= 0 ? "+" : "") + br.gear + " \xB7 " + esc(T.bonus || "Bonus") + " " + (br.bonus >= 0 ? "+" : "") + br.bonus + "</div>");
     h.push('<div class="small muted">' + esc(T.perPoint || "Each point gives:") + "</div>");

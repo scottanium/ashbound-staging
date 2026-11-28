@@ -205,13 +205,63 @@
   }
   function hasBuff(p, id) { return (p.buffs || []).some((b) => b.id === id && b.remaining > 0); }
   function getBuff(p, id) { return (p.buffs || []).find((b) => b.id === id && b.remaining > 0) || null; }
-  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; return { mul: 1 + damagePct(t, pts) / 100, area: 1 + areaPct(t, pts) / 100 }; }
+  // v84u: a tree may scale all of its skills from a stat ({"scaling":{"stat":"ene","pctPerPoint":1}} in the tree data): +pctPerPoint % damage per
+  // point of that stat on the live sheet, added to the tree's damage %. Ember (Warden) spells use Energy; Brand's weapon hits already scale from Strength.
+  function scalePct(t) { const sc = t && t.scaling; if (!sc || !sc.stat) return 0; const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return ((sh && sh[sc.stat]) || 0) * (sc.pctPerPoint || 0); }
+  function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; return sc && sc.stat ? { stat: sc.stat, pctPerPoint: sc.pctPerPoint || 0, pct: scalePct(t), tree: t.id } : null; }
+  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; return { mul: 1 + (damagePct(t, pts) + scalePct(t)) / 100, area: 1 + areaPct(t, pts) / 100 }; }
   function skillMul(p, id) { const t = treeOfSkill(p, id); return t ? treeMul(p, t) : { mul: 1, area: 1 }; }
   function withMul(mul, fn) { const prev = api.curMul; api.curMul = mul; try { return fn(); } finally { api.curMul = prev; } }
   // v84n: which skill is casting (tree marks read it). Queued hits (pending) remember the skill that queued them.
   function withSkill(id, fn) { const prev = api.curSkill; api.curSkill = id || null; try { return fn(); } finally { api.curSkill = prev; } }
   pending.push = function () { for (const q of arguments) if (q && q.skill === undefined) q.skill = api.curSkill || null; return Array.prototype.push.apply(this, arguments); };
 
+  // v84u: a tree may add extra projectiles at point milestones (ember.volley). Cinder Spark fires a narrow fan,
+  // still aimed along the current facing (the game already turns to the target). Each coal is a full Spark (Kindle, damage).
+  function volleyOf(p, id) {
+    const t = id ? treeOfSkill(p, id) : null;
+    const v = (t && t.volley) || null;
+    const skill = (v && v.skill) || "cinder_spark";
+    const ms = (v && v.milestones) || (t && t.milestones) || [];
+    const pts = (t && p && p.tree && p.tree.pts[t.id]) || 0;
+    let extra = 0, next = null;
+    if (id && id !== skill) return { n: 1, extra: 0, spread: 0, next: null, pts: pts, tree: t, skill: skill };
+    for (const m of ms) {
+      if (pts >= (m.pts || 0)) extra = Math.max(extra, m.projectiles || 0);
+      else if (!next) next = m;
+    }
+    const deg = v && v.spreadDeg != null ? v.spreadDeg : 11;
+    return { n: 1 + extra, extra: extra, spread: deg * Math.PI / 180, next: next, pts: pts, tree: t, skill: skill };
+  }
+  function projectileCount(p, id) { return volleyOf(p, id).n; }
+  function volleyLine(p, id) {
+    const v = volleyOf(p, id);
+    if (!v || !v.tree || id !== v.skill) return "";
+    const noun = (n) => n === 1 ? "coal" : "coals";
+    let s = "Fires " + v.n + " " + noun(v.n) + ".";
+    if (v.next) {
+      const more = (v.next.projectiles || 0) - v.extra;
+      if (more > 0) s += " +" + more + " " + noun(more) + " at " + v.next.pts + " points in Ember.";
+    }
+    return s;
+  }
+  function tagSparkPierce(e, def) {
+    if (!def || def.id !== "cinder_spark" || !e || !e.projectiles || !e.projectiles.length) return;
+    const r = (e.player && e.player.skills && e.player.skills.living_coal) || rankOf(e, "living_coal") || 0;
+    if (r <= 0) return;
+    const pr = ((skillDef("living_coal") || {}).params) || {};
+    const n = Math.floor((pr.pierce || 0) + (pr.piercePerRank || 0) * r);
+    if (n > 0) e.projectiles[e.projectiles.length - 1].pierce = n;
+  }
+  function tagVolleyHit(e, vol, volleyId) {
+    const arr = e && e.projectiles; if (!arr || !arr.length) return;
+    const last = arr[arr.length - 1], dmg = last.damage; if (!dmg) return;
+    dmg.volleyId = volleyId;
+    const v = (vol && vol.tree && vol.tree.volley) || (vol && vol.n ? vol : null);
+    const tree = vol && vol.tree;
+    const pct = (tree && tree.volley && tree.volley.sameTargetPct) || (v && v.sameTargetPct);
+    if (pct != null) dmg.sameTargetPct = pct;
+  }
   function wrapCast(e, def, rank, raw) {
     const p = e.player;
     if (!H || !active(p) || !def) return false;
@@ -222,8 +272,25 @@
     withSkill(def.id, () => {
       withMul(mul, () => {
         const fn = (k && k.behaviors && k.behaviors[def.behavior]) || BEHAVIORS[def.behavior];
-        if (fn) fn(e, d2, rank, mul, raw);
-        else raw(e, d2, rank);
+        const fire = () => { if (fn) fn(e, d2, rank, mul, raw); else raw(e, d2, rank); tagSparkPierce(e, def); };
+        const vol = volleyOf(p, def.id);
+        if (vol.n <= 1) fire();
+        else {
+          const facing = p.facing, range = (d2.params && d2.params.range) || 7.2;
+          const primary = (e.world.monsters || []).find((m) => !m.dead && m.uid === p.targetId)
+            || (function () { const ap = aimPoint(e, range, 0.7); return ap.target || null; })();
+          const others = (e.world.monsters || []).filter((m) => !m.dead && m !== primary && Math.hypot(m.x - p.x, m.y - p.y) <= range + (m.radius || 0.3));
+          others.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+          const volleyId = (api.volleySeq = (api.volleySeq || 0) + 1);
+          let oi = 0;
+          for (let i = 0; i < vol.n; i++) {
+            const tgt = (i === 0 && primary) ? primary : (oi < others.length ? others[oi++] : null);
+            p.facing = tgt ? Math.atan2(tgt.y - p.y, tgt.x - p.x) : facing + (i - (vol.n - 1) / 2) * vol.spread;
+            fire();
+            tagVolleyHit(e, vol, volleyId);
+          }
+          p.facing = facing;
+        }
       });
       if (k && k.afterCast) withMul(mul, () => k.afterCast(e, def, d2, t, rank, mul));
       sigOnCast(e, def);
@@ -338,6 +405,7 @@
       const d = skillDef(sid), pr = (d && d.params) || {};
       const apply = hit.n.signature ? (pr.sigApply || 1) : (pr.sigApply || 0);
       if (pr.sigConsume) { const n = sigStacks(target, hit.t.id); if (n > 0) { pct += pr.sigConsume * n; target._sigs[hit.t.id].t = 0; target._sigs[hit.t.id].n = 0; api.sigConsumed = (api.sigConsumed || 0) + n; } }
+      else if (pr.sigDetonate) { const n = sigStacks(target, hit.t.id); if (n > 0) { pct += pr.sigDetonate * n; api.sigDetonated = (api.sigDetonated || 0) + n; } }
       else if (apply > 0) markFoe(e, target, hit.t, apply);
     }
     if (pct > 0) { const k = 1 + pct / 100; for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k; a.sigPct = pct; }
@@ -380,6 +448,18 @@
   function preDamage(e, target, a) {
     const p = e.player;
     if (!active(p) || !a || a.source !== "player" || target === p || target.friendly) return;
+    if (a.volleyId && target) {
+      const map = api._volleyHits || (api._volleyHits = {});
+      const hits = map[a.volleyId] || (map[a.volleyId] = {});
+      const n = hits[target.uid] || 0;
+      hits[target.uid] = n + 1;
+      if (n > 0) {
+        const tab = a.sameTargetPct;
+        const pct = Array.isArray(tab) ? tab[Math.min(n - 1, tab.length - 1)] : (typeof tab === "number" ? tab : 15);
+        const kmul = (pct || 0) / 100;
+        for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= kmul;
+      }
+    }
     sigPre(e, target, a);
     const k = kitOf(p); if (k && k.preDamage) k.preDamage(e, target, a);
   }
@@ -485,13 +565,26 @@
   function bonusLine(t, pts) {
     const parts = [], dmg = damagePct(t, pts), sb = statBonus(t, pts), ar = areaPct(t, pts);
     parts.push("+" + dmg + "% " + esc((t.between && t.between.label) || t.name) + " damage");
+    const sp = scalePct(t);
+    if (t && t.scaling && t.scaling.stat && sp) {
+      const lab = t.scaling.label || STAT_NAMES[t.scaling.stat] || t.scaling.stat;
+      parts.push("+" + (Math.round(sp * 10) / 10) + "% from " + esc(lab));
+    }
     for (const k of Object.keys(sb)) parts.push(statText(k, sb[k]));
     parts.push("+" + ar + "% area");
+    const vol = t && t.volley, ms = (vol && vol.milestones) || (t && t.milestones);
+    if (ms && ms.length) {
+      let extra = 0, next = null;
+      for (const m of ms) { if (pts >= (m.pts || 0)) extra = Math.max(extra, m.projectiles || 0); else if (!next) next = m; }
+      const n = 1 + extra;
+      if (n > 1) parts.push(n + " coals");
+      else if (next) parts.push("+1 coal at " + next.pts);
+    }
     return parts.join(" \u00b7 ");
   }
   function nextNode(t, pts) { return t.nodes.find((n) => n.at > pts) || null; }
   const STAT_NAMES = { str: "Str", dex: "Dex", vit: "Vit", ene: "Energy", mana: "Mana", ar: "attack", defense: "armor", life: "life",
-    manaRegen: "mana/s", minionLife: "servant life", ias: "% attack speed", fcr: "% cast speed", frw: "% move speed" };
+    manaRegen: "mana/s", crit: "% crit", minionLife: "servant life", ias: "% attack speed", fcr: "% cast speed", frw: "% move speed" };
   function statText(k, v) {
     const n = Math.round(v * 10) / 10, nm = STAT_NAMES[k] || k;
     return "+" + n + (nm.charAt(0) === "%" ? nm : " " + nm);
@@ -681,10 +774,23 @@
       </div>
     </div>`;
   }
+  function scaleLine(p, id) {
+    const sc = scalingOf(p, id);
+    if (!sc) return "";
+    const t = treeDef(sc.tree), lab = (t && t.scaling && t.scaling.label) || STAT_NAMES[sc.stat] || sc.stat;
+    return "+" + (Math.round(sc.pct * 10) / 10) + "% " + ((t && t.name) || "tree") + " damage from " + lab + " (" + sc.pctPerPoint + "% per point).";
+  }
   function rankLines(d, rank) {
     let lines = [];
     if (d.tree) { lines.push(d.about || ""); for (const n of d.notes || []) lines.push(n); }
     else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } }
+    const p = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
+    if (p && d && d.id) {
+      const v = volleyLine(p, d.id);
+      if (v && (lines || []).indexOf(v) < 0) lines.splice(Math.min(1, lines.length), 0, v);
+      const extra = scaleLine(p, d.id);
+      if (extra && (lines || []).indexOf(extra) < 0) lines = (lines || []).concat([extra]);
+    }
     return (lines || []).filter(Boolean);
   }
   // v84k: each picker slot shows its number (1-4, left to right like the HUD) plus a small icon of the skill already in it;
@@ -709,9 +815,11 @@
     const unlocked = pts >= node.at;
     const baseRank = unlocked ? nodeRank(node, pts) : 0;
     const rank = unlocked ? Math.max(e.sheet.ranks[id] || 0, baseRank) : 0, shown = Math.max(1, rank);
-    const curLines = rankLines(d, shown);
+    const scaleLines = (root.ABScale && root.ABScale.lines) ? root.ABScale.lines(d, p.classId) : [];
+    const scaleSet = new Set(scaleLines);
+    const curLines = rankLines(d, shown).filter((r) => !scaleSet.has(r));
     const nextRank = unlocked ? rank + 1 : 1;
-    const nextLines = rankLines(d, Math.max(1, nextRank));
+    const nextLines = rankLines(d, Math.max(1, nextRank)).filter((r) => !scaleSet.has(r));
     const mana = d.type === "active" && H && H.mana ? ` \u00b7 mana ${H.mana(d, shown)}` : "";
     const cd = d.type === "active" && d.cooldown ? ` \u00b7 ${d.cooldown}s` : "";
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
@@ -741,20 +849,21 @@
       ${e.ui.equipSlot != null ? `<span class="small tt-next tt-equiphint">${esc(equipHint(e.ui.equipSlot))}</span>` : `<span class="small tt-next">${cs.ok || pts >= treeMax() ? nextTxt : esc(cs.reason)}</span>`}
     </div>
     <div class="detail-head">
-      <span class="tt-dico">${skillIco(d)}</span>
+      <span class="tt-dico" data-skill="${d.id}" data-drag="skill">${skillIco(d)}</span>
       <strong>${esc(d.name)}${node.ultimate ? ` <span class="tt-ult">${esc(str("ultimate"))}</span>` : ""}</strong>
-      <div class="small muted">${esc(d.type)}${mana}${cd}</div>
+      <div class="small muted tt-head-meta">${root.ABScale && root.ABScale.tagHtml ? root.ABScale.tagHtml(d) : ""}<span class="tt-head-type">${esc(d.type)}${mana}${cd}</span></div>
       <div class="small ${unlocked ? "good" : "muted"}">${esc(head)}</div>
     </div>
     <div class="tt-tip-wrap">
       <div class="detail-scroll tt-tip">
+      ${scaleLines.map((r) => `<p class="small ab-scale-line">${esc(r)}</p>`).join("")}
       ${sigLine ? `<div class="small tt-sigline">${esc(sigLine)}</div>` : ""}
         <div class="tt-tip-cur"><h4>${esc(curLab)}</h4>${curLines.map((r) => `<p class="small">${esc(r)}</p>`).join("")}</div>
         <div class="tt-tip-next"><h4>${esc(nextLab)}</h4>${nextLines.map((r) => `<p class="small">${esc(r)}</p>`).join("")}</div>
       </div>
       <div class="tt-tip-fade" aria-hidden="true"></div>
     </div>
-    <div class="detail-actions tt-assign">${ultLine ? `<div class="tt-assign-lab tt-ultline">${esc(ultLine)}</div>` : d.type === "active" ? `<div class="tt-assign-lab">${esc(onBar)}</div><div class="row">` + [0, 1, 2, 3].map((r) => barSlotHtml(p, d, r, unlocked, slotLab, e.ui.equipSlot)).join("") + "</div>" : ""}</div>
+    ${ultLine ? `<div class="small tt-ultline tt-ult-note">${esc(ultLine)}</div>` : ""}
   </div>`;
   }
 
@@ -772,7 +881,7 @@
   Object.assign(api, {
     data, supports, active, fresh, totalPoints, spentPoints, freePoints, canSpend, spend, unspend, resetFree, derive,
     nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, treeDef, treeOfSkill,
-    registerTree, replaceTree, sheetMods, postSheet, wrapCast, preDamage, tick, clearWorld,
+    registerTree, replaceTree, sheetMods, postSheet, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
     migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, attach, kit,
     // kit tools
     tools: { hooks, now, str, skillDef, rankOf, hasBuff, getBuff, addBuff, treeOfSkill, treeMul, skillMul, scaled, withMul,
@@ -846,6 +955,16 @@
       return e.player.hp > 0 && e.player.hp / Math.max(1, e.sheet.life) < skillDef("unbroken_bastion").params.lowLifePct / 100;
     }
     api.bastionLow = bastionLow;
+
+    function ashWard(e, d2, rank) {
+      const p = e.player, pr = d2.params || {}, sh = e.sheet || {};
+      const shield = (H.J ? H.J(pr.absorb, rank) : (pr.absorb && pr.absorb[0] || 14)) + (sh.ene || 0) * (pr.absorbPerEnergy || 0);
+      const resist = ((pr.perRank && pr.perRank.fireResist) || 0) * rank;
+      addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, mods: resist ? { fireResist: resist } : {} });
+      e.toasts.push({ text: d2.name + " " + Math.round(shield), t: 1.4, kind: "good" });
+      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.4, max: 0.4, color: "#ffb36b" });
+      if (H.recalc) H.recalc();
+    }
     kit("cinder_warden", {
       buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage"],
       sheetMods(p, m) {
@@ -861,9 +980,22 @@
         }
       },
       castExtra(e, def, t) { return (t.id === "brand" && def.behavior === "melee" && hasBuff(e.player, "avatar_of_the_kiln")) ? { arc: Math.PI * 2 } : null; },
-      behaviors: { tree_avatar: avatar, tree_slag: slag, tree_bulwark: bulwark },
+      behaviors: {
+        tree_avatar: avatar, tree_slag: slag, tree_bulwark: bulwark,
+        ward(e, d2, rank, mul, raw) {
+          if (d2.id !== "ash_ward") { if (raw) raw(e, d2, rank); return; }
+          ashWard(e, d2, rank);
+        }
+      },
       afterCast(e, def, d2, t) {
         if (def.id === "kiln_hook") hookPull(e, d2);
+        if (t.id === "ember" && def.type === "active" && def.id !== "ash_ward") {
+          const b = getBuff(e.player, "ash_ward"), pr = ((skillDef("ash_ward") || {}).params) || {};
+          if (b && b.absorbMax && (pr.refreshOnCastPct || 0) > 0) {
+            b.absorb = Math.min(b.absorbMax, (b.absorb || 0) + b.absorbMax * pr.refreshOnCastPct / 100);
+            api.wardRefreshes = (api.wardRefreshes || 0) + 1;
+          }
+        }
         if (t.id === "ember" && def.type === "active" && rankOf(e, "heart_of_the_sunken_kiln") > 0) {
           const hp = skillDef("heart_of_the_sunken_kiln").params;
           heartCount += 1;
@@ -882,8 +1014,23 @@
           const hp = skillDef("heart_of_the_sunken_kiln").params;
           a.fireCritMult = hp.fireCritMult || 1.75; a.fireResIgnore = hp.fireResistIgnore || 25;
         }
+        const lc = rankOf(e, "living_coal");
+        if (lc > 0 && a.kind === "spell" && sigStacks(target, "ember") > 0) {
+          const lcp = ((skillDef("living_coal") || {}).params) || {};
+          const pct = (lcp.kindledSpellPct || 0) + (lcp.kindledSpellPctPerRank || 0) * lc;
+          if (pct > 0) { const kmul = 1 + pct / 100; for (const f of ["fire", "cold", "light", "poison", "phys"]) if (typeof a[f] === "number") a[f] *= kmul; }
+        }
       },
       onHit(ev, e) {
+        const hdr = rankOf(e, "heat_draw");
+        if (hdr > 0 && ev.kind === "spell" && ev.amount > 0 && ev.target && e.sheet) {
+          const stacks = sigStacks(ev.target, "ember");
+          if (stacks > 0) {
+            const hp = ((skillDef("heat_draw") || {}).params) || {};
+            const mana = (hp.manaOnKindled || 0) + (hp.manaOnKindledPerStack || 0) * stacks + (hp.manaOnKindledPerRank || 0) * hdr;
+            if (mana > 0) { e.player.mana = Math.min(e.sheet.mana, (e.player.mana || 0) + mana); api.heatDrawMana = (api.heatDrawMana || 0) + mana; }
+          }
+        }
         if (ev.kind === "attack" && hasBuff(e.player, "avatar_of_the_kiln")) {
           const pr = skillDef("avatar_of_the_kiln").params, t = ev.target, amt = ev.amount * (pr.splashPct || 35) / 100;
           if (!t || amt < 1) return;
@@ -912,7 +1059,8 @@
         if (t._abBurnAt == null || clock - t._abBurnAt > (pr.burnWindow || 2.5) || deathTokens < 1) return;
         deathTokens -= 1;
         const mul = skillMul(e.player, "ash_detonation").mul;
-        const dmg = (t.maxHp || 30) * (pr.deathPctMaxHp || 12) / 100 * mul, rad = pr.deathRadius || 1.5;
+        const stacks = sigStacks(t, "ember"), consume = (pr.sigConsume || 0) * stacks;
+        const dmg = (t.maxHp || 30) * (pr.deathPctMaxHp || 12) / 100 * mul * (1 + consume / 100), rad = pr.deathRadius || 1.5;
         for (const m of near(e, t.x, t.y, rad, t)) H.apply(e, m, { fire: dmg, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "detonation" });
         e.effects.push({ type: "ring", x: t.x, y: t.y, radius: rad, t: 0.3, max: 0.3, color: "#ff8a3d" });
         H.particles(e, t.x, t.y, "#ff8a3d", 8, "fire");

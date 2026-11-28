@@ -391,6 +391,8 @@
       if (b) { A.toast(T("sealedToast", { boss: b.name }), "bad"); return true; }
     }
     if (!d.to) return false;
+    // v84u: an unpicked item within reach holds the door once (data/pickup.json door)
+    if (window.ABPickup && ABPickup.guardDoor()) return true;
     A.closePanel();
     return go(d.to, d.side === "back" ? "back" : "fwd");
   }

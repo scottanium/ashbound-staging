@@ -35,6 +35,7 @@
     ["guide", "data/guide.json", true],
     ["questUi", "data/questui.json", true],
     ["skillbar", "data/skillbar.json", true],
+    ["skillScaling", "data/skill-scaling.json", true],
     ["feel", "data/feel.json"],
     ["progress", "data/progress.json"],
     ["uniqueEffects", "data/unique-effects.json"],
@@ -50,6 +51,8 @@
     // r15: loot picker config and extra campaign uniques (js/ab-lootpick.js). Optional: missing = old drop picker.
     ["lootPick", "data/lootpick.json", true],
     ["uniquesR15", "data/uniques-r15.json", true],
+    // v84u: pickup labels, tap boxes, door guard, zone keep (js/ab-pickup.js, js/ab-zonekeep.js). Optional: missing = the old behaviour.
+    ["pickup", "data/pickup.json", true],
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
     ["skillTreeCommon", "data/skilltrees-common.json", true],
@@ -146,9 +149,11 @@
     D.sustain = bag.sustain || {};
     // v84n: skillbar.json and skilltree-ui.json were fetched but never exposed (code ran on built-in copies of the same values).
     D.skillbar = bag.skillbar || null;
+    D.skillScaling = bag.skillScaling || null;
     D.skillTreeUi = bag.skillTreeUi || null;
     // r15: campaign uniques from data/uniques-r15.json join the original list (before the Ashen twins).
     D.lootPick = bag.lootPick || null;
+    D.pickup = bag.pickup || null;
     if (bag.uniquesR15 && Array.isArray(bag.uniquesR15.uniques)) {
       const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
       const have = {};

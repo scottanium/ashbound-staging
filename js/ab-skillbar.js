@@ -42,10 +42,12 @@
     if (!p || !Array.isArray(p.bar)) return;
     var bar = p.bar, sk = p.skills || {}, mem = Array.isArray(p.barMemory) ? p.barMemory : null, i, id;
     while (bar.length < 4) bar.push(null);
+    var emptyTok = ((D().headerBar || {}).keepEmptyToken) || "__empty__";
     if (mem) {
       var waiting = 0;
       for (i = 0; i < 4; i++) {
         id = mem[i]; if (!id) continue;
+        if (id === emptyTok) { if (!bar[i]) waiting++; else mem[i] = null; continue; } // player cleared this slot
         if (bar[i] === id) { mem[i] = null; continue; }               // back in its slot
         if (bar[i] && bar[i] !== id) { mem[i] = null; continue; }     // the player put something else there
         if (bar.indexOf(id) >= 0) { mem[i] = null; continue; }        // the player placed it elsewhere
