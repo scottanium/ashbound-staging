@@ -1,0 +1,11 @@
+{
+  "about": "v84u pickup (js/ab-pickup.js, js/ab-zonekeep.js). Scott Nov 28: 'if you don't pick up an item right when it pops up the popup goes away and won't come back; sometimes I can tap it, sometimes I can't', and 'I missed a drop near the door, the pickup box wouldn't come up, it pulled me into the next zone and the drop was gone'. labels: names of magic and up stay on the ground (before: only magic/rare/set/unique, so Elite..Mythical names vanished after tune.labelFresh); commons show their name again when the player is within nearRadius. tap: a tap on the drawn picture or name (padded to minPx for a finger) picks the item, before shrines/doors/monsters; stopDist is how close the walk-to must get, stallSec/stallReach pick it up from the closest reach when the player cannot get closer. prompt: the Pick up button and the E key take loot within reach before any nearby prop (door, shrine, marker). door: a door will not take you through while an unpicked item is within radius, the second press within confirmSec goes through. pack: 'Pack is full' shows on every attempt (nagGapSec apart); an item that does not fit stops guarding doors for fullIgnoreSec. filter: blocksManual false = the 'magic and up' setting no longer blocks an item you tap or press E on. zoneKeep: the zone you leave is kept (loot, monsters, explored) for ttlSec, last maxZones zones, wild and dungeon zones only; memory only, never saved.",
+  "enabled": true,
+  "labels": { "rankOrder": ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"], "persistFrom": "magic", "nearRadius": 2.4, "beamFrom": "rare" },
+  "tap": { "padPx": 12, "minPx": 44, "lootBeatsProps": true, "monsterWinsPadded": true, "stopDist": 0.65, "stallSec": 0.45, "stallReach": 1.4 },
+  "prompt": { "reach": 1.4, "lootFirst": true },
+  "door": { "guard": true, "radius": 2.2, "confirmSec": 1.8, "text": "Something is on the ground here. Pick it up, or press again to leave." },
+  "pack": { "nagGapSec": 1.6, "fullIgnoreSec": 20 },
+  "filter": { "blocksManual": false },
+  "zoneKeep": { "enabled": true, "kinds": ["wild", "dungeon"], "maxZones": 3, "ttlSec": 300, "keepMonsters": true }
+}

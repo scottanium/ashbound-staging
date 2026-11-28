@@ -1,0 +1,66 @@
+{
+  "about": "v84u: skill type + scaling labels. Fields on each skill (damageKind, attackStyle, usesWeapon, scaleStats, scaleVia) are stamped from the real damage calc (tests/r20_scaling_lib.py). This file is strings, colors, and rates display only. Koto polishes wording later.",
+  "minFontPx": 11,
+  "holdMs": 450,
+  "tag": {
+    "sep": " · ",
+    "kinds": {
+      "spell": "Spell",
+      "attack": "Attack",
+      "summon": "Summon",
+      "ward": "Ward",
+      "buff": "Buff",
+      "passive": "Passive"
+    },
+    "stats": {
+      "strength": "Str",
+      "dexterity": "Dex",
+      "energy": "Energy",
+      "vitality": "Vit"
+    },
+    "styles": {
+      "melee": "Melee",
+      "ranged": "Ranged"
+    },
+    "statNames": {
+      "strength": "Strength",
+      "dexterity": "Dexterity",
+      "energy": "Energy",
+      "vitality": "Vitality"
+    }
+  },
+  "colors": {
+    "strength": "#d46a5a",
+    "dexterity": "#7dce8a",
+    "energy": "#8eb4e8",
+    "vitality": "#e0c37a",
+    "spell": "#8eb4e8",
+    "attack": "#d46a5a",
+    "summon": "#8eb4e8",
+    "ward": "#e0c37a",
+    "buff": "#c9b48a",
+    "passive": "#b8a88a",
+    "ink": "#1a140c",
+    "edge": "rgba(0,0,0,.55)"
+  },
+  "lines": {
+    "weaponPer": "+{pct}% weapon damage per point of {stat}.",
+    "skillPer": "+{pct}% damage per point of {stat}.",
+    "wardPer": "Shell grows with {stat}.",
+    "treeScalingPer": "+{pct}% damage per point of {stat}.",
+    "treeScalingGeneric": "Damage rises with {stat}.",
+    "noAttr": "Damage does not rise with Strength, Dexterity, or Energy.",
+    "usesWeapon": "Uses your weapon damage.",
+    "styleMelee": "Melee.",
+    "styleRanged": "Ranged."
+  },
+  "sheet": {
+    "strengthWeapon": "Weapon attacks scale from Strength.",
+    "strengthWeaponAndSpell": "Weapon attacks scale from Strength. Your Energy also raises weapon damage.",
+    "dexteritySkill": "Spells and skill damage scale from Dexterity. Weapon attacks still scale from Strength.",
+    "dexterityHit": "Dexterity raises attack rating and crit. It does not raise skill damage.",
+    "energySpell": "Spells scale from Energy. Energy also raises weapon damage.",
+    "energyMana": "Energy raises mana. It does not raise your attacks or spells.",
+    "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
+  }
+}

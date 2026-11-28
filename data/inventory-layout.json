@@ -41,5 +41,9 @@
     "about": "Pack (bag) grid size in cells. Grid stays 10x6; capacity comes from smaller items (itemSizes).",
     "w": 10,
     "h": 6
+  },
+  "sort": {
+    "about": "Sort on the Pack and on Stash tabs fills row by row, not column by column. direction is ltr (left to right, the default) or rtl (right to left). Rows still go top to bottom. This only changes placement; sort-key order (size, rank, slot, level) is unchanged. Multi-cell items use row-major first-fit.",
+    "direction": "ltr"
   }
 }

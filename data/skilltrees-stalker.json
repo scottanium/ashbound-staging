@@ -209,6 +209,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "A trap that fires sets itself again in the same spot, once, 0.35 seconds later.",
       "notes": [
         "Snared lasts 2 seconds longer."
@@ -238,6 +242,15 @@
       ],
       "cooldown": 5,
       "behavior": "tree_seed_scatter",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
       "about": "Three snares land in an arc ahead of you. They use Thorn Snare's damage. You can have up to 6 of these snares at once.",
       "notes": [],
       "params": {
@@ -264,6 +277,15 @@
       ],
       "cooldown": 30,
       "behavior": "tree_garden",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
       "about": "You plant 8 snares around you. For 8 seconds, every trap that fires re-arms at once.",
       "notes": [],
       "params": {
@@ -283,6 +305,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "When a poisoned foe dies, its poison spreads to foes within 2.5 range and lasts 2 seconds longer.",
       "notes": [
         "Envenomed foes also burst with poison when they die."
@@ -315,6 +341,15 @@
       ],
       "cooldown": 1.5,
       "behavior": "tree_fang_volley",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
       "about": "Three needles at once, fanned wide. Each needle hits like Needle.",
       "notes": [
         "Each needle spends Envenomed stacks, dealing +8% damage per stack."
@@ -337,6 +372,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Up to 8 poison doses on a foe can tick at once. Normally only the strongest counts.",
       "notes": [],
       "params": {
@@ -358,6 +397,15 @@
       ],
       "cooldown": 6,
       "behavior": "dash",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "You dash and cannot be hit for 1.2 seconds after it.",
       "notes": [
         "This marks foes you dash through as Quarry."
@@ -387,6 +435,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "The first blow is the one that counts. You deal +60% damage, including poison, to foes at full life.",
       "notes": [
         "Quarry takes +2% more damage from you per stack."
@@ -416,6 +468,14 @@
       ],
       "cooldown": 30,
       "behavior": "tree_veil",
+      "damageKind": "buff",
+      "usesWeapon": false,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
       "about": "For 5 seconds you cannot be hit and move +40% faster. Your first strike deals 3 times damage plus heavy poison, then ends it.",
       "notes": [],
       "params": {
@@ -440,6 +500,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Your snares deal more poison, and foes can carry one more Snared stack.",
       "notes": [],
       "params": {
@@ -466,6 +530,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "A Snared foe that dies bursts into thorns that poison the foes around it.",
       "notes": [
         "The burst deals 15% of the foe's max life as poison, and hits harder with more Snared stacks."
@@ -492,6 +560,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Foes can carry two more Envenomed stacks, and your poison hits a little harder.",
       "notes": [],
       "params": {
@@ -518,6 +590,15 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "projectile",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
       "about": "You throw a marked thorn. The foe it hits becomes your Quarry and takes +7% damage from you per stack (up to 2).",
       "notes": [],
       "params": {
@@ -550,6 +631,15 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "melee",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "A single blow from hiding. It spends every Quarry stack on the foe, dealing +25% damage per stack.",
       "notes": [
         "+25% damage per Quarry stack spent."

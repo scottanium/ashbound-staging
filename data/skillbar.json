@@ -1,5 +1,5 @@
 {
-  "about": "v84k skill bar (js/ab-skillbar.js, js/ab-hudarc.js, js/ab-skilltree.js). hud.order: leftToRight puts HUD slot 1 (#skill-0, hotkey 1) leftmost and slot 4 rightmost, matching the 1-4 picker in the skill screen; 'arc' keeps the old angle order. respec: the skill screen's Hold to respec refunds tree points only (stats, gear and non-tree buffs stay); costPerLevel x level gold, same as before. rememberBar puts each skill back in the slot it had once it is learned again. cooldown: the overlay on each HUD skill button. Colours are CSS colours; sizes are CSS px; times in ms or s as named. v84n one-tap equip: picker.closeOnAssign 'always' closes the skill screen after a skill is put on the bar (no window left to close); 'fromHud' only when the screen was opened from an empty HUD slot; 'never' keeps it open. Tapping an empty HUD slot opens the skill screen in equip mode: tapping any learned active skill there puts it straight in that slot (picker.equipHint is the line shown).",
+  "about": "v84k skill bar (js/ab-skillbar.js, js/ab-hudarc.js, js/ab-skilltree.js). hud.order: leftToRight puts HUD slot 1 (#skill-0, hotkey 1) leftmost and slot 4 rightmost, matching the 1-4 picker in the skill screen; 'arc' keeps the old angle order. respec: the skill screen's Hold to respec refunds tree points only (stats, gear and non-tree buffs stay); costPerLevel x level gold, same as before. rememberBar puts each skill back in the slot it had once it is learned again. cooldown: the overlay on each HUD skill button. Colours are CSS colours; sizes are CSS px; times in ms or s as named. v84n one-tap equip: picker.closeOnAssign 'always' closes the skill screen after a skill is put on the bar (no window left to close); 'fromHud' only when the screen was opened from an empty HUD slot; 'never' keeps it open. Tapping an empty HUD slot opens the skill screen in equip mode: tapping any learned active skill there puts it straight in that slot (picker.equipHint is the line shown). v84u-skilldetail: the 1-4 assign row is removed from the skill detail panel. A compact 4-slot strip lives in the Skills window header (#skills-bar, js/ab-skillhead.js, headerBar). Assign by dragging a tree node or the detail icon onto a header slot (hold or move threshold so tree scroll and tap-to-select still work), or by tapping a header slot while a skill is selected. Dropping on an occupied slot swaps; dragging a slot off clears it (fill will not auto-refill a cleared slot). Ultimates stay on their own 5th HUD button. picker.closeOnAssign is 'fromHud' so assigning while the Skills screen is already open does not close it.",
   "hud": {
     "order": "leftToRight"
   },
@@ -13,7 +13,7 @@
   "picker": {
     "showEquipped": true,
     "label": "Put on the action bar",
-    "closeOnAssign": "always",
+    "closeOnAssign": "fromHud",
     "equipHint": "Tap a skill to put it in slot {n}"
   },
   "cooldown": {
@@ -51,5 +51,21 @@
     "lockedToast": "Your ultimate unlocks at 40 points in a tree.",
     "passiveToast": "Your ultimate is passive, and it is always on.",
     "barRefuse": "Ultimates go on their own button (5), not slots 1-4."
+  },
+  "headerBar": {
+    "about": "Skills window header strip. slotMin is the tap-target floor in CSS px. holdMs is how long to hold a tree node before it picks up (so a tap still selects and a swipe still scrolls). movePx starts a drag from a header slot or the detail icon. clearOnDropOff empties a slot dragged off the strip.",
+    "enabled": true,
+    "slotMin": 36,
+    "slotSize": 36,
+    "gap": 4,
+    "holdMs": 220,
+    "movePx": 12,
+    "slotHoldMs": 80,
+    "clearOnDropOff": true,
+    "swapOnDrop": true,
+    "label": "Action bar",
+    "emptyLabel": "Empty slot {n}",
+    "ghostZ": 80,
+    "keepEmptyToken": "__empty__"
   }
 }

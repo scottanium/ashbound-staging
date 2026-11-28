@@ -71,12 +71,14 @@
     {
       "id": "ember",
       "name": "Ember",
-      "about": "Kiln fire, wards and explosions: coals at range, a ward, and room-clearing blasts.",
+      "about": "Kiln fire built around Cinder Spark: coals at range, Kindled payoffs, and a caster's ward.",
       "between": {
         "damagePct": 4,
         "stats": {
           "ene": 2,
-          "mana": 2
+          "mana": 2,
+          "fcr": 1.0,
+          "manaRegen": 0.1
         },
         "areaPctPer2": 2.5,
         "label": "Ember"
@@ -93,7 +95,7 @@
         },
         {
           "at": 10,
-          "skill": "ash_ward"
+          "skill": "cinder_bloom"
         },
         {
           "at": 15,
@@ -101,7 +103,7 @@
         },
         {
           "at": 20,
-          "skill": "cinder_bloom"
+          "skill": "slag_rain"
         },
         {
           "at": 25,
@@ -109,7 +111,7 @@
         },
         {
           "at": 30,
-          "skill": "slag_rain"
+          "skill": "ash_ward"
         },
         {
           "at": 35,
@@ -130,7 +132,36 @@
         "sec": 6,
         "color": "#ff6a2a"
       },
-      "sigAbout": "Cinder Spark sets foes Kindled at range; Ember's blasts spread it and Clinker Fall cashes it in."
+      "sigAbout": "Cinder Spark is the core: it Kindles at range, extra coals come with tree points, and Ember's blasts spend Kindled.",
+      "scaling": {
+        "stat": "ene",
+        "pctPerPoint": 0.5,
+        "label": "Energy",
+        "about": "Ember spells deal +{pctPerPoint}% damage per point of Energy."
+      },
+      "volley": {
+        "skill": "cinder_spark",
+        "spreadDeg": 11,
+        "milestones": [
+          {
+            "pts": 20,
+            "projectiles": 1
+          },
+          {
+            "pts": 40,
+            "projectiles": 2
+          },
+          {
+            "pts": 50,
+            "projectiles": 3
+          }
+        ],
+        "sameTargetPct": [
+          70,
+          0,
+          0
+        ]
+      }
     },
     {
       "id": "warden",
@@ -221,6 +252,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Your blows make armor brittle, and every fourth swing finds the flaw.",
       "notes": [
         "Cracked armor makes the target easier to hit for a few seconds.",
@@ -251,6 +286,16 @@
       ],
       "cooldown": 3.5,
       "behavior": "tree_flurry",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon",
+        "skillMul"
+      ],
       "about": "You land three quick cuts, then a burst of fire.",
       "notes": [
         "Each cut is a melee hit, so Quenchcrack counts all three.",
@@ -297,6 +342,10 @@
       ],
       "cooldown": 25,
       "behavior": "tree_avatar",
+      "damageKind": "buff",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "For a while you are the furnace. Every swing goes all the way around and throws fire.",
       "notes": [
         "Splash fire hits foes near the one you struck."
@@ -323,10 +372,20 @@
       ],
       "cooldown": 5,
       "behavior": "tree_slag",
+      "damageKind": "spell",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul",
+        "tree.scaling"
+      ],
       "about": "You hurl hot clinker that bursts, and the ground stays burning.",
       "notes": [
         "Kindle increases this fire too.",
-        "The first burst spends every Kindled stack, dealing +10% damage per stack."
+        "The first burst spends every Kindled stack, dealing +10% damage per stack.",
+        "Scales from Energy, not Strength."
       ],
       "params": {
         "range": 7.5,
@@ -354,10 +413,20 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
-      "about": "When Ash Ward ends, it explodes. Foes you recently burned also explode when they die.",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul",
+        "tree.scaling"
+      ],
+      "about": "When Ash Ward ends, it explodes. Kindled foes burst when they die, spending their stacks.",
       "notes": [
         "Death bursts are capped so a pack cannot chain forever.",
-        "Kindled foes also burst into fire when they die."
+        "The bursts scale from Energy, not Strength.",
+        "Each Kindled stack spent makes the death burst stronger."
       ],
       "params": {
         "burnWindow": 2.5,
@@ -370,7 +439,8 @@
             "radius": 1.8,
             "el": "fire"
           }
-        }
+        },
+        "sigConsume": 10
       },
       "kotoPolish": true
     },
@@ -385,6 +455,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Fire crits deal 1.75 times damage and ignore 25% of fire resist. Every 3rd cast is a free bloom, 1.5 times as wide.",
       "notes": [],
       "params": {
@@ -404,6 +478,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Whoever hits your armor gets hit back by it.",
       "notes": [
         "Warden tree damage bonuses raise this too.",
@@ -435,6 +513,10 @@
       ],
       "cooldown": 10,
       "behavior": "tree_bulwark",
+      "damageKind": "ward",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "You pay in blood and your armor comes back thicker.",
       "notes": [
         "A safe way to drop under 40% life for The Wall That Burns."
@@ -460,6 +542,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "You deal 1 damage per 10 armor. When your life is below 40%, Spiteplate hits twice as hard and you swing twice as fast.",
       "notes": [
         "Armor turns into damage at 1 damage per 10 armor converted."
@@ -482,6 +568,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Your Brands hit harder and last longer.",
       "notes": [
         "Branded foes take +1% more damage from you per Brand, and Brands last 2 seconds longer."
@@ -511,6 +601,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "A Branded foe that dies bursts into fire around it.",
       "notes": [
         "The burst deals 18% of the foe's max life as fire, and hits harder with more Brands."
@@ -537,6 +631,12 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "nova",
+      "damageKind": "spell",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [
+        "skillMul"
+      ],
       "about": "You strike steel on steel. Fire bursts around you, and nearby foes are Challenged: they are slowed, they take +4% damage from you per stack (up to 3), and hits on them heal you.",
       "notes": [
         "Each Challenged stack heals you for 1.5% of the damage you deal to that foe."
@@ -572,6 +672,16 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "melee",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon",
+        "skillMul"
+      ],
       "about": "A heavy shield blow that spends every Challenged stack on the foe, dealing +15% damage per stack.",
       "notes": [
         "+15% damage per Challenged stack spent."

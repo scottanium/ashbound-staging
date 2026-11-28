@@ -252,7 +252,7 @@
     "doubleTapMs": 320
   },
   "sort": {
-    "about": "Sort by (step 15): long-press (or right-click) any Sort button. 'size' is the game's own sort (biggest first, then item level). The choice is kept on the hero (player.leSort) and used by every Sort tap after.",
+    "about": "Sort by (step 15): long-press (or right-click) any Sort button. 'size' is the game's own sort (biggest first, then item level). The choice is kept on the hero (player.leSort) and used by every Sort tap after. Fill direction (ltr or rtl) is sort.direction here, or inventory-layout.json sort.direction if that is set; rows fill top to bottom. Placement is row-major first-fit; the sort key itself does not change.",
     "holdMs": 450,
     "modes": [
       [
@@ -282,7 +282,8 @@
       "boots",
       "ring",
       "amulet"
-    ]
+    ],
+    "direction": "ltr"
   },
   "mats": {
     "label": "Stow makings",

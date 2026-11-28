@@ -1604,7 +1604,7 @@
     },
     "energy": {
       "title": "Energy",
-      "text": "Each point of Energy grants mana, plus a little mana each second."
+      "text": "Each point of Energy grants mana, plus a little mana each second. For the Warden, Energy also raises Ember spell damage."
     },
     "damage": {
       "title": "Damage",

@@ -210,6 +210,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "After a dash, your next 2 hits within 3 seconds are certain crits. This works with Glass Step and Salt Feint.",
       "notes": [],
       "params": {
@@ -232,6 +236,15 @@
       ],
       "cooldown": 4,
       "behavior": "tree_flurry",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "Five fast cuts in front of you. Each one is a melee hit, so Afterblow and The Pace count all five.",
       "notes": [
         "Each cut applies Salted."
@@ -265,6 +278,10 @@
       ],
       "cooldown": 28,
       "behavior": "tree_salt_storm",
+      "damageKind": "buff",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "For 10 seconds, dashes cost nothing and refresh at once. Each dash lands a full-circle cut that uses Salt Cut's damage.",
       "notes": [],
       "params": {
@@ -282,6 +299,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Hits within 2 seconds add Pace stacks (+4% attack speed each). They fade if you stop hitting. Cap is 10, or 20 with Unbroken Pace.",
       "notes": [
         "Foes can carry 4 Off-Beat stacks."
@@ -311,6 +332,15 @@
       ],
       "cooldown": 4,
       "behavior": "tree_measure",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "You spend every Pace stack on one full-circle cut. More stacks make it hit harder. With no stacks it is a plain spin.",
       "notes": [
         "This also spends every Off-Beat stack, dealing +10% damage per stack."
@@ -338,6 +368,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Attack speed is capped at +140%. Each 1% over the cap adds 1.5% damage to your attacks.",
       "notes": [],
       "params": {
@@ -363,6 +397,15 @@
       ],
       "cooldown": 5,
       "behavior": "tree_bloodletting",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "A lunging cut that heals you for 3% of your max life per enemy hit, up to 5 enemies.",
       "notes": [],
       "params": {
@@ -386,6 +429,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "Life you steal or heal past full becomes a Brine Shell, up to 30% of max life. It fades if you stop fighting for 3 seconds.",
       "notes": [
         "Bleeding lasts 3 seconds longer."
@@ -416,6 +463,10 @@
       ],
       "cooldown": 30,
       "behavior": "tree_red_tide",
+      "damageKind": "buff",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "For 8 seconds you cannot drop below 1 life. You gain +8% life steal, and 25% of damage dealt returns as healing. Overflow goes into Brine Shell.",
       "notes": [],
       "params": {
@@ -434,6 +485,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "You land more crits, and foes can carry more Salted stacks.",
       "notes": [
         "Foes can carry 5 Salted stacks."
@@ -459,6 +514,10 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
       "about": "A Salted foe that dies bursts and cuts the foes around it.",
       "notes": [
         "The burst deals 15% of the foe's max life as physical damage, and hits harder with more Salted stacks."
@@ -485,6 +544,15 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "melee",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "A quick cut that leaves the foe Bleeding. Bleeding foes take +3% damage from you per stack (up to 3), and hits on them heal you.",
       "notes": [
         "Each Bleeding stack heals you for 2% of the damage you deal to that foe."
@@ -516,6 +584,14 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "ward",
+      "damageKind": "ward",
+      "usesWeapon": false,
+      "scaleStats": [
+        "vitality"
+      ],
+      "scaleVia": [
+        "vitality"
+      ],
       "about": "You harden your blood into a ward that absorbs the next hits.",
       "notes": [],
       "params": {
@@ -546,6 +622,15 @@
       "maxRank": 20,
       "requires": [],
       "behavior": "melee",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "strength"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
       "about": "A wide cut that spends every Bleeding stack on the foes it hits, dealing +15% damage per stack.",
       "notes": [
         "+15% damage per Bleeding stack spent."
