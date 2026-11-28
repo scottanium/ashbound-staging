@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v84u: cache name follows VERSION (ashbound-staging-v84u); merged build: pickup fixes + zone keep (ab-pickup.js, ab-zonekeep.js), row-by-row Sort (ab-sort.js), stat-help close, skill Spell/Attack + scaling tags (ab-scaling.js, skill-scaling.json), Ember caster tree, skill detail panel + header action-bar strip.
 // v84t: cache name follows VERSION (ashbound-staging-v84t); cacheZoneGfx (below) now also covers the Act 4 painted sets (pale, fields, ashtown, names, tombs, firstk), all read from data/zonegfx.json.
 // v84s: cache name follows VERSION (ashbound-staging-v84s); cacheZoneGfx (below) now also covers the Act 2 + Act 3 painted sets (cave, pool, archive, flats, brine, orchard, orchtown, nave, hush), all read from data/zonegfx.json.
 // v84r: cache name follows VERSION (ashbound-staging-v84r); adds the Act 1 painted zone art (cacheZoneGfx below).
@@ -53,6 +54,8 @@ self.addEventListener('install', (event) => {
     './js/ab-safearea.js',
     './js/ab-ashen.js',
     './js/ab-lootpick.js',
+    './js/ab-pickup.js',
+    './js/ab-zonekeep.js',
     './js/ab-craft.js',
     './js/ab-bus.js',
     './js/ab-physics.js',
@@ -64,6 +67,7 @@ self.addEventListener('install', (event) => {
     './data/models.json',
     './data/classes.json',
     './data/skills.json',
+    './data/skill-scaling.json',
     './data/content.json',
     './data/monsters.json',
     './data/items.json',
@@ -82,6 +86,7 @@ self.addEventListener('install', (event) => {
     './js/ab-legame.js',
     './js/ab-ledrag.js',
     './js/ab-lestash.js',
+    './js/ab-sort.js',
     './js/ab-lemats.js',
     './js/ab-lefilter.js',
     './data/ui-art.json',
@@ -119,10 +124,12 @@ self.addEventListener('install', (event) => {
     './js/ab-hudarc.js',
     './js/ab-questui.js',
     './js/ab-skillbar.js',
+    './js/ab-skillhead.js',
     './data/skillbar.json',
     './data/progress.json',
     './js/ab-progress.js',
     './js/ab-skilltree.js',
+    './js/ab-scaling.js',
     './data/skilltrees-common.json',
     './data/skilltrees-warden.json',
     './data/skilltrees-reaver.json',
@@ -152,6 +159,7 @@ self.addEventListener('install', (event) => {
     './data/sustain.json',
     './data/uniques-ashen.json',
     './data/lootpick.json',
+    './data/pickup.json',
     './data/uniques-r15.json',
     './js/ab-sustain.js',
     './js/ab-effects.js',
