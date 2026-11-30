@@ -98,9 +98,9 @@
     var i, stat, name, pct;
     if (via.indexOf("weapon") >= 0) {
       out.push(L.usesWeapon || "Uses your weapon damage.");
-      stat = "strength";
+      stat = cls.weaponStat || "strength";
       name = statFull(stat);
-      pct = fmtPct((cls.strengthToDamage || 0) * 100);
+      pct = fmtPct((cls.weaponStatToDamage || cls.strengthToDamage || 0) * 100);
       out.push(fill(L.weaponPer || "+{pct}% weapon damage per point of {stat}.", { pct: pct, stat: name }));
       seen[stat] = true;
     }
@@ -142,6 +142,12 @@
     var S = cfg().sheet || {};
     var bonuses = cls.mainBonuses || [];
     var main = cls.mainStat;
+    var wstat = cls.weaponStat || "strength";
+    if (attrId === "strength" && wstat !== "strength") return S.strengthArmor || S.strengthWeapon;
+    if (attrId === "dexterity" && wstat === "dexterity") {
+      if (bonuses.indexOf("skillDamage") >= 0 && main === "dexterity") return S.dexteritySkillWeapon || S.dexteritySkill;
+      return S.dexterityWeapon || S.dexterityHit;
+    }
     if (attrId === "strength") {
       if (bonuses.indexOf("spellDamage") >= 0) return S.strengthWeaponAndSpell || S.strengthWeapon;
       return S.strengthWeapon;

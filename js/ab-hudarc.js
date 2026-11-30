@@ -10,7 +10,7 @@
    to the upper-right (upper-left in left-hand). Dock, orbs and the stamina bar stay clear of the arc and the flasks. */
 (function () {
   "use strict";
-  var DEF = { enabled: true, ringGap: 6, slotGap: 6, centerDeg: 135, minDeg: 80, maxDeg: 200, spanDeg: 90, edge: 4, beltGap: 8, orbGap: 10, dockGap: 8, strikeScale: 1.22, strikeInsetX: 0, strikeInsetY: 0 };
+  var DEF = { enabled: true, ringGap: 6, slotGap: 6, centerDeg: 135, minDeg: 80, maxDeg: 200, spanDeg: 90, edge: 4, beltGap: 8, orbGap: 10, dockGap: 8, strikeScale: 1.22, strikeInsetX: 0, strikeInsetY: 0, slotSize: 0 };
   var st = { runs: 0, last: null };
   function cfg() { var u = (window.ASHBOUND_DATA && window.ASHBOUND_DATA.ui) || {}; var a = u.arc || {}; var o = {}; for (var k in DEF) o[k] = a[k] != null ? a[k] : DEF[k]; return o; }
   function q(s) { return document.querySelector(s); }
@@ -64,7 +64,8 @@
       lifeDX: f.lifeDX != null ? +f.lifeDX : -1,
       lifeDY: f.lifeDY != null ? +f.lifeDY : 0.35,
       manaDX: f.manaDX != null ? +f.manaDX : 1,
-      manaDY: f.manaDY != null ? +f.manaDY : -0.35
+      manaDY: f.manaDY != null ? +f.manaDY : -0.35,
+      manaDropY: f.manaDropY != null ? +f.manaDropY : 0
     };
   }
   function visibleKids(el) {
@@ -117,7 +118,7 @@
     return { cx: Math.max(minX, Math.min(maxX, cx)), cy: Math.max(minY, Math.min(maxY, cy)) };
   }
   /* Park a flask cluster along a direction from Strike. kids[0] is closest to Strike. */
-  function placeCluster(kids, strike, blockers, dirX, dirY, F, vw, vh, s, edge, parent) {
+  function placeCluster(kids, strike, blockers, dirX, dirY, F, vw, vh, s, edge, parent, dropY) {
     if (!kids.length) return;
     var gap = F.gap, size = F.size, Rf = size / 2, Rs = strike.w / 2;
     kids.forEach(function (el) { applyFlaskSize(el, size); });
@@ -144,7 +145,7 @@
       else { tx = 0; ty = dirY < 0 ? -1 : 1; }
       return { cx: px + tx * (pr + Rf + gap), cy: py + ty * (pr + Rf + gap) };
     }
-    var first = clampPt(strike.cx + dx, strike.cy + dy, Rf, vw, vh, s, edge);
+    var first = clampPt(strike.cx + dx, strike.cy + dy + (dropY || 0), Rf, vw, vh, s, edge);
     var cx = first.cx, cy = first.cy;
     kids.forEach(function (el, i) {
       if (i) {
@@ -210,20 +211,22 @@
     var parent = leftBelt.offsetParent || q("#hud") || document.body;
     prepBelt(leftBelt); prepBelt(rightBelt);
     var lifeKids = visibleKids(leftBelt);
+    // v84v-hud: the health potion sits in the right column too, in the spot the Town Portal used to have (after mana).
     var manaKids = visibleKids(rightBelt).slice().sort(function (a, b) {
-      var ap = a.id === "btn-portal" ? 1 : 0, bp = b.id === "btn-portal" ? 1 : 0;
+      var ap = a.id === "flask-life" ? 1 : 0, bp = b.id === "flask-life" ? 1 : 0;
       return ap - bp;
     });
     var blockers = (slotBoxes || []).concat([rect(q("#joystick"))]).filter(Boolean);
     placeCluster(lifeKids, strike, blockers, left ? -F.lifeDX : F.lifeDX, F.lifeDY, F, vw, vh, s, edge, parent);
-    placeCluster(manaKids, strike, blockers, left ? -F.manaDX : F.manaDX, F.manaDY, F, vw, vh, s, edge, parent);
+    placeCluster(manaKids, strike, blockers, left ? -F.manaDX : F.manaDX, F.manaDY, F, vw, vh, s, edge, parent, F.manaDropY);
   }
   function withFlaskInsets(c) {
     var F = flaskCfg();
     if (!F.enabled) return c;
     // Mana sits on the outward side of Strike; health sits just below it. Leave a flask+gap of room on both axes.
     var needX = F.size + F.gap;
-    var needY = F.size + F.gap;
+    // v84v-hud: nothing hangs below Strike any more (health potion joined the right column), so reserve no room under it
+    var needY = visibleKids(q("#belt-left")).length ? F.size + F.gap : 0;
     var o = {};
     for (var k in c) o[k] = c[k];
     o.strikeInsetX = Math.max(c.strikeInsetX || 0, needX);
@@ -255,18 +258,23 @@
     cast.style.top = "auto";
     cast.style.bottom = Math.max(s.bottom, pr.bottom - r.bottom + iy) + "px";
   }
-  function evenPack(c, vw, vh, cx, cy, Rs, r, left) {
+  /* Even-angle pack of n buttons (4 skills, or 4 skills + the ultimate) on one radius around Strike.
+     v84v-hud: with the ultimate on the arc (n = 5) the step / centre come from arc.ultStepDeg / arc.ultCenterDeg, and `ok(x, y, r)`
+     lets the caller veto spots that hit the potions, the bottom bar, the minimap and the like (search then slides / widens the arc). */
+  function evenPack(c, vw, vh, cx, cy, Rs, r, left, n, ok, okKey) {
+    n = n || 4;
     var ring = c.ringGap, slot = c.slotGap, edge = c.edge;
     var span = c.spanDeg != null ? c.spanDeg : 90;
-    var mid0 = left ? 180 - c.centerDeg : c.centerDeg;
-    var step0 = span / 3;
+    var centerDeg = n === 5 ? (c.ultCenterDeg != null ? c.ultCenterDeg : 120) : c.centerDeg;
+    var mid0 = left ? 180 - centerDeg : centerDeg;
+    var step0 = n === 5 ? (c.ultStepDeg != null ? c.ultStepDeg : 25) : span / 3;
     function xy(ang, R) {
       var rad = ang * Math.PI / 180;
       return [cx + R * Math.cos(rad), cy - R * Math.sin(rad)];
     }
     function onScreen(x, y) {
       var s = safe();
-      return x - r >= edge + s.left && x + r <= vw - edge - s.right && y - r >= edge + s.top && y + r <= vh - edge - s.bottom;
+      return x - r >= edge + s.left && x + r <= vw - edge - s.right && y - r >= edge + s.top && y + r <= vh - edge - s.bottom && (!ok || ok(x, y, r));
     }
     // One radius for every slot: clear Strike and neighbours as circles, not as boxes.
     function rNeed(step) {
@@ -276,22 +284,23 @@
       return Math.max(rs, rn);
     }
     function tryPack(mid, step, R) {
-      var angs = [mid - 1.5 * step, mid - 0.5 * step, mid + 0.5 * step, mid + 1.5 * step];
-      var pts = [], i, p;
-      for (i = 0; i < 4; i++) {
+      var angs = [], pts = [], i, p;
+      for (i = 0; i < n; i++) angs.push(mid + (i - (n - 1) / 2) * step);
+      for (i = 0; i < n; i++) {
         p = xy(angs[i], R);
         if (!onScreen(p[0], p[1])) return null;
         pts.push(p);
       }
-      return { pos: pts, angs: angs, R: [R, R, R, R], mid: mid, step: step, tight: true };
+      var Rs_ = []; for (i = 0; i < n; i++) Rs_.push(R);
+      return { pos: pts, angs: angs, R: Rs_, mid: mid, step: step, tight: true, n: n };
     }
     var s = safe();
-    var key = [vw, vh, Math.round(cx), Math.round(cy), Math.round(Rs * 10), Math.round(r * 10), left ? 1 : 0, ring, slot, span, s.left, s.right, s.top, s.bottom].join(",");
+    var key = [vw, vh, Math.round(cx), Math.round(cy), Math.round(Rs * 10), Math.round(r * 10), left ? 1 : 0, ring, slot, span, s.left, s.right, s.top, s.bottom, n, okKey || ""].join(",");
     if (st.packKey === key && st.pack) return st.pack;
     var rec = tryPack(mid0, step0, rNeed(step0));
     if (rec) { st.packKey = key; st.pack = rec; return rec; }
     var step, k, m, mids, R;
-    // If the default quarter-arc goes off-screen, shift mid, then widen or tighten the span, still at one radius.
+    // If the default arc is blocked / off-screen, shift mid, then widen or tighten the span, still at one radius.
     for (step = step0; step <= step0 + 20; step += 0.5) {
       R = rNeed(step);
       for (k = 0; k <= 90; k++) {
@@ -309,6 +318,23 @@
     st.packKey = key; st.pack = null;
     return null;
   }
+  /* v84v-hud: boxes the arc must stay off: the potions, the bottom bar band on Strike's side, the minimap and top bar. */
+  function arcKeepOut(vw, vh, s, left, gap) {
+    var boxes = [];
+    flaskBoxes().forEach(function (b) { boxes.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom }); });
+    ["#minimap", "#btn-mute", "#topbar", "#quest-track"].forEach(function (sel) { var b = rect(q(sel)); if (b) boxes.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom }); });
+    var dh = ((rect(q("#dock-right")) || {}).height) || 44, H = hudCfg();
+    var top = vh - s.bottom - (H.orbBottom || 0) - dh;
+    boxes.push(left ? { left: 0, top: top, right: vw / 2, bottom: vh } : { left: vw / 2, top: top, right: vw, bottom: vh });
+    return boxes;
+  }
+  function circleOk(boxes, x, y, r, gap) {
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i];
+      if (x + r + gap > b.left && x - r - gap < b.right && y + r + gap > b.top && y - r - gap < b.bottom) return false;
+    }
+    return true;
+  }
 
   function layout() {
     st.dirtyA = st.dirtyO = true;
@@ -323,6 +349,11 @@
     st.runs++;
     cast.classList.add("ab-arc");
     clearInline();
+    // v84v-hud: every skill button (and the ultimate) shares one size from data/ui.json arc.slotSize (never under the 44px tap floor)
+    if (c.slotSize > 0) {
+      var ss = Math.max(44, c.slotSize);
+      slots.forEach(function (b) { b.style.width = ss + "px"; b.style.height = ss + "px"; });
+    }
     var vw = innerWidth, vh = innerHeight, s = safe();
     var left = document.body.classList.contains("left-hand");
     var A = applyStrikeScale(atk, c.strikeScale);
@@ -331,32 +362,44 @@
     var Cr = cast.getBoundingClientRect();
     if (!A.width) return;
     var cx = A.left + A.width / 2, cy = A.top + A.height / 2, Rs = A.width / 2, S = slots[0].offsetWidth || 44, r = S / 2;
-    var packed = evenPack(c, vw, vh, cx, cy, Rs, r, left);
+    // v84v-hud: the potions are placed first (they hang off Strike), then the arc is packed round Strike around them.
+    // With an ultimate on screen the arc holds five buttons (the ultimate at the thumb-far end) instead of four.
+    var ult = q("#skill-ult"), hasUlt = !!ult && ult.style.display !== "none" && getComputedStyle(ult).display !== "none";
+    placeFlasks(c, vw, vh, left, []);
+    var kb = arcKeepOut(vw, vh, s, left), kbKey = kb.map(function (b) { return Math.round(b.left) + ":" + Math.round(b.top) + ":" + Math.round(b.right) + ":" + Math.round(b.bottom); }).join("|");
+    function okFn(x, y, rr) { return circleOk(kb, x, y, rr, c.slotGap); }
+    var nArc = hasUlt ? 5 : 4;
+    var packed = evenPack(c, vw, vh, cx, cy, Rs, r, left, nArc, okFn, kbKey);
+    if (!packed && hasUlt) { hasUlt = false; nArc = 4; packed = evenPack(c, vw, vh, cx, cy, Rs, r, left, 4, okFn, kbKey); }
+    if (!packed) packed = evenPack(c, vw, vh, cx, cy, Rs, r, left, 4, null, "free");
     var pos = packed && packed.pos;
     if (!pos) { atk.style.width = ""; atk.style.height = ""; cast.style.left = ""; cast.style.right = ""; cast.style.bottom = ""; cast.style.top = ""; cast.classList.remove("ab-arc"); return; }
-    // slot 1 nearest the top / thumb-opposite side of the fan, 4 nearest the side (low angle first was up, high angle is left/right)
-    // Number them round the arc: slot 1 lowest / nearest the thumb, slot 4 highest? Historic order is by decreasing "up-ness" of the old ph
-    // (slot 1 highest? comment said "slot 1 lowest / nearest the thumb, 4 at the top") but measure names slot1 as the top-most in practice.
-    // Existing tests number #skill-0 as slot1 and expect tight neighbours in index order (0-1, 1-2, 2-3).
-    // packed.pos is already in increasing angle (up-right ... around to left-down), which matches current slot1..slot4 order.
+    st.ultOnArc = false;
+    var ultPos = null;
+    if (nArc === 5 && hasUlt) { var ui = left ? 4 : 0; ultPos = pos[ui]; pos = pos.filter(function (_, i) { return i !== ui; }); st.ultOnArc = true; }
     // v84k: number the slots 1-4 left to right (data/skillbar.json hud.order, default leftToRight) so the HUD matches the
-    // 1-4 row in the skill screen's "Put on the action bar" picker and hotkeys 1-4. Neighbours stay neighbours (0-1, 1-2, 2-3).
+    // 1-4 header strip in the skill screen and hotkeys 1-4. Walk the arc from whichever end is further left; reversing
+    // (not sorting) keeps arc neighbours adjacent.
     var order = (((window.ASHBOUND_DATA || {}).skillbar || {}).hud || {}).order || "leftToRight";
-    // Walk the arc from whichever end is further left; reversing (not sorting) keeps arc neighbours adjacent.
     if (order === "leftToRight" && pos[0][0] > pos[pos.length - 1][0]) pos = pos.slice().reverse();
     slots.forEach(function (b, i) {
       var p = pos[i]; b.style.left = (p[0] - r - Cr.left) + "px"; b.style.top = (p[1] - r - Cr.top) + "px";
     });
-    var arcBox = union(slots.map(function (b) { return b.getBoundingClientRect(); }).concat([A]));
+    var boxList = slots.map(function (b) { return b.getBoundingClientRect(); });
+    if (ultPos) {
+      ult.style.right = "auto"; ult.style.bottom = "auto";
+      ult.style.left = (ultPos[0] - (ult.offsetWidth || S) / 2 - Cr.left) + "px"; ult.style.top = (ultPos[1] - (ult.offsetHeight || S) / 2 - Cr.top) + "px";
+      boxList.push(ult.getBoundingClientRect());
+    }
+    var arcBox = union(boxList.concat([A]));
     var joy = rect(q("#joystick"));
-    var slotBoxes = slots.map(function (b) { return b.getBoundingClientRect(); });
-    placeFlasks(c, vw, vh, left, slotBoxes);
+    var slotBoxes = boxList;
     placeCenterOrbs(c, vw, vh, arcBox, joy);
     placeStam();
     placeMute();
     // v84n: the ultimate button sits clear of everything placed above (js/ab-skillbar.js placeUlt).
     if (window.ABSkillBar && ABSkillBar.placeUlt) { try { ABSkillBar.placeUlt(); } catch (e) { console.warn("placeUlt", e); } }
-    st.last = { H: Math.round(packed && packed.R ? packed.R[0] : (Rs + r + c.ringGap)), r: r, Rs: Rs, cx: Math.round(cx), cy: Math.round(cy), vw: vw, vh: vh, left: left, strikeScale: c.strikeScale, strikeInsetX: c.strikeInsetX || 0, strikeInsetY: c.strikeInsetY || 0, step: packed && packed.step, mid: packed && packed.mid, R: packed && packed.R && packed.R[0] };
+    st.last = { H: Math.round(packed && packed.R ? packed.R[0] : (Rs + r + c.ringGap)), r: r, Rs: Rs, cx: Math.round(cx), cy: Math.round(cy), vw: vw, vh: vh, left: left, strikeScale: c.strikeScale, strikeInsetX: c.strikeInsetX || 0, strikeInsetY: c.strikeInsetY || 0, step: packed && packed.step, mid: packed && packed.mid, n: nArc, ult: !!ultPos, R: packed && packed.R && packed.R[0] };
     keepOut();
   }
 
@@ -396,7 +439,7 @@
     left.style.bottom = bottomL + "px";
     right.style.bottom = bottomR + "px";
     function hudBoxes() {
-      var ids = ["#joystick", "#btn-attack", "#skill-0", "#skill-1", "#skill-2", "#skill-3", "#life-orb", "#mana-orb", "#stam-bar"];
+      var ids = ["#joystick", "#btn-attack", "#skill-0", "#skill-1", "#skill-2", "#skill-3", "#skill-ult", "#life-orb", "#mana-orb", "#stam-bar"];
       var out = ids.map(function (sel) { return rect(q(sel)); }).filter(Boolean);
       flaskBoxes().forEach(function (r) { if (r && r.width > 1 && r.height > 1) out.push(r); });
       return out;
@@ -590,6 +633,6 @@
       btn.style.left = (m.left - hr.left - gap - size) + "px"; btn.style.right = "auto";
     }
   }
-  window.ABHudArc = { layout: layout, origin: origin, avoid: avoid, placeMute: placeMute, stats: function () { return { runs: st.runs, last: st.last, avoid: (st.avoid || []).length }; } };
+  window.ABHudArc = { layout: layout, soon: soon, ultOnArc: function () { return !!st.ultOnArc; }, origin: origin, avoid: avoid, placeMute: placeMute, stats: function () { return { runs: st.runs, last: st.last, avoid: (st.avoid || []).length }; } };
   if (window.ASHBOUND_DATA_READY) window.ASHBOUND_DATA_READY.then(boot, boot); else addEventListener("load", boot);
 })();

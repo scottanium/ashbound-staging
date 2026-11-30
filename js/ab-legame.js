@@ -3,14 +3,14 @@
    same fit rules, persistence (shared stash) and save path as the old buttons. Returns {} or {toast, kind} like zl. */
 (function (root) {
   "use strict";
-  var GRIDS = ["inventory", "stash", "cube", "shared"];
+  var GRIDS = ["inventory", "stash", "cube", "shared", "charms"];
   function overlap(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
   // where an item lives right now: {item, where, slot?}
   function locate(H, uid) {
     var o = H.o, p = o.player;
     if (!p || !uid) return null;
     var f = H.ha(p, uid);
-    if (f && (f.where === "inventory" || f.where === "stash" || f.where === "equip")) return f;
+    if (f && (f.where === "inventory" || f.where === "stash" || f.where === "equip" || f.where === "charms")) return f;
     var c = p.cube && p.cube.items && p.cube.items.find(function (i) { return i.uid === uid; });
     if (c) return { item: c, where: "cube" };
     var sh = H.Ye(), s = sh.items.find(function (i) { return i.uid === uid; });
@@ -31,19 +31,22 @@
     var it = src.item, G = gridOf(H, to, src.where === "shared" ? src.grid : null);
     if (!G || x < 0 || y < 0 || x + it.w > G.w || y + it.h > G.h) return { kind: "bad", why: "edge" };
     if (sharedBlock(it, to, src.where)) return { kind: "bad", why: "shared" };
+    if (to === "charms" && !it.charm) return { kind: "bad", why: "charms" };
+    if (root.ABCharms && ABCharms.blockedHit(G, x, y, it.w, it.h)) return { kind: "bad", why: "locked" };
     var rect = { x: x, y: y, w: it.w, h: it.h };
     var hit = G.items.filter(function (r) { return r.uid !== it.uid && overlap(rect, r); });
     if (!hit.length) return { kind: "ok", src: src };
     if (hit.length > 1 || src.where === "equip") return { kind: "bad", why: "crowded" };
     var o2 = hit[0];
     if (src.where === "shared" && sharedBlock(o2, "shared", to)) return { kind: "bad", why: "shared" };
+    if (src.where === "charms" && to !== "charms" && !o2.charm) return { kind: "bad", why: "charms" };
     // the other item goes where this one was (same grid: room left after the move; other grid: its old spot or any spot)
     return { kind: "swap", src: src, other: o2 };
   }
   function place(H, d) {
     var o = H.o, p = o.player, uid = d.uid, to = d.to, x = d.x | 0, y = d.y | 0;
     var pl = plan(H, uid, to, x, y);
-    if (pl.kind === "bad") return { toast: pl.why === "shared" ? "That can't go in the shared stash." : "It doesn't fit there.", kind: "bad", save: false, touch: false, le: "bad" };
+    if (pl.kind === "bad") return { toast: pl.why === "shared" ? "That can't go in the shared stash." : pl.why === "charms" ? ABCharms.text("onlyCharms") : "It doesn't fit there.", kind: "bad", save: false, touch: false, le: "bad" };
     var src = pl.src, it = src.item, from = src.where;
     var shared = (from === "shared" || to === "shared") ? (src.grid || H.Ye()) : null;
     var G = gridOf(H, to, shared), S = from === "equip" ? null : gridOf(H, from, shared);

@@ -75,11 +75,12 @@
   function UC() {
     var d = ((root.ASHBOUND_DATA || {}).skillbar || {}).ult || {};
     return {
-      enabled: d.enabled !== false, size: d.size != null ? +d.size : 54, gap: d.minGap != null ? +d.minGap : 8, edge: d.edge != null ? +d.edge : 6,
+      enabled: d.enabled !== false, size: d.size != null ? +d.size : Math.max(44, +((((root.ASHBOUND_DATA || {}).ui || {}).arc || {}).slotSize) || 54), gap: d.minGap != null ? +d.minGap : 8, edge: d.edge != null ? +d.edge : 6,
       key: d.key || "5", label: d.label || "Ultimate", tag: d.tag || "ULT", lockedText: d.lockedText || "40", passiveText: d.passiveText || "On",
       ring: d.ring || "#ffd27a", ringLocked: d.ringLocked || "rgba(201,163,94,0.6)", glow: d.glow || "rgba(255,170,70,0.55)",
       lockedToast: d.lockedToast || "Your ultimate unlocks at 40 points in a tree.",
       passiveToast: d.passiveToast || "Your ultimate is passive: it is always on.",
+      skin: Object.assign({ outset: 3.5, bezelPx: 1.6, tickPx: 3.6, ticks: 12, tickDeg: 7, tick: "#ffd97a", bezel: ["#fff1b8", "#d9a441", "#7a4a12", "#f3c566", "#fff1b8"], inner: "rgba(255,226,150,.55)", pulseMs: 2400 }, d.skin || {}),
       avoid: d.avoid || ["#btn-attack", "#skill-0", "#skill-1", "#skill-2", "#skill-3", "#belt-left > *", "#belt-right > *", "#btn-portal", "#btn-transmute", "#life-orb", "#mana-orb", "#stam-bar", "#dock", "#dock-left", "#dock-right", "#joystick", "#minimap", "#btn-mute", "#topbar", "#quest-track", "#hud-goal"]
     };
   }
@@ -94,14 +95,32 @@
   var ultKey = "", ultSeen = 0;
   function ultCss() {
     if (document.getElementById(CSS_ID + "-ult")) return;
-    var c = UC(), s = document.createElement("style"); s.id = CSS_ID + "-ult";
+    var c = UC(), k = c.skin, s = document.createElement("style"); s.id = CSS_ID + "-ult";
+    var ringMask = "radial-gradient(farthest-side,transparent calc(100% - " + k.bezelPx + "px),#000 calc(100% - " + (k.bezelPx - 0.5) + "px))";
+    var tickMask = "radial-gradient(farthest-side,transparent calc(100% - " + k.tickPx + "px),#000 calc(100% - " + (k.tickPx - 0.5) + "px))";
     s.textContent = [
-      "#cast #skill-ult.ult-btn{position:absolute;left:auto;right:auto;top:auto;bottom:auto;width:" + c.size + "px !important;height:" + c.size + "px !important;min-width:" + c.size + "px;min-height:" + c.size + "px;margin:0;padding:0;box-sizing:border-box;border-radius:50% !important;border:2px solid " + c.ring + " !important;box-shadow:0 0 0 2px rgba(18,10,6,.92),0 0 0 4px " + c.ring + ",0 0 16px " + c.glow + " !important;background:radial-gradient(circle at 50% 40%,#43291a,#140b06 72%) !important;z-index:4;touch-action:manipulation;overflow:visible}",
+      // same box as slots 1-4; the ornament is drawn OUTSIDE the box with pseudo-elements so the layout box stays the slot size
+      "#cast #skill-ult.ult-btn{position:absolute;left:auto;right:auto;top:auto;bottom:auto;width:" + c.size + "px !important;height:" + c.size + "px !important;min-width:" + c.size + "px;min-height:" + c.size + "px;margin:0;padding:0;box-sizing:border-box;border-radius:50% !important;border:2px solid transparent !important;" +
+        "background:radial-gradient(circle at 50% 38%,#4a2d1a,#170c06 70%) padding-box,conic-gradient(from 200deg," + k.bezel.join(",") + ") border-box !important;" +
+        "box-shadow:0 0 0 1.5px rgba(14,8,4,.95),inset 0 0 0 1px " + k.inner + ",inset 0 0 9px rgba(255,190,90,.28),0 3px 8px rgba(0,0,0,.65),0 0 12px " + c.glow + " !important;z-index:4;touch-action:manipulation;overflow:visible}",
+      // sunburst bezel: gold ticks round the rim, like the rune rings on Strike but gilded
+      "#cast #skill-ult.ult-btn::before{content:'';position:absolute;inset:-" + k.outset + "px;border-radius:50%;pointer-events:none;z-index:0;" +
+        "background:repeating-conic-gradient(from -" + (k.tickDeg / 2) + "deg," + k.tick + " 0 " + k.tickDeg + "deg,transparent " + k.tickDeg + "deg " + (360 / k.ticks) + "deg);-webkit-mask:" + tickMask + ";mask:" + tickMask + ";filter:drop-shadow(0 0 3px " + c.glow + ")}",
+      // thin outer gold wire ring
+      "#cast #skill-ult.ult-btn::after{content:'';position:absolute;inset:-" + (k.outset - 1) + "px;border-radius:50%;pointer-events:none;z-index:0;background:conic-gradient(from 200deg," + k.bezel.join(",") + ");-webkit-mask:" + ringMask + ";mask:" + ringMask + ";opacity:.9}",
       "#cast #skill-ult.ult-btn > img.skill-ico,#cast #skill-ult.ult-btn > svg.skill-ico{width:84%;height:84%;margin:auto;position:absolute;inset:0;border-radius:50%}",
-      "#cast #skill-ult.is-locked{border-style:dashed !important;border-color:" + c.ringLocked + " !important;box-shadow:0 0 0 2px rgba(18,10,6,.92),0 0 0 4px " + c.ringLocked + " !important;}",
-      "#cast #skill-ult .ult-lock{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 var(--ua-title,serif);color:#e8c36a;opacity:.85;pointer-events:none}",
+      // ready: the ornament breathes (glow only; layout never moves). Cooling or no-mana: it holds still and dims.
+      "@keyframes abUltBreathe{0%,100%{filter:drop-shadow(0 0 2px " + c.glow + ") brightness(1)}50%{filter:drop-shadow(0 0 7px " + c.ring + ") brightness(1.25)}}",
+      "#cast #skill-ult[data-state=ready]:not(.is-cooling)::before{animation:abUltBreathe " + k.pulseMs + "ms ease-in-out infinite}",
+      "#cast #skill-ult.is-cooling::before,#cast #skill-ult.is-cooling::after{filter:saturate(.45) brightness(.7);animation:none}",
+      "#cast #skill-ult.is-locked{border-color:transparent !important;background:radial-gradient(circle at 50% 38%,#2a1b12,#0e0705 72%) padding-box,conic-gradient(from 200deg," + c.ringLocked + "," + c.ringLocked + ") border-box !important;box-shadow:0 0 0 1.5px rgba(14,8,4,.95),0 2px 6px rgba(0,0,0,.6) !important}",
+      "#cast #skill-ult.is-locked::before{opacity:.28;animation:none;filter:none}",
+      "#cast #skill-ult.is-locked::after{opacity:.4}",
+      "#cast #skill-ult .ult-lock{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 var(--ua-title,serif);color:#e8c36a;opacity:.85;pointer-events:none;z-index:1}",
       "#cast #skill-ult.is-passive .ult-lock{font-size:22px;color:#ffd27a;opacity:1}",
-      "#cast #skill-ult .ult-tag{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);z-index:5;padding:0 5px;border-radius:7px;font:700 11px/13px var(--sans,sans-serif);letter-spacing:.04em;color:#ffd27a;background:#24160c;border:1px solid " + c.ring + ";pointer-events:none;white-space:nowrap}",
+      // ULT plate: a small gilded tab sitting on the lower rim (inside the 6px below the box)
+      "#cast #skill-ult .ult-tag{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);z-index:5;padding:0 5px;border-radius:6px;font:700 10px/12px var(--sans,sans-serif);letter-spacing:.06em;color:#ffe3a0;background:linear-gradient(#3a2412,#1a0e07);border:1px solid " + c.ring + ";box-shadow:0 1px 2px #000,0 0 6px " + c.glow + ";pointer-events:none;white-space:nowrap}",
+      "#cast #skill-ult.is-locked .ult-tag{color:#b89a62;border-color:" + c.ringLocked + ";box-shadow:0 1px 2px #000}",
       "#cast #skill-ult .key{z-index:5}",
       "body.panel-open #cast #skill-ult{visibility:hidden}"
     ].join("\n");
@@ -113,15 +132,17 @@
     if (!b) {
       ultCss();
       b = document.createElement("button"); b.type = "button"; b.id = "skill-ult"; b.className = "skill-btn ult-btn";
-      b.setAttribute("data-act", "cast"); b.setAttribute("data-slot", "4"); cast.appendChild(b); ultKey = ""; api.ultPos = null;
+      b.setAttribute("data-act", "cast"); b.setAttribute("data-slot", "4"); cast.appendChild(b); ultKey = ""; api.ultPos = null; relayout();
     } else if (b.parentNode !== cast) cast.appendChild(b);
     return b;
   }
+  // v84v-hud: the ultimate sits on the skill arc (js/ab-hudarc.js lays it out); ask for a relayout when it appears or goes
+  function relayout() { var H = root.ABHudArc; if (H && H.soon) H.soon(); }
   function paintUlt(s) {
     var c = UC(), b = ultBtn(); if (!b) return;
     var T = root.ABTree, on = c.enabled && T && T.active && T.active(s.player);
-    if (!on) { if (b.style.display !== "none") b.style.display = "none"; return; }
-    if (b.style.display === "none") { b.style.display = ""; api.ultPos = null; }
+    if (!on) { if (b.style.display !== "none") { b.style.display = "none"; relayout(); } return; }
+    if (b.style.display === "none") { b.style.display = ""; api.ultPos = null; relayout(); }
     var u = ultState(s.player), d = u.id && T.tools && T.tools.skillDef(u.id), key = u.state + ":" + (u.id || "");
     if (key !== ultKey) {
       ultKey = key; b.dataset.state = u.state; b.dataset.skill = u.id || "";
@@ -138,6 +159,11 @@
   function placeUlt() {
     var b = document.getElementById("skill-ult"), atk = document.getElementById("btn-attack"), cast = document.getElementById("cast");
     if (!b || !atk || !cast || b.style.display === "none" || document.body.classList.contains("panel-open")) return null;
+    var H = root.ABHudArc;
+    if (H && H.ultOnArc && H.ultOnArc()) { // v84v-hud: the arc already placed it in line with slots 1-4
+      var rb = b.getBoundingClientRect(); api.ultPos = { x: Math.round(rb.left + rb.width / 2), y: Math.round(rb.top + rb.height / 2), R: 0, deg: 0, fallback: false, arc: true, key: "arc", boxes: 0 };
+      return api.ultPos;
+    }
     var c = UC(), S = c.size, A = atk.getBoundingClientRect(); if (!A.width) return null;
     var vw = root.innerWidth, vh = root.innerHeight, key = [vw, vh, Math.round(A.left), Math.round(A.top), document.body.classList.contains("left-hand")].join(",");
     var Cr = cast.getBoundingClientRect(), cx = A.left + A.width / 2, cy = A.top + A.height / 2, Rs = A.width / 2;

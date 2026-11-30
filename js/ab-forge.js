@@ -48,7 +48,7 @@
   /* Hone: if the affix's group has a bigger entry the item's level allows, swap to it; else step the affix's tier +1 and grow its
      numbers by hone.stepPct of the pool values per step (up to T7 and the item level's tier). */
   function ilvlTier(it) { return root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(it.ilvl || 1) : 7; }
-  function scaleBag(m, k) { var o = {}; for (var q in m) { var v = m[q]; o[q] = q === "skills" ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * k); }) : (typeof v === "number" ? Math.round(v * k * 10) / 10 : v); } return o; }
+  function scaleBag(m, k) { var o = {}; for (var q in m) { var v = m[q]; o[q] = (q === "skills" || q === "treeSkills") ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * k); }) : (typeof v === "number" ? Math.round(v * k * 10) / 10 : v); } return o; }
   function honeTarget(it, idx) {
     var a = (it.affixes || [])[idx], d = a && defOf(a); if (!d) return null;
     var pool = a.prefix ? pools().pre : pools().suf, cur = a.tier || tierFor(d);

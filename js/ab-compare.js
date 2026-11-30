@@ -26,6 +26,7 @@
     if (!m) return;
     for (var k in m) {
       if (k === "skills" && m.skills && typeof m.skills === "object") { for (var id in m.skills) add(T, "skills:" + id, +m.skills[id] || 0); }
+      else if (k === "treeSkills" && m.treeSkills && typeof m.treeSkills === "object") { for (var tid in m.treeSkills) add(T, "treeSkills:" + tid, +m.treeSkills[tid] || 0); }
       else add(T, k, m[k]);
     }
   }
@@ -49,7 +50,7 @@
     if (!m) return [];
     var out = [];
     if (m.skills) for (var id in m.skills) out.push("skills:" + id);
-    for (var k in m) if (k !== "skills") out.push(k);
+    for (var k in m) { if (k === "skills") continue; if (k === "treeSkills" && m.treeSkills && typeof m.treeSkills === "object") { for (var tid in m.treeSkills) out.push("treeSkills:" + tid); continue; } out.push(k); }
     return out;
   }
   function ctx(item, peer) {
@@ -87,7 +88,7 @@
       if (k.charAt(0) === "@" || c.shown[k] || c.mine[k] != null) continue;
       if (Math.abs(val(c.peer[k])) < 0.05) continue;
       var m = {};
-      if (k.indexOf("skills:") === 0) { m.skills = {}; m.skills[k.slice(7)] = c.peer[k]; } else m[k] = c.peer[k];
+      if (k.indexOf("skills:") === 0) { m.skills = {}; m.skills[k.slice(7)] = c.peer[k]; } else if (k.indexOf("treeSkills:") === 0) { m.treeSkills = {}; m.treeSkills[k.slice(11)] = c.peer[k]; } else m[k] = c.peer[k];
       out.push({ key: k, mods: m });
     }
     return out;

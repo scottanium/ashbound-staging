@@ -15,9 +15,10 @@
   function on() { var c = cfg(); return !!(c && c.enabled !== false && !off()); }
   function keySets() {
     if (sets) return sets;
-    var c = cfg() || {}; sets = { p: {}, u: {} };
+    var c = cfg() || {}; sets = { p: {}, u: {}, a: {} };
     (c.powerStats || []).forEach(function (k) { sets.p[k] = 1; });
     (c.utilityStats || []).forEach(function (k) { sets.u[k] = 1; });
+    (c.attributeStats || []).forEach(function (k) { sets.a[k] = 1; delete sets.u[k]; delete sets.p[k]; });
     return sets;
   }
   function tierOf0(item) {
@@ -66,9 +67,18 @@
     if (!on() || !item) return 1;
     return levelPower(item.ilvl || 1) * rarityPower(item) * stagePower(item) * budget(item);
   }
+  /* v84v: attributes (str/dex/vit/ene) gain half of what the power stats gain: 1 + (ItemPower - 1) x attributeFactor.
+     Nothing changes while level x rarity x awaken stage power is 1 (Act 1, Epic and below), so unique budget alone never moves them. */
+  function attrMul(item) {
+    if (!on() || !item) return 1;
+    var f = (cfg() || {}).attributeFactor; if (f == null) f = 0.5;
+    if (levelPower(item.ilvl || 1) * rarityPower(item) * stagePower(item) <= 1) return 1;
+    return 1 + (itemMul(item) - 1) * f;
+  }
   function round(orig, v) { return Math.abs(orig - Math.round(orig)) < 1e-9 ? Math.round(v) : Math.round(v * 10) / 10; }
   function mulFor(item, key, P, U) {
     var s = keySets();
+    if (s.a[key]) return attrMul(item);
     if (s.p[key]) return P;
     if (s.u[key]) return U;
     return 1;
@@ -77,11 +87,11 @@
   function scaleMods(item, mods) {
     if (!mods || !on() || !item) return mods;
     var P = itemMul(item), U = utilityMul(item);
-    if (P === 1 && U === 1) return mods;
+    if (P === 1 && U === 1 && attrMul(item) === 1) return mods;
     var o = {};
     for (var k in mods) {
       var v = mods[k];
-      if (k === "skills" || k === "allSkills") { o[k] = v; continue; }
+      if (k === "skills" || k === "allSkills" || k === "treeSkills") { o[k] = v; continue; }
       var m = mulFor(item, k, P, U);
       if (typeof v === "number") o[k] = m === 1 ? v : round(v, v * m);
       else if (Array.isArray(v)) o[k] = v.map(function (x) { return typeof x === "number" && m !== 1 ? round(x, x * m) : x; });
@@ -92,7 +102,7 @@
   /* one number of a power stat on this item ("dmg" for weapon damage, "defense") */
   function num(item, key, v) {
     if (!on() || !item || typeof v !== "number") return v;
-    var m = key === "dmg" || keySets().p[key] ? itemMul(item) : (keySets().u[key] ? utilityMul(item) : 1);
+    var m = keySets().a[key] ? attrMul(item) : (key === "dmg" || keySets().p[key] ? itemMul(item) : (keySets().u[key] ? utilityMul(item) : 1));
     return m === 1 ? v : round(v, v * m);
   }
   /* tooltip context: abItemTextHtml sets the item it is drawing; Hn and socket lines scale through it */
@@ -185,6 +195,6 @@
     return item;
   }
   root.ABPower = { on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
-    stagePower: stagePower, itemMul: itemMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
+    stagePower: stagePower, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

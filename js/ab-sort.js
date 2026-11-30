@@ -20,6 +20,7 @@
   function fits(grid, it, x, y, excludeUid) {
     var w = it.w || 1, h = it.h || 1;
     if (x < 0 || y < 0 || x + w > grid.w || y + h > grid.h) return false;
+    if (grid.blocked && root.ABCharms && root.ABCharms.blockedHit(grid, x, y, w, h)) return false; // charm pouch: locked cells
     var r = { x: x, y: y, w: w, h: h }, items = grid.items || [];
     for (var i = 0; i < items.length; i++) {
       var o = items[i];

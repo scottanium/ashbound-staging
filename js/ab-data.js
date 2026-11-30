@@ -28,6 +28,8 @@
     ["audio", "data/audio.json", true],
     ["spawns", "data/spawns.json", true],
     ["stashCfg", "data/stash.json", true],
+    // v84v: charm pouch grid, locked cells, text (js/ab-charms.js). Optional: missing = a 6x4 pouch with the default text.
+    ["charms", "data/charms.json", true],
     ["lootFilter", "data/lootfilter.json", true],
     ["stats", "data/stats.json", true],
     ["skillTreeUi", "data/skilltree-ui.json", true],
@@ -51,8 +53,14 @@
     // r15: loot picker config and extra campaign uniques (js/ab-lootpick.js). Optional: missing = old drop picker.
     ["lootPick", "data/lootpick.json", true],
     ["uniquesR15", "data/uniques-r15.json", true],
+    // v84v: gear for each skill tree (data/uniques-trees.json), same shape as the r15 file
+    ["uniquesTrees", "data/uniques-trees.json", true],
     // v84u: pickup labels, tap boxes, door guard, zone keep (js/ab-pickup.js, js/ab-zonekeep.js). Optional: missing = the old behaviour.
     ["pickup", "data/pickup.json", true],
+    // v84v: Diablo-style item cells (js/ab-itemlook.js). Optional: missing = the painted rarity frames stay.
+    ["itemlook", "data/itemlook.json", true],
+    // v84v: the forge yard + Forge screen (js/ab-forgeyard.js, js/ab-forgeui.js). Optional: missing = no yard, the old Bench.
+    ["forge", "data/forge.json", true],
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
     ["skillTreeCommon", "data/skilltrees-common.json", true],
@@ -95,6 +103,7 @@
     D.spawns = bag.spawns || null; // spawnspread: monster spread along each zone (data/spawns.json)
     D.skillArt = bag.skillArt || null; // r14: painted skill icons (optional)
     D.stashCfg = bag.stashCfg || null;
+    D.charmsCfg = bag.charms || null;
     D.lootFilter = bag.lootFilter || null;
     D.props3d = bag.props3d || null;
     D.collision = bag.collision || null; // r15 wallfix: colliders match the drawn obstacles (data/collision.json)
@@ -154,6 +163,8 @@
     // r15: campaign uniques from data/uniques-r15.json join the original list (before the Ashen twins).
     D.lootPick = bag.lootPick || null;
     D.pickup = bag.pickup || null;
+    D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
+    D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
     if (bag.uniquesR15 && Array.isArray(bag.uniquesR15.uniques)) {
       const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
       const have = {};
@@ -161,6 +172,14 @@
       for (const u of bag.uniquesR15.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
       D.uniques = list;
       D.uniquesR15 = bag.uniquesR15.uniques;
+    }
+    if (bag.uniquesTrees && Array.isArray(bag.uniquesTrees.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesTrees.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.uniquesTrees = bag.uniquesTrees.uniques;
     }
     if (bag.uniquesAshen) {
       if (typeof ABAshen !== "undefined" && ABAshen.merge) ABAshen.merge(D, bag.uniquesAshen);

@@ -218,6 +218,10 @@
 
   // v84u: a tree may add extra projectiles at point milestones (ember.volley). Cinder Spark fires a narrow fan,
   // still aimed along the current facing (the game already turns to the target). Each coal is a full Spark (Kindle, damage).
+  // v84v: numbers from worn Ember uniques (data/unique-effects.json spark_coal / kindled_mana / slag_rock via ABEffects.passiveSum).
+  function gearFx(p, type, key) { return (root.ABEffects && root.ABEffects.passiveSum && p) ? (root.ABEffects.passiveSum(p, type, key) || 0) : 0; }
+  function gearFxMax(p, type, key) { return (root.ABEffects && root.ABEffects.passiveMax && p) ? root.ABEffects.passiveMax(p, type, key) : null; }
+  function bloomAreaMul(p) { return 1 + gearFx(p, "kindled_mana", "bloomRadius") / 100; }
   function volleyOf(p, id) {
     const t = id ? treeOfSkill(p, id) : null;
     const v = (t && t.volley) || null;
@@ -231,16 +235,18 @@
       else if (!next) next = m;
     }
     const deg = v && v.spreadDeg != null ? v.spreadDeg : 11;
-    return { n: 1 + extra, extra: extra, spread: deg * Math.PI / 180, next: next, pts: pts, tree: t, skill: skill };
+    // v84v: a unique's extra coals (spark_coal) add on top of the milestone coals
+    const gear = t ? Math.max(0, Math.floor(gearFx(p, "spark_coal", "projectiles"))) : 0;
+    return { n: 1 + extra + gear, extra: extra + gear, treeExtra: extra, gear: gear, spread: deg * Math.PI / 180, next: next, pts: pts, tree: t, skill: skill };
   }
   function projectileCount(p, id) { return volleyOf(p, id).n; }
   function volleyLine(p, id) {
     const v = volleyOf(p, id);
     if (!v || !v.tree || id !== v.skill) return "";
     const noun = (n) => n === 1 ? "coal" : "coals";
-    let s = "Fires " + v.n + " " + noun(v.n) + ".";
+    let s = "Fires " + v.n + " " + noun(v.n) + (v.gear ? (treeUiStr("gearCoals", { n: v.gear }) || " (" + v.gear + " from gear)") : "") + ".";
     if (v.next) {
-      const more = (v.next.projectiles || 0) - v.extra;
+      const more = (v.next.projectiles || 0) - (v.treeExtra != null ? v.treeExtra : v.extra);
       if (more > 0) s += " +" + more + " " + noun(more) + " at " + v.next.pts + " points in Ember.";
     }
     return s;
@@ -268,7 +274,7 @@
     const t = treeOfSkill(p, def.id); if (!t) return false;
     const { mul, area } = treeMul(p, t), k = kitOf(p);
     const extra = k && k.castExtra ? k.castExtra(e, def, t) : null;
-    const d2 = scaled(def, mul, area, extra);
+    const d2 = scaled(def, mul, area * (def.id === "cinder_bloom" ? bloomAreaMul(p) : 1), extra);
     withSkill(def.id, () => {
       withMul(mul, () => {
         const fn = (k && k.behaviors && k.behaviors[def.behavior]) || BEHAVIORS[def.behavior];
@@ -780,6 +786,18 @@
     const t = treeDef(sc.tree), lab = (t && t.scaling && t.scaling.label) || STAT_NAMES[sc.stat] || sc.stat;
     return "+" + (Math.round(sc.pct * 10) / 10) + "% " + ((t && t.name) || "tree") + " damage from " + lab + " (" + sc.pctPerPoint + "% per point).";
   }
+  // v84v: worn Ember uniques that change a skill say so on its tip (texts in data/skilltree-ui.json strings, fallbacks here).
+  function gearLine(p, id) {
+    if (id === "slag_rain") {
+      const n = Math.floor(gearFx(p, "slag_rock", "rocks")); if (n <= 0) return "";
+      return (treeUiStr("gearRocks", { n: n }) || ("Your gear adds " + n + " more slag " + (n === 1 ? "rock" : "rocks") + " to each cast."));
+    }
+    if (id === "cinder_bloom") {
+      const r = Math.round(gearFx(p, "kindled_mana", "bloomRadius")); if (r <= 0) return "";
+      return (treeUiStr("gearBloom", { pct: r }) || ("Your gear makes the burst " + r + "% wider."));
+    }
+    return "";
+  }
   function rankLines(d, rank) {
     let lines = [];
     if (d.tree) { lines.push(d.about || ""); for (const n of d.notes || []) lines.push(n); }
@@ -788,6 +806,8 @@
     if (p && d && d.id) {
       const v = volleyLine(p, d.id);
       if (v && (lines || []).indexOf(v) < 0) lines.splice(Math.min(1, lines.length), 0, v);
+      const g = gearLine(p, d.id);
+      if (g && (lines || []).indexOf(g) < 0) lines = (lines || []).concat([g]);
       const extra = scaleLine(p, d.id);
       if (extra && (lines || []).indexOf(extra) < 0) lines = (lines || []).concat([extra]);
     }
@@ -919,15 +939,33 @@
       const pr = d2.params, aim = aimPoint(e, pr.range || 7.5), tx = aim.x, ty = aim.y;
       const rad = Array.isArray(pr.radius) ? pr.radius[0] : pr.radius || 1.7;
       const [lo, hi] = H.te(pr.fire, rank);
-      let sum = 0, n = 0;
-      for (const m of near(e, tx, ty, rad)) {
-        const f = H.fire(e, lo, hi); sum += f; n++;
-        H.apply(e, m, { fire: f, kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: false, tag: "slag" });
+      const rock = (x, y, k) => {
+        let sum = 0, n = 0;
+        for (const m of near(e, x, y, rad)) {
+          const f = H.fire(e, lo, hi) * k; sum += f; n++;
+          H.apply(e, m, { fire: f, kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: false, tag: "slag" });
+        }
+        const avg = n ? sum / n : H.fire(e, lo, hi) * k;
+        pool({ x: x, y: y, r: rad, t: pr.poolSeconds || 4, every: pr.poolTick || 0.5, tick: pr.poolTick || 0.5, dmg: avg * (pr.poolPct || 25) / 100, el: "fire", tag: "slag" });
+        e.effects.push({ type: "ring", x: x, y: y, radius: rad, t: 0.4, max: 0.4, color: "#ff6a2a" });
+        H.particles(e, x, y, "#ff7a3c", 14, "fire");
+        api.slagRocks = (api.slagRocks || 0) + 1;
+      };
+      rock(tx, ty, 1);
+      // v84v: a unique's extra rocks (slag_rock) land on the nearest other foes outside the first burst, else on the same spot
+      // for sameTargetPct % damage (data/unique-effects.json via the item's effect numbers).
+      const more = Math.max(0, Math.floor(gearFx(e.player, "slag_rock", "rocks")));
+      if (more > 0) {
+        const p = e.player, rng = pr.range || 7.5, same = gearFxMax(p, "slag_rock", "sameTargetPct");
+        const used = [[tx, ty]];
+        for (let i = 0; i < more; i++) {
+          const cand = (e.world.monsters || []).filter((m) => !m.dead && !m.friendly && Math.hypot(m.x - p.x, m.y - p.y) <= rng + (m.radius || 0.3)
+            && used.every(([ux, uy]) => Math.hypot(m.x - ux, m.y - uy) > rad))
+            .sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty));
+          if (cand.length) { rock(cand[0].x, cand[0].y, 1); used.push([cand[0].x, cand[0].y]); api.slagSpread = (api.slagSpread || 0) + 1; }
+          else { rock(tx, ty, (same != null ? same : 50) / 100); api.slagSame = (api.slagSame || 0) + 1; }
+        }
       }
-      const avg = n ? sum / n : H.fire(e, lo, hi);
-      pool({ x: tx, y: ty, r: rad, t: pr.poolSeconds || 4, every: pr.poolTick || 0.5, tick: pr.poolTick || 0.5, dmg: avg * (pr.poolPct || 25) / 100, el: "fire", tag: "slag" });
-      e.effects.push({ type: "ring", x: tx, y: ty, radius: rad, t: 0.4, max: 0.4, color: "#ff6a2a" });
-      H.particles(e, tx, ty, "#ff7a3c", 14, "fire");
       api.slagCasts = (api.slagCasts || 0) + 1;
     }
     function bulwark(e, d2, rank) {
@@ -945,7 +983,7 @@
       const r = rankOf(e, "cinder_bloom") || (t ? nodeRank(t.nodes.find((n) => n.skill === "cinder_bloom"), p.tree.pts[t.id] || 0) : 0);
       if (!bloom || r <= 0 || !t) return;
       const { mul, area } = treeMul(p, t);
-      const d2 = scaled(bloom, mul, area * radiusMul);
+      const d2 = scaled(bloom, mul, area * radiusMul * bloomAreaMul(p));
       withMul(mul, () => H.nova(e, d2, r));
       api.freeBlooms = (api.freeBlooms || 0) + 1;
       if (why === "heart") api.heartBlooms = (api.heartBlooms || 0) + 1;

@@ -200,7 +200,7 @@
     var cap = max(player);
     var lifeBtn = rootEl.querySelector("#flask-life") || rootEl.querySelector("#belt-left .flask");
     if (lifeBtn) paintStack(lifeBtn, player.belt[LIFE], count(player, "life"), "life", icon, title, cap);
-    var manaBtns = rootEl.querySelectorAll("#belt-right button.flask");
+    var manaBtns = rootEl.querySelectorAll("#belt-right button.flask:not(#flask-life)");
     if (manaBtns[0]) {
       if (!manaBtns[0].id) manaBtns[0].id = "flask-mana";
       paintStack(manaBtns[0], player.belt[MANA0], count(player, "mana"), "mana", icon, title, cap);

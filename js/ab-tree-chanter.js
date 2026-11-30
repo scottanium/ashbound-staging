@@ -73,7 +73,7 @@
     postSheet(p, sheet) {
       if (((sheet.ranks && sheet.ranks.bell_that_holds) || 0) > 0) {
         const add = (sheet.mana || 0) * (P("bell_that_holds").manaToLightPct || 1.5) / 100;
-        sheet.lightMin = (sheet.lightMin || 0) + add; sheet.lightMax = (sheet.lightMax || 0) + add; sheet.bellLight = Math.round(add * 10) / 10;
+        sheet.lightMin = (sheet.lightMin || 0) + add; sheet.lightMax = (sheet.lightMax || 0) + add; sheet.bellLight = Math.round(add * 10) / 10; sheet.treeLightFlat = (sheet.treeLightFlat || 0) + add; /* tree flat, exempt from the spell flat-add rule */
       }
     },
     behaviors: { tree_toll: toll, tree_carillon: carillon, tree_hush: hush, tree_silence: silence, tree_still_water: stillWater },

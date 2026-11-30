@@ -220,9 +220,9 @@
     var FR = FO.fringe;
     if (FR) for (var j6 = 0; j6 < d.h; j6++) for (var i6 = 0; i6 < d.w; i6++) {
       if (tileAt(d, i6, j6) !== T_.WALL) continue;
-      if (FR.top && (tileAt(d, i6 + 1, j6) !== T_.WALL || tileAt(d, i6, j6 + 1) !== T_.WALL || tileAt(d, i6 - 1, j6) !== T_.WALL || tileAt(d, i6, j6 - 1) !== T_.WALL) && hash(i6, j6, seed + 51) < FR.top) {
+      if (FR.top && (tileAt(d, i6 + 1, j6) !== T_.WALL || tileAt(d, i6, j6 + 1) !== T_.WALL || tileAt(d, i6 - 1, j6) !== T_.WALL || tileAt(d, i6, j6 - 1) !== T_.WALL) && hash(i6, j6, seed + 51) < FR.top * (FR.topClump ? (hash(Math.floor(i6 / FR.topClump), Math.floor(j6 / FR.topClump), seed + 59) < .5 ? FR.topClumpLo : 1) : 1)) { // v84v: topClump/topClumpLo = clumps of dense and sparse stretches (no one-per-tile cadence); topScale = size range
         var tx_ = i6 + .25 + hash(i6, j6, seed + 52) * .5, ty_ = j6 + .25 + hash(i6, j6, seed + 53) * .5, tr = hash(i6, j6, seed + 54) < (FR.topTrees || 0) * (P(st, "fringeTrees") != null ? P(st, "fringeTrees") : 1);
-        var ar = tr ? FR.trees : FR.sprites; if (!thin(tx_, ty_, 61)) fringe.push({ x: tx_, y: ty_, n: ar[Math.floor(hash(i6, j6, seed + 55) * ar.length) % ar.length], s: 1 + hash(i6, j6, seed + 56) * .4, f: hash(i6, j6, seed + 57) < .5, ph: hash(i6, j6, seed + 58) * 6.28, tree: tr, lift: 1 });
+        var ar = tr ? FR.trees : FR.sprites; if (!thin(tx_, ty_, 61)) fringe.push({ x: tx_, y: ty_, n: ar[Math.floor(hash(i6, j6, seed + 55) * ar.length) % ar.length], s: FR.topScale ? FR.topScale[0] + (FR.topScale[1] - FR.topScale[0]) * Math.pow(hash(i6, j6, seed + 56), FR.topScalePow || 1) : 1 + hash(i6, j6, seed + 56) * .4, f: hash(i6, j6, seed + 57) < .5, ph: hash(i6, j6, seed + 58) * 6.28, tree: tr, lift: 1 });
       }
       [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(function (o, q) {
         var ni = i6 + o[0], nj = j6 + o[1], tt = tileAt(d, ni, nj); if (tt === T_.WALL || ni < 0 || nj < 0 || ni >= d.w || nj >= d.h) return;

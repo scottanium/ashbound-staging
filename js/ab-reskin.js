@@ -62,8 +62,9 @@
     o.push(P + "#dock button{position:relative;background:none !important;border-color:transparent !important;border-radius:4px !important;box-shadow:0 3px 8px rgba(0,0,0,.55) !important;border-image:" + v("dock_plate") + " " + n + " fill / " + (d.rim || 10) + "px stretch !important;color:" + t.label + ";justify-content:flex-end !important;overflow:visible}");
     o.push(P + "#dock button .dock-ico{visibility:hidden}");
     o.push(P + "#dock button::before{content:'';position:absolute;left:50%;top:" + (d.glyphTop || 2) + "px;width:" + gs + "px;height:" + gs + "px;margin-left:-" + gs / 2 + "px;background:center/contain no-repeat;filter:brightness(1.3) saturate(1.1) drop-shadow(0 1px 1px #000);pointer-events:none}");
-    Object.keys(g).forEach(function (id) { o.push(P + "#dock button#btn-panel-" + id + "::before{background-image:" + v("hg_" + g[id]) + "}"); });
+    Object.keys(g).forEach(function (id) { o.push(P + "#dock button#" + (id === "portal" ? "btn-portal" : "btn-panel-" + id) + "::before{background-image:" + v("hg_" + g[id]) + "}"); });
     o.push(P + "#dock .dock-lab{position:relative;font-family:var(--ua-label);font-size:" + lab + "px !important;line-height:" + (lab + 1) + "px;letter-spacing:0;white-space:nowrap;color:" + t.label + ";text-shadow:0 1px 1px #000,0 0 3px #000;margin-bottom:1px}");
+    o.push(P + "#dock button#btn-portal::before{filter:brightness(1.1) saturate(1.1) drop-shadow(0 0 4px rgba(90,170,255,.6)) drop-shadow(0 1px 1px #000)}");
     o.push(P + "#dock button:active{filter:brightness(1.25)}");
     o.push(P + "#dock button.ab-guide,"+ P + "#dock button.is-on," + P + "body.panel-open #dock button[aria-pressed=true]{filter:drop-shadow(0 0 5px rgba(255,150,60,.85))}");
     // tap area: when the dock is squeezed (Island side), widen the hit box into the gap without moving anything

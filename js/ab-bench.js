@@ -2,12 +2,26 @@
    ABBench.register({id, label, order, html(state) -> string, onAct(act, el, state) -> {toast, kind}|null}).
    Opened from the bench NPC panel ("The bench"), from an item popup, or ABBench.open(tabId, {uid}). Stays inside the safe
    area (--safe-l/--safe-r from js/ab-safearea.js), so it clears the Dynamic Island in both landscape orientations.
-   Labels: data/power.json bench. */
+   Labels: data/power.json bench.
+   v84v Forge screen: when data/forge.json is on, the title, tab order, tab labels and station icons come from forge.json
+   ("tabs"), the panel gets the "forge" class (medieval-arcane skin in js/ab-forgeui.js) and the header shows the crafting
+   level. open(tab, {station}) remembers which station opened it. Tabs may define onClose() to drop a pending confirm
+   (a confirm that is closed or cancelled never changes an item). */
 (function (root) {
   "use strict";
   var tabs = [], st = { open: false, tab: null, uid: null }, el = null, css = false;
   function D() { return root.ASHBOUND_DATA || {}; }
   function cfg() { return ((D().power || {}).bench) || {}; }
+  function fcfg() {
+    var f = D().forge; if (!f || f.enabled === false) return null;
+    try { if (/(?:^|[?&])forge=0(?:&|$)/.test(location.search || "")) return null; } catch (e) {}
+    return f;
+  }
+  function tabCfg(t) { var f = fcfg(); return (f && f.tabs && f.tabs[t.id]) || null; }
+  function ord(t) { var c = tabCfg(t); return c && c.order != null ? c.order : (t.order || 0); }
+  function lab(t) { var c = tabCfg(t); return (c && c.label) || t.label; }
+  function sorted() { return tabs.slice().sort(function (a, b) { return ord(a) - ord(b); }); }
+  function icon(t) { var c = tabCfg(t), f = fcfg(); if (!c || !c.icon || !f) return ""; return '<i class="bti" aria-hidden="true" style="background-image:url(' + esc(((f.art || {}).dir || "assets/forge") + "/icon_" + c.icon + ".webp") + ')"></i>'; }
   function S() { return root.ASHBOUND && ASHBOUND.state; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function style() {
@@ -39,6 +53,8 @@
       "#ab-bench .fpick button{flex:0 0 auto;width:var(--ab-ico-w,58px);height:var(--ab-ico-h,56px);border:1px solid #4a3a28;border-radius:8px;background:#211812;position:relative;padding:2px;display:flex;align-items:center;justify-content:center}",
       "#ab-bench .fpick button.on{border-color:#ffb060;box-shadow:0 0 0 1px #ffb060 inset}",
       "#ab-bench .fpick .w{position:absolute;left:2px;top:1px;font-size:8.5px;color:#ffcf96}",
+      "#ab-bench .bt button{display:inline-flex;align-items:center;gap:4px}#ab-bench .bt .bti{display:inline-block;width:22px;height:22px;margin:-4px 0 -4px -4px;background:center/contain no-repeat;flex:0 0 22px}",
+      "#ab-bench .clv{color:#ffcf96;font-weight:700;margin-right:4px}#ab-bench .cbar{display:inline-block;vertical-align:middle;width:46px;height:5px;border-radius:3px;background:#3a2c20;overflow:hidden;margin:0 2px}#ab-bench .cbar b{display:block;height:100%;background:#d9772e}",
       "#ab-bench .chip{display:inline-block;font-size:10.5px;border:1px solid #5a4630;border-radius:20px;padding:1px 7px;color:#c9b79c;margin:1px 2px 1px 0}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
@@ -46,7 +62,13 @@
   function register(t) { tabs = tabs.filter(function (x) { return x.id !== t.id; }); tabs.push(t); tabs.sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); if (st.open) render(); }
   function walletLine() {
     var s = S(); if (!s || !root.ABAwaken) return "";
-    return ABAwaken.walletText(s.player);
+    var lv = "";
+    if (fcfg() && root.ABForge && ABForge.craftLevel) {
+      var p = s.player, l = ABForge.craftLevel(p), t = ((((D().power || {}).crafting || {}).level || {}).xpToLevel) || [], nx = t[l + 1], pr = t[l] || 0, xp = p.craftXp || 0;
+      var pct = nx != null ? Math.max(0, Math.min(100, Math.round(100 * (xp - pr) / Math.max(1, nx - pr)))) : 100;
+      lv = '<span class="clv" data-craft-level="' + l + '">' + esc(((fcfg().text || {}).craftLevel) || "Crafting") + " " + l + ' <i class="cbar"><b style="width:' + pct + '%"></b></i></span> ';
+    }
+    return lv + ABAwaken.walletText(s.player);
   }
   function render() {
     style();
@@ -55,13 +77,16 @@
       el.addEventListener("click", onClick);
     }
     if (!st.open) { el.hidden = true; return; }
-    var s = S(), tab = tabs.find(function (t) { return t.id === st.tab; }) || tabs[0];
+    var s = S(), list = sorted(), tab = list.find(function (t) { return t.id === st.tab; }) || list[0];
     if (!tab) return;
     st.tab = tab.id;
-    var title = cfg().title || "The bench", oldBb = el.querySelector(".bb"), keep = oldBb && el.getAttribute("data-tab") === tab.id ? oldBb.scrollTop : 0;
+    var title = (fcfg() && fcfg().title) || cfg().title || "The bench", oldBb = el.querySelector(".bb"), keep = oldBb && el.getAttribute("data-tab") === tab.id ? oldBb.scrollTop : 0;
     var body = ""; try { body = tab.html(s, st) || ""; } catch (e) { body = '<div class="no">' + esc(e.message) + "</div>"; }
-    el.innerHTML = '<div class="bh"><h2>' + esc(title) + '</h2><div class="bt">' + tabs.map(function (t) { return '<button type="button" data-bench-tab="' + esc(t.id) + '" class="' + (t.id === tab.id ? "on" : "") + '">' + esc(t.label) + "</button>"; }).join("") +
-      '</div><button type="button" class="bx" data-bench-close aria-label="Close">\u00d7</button></div><div class="wallet">' + walletLine() + '</div><div class="bb">' + body + "</div>";
+    el.classList.toggle("forge", !!fcfg());
+    var ft = fcfg() && root.ABForgeYard && ABForgeYard.tier ? ABForgeYard.tier() : 0; if (ft) el.setAttribute("data-ft", ft); else el.removeAttribute("data-ft");
+    var tk = root.ABForgeUI && ABForgeUI.testHtml ? ABForgeUI.testHtml() : "";
+    el.innerHTML = '<div class="bh"><h2>' + esc(title) + '</h2><div class="bt">' + list.map(function (t) { return '<button type="button" data-bench-tab="' + esc(t.id) + '" class="' + (t.id === tab.id ? "on" : "") + '">' + icon(t) + "<span>" + esc(lab(t)) + "</span></button>"; }).join("") +
+      '</div><button type="button" class="bx" data-bench-close aria-label="Close">\u00d7</button></div><div class="wallet">' + walletLine() + '</div>' + tk + '<div class="bb">' + body + "</div>";
     el.hidden = false; el.setAttribute("data-tab", tab.id);
     var bb = el.querySelector(".bb"); if (bb && keep) bb.scrollTop = keep; // keep the place after an action
   }
@@ -75,22 +100,24 @@
   function onClick(ev) {
     var t = ev.target.closest("button,[data-bench-act]"); if (!t || !el.contains(t)) return;
     if (t.hasAttribute("data-bench-close")) { close(); return; }
-    var tb = t.getAttribute("data-bench-tab"); if (tb) { st.tab = tb; render(); return; }
+    if (t.hasAttribute("data-forge-test") && root.ABForgeUI && ABForgeUI.test) { var tr = null; try { tr = ABForgeUI.test(t.getAttribute("data-forge-test")); } catch (e) { tr = { ok: false, toast: e.message, kind: "bad" }; } toast(tr); render(); return; }
+    var tb = t.getAttribute("data-bench-tab"); if (tb) { leave(); st.tab = tb; render(); return; }
     var act = t.getAttribute("data-bench-act"); if (!act || t.disabled) return;
     var tab = tabs.find(function (x) { return x.id === st.tab; });
     var r = null; try { r = tab && tab.onAct ? tab.onAct(act, t, S(), st) : null; } catch (e) { r = { ok: false, toast: e.message, kind: "bad" }; }
     toast(r); render();
   }
-  function open(tab, opts) { st.open = true; st.tab = tab || st.tab || (tabs[0] && tabs[0].id); st.uid = opts && opts.uid || null; var s = S(); if (s && s.ui) { s.ui.selected = null; } render(); }
-  function close() { st.open = false; render(); var s = S(); if (s && s.ui) s.ui.rev++; }
+  function leave() { tabs.forEach(function (t) { if (t.onClose) try { t.onClose(); } catch (e) {} }); }
+  function open(tab, opts) { if (!st.open) leave(); st.open = true; st.tab = tab || st.tab || (sorted()[0] && sorted()[0].id); st.uid = opts && opts.uid || null; st.station = opts && opts.station || null; var s = S(); if (s && s.ui) { s.ui.selected = null; } render(); }
+  function close() { leave(); st.open = false; render(); var s = S(); if (s && s.ui) s.ui.rev++; }
   /* the bench NPC panel and item popups get buttons with data-bench-open="tab" [data-uid] */
   if (root.document) document.addEventListener("click", function (ev) {
     var t = ev.target.closest && ev.target.closest("[data-bench-open]"); if (!t) return;
     ev.preventDefault(); ev.stopPropagation(); open(t.getAttribute("data-bench-open"), { uid: t.getAttribute("data-uid") });
   }, true);
   function buttons() {
-    return '<div class="bench-open-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">' + tabs.map(function (t) {
-      return '<button type="button" class="btn slim" data-bench-open="' + esc(t.id) + '">' + esc(t.label) + "</button>"; }).join("") + "</div>";
+    return '<div class="bench-open-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">' + sorted().filter(function (t) { return t.id !== "box"; }).map(function (t) {
+      return '<button type="button" class="btn slim" data-bench-open="' + esc(t.id) + '">' + esc(lab(t)) + "</button>"; }).join("") + "</div>";
   }
   // v84q1: icon box size from data/power.json bench.icon (matches the compact doll slot for that item)
   function iconSize(it, kind) {
@@ -114,6 +141,6 @@
     return '<div class="ico ' + esc(itemCls(it)) + '" style="' + iconStyle(it) + '">' + (inner || "") + icoExtras(it) + "</div>";
   }
   function pickCls(it, extra) { return ((extra || "") + " " + itemCls(it)).trim(); }
-  root.ABBench = { register: register, open: open, close: close, render: render, isOpen: function () { return st.open; }, tab: function () { return st.tab; }, state: st, esc: esc, buttons: buttons, toast: toast, tabs: function () { return tabs.slice(); },
+  root.ABBench = { register: register, open: open, close: close, render: render, isOpen: function () { return st.open; }, tab: function () { return st.tab; }, state: st, esc: esc, buttons: buttons, toast: toast, tabs: function () { return sorted(); }, label: lab, forgeOn: function () { return !!fcfg(); },
     iconSize: iconSize, iconStyle: iconStyle, icoWrap: icoWrap, pickCls: pickCls, itemCls: itemCls };
 })(typeof window !== "undefined" ? window : self);

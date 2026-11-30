@@ -625,7 +625,7 @@
   function scaleModBag(mods, mul, skip) {
     if (!mods || mul === 1) return mods ? JSON.parse(JSON.stringify(mods)) : mods;
     const out = {};
-    const skipKeys = skip || { skills: 1 };
+    const skipKeys = skip || { skills: 1, treeSkills: 1 };
     for (const k of Object.keys(mods)) {
       const v = mods[k];
       if (skipKeys[k]) {
@@ -862,7 +862,7 @@
     const base = uniqueBaseMods(item);
     const rarity = (root.ABEffects && ABEffects.statMul) ? ABEffects.statMul(item) : uniqueStatMul(item);
     // Remnant is a crumb of the *unconsumed* unique lines, never the proc.
-    const mods = scaleModBag(base, mul * (rarity || 1), { skills: 1 });
+    const mods = scaleModBag(base, mul * (rarity || 1), { skills: 1, treeSkills: 1 });
     return {
       uniqueId: key,
       setId: item.setId || null,

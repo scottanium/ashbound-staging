@@ -82,6 +82,7 @@
     sell: ICO("M12 2l2.2 4.5L19 7.2l-3.5 3.4.8 4.9L12 13.8 7.7 15.5l.8-4.9L5 7.2l4.8-.7L12 2z"),
     pack: ICO("M8 5l1-2h6l1 2h4v14H4V5h4zm2 3v2h4V8h-4z"),
     shared: ICO("M4 8h7v10H4V8zm9 0h7v10h-7V8zM7 5h3v2H7V5zm9 0h3v2h-3V5z"),
+    pouch: ICO("M9 3h6l-1.2 3H15a4 4 0 014 4v1c0 5-2.6 9-7 9s-7-4-7-9v-1a4 4 0 014-4h1.2L9 3zm3 8a2 2 0 100 4 2 2 0 000-4z"),
     cube: ICO("M3 7l9-4 9 4v10l-9 4-9-4V7zm9 2l6-2.6-6-2.7-6 2.7L12 9zm-7 1.2V16l6 2.7V12.4L5 10.2zm14 0l-6 2.2v6.3l6-2.7v-5.8z"),
     sleep: ICO("M13 3a8 8 0 1 0 8 9 6.5 6.5 0 0 1-8-9z"),
     awaken: ICO("M11 4h2v3h-2V4zm0 13h2v3h-2v-3zM4 11h3v2H4v-2zm13 0h3v2h-3v-2zM6.2 6.2l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm8.1 8.1l2.1 2.1-1.4 1.4-2.1-2.1 1.4-1.4zM6.2 17.8l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4zm8.1-8.1l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4zM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"),
@@ -102,6 +103,7 @@
     if (act === "to-stash") return { icon: "stash", label: "Stash" };
     if (act === "to-shared") return { icon: "shared", label: "Shared" };
     if (act === "to-pack") return { icon: "pack", label: "Pack" };
+    if (act === "to-charms") return { icon: "pouch", label: "Pouch" };
     if (act === "to-cube") return { icon: "cube", label: "Box" };
     if (act === "consume-into") return { icon: "consume", label: "Consume" };
     if (act === "consume-sleep") return { icon: "sleep", label: "Sleep" };

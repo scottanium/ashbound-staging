@@ -522,6 +522,18 @@
       return rec;
     }
 
+    if (typId === "kindled_mana") {
+      // v84v Ember hood: spell hits on Kindled foes (js/ab-skilltree.js sigStacks "ember") restore mana
+      if (payload.source && payload.source !== "player") return;
+      var kindK = payload.kind || (payload.packet && payload.packet.kind);
+      if (kindK !== "spell" || !target || !(payload.amount > 0)) return;
+      var kst = root.ABTree && ABTree.sigStacks ? ABTree.sigStacks(target, "ember") : 0;
+      if (!(kst > 0)) return;
+      var gotK = manaHero(state, nums.mana || 0);
+      rec = note(item, typ, nums, { mana: gotK, stacks: kst, capstone: fx.capstone });
+      return rec;
+    }
+
     if (typId === "life_on_kill") {
       var healed2 = healHero(state, nums.heal || 0, "kill");
       rec = note(item, typ, nums, { healed: healed2, capstone: fx.capstone });
@@ -529,6 +541,33 @@
       flash(state, typ, player ? player.x : 0, player ? player.y : 0);
       return rec;
     }
+  }
+
+  /* v84v: summed numbers of a passive (or partly passive) effect across worn uniques, e.g. passiveSum(p, "spark_coal", "projectiles").
+     Effect + capstone both count; numbers are the resolved ones the tooltip prints. */
+  function passiveSum(player, typeId, key) {
+    var items = equippedUniques(player), sum = 0, i, j, list, n;
+    for (i = 0; i < items.length; i++) {
+      list = effectsOn(items[i]);
+      for (j = 0; j < list.length; j++) {
+        if (!list[j].type || list[j].type.id !== typeId) continue;
+        n = list[j].nums && list[j].nums[key];
+        if (typeof n === "number") sum += n;
+      }
+    }
+    return sum;
+  }
+  function passiveMax(player, typeId, key) {
+    var items = equippedUniques(player), best = null, i, j, list, n;
+    for (i = 0; i < items.length; i++) {
+      list = effectsOn(items[i]);
+      for (j = 0; j < list.length; j++) {
+        if (!list[j].type || list[j].type.id !== typeId) continue;
+        n = list[j].nums && list[j].nums[key];
+        if (typeof n === "number" && (best == null || n > best)) best = n;
+      }
+    }
+    return best;
   }
 
   function handle(event, payload) {
@@ -573,7 +612,7 @@
       // still clone
     }
     function walk(v, key) {
-      if (key === "skills") return v;
+      if (key === "skills" || key === "treeSkills") return v; // v84v: +tree skills are ranks, never scaled
       if (typeof v === "number") return scaleVal(v, mul);
       if (Array.isArray(v)) return v.map(function (x) { return typeof x === "number" ? scaleVal(x, mul) : x; });
       if (v && typeof v === "object") {
@@ -603,6 +642,8 @@
     formatText: formatText,
     scaleMods: scaleMods,
     equipped: equippedUniques,
+    passiveSum: passiveSum,
+    passiveMax: passiveMax,
     fired: function () { return fired.slice(); },
     lastFired: function () { return fired.length ? fired[fired.length - 1] : null; },
     clearFired: function () { fired = []; },

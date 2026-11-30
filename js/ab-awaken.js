@@ -140,7 +140,7 @@
     if (s >= 1) {
       var b = bestAffix(e), k = C().bestAffixBonus || 0.2;
       if (b && b.mods) { var mods = (root.ABFeel && ABFeel.affixMods && !b.unique ? ABFeel.affixMods(b, e.slot) : null) || b.mods, part = {};
-        for (var key in mods) { if (key === "skills") continue; var v = mods[key]; part[key] = Array.isArray(v) ? v.map(function (x) { return x * k; }) : (typeof v === "number" ? v * k : v); }
+        for (var key in mods) { if (key === "skills" || key === "treeSkills") continue; var v = mods[key]; part[key] = Array.isArray(v) ? v.map(function (x) { return x * k; }) : (typeof v === "number" ? v * k : v); }
         V(t, Z(sc(part))); }
     }
     if (s >= 2) { var tm = themeMods(e); if (tm) V(t, Z(sc(tm))); }
