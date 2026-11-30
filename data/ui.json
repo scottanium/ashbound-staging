@@ -637,7 +637,7 @@
   "closeOnEquip": true
  },
  "compare": {
-  "about": "v84n (TTPC-49): item compare. The Compared to equipped block always shows when the item can go in an occupied slot (noChange when nothing differs). js/ab-compare.js puts each stat's difference next to its line on the bag item (colors.better green, colors.worse red) and lists stats only the worn item has as red lines tagged lostTag. lowerIsBetter: stat keys where less is better.",
+  "about": "v84n (TTPC-49): item compare. The Compared to equipped block always shows when the item can go in an occupied slot (noChange when nothing differs). js/ab-compare.js puts each stat's difference next to its line on the bag item (colors.better green, colors.worse red) and lists stats only the worn item has as red lines tagged lostTag. lowerIsBetter: stat keys where less is better. v84x (TTPC-77): the Compared to equipped block is a two-column grid (layout.columns). Each cell is the stat name left and the change right; leftover rows stay in the left column. Sizes in CSS px.",
   "head": "Compared to equipped",
   "noChange": "No change",
   "colors": {
@@ -647,7 +647,22 @@
   "lostTag": "Lose",
   "plus": "+",
   "minus": "\u2212",
-  "lowerIsBetter": []
+  "lowerIsBetter": [],
+  "layout": {
+   "about": "v84x (TTPC-77): Compared to equipped is a two-column grid (stat name left, change right), one stat per row. columns is the name|value pair. js/ab-leui.js and js/ab-compare.js read these.",
+   "columns": 2,
+   "padX": 6,
+   "padY": 3,
+   "gapX": 10,
+   "gapY": 1,
+   "cellGap": 4,
+   "fontSize": 11,
+   "lineHeight": 15,
+   "fitFontSize": 10,
+   "fitLineHeight": 13,
+   "arrow": 4,
+   "arrowH": 6
+  }
  },
  "invFull": {
   "about": "v84n (TTPC-52, js/ab-invfull.js): on phones in landscape the gear panel fills the whole screen; on the Pack tab Sort / Fill belt / Stow sit in one bottom row (rowH) beside the consume strip and the bag cells grow up to maxCell px into the freed room. Doll slots keep their size. Insets come from the safe area; pad / gap values in CSS px. Cell height = (screen - safe insets - padTop - padBottom - headH - 3*gap - rowH - slack) / rows; slack covers the grid border. artPad: px of padding around a bag item's art inside its 1px border (the art was 8px smaller than the cell, now 4px). Landscape only (portrait keeps the old panel). Makings chips (shards, runes, gems) ride in the bottom row as rowH squares, up to matsMaxW px wide, then scroll sideways.",
