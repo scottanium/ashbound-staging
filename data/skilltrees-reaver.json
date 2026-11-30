@@ -240,7 +240,7 @@
       "attackStyle": "melee",
       "usesWeapon": true,
       "scaleStats": [
-        "strength"
+        "dexterity"
       ],
       "scaleVia": [
         "weapon"
@@ -336,7 +336,7 @@
       "attackStyle": "melee",
       "usesWeapon": true,
       "scaleStats": [
-        "strength"
+        "dexterity"
       ],
       "scaleVia": [
         "weapon"
@@ -349,8 +349,8 @@
         "range": 2.1,
         "arc": 6.28,
         "physMult": [
-          1.0,
-          0.04
+          1.95,
+          0.078
         ],
         "perStackPct": 15,
         "sigConsume": 10
@@ -401,7 +401,7 @@
       "attackStyle": "melee",
       "usesWeapon": true,
       "scaleStats": [
-        "strength"
+        "dexterity"
       ],
       "scaleVia": [
         "weapon"
@@ -412,8 +412,8 @@
         "range": 2.0,
         "arc": 0.9,
         "physMult": [
-          1.5,
-          0.05
+          2.25,
+          0.075
         ],
         "healPctPerHit": 3,
         "maxHeals": 5
@@ -548,7 +548,7 @@
       "attackStyle": "melee",
       "usesWeapon": true,
       "scaleStats": [
-        "strength"
+        "dexterity"
       ],
       "scaleVia": [
         "weapon"
@@ -561,8 +561,8 @@
         "arc": 1.4,
         "range": 1.35,
         "physMult": [
-          1.15,
-          0.05
+          1.725,
+          0.075
         ],
         "sigApply": 1
       },
@@ -626,7 +626,7 @@
       "attackStyle": "melee",
       "usesWeapon": true,
       "scaleStats": [
-        "strength"
+        "dexterity"
       ],
       "scaleVia": [
         "weapon"
@@ -639,8 +639,8 @@
         "arc": 2.4,
         "range": 1.6,
         "physMult": [
-          1.2,
-          0.05
+          1.8,
+          0.075
         ],
         "sigConsume": 15
       },

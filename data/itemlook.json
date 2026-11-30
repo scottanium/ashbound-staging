@@ -1,0 +1,130 @@
+{
+  "about": "v84v-itemlook: Diablo-style item cells. Nearly transparent black boxes replace the painted rarity frames on bag, stash, equip (doll) slots, tooltip icons and vendor shop icons. Rarity still reads as a faint tint and a thin low-alpha edge. Item art gets a stronger rarity-coloured glow plus higher contrast and saturation so it pops against the dark well. Ground drops keep their existing dark name labels (already a plain fill, not an ornate frame) and get the same stronger glow and contrast on the icon. Numbers live here; js/ab-itemlook.js applies them. Socket pips, charm-size cells, drag and drop and tap targets are unchanged.",
+  "enabled": true,
+  "box": {
+    "rgb": "0,0,0",
+    "alpha": 0.45,
+    "radiusPx": 2,
+    "edgeWidthPx": 1,
+    "edgeRgb": "0,0,0",
+    "edgeAlpha": 0.26,
+    "tintAlpha": 0.04
+  },
+  "edge": {
+    "common": 0.14,
+    "magic": 0.26,
+    "rare": 0.28,
+    "elite": 0.26,
+    "epic": 0.28,
+    "legendary": 0.3,
+    "fabled": 0.3,
+    "mythical": 0.34,
+    "set": 0.3,
+    "unique": 0.32,
+    "ashen": 0.36,
+    "currency": 0.18
+  },
+  "tint": {
+    "common": 0,
+    "magic": 0.03,
+    "rare": 0.03,
+    "elite": 0.03,
+    "epic": 0.03,
+    "legendary": 0.04,
+    "fabled": 0.04,
+    "mythical": 0.05,
+    "set": 0.04,
+    "unique": 0.04,
+    "ashen": 0.05,
+    "currency": 0.02
+  },
+  "art": {
+    "contrast": 1.28,
+    "saturate": 1.35,
+    "brightness": 1.1
+  },
+  "glow": {
+    "magic": {
+      "px": 7,
+      "alpha": 0.95
+    },
+    "rare": {
+      "px": 8.5,
+      "alpha": 1
+    },
+    "elite": {
+      "px": 8.5,
+      "alpha": 1
+    },
+    "epic": {
+      "px": 9,
+      "alpha": 1
+    },
+    "legendary": {
+      "px": 10,
+      "alpha": 1
+    },
+    "fabled": {
+      "px": 10,
+      "alpha": 1
+    },
+    "mythical": {
+      "px": 11,
+      "alpha": 1
+    },
+    "set": {
+      "px": 10,
+      "alpha": 1,
+      "ring": 1.2
+    },
+    "unique": {
+      "px": 12,
+      "alpha": 1,
+      "ring": 1.8,
+      "pulse": true,
+      "pulseAlpha": 0.52,
+      "periodS": 2.8
+    },
+    "ashen": {
+      "px": 14,
+      "alpha": 1,
+      "ring": 2,
+      "color": "#ff7a2a",
+      "inner": "#ffe2a0",
+      "innerPx": 1.4,
+      "pulse": true,
+      "pulseAlpha": 0.65,
+      "periodS": 2.2,
+      "groundBoost": 1.2
+    }
+  },
+  "ground": {
+    "blurMul": 2.2,
+    "alpha": 1,
+    "contrast": 1.28,
+    "saturate": 1.35,
+    "brightness": 1.1
+  },
+  "select": {
+    "edge": "rgba(255, 210, 140, 0.7)",
+    "glow": "rgba(255, 170, 80, 0.45)",
+    "glowPx": 6
+  },
+  "order": [
+    "magic",
+    "rare",
+    "elite",
+    "epic",
+    "legendary",
+    "fabled",
+    "mythical",
+    "set",
+    "unique",
+    "ashen"
+  ],
+  "pulse": {
+    "size": "58%",
+    "min": 0.22,
+    "max": 0.7
+  }
+}

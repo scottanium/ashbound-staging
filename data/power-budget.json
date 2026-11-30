@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "written": "2026-11-29",
+  "about": "TTPC-74 item power budget. These are the caps Tink set so item level gates every system. The game does not yet enforce them; tests/power_budget.py measures current data/power.json plus the affix pools against these caps and fails when a juiced low-level item gets too close to L50 gear. Values are shares of the item-level-and-rarity base, except awaken (a staged multiplier that is itself item-level gated). Docs: docs/POWER-BUDGET.md.",
+  "base": {
+    "about": "Base = levelPower(ilvl) x effectiveRarity(ilvl, rarity). levelPower is the existing curve: max(minPower, growth^(ilvl-anchorIlvl)). The rarity premium above 1.0 is blended by item level so a low-level Mythical does not get the full endgame 7x.",
+    "rarityBlend": {
+      "fromIlvl": 14,
+      "fullIlvl": 50,
+      "about": "effectiveRarity = 1 + (rarityPower-1) x clamp((ilvl-fromIlvl)/(fullIlvl-fromIlvl), 0, 1). At ilvl 14 and below every rarity has effective 1.0 (Act 1 stays unchanged). At 50 the table in power.json is used in full (Legendary 1.8, Fabled 3.5, Mythical 7)."
+    }
+  },
+  "systemShares": {
+    "about": "Maximum extra combat power each system may add, as a fraction of that item's level-and-rarity base. Shares are additive. All systems together (except awaken) may not add more than combinedCap.",
+    "affixesSlotsImbue": 0.40,
+    "hone": 0.15,
+    "enchant": 0.20,
+    "setBinding": 0.15,
+    "gems": 0.10,
+    "runewords": 0.25,
+    "combinedCap": 1.00,
+    "notes": {
+      "affixesSlotsImbue": "Slot count follows rarity (Epic 4, Legendary 5, Mythical 6), but each affix's raw numbers are capped by the item level's tier. Imbue only fills empty slots up to that rarity cap; it does not raise the cap.",
+      "hone": "Hone may raise an affix only up to the item level's tier (and T6/T7 also need crafting level 4/6). It cannot make an L10 affix as strong as an L50 one.",
+      "enchant": "Designed +0 to +20 plus milestone abilities. Not built yet. Early milestones stay modest; the big picks wait until +15 and +20, and those too are item-level gated.",
+      "setBinding": "The set tag and this piece's own set affix, once set crafting exists. Full 2/3/5/6-piece set bonuses are a character-level budget, not a single-item budget, and will be capped when that backbone is built.",
+      "gems": "Socketed gems (and loose runes in sockets) that are not a finished runeword.",
+      "runewords": "The word's bonus on top of the base. A finished word still gives up affixLoss (2) imbue slots. Normal words stay capped at Fabled. Elder words need high item level (elderMinMlvl)."
+    }
+  },
+  "awaken": {
+    "about": "Awaken is the late-game multiplier on top of base, not one of the additive shares. The L50 fully awakened Mythical vs L50 Epic target (~30x) stays. What changes is that low-level items cannot reach the high stages.",
+    "maxStageByIlvl": [
+      [14, 0],
+      [20, 1],
+      [30, 2],
+      [40, 3],
+      [45, 4],
+      [50, 5]
+    ],
+    "aboutMaxStage": "At or below the listed item level, this is the highest awaken stage the item may fight at, also limited by maxStageByRarity in power.json. L14 and below stay Dormant. Full Awake (stage 5, x4.3) is only for item level 50 Mythical (and other rarities at their own stage caps)."
+  },
+  "levelCapRule": {
+    "about": "A fully juiced low-level item must not rival real high-level gear. The test crafts the best possible L10 Mythical (max affixes, hone to the ilvl tier cap, imbue to the rarity cap, plus the designed set-binding share) and fails if its offense score gets too close to a typical L50 Epic or Legendary.",
+    "lowIlvl": 10,
+    "lowRarity": "mythical",
+    "includeSystems": ["affixesSlotsImbue", "hone", "setBinding"],
+    "includeAwakenOnLow": false,
+    "includeAwakenOnReference": true,
+    "epicRatioCap": 0.50,
+    "legendaryRatioCap": 0.35,
+    "referenceEpic": {"ilvl": 50, "rarity": "epic", "awakenToRarityCap": true, "maxAffixesAndHone": true},
+    "referenceLegendary": {"ilvl": 50, "rarity": "legendary", "awakenToRarityCap": true, "maxAffixesAndHone": true},
+    "score": "offense: scaled average weapon damage, plus scaled flat elemental, plus enhanced-damage applied to that weapon damage. This is what makes a low-level item feel like it can replace a high-level one.",
+    "weaponBase": "spire_blade",
+    "aboutBase": "Same base at both item levels, because item power is meant to scale a given base as its item level rises. spire_blade matches the existing r18_power tests. A second diagnostic row uses the strongest native base at each item level (kiln_maul at L10, heart_mallet at L50) because the current pool has no bases above ilvl 16."
+  }
+}

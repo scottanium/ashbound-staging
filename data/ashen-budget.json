@@ -1,0 +1,123 @@
+{
+  "about": "v84v-trees: Ashen DPS budget. Scott's rule: no single item above about +100% DPS at L50. Each listed Ashen twin has its OFFENSE (offenseKeys mods + signature/capstone damage) scaled by factor, so its worst-case gain (any class/tree, all-in L50, Mythical, vs the template piece in that slot, mixed or skills-only) is <= targetPct. Defense, utility and skill ranks are untouched. Originals are never changed. Factors from tests/r30_ashen_calibrate.py; baked by tools/bake-ashen.py via tools/ashen_budget.py. Factors are solved for ~95% on the worst tree (linear fit over the bisection points; the sim's proc noise is about +/-10%). v84v attributes: strength/dexterity/energy are offense keys too (attributes now scale with item power at half rate, power.json attributeFactor); vitality is not.",
+  "targetPct": 100,
+  "level": 50,
+  "offenseKeys": [
+    "enhancedDamage",
+    "fireDamage",
+    "coldDamage",
+    "lightningDamage",
+    "poisonDamage",
+    "physDamage",
+    "fireDamagePercent",
+    "coldDamagePercent",
+    "lightningDamagePercent",
+    "poisonDamagePercent",
+    "critChance",
+    "attackSpeed",
+    "castSpeed",
+    "strength",
+    "dexterity",
+    "energy",
+    "minionDamagePercent"
+  ],
+  "fxKeys": [
+    "damage"
+  ],
+  "trim": {
+    "ashen_branded_saber": {
+      "factor": 0.29,
+      "worstTree": "briar_stalker/hide",
+      "beforePct": 291.6,
+      "targetPct": 95,
+      "pass": 2
+    },
+    "ashen_glass_oath": {
+      "factor": 0.651,
+      "worstTree": "briar_stalker/hide",
+      "beforePct": 167.8,
+      "targetPct": 95,
+      "pass": 4
+    },
+    "ashen_heart_nail": {
+      "factor": 0.34,
+      "worstTree": "briar_stalker/hide",
+      "beforePct": 260.7,
+      "targetPct": 95,
+      "pass": 2
+    },
+    "ashen_hearthbrand": {
+      "factor": 0.36,
+      "worstTree": "cinder_warden/ember",
+      "beforePct": 215.2,
+      "targetPct": 95
+    },
+    "ashen_hush_staff": {
+      "factor": 0.696,
+      "worstTree": "bell_chanter/hymn",
+      "beforePct": 137.8,
+      "targetPct": 95,
+      "pass": 3
+    },
+    "ashen_kept_bell": {
+      "factor": 0.57,
+      "worstTree": "briar_stalker/hide",
+      "beforePct": 141.4,
+      "targetPct": 95
+    },
+    "ashen_kiln_door": {
+      "factor": 0.243,
+      "worstTree": "cinder_warden/warden",
+      "beforePct": 224.9,
+      "targetPct": 95,
+      "pass": 3
+    },
+    "ashen_kiln_oath": {
+      "factor": 0.326,
+      "worstTree": "cinder_warden/ember",
+      "beforePct": 218.9,
+      "targetPct": 95,
+      "pass": 4
+    },
+    "ashen_kilntooth": {
+      "factor": 0.46,
+      "worstTree": "salt_reaver/edge",
+      "beforePct": 187.1,
+      "targetPct": 95,
+      "pass": 2,
+      "note": "v84v: base Kilntooth trimmed twice (~13% then ~8.5% more, targeting +95% on Ember); factor 0.46 left so the twin stays under the cap."
+    },
+    "ashen_mawglass": {
+      "factor": 0.58,
+      "worstTree": "briar_stalker/hide",
+      "beforePct": 179.9,
+      "targetPct": 95
+    },
+    "ashen_pale_note": {
+      "factor": 0.54,
+      "worstTree": "briar_stalker/hide",
+      "beforePct": 142.5,
+      "targetPct": 95
+    },
+    "ashen_reed_string": {
+      "factor": 0.696,
+      "worstTree": "reed_caller/tide",
+      "beforePct": 131.0,
+      "targetPct": 95,
+      "pass": 3
+    },
+    "ashen_shadechord": {
+      "factor": 0.673,
+      "worstTree": "reed_caller/bond",
+      "beforePct": 133.5,
+      "targetPct": 95,
+      "pass": 3
+    },
+    "ashen_spire_vow": {
+      "factor": 0.87,
+      "worstTree": "cinder_warden/ember",
+      "beforePct": 108.1,
+      "targetPct": 95
+    }
+  }
+}

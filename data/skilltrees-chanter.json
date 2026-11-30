@@ -131,7 +131,13 @@
         "slow": true,
         "color": "#b6c8ff"
       },
-      "sigAbout": "The Slow Ring Hushes everything it touches (slowed, easier to hurt); the Hymn tree is about holding a room still."
+      "sigAbout": "The Slow Ring Hushes everything it touches (slowed, easier to hurt); the Hymn tree is about holding a room still.",
+      "scaling": {
+        "stat": "ene",
+        "pctPerPoint": 0.8,
+        "label": "Energy",
+        "about": "Hymn spells deal +{pctPerPoint}% damage per point of Energy."
+      }
     },
     {
       "id": "keep",
@@ -255,10 +261,10 @@
         "strikes": 3,
         "gap": 0.25,
         "light": [
-          6,
-          10,
-          1.4,
-          1.8
+          3.6,
+          6.0,
+          0.84,
+          1.08
         ],
         "sigConsume": 10
       },
@@ -344,7 +350,8 @@
         "energy"
       ],
       "scaleVia": [
-        "skillMul"
+        "skillMul",
+        "tree.scaling"
       ],
       "about": "A ring of lightning that slows everything it touches for 4 seconds and leaves it Hushed: +4% damage from you per stack (up to 3).",
       "notes": [],
@@ -354,10 +361,10 @@
           0.03
         ],
         "light": [
-          4,
-          8,
-          1.1,
-          1.4
+          14.0,
+          28.0,
+          3.85,
+          4.9
         ],
         "slowSec": 4,
         "sigApply": 1
@@ -575,10 +582,10 @@
         "range": 7,
         "radius": 0.18,
         "light": [
-          3,
-          5,
-          0.8,
-          1.1
+          5.4,
+          9.0,
+          1.44,
+          1.98
         ],
         "sigApply": 1
       },
@@ -656,10 +663,10 @@
           0.03
         ],
         "light": [
-          5,
-          9,
-          1.3,
-          1.6
+          9.0,
+          16.2,
+          2.34,
+          2.88
         ],
         "sigConsume": 12
       },

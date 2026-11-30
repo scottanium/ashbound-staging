@@ -1,0 +1,912 @@
+{
+  "version": 1,
+  "enabled": true,
+  "about": "v84v forge (forge-notes/DESIGN.md). A forge yard in each town hub, built from props of kind 'forge' added at runtime by js/ab-forgeyard.js (ABZones.onWorld), on open tiles only. Every station opens the Forge screen (js/ab-bench.js skinned by js/ab-forgeui.js) on its tab. Painted art: assets/forge (tools/import_forgegfx.py from forge-notes/gen-src). Costs of the old actions stay in data/power.json crafting; new actions (smelt, ashmark bind, starter kit) are here. Player-facing text: forge-notes/KOTO-forge-text.txt (Koto polishes).",
+  "title": "The Forge",
+  "art": {
+    "dir": "assets/forge",
+    "sprites": {
+      "hall": {
+        "src": "spr_forge_hall.jpg",
+        "px": 512,
+        "sat": 0.9,
+        "gain": 0.92,
+        "icon": 96
+      },
+      "anvil": {
+        "src": "spr_forge_anvil.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "crucible": {
+        "src": "spr_forge_crucible.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "runetable": {
+        "src": "spr_forge_runetable.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "altar": {
+        "src": "spr_forge_altar.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "cube": {
+        "src": "spr_forge_cube.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "smith": {
+        "src": "spr_forge_smith.jpg",
+        "px": 384,
+        "sat": 0.88,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "hall_t2": {
+        "src": "tier/hall_t2.jpg",
+        "px": 560,
+        "sat": 0.9,
+        "gain": 0.92
+      },
+      "hall_t3": {
+        "src": "tier/hall_t3.jpg",
+        "px": 560,
+        "sat": 0.9,
+        "gain": 0.92
+      },
+      "hall_t4": {
+        "src": "tier/hall_t4.jpg",
+        "px": 560,
+        "sat": 0.9,
+        "gain": 0.92
+      },
+      "hall_t5": {
+        "src": "tier/hall_t5.jpg",
+        "px": 640,
+        "sat": 0.9,
+        "gain": 0.92
+      },
+      "anvil_fine": {
+        "src": "tier/anvil_fine.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "anvil_grand": {
+        "src": "tier/anvil_grand.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "crucible_fine": {
+        "src": "tier/crucible_fine.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "crucible_grand": {
+        "src": "tier/crucible_grand.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "runetable_fine": {
+        "src": "tier/runetable_fine.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "keepViolet": true
+      },
+      "runetable_grand": {
+        "src": "tier/runetable_grand.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "keepViolet": true
+      },
+      "altar_fine": {
+        "src": "tier/altar_fine.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "altar_grand": {
+        "src": "tier/altar_grand.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "cube_fine": {
+        "src": "tier/cube_fine.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "keepViolet": true
+      },
+      "cube_grand": {
+        "src": "tier/cube_grand.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "keepViolet": true
+      },
+      "markstone": {
+        "src": "tier/markstone.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95,
+        "icon": 96
+      },
+      "markstone_fine": {
+        "src": "tier/markstone_fine.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "markstone_grand": {
+        "src": "tier/markstone_grand.jpg",
+        "px": 320,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "plinth": {
+        "src": "tier/plinth.jpg",
+        "px": 256,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "banner": {
+        "src": "tier/banner.jpg",
+        "px": 384,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "banner_gilded": {
+        "src": "tier/banner_gilded.jpg",
+        "px": 384,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "brazier": {
+        "src": "tier/brazier.jpg",
+        "px": 384,
+        "sat": 0.9,
+        "gain": 0.95
+      },
+      "brazier_grand": {
+        "src": "tier/brazier_grand.jpg",
+        "px": 384,
+        "sat": 0.9,
+        "gain": 0.95
+      }
+    },
+    "draw": {
+      "about": "h = drawn height in tiles; ay = anchor (0 top .. 1 bottom of the image) placed on the prop's spot; glow = [x, up (tiles), radius (tiles), colour, pulse, alpha]; light = radius added to the zone light (tiles). labelAt = name plate height (fraction of h).",
+      "hall": {
+        "h": 4.4,
+        "ay": 0.9,
+        "glow": [
+          -0.05,
+          1.05,
+          0.9,
+          "#ff8a3c",
+          0.12,
+          0.42
+        ],
+        "light": 2.6
+      },
+      "anvil": {
+        "h": 1.3,
+        "ay": 0.92,
+        "glow": [
+          -0.08,
+          0.72,
+          0.38,
+          "#ff9a4a",
+          0.25,
+          0.4
+        ],
+        "light": 1.1
+      },
+      "crucible": {
+        "h": 1.4,
+        "ay": 0.9,
+        "glow": [
+          0,
+          0.98,
+          0.45,
+          "#ff7a2a",
+          0.15,
+          0.45
+        ],
+        "light": 1.3
+      },
+      "runetable": {
+        "h": 1.35,
+        "ay": 0.94,
+        "glow": [
+          -0.02,
+          1.08,
+          0.3,
+          "#ffc070",
+          0.1,
+          0.35
+        ],
+        "light": 0.9
+      },
+      "altar": {
+        "h": 1.35,
+        "ay": 0.9,
+        "glow": [
+          0,
+          0.88,
+          0.45,
+          "#ff4a2a",
+          0.2,
+          0.5
+        ],
+        "light": 1.2
+      },
+      "cube": {
+        "h": 1.3,
+        "ay": 0.92,
+        "glow": [
+          0,
+          0.62,
+          0.36,
+          "#b46aff",
+          0.2,
+          0.42
+        ],
+        "light": 0.9
+      },
+      "smith": {
+        "h": 1.55,
+        "ay": 0.97,
+        "labelAt": 1.0
+      },
+      "markstone": {
+        "h": 1.5,
+        "ay": 0.93,
+        "glow": [
+          0,
+          1.0,
+          0.35,
+          "#ffa040",
+          0.2,
+          0.4
+        ],
+        "light": 0.9
+      },
+      "plinth": {
+        "h": 0.75,
+        "ay": 0.8
+      },
+      "banner": {
+        "h": 2.1,
+        "ay": 0.95
+      },
+      "brazier": {
+        "h": 1.5,
+        "ay": 0.95,
+        "glow": [
+          0,
+          1.15,
+          0.45,
+          "#ff8a3c",
+          0.3,
+          0.5
+        ],
+        "light": 1.2
+      }
+    }
+  },
+  "stations": {
+    "hall": {
+      "name": "Forge",
+      "tab": "salvage",
+      "verb": "Use the"
+    },
+    "smith": {
+      "name": "Hadric",
+      "title": "Smith",
+      "talk": true
+    },
+    "anvil": {
+      "name": "Anvil",
+      "tab": "forge",
+      "verb": "Use the"
+    },
+    "crucible": {
+      "name": "Crucible",
+      "tab": "salvage",
+      "verb": "Use the"
+    },
+    "runetable": {
+      "name": "Rune Table",
+      "tab": "sockets",
+      "verb": "Use the"
+    },
+    "altar": {
+      "name": "Ember Altar",
+      "tab": "awaken",
+      "verb": "Use the"
+    },
+    "cube": {
+      "name": "Transmute Box",
+      "tab": "box",
+      "verb": "Use the"
+    },
+    "markstone": {
+      "name": "Ashmark Stone",
+      "tab": "ashmarks",
+      "verb": "Use the"
+    }
+  },
+  "towns": {
+    "about": "Spots are tile coordinates (prop x, y). solid = tiles marked BUILDING at runtime (the hall's footprint). Every spot must be on open floor today (tests/r21_forge_yard.py checks this against the town map and the other props).",
+    "hearthveil": {
+      "solid": [
+        [
+          22,
+          7
+        ],
+        [
+          23,
+          7
+        ],
+        [
+          24,
+          7
+        ],
+        [
+          22,
+          8
+        ],
+        [
+          23,
+          8
+        ],
+        [
+          24,
+          8
+        ]
+      ],
+      "props": [
+        {
+          "st": "hall",
+          "x": 23.5,
+          "y": 9.0
+        },
+        {
+          "st": "smith",
+          "x": 21.6,
+          "y": 10.5
+        },
+        {
+          "st": "anvil",
+          "x": 23.3,
+          "y": 10.9
+        },
+        {
+          "st": "crucible",
+          "x": 25.3,
+          "y": 11.3
+        },
+        {
+          "st": "runetable",
+          "x": 21.4,
+          "y": 13.2
+        },
+        {
+          "st": "altar",
+          "x": 23.5,
+          "y": 13.8
+        },
+        {
+          "st": "cube",
+          "x": 26.4,
+          "y": 10.5
+        },
+        {
+          "st": "markstone",
+          "x": 23.6,
+          "y": 15.7
+        }
+      ],
+      "decor": [
+        {
+          "id": "banner_w",
+          "art": "banner",
+          "x": 21.0,
+          "y": 8.5,
+          "from": 2
+        },
+        {
+          "id": "banner_e",
+          "art": "banner",
+          "x": 25.9,
+          "y": 8.6,
+          "from": 2
+        },
+        {
+          "id": "brazier_w",
+          "art": "brazier",
+          "x": 20.5,
+          "y": 12.0,
+          "from": 3
+        },
+        {
+          "id": "brazier_e",
+          "art": "brazier",
+          "x": 26.3,
+          "y": 12.7,
+          "from": 3
+        },
+        {
+          "id": "brazier_sw",
+          "art": "brazier",
+          "x": 21.6,
+          "y": 15.6,
+          "from": 5
+        },
+        {
+          "id": "brazier_se",
+          "art": "brazier",
+          "x": 25.8,
+          "y": 15.8,
+          "from": 5
+        }
+      ]
+    },
+    "brinehollow": {
+      "props": [
+        {
+          "st": "smith",
+          "x": 17.0,
+          "y": 10.6
+        },
+        {
+          "st": "anvil",
+          "x": 20.6,
+          "y": 10.2
+        },
+        {
+          "st": "crucible",
+          "x": 19.6,
+          "y": 10.6
+        }
+      ],
+      "scale": 0.85,
+      "decor": [
+        {
+          "id": "banner",
+          "art": "banner",
+          "x": 16.6,
+          "y": 7.6,
+          "from": 2
+        },
+        {
+          "id": "brazier",
+          "art": "brazier",
+          "x": 20.3,
+          "y": 7.4,
+          "from": 3
+        },
+        {
+          "id": "brazier_s",
+          "art": "brazier",
+          "x": 18.0,
+          "y": 6.6,
+          "from": 5
+        }
+      ]
+    },
+    "vesper_orchard": {
+      "props": [
+        {
+          "st": "smith",
+          "x": 17.0,
+          "y": 10.6
+        },
+        {
+          "st": "anvil",
+          "x": 20.6,
+          "y": 10.2
+        },
+        {
+          "st": "crucible",
+          "x": 19.6,
+          "y": 10.6
+        }
+      ],
+      "scale": 0.85,
+      "decor": [
+        {
+          "id": "banner",
+          "art": "banner",
+          "x": 16.6,
+          "y": 7.6,
+          "from": 2
+        },
+        {
+          "id": "brazier",
+          "art": "brazier",
+          "x": 20.3,
+          "y": 7.4,
+          "from": 3
+        },
+        {
+          "id": "brazier_s",
+          "art": "brazier",
+          "x": 18.0,
+          "y": 6.6,
+          "from": 5
+        }
+      ]
+    },
+    "ashgate": {
+      "props": [
+        {
+          "st": "smith",
+          "x": 17.0,
+          "y": 10.6
+        },
+        {
+          "st": "anvil",
+          "x": 20.6,
+          "y": 10.2
+        },
+        {
+          "st": "crucible",
+          "x": 19.6,
+          "y": 10.6
+        }
+      ],
+      "scale": 0.85,
+      "decor": [
+        {
+          "id": "banner",
+          "art": "banner",
+          "x": 16.6,
+          "y": 7.6,
+          "from": 2
+        },
+        {
+          "id": "brazier",
+          "art": "brazier",
+          "x": 20.3,
+          "y": 7.4,
+          "from": 3
+        },
+        {
+          "id": "brazier_s",
+          "art": "brazier",
+          "x": 18.0,
+          "y": 6.6,
+          "from": 5
+        }
+      ]
+    }
+  },
+  "tabs": {
+    "about": "Forge screen tab order, labels and station icon (assets/forge/icon_<icon>.webp). Old ids keep working: forge = Anvil, salvage = Crucible.",
+    "salvage": {
+      "order": 10,
+      "label": "Crucible",
+      "icon": "crucible"
+    },
+    "forge": {
+      "order": 20,
+      "label": "Anvil",
+      "icon": "anvil"
+    },
+    "sockets": {
+      "order": 30,
+      "label": "Sockets",
+      "icon": "runetable"
+    },
+    "awaken": {
+      "order": 40,
+      "label": "Awaken",
+      "icon": "altar"
+    },
+    "ashmarks": {
+      "order": 50,
+      "label": "Ashmarks",
+      "icon": "markstone"
+    },
+    "box": {
+      "order": 60,
+      "label": "Box",
+      "icon": "cube"
+    }
+  },
+  "smelt": {
+    "about": "Crucible: refine materials up (5 -> 1) or break them down (1 -> 3). Gold is a small fee. XP per smelt.",
+    "recipes": [
+      {
+        "id": "dust_glass",
+        "from": {
+          "ember_dust": 5
+        },
+        "to": {
+          "cinder_glass": 1
+        },
+        "gold": 50
+      },
+      {
+        "id": "glass_ichor",
+        "from": {
+          "cinder_glass": 5
+        },
+        "to": {
+          "ichor_shard": 1
+        },
+        "gold": 150
+      },
+      {
+        "id": "glass_dust",
+        "from": {
+          "cinder_glass": 1
+        },
+        "to": {
+          "ember_dust": 3
+        },
+        "gold": 0
+      },
+      {
+        "id": "ichor_glass",
+        "from": {
+          "ichor_shard": 1
+        },
+        "to": {
+          "cinder_glass": 3
+        },
+        "gold": 0
+      }
+    ],
+    "xp": 1
+  },
+  "salvageConfirm": {
+    "about": "Salvage asks first (with Cancel) for items at or above minRank, uniques, set pieces, socketed items and runewords.",
+    "minRank": "epic",
+    "unique": true,
+    "set": true,
+    "socketed": true
+  },
+  "ashmarks": {
+    "about": "Bind one affix from a normal bag item (the donor, destroyed) into an empty Ashmark on a unique or set piece. The bound affix keeps its tier and numbers (scaled by the host's Item Power like any affix). Cost: ichorPerTwoTiers Ichor Shards per 2 tiers (rounded up) + goldPerTier x tier.",
+    "ichorPerTwoTiers": 1,
+    "goldPerTier": 500,
+    "xp": 6
+  },
+  "kit": {
+    "about": "Starter kit from the smith, once per hero.",
+    "mats": {
+      "ember_dust": 10,
+      "cinder_glass": 2
+    }
+  },
+  "text": {
+    "_about": "Dev note: player-facing strings in this object. Brace tokens are filled by the game. Koto copy: forge-notes/KOTO-forge-text.txt.",
+    "smithLines": [
+      "Bring me iron and I'll make it sing.",
+      "Break what you don't wear. The crucible remembers every piece.",
+      "Five dust makes a glass. Five glass makes an ichor. Don't let anyone tell you different.",
+      "A unique with an empty Ashmark is a promise. Feed it something worth keeping.",
+      "The anvil won't argue with you. I will."
+    ],
+    "smithFirst": "New face. Take this, it's enough to learn on. Bring me iron and I'll make it sing.",
+    "smithGo": "The forge",
+    "speak": "Speak with",
+    "kitToast": "The smith hands you a kit: {got}.",
+    "smeltUnknown": "Unknown recipe.",
+    "missing": "Missing materials.",
+    "smeltToast": "Smelted: {got}.",
+    "smeltAbout": "Refine materials up, or break them down.",
+    "smeltBtn": "Smelt",
+    "salvAsk": "Salvage {name}?",
+    "salvWarn": "It will be destroyed. Runes in its sockets come back.",
+    "salvGet": "You get:",
+    "salvYes": "Salvage it",
+    "cancel": "Cancel",
+    "smeltTitle": "Smelt",
+    "salvTitle": "Salvage",
+    "salvKept": "Kept.",
+    "notFound": "Item not found.",
+    "boxTitle": "The transmute box",
+    "boxAbout": "Put pieces in the box, then transmute.",
+    "boxOpen": "Open the box",
+    "amHost": "Pick a unique or set piece.",
+    "amFull": "No empty Ashmark left.",
+    "amDonor": "Only normal gear can give an affix.",
+    "amBag": "The donor must be in your bag.",
+    "locked": "It's locked.",
+    "amNoAffix": "No such affix.",
+    "amSame": "That affix is already bound here.",
+    "amToast": "{affix} is bound into {host}.",
+    "amNone": "No unique or set piece with an Ashmark. Uniques and set pieces roll 0-4 empty Ashmarks when they drop.",
+    "amAsk": "Bind {affix} into {host}?",
+    "amWarn": "{donor} will be consumed.",
+    "amYes": "Bind it",
+    "amAbout": "Bind one affix from a normal item in your bag into an empty Ashmark. The donor is consumed.",
+    "worn": "worn",
+    "amMarks": "Ashmarks {used} / {max}",
+    "amFrom": "from {donor}",
+    "amEmpty": "Empty Ashmark",
+    "amNoDonor": "No normal gear in your bag to take an affix from.",
+    "amBtn": "Bind",
+    "amKept": "Nothing was bound.",
+    "boxLines": [
+      "Wake a socket: a Dor rune and a piece that can take a socket.",
+      "Temper the roll: a gem and a magic item rerolls its affixes.",
+      "Press a mote: a gem and 40 gold make a small charm.",
+      "Stack three runes: three of one rune make the next rune.",
+      "Bind as a set piece: a normal item whose base belongs to a set. Uniques cannot be bound."
+    ],
+    "tierToast": "The forge grows: {name} (tier {tier}).",
+    "tierFirst": "Your forge is a {name}.",
+    "testKit": "Test kit",
+    "testTier": "Tier +",
+    "testKitToast": "Test kit: {got}.",
+    "testTierToast": "Test: crafting level {level}, forge tier {tier} ({name}).",
+    "testTierReset": "Test: forge back to tier 1.",
+    "plinthLabel": "{name} (unbuilt)",
+    "testReset": "Reset",
+    "testTierMax": "Already at {name} (tier {tier}). Use Reset to go back."
+  },
+  "tiers": {
+    "about": "Forge tiers (forge-notes/DESIGN-tiers.md). The yard's tier comes from the crafting level (ABForge.craftLevel); thresholds sit on the crafting-level gates in data/power.json. hall = hall art per tier (drawn at a fixed width w so it always matches its BUILDING footprint). look = which station art each tier uses (base = the plain sprite, fine = <st>_fine, grand = <st>_grand); stations.<st>.minLevel can hold a look back until that crafting level. learn = crafts that show a plinth until found (stay found: player.forge.learned). decor items appear from tier 'from' and use the grand art from grandFrom. A plinth still opens its tab.",
+    "levels": [
+      {
+        "tier": 1,
+        "level": 1,
+        "name": "Timber Smithy"
+      },
+      {
+        "tier": 2,
+        "level": 3,
+        "name": "Stoneforge"
+      },
+      {
+        "tier": 3,
+        "level": 4,
+        "name": "Brassworks"
+      },
+      {
+        "tier": 4,
+        "level": 6,
+        "name": "Gilded Hall"
+      },
+      {
+        "tier": 5,
+        "level": 8,
+        "name": "Ember Cathedral"
+      }
+    ],
+    "hall": {
+      "1": {
+        "art": "hall",
+        "w": 3.02,
+        "ay": 0.9
+      },
+      "2": {
+        "art": "hall_t2",
+        "w": 3.1,
+        "ay": 0.9
+      },
+      "3": {
+        "art": "hall_t3",
+        "w": 3.2,
+        "ay": 0.9
+      },
+      "4": {
+        "art": "hall_t4",
+        "w": 3.3,
+        "ay": 0.9
+      },
+      "5": {
+        "art": "hall_t5",
+        "w": 3.15,
+        "ay": 0.94,
+        "animate": true
+      }
+    },
+    "look": {
+      "1": "base",
+      "2": "base",
+      "3": "fine",
+      "4": "grand",
+      "5": "grand"
+    },
+    "stations": {
+      "anvil": {
+        "minLevel": {
+          "fine": 4,
+          "grand": 6
+        },
+        "about": "Hone T6 / T7 (power.json crafting.hone.craftLevelForTier)"
+      },
+      "altar": {
+        "minLevel": {
+          "fine": 4,
+          "grand": 6
+        },
+        "learn": "awaken",
+        "about": "Awaken stage 4 / 5 (power.json awaken.craftLevelForStage)"
+      },
+      "runetable": {
+        "learn": "runewords"
+      },
+      "markstone": {
+        "learn": "ashmarks"
+      },
+      "crucible": {},
+      "cube": {}
+    },
+    "learn": {
+      "about": "runewords: you own a rune or an item with a rune in a socket. awaken: an item has awakened or filled its first Ichor bar. ashmarks: you own a unique or set piece with an Ashmark (or bound one).",
+      "runewords": true,
+      "awaken": true,
+      "ashmarks": true
+    },
+    "plinth": "plinth",
+    "decorGrandFrom": 4,
+    "grand": {
+      "banner": "banner_gilded",
+      "brazier": "brazier_grand"
+    },
+    "drawScale": {
+      "about": "station art height multiplier per look",
+      "base": 1.0,
+      "fine": 1.08,
+      "grand": 1.18
+    },
+    "flash": {
+      "sec": 2.4,
+      "color": "#ffb060",
+      "radius": 4.5
+    },
+    "glow": {
+      "about": "extra light / glow per tier (multiplies the station glow alpha); tier 5 pulses",
+      "1": 1.0,
+      "2": 1.05,
+      "3": 1.2,
+      "4": 1.35,
+      "5": 1.6
+    }
+  },
+  "testKit": {
+    "about": "Test buttons on the Forge screen (Scott, for trying crafting). enabled:false hides them (turn off for live). 'Test kit' adds mats + gold per tap. 'Tier +' raises the crafting level to the next forge tier and stops at the top tier (it does not wipe XP). 'Reset' returns to crafting level 1 / tier 1.",
+    "enabled": true,
+    "mats": {
+      "ember_dust": 500,
+      "cinder_glass": 500,
+      "ichor_shard": 500,
+      "rank_stone_1": 50,
+      "rank_stone_2": 50,
+      "rank_stone_3": 50,
+      "rank_stone_4": 50,
+      "wake_oil": 50,
+      "heart_cinder": 50,
+      "mimic_heart": 50
+    },
+    "gold": 1000000,
+    "tierButton": true,
+    "resetButton": true
+  }
+}

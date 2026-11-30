@@ -1,0 +1,564 @@
+{
+ "about": "v84v walls: organic, hand-built wall blocks and soft zone edges (js/ab-walls.js). Draw-only: collision still uses the full WALL tile squares (data/collision.json); every wall tile that touches walkable ground is drawn over its whole tile footprint, so what you see is what blocks. Deep wall mass (dist >= voidDist from walkable ground) is not drawn as blocks; it fades into the set's backdrop. ?walls=0 turns this off (old cube blocks).",
+ "enabled": true,
+ "faceSrc": {
+  "_doc": "painted wall-face source per face strip (same art as the zonegfx bankside strips, from zonegfx-notes gen-src) -> tools/import_walls.py -> assets/walls/<id>/face.webp: span tiles wide, each tile a different window of the painting, feathered seams",
+  "kiln": {
+   "src": "act1/gen-src/kiln/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    768
+   ],
+   "sat": 0.85,
+   "gain": 1.2
+  },
+  "spire": {
+   "src": "act1/gen-src/spire/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    800
+   ],
+   "sat": 0.85,
+   "gain": 1.15
+  },
+  "town": {
+   "src": "act1/gen-src/town/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    740
+   ],
+   "sat": 0.85,
+   "gain": 1.15
+  },
+  "cave": {
+   "src": "act2/gen-src/cave/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    700
+   ],
+   "sat": 0.85,
+   "gain": 1.15
+  },
+  "tombs": {
+   "src": "act4/gen-src/tombs/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    768
+   ],
+   "sat": 0.85,
+   "gain": 1.15
+  },
+  "wood": {
+   "src": "act1/gen-src/wood/tex_bankside.jpg",
+   "crop": [
+    0,
+    150,
+    1024,
+    890
+   ],
+   "sat": 0.85,
+   "gain": 1.1
+  },
+  "salt": {
+   "src": "act1/gen-src/salt/tex_bankside.jpg",
+   "crop": [
+    0,
+    60,
+    1024,
+    1000
+   ],
+   "sat": 0.85,
+   "gain": 1.1
+  },
+  "mere": {
+   "src": "gen-src/tex_bankside.jpg",
+   "crop": [
+    0,
+    130,
+    1024,
+    930
+   ],
+   "sat": 0.85,
+   "gain": 1.1
+  }
+ },
+ "span": 4,
+ "faceW": 256,
+ "styles": {
+  "masonry": {
+   "_doc": "built kiln / crypt / town stone: stays squared, but courses vary in height, pillars break long runs, broken coping on top, chipped corners, rubble at the foot",
+   "heightAmp": 0.12,
+   "heightStep": 0.06,
+   "heightWave": 7.0,
+   "crumble": 0.07,
+   "crumbleMul": 0.68,
+   "lip": 0.22,
+   "lipBlock": [
+    0.12,
+    0.3
+   ],
+   "lipKeep": 0.6,
+   "lipSquare": true,
+   "coping": 0.16,
+   "copingLen": [
+    0.18,
+    1.1
+   ],
+   "copingLight": 0.07,
+   "chip": 0.07,
+   "rubble": 0.7,
+   "rubbleSize": [
+    0.07,
+    0.19
+   ],
+   "cornerPile": 0.9,
+   "aoBase": 0.42,
+   "aoNoise": 0.5,
+   "tint": 0.1,
+   "_heights": "masonry: slow, small course-height drift along the wall (heightAmp, quantized to heightStep so it reads as settled courses, not slivers); buttresses/collapses (features) add the big breaks",
+   "_pillars": "pillars only on runs whose face the camera sees (open ground to the south or east), so they read as buttresses, not boxes on top",
+   "outcrops": {
+    "_doc": "fallen ashlar and rubble on the masonry tops. rhythm = irregular spacing (see rhythm), kinds = the sprite mix, corners get a bigger tumbled block",
+    "on": true,
+    "shape": "block",
+    "px": 48,
+    "inset": [
+     0.2,
+     0.38
+    ],
+    "r": [
+     0.14,
+     0.3
+    ],
+    "corner": 0.85,
+    "cornerIn": 0.32,
+    "cornerR": [
+     0.28,
+     0.4
+    ],
+    "diag": 0.6,
+    "fadeMax": 0.7,
+    "tone": 0.12,
+    "texZoom": 3.2,
+    "maxPlain": 5,
+    "kinds": [
+     {
+      "id": "block",
+      "shape": "block",
+      "n": 6,
+      "w": 0.45
+     },
+     {
+      "id": "slab",
+      "shape": "block",
+      "n": 4,
+      "w": 0.2,
+      "sx": 1.25,
+      "sy": 0.7
+     },
+     {
+      "id": "stub",
+      "shape": "block",
+      "n": 3,
+      "w": 0.12,
+      "sx": 0.65,
+      "sy": 1.5
+     },
+     {
+      "id": "heap",
+      "shape": "heap",
+      "n": 4,
+      "w": 0.23,
+      "heapShape": "block"
+     },
+     {
+      "id": "cap",
+      "shape": "cap",
+      "n": 3,
+      "w": 0,
+      "px": 48
+     },
+     {
+      "id": "bowl",
+      "shape": "bowl",
+      "n": 1,
+      "w": 0,
+      "px": 40
+     }
+    ],
+    "rhythm": {
+     "_doc": "gap = tiles between items along a run (gap[0] + (gap[1]-gap[0])*u^gapPow, divided by a density that drifts along the wall within density[0..1] at densityScale); cluster = chance an item is a cluster of clusterN items spread over `spread` tiles (the first full size, the rest smallMul); sizePow >1 = mostly small, a few big; big/bigMul = chance/factor of an extra-large one",
+     "gap": [
+      0.6,
+      3.4
+     ],
+     "gapPow": 1.7,
+     "cluster": 0.32,
+     "clusterN": [
+      2,
+      3
+     ],
+     "spread": 0.75,
+     "sizePow": 2.2,
+     "big": 0.14,
+     "bigMul": 1.65,
+     "smallMul": 0.55,
+     "density": [
+      0.55,
+      1.5
+     ],
+     "densityScale": 0.2
+    },
+    "collapseBlocks": true,
+    "capR": 0.42,
+    "bowlR": 0.3,
+    "bowlChance": 0.4
+   },
+   "_copingLight": "v84v2: was 0.16; light coping blocks read as road dashes at phone zoom",
+   "features": {
+    "_doc": "big irregular breaks along long straight runs (draw-only; collision unchanged). Per run >= minRun tiles: slots every gap[0..1] tiles (random), each picks a type by weight. pillar = taller buttress with plinth + capstone (bowlChance in outcrops = fire-bowl on top), alcove = arched recess with a lit brazier, collapse = 1..collapseLen tiles dropped to collapseMul of the height with tumbled blocks and extra rubble. weights apply where the face is seen (south/east); hidden = weights for walls seen from behind.",
+    "on": true,
+    "minRun": 5,
+    "gap": [
+     2.5,
+     6.5
+    ],
+    "weights": {
+     "pillar": 0.38,
+     "alcove": 0.26,
+     "collapse": 0.36
+    },
+    "hidden": {
+     "collapse": 0.5
+    },
+    "pillarAdd": [
+     0.1,
+     0.3
+    ],
+    "collapseLen": [
+     1,
+     3
+    ],
+    "collapseMul": [
+     0.4,
+     0.75
+    ],
+    "collapseRubble": 2.5
+   }
+  },
+  "rock": {
+   "_doc": "cave / bank / cliff: irregular silhouettes, no pillars, rounded lumps on the lip, boulders and scree at the foot",
+   "heightAmp": 0.0,
+   "heightStep": 0.08,
+   "heightWave": 5.0,
+   "crumble": 0.12,
+   "crumbleMul": 0.9,
+   "lip": 0.1,
+   "lipBlock": [
+    0.08,
+    0.22
+   ],
+   "lipKeep": 0.5,
+   "lipSquare": false,
+   "coping": 0,
+   "copingLen": [
+    0.3,
+    0.6
+   ],
+   "copingLight": 0.1,
+   "chip": 0.1,
+   "rubble": 0.8,
+   "rubbleSize": [
+    0.07,
+    0.2
+   ],
+   "cornerPile": 1.0,
+   "aoBase": 0.45,
+   "aoNoise": 0.6,
+   "tint": 0.14,
+   "outcrops": {
+    "_doc": "painted boulders on the rim tops, a mix of kinds (round, shard, flat slab, heap), irregularly spaced, so the skyline is lumpy, not a straight box edge. corner = chance of a bigger one over every convex corner; cornerIn = how far in; diag = rim tiles touching ground only diagonally; fadeMax = no outcrops where the wall has faded this far into the backdrop",
+    "on": true,
+    "shape": "round",
+    "px": 56,
+    "inset": [
+     0.18,
+     0.36
+    ],
+    "r": [
+     0.12,
+     0.4
+    ],
+    "corner": 1.0,
+    "cornerIn": 0.3,
+    "cornerR": [
+     0.36,
+     0.5
+    ],
+    "diag": 0.8,
+    "fadeMax": 0.9,
+    "tone": 0.32,
+    "_tone": "darken the boulders (0..1) so they sit in the scene instead of glowing pale",
+    "texZoom": 5.5,
+    "_texZoom": "how much of the face painting one boulder shows (bigger = closer grain, no readable brick courses)",
+    "maxPlain": 4,
+    "_maxPlain": "at most this many undecorated cubes in a row along a straight exposed run; the next gets an outcrop",
+    "kinds": [
+     {
+      "id": "round",
+      "shape": "round",
+      "n": 5,
+      "w": 0.36
+     },
+     {
+      "id": "shard",
+      "shape": "round",
+      "n": 4,
+      "w": 0.2,
+      "sx": 0.62,
+      "sy": 1.55
+     },
+     {
+      "id": "flat",
+      "shape": "round",
+      "n": 4,
+      "w": 0.24,
+      "sx": 1.5,
+      "sy": 0.5
+     },
+     {
+      "id": "heap",
+      "shape": "heap",
+      "n": 4,
+      "w": 0.2,
+      "heapShape": "round"
+     }
+    ],
+    "rhythm": {
+     "gap": [
+      0.5,
+      3.6
+     ],
+     "gapPow": 1.7,
+     "cluster": 0.36,
+     "clusterN": [
+      2,
+      4
+     ],
+     "spread": 0.8,
+     "sizePow": 2.0,
+     "big": 0.14,
+     "bigMul": 1.7,
+     "smallMul": 0.55,
+     "density": [
+      0.5,
+      1.6
+     ],
+     "densityScale": 0.2
+    },
+    "collapseBlocks": true
+   },
+   "_heightAmpWas": "0.12 stepped heights read as Minecraft steps; outcrops give the skyline instead",
+   "_lip": "v84v2: was 0.26; the repeating lumpy lip read as crenellations on long borders; outcrops break the skyline instead",
+   "features": {
+    "_doc": "rock: only slumps (collapse = lowered, boulder-strewn stretch) at irregular intervals",
+    "on": true,
+    "minRun": 5,
+    "gap": [
+     3,
+     7
+    ],
+    "weights": {
+     "collapse": 0.5
+    },
+    "hidden": {
+     "collapse": 0.5
+    },
+    "collapseLen": [
+     1,
+     2
+    ],
+    "collapseMul": [
+     0.62,
+     0.85
+    ],
+    "collapseRubble": 2.2
+   }
+  }
+ },
+ "edge": {
+  "_doc": "zone edges: the wall mass fades into the set's backdrop (colour + painted backdrop texture) along a noisy distance field, so map borders and deep wall masses have irregular outlines instead of grid squares. fadeFrom/fadeTo in tiles from walkable ground; noise in tiles; voidDist: wall tiles this far (8-neighbour steps) from walkable ground are not drawn as blocks (fully faded). v84v: only the rim (dist 1) is drawn as blocks; everything behind it is the backdrop at ground level, and the back of each rim top dissolves into the same backdrop along the noisy field.",
+  "dungeon": {
+   "fadeFrom": 0.45,
+   "fadeTo": 1.15,
+   "noise": 0.4,
+   "noiseScale": 0.55,
+   "voidDist": 2,
+   "res": 8
+  },
+  "boss": {
+   "fadeFrom": 0.45,
+   "fadeTo": 1.15,
+   "noise": 0.4,
+   "noiseScale": 0.55,
+   "voidDist": 2,
+   "res": 8,
+   "rimFadeMax": 0.3,
+   "rimSolidReach": 1.1
+  },
+  "wild": {
+   "fadeFrom": 0.45,
+   "fadeTo": 1.15,
+   "noise": 0.4,
+   "noiseScale": 0.5,
+   "voidDist": 2,
+   "res": 8,
+   "rimFadeMax": 0.3,
+   "rimSolidReach": 1.1
+  },
+  "town": {
+   "fadeFrom": 0.45,
+   "fadeTo": 1.15,
+   "noise": 0.4,
+   "noiseScale": 0.5,
+   "voidDist": 2,
+   "res": 8,
+   "rimFadeMax": 0.3,
+   "rimSolidReach": 1.1
+  },
+  "rift": {
+   "fadeFrom": 0.45,
+   "fadeTo": 1.15,
+   "noise": 0.4,
+   "noiseScale": 0.55,
+   "voidDist": 2,
+   "res": 8
+  },
+  "_rimFadeMax": "wild/town/boss: the dist-1 rim at the map border stays solid (max this much fade) next to the open ground so the edge reads as a broken wall / rubble bank with outcrops, not a dark plate with floating stones",
+  "_rimSolidReach": "tiles from the open-ground edge over which a border rim goes from solid (rimFadeMax) back to the normal noisy fade, so its outer edge stays ragged"
+ },
+ "roofRes": 32,
+ "sets": {
+  "kiln": {
+   "style": "masonry",
+   "face": "kiln"
+  },
+  "tombs": {
+   "style": "masonry",
+   "face": "tombs"
+  },
+  "firstk": {
+   "style": "masonry",
+   "face": "tombs"
+  },
+  "spire": {
+   "style": "masonry",
+   "face": "spire"
+  },
+  "archive": {
+   "style": "masonry",
+   "face": "spire"
+  },
+  "hush": {
+   "style": "masonry",
+   "face": "spire"
+  },
+  "names": {
+   "style": "masonry",
+   "face": "spire"
+  },
+  "town": {
+   "style": "masonry",
+   "face": "town",
+   "off": true
+  },
+  "brine": {
+   "style": "masonry",
+   "face": "town",
+   "off": true
+  },
+  "orchtown": {
+   "style": "masonry",
+   "face": "town",
+   "off": true
+  },
+  "ashtown": {
+   "style": "masonry",
+   "face": "town",
+   "off": true
+  },
+  "cave": {
+   "style": "rock",
+   "face": "cave"
+  },
+  "pool": {
+   "style": "rock",
+   "face": "cave"
+  },
+  "mere": {
+   "style": "rock",
+   "face": "mere"
+  },
+  "wood": {
+   "style": "rock",
+   "face": "wood"
+  },
+  "orchard": {
+   "style": "rock",
+   "face": "wood"
+  },
+  "nave": {
+   "style": "rock",
+   "face": "wood"
+  },
+  "salt": {
+   "style": "rock",
+   "face": "salt"
+  },
+  "flats": {
+   "style": "rock",
+   "face": "salt"
+  },
+  "pale": {
+   "style": "rock",
+   "face": "salt"
+  },
+  "fields": {
+   "style": "rock",
+   "face": "salt"
+  }
+ },
+ "low": {
+  "lip": true,
+  "roofRes": 20,
+  "rubble": 0.5
+ },
+ "topLayers": [
+  [
+   2.5,
+   17,
+   1
+  ],
+  [
+   1.7,
+   -38,
+   0.5
+  ]
+ ],
+ "_topLayers": "wall tops: painted top texture layers [tiles per repeat, rotation deg, alpha], rotated off the tile grid",
+ "picDprMax": 2,
+ "_picDprMax": "cached wall pictures are drawn at most at this device-pixel ratio (iPhone is 3): ~2.2x less memory and build time, no visible loss at play zoom (walls-notes/tmp n2 vs n3)",
+ "picToImage": true,
+ "_picToImage": "swap each finished wall picture for a decoded <img> of itself: canvases are re-uploaded to the GPU every frame, images are not",
+ "_sets_off": "sets.<id>.off:true turns this wall set off for that zone only (it then draws the old cube blocks). Town sets (town=Hearthveil, brine, orchtown, ashtown) are the ones v84v-town may switch off when it replaces the town border with a low wall."
+}

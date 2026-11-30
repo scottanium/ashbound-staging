@@ -166,6 +166,40 @@
         "heal"
       ],
       "flash": "#ffb0a0"
+    },
+    {
+      "id": "spark_coal",
+      "name": "Twin Coal",
+      "text": "Cinder Spark fires {projectiles} more coal, on top of the coals from Ember points.",
+      "trigger": "passive",
+      "about": "v84v Ember: read by js/ab-skilltree.js volleyOf (adds to ember.volley milestones). Not scaled by rarity.",
+      "skill": "cinder_spark",
+      "scale": [],
+      "flash": "#ff7a3a",
+      "kotoPolish": true
+    },
+    {
+      "id": "kindled_mana",
+      "name": "Ash Draught",
+      "text": "Spell hits on Kindled foes restore {mana} mana. Cinder Bloom's radius is {bloomRadius}% larger.",
+      "trigger": "combat:hit",
+      "about": "v84v Ember: mana in js/ab-effects.js; bloomRadius read by js/ab-skilltree.js (Cinder Bloom casts and free blooms). Only mana scales with rarity.",
+      "scale": [
+        "mana"
+      ],
+      "flash": "#7ea7ff",
+      "kotoPolish": true
+    },
+    {
+      "id": "slag_rock",
+      "name": "Second Clinker",
+      "text": "Clinker Fall drops {rocks} more slag rock. It lands on the nearest other foe, or on the same spot for {sameTargetPct}% damage.",
+      "trigger": "passive",
+      "about": "v84v Ember: read by js/ab-skilltree.js tree_slag. Not scaled by rarity.",
+      "skill": "slag_rain",
+      "scale": [],
+      "flash": "#ff6a2a",
+      "kotoPolish": true
     }
   ]
 }

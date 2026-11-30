@@ -33,12 +33,16 @@
   "skills",
   "enhancedDamage",
   "fireDamagePercent",
-  "minionDamagePercent",
+  "minionDamagePercent"
+ ],
+ "attributeStats": [
   "strength",
   "dexterity",
   "vitality",
   "energy"
  ],
+ "attributeFactor": 0.5,
+ "attributeNote": "v84v (Scott Nov 28): attributes get half the gain of the power stats: mult = 1 + (ItemPower - 1) x attributeFactor. Unchanged while levelPower x rarityPower x stagePower is 1 (Act 1, Epic and below).",
  "levelPower": {
   "anchorIlvl": 14,
   "growth": 1.045,

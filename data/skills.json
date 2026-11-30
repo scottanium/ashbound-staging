@@ -652,10 +652,10 @@
       "range": 7.4,
       "radius": 0.18,
       "cold": [
-        5,
-        8,
-        1.4,
-        1.7
+        7.25,
+        11.6,
+        2.03,
+        2.465
       ],
       "sigApply": 1
     },
@@ -764,10 +764,10 @@
         0.04
       ],
       "cold": [
-        8,
-        14,
-        2.2,
-        2.6
+        11.6,
+        20.3,
+        3.19,
+        3.77
       ],
       "sigApply": 1
     },
@@ -842,24 +842,29 @@
       }
     ],
     "mana": [
-      16,
+      14,
       0.3
     ],
-    "cooldown": 12,
-    "behavior": "vigil",
-    "damageKind": "buff",
+    "cooldown": 8,
+    "behavior": "summon",
+    "damageKind": "summon",
     "usesWeapon": false,
-    "scaleStats": [],
-    "scaleVia": [],
-    "about": "A circle of light. Enemies inside it move slower, and your attacks are more accurate.",
-    "notes": [],
+    "scaleStats": [
+      "energy"
+    ],
+    "scaleVia": [
+      "skillMul"
+    ],
+    "about": "A lantern-bearer answers: a sturdy servant that holds the front. Glass Offering and Shatter Bond burst servants like this one.",
+    "notes": [
+      "Keeper's Knot adds to its life."
+    ],
     "params": {
-      "duration": 10,
-      "radius": 4.4,
-      "slow": 0.28,
-      "perRank": {
-        "attackRating": 16
-      }
+      "minion": "lantern_keeper",
+      "max": [
+        1,
+        0.1
+      ]
     }
   },
   {
@@ -922,16 +927,16 @@
       "life": 22,
       "arm": 0.35,
       "poison": [
-        8,
-        13,
-        2,
-        2.5
+        19.2,
+        31.2,
+        4.8,
+        6.0
       ],
       "phys": [
-        3,
-        5,
-        0.5,
-        0.7
+        7.2,
+        12.0,
+        1.2,
+        1.68
       ],
       "sigApply": 1
     },
@@ -1010,16 +1015,16 @@
       "life": 16,
       "arm": 0.55,
       "poison": [
-        10,
-        16,
-        2.2,
-        2.8
+        24.0,
+        38.4,
+        5.28,
+        6.72
       ],
       "phys": [
-        3,
-        6,
-        0.5,
-        0.8
+        7.2,
+        14.4,
+        1.2,
+        1.92
       ],
       "sigApply": 1
     },
@@ -1059,8 +1064,8 @@
     ],
     "params": {
       "poisonMul": [
-        1.15,
-        0.04
+        2.76,
+        0.096
       ]
     }
   },
@@ -1342,7 +1347,7 @@
     "attackStyle": "melee",
     "usesWeapon": true,
     "scaleStats": [
-      "strength"
+      "dexterity"
     ],
     "scaleVia": [
       "weapon"
@@ -1409,7 +1414,7 @@
     "attackStyle": "melee",
     "usesWeapon": true,
     "scaleStats": [
-      "strength"
+      "dexterity"
     ],
     "scaleVia": [
       "weapon"
@@ -1456,7 +1461,7 @@
     "attackStyle": "melee",
     "usesWeapon": true,
     "scaleStats": [
-      "strength"
+      "dexterity"
     ],
     "scaleVia": [
       "weapon"
@@ -1523,7 +1528,7 @@
     "attackStyle": "melee",
     "usesWeapon": true,
     "scaleStats": [
-      "strength"
+      "dexterity"
     ],
     "scaleVia": [
       "weapon"
@@ -1536,8 +1541,8 @@
       "range": 2.15,
       "arc": 6.2,
       "physMult": [
-        0.95,
-        0.04
+        1.8525,
+        0.078
       ],
       "sigApply": 1
     },
@@ -1737,10 +1742,10 @@
       "range": 7.2,
       "radius": 0.16,
       "light": [
-        3,
-        6,
-        0.9,
-        1.2
+        1.8,
+        3.6,
+        0.54,
+        0.72
       ],
       "sigApply": 1
     },
@@ -1815,10 +1820,10 @@
         0.03
       ],
       "light": [
-        4,
-        7,
-        1,
-        1.3
+        2.4,
+        4.2,
+        0.6,
+        0.78
       ],
       "sigApply": 1
     },
@@ -1862,10 +1867,10 @@
       "range": 6.5,
       "radius": 0.2,
       "light": [
-        6,
-        10,
-        1.5,
-        1.8
+        3.6,
+        6.0,
+        0.9,
+        1.08
       ],
       "sigApply": 2
     },
@@ -1995,14 +2000,17 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You have more life, and your companions deal a little more damage.",
+    "about": "You have more life, and your lightning hits carry a little more charge.",
     "notes": [
-      "This also increases the damage of Quill, and of any glass servants you did not call yourself."
+      "Each rank adds lightning damage to every lightning hit you land."
     ],
     "params": {
       "perRank": {
         "life": 5,
-        "minionDamagePercent": 2
+        "lightningDamage": [
+          2,
+          3.0
+        ]
       }
     }
   },
@@ -2449,7 +2457,7 @@
     "attackStyle": "melee",
     "usesWeapon": true,
     "scaleStats": [
-      "strength"
+      "dexterity"
     ],
     "scaleVia": [
       "weapon"
@@ -2466,8 +2474,8 @@
       ],
       "range": 1.15,
       "physMult": [
-        0.9,
-        0.03
+        1.755,
+        0.0585
       ],
       "sigApply": 1
     },

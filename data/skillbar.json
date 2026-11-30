@@ -35,9 +35,9 @@
     "noManaLabel": "mana"
   },
   "ult": {
-    "about": "v84n: the ultimate's own HUD button (hotkey 5), apart from slots 1-4. It shows the owned ACTIVE ultimate, is locked before one is learned (40 points in a tree), and a passive ultimate shows as always on. Placed on a ring around Strike, clear of the HUD, the Dynamic Island / safe area and the quest pill.",
+    "about": "v84n: the ultimate's own HUD button (hotkey 5), apart from slots 1-4. It shows the owned ACTIVE ultimate, is locked before one is learned (40 points in a tree), and a passive ultimate shows as always on. Same size as the skill buttons (size null = ui.json arc.slotSize; v84v-hud). Sits on the same arc as slots 1-4 (js/ab-hudarc.js). Fallback: a ring around Strike, clear of the HUD, the Dynamic Island / safe area and the quest pill.",
     "enabled": true,
-    "size": 54,
+    "size": null,
     "minGap": 8,
     "edge": 6,
     "key": "5",
@@ -45,6 +45,18 @@
     "tag": "ULT",
     "lockedText": "40",
     "passiveText": "On",
+    "skin": {
+      "about": "v84v-hud ornate ultimate: gold sunburst bezel (ticks) + thin gold wire ring drawn outside the slot-sized box, a gold-to-bronze conic rim, a gilded ULT tab, and a slow glow while ready. outset/bezelPx/tickPx are CSS px; ticks = notches round the rim; tickDeg = notch width.",
+      "outset": 3.5,
+      "bezelPx": 1.6,
+      "tickPx": 3.6,
+      "ticks": 12,
+      "tickDeg": 7,
+      "tick": "#ffd97a",
+      "bezel": ["#fff1b8", "#d9a441", "#7a4a12", "#f3c566", "#fff1b8"],
+      "inner": "rgba(255,226,150,.55)",
+      "pulseMs": 2400
+    },
     "ring": "#ffd27a",
     "ringLocked": "rgba(201,163,94,0.6)",
     "glow": "rgba(255,170,70,0.55)",

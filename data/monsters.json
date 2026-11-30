@@ -342,8 +342,8 @@
       "hp": 28,
       "hpLvl": 10,
       "dmg": [
-        3,
-        5
+        3.0,
+        5.0
       ],
       "defense": 8,
       "attack": 40,
@@ -370,8 +370,8 @@
       "hp": 18,
       "hpLvl": 6,
       "dmg": [
-        5,
-        9
+        5.0,
+        9.0
       ],
       "defense": 4,
       "attack": 50,
@@ -391,6 +391,34 @@
       },
       "color": "#d5ecee",
       "accent": "#8fd4e8",
+      "summon": true
+    },
+    {
+      "id": "lantern_keeper",
+      "name": "Lantern Keeper",
+      "shape": "imp",
+      "hp": 90,
+      "hpLvl": 24,
+      "dmg": [
+        3,
+        5
+      ],
+      "defense": 14,
+      "attack": 40,
+      "aps": 0.9,
+      "move": 3.0,
+      "xp": 0,
+      "radius": 0.3,
+      "aggro": 8,
+      "range": 0.8,
+      "resist": {
+        "fire": 10,
+        "cold": 30,
+        "lightning": 10,
+        "poison": 10
+      },
+      "color": "#d9b866",
+      "accent": "#fff1b8",
       "summon": true
     },
     {

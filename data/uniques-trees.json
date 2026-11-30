@@ -1,0 +1,444 @@
+{
+  "about": "v84v-trees: gear that supports each skill tree (placeholder names/flavor, Koto to polish). Loaded after uniques-r15.json; no Ashen twins.",
+  "uniques": [
+    {
+      "id": "bellows_maul",
+      "name": "Bellows Maul",
+      "baseId": "kiln_maul",
+      "qlvl": 21,
+      "mods": {
+        "strength": 14,
+        "enhancedDamage": 30,
+        "fireDamage": [
+          5,
+          11
+        ],
+        "life": 20,
+        "skills": {
+          "ash_strike": 2,
+          "kiln_hook": 2
+        }
+      },
+      "ranges": {
+        "strength": [
+          12,
+          16
+        ],
+        "enhancedDamage": [
+          25,
+          35
+        ],
+        "fireDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            9,
+            13
+          ]
+        ],
+        "life": [
+          17,
+          23
+        ]
+      },
+      "flavor": "A kiln bellows with a handle. It pumps fire into whatever it hits.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "hit_burst",
+        "chance": 28,
+        "damage": 22,
+        "element": "fire",
+        "radius": 1.3
+      },
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 36,
+        "element": "fire",
+        "radius": 1.8
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "chorus_cord",
+      "name": "Chorus Cord",
+      "baseId": "cord_amulet",
+      "qlvl": 22,
+      "mods": {
+        "energy": 10,
+        "minionDamagePercent": 20,
+        "minionLife": 30,
+        "maxMinions": 1,
+        "skills": {
+          "glassling": 2,
+          "salt_wisp": 1
+        }
+      },
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "minionDamagePercent": [
+          17,
+          23
+        ],
+        "minionLife": [
+          25,
+          35
+        ]
+      },
+      "flavor": "Every bead is a voice. They answer when called.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "mana_on_kill",
+        "mana": 10
+      },
+      "capstone": {
+        "type": "frost_on_hit",
+        "duration": 2
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "keepers_loop",
+      "name": "Keeper's Loop",
+      "baseId": "copper_ring",
+      "qlvl": 19,
+      "mods": {
+        "life": 26,
+        "energy": 6,
+        "minionLife": 40,
+        "manaRegen": 1,
+        "skills": {
+          "binding_shard": 2,
+          "lantern_pact": 2
+        }
+      },
+      "ranges": {
+        "life": [
+          22,
+          30
+        ],
+        "energy": [
+          5,
+          7
+        ],
+        "minionLife": [
+          33,
+          47
+        ]
+      },
+      "flavor": "Worn by the one who holds the lantern for someone else.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "life_on_hit",
+        "heal": 5
+      },
+      "capstone": {
+        "type": "crit_ignite",
+        "damage": 16
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "black_glass_pendant",
+      "name": "Black Glass Pendant",
+      "baseId": "cord_amulet",
+      "qlvl": 26,
+      "mods": {
+        "energy": 12,
+        "coldDamage": [
+          3,
+          7
+        ],
+        "castSpeed": 8,
+        "skills": {
+          "tide_ring": 2,
+          "black_ice": 2
+        }
+      },
+      "ranges": {
+        "energy": [
+          10,
+          14
+        ],
+        "coldDamage": [
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            8
+          ]
+        ],
+        "castSpeed": [
+          7,
+          9
+        ]
+      },
+      "flavor": "Glass from the bottom of the reed pool. It stays cold in your hand.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "nth_strike",
+        "every": 6,
+        "damage": 18,
+        "element": "light",
+        "chains": 1,
+        "radius": 2.0
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 10
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "dusk_knife",
+      "name": "Dusk Knife",
+      "baseId": "ashwood_knife",
+      "qlvl": 21,
+      "mods": {
+        "dexterity": 12,
+        "enhancedDamage": 24,
+        "attackSpeed": 10,
+        "critChance": 5,
+        "skills": {
+          "from_the_dark": 2,
+          "mark_quarry": 2
+        }
+      },
+      "ranges": {
+        "dexterity": [
+          10,
+          14
+        ],
+        "enhancedDamage": [
+          20,
+          28
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "critChance": [
+          4,
+          6
+        ]
+      },
+      "flavor": "Quiet in the hand, quieter in the dark.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "brand",
+        "stacks": 5,
+        "damage": 28,
+        "element": "poison"
+      },
+      "capstone": {
+        "type": "execute",
+        "hpPct": 30,
+        "damage": 22,
+        "element": "poison"
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "tempo_wraps",
+      "name": "Tempo Wraps",
+      "baseId": "scale_gloves",
+      "qlvl": 18,
+      "mods": {
+        "attackSpeed": 18,
+        "dexterity": 8,
+        "attackRating": 30,
+        "skills": {
+          "salt_feint": 2,
+          "full_measure": 1
+        }
+      },
+      "ranges": {
+        "attackSpeed": [
+          15,
+          21
+        ],
+        "dexterity": [
+          7,
+          9
+        ],
+        "attackRating": [
+          25,
+          35
+        ]
+      },
+      "flavor": "Wrapped tight, so the hands keep the beat on their own.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "life_on_hit",
+        "heal": 5
+      },
+      "capstone": {
+        "type": "haste_on_kill",
+        "move": 8,
+        "ias": 12,
+        "duration": 3
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "vein_belt",
+      "name": "Vein Belt",
+      "baseId": "plate_belt",
+      "qlvl": 20,
+      "mods": {
+        "life": 34,
+        "lifeLeech": 4,
+        "dexterity": 6,
+        "skills": {
+          "open_vein": 2,
+          "bloodletting": 1
+        }
+      },
+      "ranges": {
+        "life": [
+          28,
+          40
+        ],
+        "lifeLeech": [
+          3,
+          5
+        ],
+        "dexterity": [
+          5,
+          7
+        ]
+      },
+      "flavor": "A belt of red cord. It tightens when you bleed.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "life_on_kill",
+        "heal": 14
+      },
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 36,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "bronze_hush",
+      "name": "Bronze Hush",
+      "baseId": "copper_ring",
+      "qlvl": 17,
+      "mods": {
+        "mana": 30,
+        "manaRegen": 1.6,
+        "energy": 8,
+        "castSpeed": 8,
+        "skills": {
+          "draining_toll": 2,
+          "spent_breath": 1
+        }
+      },
+      "ranges": {
+        "mana": [
+          25,
+          35
+        ],
+        "energy": [
+          7,
+          9
+        ],
+        "castSpeed": [
+          7,
+          9
+        ]
+      },
+      "flavor": "A small bell with its clapper tied off. It still gives back what you spend.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "mana_on_kill",
+        "mana": 8
+      },
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 6,
+        "absorbMax": 20,
+        "duration": 6
+      },
+      "trees": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "hymn_board",
+      "name": "Hymn Board",
+      "baseId": "wicker_shield",
+      "qlvl": 15,
+      "mods": {
+        "energy": 10,
+        "life": 20,
+        "defense": 14,
+        "lightningDamage": [
+          3,
+          7
+        ],
+        "skills": {
+          "hush": 2,
+          "slow_hymn": 1
+        }
+      },
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "life": [
+          17,
+          23
+        ],
+        "defense": [
+          12,
+          16
+        ],
+        "lightningDamage": [
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            8
+          ]
+        ]
+      },
+      "flavor": "A hymn-board from a drowned chapel. The numbers on it are still sung.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "ward_on_hit",
+        "absorb": 6,
+        "absorbMax": 20,
+        "duration": 6
+      },
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 32,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "trees": true,
+      "kotoPolish": true
+    }
+  ]
+}

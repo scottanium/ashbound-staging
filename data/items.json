@@ -681,7 +681,10 @@
       "bossOnly": true,
       "mods": {
         "allSkills": 1,
-        "strength": 8,
+        "treeSkills": {
+          "ember": 1
+        },
+        "energy": 10,
         "fireResist": 25,
         "fireDamage": [
           4,
@@ -689,7 +692,7 @@
         ],
         "life": 22
       },
-      "ranges": {"strength": [7, 9], "fireResist": [21, 29], "fireDamage": [[3, 5], [7, 11]], "life": [18, 26]},
+      "ranges": {"energy": [8, 12], "fireResist": [21, 29], "fireDamage": [[3, 5], [7, 11]], "life": [18, 26]},
       "flavor": "The collar cracked when the tyrant did. The heat stayed.",
       "baseRarity": "legendary",
       "effect": {
@@ -852,9 +855,12 @@
           10
         ],
         "attackRating": 36,
-        "dexterity": 6
+        "energy": 6,
+        "skills": {
+          "reed_bolt": 1
+        }
       },
-      "ranges": {"enhancedDamage": [20, 28], "coldDamage": [[3, 5], [8, 12]], "attackRating": [30, 42], "dexterity": [5, 7]},
+      "ranges": {"enhancedDamage": [20, 28], "coldDamage": [[3, 5], [8, 12]], "attackRating": [30, 42], "energy": [5, 7]},
       "flavor": "Strung with a reed from the mere. It hums when the air is wet.",
       "baseRarity": "epic",
       "effect": {
@@ -878,13 +884,16 @@
       "mods": {
         "energy": 8,
         "mana": 24,
-        "poisonDamage": [
+        "lightningDamage": [
           3,
           8
         ],
-        "castSpeed": 8
+        "castSpeed": 8,
+        "skills": {
+          "hush": 2
+        }
       },
-      "ranges": {"energy": [7, 9], "mana": [20, 28], "poisonDamage": [[3, 3], [7, 9]], "castSpeed": [7, 9]},
+      "ranges": {"energy": [7, 9], "mana": [20, 28], "lightningDamage": [[3, 3], [7, 9]], "castSpeed": [7, 9]},
       "flavor": "The galleries asked for quiet. The staff agreed, and then it did not.",
       "baseRarity": "epic",
       "effect": {
@@ -1023,9 +1032,14 @@
         "defense": 30,
         "fireResist": 22,
         "thorns": 10,
-        "life": 18
+        "life": 18,
+        "strength": 8,
+        "skills": {
+          "iron_call": 2,
+          "anvil_bash": 1
+        }
       },
-      "ranges": {"defense": [25, 35], "fireResist": [18, 26], "thorns": [8, 12], "life": [15, 21]},
+      "ranges": {"defense": [25, 35], "fireResist": [18, 26], "thorns": [8, 12], "life": [15, 21], "strength": [7, 9]},
       "flavor": "A slice of the kiln door, still convinced it is a door.",
       "baseRarity": "epic",
       "effect": {
@@ -1046,11 +1060,14 @@
       "qlvl": 8,
       "mods": {
         "life": 20,
-        "strength": 4,
+        "dexterity": 4,
         "lifeLeech": 3,
-        "fireResist": 8
+        "fireResist": 8,
+        "skills": {
+          "open_vein": 1
+        }
       },
-      "ranges": {"life": [17, 23], "strength": [3, 5], "fireResist": [7, 9]},
+      "ranges": {"life": [17, 23], "dexterity": [3, 5], "fireResist": [7, 9]},
       "flavor": "Cut from a garnet that sat too long in the heat. It is still warm.",
       "baseRarity": "epic",
       "effect": {
@@ -1384,12 +1401,13 @@
         "critChance": 8,
         "lifeLeech": 4,
         "attackSpeed": 15,
+        "dexterity": 6,
         "skills": {
           "salt_cut": 2,
           "red_line": 1
         }
       },
-      "ranges": {"critChance": [7, 9], "lifeLeech": [3, 5], "attackSpeed": [12, 18]},
+      "ranges": {"critChance": [7, 9], "lifeLeech": [3, 5], "attackSpeed": [12, 18], "dexterity": [5, 7]},
       "flavor": "A cut that returns a little life. Do not stand still to collect.",
       "baseRarity": "epic",
       "effect": {
@@ -1506,11 +1524,12 @@
       "mods": {
         "mana": 16,
         "fireDamagePercent": 10,
+        "energy": 8,
         "skills": {
           "cinder_spark": 1
         }
       },
-      "ranges": {"mana": [13, 19], "fireDamagePercent": [8, 12]},
+      "ranges": {"mana": [13, 19], "fireDamagePercent": [8, 12], "energy": [6, 10]},
       "flavor": "A ring that helps you throw Cinder Spark.",
       "baseRarity": "epic",
       "effect": {
@@ -1524,6 +1543,90 @@
         "element": "fire",
         "radius": 1.1
       }
+    },
+    {
+      "id": "coalcaller_staff",
+      "name": "Coalcaller Staff",
+      "baseId": "cinder_staff",
+      "qlvl": 18,
+      "mods": {
+        "treeSkills": {
+          "ember": 1
+        },
+        "energy": 14,
+        "castSpeed": 14
+      },
+      "ranges": {"energy": [11, 17], "castSpeed": [11, 17]},
+      "flavor": "A kiln poker that never cooled. It throws two coals where you meant one.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "spark_coal",
+        "projectiles": 1
+      },
+      "capstone": {
+        "type": "crit_ignite",
+        "damage": 20
+      },
+      "ember": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "kindlers_hood",
+      "name": "Kindler's Hood",
+      "baseId": "cloth_hood",
+      "qlvl": 14,
+      "mods": {
+        "energy": 10,
+        "mana": 30,
+        "fireResist": 15,
+        "skills": {
+          "cinder_bloom": 2
+        }
+      },
+      "ranges": {"energy": [8, 12], "mana": [25, 35], "fireResist": [12, 18]},
+      "flavor": "Soot-lined, warm at the brow. It drinks the heat of anything already burning.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "kindled_mana",
+        "mana": 3,
+        "bloomRadius": 25
+      },
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 10,
+        "absorbMax": 30,
+        "duration": 6
+      },
+      "ember": true,
+      "kotoPolish": true
+    },
+    {
+      "id": "clinker_mitts",
+      "name": "Clinker Mitts",
+      "baseId": "scale_gloves",
+      "qlvl": 24,
+      "mods": {
+        "energy": 10,
+        "castSpeed": 10,
+        "fireDamagePercent": 10
+      },
+      "ranges": {"energy": [8, 12], "castSpeed": [8, 12], "fireDamagePercent": [8, 12]},
+      "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "slag_rock",
+        "rocks": 1,
+        "sameTargetPct": 50
+      },
+      "capstone": {
+        "type": "hit_burst",
+        "chance": 20,
+        "damage": 20,
+        "element": "fire",
+        "radius": 1.2
+      },
+      "ember": true,
+      "kotoPolish": true
     },
     {
       "id": "brine_board",
@@ -1590,11 +1693,13 @@
           4,
           10
         ],
+        "dexterity": 5,
         "skills": {
-          "spring_jaw": 2
+          "spring_jaw": 2,
+          "bramble_bed": 1
         }
       },
-      "ranges": {"life": [18, 26], "poisonDamage": [[3, 5], [8, 12]]},
+      "ranges": {"life": [18, 26], "poisonDamage": [[3, 5], [8, 12]], "dexterity": [4, 6]},
       "flavor": "Tied so the snares close when you say so, not when they feel like it.",
       "baseRarity": "legendary",
       "effect": {
@@ -1648,7 +1753,7 @@
         "moveSpeed": 16,
         "poisonResist": 14,
         "skills": {
-          "crouch": 2
+          "vanish": 2
         }
       },
       "ranges": {"moveSpeed": [13, 19], "poisonResist": [12, 16]},
@@ -1707,7 +1812,8 @@
         "castSpeed": 10,
         "mana": 20,
         "skills": {
-          "overtone": 2
+          "counterpoint": 2,
+          "thunder_toll": 1
         }
       },
       "ranges": {"lightningDamage": [[5, 7], [13, 19]], "castSpeed": [8, 12], "mana": [17, 23]},
@@ -1820,25 +1926,25 @@
       "qlvl": 48,
       "riftOnly": true,
       "mods": {
-        "enhancedDamage": 35,
+        "enhancedDamage": 27,
         "fireDamage": [
-          6,
-          14
+          5,
+          11
         ],
-        "attackSpeed": 12,
+        "attackSpeed": 9,
         "critChance": 4
       },
-      "ranges": {"enhancedDamage": [29, 41], "fireDamage": [[5, 7], [12, 16]], "attackSpeed": [10, 14], "critChance": [3, 5]},
+      "ranges": {"enhancedDamage": [22, 32], "fireDamage": [[4, 6], [9, 13]], "attackSpeed": [7, 11], "critChance": [3, 5]},
       "flavor": "A tooth of the kiln. It stays sharp because the fire never left it.",
       "baseRarity": "fabled",
       "effect": {
         "type": "crit_ignite",
-        "damage": 22
+        "damage": 17
       },
       "capstone": {
         "type": "hit_burst",
         "chance": 35,
-        "damage": 18,
+        "damage": 14,
         "element": "fire",
         "radius": 1.2
       }

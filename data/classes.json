@@ -151,7 +151,9 @@
         "spit",
         "crouch"
       ],
-      "skillDamageMul": 1.62
+      "skillDamageMul": 1.62,
+      "weaponStat": "dexterity",
+      "weaponStatToDamage": 0.008
     },
     {
       "id": "salt_reaver",
@@ -202,7 +204,9 @@
         "measure",
         "close_vein"
       ],
-      "skillDamageMul": 1.08
+      "skillDamageMul": 1.08,
+      "weaponStat": "dexterity",
+      "weaponStatToDamage": 0.008
     },
     {
       "id": "bell_chanter",

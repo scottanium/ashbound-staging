@@ -39,7 +39,8 @@
       "stats": "hood",
       "skills": "rune",
       "journal": "tome",
-      "menu": "cog"
+      "menu": "cog",
+      "portal": "portal"
     }
   },
   "orb": {

@@ -21,6 +21,9 @@
   "pointsSize": 28,
   "text": {
     "currentRank": "Rank {rank}",
+    "gearCoals": " ({n} from gear)",
+    "gearRocks": "Your gear adds {n} more slag rock to each cast.",
+    "gearBloom": "Your gear makes the burst {pct}% wider.",
     "nextRank": "Next rank {rank}",
     "nextUnlock": "Unlocks at {at} points",
     "onBar": "Put on the action bar",

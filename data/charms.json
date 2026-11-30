@@ -1,0 +1,56 @@
+{
+  "about": "Charm pouch (v84v). A fixed grid, in the spirit of Last Epoch's idol grid, but holding Diablo-style charms. Charms give their stats ONLY while they sit in the pouch (player.charms = {w,h,items}); in the pack or stash they do nothing. Nothing moves a charm in for you: pickups land in the pack like any item and the player drags them over (or taps To pouch). The pouch grid is w x h; 'locked' lists cells that are closed until the hero reaches that level (a locked cell can't hold part of a charm). Sizes (1x1 Mote, 1x2 Tablet, 2x2 Slate) and their random affixes stay in items.json charmSizes / charmCounts. All player-facing text is here so Koto can edit it (see charm-notes/KOTO-charm-text.txt).",
+  "pouch": {
+    "w": 6,
+    "h": 4,
+    "locked": [
+      {
+        "x": 0,
+        "y": 0,
+        "level": 10
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "level": 20
+      },
+      {
+        "x": 0,
+        "y": 3,
+        "level": 30
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "level": 40
+      }
+    ]
+  },
+  "tab": {
+    "label": "Charms"
+  },
+  "layout": {
+    "maxCell": 56,
+    "packMaxCell": 48,
+    "gap": 14
+  },
+  "text": {
+    "title": "Charm pouch",
+    "sub": "Charms work only while they sit here.",
+    "tipWorks": "Works only from your charm pouch.",
+    "tipIdle": "Not working. Move it into your charm pouch.",
+    "lockedCell": "Opens at level {level}.",
+    "full": "The charm pouch is full.",
+    "onlyCharms": "Only charms go in the pouch.",
+    "toPouch": "To pouch",
+    "toPack": "To pack",
+    "packLabel": "Your pack",
+    "hint": "Charms now work only from the charm pouch. Open Gear, then Charms, and drag them in.",
+    "hintIdle": "You have charms in your pack that aren't working. Open Gear, then Charms, and drag them in.",
+    "pouchEmpty": "Drag a charm here from your pack.",
+    "lockedNote": "Locked cells open at level {levels}."
+  },
+  "hint": {
+    "seconds": 5.5
+  }
+}
