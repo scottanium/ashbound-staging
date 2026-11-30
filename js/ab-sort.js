@@ -1,19 +1,37 @@
-/* Sort fill direction (v84u-sort). Pack and Stash Sort place items row by row:
-   left-to-right (ltr, default) or right-to-left (rtl), rows top to bottom.
-   TTPC-83 (v84y): v84u's scan was a no-op (the game's ca() was already row-major); the
-   top-to-bottom look came from later items back-filling holes under earlier ones and from mixed
-   heights. arrange() bands by height and places with a reading-order cursor. Pickup
-   placement (ca) is left alone. Direction lives in data/inventory-layout.json
-   sort.direction, with data/stash.json sort.direction as fallback. */
+/* Sort fill (v84u-sort, TTPC-83, TTPC-83b / v84z).
+   sort.order is "column" (default: top to bottom, then left to right) or "row"
+   (left to right, then top to bottom). sort.direction is ltr (default) or rtl
+   (columns or rows start on the right). sort.bands groups by width (column) or
+   height (row) so wide or tall items do not break the fill. sort.noBackfill
+   places with a cursor so a later item never drops into a hole earlier in fill
+   order. Pickup (ca) is left alone. Settings live in data/inventory-layout.json
+   sort, with data/stash.json sort as fallback. */
 (function (root) {
   "use strict";
 
   function data() { return root.ASHBOUND_DATA || {}; }
+  function pick(key, fallback) {
+    var inv = ((data().inventoryLayout || {}).sort || {})[key];
+    var st = ((data().stashCfg || {}).sort || {})[key];
+    if (inv != null && String(inv).length) return inv;
+    if (st != null && String(st).length) return st;
+    return fallback;
+  }
   function direction() {
-    var inv = ((data().inventoryLayout || {}).sort || {}).direction;
-    var st = ((data().stashCfg || {}).sort || {}).direction;
-    var raw = (inv != null && String(inv).length) ? inv : st;
-    return String(raw || "ltr").toLowerCase() === "rtl" ? "rtl" : "ltr";
+    return String(pick("direction", "ltr")).toLowerCase() === "rtl" ? "rtl" : "ltr";
+  }
+  // "column" = top to bottom, then left to right (Scott's fill). "row" = left to right, then top to bottom.
+  function fillOrder() {
+    return String(pick("order", "column")).toLowerCase() === "row" ? "row" : "column";
+  }
+  function cfg() {
+    var inv = (data().inventoryLayout || {}).sort || {}, st = (data().stashCfg || {}).sort || {};
+    return {
+      bands: inv.bands != null ? inv.bands !== false : st.bands !== false,
+      noBackfill: inv.noBackfill != null ? inv.noBackfill !== false : st.noBackfill !== false,
+      order: fillOrder(),
+      direction: direction()
+    };
   }
 
   function overlaps(a, b) {
@@ -32,60 +50,88 @@
     return true;
   }
 
-  // Row-major first-fit: rows top to bottom; each row ltr or rtl.
+  // Fill-order index of the item's first cell.
+  function ord(grid, x, y, w) {
+    var rtl = direction() === "rtl", col = fillOrder() === "column";
+    w = w || 1;
+    if (col) return (rtl ? (grid.w - x - w) : x) * grid.h + y;
+    return y * grid.w + (rtl ? (grid.w - x - w) : x);
+  }
+
+  // First-fit in the current fill order (column: x outer, y inner; row: y outer, x inner).
   function findSortSpot(grid, it, excludeUid) {
     if (!grid || !it) return null;
-    var maxY = grid.h - (it.h || 1), maxX = grid.w - (it.w || 1), rtl = direction() === "rtl", y, x;
+    var maxY = grid.h - (it.h || 1), maxX = grid.w - (it.w || 1), rtl = direction() === "rtl", col = fillOrder() === "column", y, x, k;
     if (maxY < 0 || maxX < 0) return null;
-    for (y = 0; y <= maxY; y++) {
-      if (rtl) {
-        for (x = maxX; x >= 0; x--) if (fits(grid, it, x, y, excludeUid)) return { x: x, y: y };
-      } else {
-        for (x = 0; x <= maxX; x++) if (fits(grid, it, x, y, excludeUid)) return { x: x, y: y };
+    if (col) {
+      for (k = 0; k <= maxX; k++) {
+        x = rtl ? maxX - k : k;
+        for (y = 0; y <= maxY; y++) if (fits(grid, it, x, y, excludeUid)) return { x: x, y: y };
+      }
+    } else {
+      for (y = 0; y <= maxY; y++) {
+        for (k = 0; k <= maxX; k++) {
+          x = rtl ? maxX - k : k;
+          if (fits(grid, it, x, y, excludeUid)) return { x: x, y: y };
+        }
       }
     }
     return null;
   }
 
-  function cfg() { var inv = (data().inventoryLayout || {}).sort || {}, st = (data().stashCfg || {}).sort || {}; return { bands: inv.bands != null ? inv.bands !== false : st.bands !== false, noBackfill: inv.noBackfill != null ? inv.noBackfill !== false : st.noBackfill !== false }; }
-  function sizeKey(a, b) { return ((b.w || 1) * (b.h || 1)) - ((a.w || 1) * (a.h || 1)) || (b.ilvl || 0) - (a.ilvl || 0); }
-  function keyFor(by) { var L = root.ABLeData; return (by && by !== "size" && L && L.sortKey) ? L.sortKey(by) : sizeKey; }
-  // reading-order index of a cell for the current direction
-  function ord(grid, x, y, w) { return direction() === "rtl" ? y * grid.w + (grid.w - x - (w || 1)) : y * grid.w + x; }
-  // first fit at or after the cursor in reading order (no jumping back into earlier holes)
+  // First fit at or after the cursor in fill order (no jumping back into earlier holes).
   function spotFrom(grid, it, cur) {
-    var maxY = grid.h - (it.h || 1), maxX = grid.w - (it.w || 1), rtl = direction() === "rtl", y, x;
-    for (y = 0; y <= maxY; y++) {
-      for (var k = 0; k <= maxX; k++) {
+    var maxY = grid.h - (it.h || 1), maxX = grid.w - (it.w || 1), rtl = direction() === "rtl", col = fillOrder() === "column", y, x, k;
+    if (maxY < 0 || maxX < 0) return null;
+    if (col) {
+      for (k = 0; k <= maxX; k++) {
         x = rtl ? maxX - k : k;
-        if (ord(grid, x, y, it.w) < cur) continue;
-        if (fits(grid, it, x, y)) return { x: x, y: y };
+        for (y = 0; y <= maxY; y++) {
+          if (ord(grid, x, y, it.w) < cur) continue;
+          if (fits(grid, it, x, y)) return { x: x, y: y };
+        }
+      }
+    } else {
+      for (y = 0; y <= maxY; y++) {
+        for (k = 0; k <= maxX; k++) {
+          x = rtl ? maxX - k : k;
+          if (ord(grid, x, y, it.w) < cur) continue;
+          if (fits(grid, it, x, y)) return { x: x, y: y };
+        }
       }
     }
     return null;
   }
   function place(grid, order, cursor) {
-    grid.items = []; var cur = 0;
+    grid.items = []; var cur = 0, col = fillOrder() === "column";
     for (var i = 0; i < order.length; i++) {
       var it = order[i], s = cursor ? spotFrom(grid, it, cur) : findSortSpot(grid, it);
       if (!s) return false;
-      it.x = s.x; it.y = s.y; grid.items.push(it); if (cursor) cur = ord(grid, s.x, s.y, it.w) + 1;
+      it.x = s.x; it.y = s.y; grid.items.push(it);
+      if (cursor) cur = ord(grid, s.x, s.y, it.w) + (col ? (it.h || 1) : (it.w || 1));
     }
     return true;
   }
-  // Sort (TTPC-83): key order, then (bands) taller items first so each band of rows reads left to right,
-  // placed with a reading-order cursor so later items never drop into holes above/left of earlier ones.
-  // Falls back to plain row-major first-fit, then leaves the grid untouched. All-or-nothing.
+  // Sort (TTPC-83b): key order, then (bands) wider items first in column mode (taller first in
+  // row mode) so each band of columns or rows fills cleanly, placed with a fill-order cursor
+  // so later items never drop into holes earlier in that order. Falls back to plain first-fit
+  // in the same order, then leaves the grid untouched. All-or-nothing.
   function arrange(grid, by) {
     if (!grid || !Array.isArray(grid.items)) return false;
     var c = cfg(), keep = grid.items.map(function (it) { return [it, it.x, it.y]; }), key = keyFor(by);
     var order = grid.items.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return key(a[0], b[0]) || a[1] - b[1]; }).map(function (p) { return p[0]; });
-    if (c.bands) order = order.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return ((b[0].h || 1) - (a[0].h || 1)) || a[1] - b[1]; }).map(function (p) { return p[0]; });
+    if (c.bands) {
+      var axis = c.order === "column" ? "w" : "h";
+      order = order.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return ((b[0][axis] || 1) - (a[0][axis] || 1)) || a[1] - b[1]; }).map(function (p) { return p[0]; });
+    }
     if (c.noBackfill && place(grid, order, true)) return true;
     if (place(grid, order, false)) return true;
     grid.items = keep.map(function (k) { k[0].x = k[1]; k[0].y = k[2]; return k[0]; });
     return false;
   }
+  function sizeKey(a, b) { return ((b.w || 1) * (b.h || 1)) - ((a.w || 1) * (a.h || 1)) || (b.ilvl || 0) - (a.ilvl || 0); }
+  function keyFor(by) { var L = root.ABLeData; return (by && by !== "size" && L && L.sortKey) ? L.sortKey(by) : sizeKey; }
+
   function sortBySize(grid) { return arrange(grid, "size"); }
 
   // Every Sort path goes through arrange: ABLeData.sortGrid (keyed modes), the Sort tap (HOOK, incl. size,
@@ -132,7 +178,7 @@
   installHost();
 
   root.ABSort = {
-    direction: direction, findSortSpot: findSortSpot, sortBySize: sortBySize, arrange: arrange,
+    direction: direction, fillOrder: fillOrder, findSortSpot: findSortSpot, sortBySize: sortBySize, arrange: arrange,
     wrapSortGrid: wrapSortGrid, installHost: installHost
   };
 })(typeof window !== "undefined" ? window : globalThis);
