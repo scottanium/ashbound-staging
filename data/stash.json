@@ -252,7 +252,7 @@
     "doubleTapMs": 320
   },
   "sort": {
-    "about": "Sort by (step 15): long-press (or right-click) any Sort button. 'size' is the game's own sort (biggest first, then item level). The choice is kept on the hero (player.leSort) and used by every Sort tap after. Fill direction (ltr or rtl) is sort.direction here, or inventory-layout.json sort.direction if that is set; rows fill top to bottom. Placement is row-major first-fit; the sort key itself does not change.",
+    "about": "Sort by (step 15): long-press (or right-click) any Sort button. 'size' is the game's own sort (biggest first, then item level). The choice is kept on the hero (player.leSort) and used by every Sort tap after. sort.order is column (default: top to bottom, then left to right) or row. Fill side (ltr or rtl) is sort.direction here, or inventory-layout.json if that is set. bands / noBackfill follow inventory-layout.json when set. The sort key is kept inside each width (column) or height (row) band.",
     "holdMs": 450,
     "modes": [
       [
@@ -283,6 +283,7 @@
       "ring",
       "amulet"
     ],
+    "order": "column",
     "direction": "ltr",
     "bands": true,
     "noBackfill": true

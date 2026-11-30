@@ -43,10 +43,11 @@
     "h": 6
   },
   "sort": {
-    "about": "Sort on the Pack and on Stash tabs fills row by row, not column by column. direction is ltr (left to right, the default) or rtl (right to left). Rows still go top to bottom. This only changes placement; sort-key order (size, rank, slot, level) is unchanged. Multi-cell items use row-major first-fit.",
+    "about": "Sort on the Pack and on Stash tabs fills column by column by default (sort.order: column): top to bottom, then left to right. order is column or row. direction is ltr (default) or rtl (columns or rows start on the right). This only changes placement; sort-key order (size, rank, slot, level) is kept inside each width (column) or height (row) band.",
+    "order": "column",
     "direction": "ltr",
     "bands": true,
     "noBackfill": true,
-    "fillAbout": "TTPC-83: bands puts taller items first so each band of rows reads left to right; noBackfill places in reading order so a later item never drops into a hole above or left of an earlier one. Falls back to plain first-fit if that cannot fit everything."
+    "fillAbout": "TTPC-83b: order=column fills top to bottom, then left to right. bands puts wider items first so each band of columns reads top to bottom; noBackfill places in fill order so a later item never drops into a hole earlier in that order. Falls back to plain first-fit if that cannot fit everything. Set order to row for the previous left-to-right fill."
   }
 }
