@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v85: cache name follows VERSION (ashbound-staging-v85); Anvil item picker Worn/Bag/Stash + filter (TTPC-85), rarity palette elite teal / unique blue / mythical pink edge (TTPC-78), Koto's cursed chests by level (data/events.json precached) + L15-50 armor bases (TTPC-84), fewer white/blue drops + Ground loot filter (js/ab-ground.js precached, TTPC-87).
 // v84z: cache name follows VERSION (ashbound-staging-v84z); Sort fills top to bottom, then left to right (TTPC-83b, sort.order: column).
 // v84y: cache name follows VERSION (ashbound-staging-v84y); merged build: charm Slot/Unslot + tab drop (TTPC-81), salvage never touches worn/pouch/locked and asks first (TTPC-82), Rank Up is free and grants a new affix plus Temper (TTPC-80), Sort packs row by row (TTPC-83).
 // v84x: cache name follows VERSION (ashbound-staging-v84x); Compared to equipped is a two-column name|value grid (TTPC-77, data/ui.json compare.layout).
@@ -78,6 +79,7 @@ self.addEventListener('install', (event) => {
     './js/ab-ashen.js',
     './js/ab-lootpick.js',
     './js/ab-pickup.js',
+    './js/ab-ground.js',
     './js/ab-zonekeep.js',
     './js/ab-craft.js',
     './js/ab-bus.js',
@@ -208,6 +210,7 @@ self.addEventListener('install', (event) => {
     './js/ab-runes.js',
     // v84v forge yard + Forge screen
     './data/forge.json',
+    './data/events.json',
     './js/ab-forgeyard.js',
     './js/ab-forgeui.js',
     './assets/forge/hall.webp',
