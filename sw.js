@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v84z: cache name follows VERSION (ashbound-staging-v84z); Sort fills top to bottom, then left to right (TTPC-83b, sort.order: column).
 // v84y: cache name follows VERSION (ashbound-staging-v84y); merged build: charm Slot/Unslot + tab drop (TTPC-81), salvage never touches worn/pouch/locked and asks first (TTPC-82), Rank Up is free and grants a new affix plus Temper (TTPC-80), Sort packs row by row (TTPC-83).
 // v84x: cache name follows VERSION (ashbound-staging-v84x); Compared to equipped is a two-column name|value grid (TTPC-77, data/ui.json compare.layout).
 // v84w: cache name follows VERSION (ashbound-staging-v84w); power budget enforced (js/ab-budget.js + data/power-budget.json precached): rarity premium blends in from item level 14 to 50, awaken stage capped by item level, affix tiers level-gated (T6 at 30, T7 at 45), hone share; HUD skill icon 92%.
