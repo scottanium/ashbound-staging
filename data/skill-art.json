@@ -1,5 +1,7 @@
 {
  "_note": "Skill icon art. Each skill id maps to a painted 128px webp in dir. Missing or broken entries fall back to the old pixel glyph. Rebuild art with tools/build_skill_art.py.",
+ "hudArtPct": 92,
+ "_hudArtNote": "v84w: the painted icon fills this % of a HUD skill button (was 86%: 27.5 px on the v84v HUD arc, under the 28 px floor; 92% gives about 29.4 px). The button size and position are unchanged, so it stays clear of the Dynamic Island.",
  "enabled": true,
  "dir": "assets/skills/",
  "size": 128,
