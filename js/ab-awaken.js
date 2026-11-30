@@ -59,18 +59,22 @@
   /* ---------- items ---------- */
   function tierOf(item) { return root.ABPower ? ABPower.tierOf(item) : (item.tier || item.rarity); }
   function mainSlot(item) { return !!(item && (C().slots || []).indexOf(item.slot) >= 0); }
-  function maxStage(item) {
+  /* v84w: rarityMax = the rank's cap (power.json maxStageByRarity); maxStage also applies the item level cap (js/ab-budget.js).
+     Ichor keeps filling to the rank's cap, so nothing earned is lost when the item level is the limit. */
+  function maxStage(item) { var m = rarityMax(item); return root.ABBudget ? ABBudget.capStage(item, m) : m; }
+  function ilvlBlocks(item, s) { return !!(root.ABBudget && s <= rarityMax(item) && s > ABBudget.maxStageForIlvl(item && item.ilvl)); }
+  function rarityMax(item) {
     if (!on() || !mainSlot(item)) return 0;
     if (item.awaken && item.awaken.asleep) return 0;
     var m = (C().maxStageByRarity || {})[tierOf(item)] || 0;
     if (item.runeword && !(item.elderWord || (root.ABRunes && ABRunes.isElder(item.runeword)))) m = Math.min(m, C().runewordMaxStage != null ? C().runewordMaxStage : 3);
     return m;
   }
-  function eligible(item) { return maxStage(item) > 0; }
+  function eligible(item) { return rarityMax(item) > 0; }
   function ensure(item) { if (!item.awaken) item.awaken = { stage: 0, active: null, ichor: 0, hunger: 100 }; return item.awaken; }
   function stage(item) { return item && item.awaken ? item.awaken.stage || 0 : 0; }
   function active(item) { return root.ABPower ? ABPower.activeStage(item) : stage(item); }
-  function held(item) { var a = item && item.awaken; if (!a) return 0; return a.active == null ? a.stage || 0 : Math.min(a.stage || 0, a.active); }
+  function held(item) { var a = item && item.awaken; if (!a) return 0; var h = a.active == null ? a.stage || 0 : Math.min(a.stage || 0, a.active); return root.ABBudget ? ABBudget.capStage(item, h) : h; }
   function need(s) { var t = C().ichorToStage || []; return t[s] != null ? t[s] : Infinity; }
   function ready(item) { var a = item && item.awaken; return !!(a && eligible(item) && (a.stage || 0) < maxStage(item) && (a.ichor || 0) >= need((a.stage || 0) + 1)); }
   function gate(s) { return (C().gateMats || [])[s] || {}; }
@@ -80,6 +84,7 @@
   function canAwaken(p, item) {
     if (!eligible(item)) return { ok: false, reason: "Only a weapon, body armor, helm or shield of Elite rank or better can awaken." };
     var a = ensure(item), s = (a.stage || 0) + 1;
+    if (ilvlBlocks(item, s)) { var nl = ABBudget.ilvlForStage(s); return { ok: false, reason: ((C().stageNames || [])[s] || "That stage") + " needs item level " + nl + " (this is " + (item.ilvl || 1) + ").", ilvl: nl }; }
     if (s > maxStage(item)) return { ok: false, reason: "Fully awake for its rank." };
     if ((a.ichor || 0) < need(s)) return { ok: false, reason: "Needs " + fmt(need(s)) + " Ichor (has " + fmt(a.ichor || 0) + "). Wear it and kill." };
     var cl = (C().craftLevelForStage || [])[s]; if (cl && root.ABForge && ABForge.craftLevel(p) < cl) return { ok: false, reason: ((C().stageNames || [])[s] || "That stage") + " needs crafting level " + cl + "." };
@@ -157,7 +162,7 @@
     var h = C().hunger || {}, fed = rank === "normal" ? (h.perKill || 4) : (h.perEliteKill || 15);
     worn(p).forEach(function (it) {
       var a = ensure(it);
-      if ((a.stage || 0) < maxStage(it)) { var before = ready(it); a.ichor = Math.min(need(maxStage(it)), (a.ichor || 0) + gain); if (!before && ready(it)) s.toasts.push({ text: it.name + " is ready to awaken. Visit the bench.", t: 3, kind: "good" }); }
+      if ((a.stage || 0) < rarityMax(it)) { var before = ready(it); a.ichor = Math.min(need(rarityMax(it)), (a.ichor || 0) + gain); if (!before && ready(it)) s.toasts.push({ text: it.name + " is ready to awaken. Visit the bench.", t: 3, kind: "good" }); }
       if (a.hunger != null && a.hunger < (h.max || 100)) { a.hunger = Math.min(h.max || 100, a.hunger + fed); if (a.starved && a.hunger > 0) { a.starved = false; recalc(); s.toasts.push({ text: it.name + " is fed.", t: 2.5 }); } }
     });
     matDrops(s, p, m, rank);
@@ -245,8 +250,8 @@
     css();
     var a = ensure(item), s = a.stage || 0, m = maxStage(item), names = C().stageNames || [], lines = C().stageLines || [], h = C().hunger || {};
     var o = '<div class="aw-block" data-aw-uid="' + esc(item.uid) + '"><div class="aw-h">' + esc(names[held(item)] || "") + ' <span class="aw-pips">' + pips(item) + "</span>" +
-      (held(item) < s ? ' <span class="aw-l">(held back from ' + esc(names[s]) + ")</span>" : "") + "</div>";
-    if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 Ichor ' + fmt(a.ichor || 0) + " / " + fmt(need(1)) + "</span></div></div>"; // dormant: one line, keeps the compare card short
+      (held(item) < s ? ' <span class="aw-l">(held back from ' + esc(names[s]) + (ilvlBlocks(item, s) ? ", item level " + ABBudget.ilvlForStage(s) : "") + ")</span>" : "") + "</div>";
+    if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 ' + (ilvlBlocks(item, 1) ? "Wakes at item level " + ABBudget.ilvlForStage(1) : "Ichor " + fmt(a.ichor || 0) + " / " + fmt(need(1))) + "</span></div></div>"; // dormant: one line, keeps the compare card short
     if (s < m) { var nd = need(s + 1), pc = Math.min(100, Math.round(100 * (a.ichor || 0) / nd)); o += '<div class="aw-l">Ichor ' + fmt(a.ichor || 0) + " / " + fmt(nd) + (ready(item) ? " \u00b7 ready at the bench" : "") + '</div><div class="aw-bar"><i style="width:' + pc + '%"></i></div>'; }
     if (held(item) >= (h.fromStage || 3)) o += '<div class="aw-l">' + (a.starved ? "Starved: it bites and fights a stage lower" : "Hunger " + Math.round(a.hunger == null ? 100 : a.hunger)) + '</div><div class="aw-bar hu"><i style="width:' + Math.round(a.hunger == null ? 100 : a.hunger) + '%"></i></div>';
     for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + "</div>";
@@ -296,7 +301,7 @@
     if (st.uid) list.sort(function (a, b) { return (b.it.uid === st.uid) - (a.it.uid === st.uid); });
     return '<div class="mut" style="margin-bottom:6px">Wear an item to feed it Ichor from kills. When the bar fills, pay the gate cost here to wake the next stage. From Hungry on it must keep killing.</div>' + list.map(function (row) {
       var it = row.it, a = ensure(it), s0 = a.stage || 0, m = maxStage(it), c = canAwaken(p, it);
-      var nxt = s0 < m ? '<div>Next: <b>' + esc(names[s0 + 1]) + '</b> \u00b7 Ichor <span class="' + ((a.ichor || 0) >= need(s0 + 1) ? "ok" : "no") + '">' + fmt(a.ichor || 0) + " / " + fmt(need(s0 + 1)) + '</span></div><div class="bar"><i style="width:' + Math.min(100, Math.round(100 * (a.ichor || 0) / need(s0 + 1))) + '%"></i></div><div class="mut">Cost: ' + costText(p, gate(s0 + 1)) + "</div>" : '<div class="ok">Fully awake for its rank.</div>';
+      var nxt = s0 < m ? '<div>Next: <b>' + esc(names[s0 + 1]) + '</b> \u00b7 Ichor <span class="' + ((a.ichor || 0) >= need(s0 + 1) ? "ok" : "no") + '">' + fmt(a.ichor || 0) + " / " + fmt(need(s0 + 1)) + '</span></div><div class="bar"><i style="width:' + Math.min(100, Math.round(100 * (a.ichor || 0) / need(s0 + 1))) + '%"></i></div><div class="mut">Cost: ' + costText(p, gate(s0 + 1)) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> needs item level " + ABBudget.ilvlForStage(s0 + 1) + " (this is " + (it.ilvl || 1) + ").</div>" : '<div class="ok">Fully awake for its rank.</div>');
       var btns = (s0 < m ? '<button type="button" class="btn2 pri" data-bench-act="awaken" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : " disabled") + ">Awaken</button>" : "") +
         (s0 > 0 ? '<button type="button" class="btn2" data-bench-act="sup-down" data-uid="' + esc(it.uid) + '">Suppress \u2212</button><button type="button" class="btn2" data-bench-act="sup-up" data-uid="' + esc(it.uid) + '">Wake +</button>' : "") +
         (s0 >= ((C().sleep || {}).fromStage || 5) && it.uniqueId ? '<button type="button" class="btn2" data-bench-act="sleep" data-uid="' + esc(it.uid) + '">Sleep (Remnant)</button>' : "");

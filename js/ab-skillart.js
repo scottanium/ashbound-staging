@@ -11,7 +11,13 @@
     return (c.dir || "") + f;
   }
   function attr(s) { return String(s).replace(/[&"<>]/g, (ch) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" }[ch])); }
+  let pctDone = false;
+  function hudPct() {
+    if (pctDone || typeof document === "undefined") return; const c = cfg(); if (!c) return; pctDone = true;
+    if (typeof c.hudArtPct === "number") document.documentElement.style.setProperty("--ab-hud-art", c.hudArtPct + "%");
+  }
   function html(d) {
+    hudPct();
     const id = d && d.id, u = url(id);
     if (!u || failed.has(u)) return "";
     return `<img class="skill-ico skill-art" src="${attr(u)}" alt="" aria-hidden="true" draggable="false" decoding="async" data-skill-art="${attr(id)}" onerror="window.ABSkillArt&&ABSkillArt.fail(this)">`;
@@ -28,7 +34,7 @@
   function list() { const c = cfg(); return c && c.skills ? Object.keys(c.skills).map((id) => ({ id, url: url(id) })) : []; }
   const css = `
 img.skill-ico.skill-art { display: block; object-fit: contain; image-rendering: auto; border-radius: 12%; -webkit-user-drag: none; user-select: none; pointer-events: none; }
-.skill-btn img.skill-ico.skill-art { width: 86%; height: 86%; margin: 0 auto; }
+.skill-btn img.skill-ico.skill-art { width: var(--ab-hud-art, 92%); height: var(--ab-hud-art, 92%); margin: 0 auto; } /* v84w: data/skill-art.json hudArtPct (was 86%) */
 .skill-node img.skill-ico.skill-art { width: 36px; height: 36px; image-rendering: auto; }
 .tt-node.tt-tile .tt-plate img.skill-ico.skill-art { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); margin: 0; z-index: 0; }
 .tt-node.tt-tile .tt-plate > :not(img) { z-index: 1; }

@@ -50,6 +50,8 @@
     // v84q: item power, awaken, crafting, runewords, rift ladder (js/ab-power.js ...). Optional: missing = the old flat numbers.
     ["power", "data/power.json", true],
     ["awakenArt", "data/awaken-art.json", true],
+    // v84w: power budget caps (js/ab-budget.js). Optional: missing = no caps (the v84v numbers).
+    ["powerBudget", "data/power-budget.json", true],
     // r15: loot picker config and extra campaign uniques (js/ab-lootpick.js). Optional: missing = old drop picker.
     ["lootPick", "data/lootpick.json", true],
     ["uniquesR15", "data/uniques-r15.json", true],
@@ -127,6 +129,7 @@
     }
     D.consume = bag.consume || {};
     D.power = bag.power || null;
+    D.powerBudget = bag.powerBudget || null; // v84w: item-level caps on every power system (js/ab-budget.js)
     D.awakenArt = bag.awakenArt || null; // v84q: per-item awaken stage art (data/awaken-art.json), missing = normal icon
     D.setDefs = bag.sets || {};
     if (bag.sets && bag.sets.sets) {

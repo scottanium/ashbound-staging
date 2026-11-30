@@ -63,6 +63,7 @@
     var t = honeTarget(it, idx); if (!t) return { ok: false, reason: "Already T7." };
     if (t.tier > ilvlTier(it)) return { ok: false, reason: "T" + t.tier + " needs a higher item level.", to: t };
     var need = ((C().hone || {}).craftLevelForTier || {})[String(t.tier)]; if (need && craftLevel(p) < need) return { ok: false, reason: "T" + t.tier + " needs crafting level " + need + ".", to: t };
+    if (!t.swap && root.ABBudget) { var hr = ABBudget.honeRoom(it, idx); if (!hr.ok) return { ok: false, reason: hr.reason, to: t, budget: hr }; } /* v84w power budget (data/power-budget.json systemShares.hone) */
     if (!temperOk(it, "hone")) return { ok: false, reason: setRefusal(it), to: t };
     var cost = honeCost(t); if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: t };
     return { ok: true, cost: cost, to: t };

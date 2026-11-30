@@ -3,7 +3,7 @@
    so a v1-v6 save loads with nothing lost and loading a v7 save again changes nothing. Numbers live in data/*.json. */
 (function (root) {
   "use strict";
-  var FALLBACK_TIERS = [[1, 1], [3, 2], [5, 3], [7, 4], [9, 5], [12, 6], [14, 7]];
+  var FALLBACK_TIERS = [[1, 1], [3, 2], [5, 3], [7, 4], [9, 5], [30, 6], [45, 7]]; // v84w: same as data/items.json affixTiers.byLevel (T6 at 30, T7 at 45)
   function D() { return root.ASHBOUND_DATA || {}; }
   function tierTable() { var t = D().affixTiers; return t && Array.isArray(t.byLevel) && t.byLevel.length ? t.byLevel : FALLBACK_TIERS; }
   function tierForLevel(level) {
@@ -79,6 +79,7 @@
     if (!it || typeof it !== "object") return it;
     stampItem(it);
     (it.affixes || []).forEach(function (a) { if (a && !a.tier) { var t = tierOf(a); if (t) a.tier = t; } });
+    if (root.ABBudget && ABBudget.fixItem) ABBudget.fixItem(it); // v84w: tiers and hones re-capped to the item level (originals kept in affix.overBudget)
     return it;
   }
   // ---- stash tabs (step 11) -------------------------------------------------------------------------------

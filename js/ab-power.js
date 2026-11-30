@@ -40,7 +40,9 @@
     var lp = (cfg() || {}).levelPower || {}, g = lp.growth || 1, a = lp.anchorIlvl || 14, mn = lp.minPower != null ? lp.minPower : 0;
     return Math.max(mn, Math.pow(g, (ilvl || 1) - a));
   }
-  function rarityPower(item) { var r = (cfg() || {}).rarityPower || {}, v = r[tierOf(item)]; return v != null ? v : 1; }
+  /* v84w: the premium above 1.0 blends in with item level (js/ab-budget.js, data/power-budget.json base.rarityBlend) */
+  function rarityPowerRaw(item) { var r = (cfg() || {}).rarityPower || {}, v = r[tierOf(item)]; return v != null ? v : 1; }
+  function rarityPower(item) { var v = rarityPowerRaw(item); return root.ABBudget ? ABBudget.effRarity(item, v) : v; }
   function utilityMul(item) { var r = (cfg() || {}).utilityMul || {}, v = r[tierOf(item)]; return v != null ? v : 1; }
   function isUnique(item) { return !!(item && (item.uniqueId || item.rarity === "unique")); }
   function uniqueDef(item) {
@@ -60,6 +62,7 @@
     if (!item || !item.awaken) return 0;
     var a = item.awaken, s = Math.max(0, Math.min(a.stage || 0, a.active == null ? (a.stage || 0) : a.active));
     if (a.starved) { var h = (((cfg() || {}).awaken || {}).hunger || {}).starved || {}; s = Math.max(0, s - (h.dropStages || 1)); }
+    if (root.ABBudget) s = ABBudget.capStage(item, s); /* v84w: item level caps the stage it fights at (data/power-budget.json awaken.unlockByIlvl) */
     return s;
   }
   function stagePower(item) { var sp = ((cfg() || {}).awaken || {}).stagePower || [1]; var s = activeStage(item); return sp[Math.min(s, sp.length - 1)] || 1; }
@@ -84,15 +87,16 @@
     return 1;
   }
   /* scaled copy of a mod bag ({enhancedDamage: 40, fireDamage: [5, 12], skills: {...}}) for this item */
-  function scaleMods(item, mods) {
+  /* sys (optional): "gems" or "runewords" -> the power-budget clamp for that system on this item (js/ab-budget.js sysMul) */
+  function scaleMods(item, mods, sys) {
     if (!mods || !on() || !item) return mods;
-    var P = itemMul(item), U = utilityMul(item);
-    if (P === 1 && U === 1 && attrMul(item) === 1) return mods;
+    var P = itemMul(item), U = utilityMul(item), F = sys && root.ABBudget ? ABBudget.sysMul(item, sys) : 1;
+    if (P === 1 && U === 1 && F === 1 && attrMul(item) === 1) return mods;
     var o = {};
     for (var k in mods) {
       var v = mods[k];
       if (k === "skills" || k === "allSkills" || k === "treeSkills") { o[k] = v; continue; }
-      var m = mulFor(item, k, P, U);
+      var m = mulFor(item, k, P, U) * F;
       if (typeof v === "number") o[k] = m === 1 ? v : round(v, v * m);
       else if (Array.isArray(v)) o[k] = v.map(function (x) { return typeof x === "number" && m !== 1 ? round(x, x * m) : x; });
       else o[k] = v;
@@ -107,7 +111,7 @@
   }
   /* tooltip context: abItemTextHtml sets the item it is drawing; Hn and socket lines scale through it */
   var tipItem = null;
-  function tip(mods) { return tipItem ? scaleMods(tipItem, mods) : mods; }
+  function tip(mods, sys) { return tipItem ? scaleMods(tipItem, mods, sys) : mods; }
   function withTip(item, fn) { var prev = tipItem; tipItem = item || null; try { return fn(); } finally { tipItem = prev; } }
   /* unique signature effects (js/ab-effects.js scaleNums) */
   function effectMul(item) {
@@ -194,7 +198,7 @@
     }
     return item;
   }
-  root.ABPower = { on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
+  root.ABPower = { on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     stagePower: stagePower, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);
