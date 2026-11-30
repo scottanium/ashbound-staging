@@ -181,15 +181,8 @@
       C + " .detail-scroll .sockets .sock{display:inline-grid;place-items:center;width:15px;height:15px;min-width:0;min-height:0;padding:0;margin:0;border-radius:50%;font-size:8px;line-height:1;color:#8f806a;background:#0c0806;border:1px solid #6d5a44;box-shadow:inset 0 1px 2px #000}",
       C + " .detail-scroll .item-set{margin:2px 0 4px;font-size:11.5px;text-align:left}",
       C + " .detail-scroll-hint{display:none !important}",
-      // compare deltas: quiet chips row at the foot (step 9)
-      C + " .detail-scroll .compare{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 9px;align-items:center;margin:4px 0 0;padding:3px 6px;background:rgba(0,0,0,.32);border:1px solid rgba(255,220,170,.08);border-radius:3px}",
-      C + " .detail-scroll .compare-head{flex:0 0 auto;font-family:var(--ua-label);font-size:9.5px;letter-spacing:.06em;color:#8f806a;text-align:center}",
-      C + " .detail-scroll .compare .le-delta{display:inline-flex;align-items:center;gap:3px;margin:0;padding:0;min-height:0;font-size:11px;font-weight:700;line-height:15px;white-space:nowrap}",
-      C + " .detail-scroll .compare .le-delta.up{color:#7fe08a}",
-      C + " .detail-scroll .compare .le-delta.down{color:#ff6a55}",
-      C + " .detail-scroll .compare .le-delta::before{content:'';width:0;height:0;border:4px solid transparent}",
-      C + " .detail-scroll .compare .le-delta.up::before{border-bottom:6px solid currentColor;border-top:0;margin-top:-2px}",
-      C + " .detail-scroll .compare .le-delta.down::before{border-top:6px solid currentColor;border-bottom:0;margin-top:2px}",
+      // compare deltas: two-column grid, name left, change right (v84x, TTPC-77); sizes from data/ui.json compare.layout
+      compareCss(C),
       C + " .item-pop-worn{display:inline-block;margin:0 0 4px;padding:2px 14px;font-family:var(--ua-title);font-size:11px;letter-spacing:.14em;color:#f3dfb5;border:0 solid transparent;border-width:0 12px;border-image:" + v("title_plaque") + " 0 " + (c3("title_plaque")) + " fill / 0 12px stretch}",
       C + " .detail-actions{padding-top:4px}",
       // T# badge (step 8): small and quiet, tier colour outline; Scott decides from the shots whether it stays
@@ -220,13 +213,41 @@
       C + "[data-le-fit='4'] .detail-scroll{font-size:10.5px;line-height:1.12}",
       C + "[data-le-fit='5'] .detail-scroll{font-size:10px;line-height:1.1}",
       C + "[data-le-wide]{max-width:calc(100vw - 16px - var(--safe-l,0px) - var(--safe-r,0px) - var(--ib-icon,44px) - var(--ib-strip-gap,6px)) !important}",
-      C + ":is([data-le-fit='4'],[data-le-fit='5']) .detail-scroll .compare .le-delta{font-size:10px;line-height:13px}",
       // v84g side strip: square iron wells, the leading action (Unequip) lit with ember
       "html.ua-ready :is(#panel,body) .detail.item-pop .item-icon-btn{border:0 !important;border-radius:2px !important;background:" + v("slot_well") + " center/100% 100% no-repeat,#16100c !important;color:#e8d6b0 !important;box-shadow:0 2px 6px rgba(0,0,0,.6) !important;font-family:var(--ua-label);letter-spacing:.04em}",
       "html.ua-ready :is(#panel,body) .detail.item-pop .item-icon-btn.primary,html.ua-ready :is(#panel,body) .detail.item-pop .item-icon-btn.is-primary{background:" + v("slot_well") + " center/100% 100% no-repeat,radial-gradient(circle at 50% 60%,#a2461a,#3a1608) !important;color:#ffe2b8 !important}",
       // the corner mute button sits under an open card so the card's close box stays reachable
       "html.ua-ready body:has(.detail.item-pop) #btn-mute{z-index:1 !important}"
     ]).join("\n");
+  }
+
+  function compareCss(C) {
+    var L = ((D().ui || {}).compare || {}).layout || {};
+    function n(k, d) { return L[k] != null ? L[k] : d; }
+    var cols = n("columns", 2), padX = n("padX", 6), padY = n("padY", 3);
+    var gapX = n("gapX", 10), gapY = n("gapY", 1), cellGap = n("cellGap", 4);
+    var fs = n("fontSize", 11), lh = n("lineHeight", 15);
+    var ffs = n("fitFontSize", 10), flh = n("fitLineHeight", 13);
+    var ar = n("arrow", 4), arH = n("arrowH", 6);
+    return [
+      C + " .detail-scroll .compare{display:flex;flex-direction:column;align-items:stretch;gap:" + gapY + "px;margin:4px 0 0;padding:" + padY + "px " + padX + "px;background:rgba(0,0,0,.32);border:1px solid rgba(255,220,170,.08);border-radius:3px;min-width:0;max-height:none;overflow:visible}",
+      C + " .detail-scroll .compare-head{display:flex;justify-content:center;align-items:baseline;gap:" + cellGap + "px;width:100%;flex:0 0 auto;flex-wrap:wrap;font-family:var(--ua-label);font-size:9.5px;letter-spacing:.06em;color:#8f806a;text-align:left}",
+      C + " .detail-scroll .compare-head-text{min-width:0;flex:1 1 auto;overflow-wrap:break-word}",
+      C + " .detail-scroll .compare-head:has(.le-delta){justify-content:space-between}",
+      C + " .detail-scroll .compare-grid{display:grid;grid-template-columns:minmax(0,1fr);row-gap:" + gapY + "px;width:100%;min-width:0}",
+      C + " .detail-scroll .compare .le-delta{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);column-gap:" + cellGap + "px;align-items:baseline;margin:0;padding:0;min-width:0;max-width:100%;min-height:0;font-size:" + fs + "px;font-weight:700;line-height:" + lh + "px;white-space:normal}",
+      C + " .detail-scroll .compare-head .le-delta{display:inline-flex;align-items:center;gap:3px;width:auto;white-space:nowrap}",
+      C + " .detail-scroll .compare .le-delta-name{grid-column:2;min-width:0;text-align:left;font-weight:600;overflow-wrap:break-word}",
+      C + " .detail-scroll .compare .le-delta-val{grid-column:3;min-width:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:break-word}",
+      C + " .detail-scroll .compare .le-delta.up{color:#7fe08a}",
+      C + " .detail-scroll .compare .le-delta.down{color:#ff6a55}",
+      C + " .detail-scroll .compare .le-delta::before{content:'';flex:0 0 auto;width:0;height:0;border:" + ar + "px solid transparent}",
+      C + " .detail-scroll .compare .le-delta.up::before{border-bottom:" + arH + "px solid currentColor;border-top:0;margin-top:-2px}",
+      C + " .detail-scroll .compare .le-delta.down::before{border-top:" + arH + "px solid currentColor;border-bottom:0;margin-top:2px}",
+      C + " .detail-scroll .compare .le-nochange{display:block;width:100%;text-align:center;font-weight:600}",
+      C + " .detail-scroll .compare .le-nochange::before{display:none;content:none;border:0}",
+      C + ":is([data-le-fit='4'],[data-le-fit='5']) .detail-scroll .compare .le-delta{font-size:" + ffs + "px;line-height:" + flh + "px}"
+    ].join("\n");
   }
   function tierCss(C) {
     var a = root.ABUiArt && ABUiArt.data(), tc = (a && a.tierColors) || {};

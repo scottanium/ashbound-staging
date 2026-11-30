@@ -1,20 +1,36 @@
 /* v84n (TTPC-49): per-line item compare. When a bag item opens next to the equipped item, each stat line on the bag
    item shows its difference against the worn item (green better, red worse), the base Damage / Defense lines do the
    same, and stats only the worn item has are listed as red "lose" lines. Totals add every mod list on the item:
-   implicit, boot implicit, affixes, fixed (unique) mods and socketed runes. Colours and labels: data/ui.json "compare". */
+   implicit, boot implicit, affixes, fixed (unique) mods and socketed runes. Colours and labels: data/ui.json "compare".
+   v84x (TTPC-77): ABCompare.blockHtml lays the Compared to equipped list out as a two-column grid (layout in that same block). */
 (function (root) {
   var cssDone = false;
   function cfg() { var u = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}; return u.compare || {}; }
   function css() {
     if (cssDone || !root.document) return; cssDone = true;
-    var c = cfg(), col = c.colors || {}, g = col.better || "#6fdc7a", b = col.worse || "#ff6a5a";
+    var c = cfg(), col = c.colors || {}, g = col.better || "#6fdc7a", b = col.worse || "#ff6a5a", L = c.layout || {};
+    var cols = L.columns || 2, padX = L.padX != null ? L.padX : 6, padY = L.padY != null ? L.padY : 3;
+    var gapX = L.gapX != null ? L.gapX : 10, gapY = L.gapY != null ? L.gapY : 1, cellGap = L.cellGap != null ? L.cellGap : 4;
+    var fs = L.fontSize != null ? L.fontSize : 11, lh = L.lineHeight != null ? L.lineHeight : 15;
     var s = root.document.createElement("style"); s.id = "ab-compare-style";
     s.textContent = [
       ".detail .cmp-d{display:inline-block;margin-left:6px;font-weight:700;font-size:.92em;white-space:nowrap}",
       ".detail .cmp-d.up{color:" + g + " !important}", ".detail .cmp-d.down{color:" + b + " !important}",
       ".detail .affix.cmp-lost,html .detail .detail-scroll .affix.cmp-lost{color:" + b + " !important}",
       ".detail .cmp-lost-tag{display:inline-block;margin-right:5px;padding:0 4px;border:1px solid " + b + ";border-radius:2px;font-size:.78em;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}",
-      ".detail .compare .le-delta.good{color:" + g + "}", ".detail .compare .le-delta.bad{color:" + b + "}"
+      ".detail .compare .le-delta.good{color:" + g + "}", ".detail .compare .le-delta.bad{color:" + b + "}",
+      /* v84x (TTPC-77): two-column compare grid; sizes from data/ui.json compare.layout */
+      ".detail .compare{display:flex;flex-direction:column;align-items:stretch;gap:" + gapY + "px;padding:" + padY + "px " + padX + "px;min-width:0;box-sizing:border-box;max-height:none;overflow:visible}",
+      ".detail .compare-head{display:flex;justify-content:center;align-items:baseline;gap:" + cellGap + "px;width:100%;flex:0 0 auto;flex-wrap:wrap}",
+      ".detail .compare-head-text{min-width:0;flex:1 1 auto;overflow-wrap:break-word}",
+      ".detail .compare-head:has(.le-delta){justify-content:space-between}",
+      ".detail .compare-grid{display:grid;grid-template-columns:minmax(0,1fr);row-gap:" + gapY + "px;width:100%;min-width:0}",
+      ".detail .compare .le-delta{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);column-gap:" + cellGap + "px;align-items:baseline;min-width:0;max-width:100%;margin:0;padding:0;font-size:" + fs + "px;line-height:" + lh + "px;font-weight:700;white-space:normal}",
+      ".detail .compare-head .le-delta{display:inline-flex;align-items:center;gap:3px;width:auto;max-width:100%;white-space:nowrap}",
+      ".detail .compare .le-delta-name{grid-column:2;min-width:0;text-align:left;font-weight:600;overflow-wrap:break-word}",
+      ".detail .compare .le-delta-val{grid-column:3;min-width:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:break-word}",
+      ".detail .compare .le-nochange{display:block;width:100%;text-align:center;font-weight:600}",
+      ".detail .compare .le-nochange::before{display:none;content:none;border:0}"
     ].join("\n");
     (root.document.head || root.document.documentElement).appendChild(s);
   }
@@ -94,5 +110,31 @@
     return out;
   }
   function lostTag() { return cfg().lostTag || "Lose"; }
-  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg };
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function valueOf(u) {
+    if (u.value != null) return u.value;
+    var t = String(u.text || ""), lab = String(u.label || "");
+    if (lab && t.length > lab.length && t.slice(-lab.length) === lab) return t.slice(0, t.length - lab.length).trim();
+    return t;
+  }
+  function rowHtml(u) {
+    var cls = "small le-delta " + (u.delta > 0 ? "good up" : "bad down");
+    var attrs = ' data-delta="' + (Math.round(u.delta * 100) / 100) + '" data-stat="' + esc(u.label) + '"';
+    var inner;
+    if (u.label === "DPS") inner = esc(u.text);
+    else inner = '<span class="le-delta-name">' + esc(u.label) + '</span><span class="le-delta-val">' + esc(valueOf(u)) + "</span>";
+    return '<div class="' + cls + '"' + attrs + ">" + inner + "</div>";
+  }
+  /* v84x (TTPC-77): Compared to equipped block. DPS stays first in the DOM (in the head) so existing tests still see it first; other stats go in a two-column grid. */
+  function blockHtml(rows, labels) {
+    css();
+    var L = cfg(), head = esc((labels && labels.head) || L.head || "Compared to equipped");
+    var list = rows || [], dps = [], rest = [];
+    list.forEach(function (u) { (u.label === "DPS" ? dps : rest).push(u); });
+    var h = '<div class="compare"><div class="compare-head"><span class="compare-head-text">' + head + "</span>" + (dps[0] ? rowHtml(dps[0]) : "") + "</div>";
+    if (!list.length) h += '<div class="small muted le-delta le-nochange" data-delta="0">' + esc((labels && labels.noChange) || L.noChange || "No change") + "</div>";
+    else if (rest.length) h += '<div class="compare-grid">' + rest.map(rowHtml).join("") + "</div>";
+    return h + "</div>";
+  }
+  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml };
 })(typeof window !== "undefined" ? window : self);
