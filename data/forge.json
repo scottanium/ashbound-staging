@@ -682,7 +682,7 @@
     "xp": 1
   },
   "salvageConfirm": {
-    "about": "Salvage asks first (with Cancel) for items at or above minRank, uniques, set pieces, socketed items and runewords.",
+    "about": "Salvage asks first (with Cancel) for items at or above minRank, uniques, set pieces, socketed items and runewords. Worn items cannot be salvaged at all (bulk or single) until they are taken off. If a worn item is ever asked about, salvAskWorn names it.",
     "minRank": "epic",
     "unique": true,
     "set": true,
@@ -720,6 +720,9 @@
     "smeltAbout": "Refine materials up, or break them down.",
     "smeltBtn": "Smelt",
     "salvAsk": "Salvage {name}?",
+    "salvAskWorn": "Are you sure? Salvage {name}?",
+    "wornOff": "Take it off first.",
+    "inPouch": "It's in your charm pouch.",
     "salvWarn": "It will be destroyed. Runes in its sockets come back.",
     "salvGet": "You get:",
     "salvYes": "Salvage it",

@@ -283,7 +283,9 @@
       "ring",
       "amulet"
     ],
-    "direction": "ltr"
+    "direction": "ltr",
+    "bands": true,
+    "noBackfill": true
   },
   "mats": {
     "label": "Stow makings",

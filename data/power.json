@@ -451,7 +451,7 @@
  },
  "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
  "crafting": {
-  "about": "v84q Bench crafting (power-notes/DESIGN.md 2c, js/ab-forge.js). Every forge action spends Temper from the item (data/ui.json leui.temperSpend:true); at 0 the item is Set and can't be worked. Materials sit in the hero's wallet (player.craftMats, no bag space). Crafting XP comes from every Bench action; levels gate Hone T6/T7, Rank Up to Mythical and Awaken stages 4-5. Uniques and set pieces have no Temper: only the unique range reroll works on them (costs no Temper).",
+  "about": "v84y Bench crafting (js/ab-forge.js). Every forge action except Rank Up spends Temper from the item (data/ui.json leui.temperSpend:true; labels in data/items.json temper). At 0 Temper it is Spent and those crafts can't run. Rank Up costs no Temper and, on a hit, adds temperGain and may grant a free affix for each newly opened slot. Affix caps are maxAffixesByRank, limited by maxAffixesByIlvl. Materials sit in the hero's wallet (player.craftMats, no bag space). Crafting XP from every Bench action; levels gate Hone T6/T7, Rank Up to Fabled/Mythical and Awaken stages 4-5. Uniques and set pieces have no Temper: only the unique range reroll works on them (costs no Temper).",
   "materials": {
    "ember_dust": {
     "name": "Ember Dust",
@@ -578,17 +578,26 @@
     }
    },
    "xp": 2,
-   "about": "Salvage destroys the item (not worn, not locked) for materials. Runes in its sockets come back first."
+   "about": "Salvage destroys a bag item for materials. It never destroys worn gear, a charm in the charm pouch, a unique in the consume slot, or a locked item. Salvage all Common + Magic and Salvage all Rare skip those too. Runes in its sockets come back first.",
+   "reasons": {
+    "gear": "Only gear can be salvaged.",
+    "worn": "Take it off first.",
+    "pouch": "It's in your charm pouch.",
+    "consume": "That unique is being consumed.",
+    "locked": "It's locked.",
+    "bag": "Only items in your bag."
+   }
   },
   "temperCost": {
    "hone": 4,
    "reforge": 3,
    "imbue": 6,
-   "rankUp": 8,
-   "rankUpFail": 4,
+   "rankUp": 0,
+   "rankUpFail": 0,
    "punch": 3,
    "seal": 1
   },
+  "temperFoot": "Each action except Rank Up spends Temper from the item; at 0 it is Spent. Rank Up costs no Temper and adds Temper on a success.",
   "hone": {
    "cost": {
     "low": {
@@ -624,15 +633,34 @@
     "gold": 1500
    },
    "xp": 6,
-   "about": "Add an affix, up to maxAffixes for the rank (Magic 2, Rare/Elite/Epic 4, Legendary/Fabled 5, Mythical 6).",
+   "about": "Add an affix, up to the cap for the rank and item level (maxAffixesByRank, limited by maxAffixesByIlvl). Imbue fills slots the item dropped without. A Rank Up that raises the cap grants a free affix for each new slot.",
    "maxAffixes": {
     "magic": 2,
     "rare": 4,
-    "elite": 4,
-    "epic": 4,
-    "legendary": 5,
-    "fabled": 5,
+    "elite": 5,
+    "epic": 6,
+    "legendary": 6,
+    "fabled": 6,
     "mythical": 6
+   },
+   "maxAffixesByRank": {
+    "magic": 2,
+    "rare": 4,
+    "elite": 5,
+    "epic": 6,
+    "legendary": 6,
+    "fabled": 6,
+    "mythical": 6
+   },
+   "maxAffixesByIlvl": [
+    [1, 4],
+    [5, 5],
+    [10, 6]
+   ],
+   "maxAffixesByIlvlAbout": "Item level caps how many affixes an item can hold, on top of the rank cap. Levels 1-4 stay at 4 (what Act 1 drops already roll); 5-9 open a 5th; 10 and up open a 6th. Imbue and Rank Up never raise an item past this. Existing items that already have more keep them.",
+   "strings": {
+    "count": "Affixes {n} / {cap}",
+    "ilvlCap": "item level {ilvl} cap"
    }
   },
   "rankUp": {
@@ -665,7 +693,29 @@
     "fabled": 3
    },
    "xp": 10,
-   "about": "+1 rank with a Rank Stone and gold. A miss still spends the stone, the gold and some Temper, and keeps the item. Normal items only (uniques and sets keep their rank)."
+   "about": "+1 rank with a Rank Stone and gold. A miss still spends the stone and the gold and keeps the item, but costs no Temper. A hit costs no Temper, adds temperGain to Temper and Temper max, and if the affix cap rises the item gains one random legal affix per newly opened slot (Imbue is only for slots it dropped without). Disabled when the rank-up would not raise the cap or item power (for example below item level 14, where the rarity bonus has not started).",
+   "temperGain": {
+    "rare": 10,
+    "elite": 10,
+    "epic": 10,
+    "legendary": 15,
+    "fabled": 15,
+    "mythical": 20
+   },
+   "strings": {
+    "to": "→ {name}",
+    "affixCap": "Affix cap {from} → {to}",
+    "affixCapSame": "Affix cap {n}",
+    "ilvlCap": "item level {ilvl} cap",
+    "freeAffix": "+{n} random affix",
+    "freeAffixes": "+{n} random affixes",
+    "power": "Item power ×{from} → ×{to}",
+    "powerSame": "Item power unchanged",
+    "awaken": "Awaken cap {from} → {to}",
+    "chance": "{pct}%",
+    "noGainRarity": "No gain at item level {ilvl}: rarity bonus starts at item level {fromIlvl}.",
+    "noGain": "No gain at item level {ilvl}."
+   }
   },
   "sockets": {
    "punch": {

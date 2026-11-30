@@ -1,5 +1,5 @@
 {
-  "about": "Charm pouch (v84v). A fixed grid, in the spirit of Last Epoch's idol grid, but holding Diablo-style charms. Charms give their stats ONLY while they sit in the pouch (player.charms = {w,h,items}); in the pack or stash they do nothing. Nothing moves a charm in for you: pickups land in the pack like any item and the player drags them over (or taps To pouch). The pouch grid is w x h; 'locked' lists cells that are closed until the hero reaches that level (a locked cell can't hold part of a charm). Sizes (1x1 Mote, 1x2 Tablet, 2x2 Slate) and their random affixes stay in items.json charmSizes / charmCounts. All player-facing text is here so Koto can edit it (see charm-notes/KOTO-charm-text.txt).",
+  "about": "Charm pouch (v84v). A fixed grid, in the spirit of Last Epoch's idol grid, but holding Diablo-style charms. Charms give their stats ONLY while they sit in the pouch (player.charms = {w,h,items}); in the pack or stash they do nothing. Nothing moves a charm in for you: pickups land in the pack like any item and the player drags them over (or taps To pouch). The pouch grid is w x h; 'locked' lists cells that are closed until the hero reaches that level (a locked cell can't hold part of a charm). Sizes (1x1 Mote, 1x2 Tablet, 2x2 Slate) and their random affixes stay in items.json charmSizes / charmCounts. All player-facing text is here so Koto can edit it (see charm-notes/KOTO-charm-text.txt). v84y (TTPC-81): the item card's main button moves a charm: 'slotCharm' (pack/stash -> pouch) and 'unslot' (pouch -> pack). Dragging a charm onto the Charms tab button slots it in the first free spot. A refused drag says why (onlyCharms / full / lockedCell).",
   "pouch": {
     "w": 6,
     "h": 4,
@@ -45,10 +45,13 @@
     "toPouch": "To pouch",
     "toPack": "To pack",
     "packLabel": "Your pack",
-    "hint": "Charms now work only from the charm pouch. Open Gear, then Charms, and drag them in.",
-    "hintIdle": "You have charms in your pack that aren't working. Open Gear, then Charms, and drag them in.",
-    "pouchEmpty": "Drag a charm here from your pack.",
-    "lockedNote": "Locked cells open at level {levels}."
+    "hint": "Charms now work only from the charm pouch. Tap one and press Slot charm, or drag it onto the Charms tab.",
+    "hintIdle": "You have charms in your pack that aren't working. Tap one and press Slot charm, or drag it onto the Charms tab.",
+    "pouchEmpty": "Drag a charm here, or tap it and press Slot charm.",
+    "lockedNote": "Locked cells open at level {levels}.",
+    "slotCharm": "Slot charm",
+    "unslot": "Unslot",
+    "packFull": "Your pack is full."
   },
   "hint": {
     "seconds": 5.5
