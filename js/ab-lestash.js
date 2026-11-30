@@ -202,7 +202,7 @@
     function gridName(H, d) { var u = H.o.ui; return d.grid || (u.tab === "stash" ? "stash" : u.tab === "shared" ? "shared" : "inventory"); }
     function sortNow(H, d, by) {
       var g = gridName(H, d), grid = H.Mn(g); if (!grid) return { save: false };
-      var ok = L().sortGrid(grid, by, H.ca); if (!ok) { H.hs(grid); }
+      var ok = L().sortGrid(grid, by, H.ca); if (!ok && !(root.ABSort && root.ABSort.arrange(grid, "size"))) { H.hs(grid); }
       H.Pa(g, grid);
       var nm = ((cfg().sort || {}).modes || []).find(function (m) { return m[0] === by; });
       return { toast: ok && nm ? "Sorted by " + nm[1].toLowerCase() + "." : "Items sorted.", le: "sort", by: ok ? by : "size" };
@@ -212,7 +212,7 @@
       closeSortMenu();
       var modes = ((cfg().sort || {}).modes || []).map(function (m) { return m[0]; }); if (modes.indexOf(d.by) < 0) return { save: false };
       H.o.player.leSort = d.by;
-      if (d.by === "size") { var g = gridName(H, d), grid = H.Mn(g); H.hs(grid); H.Pa(g, grid); return { toast: "Sorted by size.", le: "sort", by: "size" }; }
+      if (d.by === "size") { var g = gridName(H, d), grid = H.Mn(g); if (!(root.ABSort && root.ABSort.arrange(grid, "size"))) H.hs(grid); H.Pa(g, grid); return { toast: "Sorted by size.", le: "sort", by: "size" }; }
       return sortNow(H, d, d.by);
     });
     A("le-sort-close", function () { closeSortMenu(); return { save: false, touch: false }; });

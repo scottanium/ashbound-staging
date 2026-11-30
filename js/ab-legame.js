@@ -46,7 +46,7 @@
   function place(H, d) {
     var o = H.o, p = o.player, uid = d.uid, to = d.to, x = d.x | 0, y = d.y | 0;
     var pl = plan(H, uid, to, x, y);
-    if (pl.kind === "bad") return { toast: pl.why === "shared" ? "That can't go in the shared stash." : pl.why === "charms" ? ABCharms.text("onlyCharms") : "It doesn't fit there.", kind: "bad", save: false, touch: false, le: "bad" };
+    if (pl.kind === "bad") return { toast: badWhy(H, pl, uid, to, x, y), kind: "bad", save: false, touch: false, le: "bad" };
     var src = pl.src, it = src.item, from = src.where;
     var shared = (from === "shared" || to === "shared") ? (src.grid || H.Ye()) : null;
     var G = gridOf(H, to, shared), S = from === "equip" ? null : gridOf(H, from, shared);
@@ -75,6 +75,35 @@
     return { le: "swap", other: other.uid };
     function restore() { it.x = ox; it.y = oy; S.items.push(it); other.x = gx; other.y = gy; G.items.push(other); }
   }
+  // v84y: a short reason for a refused drop (charm pouch: not a charm / pouch full / locked cell)
+  function badWhy(H, pl, uid, to, x, y) {
+    if (pl.why === "shared") return "That can't go in the shared stash.";
+    if (pl.why === "charms") return ABCharms.text("onlyCharms");
+    if (to === "charms" && root.ABCharms) {
+      var src = locate(H, uid), G = H.o.player.charms;
+      if (pl.why === "locked") {
+        var it = src.item, b = (G.blocked || []).filter(function (c) { return c.x >= x && c.x < x + it.w && c.y >= y && c.y < y + it.h; })[0];
+        if (b) return ABCharms.text("lockedCell").replace("{level}", b.level);
+      }
+      if (src && src.where !== "charms" && !H.ca(G, src.item)) return ABCharms.text("full");
+    }
+    return "It doesn't fit there.";
+  }
+  // v84y: drop a charm on the Charms tab (or anywhere "slot it" is meant): first free cell of the pouch
+  function slotCharm(H, d) {
+    var src = locate(H, d.uid), p = H.o.player, T = root.ABCharms ? ABCharms.text : function () { return ""; };
+    if (!src) return { toast: "Select an item.", kind: "bad", save: false, le: "bad" };
+    if (!src.item.charm) return { toast: T("onlyCharms"), kind: "bad", save: false, touch: false, le: "bad" };
+    if (src.where === "charms") return { save: false, touch: false, le: "same" };
+    if (src.where === "equip") return { toast: T("onlyCharms"), kind: "bad", save: false, touch: false, le: "bad" };
+    var G = root.ABCharms ? ABCharms.ensure(p) : p.charms, spot = H.ca(G, src.item);
+    if (!spot) return { toast: T("full"), kind: "bad", save: false, touch: false, le: "bad" };
+    var S = gridOf(H, src.where, src.grid);
+    H.X(S, src.item.uid); src.item.x = spot.x; src.item.y = spot.y; G.items.push(src.item);
+    H.Pa(src.where, S); H.Pa("charms", G);
+    H.o.ui.selected = null;
+    return { le: "move" };
+  }
   function slotFits(item, slot) {
     if (!item || !item.slot) return false;
     if (item.slot === "ring") return slot === "ring1" || slot === "ring2";
@@ -102,11 +131,12 @@
   var ACTS = {
     "le-tab": tabSwitch,
     "le-place": place,
-    "le-equip": equipTo
+    "le-equip": equipTo,
+    "le-slot": slotCharm
   };
   function act(name, data, host) { var f = ACTS[name]; return f ? f(host, data || {}) : null; }
   function check(uid, to, x, y) { var H = root.ABLeHost; return H ? plan(H, uid, to, x, y).kind : "bad"; }
   function canEquip(uid, slot) { var H = root.ABLeHost, s = H && locate(H, uid); return !!(s && s.where !== "shared" && s.where !== "cube" && slotFits(s.item, slot)); }
   function find(uid) { var H = root.ABLeHost; return H ? locate(H, uid) : null; }
-  root.ABLeGame = { act: act, ACTS: ACTS, HOOK: {}, check: check, canEquip: canEquip, find: find, overlap: overlap };
+  root.ABLeGame = { act: act, ACTS: ACTS, HOOK: {}, check: check, canEquip: canEquip, find: find, overlap: overlap, badWhy: badWhy };
 })(typeof window !== "undefined" ? window : globalThis);

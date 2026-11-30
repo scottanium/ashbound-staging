@@ -13,6 +13,7 @@
       title: "Charm pouch", sub: "Charms work only while they sit here.", tipWorks: "Works only from your charm pouch.",
       tipIdle: "Not working. Move it into your charm pouch.", lockedCell: "Opens at level {level}.", full: "The charm pouch is full.",
       onlyCharms: "Only charms go in the pouch.", toPouch: "To pouch", toPack: "To pack", packLabel: "Your pack",
+      slotCharm: "Slot charm", unslot: "Unslot", packFull: "Your pack is full.",
       hint: "Charms now work only from the charm pouch. Open Gear, then Charms, and drag them in.",
       hintIdle: "You have charms in your pack that aren't working. Open Gear, then Charms, and drag them in.",
       pouchEmpty: "Drag a charm here from your pack.",
@@ -127,6 +128,10 @@
       ".charm-board .charm-sub{margin:2px 0 0;max-width:calc(var(--cell) * " + "var(--pouchcols));color:#cdb898}",
       ".charm-board .charm-count,.charm-board .charm-locknote{margin:0}",
       ".charm-tip{margin-top:2px}",
+      // v84y: a carried charm can be dropped on the Charms tab; iOS must not start its own image drag on a long press
+      "#panel .tabs .btn.le-slot-ok{box-shadow:0 0 0 2px #6fd36a,0 0 14px rgba(111,211,106,.6)}",
+      "#panel .tabs .btn.le-slot-bad{box-shadow:0 0 0 2px #e05a4a}",
+      "html.ua-ready #panel .gitem img{-webkit-user-drag:none;user-drag:none;pointer-events:none;-webkit-touch-callout:none}",
       W + " .grid{--cell:min(" + L.maxCell + "px," + w + "," + h + ")" + I + "}",
       W + " .charm-packcol .grid{--cell:min(" + L.packMaxCell + "px," + w + "," + h + ")" + I + "}",
       W + " .gitem{padding:0" + I + "}",

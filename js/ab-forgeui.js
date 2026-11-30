@@ -67,7 +67,9 @@
     return Object.keys(y).map(function (k) { return y[k][0] + (y[k][1] > y[k][0] ? "\u2013" + y[k][1] : "") + " " + esc(W().matName(k)); }).join(", ");
   }
   function confirmHtml(p, it) {
-    return '<div class="card fconf" data-salv-confirm="' + esc(it.uid) + '"><div class="row">' + icoBox(it) + '<div style="flex:1;min-width:0"><div class="nm">' + esc(fill(T("salvAsk", "Salvage {name}?"), { name: it.name })) + ' <span class="mut">' + esc(rankLabel(it)) + "</span></div>" +
+    var p0 = S() && S().player, worn = !!(p0 && root.ABForge && ABForge.wornUids && ABForge.wornUids(p0)[it.uid]);
+    var ask = worn ? T("salvAskWorn", "Are you sure? Salvage {name}?") : T("salvAsk", "Salvage {name}?");
+    return '<div class="card fconf" data-salv-confirm="' + esc(it.uid) + '"><div class="row">' + icoBox(it) + '<div style="flex:1;min-width:0"><div class="nm">' + esc(fill(ask, { name: it.name })) + ' <span class="mut">' + esc(rankLabel(it)) + "</span></div>" +
       '<div class="mut">' + esc(T("salvWarn", "It will be destroyed. Runes in its sockets come back.")) + "</div><div>" + esc(T("salvGet", "You get:")) + " " + yieldText(it) + "</div></div></div>" +
       '<div class="fbtns">' + btn("salv-yes", T("salvYes", "Salvage it"), true) + btn("salv-no", T("cancel", "Cancel"), true, "", false) + "</div></div>";
   }
@@ -116,13 +118,18 @@
     (p.inventory.items || []).forEach(function (it) { if (isUniqOrSet(it) && (it.ashPot || 0) > 0 && !seen[it.uid]) out.push({ it: it, worn: false }); });
     return out;
   }
-  function donors(p) { return (p.inventory.items || []).filter(function (it) { return root.ABForge && ABForge.isNormal(it) && (it.affixes || []).length && !it.locked && !it.favorite; }); }
+  function donors(p) {
+    var prot = root.ABForge && ABForge.protectedUids ? ABForge.protectedUids(p) : {};
+    return (p.inventory.items || []).filter(function (it) { return root.ABForge && ABForge.isNormal(it) && (it.affixes || []).length && !it.locked && !it.favorite && !prot[it.uid]; });
+  }
   function amCost(a) { var c = amCfg(), t = Math.max(1, a.tier || 1), o = {}; o.ichor_shard = Math.ceil(t / 2) * (c.ichorPerTwoTiers == null ? 1 : c.ichorPerTwoTiers); o.gold = t * (c.goldPerTier == null ? 500 : c.goldPerTier); return o; }
   function canBind(p, host, donor, i) {
     if (!host || !isUniqOrSet(host)) return { ok: false, reason: T("amHost", "Pick a unique or set piece.") };
     if (!freeMarks(host)) return { ok: false, reason: T("amFull", "No empty Ashmark left.") };
     if (!donor || !(root.ABForge && ABForge.isNormal(donor))) return { ok: false, reason: T("amDonor", "Only normal gear can give an affix.") };
     if (!(p.inventory.items || []).some(function (x) { return x.uid === donor.uid; })) return { ok: false, reason: T("amBag", "The donor must be in your bag.") };
+    if (root.ABForge && ABForge.wornUids && ABForge.wornUids(p)[donor.uid]) return { ok: false, reason: T("wornOff", "Take it off first.") };
+    if (((p.charms && p.charms.items) || []).some(function (x) { return x && x.uid === donor.uid; })) return { ok: false, reason: T("inPouch", "It's in your charm pouch.") };
     if (donor.locked || donor.favorite) return { ok: false, reason: T("locked", "It's locked.") };
     var a = (donor.affixes || [])[i]; if (!a) return { ok: false, reason: T("amNoAffix", "No such affix.") };
     if (bound(host).some(function (b) { return b.id === a.id; })) return { ok: false, reason: T("amSame", "That affix is already bound here.") };

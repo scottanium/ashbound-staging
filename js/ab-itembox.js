@@ -3,7 +3,7 @@
    box shows the currently equipped item when there is room. Equip stays a wide
    button on the bottom of the card with Drop beside it (v84k: Drop lives inside the card); Unequip, Move to
    Stash and the other secondary actions sit in a narrow icon strip beside the card. Drop asks for
-   confirmation. Sizes come from data/ui.json "itemBox". A unique's
+   confirmation and names the item (Are you sure? when it is worn or in the charm pouch). Sizes come from data/ui.json "itemBox". A unique's
    "A unique can be consumed…" tip is moved inside the box so it never draws over it. */
 (function (root) {
   var DEF = {
@@ -48,9 +48,9 @@
       "body.item-pop-open #hud #toasts,body.item-pop-open #hud #hint{display:none !important;visibility:hidden;pointer-events:none;}",
       ".detail.item-pop .detail-actions{flex:0 0 auto;background:transparent;padding-top:8px;border-top:1px solid rgba(154,116,72,0.45);}",
       ".detail.item-pop .detail-actions .row{display:flex;flex-wrap:wrap;gap:6px;margin:0;}",
-      ".detail.item-pop .detail-actions .btn[data-act=equip],.detail.item-pop .detail-actions .btn[data-act=buy]{flex:1 1 100%;min-height:var(--ib-equip-h);font-size:16px;font-weight:700;}",
+      ".detail.item-pop .detail-actions .btn[data-act=equip],.detail.item-pop .detail-actions .btn[data-act=buy],.detail.item-pop .detail-actions .btn[data-charm-move]{flex:1 1 100%;min-height:var(--ib-equip-h);font-size:16px;font-weight:700;}",
       ".detail.item-pop .detail-actions.is-empty{display:none;}",
-      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=equip],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=buy]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=equip],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=buy],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-charm-move]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;}",
       ":is(#panel,body) .detail.item-pop .detail-actions .btn.item-drop-inline{flex:0 0 auto;min-width:88px;min-height:var(--ib-equip-h);display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:15px;padding:0 14px;}",
       ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn.item-drop-inline:only-child{flex:1 1 100%;}",
       ".detail.item-pop .detail-actions .btn.item-drop-inline svg{width:18px;height:18px;flex:0 0 auto;fill:currentColor;}",
@@ -120,7 +120,7 @@
 
   function isPrimary(btn) {
     var act = btn.getAttribute("data-act");
-    return act === "equip" || act === "buy";
+    return act === "equip" || act === "buy" || btn.hasAttribute("data-charm-move"); // v84y: Slot charm / Unslot sit in the card like Equip
   }
 
   function restyleIcon(btn) {
@@ -144,9 +144,34 @@
     if (conf) conf.classList.remove("on");
   }
 
+  function fillAsk(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
+  function dropTarget() {
+    var A = root.ASHBOUND, s = A && A.state, uid = s && s.ui && s.ui.selected && s.ui.selected.uid;
+    if (!uid) return null;
+    if (root.ABLeGame && ABLeGame.find) { var hit = ABLeGame.find(uid); if (hit && hit.item) return hit; }
+    var p = s && s.player; if (!p) return null;
+    var k, i, eq = p.equipment || {}, ch = (p.charms && p.charms.items) || [];
+    for (k in eq) if (eq[k] && eq[k].uid === uid) return { item: eq[k], where: "equip" };
+    for (i = 0; i < ch.length; i++) if (ch[i] && ch[i].uid === uid) return { item: ch[i], where: "charms" };
+    return null;
+  }
+  function dropAskText() {
+    var b = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).itemBox || {};
+    var info = dropTarget(), name = (info && info.item && info.item.name) || "this item";
+    var worn = !!(info && (info.where === "equip" || info.where === "charms"));
+    var tmpl = worn ? (b.dropAskWorn || "Are you sure? Drop {name}?") : (b.dropAsk || "Drop {name}?");
+    return fillAsk(tmpl, { name: name });
+  }
   function showConfirm(box) {
     var conf = box && box.querySelector(".item-drop-confirm");
     if (!conf) return;
+    var b = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).itemBox || {};
+    var ask = conf.querySelector(".drop-ask");
+    if (ask) ask.textContent = dropAskText();
+    var kbtn = conf.querySelector("[data-drop-cancel]");
+    var ybtn = conf.querySelector("[data-drop-ok]");
+    if (kbtn) kbtn.textContent = b.dropKeep || "Keep";
+    if (ybtn) ybtn.textContent = b.dropYes || "Drop";
     conf.classList.add("on");
   }
 
@@ -205,9 +230,10 @@
     if (!atVendor && !box.querySelector(".item-drop-confirm")) {
       var conf = document.createElement("div");
       conf.className = "item-drop-confirm";
-      conf.innerHTML = '<span class="drop-ask">Drop this item?</span><div class="row">' +
-        '<button type="button" class="btn slim" data-drop-cancel="1">Keep</button>' +
-        '<button type="button" class="btn slim primary" data-act="drop" data-drop-ok="1">Drop</button>' +
+      var b0 = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).itemBox || {};
+      conf.innerHTML = '<span class="drop-ask">' + dropAskText() + '</span><div class="row">' +
+        '<button type="button" class="btn slim" data-drop-cancel="1">' + (b0.dropKeep || "Keep") + '</button>' +
+        '<button type="button" class="btn slim primary" data-act="drop" data-drop-ok="1">' + (b0.dropYes || "Drop") + '</button>' +
         "</div>";
       box.appendChild(conf);
     }

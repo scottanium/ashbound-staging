@@ -1,8 +1,10 @@
 /* v84q Bench crafting (power-notes/DESIGN.md 2c). Numbers and names: data/power.json "crafting". Bench tabs "Forge" and "Salvage".
    Forge on one item: Hone (affix -> next tier of its group), Reforge (reroll one affix), Imbue (add an affix up to the rank's count),
    Rank Up (Rank Stone + gold, chance; a miss keeps the item), Punch / Seal a socket, Reroll a unique's range (js/ab-uroll.js).
-   Every forge action on a normal item spends Temper (data/ui.json leui.temperSpend); at 0 the item is Set. Uniques/sets have no
+   Every forge action except Rank Up spends Temper (data/ui.json leui.temperSpend; labels in data/items.json temper); at 0 it is Spent.
+   Rank Up costs no Temper, adds Temper on a hit, and grants a free affix for each newly opened slot. Uniques/sets have no
    Temper; only their range reroll works. Salvage turns bag gear into Ember Dust / Cinder Glass / Ichor Shards (runes come back).
+   Salvage All / Salvage Rares never touch worn gear, charm-pouch items, the consume slot, or locked items.
    Crafting XP from every Bench action raises player.craftingLevel (gates Hone T6/T7, Rank Up to Fabled/Mythical, Awaken 4-5).
    Materials go to the wallet player.craftMats (js/ab-awaken.js). Rank Stones / Dust / Glass drop from kills (crafting.matDrops). */
 (function (root) {
@@ -25,7 +27,14 @@
   function tcost(k) { return (C().temperCost || {})[k] || 0; }
   function temperOk(it, k) { if (!temperOn() || !isNormal(it)) return true; var t = it.temper == null ? Infinity : it.temper; return t >= tcost(k); }
   function spendTemper(it, k) { if (!temperOn() || !isNormal(it) || it.temper == null) return; it.temper = Math.max(0, (it.temper | 0) - tcost(k)); }
-  function setRefusal(it) { return (it.name || "It") + " is Set: no Temper left for that."; }
+  function tfmt(template, vars) {
+    return String(template || "").replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] != null ? String(vars[k]) : ""; });
+  }
+  function temperRefusal(it, k) {
+    var c = (D().temper || {}), need = tcost(k), left = it && it.temper != null ? (it.temper | 0) : 0;
+    if (left <= 0) return c.none || "No Temper left.";
+    return tfmt(c.need || "Needs {need} Temper ({left} left).", { need: need, left: left });
+  }
   function rng() { return (root.ABForge && ABForge._rng) || Math.random; }
   function recalc() { if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc(); var s = S(); if (s && s.ui) s.ui.rev++; if (s) s.pendingSave = true; }
   /* ---------- crafting level ---------- */
@@ -64,7 +73,7 @@
     if (t.tier > ilvlTier(it)) return { ok: false, reason: "T" + t.tier + " needs a higher item level.", to: t };
     var need = ((C().hone || {}).craftLevelForTier || {})[String(t.tier)]; if (need && craftLevel(p) < need) return { ok: false, reason: "T" + t.tier + " needs crafting level " + need + ".", to: t };
     if (!t.swap && root.ABBudget) { var hr = ABBudget.honeRoom(it, idx); if (!hr.ok) return { ok: false, reason: hr.reason, to: t, budget: hr }; } /* v84w power budget (data/power-budget.json systemShares.hone) */
-    if (!temperOk(it, "hone")) return { ok: false, reason: setRefusal(it), to: t };
+    if (!temperOk(it, "hone")) return { ok: false, reason: temperRefusal(it, "hone"), to: t };
     var cost = honeCost(t); if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: t };
     return { ok: true, cost: cost, to: t };
   }
@@ -84,7 +93,7 @@
   function canReforge(p, it, idx) {
     if (!isNormal(it) || !(it.affixes || [])[idx]) return { ok: false, reason: "Pick an affix on a normal item." };
     if (!reforgePool(it, idx).length) return { ok: false, reason: "Nothing else can roll there." };
-    if (!temperOk(it, "reforge")) return { ok: false, reason: setRefusal(it) };
+    if (!temperOk(it, "reforge")) return { ok: false, reason: temperRefusal(it, "reforge") };
     var cost = (C().reforge || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
     return { ok: true, cost: cost };
   }
@@ -95,7 +104,61 @@
     addXp(p, (C().reforge || {}).xp || 3); recalc();
     return { ok: true, toast: old.name + " became " + d.name + "." };
   }
-  function imbueMax(it) { return ((C().imbue || {}).maxAffixes || {})[it.rarity] || 0; }
+  function imbueMax(it) {
+    if (root.ABPower && ABPower.affixCap) return ABPower.affixCap(it);
+    var im = C().imbue || {}, m = im.maxAffixesByRank || im.maxAffixes || {};
+    return m[it && it.rarity] || 0;
+  }
+  function imbueCapNote(it) {
+    var st = ((C().imbue || {}).strings) || {}, cap = imbueMax(it);
+    var line = tfmt(st.count || "Affixes {n} / {cap}", { n: (it.affixes || []).length, cap: cap });
+    if (root.ABPower && ABPower.affixCapByIlvl && ABPower.affixCapByIlvl(it)) line += " (" + tfmt(st.ilvlCap || "item level {ilvl} cap", { ilvl: it.ilvl || 1 }) + ")";
+    return line;
+  }
+  function fmtMul(x) {
+    var s = (Math.round((x || 0) * 100) / 100).toFixed(2).replace(/\.00$/, "").replace(/(\.[0-9])0$/, "$1");
+    return s;
+  }
+  function reachStage(it) {
+    var aw = ((D().power || {}).awaken || {}), slots = aw.slots || [];
+    if (slots.length && slots.indexOf(it.slot) < 0 && slots.indexOf(it.kind) < 0) return 0;
+    var byR = (aw.maxStageByRarity || {})[it.rarity] || 0;
+    var byL = root.ABBudget && ABBudget.maxStageForIlvl ? ABBudget.maxStageForIlvl(it.ilvl || 1) : 99;
+    return Math.min(byR, byL);
+  }
+  function rankPreview(it) {
+    var n = nextRank(it), ru = C().rankUp || {}, st = ru.strings || {};
+    if (!n) return { gain: false, to: null, lines: [], reason: "Already the top rank." };
+    var next = { rarity: n, tier: n, ilvl: it.ilvl, slot: it.slot, kind: it.kind, awaken: it.awaken };
+    var curCap = imbueMax(it), nextCap = imbueMax(next);
+    var opened = Math.max(0, nextCap - curCap);
+    var freeAdd = Math.min(opened, Math.max(0, nextCap - ((it.affixes || []).length)));
+    var p0 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(it) : 1;
+    var p1 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(Object.assign({}, it, next)) : 1;
+    var a0 = root.ABPower && ABPower.attrMul ? ABPower.attrMul(it) : 1;
+    var a1 = root.ABPower && ABPower.attrMul ? ABPower.attrMul(Object.assign({}, it, next)) : 1;
+    var s0 = reachStage(it), s1 = reachStage(next);
+    var powerGain = (p1 > p0 + 1e-9) || (a1 > a0 + 1e-9) || (s1 > s0);
+    var gain = freeAdd > 0 || powerGain;
+    var lines = [];
+    if (nextCap !== curCap) lines.push(tfmt(st.affixCap || "Affix cap {from} \u2192 {to}", { from: curCap, to: nextCap }));
+    else lines.push(tfmt(st.affixCapSame || "Affix cap {n}", { n: curCap }) + (root.ABPower && ABPower.affixCapByIlvl && ABPower.affixCapByIlvl(next) ? " (" + tfmt(st.ilvlCap || "item level {ilvl} cap", { ilvl: it.ilvl || 1 }) + ")" : ""));
+    if (freeAdd > 0) lines.push(tfmt((freeAdd === 1 ? st.freeAffix : st.freeAffixes) || "+{n} random affix", { n: freeAdd }));
+    if (powerGain && (p1 > p0 + 1e-9 || a1 > a0 + 1e-9)) lines.push(tfmt(st.power || "Item power \u00d7{from} \u2192 \u00d7{to}", { from: fmtMul(p0), to: fmtMul(p1) }));
+    else if (!powerGain) lines.push(st.powerSame || "Item power unchanged");
+    if (s1 > s0) lines.push(tfmt(st.awaken || "Awaken cap {from} \u2192 {to}", { from: s0, to: s1 }));
+    var chance = (ru.chance || {})[n] == null ? 1 : ru.chance[n];
+    var reason = "";
+    if (!gain) {
+      var raw = root.ABPower && ABPower.rarityPowerRaw ? ABPower.rarityPowerRaw(next) : 1;
+      var fromIlvl = 14, rb = root.ASHBOUND_DATA && ASHBOUND_DATA.powerBudget && ASHBOUND_DATA.powerBudget.base && ASHBOUND_DATA.powerBudget.base.rarityBlend;
+      if (rb && rb.fromIlvl != null) fromIlvl = rb.fromIlvl;
+      reason = (raw > 1)
+        ? tfmt(st.noGainRarity || "No gain at item level {ilvl}: rarity bonus starts at item level {fromIlvl}.", { ilvl: it.ilvl || 1, fromIlvl: fromIlvl })
+        : tfmt(st.noGain || "No gain at item level {ilvl}.", { ilvl: it.ilvl || 1 });
+    }
+    return { gain: gain, to: n, curCap: curCap, nextCap: nextCap, freeAdd: freeAdd, p0: p0, p1: p1, chance: chance, lines: lines, reason: reason };
+  }
   function imbuePick(it) {
     var used = groupsUsed(it, -1), np = it.affixes.filter(function (a) { return a.prefix; }).length, ns = it.affixes.length - np, half = Math.ceil(imbueMax(it) / 2);
     var sides = np <= ns ? [true, false] : [false, true];
@@ -108,9 +171,16 @@
   }
   function canImbue(p, it) {
     if (!isNormal(it)) return { ok: false, reason: "Only normal items can be imbued." };
-    if (it.affixes.length >= imbueMax(it)) return { ok: false, reason: imbueMax(it) ? "Full: " + rankName(it.rarity) + " holds " + imbueMax(it) + " affixes." : "This rank can't hold more." };
+    if (it.affixes.length >= imbueMax(it)) {
+      var cap = imbueMax(it);
+      var full = !cap ? "This rank can't hold more."
+        : (root.ABPower && ABPower.affixCapByIlvl && ABPower.affixCapByIlvl(it))
+          ? "Full: " + tfmt((((C().imbue || {}).strings) || {}).ilvlCap || "item level {ilvl} cap", { ilvl: it.ilvl || 1 }) + " (" + cap + " affixes)."
+          : "Full: " + rankName(it.rarity) + " holds " + cap + " affixes.";
+      return { ok: false, reason: full };
+    }
     if (!imbuePick(it)) return { ok: false, reason: "Nothing more can roll on it." };
-    if (!temperOk(it, "imbue")) return { ok: false, reason: setRefusal(it) };
+    if (!temperOk(it, "imbue")) return { ok: false, reason: temperRefusal(it, "imbue") };
     var cost = (C().imbue || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
     return { ok: true, cost: cost };
   }
@@ -129,18 +199,32 @@
     if (it.rarity === "common" || it.rarity === "magic") return { ok: false, reason: "Rank Up starts at Rare." };
     if (root.ABCraft && ABCraft.canSetTier) { var ck = ABCraft.canSetTier(it, n); if (!ck.ok) return ck; }
     var need = ((C().rankUp || {}).craftLevelFor || {})[n]; if (need && craftLevel(p) < need) return { ok: false, reason: rankName(n) + " needs crafting level " + need + "." };
-    if (!temperOk(it, "rankUp")) return { ok: false, reason: setRefusal(it) };
-    var cost = rankCost(it); if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: n };
-    return { ok: true, cost: cost, to: n, chance: ((C().rankUp || {}).chance || {})[n] == null ? 1 : C().rankUp.chance[n] };
+    var pv = rankPreview(it), chance = pv.chance;
+    if (!pv.gain) return { ok: false, reason: pv.reason, to: n, chance: chance, preview: pv };
+    if (!temperOk(it, "rankUp")) return { ok: false, reason: temperRefusal(it, "rankUp"), to: n, chance: chance, preview: pv };
+    var cost = rankCost(it); if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: n, chance: chance, preview: pv };
+    return { ok: true, cost: cost, to: n, chance: chance, preview: pv };
+  }
+  function addRankTemper(it, to) {
+    var g = ((C().rankUp || {}).temperGain || {})[to] || 0;
+    if (!g || !it) return 0;
+    it.temperMax = (it.temperMax | 0) + g;
+    it.temper = (it.temper | 0) + g;
+    return g;
   }
   function rankUp(p, it) {
     var c = canRankUp(p, it); if (!c.ok) return c;
     W().pay(p, c.cost); addXp(p, (C().rankUp || {}).xp || 10);
     if (rng()() >= c.chance) { spendTemper(it, "rankUpFail"); recalc(); return { ok: true, failed: true, kind: "bad", toast: "The rank didn't take. " + (it.name || "The item") + " is unchanged (" + Math.round(c.chance * 100) + "% chance)." }; }
-    spendTemper(it, "rankUp"); it.rarity = c.to; it.tier = c.to;
+    spendTemper(it, "rankUp");
+    var gained = addRankTemper(it, c.to), added = [];
+    var freeAdd = c.preview ? c.preview.freeAdd : 0;
+    it.rarity = c.to; it.tier = c.to;
+    if (freeAdd > 0 && root.ABPower && ABPower.addAffixes) added = ABPower.addAffixes(it, freeAdd, rng());
     if (it.awaken && root.ABAwaken) { /* a higher rank can awaken further; the Ichor already earned stays */ }
     recalc();
-    return { ok: true, toast: (it.name || "Item") + " is now " + rankName(c.to) + "." };
+    var extra = added.length ? " +" + added.map(function (a) { return a.name; }).join(", ") + "." : ".";
+    return { ok: true, added: added, temperGain: gained, toast: (it.name || "Item") + " is now " + rankName(c.to) + extra };
   }
   function baseMaxSockets(it) { var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; }); return (b && b.maxSockets) || 0; }
   function socketsBusy(it) { return !!(it.runeword) ; }
@@ -149,7 +233,7 @@
     if (socketsBusy(it)) return { ok: false, reason: "A finished runeword can't change its sockets." };
     var mx = baseMaxSockets(it); if (!mx) return { ok: false, reason: "This base can't hold sockets." };
     if ((it.socketMax || 0) >= mx) return { ok: false, reason: "Already at the base's max (" + mx + ")." };
-    if (!temperOk(it, "punch")) return { ok: false, reason: setRefusal(it) };
+    if (!temperOk(it, "punch")) return { ok: false, reason: temperRefusal(it, "punch") };
     var cost = ((C().sockets || {}).punch || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
     return { ok: true, cost: cost, max: mx };
   }
@@ -165,7 +249,7 @@
     if (!isGear(it) || !(it.socketMax > 0)) return { ok: false, reason: "No socket to seal." };
     if (socketsBusy(it)) return { ok: false, reason: "A finished runeword can't change its sockets." };
     if (!(it.sockets || []).some(function (x) { return !x; })) return { ok: false, reason: "Every socket is full. Take a rune out first." };
-    if (!temperOk(it, "seal")) return { ok: false, reason: setRefusal(it) };
+    if (!temperOk(it, "seal")) return { ok: false, reason: temperRefusal(it, "seal") };
     var cost = ((C().sockets || {}).seal || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
     return { ok: true, cost: cost };
   }
@@ -201,12 +285,34 @@
     var sv = C().salvage || {}, tab = isUniq(it) ? sv.unique : isSet(it) ? sv.set : (sv.byRank || {})[it.rarity || it.tier] || (sv.byRank || {}).common || {};
     return tab || {};
   }
-  function wornUids(p) { var o = {}; for (var k in (p.equipment || {})) if (p.equipment[k]) o[p.equipment[k].uid] = 1; return o; }
+  function salvReason(key, fallback) { var r = ((C().salvage || {}).reasons) || {}; return r[key] || fallback; }
+  function wornUids(p) {
+    var o = {};
+    function add(it) { if (it && it.uid) o[it.uid] = 1; }
+    var eq = (p && p.equipment) || {};
+    for (var k in eq) add(eq[k]);
+    var h = p && p.hireling && p.hireling.equipment;
+    if (h) for (var hk in h) add(h[hk]);
+    return o;
+  }
+  /* Worn gear, hireling gear, charms in the pouch, and a unique in the consume slot. Bulk salvage never touches these. */
+  function protectedUids(p) {
+    var o = wornUids(p), i;
+    var ch = (p && p.charms && p.charms.items) || [];
+    for (i = 0; i < ch.length; i++) addProt(o, ch[i]);
+    if (p && p.consume) addProt(o, p.consume);
+    return o;
+  }
+  function addProt(o, it) { if (it && it.uid) o[it.uid] = 1; }
+  function isProtected(p, it) { return !!(it && (it.locked || it.favorite || protectedUids(p)[it.uid])); }
   function canSalvage(p, it) {
-    if (!isGear(it)) return { ok: false, reason: "Only gear can be salvaged." };
-    if (wornUids(p)[it.uid]) return { ok: false, reason: "Take it off first." };
-    if (it.locked || it.favorite) return { ok: false, reason: "It's locked." };
-    if (!(p.inventory.items || []).some(function (x) { return x.uid === it.uid; })) return { ok: false, reason: "Only items in your bag." };
+    if (!isGear(it)) return { ok: false, reason: salvReason("gear", "Only gear can be salvaged.") };
+    if (wornUids(p)[it.uid]) return { ok: false, reason: salvReason("worn", "Take it off first.") };
+    if (p.consume && p.consume.uid === it.uid) return { ok: false, reason: salvReason("consume", "That unique is being consumed.") };
+    var pouch = (p.charms && p.charms.items) || [];
+    if (pouch.some(function (x) { return x && x.uid === it.uid; })) return { ok: false, reason: salvReason("pouch", "It's in your charm pouch.") };
+    if (it.locked || it.favorite) return { ok: false, reason: salvReason("locked", "It's locked.") };
+    if (!(p.inventory.items || []).some(function (x) { return x.uid === it.uid; })) return { ok: false, reason: salvReason("bag", "Only items in your bag.") };
     return { ok: true };
   }
   function salvage(p, it) {
@@ -221,7 +327,7 @@
     return { ok: true, got: got, toast: "Salvaged " + (it.name || "item") + ": " + txt + (back.length ? " (runes back in your bag)" : "") + "." };
   }
   function salvageMany(p, rarities) {
-    var l = (p.inventory.items || []).filter(function (it) { return isNormal(it) && rarities.indexOf(it.rarity) >= 0 && canSalvage(p, it).ok && !(it.sockets || []).some(Boolean); }), n = 0, tot = {};
+    var prot = protectedUids(p), l = (p.inventory.items || []).filter(function (it) { return isNormal(it) && rarities.indexOf(it.rarity) >= 0 && !prot[it.uid] && !it.locked && !it.favorite && canSalvage(p, it).ok && !(it.sockets || []).some(Boolean); }), n = 0, tot = {};
     l.forEach(function (it) { var r = salvage(p, it); if (r.ok) { n++; for (var k in r.got) tot[k] = (tot[k] || 0) + r.got[k]; } });
     return { ok: n > 0, reason: "Nothing to salvage.", toast: n ? "Salvaged " + n + " items: " + Object.keys(tot).map(function (k) { return "+" + tot[k] + " " + W().matName(k); }).join(", ") + "." : "Nothing to salvage." };
   }
@@ -271,7 +377,8 @@
     if (!sel || !l.some(function (r) { return r.it.uid === sel; })) sel = l[0].it.uid;
     var it = l.find(function (r) { return r.it.uid === sel; }).it;
     var h = lvlHtml(p) + '<div class="fpick">' + l.map(function (r) { return '<button type="button" data-bench-act="pick" data-uid="' + esc(r.it.uid) + '" class="' + (root.ABBench && ABBench.pickCls ? ABBench.pickCls(r.it, r.it.uid === sel ? "on" : "") : (r.it.uid === sel ? "on" : "")) + '" style="' + (root.ABBench && ABBench.iconStyle ? ABBench.iconStyle(r.it, 'pick') : "") + '" title="' + esc(r.it.name) + '">' + (r.worn ? '<span class="w">worn</span>' : "") + W().icon(r.it) + "</button>"; }).join("") + "</div>";
-    var temper = isNormal(it) && it.temperMax ? ' \u00b7 Temper <b style="color:' + (it.temper ? "#ffcf96" : "#ff9a8a") + '">' + (it.temper | 0) + "</b> / " + it.temperMax + (it.temper ? "" : " (Set)") : (isNormal(it) ? "" : " \u00b7 no Temper");
+    var spentLabel = ((D().temper || {}).spentLabel) || "Spent";
+    var temper = isNormal(it) && it.temperMax ? ' \u00b7 Temper <b style="color:' + (it.temper ? "#ffcf96" : "#ff9a8a") + '">' + (it.temper | 0) + "</b> / " + it.temperMax + (it.temper ? "" : " (" + spentLabel + ")") : (isNormal(it) ? "" : " \u00b7 no Temper");
     h += '<div class="card" data-forge-item="' + esc(it.uid) + '"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : rankName(it.rarity)) + " \u00b7 item level " + (it.ilvl || 1) + temper + "</span></div>";
     if (isNormal(it)) {
       (it.affixes || []).forEach(function (a, i) {
@@ -281,9 +388,18 @@
           btn("hone", "Hone", ch, ' data-i="' + i + '"') + btn("reforge", "Reforge", cr, ' data-i="' + i + '"') + "</div>";
       });
       var ci = canImbue(p, it), cu = canRankUp(p, it), cp = canPunch(p, it), cs = canSeal(p, it), nr = nextRank(it);
+      var pv = cu.preview || (nr ? rankPreview(it) : null);
+      var chanceTxt = (nr && (cu.chance != null || (pv && pv.chance != null))) ? " \u00b7 " + Math.round(100 * (cu.chance != null ? cu.chance : pv.chance)) + "%" : "";
+      var ruHead = nr ? "\u2192 " + esc(rankName(nr)) + chanceTxt : "";
+      var ruBody;
+      if (cu.ok || cu.reason === "Missing materials.") {
+        ruBody = (pv && pv.lines && pv.lines.length ? pv.lines.map(esc).join(" \u00b7 ") + "<br>" : "") + costHtml(p, rankCost(it));
+      } else {
+        ruBody = esc(cu.reason || "");
+      }
       h += '<div class="facts">' +
-        '<div class="card"><div class="t"><b>Imbue</b> <span class="mut">' + it.affixes.length + " / " + imbueMax(it) + " affixes</span><div class=\"mut\">" + (ci.ok || ci.reason === "Missing materials." ? costHtml(p, (C().imbue || {}).cost) : esc(ci.reason)) + "</div></div>" + btn("imbue", "Imbue", ci) + "</div>" +
-        '<div class="card"><div class="t"><b>Rank Up</b> <span class="mut">' + (nr ? "\u2192 " + esc(rankName(nr)) + (cu.chance != null || cu.ok ? " \u00b7 " + Math.round(100 * (((C().rankUp || {}).chance || {})[nr] == null ? 1 : C().rankUp.chance[nr])) + "%" : "") : "") + '</span><div class="mut">' + (cu.ok || cu.reason === "Missing materials." ? costHtml(p, rankCost(it)) : esc(cu.reason)) + "</div></div>" + btn("rankup", "Rank Up", cu) + "</div>" +
+        '<div class="card"><div class="t"><b>Imbue</b> <span class="mut">' + esc(imbueCapNote(it)) + '</span><div class="mut">' + (ci.ok || ci.reason === "Missing materials." ? costHtml(p, (C().imbue || {}).cost) : esc(ci.reason)) + "</div></div>" + btn("imbue", "Imbue", ci) + "</div>" +
+        '<div class="card"><div class="t"><b>Rank Up</b> <span class="mut">' + ruHead + '</span><div class="mut">' + ruBody + "</div></div>" + btn("rankup", "Rank Up", cu) + "</div>" +
         '<div class="card"><div class="t"><b>Sockets</b> <span class="mut">' + (it.socketMax || 0) + " / " + baseMaxSockets(it) + '</span><div class="mut">Punch: ' + (cp.ok || cp.reason === "Missing materials." ? costHtml(p, ((C().sockets || {}).punch || {}).cost) : esc(cp.reason)) + "</div></div>" + btn("punch", "Punch", cp) + btn("seal", "Seal", cs) + "</div></div>";
     } else if (isUniq(it)) {
       var keys = rangeKeys(it), roll = it.uniqueRoll || {};
@@ -294,7 +410,7 @@
         h += '<div class="fa" data-forge-range="' + esc(k) + '"><div class="t">' + esc(modLines(m).join(", ")) + ' <span class="mut">(' + esc(Array.isArray(r[0]) ? r[0].join("\u2013") + " to " + r[1].join("\u2013") : r.join("\u2013")) + ')</span><div class="c">Reroll: ' + costHtml(p, (C().uniqueReroll || {}).cost) + "</div></div>" + btn("reroll", "Reroll", cr, ' data-k="' + esc(k) + '"') + "</div>";
       });
     } else h += '<div class="mut">Set pieces can\'t be worked at the bench.</div>';
-    return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? "Each action spends Temper from the item; at 0 it is Set." : "")) + "</div></div>";
+    return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? (C().temperFoot || "Each action except Rank Up spends Temper from the item; at 0 it is Spent.") : "")) + "</div></div>";
   }
   function salvageHtml(s) {
     css(); var p = s.player, l = (p.inventory.items || []).filter(function (it) { return isGear(it); });
@@ -331,7 +447,7 @@
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear,
     honeTarget: honeTarget, canHone: canHone, hone: hone, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
-    nextRank: nextRank, rankCost: rankCost, canRankUp: canRankUp, rankUp: rankUp, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
-    rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany,
+    nextRank: nextRank, rankCost: rankCost, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
+    rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     temperOn: temperOn, select: function (uid) { sel = uid; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);

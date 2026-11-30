@@ -57,22 +57,46 @@
       return it;
     }
     delete it.ashPot;
+    var c = D().temper || {}, ver = c.version || 1, j = c.jitter == null ? 2 : c.jitter;
+    var formulaMax = Math.max(1, ((c.base || {})[it.tier] || (c.base || {})[it.rarity] || (c.base || {}).common || 20) + Math.round((it.ilvl || 1) * (c.perIlvl == null ? 0.5 : c.perIlvl)) + (j ? (h % (2 * j + 1)) - j : 0));
     if (it.temperMax == null || !(it.temperMax >= 0)) {
-      var c = D().temper || {}, base = (c.base || {})[it.tier] || (c.base || {}).common || 20, j = c.jitter == null ? 2 : c.jitter;
-      it.temperMax = Math.max(1, base + Math.round((it.ilvl || 1) * (c.perIlvl == null ? 0.5 : c.perIlvl)) + (j ? (h % (2 * j + 1)) - j : 0));
+      it.temperMax = formulaMax;
       it.temper = it.temperMax;
-    } else if (it.temper == null || it.temper > it.temperMax) it.temper = it.temperMax;
+      it.temperVer = ver;
+    } else {
+      if (it.temper == null || it.temper > it.temperMax) it.temper = it.temperMax;
+      /* v84y: top up old stamps to the new formula, minus already-spent Temper. Never reduce. */
+      if ((it.temperVer || 1) < ver) {
+        var spent = Math.max(0, (it.temperMax | 0) - (it.temper | 0));
+        if (formulaMax > it.temperMax) {
+          it.temperMax = formulaMax;
+          var topped = formulaMax - spent;
+          if (topped > it.temper) it.temper = topped;
+        }
+        it.temperVer = ver;
+      }
+    }
     return it;
+  }
+  function fmt(template, vars) {
+    return String(template || "").replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] != null ? String(vars[k]) : ""; });
   }
   function forgeHtml(it) {
     if (!isGear(it)) return "";
-    var c = D().temper || {}, a = D().ashmarks || {};
+    var c = D().temper || {}, a = D().ashmarks || {}, bits = [];
     if (it.temperMax > 0 && it.temper != null) {
-      var t = Math.max(0, it.temper | 0), pct = Math.round(100 * t / it.temperMax);
-      return '<span class="le-temper' + (t ? "" : " is-set") + '" title="' + esc(c.help || "") + '" data-temper="' + t + '">' + esc(c.name || "Temper") + ' <i class="le-tbar" style="--p:' + pct + '%"></i> <b>' + (t ? t : esc(c.setLabel || "Set")) + "</b></span>";
+      var tv = Math.max(0, it.temper | 0), pct = Math.round(100 * tv / it.temperMax);
+      bits.push('<span class="le-temper' + (tv ? "" : " is-spent") + '" title="' + esc(c.help || "") + '" data-temper="' + tv + '">' + esc(c.name || "Temper") + ' <i class="le-tbar" style="--p:' + pct + '%"></i> <b>' + (tv ? tv : esc(c.spentLabel || "Spent")) + "</b></span>");
     }
-    if (it.ashPot > 0) return '<span class="le-ash" title="' + esc(a.help || "") + '" data-ash="' + it.ashPot + '">' + esc(a.name || "Ashmarks") + ' <i class="le-am" style="--n:' + it.ashPot + '"></i></span>';
-    return "";
+    if (Array.isArray(it.affixes) && it.rarity !== "unique" && it.rarity !== "set" && !it.uniqueId && !it.setId) {
+      var cap = root.ABPower && ABPower.affixCap ? ABPower.affixCap(it) : it.affixes.length;
+      var st = (((D().power || {}).crafting || {}).imbue || {}).strings || {};
+      var line = fmt(st.count || "Affixes {n} / {cap}", { n: it.affixes.length, cap: cap });
+      if (root.ABPower && ABPower.affixCapByIlvl && ABPower.affixCapByIlvl(it)) line += " (" + fmt(st.ilvlCap || "item level {ilvl} cap", { ilvl: it.ilvl || 1 }) + ")";
+      bits.push('<span class="le-affcap">' + esc(line) + "</span>");
+    }
+    if (it.ashPot > 0) bits.push('<span class="le-ash" title="' + esc(a.help || "") + '" data-ash="' + it.ashPot + '">' + esc(a.name || "Ashmarks") + ' <i class="le-am" style="--n:' + it.ashPot + '"></i></span>');
+    return bits.join(" ");
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fixItem(it) {
@@ -153,7 +177,7 @@
   function baseCss() {
     if (!root.document || root.document.getElementById("ab-ledata-style")) return;
     var st = root.document.createElement("style"); st.id = "ab-ledata-style";
-    st.textContent = ".le-temper,.le-ash{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#d9b98a;white-space:nowrap}.le-temper b{color:#ffcf8a}.le-temper.is-set b{color:#9a8f80}" +
+    st.textContent = ".le-temper,.le-ash,.le-affcap{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#d9b98a;white-space:nowrap}.le-temper b{color:#ffcf8a}.le-temper.is-spent b,.le-temper.is-set b{color:#9a8f80}.le-affcap{margin-left:6px}" +
       ".le-tbar{display:inline-block;width:34px;height:5px;border-radius:2px;background:linear-gradient(90deg,#ff8a3c var(--p,0%),#3a2a1c var(--p,0%));box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}" +
       ".le-am{display:inline-block;height:8px;width:calc(10px * var(--n,0));background:repeating-linear-gradient(90deg,transparent 0 1px,#e8c27a 1px 2px,transparent 2px 7px,transparent 7px 10px);mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px);border:0;opacity:.9}" +
       ".affix .tchip{display:inline-block;margin-left:auto;padding:0 4px;min-width:22px;text-align:center;border:1px solid currentColor;border-radius:3px;font-size:10px;line-height:14px;font-weight:700;opacity:.9}.affix .tchip.t6,.affix .tchip.t7{color:#c88cff}";

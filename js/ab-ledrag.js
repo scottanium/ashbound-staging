@@ -38,6 +38,8 @@
     var gl = S.ghost; if (gl) gl.style.visibility = "hidden";
     var hit = doc.elementsFromPoint(cx, cy); if (gl) gl.style.visibility = "";
     for (var i = 0; i < hit.length; i++) {
+      var tab = S.item && S.item.charm && S.from !== "charms" && hit[i].closest && hit[i].closest('#panel .tabs [data-tab="charms"]');
+      if (tab) return { type: "tab", el: tab, to: "charms", ok: true };
       var slot = hit[i].closest && hit[i].closest("#panel .doll-slot[data-slot]");
       if (slot) return { type: "slot", el: slot, slot: slot.getAttribute("data-slot"), ok: ABLeGame.canEquip(S.uid, slot.getAttribute("data-slot")) && S.from !== "equip" };
       var grid = hit[i].closest && hit[i].closest("#panel .grid[data-grid]");
@@ -57,7 +59,7 @@
     var t = S.t = target(px, py), pv = S.pv;
     doc.querySelectorAll("#panel .le-slot-ok,#panel .le-slot-bad").forEach(function (e) { e.classList.remove("le-slot-ok", "le-slot-bad"); });
     if (!t) { pv.style.display = "none"; S.ghost.classList.remove("ok", "bad", "swap"); return; }
-    if (t.type === "slot") {
+    if (t.type === "slot" || t.type === "tab") {
       pv.style.display = "none"; t.el.classList.add(t.ok ? "le-slot-ok" : "le-slot-bad");
       S.ghost.className = S.ghost.className.replace(/\b(ok|bad|swap)\b/g, "").trim() + (t.ok ? " ok" : " bad");
       return;
@@ -79,6 +81,8 @@
     var t = drop ? s.t : null, res = null, H = root.ABLeHost;
     if (t && t.type === "grid" && t.kind !== "bad") res = H.re("le-place", { uid: s.uid, to: t.to, x: t.x, y: t.y });
     else if (t && t.type === "slot" && t.ok) res = H.re("le-equip", { uid: s.uid, slot: t.slot });
+    else if (t && t.type === "tab") res = H.re("le-slot", { uid: s.uid });
+    else if (t && t.type === "grid" && (t.to === "charms" || (s.item && s.item.charm))) res = H.re("le-place", { uid: s.uid, to: t.to, x: t.x, y: t.y }); // v84y: refused -> toast says why, nothing moves
     var bad = t && (t.type === "grid" ? t.kind === "bad" : !t.ok);
     if (bad || (res && res.le === "bad")) { s.el.classList.add("le-drop-bad"); setTimeout(function () { s.el.classList.remove("le-drop-bad"); }, 450); }
     root.ABLeDrag.last = { uid: s.uid, target: t ? { type: t.type, to: t.to, x: t.x, y: t.y, slot: t.slot, kind: t.kind || (t.ok ? "ok" : "bad") } : null, result: res && res.le || (bad ? "bad" : "none") };
@@ -92,7 +96,7 @@
   }, true);
   doc.addEventListener("pointermove", function (ev) {
     if (!S || ev.pointerId !== S.id) return;
-    if (!S.live) { if (Math.hypot(ev.clientX - S.x0, ev.clientY - S.y0) > (cfg().dragSlop || 9)) { clearTimeout(S.timer); S = null; } else { S.x = ev.clientX; S.y = ev.clientY; } return; }
+    if (!S.live) { var slop = ev.pointerType === "touch" || ev.pointerType === "pen" ? (cfg().dragTouchSlop || cfg().dragSlop || 20) : (cfg().dragSlop || 9); if (Math.hypot(ev.clientX - S.x0, ev.clientY - S.y0) > slop) { clearTimeout(S.timer); S = null; } else { S.x = ev.clientX; S.y = ev.clientY; } return; }
     ev.preventDefault(); move(ev.clientX, ev.clientY);
   }, { capture: true, passive: false });
   doc.addEventListener("pointerup", function (ev) { if (S && ev.pointerId === S.id) end(true); }, true);

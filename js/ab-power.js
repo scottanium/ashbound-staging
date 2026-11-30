@@ -174,15 +174,27 @@
     var a = (eg().difficultyAdd || {})[dd.id]; var v = a && (kind === "dmg" ? a.dmgMul : a.hpMul);
     return v != null ? v : (base || 1);
   }
-  /* affix top-up for Elite and better (index.html le): add affixes from the same pools (level <= ilvl, slot match, one per group) */
-  function fillAffixes(item, rng) {
-    if (!on() || !item || !Array.isArray(item.affixes)) return item;
-    var want = ((cfg() || {}).affixCount || {})[item.rarity] || 0;
-    if (!want || item.affixes.length >= want) return item;
+  /* v84y affix caps: rank cap (crafting.imbue.maxAffixesByRank) limited by item level (maxAffixesByIlvl). Never used to delete affixes. */
+  function craft() { return (cfg() || {}).crafting || {}; }
+  function rankAffixCap(rarity) {
+    var im = craft().imbue || {}, m = im.maxAffixesByRank || im.maxAffixes || {};
+    return m[rarity] || 0;
+  }
+  function ilvlAffixCap(ilvl) {
+    var rows = ((craft().imbue || {}).maxAffixesByIlvl) || [[1, 4], [5, 5], [10, 6]], t = 0, l = ilvl || 1;
+    rows.forEach(function (r) { if (l >= r[0]) t = r[1]; });
+    return t;
+  }
+  function affixCap(it) { return Math.min(rankAffixCap(it && it.rarity), ilvlAffixCap(it && it.ilvl || 1)); }
+  function affixCapByIlvl(it) { return ilvlAffixCap(it && it.ilvl || 1) < rankAffixCap(it && it.rarity); }
+  /* add up to n legal affixes (level <= ilvl, slot match, one per group). Never removes existing ones. */
+  function addAffixes(item, n, rng) {
+    if (!item || !Array.isArray(item.affixes) || !(n > 0)) return [];
     rng = rng || Math.random;
-    var pre = D().prefixes || [], suf = D().suffixes || [], used = {};
+    var pre = D().prefixes || [], suf = D().suffixes || [], used = {}, added = [], cap = affixCap(item) || 99;
     item.affixes.forEach(function (a) { var d = pre.concat(suf).find(function (x) { return x.id === a.id; }); used[(d && d.group) || a.group || a.id] = 1; });
-    var guard = 0;
+    var guard = 0, want = item.affixes.length + n;
+    if (cap) want = Math.min(want, cap);
     while (item.affixes.length < want && guard++ < 20) {
       var np = item.affixes.filter(function (a) { return a.prefix; }).length, ns = item.affixes.length - np;
       var first = np <= ns ? pre : suf, second = first === pre ? suf : pre, picked = null, isPre = first === pre;
@@ -193,12 +205,23 @@
       });
       if (!picked) break;
       used[picked.group] = 1;
-      item.affixes.push({ id: picked.id, name: picked.name, mods: picked.mods, prefix: isPre, level: picked.level || 1, tier: picked.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(picked.level) : 1) });
+      var row = { id: picked.id, name: picked.name, mods: picked.mods, prefix: isPre, level: picked.level || 1, tier: picked.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(picked.level) : 1) };
+      item.affixes.push(row); added.push(row);
       item.reqLevel = Math.max(item.reqLevel || 1, picked.level || 1);
     }
+    return added;
+  }
+  /* affix top-up for Elite and better (index.html le): same pools, capped by the item-level slot cap. Never deletes. */
+  function fillAffixes(item, rng) {
+    if (!on() || !item || !Array.isArray(item.affixes)) return item;
+    var want = ((cfg() || {}).affixCount || {})[item.rarity] || 0;
+    var cap = affixCap(item);
+    if (cap) want = Math.min(want || 0, cap);
+    if (!want || item.affixes.length >= want) return item;
+    addAffixes(item, want - item.affixes.length, rng);
     return item;
   }
   root.ABPower = { on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     stagePower: stagePower, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

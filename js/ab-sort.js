@@ -1,6 +1,8 @@
 /* Sort fill direction (v84u-sort). Pack and Stash Sort place items row by row:
    left-to-right (ltr, default) or right-to-left (rtl), rows top to bottom.
-   Sort-key order is unchanged; only the first-fit scan changes. Pickup
+   TTPC-83 (v84y): v84u's scan was a no-op (the game's ca() was already row-major); the
+   top-to-bottom look came from later items back-filling holes under earlier ones and from mixed
+   heights. arrange() bands by height and places with a reading-order cursor. Pickup
    placement (ca) is left alone. Direction lives in data/inventory-layout.json
    sort.direction, with data/stash.json sort.direction as fallback. */
 (function (root) {
@@ -45,48 +47,83 @@
     return null;
   }
 
-  // Size sort (the game's own sort): biggest first, then item level; all-or-nothing.
-  function sortBySize(grid) {
-    if (!grid || !Array.isArray(grid.items)) return false;
-    var keep = grid.items.map(function (it) { return [it, it.x, it.y]; });
-    var order = grid.items.slice().sort(function (a, b) {
-      return ((b.w || 1) * (b.h || 1)) - ((a.w || 1) * (a.h || 1)) || (b.ilvl || 0) - (a.ilvl || 0);
-    });
-    grid.items = [];
-    for (var i = 0; i < order.length; i++) {
-      var s = findSortSpot(grid, order[i]);
-      if (!s) {
-        grid.items = keep.map(function (k) { k[0].x = k[1]; k[0].y = k[2]; return k[0]; });
-        return false;
+  function cfg() { var inv = (data().inventoryLayout || {}).sort || {}, st = (data().stashCfg || {}).sort || {}; return { bands: inv.bands != null ? inv.bands !== false : st.bands !== false, noBackfill: inv.noBackfill != null ? inv.noBackfill !== false : st.noBackfill !== false }; }
+  function sizeKey(a, b) { return ((b.w || 1) * (b.h || 1)) - ((a.w || 1) * (a.h || 1)) || (b.ilvl || 0) - (a.ilvl || 0); }
+  function keyFor(by) { var L = root.ABLeData; return (by && by !== "size" && L && L.sortKey) ? L.sortKey(by) : sizeKey; }
+  // reading-order index of a cell for the current direction
+  function ord(grid, x, y, w) { return direction() === "rtl" ? y * grid.w + (grid.w - x - (w || 1)) : y * grid.w + x; }
+  // first fit at or after the cursor in reading order (no jumping back into earlier holes)
+  function spotFrom(grid, it, cur) {
+    var maxY = grid.h - (it.h || 1), maxX = grid.w - (it.w || 1), rtl = direction() === "rtl", y, x;
+    for (y = 0; y <= maxY; y++) {
+      for (var k = 0; k <= maxX; k++) {
+        x = rtl ? maxX - k : k;
+        if (ord(grid, x, y, it.w) < cur) continue;
+        if (fits(grid, it, x, y)) return { x: x, y: y };
       }
-      order[i].x = s.x; order[i].y = s.y; grid.items.push(order[i]);
+    }
+    return null;
+  }
+  function place(grid, order, cursor) {
+    grid.items = []; var cur = 0;
+    for (var i = 0; i < order.length; i++) {
+      var it = order[i], s = cursor ? spotFrom(grid, it, cur) : findSortSpot(grid, it);
+      if (!s) return false;
+      it.x = s.x; it.y = s.y; grid.items.push(it); if (cursor) cur = ord(grid, s.x, s.y, it.w) + 1;
     }
     return true;
   }
+  // Sort (TTPC-83): key order, then (bands) taller items first so each band of rows reads left to right,
+  // placed with a reading-order cursor so later items never drop into holes above/left of earlier ones.
+  // Falls back to plain row-major first-fit, then leaves the grid untouched. All-or-nothing.
+  function arrange(grid, by) {
+    if (!grid || !Array.isArray(grid.items)) return false;
+    var c = cfg(), keep = grid.items.map(function (it) { return [it, it.x, it.y]; }), key = keyFor(by);
+    var order = grid.items.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return key(a[0], b[0]) || a[1] - b[1]; }).map(function (p) { return p[0]; });
+    if (c.bands) order = order.map(function (it, i) { return [it, i]; }).sort(function (a, b) { return ((b[0].h || 1) - (a[0].h || 1)) || a[1] - b[1]; }).map(function (p) { return p[0]; });
+    if (c.noBackfill && place(grid, order, true)) return true;
+    if (place(grid, order, false)) return true;
+    grid.items = keep.map(function (k) { k[0].x = k[1]; k[0].y = k[2]; return k[0]; });
+    return false;
+  }
+  function sortBySize(grid) { return arrange(grid, "size"); }
 
-  var dataWrapped = false, hostTries = 0;
+  // Every Sort path goes through arrange: ABLeData.sortGrid (keyed modes), the Sort tap (HOOK, incl. size,
+  // which used to fall through to the game's own hs), and le-sort-by size (lestash calls ABSort.arrange).
+  var dataWrapped = false, hookTries = 0;
   function wrapSortGrid() {
     var L = root.ABLeData;
     if (dataWrapped || !L || !L.sortGrid) return;
     var orig = L.sortGrid;
-    L.sortGrid = function (grid, by, findSpot) { return orig(grid, by, findSortSpot); };
+    L.sortGrid = function (grid, by) { return arrange(grid, by) || orig(grid, by, findSortSpot); };
     L.findSortSpot = findSortSpot;
     dataWrapped = true;
   }
-  function installHost() {
+  function gridName(H, d) { var u = H.o.ui; return (d && d.grid) || (u.tab === "stash" ? "stash" : u.tab === "shared" ? "shared" : "inventory"); }
+  function wrapHost() {
     var H = root.ABLeHost;
-    if (H && !H._abSortFill) {
-      H.hs = function (grid) { return sortBySize(grid); };
-      H.findSortSpot = findSortSpot;
-      H._abSortFill = true;
-      return;
+    if (H && !H._abSortFill) { H.hs = sortBySize; H.findSortSpot = findSortSpot; H._abSortFill = true; }
+  }
+  function installHost() {
+    var G = root.ABLeGame;
+    if (!G || !G.HOOK) { if (hookTries++ < 40) setTimeout(installHost, 0); return; }
+    if (!G.HOOK._abSortAll) {
+      var prev = G.HOOK["sort"];
+      var hook = function (H, d) {
+        var by = (H.o.player && H.o.player.leSort) || "size";
+        if (by !== "size" && prev) return prev(H, d);
+        var g = gridName(H, d), grid = H.Mn(g); if (!grid) return null;
+        if (!arrange(grid, "size")) return null;
+        H.Pa(g, grid); return { toast: "Items sorted.", le: "sort", by: "size" };
+      };
+      hook._abSortAll = true; G.HOOK["sort"] = hook; G.HOOK._abSortAll = true;
     }
-    if (H && H._abSortFill) return;
-    if (hostTries++ < 40) {
-      if (root.document && root.document.readyState === "loading" && hostTries === 1) {
-        root.document.addEventListener("DOMContentLoaded", function () { setTimeout(installHost, 0); });
-      } else {
-        setTimeout(installHost, 0);
+    wrapHost();
+    if (!root.ABLeHost || !root.ABLeHost._abSortFill) {
+      if (hookTries++ < 40) {
+        if (root.document && root.document.readyState === "loading" && hookTries === 1) {
+          root.document.addEventListener("DOMContentLoaded", function () { setTimeout(installHost, 0); });
+        } else setTimeout(installHost, 0);
       }
     }
   }
@@ -95,7 +132,7 @@
   installHost();
 
   root.ABSort = {
-    direction: direction, findSortSpot: findSortSpot, sortBySize: sortBySize,
+    direction: direction, findSortSpot: findSortSpot, sortBySize: sortBySize, arrange: arrange,
     wrapSortGrid: wrapSortGrid, installHost: installHost
   };
 })(typeof window !== "undefined" ? window : globalThis);
