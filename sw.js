@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v84w: cache name follows VERSION (ashbound-staging-v84w); power budget enforced (js/ab-budget.js + data/power-budget.json precached): rarity premium blends in from item level 14 to 50, awaken stage capped by item level, affix tiers level-gated (T6 at 30, T7 at 45), hone share; HUD skill icon 92%.
 // v84v: cache name follows VERSION (ashbound-staging-v84v); merged build: Diablo-style item boxes (ab-itemlook.js), charm pouch (ab-charms.js), HUD arc (portal on the dock, health in the right column, even 5-button arc), organic walls (ab-walls.js; town sets off), painted towns + layout + low boundary wall (ab-towngfx.js), forge yard + Forge screen + tiers (ab-forgeyard.js, ab-forgeui.js), Ember uniques (+tree skills), tree retune + attributeStats (uniques-trees.json), power budget data (power-budget.json, not loaded by the game).
 // v84v-town: precache js/ab-towngfx.js + data/towngfx.json; cacheTownGfx() caches assets/towngfx (painted town houses + NPCs).
 // v84u: cache name follows VERSION (ashbound-staging-v84u); merged build: pickup fixes + zone keep (ab-pickup.js, ab-zonekeep.js), row-by-row Sort (ab-sort.js), stat-help close, skill Spell/Attack + scaling tags (ab-scaling.js, skill-scaling.json), Ember caster tree, skill detail panel + header action-bar strip.
@@ -196,6 +197,8 @@ self.addEventListener('install', (event) => {
     './data/power.json',
     './data/awaken-art.json',
     './js/ab-power.js',
+    './data/power-budget.json',
+    './js/ab-budget.js',
     './js/ab-bench.js',
     './js/ab-awaken.js',
     './js/ab-forge.js',
