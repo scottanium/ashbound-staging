@@ -1,0 +1,198 @@
+{
+ "about": "v85 TTPC-84. Cursed chest names (Koto, r11-chests-armor/chests.json). Read by index.html $s/abChestPick when a zone rolls its cursed event (Bs). level = the average monster level of the zone (zone mlvl when it has no monsters). tiers maps that level to a tier; spread lets a chest of up to `spread` tiers below show too, so the first chests of an act still turn up (Act 2 starts at level 15, so a strict 1-9 rule would never show Drowned Chest). A tier with no chest for the act falls back to the nearest lower tier. extraActs: acts that get a cursed event added to their event list (Act 4 has none in the game today; put 4 here to turn Koto's Act 4 chests on). The cursed entries left in index.html Ts are only used when this file does not load.",
+ "cursedChests": {
+  "enabled": true,
+  "spread": 1,
+  "extraActs": [],
+  "fallbackName": "Cursed Chest",
+  "tiers": [
+   {
+    "tier": 1,
+    "min": 1,
+    "max": 9,
+    "levels": "1-9"
+   },
+   {
+    "tier": 2,
+    "min": 10,
+    "max": 24,
+    "levels": "10-24"
+   },
+   {
+    "tier": 3,
+    "min": 25,
+    "max": 39,
+    "levels": "25-39"
+   },
+   {
+    "tier": 4,
+    "min": 40,
+    "max": 999,
+    "levels": "40+"
+   }
+  ],
+  "chests": [
+   {
+    "act": 1,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Kiln Box",
+    "line": "The lid was nailed. Something under it wanted the nails off."
+   },
+   {
+    "act": 1,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Charred Crate",
+    "line": "The crate is burned from the inside. Whatever did it is still in there."
+   },
+   {
+    "act": 1,
+    "tier": 2,
+    "levels": "10-24",
+    "name": "Stoker's Coffer",
+    "line": "The stokers locked this one away. Now you know why."
+   },
+   {
+    "act": 1,
+    "tier": 3,
+    "levels": "25-39",
+    "name": "Ashfall Casket",
+    "line": "Ash pours out when the lid lifts, and some of it gets up."
+   },
+   {
+    "act": 1,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Cinder Reliquary",
+    "line": "Relics glow in the coals inside. Their keepers rise to take them back."
+   },
+   {
+    "act": 1,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Furnace Vault",
+    "line": "The vault is still hot. Its wardens never left it."
+   },
+   {
+    "act": 2,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Drowned Chest",
+    "line": "The chest knocks back. The marsh was waiting on that."
+   },
+   {
+    "act": 2,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Tarred Crate",
+    "line": "The tar is fresh. Someone sealed it from the inside."
+   },
+   {
+    "act": 2,
+    "tier": 2,
+    "levels": "10-24",
+    "name": "Tolling Chest",
+    "line": "It rings once as the lid lifts. Something in the reeds answers."
+   },
+   {
+    "act": 2,
+    "tier": 3,
+    "levels": "25-39",
+    "name": "Saltbound Coffer",
+    "line": "Salt has held the lock for years. The drowned come to see who broke it."
+   },
+   {
+    "act": 2,
+    "tier": 3,
+    "levels": "25-39",
+    "name": "Wrapped Casket",
+    "line": "Every bell inside was wrapped to keep it quiet. You just let one ring."
+   },
+   {
+    "act": 2,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Bell Reliquary",
+    "line": "The bell inside is cracked, but it still rings. The marsh comes to it."
+   },
+   {
+    "act": 2,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Brinedeep Hoard",
+    "line": "It was sunk on purpose. The ones who sank it come up with it."
+   },
+   {
+    "act": 3,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Sap Crate",
+    "line": "The crate is warm. Open it and the rows notice."
+   },
+   {
+    "act": 3,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Rooted Box",
+    "line": "The box has put down roots. Pulling it free wakes what they were feeding."
+   },
+   {
+    "act": 3,
+    "tier": 2,
+    "levels": "10-24",
+    "name": "Grafted Chest",
+    "line": "The lid was grafted shut. The orchard feels the cut and sends its keepers."
+   },
+   {
+    "act": 3,
+    "tier": 3,
+    "levels": "25-39",
+    "name": "Thornlock Coffer",
+    "line": "The thorns on the lock tighten as you pry. Something in the rows hears it snap."
+   },
+   {
+    "act": 3,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Rootbound Ark",
+    "line": "Old roots hold the ark shut. Tear them loose, and the first trees send their guards."
+   },
+   {
+    "act": 4,
+    "tier": 1,
+    "levels": "1-9",
+    "name": "Unmarked Box",
+    "line": "There is no name on the lid. Something inside wants one."
+   },
+   {
+    "act": 4,
+    "tier": 2,
+    "levels": "10-24",
+    "name": "Nameless Coffer",
+    "line": "Every name on it was scratched out. The owners want them back."
+   },
+   {
+    "act": 4,
+    "tier": 3,
+    "levels": "25-39",
+    "name": "Mourner's Casket",
+    "line": "It was carried up the stair and never set down. The bearers are still with it."
+   },
+   {
+    "act": 4,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Name Reliquary",
+    "line": "It holds the names cut from the stair. Open it, and they find bodies to wear."
+   },
+   {
+    "act": 4,
+    "tier": 4,
+    "levels": "40+",
+    "name": "Stair Ossuary",
+    "line": "Bones from the high steps, sorted by name. Some of them still answer."
+   }
+  ]
+ }
+}

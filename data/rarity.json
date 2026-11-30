@@ -56,15 +56,15 @@
       "id": "elite",
       "rank": 4,
       "name": "Elite",
-      "color": "#3d6bff",
-      "border": "#3d6bff",
-      "bg": "rgba(61, 107, 255, 0.18)",
+      "color": "#2fd6c0",
+      "border": "#2fd6c0",
+      "bg": "rgba(47, 214, 192, 0.18)",
       "pip": "square",
       "letter": "4",
       "affixCount": 3,
       "goldMul": 14,
-      "outline": "#3d6bff",
-      "glow": "#6a90ff",
+      "outline": "#2fd6c0",
+      "glow": "#6ff0dc",
       "blur": 10,
       "spread": 0,
       "img": 2
@@ -131,15 +131,15 @@
       "rank": 8,
       "name": "Mythical",
       "color": "#fff1c0",
-      "border": "#ffd34d",
-      "bg": "rgba(255, 241, 192, 0.16)",
+      "border": "#ff4fc3",
+      "bg": "rgba(255, 79, 195, 0.16)",
       "pip": "star",
       "letter": "8",
       "affixCount": 5,
       "affixCountNote": "plus a 6th unique capstone",
       "goldMul": 80,
-      "outline": "#ffd34d",
-      "glow": "#ffd34d",
+      "outline": "#ff4fc3",
+      "glow": "#ff6ad5",
       "blur": 16,
       "spread": 2,
       "img": 5,
@@ -153,7 +153,7 @@
     "uniqueKind": "Unique",
     "setKind": "Set",
     "legacyAffixes": "Legacy affixes kept",
-    "colorsHelp": "Elite is a darker blue. Epic is orange. Legendary is red. Fabled and Mythical are purple; Mythical also has a gold outline.",
+    "colorsHelp": "Elite is teal. Epic is orange. Legendary is red. Fabled is purple. Mythical has a white-gold name and a pink outline. Uniques glow blue; set pieces are green.",
     "setFromUnique": "Sets can only be made from normal items, not uniques.",
     "familyUnique": "Unique",
     "familySet": "Set"
@@ -181,7 +181,7 @@
       "id": "unique",
       "badge": "U",
       "title": "Unique",
-      "color": "#ffd34d",
+      "color": "#6f95ff",
       "borderStyle": "double",
       "borderWidth": "3px",
       "className": "family-unique"
@@ -207,9 +207,9 @@
   },
   "cssTokens": {
     "unique": {
-      "color": "#e39a45",
-      "border": "#e39a45",
-      "bg": "rgba(200, 110, 40, 0.18)"
+      "color": "#6f95ff",
+      "border": "#6f95ff",
+      "bg": "rgba(111, 149, 255, 0.18)"
     },
     "set": {
       "color": "#63c56d",
@@ -225,6 +225,32 @@
       "color": "#7dcea0",
       "border": "#7dcea0",
       "bg": "rgba(60, 140, 90, 0.18)"
+    },
+    "runeword": {
+      "color": "#ff7a2a",
+      "border": "#ff7a2a",
+      "bg": "rgba(255, 122, 42, 0.16)"
+    },
+    "accent": {
+      "color": "#e39a45",
+      "border": "#e39a45",
+      "bg": "rgba(200, 110, 40, 0.18)"
     }
-  }
+  },
+  "ground": {
+    "about": "v85 TTPC-78: ground label colours that used to be hardcoded in index.html (xd). runeword = runeword and rift-only drops; fallback = only used if js/ab-craft.js is missing (normally the rank colours above win).",
+    "runeword": "#ff7a2a",
+    "fallback": {
+      "common": "#e6dece",
+      "magic": "#8fd3ff",
+      "rare": "#f0d56a",
+      "set": "#63c56d",
+      "unique": "#6f95ff",
+      "rune": "#ff8a4a",
+      "gem": "#7dcea0",
+      "potion": "#f4ecdf",
+      "gold": "#f0d56a"
+    }
+  },
+  "paletteNote": "v85 TTPC-78 (30 Nov 2026): Elite teal #2fd6c0 (was blue #3d6bff); Unique royal blue #6f95ff (was orange #e39a45, too close to Epic #ff9a3c); Mythical outline/glow hot pink #ff4fc3 (was gold #ffd34d, too close to Rare #f0d56a), Mythical name stays white-gold #fff1c0. Same values in data/icons.json rarity / tint."
 }

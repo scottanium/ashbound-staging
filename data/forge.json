@@ -911,5 +911,125 @@
     "gold": 1000000,
     "tierButton": true,
     "resetButton": true
+  },
+  "picker": {
+    "about": "TTPC-85 Anvil item picker: a list on the left grouped Worn (in slot order) / Bag / Stash (every stash tab), each row shows the icon with a rarity border, the name in its rarity colour, slot, item level and Temper, and an Equipped badge on worn gear. Filters: slot group chips and a rank step button (session only, not saved). width = list width in px on phone landscape; rowH = row height (>= 44 for touch); ico = icon box [w,h]. Bag and Stash sort by slotOrder, then rank (high first), then item level. On the Anvil tab the staging Test kit buttons sit in one short row beside the wallet line so they never cover the Hone / Reforge buttons (testKit is staging only).",
+    "width": 284,
+    "rowH": 46,
+    "ico": [
+      34,
+      40
+    ],
+    "wornOrder": [
+      "weapon",
+      "offhand",
+      "helm",
+      "armor",
+      "gloves",
+      "belt",
+      "boots",
+      "ring1",
+      "ring2",
+      "amulet"
+    ],
+    "slotOrder": [
+      "weapon",
+      "offhand",
+      "helm",
+      "armor",
+      "gloves",
+      "belt",
+      "boots",
+      "ring",
+      "amulet"
+    ],
+    "groups": [
+      {
+        "id": "all",
+        "label": "All"
+      },
+      {
+        "id": "weapon",
+        "label": "Weapons",
+        "slots": [
+          "weapon",
+          "offhand"
+        ]
+      },
+      {
+        "id": "armor",
+        "label": "Armor",
+        "slots": [
+          "helm",
+          "armor",
+          "gloves",
+          "belt",
+          "boots"
+        ]
+      },
+      {
+        "id": "jewel",
+        "label": "Jewelry",
+        "slots": [
+          "ring",
+          "amulet"
+        ]
+      }
+    ],
+    "rankSteps": [
+      [
+        null,
+        "Any rank"
+      ],
+      [
+        "magic",
+        "Magic+"
+      ],
+      [
+        "rare",
+        "Rare+"
+      ],
+      [
+        "epic",
+        "Epic+"
+      ],
+      [
+        "legendary",
+        "Legendary+"
+      ]
+    ],
+    "slotLabels": {
+      "weapon": "Weapon",
+      "offhand": "Off-hand",
+      "helm": "Helm",
+      "armor": "Body armor",
+      "gloves": "Gloves",
+      "belt": "Belt",
+      "boots": "Boots",
+      "ring": "Ring",
+      "ring1": "Ring 1",
+      "ring2": "Ring 2",
+      "amulet": "Amulet"
+    },
+    "text": {
+      "worn": "Worn",
+      "bag": "Bag",
+      "stash": "Stash",
+      "equipped": "Equipped",
+      "ilvl": "iL {n}",
+      "temper": "Temper {t}/{m}",
+      "spent": "Spent",
+      "noTemper": "No Temper",
+      "empty": "Nothing matches this filter.",
+      "count": "{n}"
+    },
+    "colors": {
+      "equippedBg": "#2f5a2a",
+      "equippedFg": "#c8f5b8",
+      "section": "#c9a46a",
+      "meta": "#a89a86",
+      "rowBg": "#211812",
+      "rowOn": "#ffb060"
+    }
   }
 }

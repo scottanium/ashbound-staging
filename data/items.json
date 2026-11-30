@@ -16,6 +16,7 @@
     "ring": "Ring",
     "amulet": "Amulet"
   },
+  "itemBasesNote": "v85 TTPC-84: the last 24 bases (band sturdy L15 / fine L25 / ornate L40, names by Koto r11) are level-gated by ilvl+reqLevel (ABLootPick baseWindow picks near the top base under the item level). Defense is the old top base x1.08/1.16/1.25 only, because item defense is already scaled by level power x rarity. `look` is the hero armor/helm look (js/ab-heroreal.js falls back to it). Rings/amulets copy the plain ring/amulet, gated only.",
   "itemBases": [
     {
       "id": "ashwood_knife",
@@ -475,6 +476,423 @@
       "reqStr": 0,
       "maxSockets": 0,
       "jewelry": true
+    },
+    {
+      "id": "iron_brigandine",
+      "name": "Iron Brigandine",
+      "kind": "armor",
+      "slot": "armor",
+      "w": 2,
+      "h": 3,
+      "defense": [
+        56,
+        76
+      ],
+      "reqStr": 47,
+      "dur": 45,
+      "maxSockets": 4,
+      "look": "scale",
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "burnished_mail",
+      "name": "Burnished Mail",
+      "kind": "armor",
+      "slot": "armor",
+      "w": 2,
+      "h": 3,
+      "defense": [
+        60,
+        81
+      ],
+      "reqStr": 58,
+      "dur": 47,
+      "maxSockets": 4,
+      "look": "scale",
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "sunwrought_aegis",
+      "name": "Sunwrought Aegis",
+      "kind": "armor",
+      "slot": "armor",
+      "w": 2,
+      "h": 3,
+      "defense": [
+        65,
+        88
+      ],
+      "reqStr": 75,
+      "dur": 50,
+      "maxSockets": 4,
+      "look": "plate",
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "riveted_helm",
+      "name": "Riveted Helm",
+      "kind": "helm",
+      "slot": "helm",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        24,
+        35
+      ],
+      "reqStr": 33,
+      "dur": 34,
+      "maxSockets": 3,
+      "look": "cap",
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "crested_helm",
+      "name": "Crested Helm",
+      "kind": "helm",
+      "slot": "helm",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        26,
+        37
+      ],
+      "reqStr": 44,
+      "dur": 36,
+      "maxSockets": 3,
+      "look": "bascinet",
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "haloed_greathelm",
+      "name": "Haloed Greathelm",
+      "kind": "helm",
+      "slot": "helm",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        28,
+        40
+      ],
+      "reqStr": 61,
+      "dur": 38,
+      "maxSockets": 3,
+      "look": "bascinet",
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "mail_gauntlets",
+      "name": "Mail Gauntlets",
+      "kind": "gloves",
+      "slot": "gloves",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        9,
+        14
+      ],
+      "reqStr": 28,
+      "dur": 21,
+      "maxSockets": 1,
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "etched_vambraces",
+      "name": "Etched Vambraces",
+      "kind": "gloves",
+      "slot": "gloves",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        9,
+        15
+      ],
+      "reqStr": 39,
+      "dur": 23,
+      "maxSockets": 1,
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "filigree_grips",
+      "name": "Filigree Grips",
+      "kind": "gloves",
+      "slot": "gloves",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        10,
+        16
+      ],
+      "reqStr": 55,
+      "dur": 24,
+      "maxSockets": 1,
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "hobnail_boots",
+      "name": "Hobnail Boots",
+      "kind": "boots",
+      "slot": "boots",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        12,
+        18
+      ],
+      "reqStr": 31,
+      "dur": 23,
+      "maxSockets": 1,
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "plated_sabatons",
+      "name": "Plated Sabatons",
+      "kind": "boots",
+      "slot": "boots",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        13,
+        20
+      ],
+      "reqStr": 42,
+      "dur": 25,
+      "maxSockets": 1,
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "sunsteel_greaves",
+      "name": "Sunsteel Greaves",
+      "kind": "boots",
+      "slot": "boots",
+      "w": 2,
+      "h": 2,
+      "defense": [
+        14,
+        21
+      ],
+      "reqStr": 58,
+      "dur": 26,
+      "maxSockets": 1,
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "studded_belt",
+      "name": "Studded Belt",
+      "kind": "belt",
+      "slot": "belt",
+      "w": 2,
+      "h": 1,
+      "defense": [
+        10,
+        15
+      ],
+      "reqStr": 30,
+      "dur": 19,
+      "maxSockets": 1,
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "chain_girdle",
+      "name": "Chain Girdle",
+      "kind": "belt",
+      "slot": "belt",
+      "w": 2,
+      "h": 1,
+      "defense": [
+        10,
+        16
+      ],
+      "reqStr": 41,
+      "dur": 20,
+      "maxSockets": 1,
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "gilt_warbelt",
+      "name": "Gilt Warbelt",
+      "kind": "belt",
+      "slot": "belt",
+      "w": 2,
+      "h": 1,
+      "defense": [
+        11,
+        18
+      ],
+      "reqStr": 57,
+      "dur": 22,
+      "maxSockets": 1,
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "banded_targe",
+      "name": "Banded Targe",
+      "kind": "shield",
+      "slot": "offhand",
+      "w": 2,
+      "h": 3,
+      "defense": [
+        22,
+        32
+      ],
+      "reqStr": 36,
+      "dur": 32,
+      "maxSockets": 3,
+      "block": 23,
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "tower_shield",
+      "name": "Tower Shield",
+      "kind": "shield",
+      "slot": "offhand",
+      "w": 2,
+      "h": 3,
+      "defense": [
+        23,
+        35
+      ],
+      "reqStr": 47,
+      "dur": 34,
+      "maxSockets": 3,
+      "block": 24,
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "graven_bulwark",
+      "name": "Graven Bulwark",
+      "kind": "shield",
+      "slot": "offhand",
+      "w": 2,
+      "h": 3,
+      "defense": [
+        25,
+        38
+      ],
+      "reqStr": 63,
+      "dur": 36,
+      "maxSockets": 3,
+      "block": 25,
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "pewter_band",
+      "name": "Pewter Band",
+      "kind": "ring",
+      "slot": "ring",
+      "w": 1,
+      "h": 1,
+      "reqStr": 0,
+      "maxSockets": 0,
+      "jewelry": true,
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "silver_signet",
+      "name": "Silver Signet",
+      "kind": "ring",
+      "slot": "ring",
+      "w": 1,
+      "h": 1,
+      "reqStr": 0,
+      "maxSockets": 0,
+      "jewelry": true,
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "crowned_band",
+      "name": "Crowned Band",
+      "kind": "ring",
+      "slot": "ring",
+      "w": 1,
+      "h": 1,
+      "reqStr": 0,
+      "maxSockets": 0,
+      "jewelry": true,
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
+    },
+    {
+      "id": "chain_amulet",
+      "name": "Chain Amulet",
+      "kind": "amulet",
+      "slot": "amulet",
+      "w": 1,
+      "h": 1,
+      "reqStr": 0,
+      "maxSockets": 0,
+      "jewelry": true,
+      "ilvl": 15,
+      "reqLevel": 15,
+      "band": "sturdy"
+    },
+    {
+      "id": "silver_locket",
+      "name": "Silver Locket",
+      "kind": "amulet",
+      "slot": "amulet",
+      "w": 1,
+      "h": 1,
+      "reqStr": 0,
+      "maxSockets": 0,
+      "jewelry": true,
+      "ilvl": 25,
+      "reqLevel": 25,
+      "band": "fine"
+    },
+    {
+      "id": "hallowed_torc",
+      "name": "Hallowed Torc",
+      "kind": "amulet",
+      "slot": "amulet",
+      "w": 1,
+      "h": 1,
+      "reqStr": 0,
+      "maxSockets": 0,
+      "jewelry": true,
+      "ilvl": 40,
+      "reqLevel": 40,
+      "band": "ornate"
     }
   ],
   "affixNames": {

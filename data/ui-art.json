@@ -9,6 +9,8 @@
    1280
   ],
   "cell2x": 128,
+  "aliasNote": "v85 TTPC-84: new item bases use the painted picture of an older base until they get their own (js/ab-uiart.js itemArtId).",
+  "alias": {"iron_brigandine": "scale_hauberk", "burnished_mail": "scale_hauberk", "sunwrought_aegis": "kiln_plate", "riveted_helm": "salt_cap", "crested_helm": "kiln_helm", "haloed_greathelm": "kiln_helm", "mail_gauntlets": "scale_gloves", "etched_vambraces": "scale_gloves", "filigree_grips": "scale_gloves", "hobnail_boots": "trail_boots", "plated_sabatons": "kiln_boots", "sunsteel_greaves": "kiln_boots", "studded_belt": "rope_belt", "chain_girdle": "plate_belt", "gilt_warbelt": "plate_belt", "banded_targe": "kiln_shield", "tower_shield": "kiln_shield", "graven_bulwark": "kiln_shield", "pewter_band": "copper_ring", "silver_signet": "copper_ring", "crowned_band": "copper_ring", "chain_amulet": "cord_amulet", "silver_locket": "cord_amulet", "hallowed_torc": "cord_amulet"},
   "rects": {
    "heart_mallet": [
     0,

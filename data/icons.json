@@ -176,6 +176,102 @@
     }
   },
   "bases": {
+    "iron_brigandine": {
+      "recipe": "scale_hauberk",
+      "palette": "steel"
+    },
+    "burnished_mail": {
+      "recipe": "scale_hauberk",
+      "palette": "plate"
+    },
+    "sunwrought_aegis": {
+      "recipe": "kiln_plate",
+      "palette": "ember"
+    },
+    "riveted_helm": {
+      "recipe": "salt_cap",
+      "palette": "steel"
+    },
+    "crested_helm": {
+      "recipe": "kiln_helm",
+      "palette": "plate"
+    },
+    "haloed_greathelm": {
+      "recipe": "kiln_helm",
+      "palette": "ember"
+    },
+    "mail_gauntlets": {
+      "recipe": "scale_gloves",
+      "palette": "steel"
+    },
+    "etched_vambraces": {
+      "recipe": "scale_gloves",
+      "palette": "plate"
+    },
+    "filigree_grips": {
+      "recipe": "scale_gloves",
+      "palette": "ember"
+    },
+    "hobnail_boots": {
+      "recipe": "trail_boots",
+      "palette": "steel"
+    },
+    "plated_sabatons": {
+      "recipe": "kiln_boots",
+      "palette": "plate"
+    },
+    "sunsteel_greaves": {
+      "recipe": "kiln_boots",
+      "palette": "ember"
+    },
+    "studded_belt": {
+      "recipe": "rope_belt",
+      "palette": "hide"
+    },
+    "chain_girdle": {
+      "recipe": "plate_belt",
+      "palette": "steel"
+    },
+    "gilt_warbelt": {
+      "recipe": "plate_belt",
+      "palette": "ember"
+    },
+    "banded_targe": {
+      "recipe": "kiln_shield",
+      "palette": "steel"
+    },
+    "tower_shield": {
+      "recipe": "kiln_shield",
+      "palette": "plate"
+    },
+    "graven_bulwark": {
+      "recipe": "kiln_shield",
+      "palette": "ember"
+    },
+    "pewter_band": {
+      "recipe": "copper_ring",
+      "palette": "steel"
+    },
+    "silver_signet": {
+      "recipe": "copper_ring",
+      "palette": "salt"
+    },
+    "crowned_band": {
+      "recipe": "copper_ring",
+      "palette": "ember"
+    },
+    "chain_amulet": {
+      "recipe": "cord_amulet",
+      "palette": "steel"
+    },
+    "silver_locket": {
+      "recipe": "cord_amulet",
+      "palette": "salt"
+    },
+    "hallowed_torc": {
+      "recipe": "cord_amulet",
+      "palette": "ember"
+    },
     "ashwood_knife": {
       "recipe": "ashwood_knife",
       "palette": "wood"
@@ -321,11 +417,11 @@
       "t": "#4aa65a"
     },
     "unique": {
-      "j": "#ff9a3c",
-      "t": "#ff9a3c"
+      "j": "#6f95ff",
+      "t": "#6f95ff"
     },
     "elite": {
-      "j": "#3d6bff"
+      "j": "#2fd6c0"
     },
     "epic": {
       "j": "#ff9a3c"
@@ -340,7 +436,7 @@
     },
     "mythical": {
       "j": "#fff1c0",
-      "t": "#ffd34d"
+      "t": "#ff4fc3"
     }
   },
   "rarity": {
@@ -377,19 +473,19 @@
       "img": 3
     },
     "unique": {
-      "border": "#e39a45",
-      "glow": "#ff8a1e",
+      "border": "#6f95ff",
+      "glow": "#4f7dff",
       "blur": 13,
       "spread": 1,
-      "bg": "rgba(200,110,40,.26)",
+      "bg": "rgba(80, 120, 255, 0.24)",
       "img": 4
     },
     "elite": {
-      "border": "#3d6bff",
-      "glow": "#6a90ff",
+      "border": "#2fd6c0",
+      "glow": "#6ff0dc",
       "blur": 10,
       "spread": 0,
-      "bg": "rgba(61, 107, 255, 0.22)",
+      "bg": "rgba(47, 214, 192, 0.22)",
       "img": 2
     },
     "epic": {
@@ -417,11 +513,11 @@
       "img": 4
     },
     "mythical": {
-      "border": "#ffd34d",
-      "glow": "#ffd34d",
+      "border": "#ff4fc3",
+      "glow": "#ff6ad5",
       "blur": 16,
       "spread": 2,
-      "bg": "rgba(176, 107, 255, 0.22)",
+      "bg": "rgba(255, 79, 195, 0.22)",
       "img": 5
     },
     "rune": {

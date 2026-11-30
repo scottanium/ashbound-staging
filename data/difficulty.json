@@ -78,6 +78,11 @@
       "set": 0.18,
       "elite": 0.22,
       "rare": 0.15
+    },
+    "keep": {
+      "about": "v85 TTPC-87 (Scott: too much loot clutter). After a monster's random gear drop rolls its grade, a Common item is kept with chance common and a Magic item with chance magic; otherwise that drop is skipped (nothing falls). Rare and up, uniques, sets and runewords are never skipped, so their chance per kill is unchanged. Only the per-kill gear roll of normal and champion monsters (index.html ds) uses this; elite monsters (always one gear piece), bosses, shops, chests and gambling do not. Rough cut, tune here. 1 = old behaviour.",
+      "common": 0.3,
+      "magic": 0.7
     }
   }
 }
