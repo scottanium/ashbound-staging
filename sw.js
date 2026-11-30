@@ -2,6 +2,8 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v84v: cache name follows VERSION (ashbound-staging-v84v); merged build: Diablo-style item boxes (ab-itemlook.js), charm pouch (ab-charms.js), HUD arc (portal on the dock, health in the right column, even 5-button arc), organic walls (ab-walls.js; town sets off), painted towns + layout + low boundary wall (ab-towngfx.js), forge yard + Forge screen + tiers (ab-forgeyard.js, ab-forgeui.js), Ember uniques (+tree skills), tree retune + attributeStats (uniques-trees.json), power budget data (power-budget.json, not loaded by the game).
+// v84v-town: precache js/ab-towngfx.js + data/towngfx.json; cacheTownGfx() caches assets/towngfx (painted town houses + NPCs).
 // v84u: cache name follows VERSION (ashbound-staging-v84u); merged build: pickup fixes + zone keep (ab-pickup.js, ab-zonekeep.js), row-by-row Sort (ab-sort.js), stat-help close, skill Spell/Attack + scaling tags (ab-scaling.js, skill-scaling.json), Ember caster tree, skill detail panel + header action-bar strip.
 // v84t: cache name follows VERSION (ashbound-staging-v84t); cacheZoneGfx (below) now also covers the Act 4 painted sets (pale, fields, ashtown, names, tombs, firstk), all read from data/zonegfx.json.
 // v84s: cache name follows VERSION (ashbound-staging-v84s); cacheZoneGfx (below) now also covers the Act 2 + Act 3 painted sets (cave, pool, archive, flats, brine, orchard, orchtown, nave, hush), all read from data/zonegfx.json.
@@ -44,6 +46,23 @@ async function cacheZoneGfx(cache) {
   } catch (err) { /* offline: zones fall back to the plain renderer until the art loads */ }
 }
 self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE).then(cacheZoneGfx)); });
+// v84v: cache the painted town houses, NPCs, dressing, and boundary art listed in data/towngfx.json (same names ab-towngfx.js loads). Best effort.
+async function cacheTownGfx(cache) {
+  try {
+    const res = await fetch('./data/towngfx.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    const urls = new Set();
+    Object.values(cfg.towns || {}).forEach((T) => Object.values(T.houses || {}).forEach((h) => urls.add('./assets/towngfx/' + h.img + '.webp')));
+    Object.values(cfg.npcs || {}).forEach((n) => urls.add('./assets/towngfx/' + n.img + '.webp'));
+    Object.values((cfg.dress || {}).art || {}).forEach((d) => urls.add('./assets/towngfx/' + d.img + '.webp')); // v84v layout: painted dressing + fountain + stash/bench/kiln
+    const B = cfg.bound || {}; // v84v boundary: wall textures + gate/scenery sprites
+    Object.values(B.tex || {}).forEach((t) => urls.add('./assets/towngfx/' + t.img + '.webp'));
+    Object.values(B.art || {}).forEach((t) => urls.add('./assets/towngfx/' + t.img + '.webp'));
+    await Promise.all([...urls].map((u) => cache.add(u).catch(() => null)));
+  } catch (err) { /* offline: towns keep the old houses/NPCs until the art loads */ }
+}
+self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE).then(cacheTownGfx)); });
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -83,14 +102,17 @@ self.addEventListener('install', (event) => {
     './js/ab-icons.js',
     './js/ab-uiart.js',
     './js/ab-leui.js',
+    './js/ab-itemlook.js',
     './js/ab-legame.js',
     './js/ab-ledrag.js',
     './js/ab-lestash.js',
     './js/ab-sort.js',
+    './js/ab-charms.js',
     './js/ab-lemats.js',
     './js/ab-lefilter.js',
     './data/ui-art.json',
     './data/stash.json',
+    './data/charms.json',
     './data/lootfilter.json',
     './assets/ui/chrome@2x.webp',
     './assets/ui/items@2x.webp',
@@ -104,6 +126,7 @@ self.addEventListener('install', (event) => {
     './js/ab-zones.js',
     './data/zones.json',
     './data/ui.json',
+    './data/itemlook.json',
     './data/stats.json',
     './data/skilltree-ui.json',
     './data/guide.json',
@@ -161,6 +184,7 @@ self.addEventListener('install', (event) => {
     './data/lootpick.json',
     './data/pickup.json',
     './data/uniques-r15.json',
+    './data/uniques-trees.json',
     './js/ab-sustain.js',
     './js/ab-effects.js',
     './js/ab-consume.js',
@@ -176,6 +200,47 @@ self.addEventListener('install', (event) => {
     './js/ab-awaken.js',
     './js/ab-forge.js',
     './js/ab-runes.js',
+    // v84v forge yard + Forge screen
+    './data/forge.json',
+    './js/ab-forgeyard.js',
+    './js/ab-forgeui.js',
+    './assets/forge/hall.webp',
+    './assets/forge/anvil.webp',
+    './assets/forge/crucible.webp',
+    './assets/forge/runetable.webp',
+    './assets/forge/altar.webp',
+    './assets/forge/cube.webp',
+    './assets/forge/smith.webp',
+    './assets/forge/icon_hall.webp',
+    './assets/forge/icon_anvil.webp',
+    './assets/forge/icon_crucible.webp',
+    './assets/forge/icon_runetable.webp',
+    './assets/forge/icon_altar.webp',
+    './assets/forge/icon_cube.webp',
+    './assets/forge/icon_smith.webp',
+    './assets/forge/hall_t2.webp',
+    './assets/forge/hall_t3.webp',
+    './assets/forge/hall_t4.webp',
+    './assets/forge/hall_t5.webp',
+    './assets/forge/anvil_fine.webp',
+    './assets/forge/anvil_grand.webp',
+    './assets/forge/crucible_fine.webp',
+    './assets/forge/crucible_grand.webp',
+    './assets/forge/runetable_fine.webp',
+    './assets/forge/runetable_grand.webp',
+    './assets/forge/altar_fine.webp',
+    './assets/forge/altar_grand.webp',
+    './assets/forge/cube_fine.webp',
+    './assets/forge/cube_grand.webp',
+    './assets/forge/markstone.webp',
+    './assets/forge/markstone_fine.webp',
+    './assets/forge/markstone_grand.webp',
+    './assets/forge/plinth.webp',
+    './assets/forge/banner.webp',
+    './assets/forge/banner_gilded.webp',
+    './assets/forge/brazier.webp',
+    './assets/forge/brazier_grand.webp',
+    './assets/forge/icon_markstone.webp',
     './manifest.webmanifest',
     './icon-192.png',
     './icon-512.png',
@@ -185,7 +250,20 @@ self.addEventListener('install', (event) => {
     './js/ab-skillfx.js',
     // v84m zone graphics (painted Reed Marsh set, time of day) + FPS readout
     './js/ab-zonegfx.js',
+    './js/ab-towngfx.js',
+    './data/towngfx.json',
     './data/zonegfx.json',
+    // v84v walls: organic wall blocks + soft zone edges (data/walls.json, assets/walls/<id>/face.webp)
+    './js/ab-walls.js',
+    './data/walls.json',
+    './assets/walls/kiln/face.webp',
+    './assets/walls/spire/face.webp',
+    './assets/walls/town/face.webp',
+    './assets/walls/cave/face.webp',
+    './assets/walls/tombs/face.webp',
+    './assets/walls/wood/face.webp',
+    './assets/walls/salt/face.webp',
+    './assets/walls/mere/face.webp',
     './js/ab-fps.js',
     './data/perfhud.json',
     './assets/zonegfx/mere/arch.webp',
