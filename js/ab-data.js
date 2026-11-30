@@ -63,6 +63,7 @@
     ["itemlook", "data/itemlook.json", true],
     // v84v: the forge yard + Forge screen (js/ab-forgeyard.js, js/ab-forgeui.js). Optional: missing = no yard, the old Bench.
     ["forge", "data/forge.json", true],
+    ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
     ["skillTreeCommon", "data/skilltrees-common.json", true],
@@ -129,6 +130,7 @@
     }
     D.consume = bag.consume || {};
     D.power = bag.power || null;
+    D.eventsCfg = bag.eventsCfg || null; // v85: data/events.json (cursed chests)
     D.powerBudget = bag.powerBudget || null; // v84w: item-level caps on every power system (js/ab-budget.js)
     D.awakenArt = bag.awakenArt || null; // v84q: per-item awaken stage art (data/awaken-art.json), missing = normal icon
     D.setDefs = bag.sets || {};

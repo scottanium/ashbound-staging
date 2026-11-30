@@ -354,15 +354,85 @@
       "#ab-bench .facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}",
       "#ab-bench .facts .card{flex:1 1 210px;margin:0;padding:6px 8px;display:flex;align-items:center;gap:6px}",
       "#ab-bench .facts .card .t{flex:1 1 auto;min-width:0}",
-      "#ab-bench .tchip{display:inline-block;font-size:9.5px;border-radius:4px;padding:0 4px;margin-right:4px;background:#3a2c20;color:#ffcf96}"].join("\n");
+      "#ab-bench .tchip{display:inline-block;font-size:9.5px;border-radius:4px;padding:0 4px;margin-right:4px;background:#3a2c20;color:#ffcf96}"].concat(pickCss()).join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
+  function pickCss() {
+    var k = PK(), c = k.colors || {}, w = k.width || 252, rh = k.rowH || 46, ic = k.ico || [34, 40];
+    return ["#ab-bench[data-tab=forge] .bb{overflow:hidden;display:flex;flex-direction:column;padding-bottom:4px;min-height:0}",
+      "#ab-bench[data-tab=forge] .bh,#ab-bench[data-tab=forge] .wallet{flex:0 0 auto}",
+      "#ab-bench[data-tab=forge] .ftests{flex-direction:row;top:42px;gap:4px}#ab-bench[data-tab=forge] .ftest{min-height:22px;min-width:0;padding:0 8px;font-size:10px}",
+      "#ab-bench[data-tab=forge]:has(.ftests) .wallet{padding-right:236px !important}",
+      "#ab-bench .fpl-wrap{flex:1 1 auto;min-height:0;display:flex;gap:8px}",
+      "#ab-bench .fpl{flex:0 0 " + w + "px;width:" + w + "px;min-height:0;display:flex;flex-direction:column;border-right:1px solid #3a2c20;padding-right:6px}",
+      "#ab-bench .fpl-flt{display:flex;flex-wrap:wrap;gap:3px;padding:0 0 4px;flex:0 0 auto}",
+      "#ab-bench .fpl-chip{border:1px solid #6b5536;border-radius:14px;padding:0 6px;min-height:28px;font-size:11px;background:#2a1f17;color:#efe4d2}",
+      "#ab-bench .fpl-chip.on{background:#d9772e;border-color:#ffb060;color:#1b0f06;font-weight:700}",
+      "#ab-bench .fpl-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+      "#ab-bench .fpl-hd{position:sticky;top:0;z-index:2;background:#1b1410;color:" + (c.section || "#c9a46a") + ";font:700 11px Georgia,serif;letter-spacing:.06em;text-transform:uppercase;padding:3px 2px 2px}",
+      "#ab-bench .fpl-hd i{font-style:normal;color:#7d6f5c;font-weight:400}",
+      "#ab-bench .fpl-row{display:flex;align-items:center;gap:6px;width:100%;min-height:" + rh + "px;margin:0 0 3px;padding:2px 6px 2px 2px;text-align:left;border:1px solid #3a2c20;border-left:3px solid var(--rc,#8d7b68);border-radius:7px;background:" + (c.rowBg || "#211812") + ";color:#efe4d2}",
+      "#ab-bench .fpl-row.on{border-color:" + (c.rowOn || "#ffb060") + ";border-left-color:var(--rc,#8d7b68);box-shadow:0 0 0 1px " + (c.rowOn || "#ffb060") + " inset;background:#2c1f15}",
+      "#ab-bench .fpl-ico{flex:0 0 " + ic[0] + "px;width:" + ic[0] + "px;height:" + ic[1] + "px;display:flex;align-items:center;justify-content:center;border:1px solid var(--rc,#8d7b68);border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden}",
+      "#ab-bench .fpl-ico svg,#ab-bench .fpl-ico img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block}",
+      "#ab-bench .fpl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.2}",
+      "#ab-bench .fpl-nm{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#ab-bench .fpl-mt{font-size:10px;color:" + (c.meta || "#a89a86") + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#ab-bench .fpl-mt .sp{color:#ff9a8a;font-weight:600}",
+      "#ab-bench .fpl-eq{flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:1px 4px;background:" + (c.equippedBg || "#2f5a2a") + ";color:" + (c.equippedFg || "#c8f5b8") + "}",
+      "#ab-bench .fpl-none{padding:8px 4px}",
+      "#ab-bench .fpl-main .fa .c{white-space:normal}#ab-bench .fpl-main .fa .btn2{flex:0 0 auto}",
+      "#ab-bench .fpl-main{flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}"];
+  }
   function modLines(mods) { try { if (root.abModLines) return root.abModLines(mods); } catch (e) {} var o = []; for (var k in mods || {}) o.push(k + " " + (Array.isArray(mods[k]) ? mods[k].join("\u2013") : JSON.stringify(mods[k]))); return o; }
+  /* TTPC-85 picker: Worn (slot order) / Bag / Stash (every stash tab). Layout, labels and colours: data/forge.json picker. */
+  var pf = { g: "all", r: 0 };
+  function PK() { return ((D().forge || {}).picker) || {}; }
+  function PT(k, d) { var t = PK().text || {}; return t[k] != null ? t[k] : d; }
+  function fillT(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
+  function stashTabs(p) { var st = p.stashTabs; if (st && Array.isArray(st.tabs) && st.tabs.length) return st.tabs; return p.stash ? [p.stash] : []; }
+  function rankIdx(it) { var i = ranks().indexOf(it.tier || it.rarity); return i < 0 ? ranks().indexOf(it.rarity) : i; }
   function list(p) {
-    var out = [], seen = {}, eq = p.equipment || {};
-    Object.keys(eq).forEach(function (k) { var it = eq[k]; if (it && isGear(it)) { out.push({ it: it, worn: true }); seen[it.uid] = 1; } });
-    (p.inventory.items || []).forEach(function (it) { if (isGear(it) && !seen[it.uid]) out.push({ it: it, worn: false }); });
-    return out;
+    var out = [], seen = {}, eq = p.equipment || {}, wo = PK().wornOrder || ["weapon", "offhand", "helm", "armor", "gloves", "belt", "boots", "ring1", "ring2", "amulet"];
+    var keys = Object.keys(eq).sort(function (a, b) { var x = wo.indexOf(a), y = wo.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+    keys.forEach(function (k) { var it = eq[k]; if (it && isGear(it) && !seen[it.uid]) { out.push({ it: it, worn: true, sec: "worn", key: k }); seen[it.uid] = 1; } });
+    var so = PK().slotOrder || ["weapon", "offhand", "helm", "armor", "gloves", "belt", "boots", "ring", "amulet"];
+    function ord(a, b) { var x = so.indexOf(a.it.slot), y = so.indexOf(b.it.slot); x = x < 0 ? 99 : x; y = y < 0 ? 99 : y; return x - y || rankIdx(b.it) - rankIdx(a.it) || (b.it.ilvl || 0) - (a.it.ilvl || 0); }
+    var bag = []; (p.inventory.items || []).forEach(function (it) { if (isGear(it) && !seen[it.uid]) { bag.push({ it: it, worn: false, sec: "bag" }); seen[it.uid] = 1; } });
+    var tabs = stashTabs(p), sta = []; tabs.forEach(function (t) { (t && t.items || []).forEach(function (it) { if (isGear(it) && !seen[it.uid]) { sta.push({ it: it, worn: false, sec: "stash", tab: tabs.length > 1 ? t.name : "" }); seen[it.uid] = 1; } }); });
+    return out.concat(bag.sort(ord), sta.sort(ord));
+  }
+  function findAny(p, uid) { var r = list(p).find(function (x) { return x.it.uid === uid; }); return r ? r.it : W().findItem(p, uid); }
+  function group() { var gs = PK().groups || [{ id: "all", label: "All" }]; return gs.find(function (g) { return g.id === pf.g; }) || gs[0]; }
+  function steps() { return PK().rankSteps || [[null, "Any rank"]]; }
+  function passes(r) {
+    var g = group(); if (g && g.slots && g.slots.indexOf(r.it.slot) < 0) return false;
+    var st = steps()[pf.r] || steps()[0]; if (st && st[0]) { var need = ranks().indexOf(st[0]), have = rankIdx(r.it); if (have >= 0 && have < need) return false; }
+    return true;
+  }
+  function slotLabel(r) { var L = PK().slotLabels || {}; return L[r.key] || L[r.it.slot] || ((D().slotNames || {})[r.it.slot]) || r.it.slot || ""; }
+  function rowHtml(r, on) {
+    var it = r.it, oc = root.ABCraft && ABCraft.outline ? ABCraft.outline(it) : "#8d7b68", nc = root.ABCraft && ABCraft.nameColor ? ABCraft.nameColor(it) : "#efe4d2";
+    var meta = [esc(slotLabel(r)), esc(fillT(PT("ilvl", "iL {n}"), { n: it.ilvl || 1 }))];
+    if (isNormal(it) && it.temperMax) meta.push(it.temper ? esc(fillT(PT("temper", "Temper {t}/{m}"), { t: it.temper | 0, m: it.temperMax })) : '<b class="sp">' + esc(PT("spent", "Spent")) + "</b>");
+    else if (!isNormal(it)) meta.push(esc(PT("noTemper", "No Temper")));
+    if (r.tab) meta.push(esc(r.tab));
+    return '<button type="button" data-bench-act="pick" data-uid="' + esc(it.uid) + '" data-sec="' + r.sec + '" class="fpl-row ' + esc(root.ABBench && ABBench.itemCls ? ABBench.itemCls(it) : "") + (on ? " on" : "") + '" style="--rc:' + esc(oc) + '" title="' + esc(it.name) + '">' +
+      '<span class="fpl-ico">' + W().icon(it) + "</span>" +
+      '<span class="fpl-tx"><span class="fpl-nm" style="color:' + esc(nc) + '">' + esc(it.name) + '</span><span class="fpl-mt">' + meta.join(" \u00b7 ") + "</span></span>" +
+      (r.worn ? '<span class="fpl-eq">' + esc(PT("equipped", "Equipped")) + "</span>" : "") + "</button>";
+  }
+  function pickerHtml(p, l) {
+    var gs = PK().groups || [], st = steps(), cur = st[pf.r] || st[0];
+    var h = '<div class="fpl"><div class="fpl-flt">' + gs.map(function (g) { return '<button type="button" class="fpl-chip' + (g.id === pf.g ? " on" : "") + '" data-bench-act="fpl-slot" data-v="' + esc(g.id) + '">' + esc(g.label) + "</button>"; }).join("") +
+      (st.length > 1 ? '<button type="button" class="fpl-chip fpl-rk' + (pf.r ? " on" : "") + '" data-bench-act="fpl-rank">' + esc(cur[1]) + "</button>" : "") + '</div><div class="fpl-list" data-keep="fpl-list-' + esc(pf.g) + "-" + pf.r + '">';
+    var any = false;
+    [["worn", PT("worn", "Worn")], ["bag", PT("bag", "Bag")], ["stash", PT("stash", "Stash")]].forEach(function (s) {
+      var rows = l.filter(function (r) { return r.sec === s[0] && passes(r); }); if (!rows.length) return; any = true;
+      h += '<div class="fpl-sec" data-sec="' + s[0] + '"><div class="fpl-hd">' + esc(s[1]) + ' <i>' + rows.length + "</i></div>" + rows.map(function (r) { return rowHtml(r, r.it.uid === sel); }).join("") + "</div>";
+    });
+    if (!any) h += '<div class="mut fpl-none">' + esc(PT("empty", "Nothing matches this filter.")) + "</div>";
+    return h + "</div></div>";
   }
   function costHtml(p, cost) { return cost ? W().costText(p, cost) : ""; }
   function lvlHtml(p) {
@@ -374,12 +444,12 @@
     css(); var p = s.player, l = list(p);
     if (st && st.uid && l.some(function (r) { return r.it.uid === st.uid; })) { sel = st.uid; st.uid = null; }
     if (!l.length) return lvlHtml(p) + '<div class="card mut">No gear to work on.</div>';
-    if (!sel || !l.some(function (r) { return r.it.uid === sel; })) sel = l[0].it.uid;
+    if (!sel || !l.some(function (r) { return r.it.uid === sel; })) { var vis = l.filter(passes); sel = (vis[0] || l[0]).it.uid; }
     var it = l.find(function (r) { return r.it.uid === sel; }).it;
-    var h = lvlHtml(p) + '<div class="fpick">' + l.map(function (r) { return '<button type="button" data-bench-act="pick" data-uid="' + esc(r.it.uid) + '" class="' + (root.ABBench && ABBench.pickCls ? ABBench.pickCls(r.it, r.it.uid === sel ? "on" : "") : (r.it.uid === sel ? "on" : "")) + '" style="' + (root.ABBench && ABBench.iconStyle ? ABBench.iconStyle(r.it, 'pick') : "") + '" title="' + esc(r.it.name) + '">' + (r.worn ? '<span class="w">worn</span>' : "") + W().icon(r.it) + "</button>"; }).join("") + "</div>";
+    var h = '<div class="fpl-wrap">' + pickerHtml(p, l) + '<div class="fpl-main" data-keep="fpl-main">' + lvlHtml(p);
     var spentLabel = ((D().temper || {}).spentLabel) || "Spent";
     var temper = isNormal(it) && it.temperMax ? ' \u00b7 Temper <b style="color:' + (it.temper ? "#ffcf96" : "#ff9a8a") + '">' + (it.temper | 0) + "</b> / " + it.temperMax + (it.temper ? "" : " (" + spentLabel + ")") : (isNormal(it) ? "" : " \u00b7 no Temper");
-    h += '<div class="card" data-forge-item="' + esc(it.uid) + '"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : rankName(it.rarity)) + " \u00b7 item level " + (it.ilvl || 1) + temper + "</span></div>";
+    h += '<div class="card" data-forge-item="' + esc(it.uid) + '"><div class="nm"><span class="fnm" style="color:' + esc(root.ABCraft && ABCraft.nameColor ? ABCraft.nameColor(it) : "#efe4d2") + '">' + esc(it.name) + '</span> <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : rankName(it.rarity)) + " \u00b7 item level " + (it.ilvl || 1) + temper + "</span></div>";
     if (isNormal(it)) {
       (it.affixes || []).forEach(function (a, i) {
         var ch = canHone(p, it, i), cr = canReforge(p, it, i), to = ch.to || honeTarget(it, i);
@@ -410,7 +480,7 @@
         h += '<div class="fa" data-forge-range="' + esc(k) + '"><div class="t">' + esc(modLines(m).join(", ")) + ' <span class="mut">(' + esc(Array.isArray(r[0]) ? r[0].join("\u2013") + " to " + r[1].join("\u2013") : r.join("\u2013")) + ')</span><div class="c">Reroll: ' + costHtml(p, (C().uniqueReroll || {}).cost) + "</div></div>" + btn("reroll", "Reroll", cr, ' data-k="' + esc(k) + '"') + "</div>";
       });
     } else h += '<div class="mut">Set pieces can\'t be worked at the bench.</div>';
-    return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? (C().temperFoot || "Each action except Rank Up spends Temper from the item; at 0 it is Spent.") : "")) + "</div></div>";
+    return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? (C().temperFoot || "Each action except Rank Up spends Temper from the item; at 0 it is Spent.") : "")) + "</div></div></div></div>";
   }
   function salvageHtml(s) {
     css(); var p = s.player, l = (p.inventory.items || []).filter(function (it) { return isGear(it); });
@@ -423,10 +493,12 @@
         Object.keys(y).map(function (k) { return y[k][0] + (y[k][1] > y[k][0] ? "\u2013" + y[k][1] : "") + " " + esc(W().matName(k)); }).join(" \u00b7 ") + (c.ok ? "" : " \u00b7 " + esc(c.reason)) + "</div></div>" + btn("salvage", "Salvage", c, ' data-uid="' + esc(it.uid) + '"') + "</div></div>";
     }).join("");
   }
-  function sel0(p) { return W().findItem(p, sel); }
+  function sel0(p) { return findAny(p, sel); }
   function forgeAct(act, el, s) {
     var p = s.player;
     if (act === "pick") { sel = el.getAttribute("data-uid"); return null; }
+    if (act === "fpl-slot") { pf.g = el.getAttribute("data-v") || "all"; return null; }
+    if (act === "fpl-rank") { pf.r = (pf.r + 1) % Math.max(1, steps().length); return null; }
     var it = sel0(p); if (!it) return { ok: false, toast: "Pick an item.", kind: "bad" };
     var i = +el.getAttribute("data-i"), r = act === "hone" ? hone(p, it, i) : act === "reforge" ? reforge(p, it, i) : act === "imbue" ? imbue(p, it) : act === "rankup" ? rankUp(p, it) : act === "punch" ? punch(p, it) : act === "seal" ? seal(p, it) : act === "reroll" ? reroll(p, it, el.getAttribute("data-k")) : null;
     if (r && !r.ok && !r.toast) r.toast = r.reason;
@@ -449,5 +521,5 @@
     honeTarget: honeTarget, canHone: canHone, hone: hone, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     nextRank: nextRank, rankCost: rankCost, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
-    temperOn: temperOn, select: function (uid) { sel = uid; }, onKill: onKill, _rng: null };
+    temperOn: temperOn, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);

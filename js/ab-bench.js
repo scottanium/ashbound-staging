@@ -81,6 +81,7 @@
     if (!tab) return;
     st.tab = tab.id;
     var title = (fcfg() && fcfg().title) || cfg().title || "The bench", oldBb = el.querySelector(".bb"), keep = oldBb && el.getAttribute("data-tab") === tab.id ? oldBb.scrollTop : 0;
+    var kept = {}; if (oldBb && el.getAttribute("data-tab") === tab.id) el.querySelectorAll("[data-keep]").forEach(function (k) { kept[k.getAttribute("data-keep")] = k.scrollTop; }); // TTPC-85: inner scroll panes keep their place
     var body = ""; try { body = tab.html(s, st) || ""; } catch (e) { body = '<div class="no">' + esc(e.message) + "</div>"; }
     el.classList.toggle("forge", !!fcfg());
     var ft = fcfg() && root.ABForgeYard && ABForgeYard.tier ? ABForgeYard.tier() : 0; if (ft) el.setAttribute("data-ft", ft); else el.removeAttribute("data-ft");
@@ -89,6 +90,7 @@
       '</div><button type="button" class="bx" data-bench-close aria-label="Close">\u00d7</button></div><div class="wallet">' + walletLine() + '</div>' + tk + '<div class="bb">' + body + "</div>";
     el.hidden = false; el.setAttribute("data-tab", tab.id);
     var bb = el.querySelector(".bb"); if (bb && keep) bb.scrollTop = keep; // keep the place after an action
+    el.querySelectorAll("[data-keep]").forEach(function (k) { var v = kept[k.getAttribute("data-keep")]; if (v) k.scrollTop = v; });
   }
   function toast(r) {
     var s = S(); if (!r || !s) return;

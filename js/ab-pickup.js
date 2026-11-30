@@ -23,7 +23,8 @@
   }
   function beamBig(it) {
     if (!on() || !it || it.rarity === "gold") return false;
-    var from = (sub("labels").rankOrder || []).indexOf(sub("labels").beamFrom || "rare");
+    var bf = (root.ABGround && ABGround.beamFrom()) || sub("labels").beamFrom || "rare"; /* v85: the ground filter mode sets the beam rank */
+    var from = (sub("labels").rankOrder || []).indexOf(bf);
     return from >= 0 && rankIdx(it) >= from;
   }
   function near(loot) {
@@ -78,7 +79,7 @@
   function pickable(l) { return !(l._fullAt && now() - l._fullAt < (sub("pack").fullIgnoreSec || 20)); }
   function nearLoot(loots, x, y, skipGold) {
     if (!on()) return null;
-    var list = (loots || []).filter(function (l) { return l && l.item; });
+    var list = (loots || []).filter(function (l) { return l && l.item && !(root.ABGround && ABGround.hidden(l.item)); }); /* v85: hidden drops never take the pickup */
     if (root.ABInvPots) return ABInvPots.pickBest(list, x, y, reach(), skipGold !== false);
     var b = null, bd = reach();
     list.forEach(function (l) { if (skipGold !== false && l.item.rarity === "gold") return; var d = Math.hypot(l.x - x, l.y - y); if (d < bd) { b = l; bd = d; } });
@@ -89,7 +90,7 @@
   function guardDoor() {
     var s = st(), c = sub("door"); if (!on() || c.guard === false || !s || !s.world || !s.player) return false;
     var p = s.player, r = c.radius || 2.2, hit = null;
-    (s.world.loots || []).forEach(function (l) { if (!hit && l.item && l.item.rarity !== "gold" && pickable(l) && Math.hypot(l.x - p.x, l.y - p.y) <= r) hit = l; });
+    (s.world.loots || []).forEach(function (l) { if (!hit && l.item && l.item.rarity !== "gold" && pickable(l) && !(root.ABGround && ABGround.hidden(l.item)) && Math.hypot(l.x - p.x, l.y - p.y) <= r) hit = l; });
     if (!hit) return false;
     var t = now();
     if (t - lastGuard <= (c.confirmSec || 1.8)) { lastGuard = -1e9; return false; }

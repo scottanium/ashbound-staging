@@ -77,6 +77,7 @@
     else if (item.rarity === "gold") id = m.gold;
     else if (item.charm) id = m["charm:" + (item.charmSize || "small")];
     else if (item.baseId && rects[item.baseId]) id = item.baseId;
+    else if (item.baseId && d.items.alias && rects[d.items.alias[item.baseId]]) id = d.items.alias[item.baseId]; /* v85: new bases borrow an older picture */
     else if (item.matId && rects[item.matId]) id = item.matId;
     return id && rects[id] ? id : "";
   }

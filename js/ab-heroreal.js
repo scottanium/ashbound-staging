@@ -139,6 +139,7 @@
     };
   }
 
+  function baseLook(id) { var D = w.ASHBOUND_DATA, b = id && D && (D.itemBases || []).find(function (x) { return x.id === id; }); return (b && b.look) || null; }
   function lookFrom(t, cfg) {
     if (t !== "warden" && !cfg) return null;
     var st = w.ASHBOUND && ASHBOUND.state, P = st && st.player;
@@ -147,12 +148,12 @@
     var armorMap = cfgVal(cfg, "armorToTier", null) || { wander_wrap: "cloth", hide_coat: "leather", scale_hauberk: "scale", kiln_plate: "plate" };
     var helmMap = cfgVal(cfg, "helmToKind", null) || { cloth_hood: "hood", salt_cap: "cap", kiln_helm: "bascinet" };
     var armorId = eq && eq.armor && eq.armor.baseId;
-    var tier = armorMap[armorId] || "cloth";
+    var tier = armorMap[armorId] || baseLook(armorId) || "cloth"; /* v85: L15-50 bases name their look in data/items.json */
     var shield = !!(eq && eq.offhand && (eq.offhand.kind === "shield" || eq.offhand.slot === "offhand" && /shield/.test(eq.offhand.baseId || "")));
     var wpn = eq && eq.weapon, twoH = wpn && (wpn.hands === 2 || /maul|mallet|staff|bow/.test(wpn.baseId || "") || wpn.kind === "mace" || wpn.kind === "staff" || wpn.kind === "bow");
     if (twoH) shield = false;
     if (cfg && cfg.looks && !cfg.looks[tier + "_shield"]) shield = false; /* class bakes no shield look */
-    var helm = (eq && eq.helm && helmMap[eq.helm.baseId]) || "none";
+    var helm = (eq && eq.helm && (helmMap[eq.helm.baseId] || baseLook(eq.helm.baseId))) || "none";
     var base = (cfg && cfg.baseDye) || "ashguard";
     var dye = (qs().get("dye") || (mine && P && P.dye) || base);
     if (dye && typeof dye === "object") dye = dye.id || dye.name || base;
