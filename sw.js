@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v87c: cache name follows VERSION (ashbound-staging-v87c); ground loot labels on a layer above all scenery (js/ab-groundlabels.js precached, data/pickup.json groundLabels): dark plate, rarity colour, type glyph, piles in columns best on top with leader lines, never overlapping, kept off controls/HUD; a tap on a label picks exactly that item (js/ab-pickup.js).
 // v87b: cache name follows VERSION (ashbound-staging-v87b); book Preview opens the real skill tree read-only, books always drop at max (data/books.json roll off), loot filter 'Show <rarity> and up' (TTPC-97, data/pickup.json ground.min), boss first-kill nearest-level net + per-difficulty guarantee (TTPC-98, data/difficulty.json bosses). No new files.
 // v87: cache name follows VERSION (ashbound-staging-v87); affix pool 39 -> 76 with slot lean, tier pick and prefix/suffix split (js/ab-affixes.js precached, data/items.json affixPools), new live stats (crit damage, faster cooldowns, skill area, less physical damage taken, life/mana per kill, cold/lightning/poison %, damage over time, flat physical, block), +skill lines name class and tree in green/red, unique card 'Unique: fixed stats' + locked capstone preview.
 // v86c: cache name follows VERSION (ashbound-staging-v86c); item boxes back to dark wells with rarity glow (no colored frames); Unique gold hairline + gold-blue halo, Set green (js/ab-rarityglow.js, data/ui.json rarityGlow, data/itemlook.json).
@@ -84,6 +85,7 @@ self.addEventListener('install', (event) => {
     './js/ab-ashen.js',
     './js/ab-lootpick.js',
     './js/ab-pickup.js',
+    './js/ab-groundlabels.js',
     './js/ab-ground.js',
     './js/ab-groundtype.js',
     './js/ab-wear.js',
