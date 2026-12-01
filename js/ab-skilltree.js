@@ -560,6 +560,12 @@
   // ---- actions ------------------------------------------------------------
   function act(name, t, e) {
     const p = e.player; if (!active(p)) return { touch: false };
+    if (pvState(e) || name === "tree-preview-close") { // v87b: preview is read-only
+      if (name === "tree-preview-close") { previewClose(e); return { save: false }; }
+      const V = pvView(e), tr = t && t.tree;
+      if (name === "tree-tab" && tr && V.player.tree.slots.indexOf(tr) >= 0) { e.ui.treeTab = tr; e.ui.skillId = treeDef(tr).nodes[0].skill; return { save: false }; }
+      return { toast: pvStr("treePreviewNote", null, "Read-only preview."), kind: "bad", save: false };
+    }
     strCls = p.classId;
     const tree = (t && t.tree) || e.ui.treeTab;
     if (name === "tree-tab") { if (treeDef(tree)) e.ui.treeTab = tree; const n = treeDef(tree).nodes[0]; if (!treeOfSkill(p, e.ui.skillId) || treeOfSkill(p, e.ui.skillId).id !== tree) e.ui.skillId = n.skill; return { save: false }; }
@@ -724,8 +730,46 @@
   }
 
   // v84n: the tree header is the main +1 control. Tap adds a point (when the tree can take one), hold repeats (see bindHold).
+  /* ---- v87b: read-only book preview (state.ui.treePreview = {book, name, uid, slots, ret}) -------------------- */
+  function pvStr(k, fill, dflt) { const S = (((root.ASHBOUND_DATA || {}).books || {}).strings) || {}; let s = S[k] || dflt || ""; Object.keys(fill || {}).forEach((q) => { s = s.split("{" + q + "}").join(String(fill[q])); }); return s; }
+  function pvState(e) { const v = e && e.ui && e.ui.treePreview; return v && e.ui.panel === "skills" && Array.isArray(v.slots) && v.slots.length ? v : null; }
+  function pvView(e) {
+    const v = pvState(e); if (!v) return null; const p = e.player;
+    const pv = Object.assign({}, p, { tree: Object.assign({}, p.tree, { slots: v.slots.slice(), pts: {}, books: {} }), skills: {}, bar: [null, null, null, null], __preview: true });
+    v.slots.forEach((id) => { pv.tree.pts[id] = 0; });
+    return { player: pv, sheet: Object.assign({}, e.sheet || {}, { ranks: {} }), ui: e.ui, toasts: e.toasts, sfx: null, __pv: v };
+  }
+  function previewOpen(e, v) {
+    if (!e || !e.ui || !v || !Array.isArray(v.slots) || !v.slots.length) return false;
+    v.ret = { panel: e.ui.panel, tab: e.ui.tab, selected: e.ui.selected, skillId: e.ui.skillId, treeTab: e.ui.treeTab, equipSlot: e.ui.equipSlot };
+    e.ui.treePreview = v; e.ui.panel = "skills"; e.ui.equipSlot = null; e.ui.treeTab = v.slots[0];
+    const t0 = treeDef(v.slots[0]); e.ui.skillId = v.focus || (t0 && t0.nodes[0].skill); e.ui.rev = (e.ui.rev || 0) + 1; return true;
+  }
+  function previewClose(e) {
+    const v = e && e.ui && e.ui.treePreview; if (!v) return false; const r = v.ret || {};
+    e.ui.treePreview = null; e.ui.panel = r.panel || "gear"; e.ui.tab = r.tab || "pack"; e.ui.selected = r.selected || null;
+    e.ui.skillId = r.skillId; e.ui.treeTab = r.treeTab; e.ui.equipSlot = r.equipSlot == null ? null : r.equipSlot; e.ui.bookPreview = null; e.ui.rev = (e.ui.rev || 0) + 1; return true;
+  }
+  function pvBanner(v) {
+    return `<div class="tt-head tt-toolbar tt-pv-bar" data-tree-preview="1">
+      <p class="tt-points tt-pv-banner"><b>${esc(pvStr("treePreviewBanner", { book: v.name || "" }, "Preview: {book}"))}</b></p>
+      <div class="tt-spend"><button type="button" class="btn primary tt-pv-back" data-act="tree-preview-close">${esc(pvStr("treePreviewBack", null, "Back to the book"))}</button></div>
+      <span class="small tt-next tt-pv-note">${esc(pvStr("treePreviewNote", null, "Read-only. Nothing is learned until you Read the book."))}</span>
+    </div>
+    <div class="detail-head">`;
+  }
+  // preview look: no +1 chips on the tree headers; the banner wraps instead of clipping a long book name
+  if (typeof document !== "undefined" && document.head && !document.getElementById("tt-pv-css")) { const st = document.createElement("style"); st.id = "tt-pv-css";
+    st.textContent = ".tt-wrap.is-preview .tt-hplus{display:none!important}#detail .tt-toolbar .tt-pv-banner{white-space:normal;overflow:visible;flex-wrap:wrap;line-height:1.15}#detail .tt-pv-banner b{font-size:15px;line-height:1.15;margin:0}";
+    document.head.appendChild(st); }
+  // the panel's close (x) during a preview goes back to the book's card instead of closing everything
+  if (typeof document !== "undefined") document.addEventListener("click", function (ev) {
+    const b = ev.target && ev.target.closest && ev.target.closest('[data-act="close"]'); if (!b) return;
+    const e = root.ASHBOUND && root.ASHBOUND.state; if (!pvState(e)) return;
+    ev.preventDefault(); ev.stopPropagation(); previewClose(e); if (root.ASHBOUND.refresh) root.ASHBOUND.refresh();
+  }, true);
   function hdrHtml(p, x, xp, tab, ult, U) {
-    const hd = U.header || {}, cs = canSpend(p, x.id), can = cs.ok && hd.spendOnTap !== false, full = xp >= treeMax();
+    const hd = U.header || {}, cs = p.__preview ? { ok: false, reason: pvStr("treePreviewNote", null, "Read-only preview.") } : canSpend(p, x.id), can = cs.ok && hd.spendOnTap !== false, full = xp >= treeMax();
     const chip = full ? (hd.maxText || "MAX") : (hd.plusText || "+1");
     const lab = x.name + " " + xp + ". " + (can ? str("spend", { tree: x.name }) : (cs.reason || ""));
     return `<button type="button" class="tt-tab tt-hdr ${can ? "can-spend" : "no-spend"} ${x.id === tab ? "is-on" : ""} ${ult ? "has-ult" : ""}" data-act="${can ? "tree-spend" : "tree-tab"}" data-tree="${x.id}" data-hdr="1"${can && hd.hold !== false ? ' data-hold="1"' : ""} aria-pressed="${x.id === tab}" aria-label="${esc(lab)}" style="min-height:${Math.max(44, hd.minH || 44)}px"><span class="tt-hname">${esc(x.name)}</span> <b class="tt-hpts">${xp}</b><span class="tt-hplus ${can ? "is-can" : "is-not"}" aria-hidden="true">${esc(chip)}</span></button>`;
@@ -755,6 +799,7 @@
   }
   function panelHtml(e) {
     bindHold();
+    if (!e.__pv) { const V = pvView(e); if (V) return panelHtml(V).replace('<div class="tree-wrap tt-wrap">', '<div class="tree-wrap tt-wrap is-preview" data-tree-preview="1">'); }
     const p = e.player, trees = slotTrees(p); strCls = p.classId;
     let tab = e.ui.treeTab; if (!trees.some((t) => t.id === tab)) { const ts = treeOfSkill(p, e.ui.skillId); tab = (ts || trees[0]).id; e.ui.treeTab = tab; }
     // Clicking a tile in another column selects that tree (D2-style forest).
@@ -846,6 +891,7 @@
     return `<button class="btn bar-slot${on ? " is-on" : ""}${cd ? " has-skill" : ""}${tgt ? " is-target" : ""}" data-act="assign" data-skill="${d.id}" data-slot="${r}" aria-pressed="${on}" aria-label="${esc(lab)}" title="${esc(lab)}" ${unlocked ? "" : "disabled"}><b class="bs-n">${r + 1}</b>${ico}</button>`;
   }
   function detailHtml(e) {
+    if (!e.__pv) { const V = pvView(e); if (V) { const h = detailHtml(V), a = h.indexOf('<div class="tt-head tt-toolbar">'), b = h.indexOf('<div class="detail-head">'); return a >= 0 && b > a ? h.slice(0, a) + pvBanner(V.__pv) + h.slice(b + '<div class="detail-head">'.length) : h; } }
     const p = e.player, id = e.ui.skillId, d = skillDef(id), t = treeOfSkill(p, id); strCls = p.classId;
     if (!d || !t) return "";
     const node = t.nodes.find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
@@ -919,7 +965,7 @@
     data, supports, active, fresh, totalPoints, spentPoints, freePoints, canSpend, spend, unspend, resetFree, derive,
     nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, treeDef, treeOfSkill,
     registerTree, replaceTree, sheetMods, postSheet, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
-    migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, attach, kit, kitOf, kitFor, kitsOf, ownerClass,
+    migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, previewOpen, previewClose, previewState: pvState, attach, kit, kitOf, kitFor, kitsOf, ownerClass,
     // kit tools
     tools: { hooks, now, str, skillDef, rankOf, hasBuff, getBuff, addBuff, treeOfSkill, treeMul, skillMul, scaled, withMul,
       angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },

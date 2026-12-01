@@ -289,7 +289,16 @@
     if (!/^book-/.test(name || "")) return null;
     var p = s.player; s.ui = s.ui || {};
     if (name === "book-cancel") { s.ui.bookRead = null; return { save: false }; }
-    if (name === "book-preview") { s.ui.bookPreview = s.ui.bookPreview === (t && t.uid) ? null : (t && t.uid) || null; s.ui.bookRead = null; return { save: false }; } // v87: read-only, nothing in the save changes
+    if (name === "book-preview") { // v87b: open the real skill tree screen on the book's tree, read-only (ABTree.previewOpen); nothing in the save changes
+      var pit = t && t.uid ? findIt(p, t.uid) : null, pb = pit ? bookOf(pit) : null; s.ui.bookRead = null;
+      if (pb && T() && T().previewOpen && T().active(p)) {
+        var sl = pb.type === "codex" ? [pb.tree.id] : pb.type === "grimoire" ? [pb.borrowTree] : (p.tree.slots || []).map(function (id) { return "crown~" + pb.id + "~" + baseOf(id); });
+        sl = sl.filter(function (id) { return !!T().treeDef(id); });
+        var focus = pb.type === "crown" ? pb.ultimate : null;
+        if (sl.length && T().previewOpen(s, { book: pb.id, name: pit.name, uid: pit.uid, slots: sl, focus: focus })) return { save: false };
+      }
+      s.ui.bookPreview = s.ui.bookPreview === (t && t.uid) ? null : (t && t.uid) || null; return { save: false }; // fallback: the inline list (no trees)
+    }
     var it = t && t.uid ? findIt(p, t.uid) : null;
     if (name === "book-read") { if (!it) return { toast: "?", kind: "bad" }; var c = canRead(p, it); if (!c.ok) return { toast: c.reason, kind: "bad", save: false }; s.ui.bookRead = { uid: it.uid, slot: null }; return { save: false }; }
     if (name === "book-slot") { if (!it) return { toast: "?", kind: "bad" }; s.ui.bookRead = { uid: it.uid, slot: Number(t.index) }; return { save: false }; }

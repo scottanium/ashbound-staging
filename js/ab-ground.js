@@ -8,17 +8,42 @@
   function st() { return root.ASHBOUND && ASHBOUND.state; }
   function settings() { var s = st(); return (s && s.settings) || {}; }
   function key() { var c = cfg(); return (c && c.setting) || "groundFilter"; }
+  /* v87b TTPC-97: 'Show <rarity> and up' (ground.min). settings[min.setting] is the lowest rank shown; the old presets map onto it. */
+  function mcfg() { var c = cfg(); return (c && c.min && c.min.enabled !== false && Array.isArray(c.min.ladder)) ? c.min : null; }
+  function ladder() { var m = mcfg(); return m ? m.ladder.slice() : []; }
+  function rankName(id) { var R = (D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || []; var r = R.find(function (x) { return x.id === id; }); return r ? r.name : (id ? id.charAt(0).toUpperCase() + id.slice(1) : ""); }
+  function minRank() {
+    var m = mcfg(); if (!m) return null; var s = settings(), v = s[m.setting || "groundMin"];
+    var old = s[key()]; if (old && m.presets && m.presets[old]) return m.presets[old]; // a Ground preset (old saves, or set by setMin for a preset rank) reads as its rank
+    if (v && m.ladder.indexOf(v) >= 0) return v; // any other rank: setMin wrote groundFilter "min"
+    return m.ladder.indexOf(m["default"]) >= 0 ? m["default"] : m.ladder[0];
+  }
+  function setMin(rank, s) {
+    var m = mcfg(); if (!m || m.ladder.indexOf(rank) < 0) return null; s = s || settings();
+    s[m.setting || "groundMin"] = rank;
+    var pid = Object.keys(m.presets || {}).find(function (k) { return m.presets[k] === rank; }); s[key()] = pid || "min";
+    return { min: rank, toast: rank === m.ladder[0] ? (m.allToast || "Showing every drop.") : String(m.toast || "Showing {rank} and up.").split("{rank}").join(rankName(rank)) };
+  }
   function modeId() {
     var c = cfg(); if (!c) return null;
+    var m = mcfg(); if (m) { var r = minRank(), pid = Object.keys(m.presets || {}).find(function (k) { return m.presets[k] === r; }); return pid || "min"; }
     var v = settings()[key()];
     return (v && c.modes && c.modes[v]) ? v : c["default"];
   }
-  function mode() { var c = cfg(), id = modeId(); return (c && id && c.modes && c.modes[id]) || null; }
+  function mode() {
+    var c = cfg(), id = modeId(), m = mcfg();
+    if (m) {
+      var r = minRank(), i = m.ladder.indexOf(r), base = (c.modes && c.modes[id]) || {};
+      return { label: base.label || rankName(r), button: r === m.ladder[0] ? (m.allButton || "show all") : String(m.button || "{rank} and up").split("{rank}").join(rankName(r)),
+        help: m.rowHelp || base.help || "", toast: base.toast, hide: m.ladder.slice(0, Math.max(0, i)), dim: (m.dimAt && m.dimAt[r]) || {}, beamFrom: m.beamFrom || base.beamFrom || null, min: r };
+    }
+    return (c && id && c.modes && c.modes[id]) || null;
+  }
   function rankOf(it) { return (it && (it.tier || it.rarity)) || ""; }
   function isGear(it) {
     if (!it || !it.slot || it.charm) return false;
     var r = it.rarity;
-    return !(r === "gold" || r === "potion" || r === "rune" || r === "gem" || r === "lens" || r === "mat");
+    return !(r === "gold" || r === "potion" || r === "rune" || r === "gem" || r === "lens" || r === "mat" || r === "book" || r === "quest");
   }
   function spared(it) {
     var c = cfg(), keep = (c && c.neverHide) || [];
@@ -64,9 +89,10 @@
     s = s || settings();
     var order = c.order || Object.keys(c.modes || {}), cur = modeId(), i = order.indexOf(cur);
     var next = order[(i + 1) % order.length];
+    var mm = mcfg(); if (mm && mm.presets && mm.presets[next]) { var r0 = setMin(mm.presets[next], s); var m0 = c.modes[next] || {}; return { mode: next, min: r0 && r0.min, toast: m0.toast || (r0 && r0.toast) || next }; }
     s[key()] = next;
     var m = c.modes[next] || {};
     return { mode: next, toast: m.toast || m.label || next };
   }
-  root.ABGround = { cfg: cfg, mode: mode, modeId: modeId, hidden: hidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
+  root.ABGround = { cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);
