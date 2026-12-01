@@ -1,0 +1,102 @@
+{
+  "about": "v88c in-town training dummy (Scott t932u/t933u, Tink test preset). Spawns in each town hub, east of the square near the forge, clear of NPCs and doors. Huge HP, never dies, never attacks. Two profiles: 'tink' matches the balance-harness dummy exactly (resist fire 18 / cold 8 / lightning 8 / poison 8, defense 88, no mods, no shield, HP 1e13, no rift-tier scaling); 'tier' copies a typical elite's defense and resists as ge() would build them for the chosen Ember Rift tier, at a chosen monster level (default 54, the riftMlvl cap). The compact readout lives in js/ab-dummy.js. Values and text belong here. A 'Low health (under 30%)' toggle (lowHealthPct, default 20) makes HP-threshold checks (Its Own Shadow / Last Cut execute, and any maxHp ratio) treat the dummy as that percent while it stays unkillable. Execute damage is tagged and listed as its own By skill line.",
+  "enabled": true,
+  "uid": "town-dummy",
+  "name": "Training Dummy",
+  "windowSec": 5,
+  "hp": 10000000000000,
+  "appearance": {
+    "shape": "golem",
+    "color": "#c4a070",
+    "accent": "#6a3e22",
+    "radius": 0.46
+  },
+  "tink": {
+    "id": "tink",
+    "resist": {
+      "fire": 18,
+      "cold": 8,
+      "lightning": 8,
+      "poison": 8
+    },
+    "defense": 88,
+    "hp": 10000000000000,
+    "mods": [],
+    "shield": 0,
+    "riftScale": false
+  },
+  "tier": {
+    "id": "tier",
+    "min": 1,
+    "defaultTier": 32,
+    "defaultLevel": 54,
+    "rank": "elite",
+    "mods": [],
+    "monsterId": "ember_golem",
+    "fallbackDefense": 44,
+    "fallbackResist": {
+      "fire": 45,
+      "cold": -10,
+      "lightning": 0,
+      "poison": 20
+    }
+  },
+  "defaultMode": "tink",
+  "towns": {
+    "hearthveil": {
+      "x": 19.8,
+      "y": 15.6
+    },
+    "brinehollow": {
+      "x": 18.8,
+      "y": 13.4
+    },
+    "vesper_orchard": {
+      "x": 18.8,
+      "y": 13.4
+    },
+    "ashgate": {
+      "x": 18.8,
+      "y": 13.4
+    }
+  },
+  "clearOf": 1.15,
+  "panel": {
+    "gap": 8,
+    "maxWidth": 268,
+    "skillClear": 12,
+    "z": 36
+  },
+  "text": {
+    "title": "Training Dummy",
+    "dps5": "DPS 5s",
+    "dpsAll": "DPS all",
+    "biggest": "Biggest",
+    "crit": "Crit",
+    "hits": "Hits",
+    "reset": "Reset",
+    "tink": "Tink test",
+    "tier": "Rift tier",
+    "level": "Level",
+    "debuffs": "Status",
+    "skills": "By skill",
+    "none": "None",
+    "auto": "Auto-attack",
+    "effect": "Effect",
+    "dot": "DoT",
+    "chill": "Chill",
+    "freeze": "Freeze",
+    "poison": "Poison",
+    "ignite": "Ignite",
+    "brand": "Brand",
+    "venom": "Venom",
+    "silence": "Silence",
+    "armorBreak": "Armor break",
+    "mark": "Mark",
+    "stack": "Stack",
+    "defline": "Def {def}  \u00b7  Res F{fire} C{cold} L{light} P{poison}",
+    "lowHealth": "Low health (under 30%)",
+    "execute": "Execute"
+  },
+  "lowHealthPct": 20
+}
