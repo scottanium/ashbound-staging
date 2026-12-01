@@ -88,6 +88,13 @@
     return list;
   }
 
+  /* v88f (Scott pt982u): uniques are built through the SAME path as a real drop (base roll, es(), ABForge.uniqueDrop: capstone, Ashen fill, line lift),
+     at the item level and rank in data/forge.json testKit.uniqueBuild, so a generated unique has the lines, effect and capstone of a dropped one. */
+  function ubuild() { var f = ((self.ASHBOUND_DATA || {}).forge || {}).testKit; return (f && f.uniqueBuild) || { ilvl: 54, tier: "mythical" }; }
+  function buildUnique(id, il, tier) {
+    var u = ubuild(), d = B.dropUnique ? B.dropUnique(id, Math.max(il || 0, u.ilvl || 0), tier === undefined ? u.tier : tier) : null;
+    return d || B.Lt(id);
+  }
   function maxOut(it) {
     var b = baseOf(it);
     if (b) {
@@ -115,7 +122,7 @@
     n = Math.max(1, Math.min(10, n | 0));
     for (i = 0; i < n; i++) {
       it = null;
-      if (kind === "mythic") { def = pick(ashenUniques().length ? ashenUniques() : B.uniques); it = def ? B.Lt(def.id) : null; }
+      if (kind === "mythic") { def = pick(ashenUniques().length ? ashenUniques() : B.uniques); it = def ? buildUnique(def.id) : null; }
       else if (kind === "set") { def = pick(B.sets); it = makeSet(def); }
       else {
         def = pick(B.bases);
@@ -123,7 +130,7 @@
         if (it && (it.uniqueId || it.setId || it.setItemId || it.rarity === "unique" || it.rarity === "set")) it = null;
         if (it) { it.rarity = "mythical"; it.uniqueId = null; it.setId = null; it.setItemId = null; }
       }
-      if (it) out.push(maxOut(it));
+      if (it) out.push(kind === "mythic" ? (it.identified = true, it) : maxOut(it));
     }
     return out;
   }
@@ -132,7 +139,7 @@
     for (var i = 0; i < Math.max(1, Math.min(20, S.count | 0)); i++) {
       var it = null;
       if (k === "gear") { it = B.le(il, 0, Math.random, { baseId: S.base, rarity: S.rarity }); if (so) B.rn(it, so); }
-      else if (k === "unique") { it = B.Lt(S.unique); if (so) B.rn(it, so); }
+      else if (k === "unique") { it = buildUnique(S.unique, il); if (so) B.rn(it, so); }
       else if (k === "set") { var si = B.sets.find(function (x) { return x.id === S.set; }); it = makeSet(si); }
       else if (k === "runeword") {
         var w = B.words.find(function (x) { return x.id === S.word; }), bs = B.bases.filter(function (b) { return w.slots.indexOf(b.slot) >= 0 && (b.maxSockets || 0) >= w.runes.length; }).sort(function (a, b) { return a.ilvl - b.ilvl; });
@@ -219,8 +226,8 @@
       var added = 0, skipped = 0, i, it, def, list = ashenUniques();
       for (i = 0; i < list.length; i++) {
         def = list[i];
-        it = def ? B.Lt(def.id) : null;
-        if (it && give(maxOut(it))) added++;
+        it = def ? buildUnique(def.id) : null;
+        if (it && (it.identified = true) && give(it)) added++;
         else skipped++;
       }
       say(skipped ? ("Added " + added + " Mythical Ashen uniques. Pack and stash are full, " + skipped + " not placed.") : (added ? ("Added " + added + " Mythical Ashen uniques.") : "Pack and stash are full."));

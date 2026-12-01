@@ -59,6 +59,7 @@
     if (c.unique && (it.rarity === "unique" || it.uniqueId)) return true;
     if (c.set && (it.rarity === "set" || it.setId)) return true;
     if (c.socketed && ((it.sockets || []).some(Boolean) || it.runeword)) return true;
+    if (c.awakened && it.awaken && ((it.awaken.stage || 0) > 0 || (it.awaken.ichor || 0) > 0)) return true;   /* v88f: never salvage an awakened item without asking */
     var R = ranks(), ri = R.indexOf(it.tier || it.rarity), mi = R.indexOf(c.minRank);
     return mi >= 0 && ri >= mi;
   }
@@ -304,15 +305,22 @@
       if (t.gold) { p.gold = (p.gold || 0) + t.gold; got.push(t.gold.toLocaleString("en-US") + " gold"); }
       return { ok: true, toast: fill(T("testKitToast", "Test kit: {got}."), { got: got.join(", ") }) };
     }
-    if (kind === "feed") {   /* v88e (Scott pt957u): staging only. Refill Hunger on every awakened item and raise stage / Ichor back to the saved snapshot (never lowers) */
+    if (kind === "feed") {   /* v88e/v88f (Scott pt957u/pt982u): staging only. Refill Hunger on every awakened item; raise the item worn in each main slot to at least that slot's saved stage / Ichor (never lowers) */
       var fd = t.feed || {}; if (!fd.enabled) return null;
-      var mx = (((root.ASHBOUND_DATA || {}).power || {}).awaken || {}).hunger; mx = (mx && mx.max) || 100;
-      var all = [].concat(Object.values(p.equipment || {}), (p.inventory && p.inventory.items) || [], (p.stash && p.stash.items) || []), fed = [], rest = [];
+      var aw = (((root.ASHBOUND_DATA || {}).power || {}).awaken || {}), mx = (aw.hunger && aw.hunger.max) || 100, itc = aw.ichorToStage || [];
+      var eq = p.equipment || {}, all = [].concat(Object.values(eq), (p.inventory && p.inventory.items) || [], (p.stash && p.stash.items) || []), fed = [], rest = [], worn = {};
+      Object.keys(eq).forEach(function (k) { if (eq[k]) worn[eq[k].uid] = k; });
       all.forEach(function (it) {
         if (!it || !it.awaken || typeof it.awaken !== "object") return;
-        var a = it.awaken, snap = (fd.restore || []).find(function (r) { return r.name === it.name; });
-        if (snap) { var st0 = a.stage || 0, ic0 = a.ichor || 0; a.stage = Math.max(st0, snap.stage || 0); a.ichor = Math.max(ic0, snap.ichor || 0); if (a.stage !== st0 || a.ichor !== ic0) rest.push(it.name); }
-        if ((a.stage || 0) >= 1) { a.hunger = mx; a.starved = false; a.asleep = false; fed.push(it.name); }
+        var a = it.awaken, slot = worn[it.uid], snap = slot ? (fd.restore || []).find(function (r) { return r.slot === slot; }) : null;
+        if (snap) {
+          a.asleep = false;   /* a slept item reads max stage 0, so clear it before the cap is read */
+          var st0 = a.stage || 0, ic0 = a.ichor || 0, cap = root.ABAwaken && ABAwaken.eligible(it) ? ABAwaken.maxStage(it) : st0;
+          var top = itc.length ? itc[itc.length - 1] : 1e9;
+          a.stage = Math.max(st0, Math.min(snap.stage || 0, cap)); a.ichor = Math.max(ic0, Math.min(snap.ichor || 0, top));
+          if (a.stage !== st0 || a.ichor !== ic0) { rest.push(it.name + " " + (a.stage || 0)); a.active = null; }
+        }
+        if (snap || (a.stage || 0) >= 1) { a.hunger = mx; a.starved = false; a.asleep = false; if (it.dormant) it.dormant = false; fed.push(it.name); }
       });
       if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc();
       return { ok: true, toast: fill(T("testFeedToast", "Fed: {fed}. Restored: {rest}."), { fed: fed.join(", ") || "none", rest: rest.join(", ") || "none needed" }) };

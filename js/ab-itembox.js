@@ -214,7 +214,7 @@
 
     // v84k: Drop sits inside the card, next to Equip, as a normal iron button. Beside the card it could end up
     // under the compare card or the Island on iPhone 17 landscape.
-    var dropBtn = null, xferBtn = null;
+    var dropBtn = null, xferBtn = null, bagBtn = null;
     /* v87d (Scott: the move-to-stash button must be clearer): wherever the stash can be used (town / Stash tab), "To Stash" (bag or worn) / "To Bag"
        (stash side) is a full-size labelled button with an arrow, beside Equip / Drop. Labels: data/ui.json itemBox.toStash / toBag. */
     function xferKind(btn) {
@@ -226,6 +226,7 @@
     }
     /* v84k: at the vendor the Equipped compare card is for reading only; no Unequip / Stash / Drop on it. */
     var A0 = root.ASHBOUND, atVendor = box.id === "detail-compare" && !!(A0 && A0.state && A0.state.ui && A0.state.ui.panel === "vendor");
+    function bagCfg() { var b = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).itemBox || {}; return { enabled: b.toBagWornEnabled, label: b.toBagWorn || "To Bag" }; }
     function take(btn) {
       if (!btn || isPrimary(btn)) return;
       if (btn.hasAttribute("data-inline")) return; // v86: in-card choices (book read)
@@ -239,6 +240,8 @@
         return;
       }
       if (!xferBtn && xferKind(btn)) { xferBtn = btn; return; }
+      /* v88f (Scott): an equipped card also gets a full-size 'To Bag' button in the bottom row beside Drop (data/ui.json itemBox.toBagWorn); the top Unequip icon stays */
+      if (!bagBtn && box.id !== "detail-compare" && btn.getAttribute("data-act") === "unequip" && btn.getAttribute("data-dest") !== "stash" && bagCfg().enabled !== false) { bagBtn = btn.cloneNode(true); }
       restyleIcon(btn);
       strip.appendChild(btn);
     }
@@ -272,6 +275,19 @@
       xferBtn.innerHTML = (xk === "toBag" ? ARROW_L : ARROW_R) + '<span class="item-drop-lab">' + xl + "</span>";
       xferBtn.setAttribute("aria-label", xl);
       if (dropBtn && dropBtn.parentNode === row) row.insertBefore(xferBtn, dropBtn); else row.appendChild(xferBtn);
+      actions.classList.remove("is-empty");
+    }
+    if (bagBtn) {
+      if (!row) {
+        if (!actions) { actions = document.createElement("div"); actions.className = "detail-actions"; box.appendChild(actions); }
+        row = document.createElement("div"); row.className = "row"; actions.appendChild(row);
+      }
+      var bl = bagCfg().label;
+      bagBtn.classList.add("btn", "item-drop-inline", "item-xfer-inline", "item-bag-worn"); bagBtn.classList.remove("slim", "primary", "item-icon-btn", "equip-btn");
+      bagBtn.setAttribute("data-xfer", "toBagWorn");
+      bagBtn.innerHTML = ARROW_L + '<span class="item-drop-lab">' + bl + "</span>";
+      bagBtn.setAttribute("aria-label", bl);
+      if (dropBtn && dropBtn.parentNode === row) row.insertBefore(bagBtn, dropBtn); else row.appendChild(bagBtn);
       actions.classList.remove("is-empty");
     }
     if (actions && row && !row.querySelector("button")) actions.classList.add("is-empty");

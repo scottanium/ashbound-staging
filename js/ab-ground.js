@@ -123,5 +123,69 @@
     var m = c.modes[next] || {};
     return { mode: next, toast: m.toast || m.label || next };
   }
-  root.ABGround = { cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
+  /* ---------- v88f drop placement: floor the player can reach, never a wall (data/pickup.json ground.dropPlace) ---------- */
+  function pcfg() { var c = cfg(); return (c && c.dropPlace && c.dropPlace.enabled !== false) ? c.dropPlace : null; }
+  var reachCache = null;
+  function reachSet(s, solid, c) {
+    var w = s.world, p = s.player, key = (w.uid || w.id || w.kind) + ":" + Math.floor(p.x * 2) + ":" + Math.floor(p.y * 2), t = s.time || 0;
+    if (reachCache && reachCache.key === key && t - reachCache.t < 0.6 && t >= reachCache.t) return reachCache.set;
+    var cs = c.cell || 0.5, rr = c.reachRange || 16, pc = c.playerClear || 0.3, set = Object.create(null), q = [], n = 0, lim = c.cells || 7000;
+    function cx(v) { return Math.floor(v / cs); }
+    var sx = cx(p.x), sy = cx(p.y);
+    if (solid(sx * cs + cs / 2, sy * cs + cs / 2, pc)) {   /* the player stands against a wall: start from the nearest free cell */
+      var f = null; for (var rg = 1; rg < 5 && !f; rg++) for (var dy = -rg; dy <= rg && !f; dy++) for (var dx = -rg; dx <= rg && !f; dx++) if (!solid((sx + dx) * cs + cs / 2, (sy + dy) * cs + cs / 2, pc)) f = [sx + dx, sy + dy];
+      if (!f) { reachCache = { key: key, t: t, set: set }; return set; } sx = f[0]; sy = f[1];
+    }
+    set[sx + "," + sy] = 1; q.push([sx, sy]);
+    var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    for (var h = 0; h < q.length && n < lim; h++) {
+      var cur = q[h];
+      for (var k = 0; k < 8; k++) {
+        var nx = cur[0] + nb[k][0], ny = cur[1] + nb[k][1], id = nx + "," + ny;
+        if (set[id]) continue;
+        var wx = nx * cs + cs / 2, wy = ny * cs + cs / 2;
+        if (Math.abs(wx - p.x) > rr || Math.abs(wy - p.y) > rr) continue;
+        if (solid(wx, wy, pc)) continue;
+        if (k > 3 && (solid(cur[0] * cs + cs / 2 + nb[k][0] * cs, cur[1] * cs + cs / 2, pc) || solid(cur[0] * cs + cs / 2, cur[1] * cs + cs / 2 + nb[k][1] * cs, pc))) continue;   /* no cutting a corner */
+        set[id] = 1; q.push([nx, ny]); n++;
+      }
+    }
+    reachCache = { key: key, t: t, set: set }; return set;
+  }
+  function reachable(set, c, x, y) { var cs = c.cell || 0.5; return !!set[Math.floor(x / cs) + "," + Math.floor(y / cs)]; }
+  /* the point near (x, y) where a drop is placed; solid(x, y, r) = true when a circle of radius r overlaps a wall / pillar / building / npc */
+  function place(s, x, y, solid) {
+    var c = pcfg(); if (!c || !s || !s.world || !s.player || typeof solid !== "function") return null;
+    var set = reachSet(s, solid, c), pr = Math.hypot(x - s.player.x, y - s.player.y);
+    function okAt(px, py, r) { return !solid(px, py, r) && (pr > (c.reachRange || 16) - 1 || reachable(set, c, px, py)); }
+    if (okAt(x, y, c.clear)) return { x: x, y: y };
+    var step = c.step || 0.35, maxR = c.maxRadius || 9, best = null;
+    for (var pass = 0; pass < 2 && !best; pass++) {
+      var r = pass ? c.minClear : c.clear;
+      for (var rad = step; rad <= maxR && !best; rad += step) {
+        var n = Math.max(8, Math.round(rad * 8)), start = ((rad * 7.3) % 1) * Math.PI * 2;
+        for (var i = 0; i < n; i++) { var a = start + i / n * Math.PI * 2, px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; if (okAt(px, py, r)) { best = { x: px, y: py }; break; } }
+      }
+    }
+    if (best) return best;
+    return { x: s.player.x, y: s.player.y };   /* nothing found in range: at the player's feet */
+  }
+  /* drops already on the ground (saved from an older build, or pushed by another path): move any that sit in a wall or cannot be reached, once */
+  var fixed = (typeof WeakSet !== "undefined") ? new WeakSet() : null, lastScan = -1e9, lastWorld = null;
+  function fixLoots(s, solid) {
+    var c = pcfg(); if (!c || !s || !s.world || !s.player || !s.world.loots || !fixed) return 0;
+    var t = s.time || 0; if (s.world !== lastWorld) { lastWorld = s.world; lastScan = -1e9; }
+    if (t - lastScan < (c.checkSec || 1.2) && t >= lastScan) return 0; lastScan = t;
+    var p = s.player, rg = c.scanRange || 14, moved = 0, set = null;
+    s.world.loots.forEach(function (l) {
+      if (!l || fixed.has(l)) return;
+      if (Math.abs(l.x - p.x) > rg || Math.abs(l.y - p.y) > rg) return;
+      fixed.add(l);
+      set = set || reachSet(s, solid, c);
+      if (!solid(l.x, l.y, c.minClear) && reachable(set, c, l.x, l.y)) return;
+      var q = place(s, l.x, l.y, solid); if (q) { l.x = q.x; l.y = q.y; moved++; }
+    });
+    return moved;
+  }
+  root.ABGround = { place: place, fixLoots: fixLoots, cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);

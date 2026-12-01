@@ -50,6 +50,7 @@
     if (has("slotName")) q.push(".slot .iname, .slot small, .slot-lab { font-size: " + px(p.slotName) + "; }");
     if (has("who")) q.push(".who { font-size: " + px(p.who) + "; } #hud-gold { font-size: " + px(p.who) + "; }");
     if (has("zone")) q.push("#hud-zone { font-size: " + px(p.zone) + "; }");
+    if (has("bossTopSafe")) q.push("#bossbar { top: calc(" + px(p.bossTopSafe) + " + var(--safe-t, 0px)); }");
     if (has("goal")) q.push("#hud-goal { font-size: " + px(p.goal) + "; }");
     if (has("orbFont")) q.push(".orb em { font-size: " + px(p.orbFont) + "; }");
     if (has("dockFont")) q.push("#dock button { font-size: " + px(p.dockFont) + "; }");

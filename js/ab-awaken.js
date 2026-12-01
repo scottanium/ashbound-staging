@@ -139,15 +139,37 @@
     if (!best && item.fixedMods) return { mods: item.fixedMods, unique: true };
     return best;
   }
+  /* the Stage 1 bonus: the item's best affix grows by bestAffixBonus (a partial mods object, unscaled) */
+  function bestPart(e) {
+    var b = bestAffix(e), k = C().bestAffixBonus || 0.2; if (!b || !b.mods) return null;
+    var mods = (root.ABFeel && ABFeel.affixMods && !b.unique ? ABFeel.affixMods(b, e.slot) : null) || b.mods, part = {};
+    for (var key in mods) { if (key === "skills" || key === "treeSkills") continue; var v = mods[key]; part[key] = Array.isArray(v) ? v.map(function (x) { return x * k; }) : (typeof v === "number" ? v * k : v); }
+    return part;
+  }
+  /* v88f (Scott pt982u): what a stage reward is worth on THIS item, scaled the way the sheet scales it at that stage (item power x stage power, attribute factor).
+     Returns plain stat lines ("Adds 12-24 Fire Damage"); stage 4's reward is the item-power jump, shown as a ratio. Text templates: data/power.json awaken.clarity.reward* */
+  function atStage(item, n) { return Object.assign({}, item, { awaken: Object.assign({}, item.awaken || {}, { stage: n, active: null, starved: false }) }); }
+  function rewardStat(item, n) {
+    if (!on() || !item || !root.ABPower) return "";
+    var sc = function (m) { return ABPower.scaleMods(atStage(item, n), m); }, mods = null;
+    if (n === 1) mods = bestPart(item);
+    else if (n === 2) mods = themeMods(item);
+    else if (n === 4) {
+      var sp = C().stagePower || [], from = sp[3] || 1, to = sp[4] || 1;
+      return ctext("rewardPower", { ratio: String(Math.round(to / from * 100) / 100), from: from, to: to }, "all its lines grow x" + (to / from).toFixed(2) + " (item power x" + from + " to x" + to + ")");
+    }
+    if (!mods || !root.abModLines) return "";
+    var l = root.abModLines(sc(mods)); return Array.isArray(l) ? l.join(", ") : "";
+  }
+  function rewardRows(item, upTo) {
+    var names = C().stageNames || [], lines = C().stageLines || [], m = Math.min(upTo, lines.length - 1), o = [];
+    for (var i = 1; i <= m; i++) if (lines[i]) o.push({ n: i, name: names[i] || "", line: lines[i], stat: rewardStat(item, i) });
+    return o;
+  }
   function bagExtra(e, t, Z, V) {
     if (!on() || !e || !e.awaken || !mainSlot(e)) return;
     var s = active(e), a = e.awaken, sc = function (m) { return root.ABPower ? ABPower.scaleMods(e, m) : m; };
-    if (s >= 1) {
-      var b = bestAffix(e), k = C().bestAffixBonus || 0.2;
-      if (b && b.mods) { var mods = (root.ABFeel && ABFeel.affixMods && !b.unique ? ABFeel.affixMods(b, e.slot) : null) || b.mods, part = {};
-        for (var key in mods) { if (key === "skills" || key === "treeSkills") continue; var v = mods[key]; part[key] = Array.isArray(v) ? v.map(function (x) { return x * k; }) : (typeof v === "number" ? v * k : v); }
-        V(t, Z(sc(part))); }
-    }
+    if (s >= 1) { var bp = bestPart(e); if (bp) V(t, Z(sc(bp))); }
     if (s >= 2) { var tm = themeMods(e); if (tm) V(t, Z(sc(tm))); }
     var heldBack = (a.stage || 0) - held(e);
     if (heldBack > 0) { var lb = ((C().suppress || {}).leashBonusPerStageSuppressed) || {}, lm = {}; for (var q in lb) lm[q] = lb[q] * heldBack; V(t, Z(lm)); }
@@ -163,7 +185,7 @@
     var h = C().hunger || {}, fed = rank === "normal" ? (h.perKill || 4) : (h.perEliteKill || 15);
     worn(p).forEach(function (it) {
       var a = ensure(it);
-      if ((a.stage || 0) < rarityMax(it)) { var before = ready(it); a.ichor = Math.min(need(rarityMax(it)), (a.ichor || 0) + gain); if (!before && ready(it)) s.toasts.push({ text: it.name + " is ready to awaken. Visit the bench.", t: 3, kind: "good" }); }
+      if ((a.stage || 0) < rarityMax(it)) { var before = ready(it); a.ichor = Math.min(need(rarityMax(it)), (a.ichor || 0) + gain); if (!before && ready(it)) s.toasts.push({ text: ctext("toast", { item: it.name, stage: (a.stage || 0) + 1 }, it.name + " is ready to awaken. Visit the bench."), t: 3.5, kind: "good" }); }
       if (a.hunger != null && a.hunger < (h.max || 100)) { a.hunger = Math.min(h.max || 100, a.hunger + fed); if (a.starved && a.hunger > 0) { a.starved = false; recalc(); s.toasts.push({ text: it.name + " is fed.", t: 2.5 }); } }
     });
     matDrops(s, p, m, rank);
@@ -222,13 +244,15 @@
     if (!root.document) return;
     var el = document.getElementById("ab-hunger"), p = s.player, h = C().hunger || {};
     var list = worn(p).filter(function (it) { return held(it) >= (h.fromStage || 3); });
-    if (!list.length || (s.ui && s.ui.panel)) { if (el) el.hidden = true; return; }
+    var rdy = worn(p).filter(function (it) { return ready(it); }).slice(0, CL().chipMax || 2);   /* v88f: a stage is full and waits for the Bench */
+    if ((!list.length && !rdy.length) || (s.ui && s.ui.panel)) { if (el) el.hidden = true; return; }
     css();
     if (!el) { el = document.createElement("div"); el.id = "ab-hunger"; document.body.appendChild(el); }
     el.hidden = false;
-    var html = list.map(function (it) { var a = it.awaken, pct = Math.round(100 * (a.hunger || 0) / (h.max || 100));
-      return '<span class="hg' + (a.starved ? " st" : "") + '" title="' + esc(it.name) + '"><b style="width:' + pct + '%"></b></span>'; }).join("");
-    if (el.__h !== html) { el.innerHTML = '<span class="hl">Hunger</span>' + html; el.__h = html; }
+    var html = (list.length ? '<span class="hl">Hunger</span>' + list.map(function (it) { var a = it.awaken, pct = Math.round(100 * (a.hunger || 0) / (h.max || 100));
+      return '<span class="hg' + (a.starved ? " st" : "") + '" title="' + esc(it.name) + '"><b style="width:' + pct + '%"></b></span>'; }).join("") : "") +
+      rdy.map(function (it) { return '<span class="rdy" title="' + esc(it.name) + '">' + esc(ctext("chip", { item: it.name, stage: ((it.awaken && it.awaken.stage) || 0) + 1 }, it.name + ": ready")) + "</span>"; }).join("");
+    if (el.__h !== html) { el.innerHTML = html; el.__h = html; }
   }
   function css() {
     if (cssDone || !root.document) return; cssDone = true;
@@ -236,11 +260,13 @@
     st.textContent = [
       "#ab-hunger{position:fixed;z-index:20;top:calc(var(--safe-t,0px) + 4px);left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;pointer-events:none;background:rgba(20,12,8,.55);border-radius:8px;padding:2px 6px}",
       "body:has(#panel:not(.hidden)) #ab-hunger,body:has(#ab-bench:not([hidden])) #ab-hunger,#ab-hunger[hidden]{display:none!important}",
+      "#ab-hunger .rdy{font-size:10px;color:#ffd27a;white-space:nowrap}",
       "#ab-hunger .hl{font-size:9px;color:#e9a07a;letter-spacing:.05em;text-transform:uppercase}",
       "#ab-hunger .hg{display:inline-block;width:34px;height:6px;border-radius:3px;background:#3a1f18;overflow:hidden}#ab-hunger .hg b{display:block;height:100%;background:#e0603c}",
       "#ab-hunger .hg.st{outline:1px solid #ff4a3d;animation:abHg 0.6s infinite alternate}@keyframes abHg{to{opacity:.4}}",
       ".aw-block{margin:5px 0 3px;padding:5px 7px;border:1px solid #6b3a26;border-radius:8px;background:rgba(80,30,18,.25)}",
       ".aw-block.dorm{margin:2px 0;padding:0 2px;border:0;background:none}.aw-block.dorm .aw-h{font-size:12px}[data-le-fit='4'] .aw-block.dorm,[data-le-fit='5'] .aw-block.dorm{margin:0;padding:0}[data-le-fit='4'] .aw-block.dorm *,[data-le-fit='5'] .aw-block.dorm *{font-size:10px;line-height:1.1}[data-le-fit='5'] .aw-block.dorm{float:right;margin-left:6px}.aw-block .aw-h{font-weight:700;color:#ff9a6a}.aw-block .aw-pips{letter-spacing:2px;color:#ff7a4a}.aw-block .aw-l{font-size:11px;color:#d8c8ae}",
+      ".aw-segs{display:flex;gap:3px;margin:3px 0}.aw-segs i{flex:1;height:6px;border-radius:3px;background:#3a2c20;overflow:hidden;display:block}.aw-segs i b{display:block;height:100%;background:#8a5a2a}.aw-segs i.full b{background:#d9772e}.aw-segs i.rdy{outline:1px solid #ffd27a}.aw-segs i.rdy b{background:#ffd27a}.aw-l.aw-rdy{color:#ffd27a;font-weight:700}",
       ".aw-block .aw-bar{height:5px;border-radius:3px;background:#3a2c20;overflow:hidden;margin:3px 0}.aw-block .aw-bar i{display:block;height:100%;background:#d9772e}",
       ".aw-block .aw-bar.hu i{background:#e0603c}.aw-block .aw-btns{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}",
       ".aw-badge{position:absolute;right:-2px;bottom:-2px;min-width:13px;height:13px;border-radius:7px;background:#b8341c;color:#fff;font:700 9px/13px system-ui;text-align:center;padding:0 2px;box-shadow:0 0 4px #ff6a3c;pointer-events:none}",
@@ -250,6 +276,28 @@
     (document.head || document.documentElement).appendChild(st);
   }
   /* ---------- tooltip block (wraps ABEffects.tooltipHtml) ---------- */
+  /* ---------- v88f clarity (data power.json awaken.clarity) ---------- */
+  function CL() { return C().clarity || {}; }
+  function ctext(k, v, d) { var t = CL()[k]; t = t == null ? (d || "") : t; for (var q in v || {}) t = t.split("{" + q + "}").join(v[q]); return t; }
+  function nextInfo(item) {
+    var a = ensure(item), s = a.stage || 0, m = maxStage(item); if (s >= m) return null;
+    var n = s + 1, nd = need(n), names = C().stageNames || [];
+    return { stage: n, name: names[n] || ("Stage " + n), ready: ready(item), togo: Math.max(0, Math.ceil(nd - (a.ichor || 0))), blocked: ilvlBlocks(item, n) };
+  }
+  function nextLine(item, bench) {
+    var x = nextInfo(item); if (!x) return ilvlBlocks(item, (item.awaken && item.awaken.stage || 0) + 1) ? "" : ctext("full", {}, "Fully awake for its rank");
+    if (x.ready) return ctext(bench ? "readyBench" : "ready", { stage: x.stage, name: x.name }, "Stage " + x.stage + " ready");
+    return ctext("toGo", { n: fmt(x.togo), stage: x.stage, name: x.name }, fmt(x.togo) + " Ichor to Stage " + x.stage);
+  }
+  function segs(item) {
+    var a = ensure(item), s = a.stage || 0, m = maxStage(item), names = C().stageNames || [], o = "";
+    for (var i = 1; i <= m; i++) {
+      var lo = need(i - 1) || 0, hi = need(i), f = i <= s ? 1 : Math.max(0, Math.min(1, ((a.ichor || 0) - lo) / Math.max(1, hi - lo)));
+      var cls = i <= s ? "full" : (i === s + 1 && ready(item) ? "rdy" : (f > 0 ? "fill" : ""));
+      o += '<i class="' + cls + '" title="Stage ' + i + " " + esc(names[i] || "") + '"><b style="width:' + Math.round(f * 100) + '%"></b></i>';
+    }
+    return '<div class="aw-segs" aria-label="' + esc(ctext("stages", {}, "Stages")) + '">' + o + "</div>";
+  }
   function pips(item) { var m = maxStage(item), s = stage(item), h = held(item), out = ""; for (var i = 1; i <= m; i++) out += i <= h ? "\u25cf" : (i <= s ? "\u25d0" : "\u25cb"); return out; }
   function block(item) {
     if (!on() || !eligible(item)) return "";
@@ -257,10 +305,10 @@
     var a = ensure(item), s = a.stage || 0, m = maxStage(item), names = C().stageNames || [], lines = C().stageLines || [], h = C().hunger || {};
     var o = '<div class="aw-block" data-aw-uid="' + esc(item.uid) + '"><div class="aw-h">' + esc(names[held(item)] || "") + ' <span class="aw-pips">' + pips(item) + "</span>" +
       (held(item) < s ? ' <span class="aw-l">(held back from ' + esc(names[s]) + (ilvlBlocks(item, s) ? ", item level " + ABBudget.ilvlForStage(s) : "") + ")</span>" : "") + "</div>";
-    if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 ' + (ilvlBlocks(item, 1) ? "Wakes at item level " + ABBudget.ilvlForStage(1) : "Ichor " + fmt(a.ichor || 0) + " / " + fmt(need(1))) + "</span></div></div>"; // dormant: one line, keeps the compare card short
-    if (s < m) { var nd = need(s + 1), pc = Math.min(100, Math.round(100 * (a.ichor || 0) / nd)); o += '<div class="aw-l">Ichor ' + fmt(a.ichor || 0) + " / " + fmt(nd) + (ready(item) ? " \u00b7 ready at the bench" : "") + '</div><div class="aw-bar"><i style="width:' + pc + '%"></i></div>'; }
+    if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 ' + (ilvlBlocks(item, 1) ? "Wakes at item level " + ABBudget.ilvlForStage(1) : nextLine(item)) + "</span></div></div>"; // dormant: one line, keeps the compare card short
+    if (s < m) { var nl = nextLine(item); o += '<div class="aw-l' + (ready(item) ? " aw-rdy" : "") + '">' + esc(nl) + "</div>" + segs(item); }
     if (held(item) >= (h.fromStage || 3)) o += '<div class="aw-l">' + (a.starved ? "Starved: it bites and fights a stage lower" : "Hunger " + Math.round(a.hunger == null ? 100 : a.hunger)) + '</div><div class="aw-bar hu"><i style="width:' + Math.round(a.hunger == null ? 100 : a.hunger) + '%"></i></div>';
-    for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + "</div>";
+    for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) { var rs = rewardStat(item, i); o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + (rs ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: rs }, "\u2192 " + rs)) + "</b>" : "") + "</div>"; }
     o += '<div class="aw-btns">' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("awaken", item.uid, "Awaken\u2026") : '<button type="button" class="btn slim" data-bench-open="awaken" data-uid="' + esc(item.uid) + '">Awaken\u2026</button>');
     if (s > 0) o += '<button type="button" class="btn slim" data-aw-act="down" data-uid="' + esc(item.uid) + '">Suppress \u2212</button><button type="button" class="btn slim" data-aw-act="up" data-uid="' + esc(item.uid) + '">Wake +</button>';
     return o + "</div></div>";
@@ -308,23 +356,55 @@
     return out;
   }
   function benchHtml(s, st) {
-    var p = s.player, list = benchList(p), names = C().stageNames || [];
+    css(); var p = s.player, list = benchList(p), names = C().stageNames || [];
     if (!list.length) return '<div class="card mut">No item can awaken yet. Awaken needs a weapon, body armor, helm or shield of Elite rank or better.</div>';
     if (st.uid) list.sort(function (a, b) { return (b.it.uid === st.uid) - (a.it.uid === st.uid); });
-    return '<div class="mut" style="margin-bottom:6px">Wear an item to feed it Ichor from kills. When the bar fills, pay the gate cost here to wake the next stage. From Hungry on it must keep killing.</div>' + list.map(function (row) {
+    return '<div class="mut" style="margin-bottom:6px">' + esc(ctext("help", {}, "Wear an item to feed it Ichor from kills. When the bar fills, pay the gate cost here to wake the next stage.")) + '</div>' + list.map(function (row) {
       var it = row.it, a = ensure(it), s0 = a.stage || 0, m = maxStage(it), c = canAwaken(p, it);
-      var nxt = s0 < m ? '<div>Next: <b>' + esc(names[s0 + 1]) + '</b> \u00b7 Ichor <span class="' + ((a.ichor || 0) >= need(s0 + 1) ? "ok" : "no") + '">' + fmt(a.ichor || 0) + " / " + fmt(need(s0 + 1)) + '</span></div><div class="bar"><i style="width:' + Math.min(100, Math.round(100 * (a.ichor || 0) / need(s0 + 1))) + '%"></i></div><div class="mut">Cost: ' + costText(p, gate(s0 + 1)) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> needs item level " + ABBudget.ilvlForStage(s0 + 1) + " (this is " + (it.ilvl || 1) + ").</div>" : '<div class="ok">Fully awake for its rank.</div>');
-      var btns = (s0 < m ? '<button type="button" class="btn2 pri" data-bench-act="awaken" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : " disabled") + ">Awaken</button>" : "") +
-        (s0 > 0 ? '<button type="button" class="btn2" data-bench-act="sup-down" data-uid="' + esc(it.uid) + '">Suppress \u2212</button><button type="button" class="btn2" data-bench-act="sup-up" data-uid="' + esc(it.uid) + '">Wake +</button>' : "") +
-        (s0 >= ((C().sleep || {}).fromStage || 5) && it.uniqueId ? '<button type="button" class="btn2" data-bench-act="sleep" data-uid="' + esc(it.uid) + '">Sleep (Remnant)</button>' : "");
+      var nxt = s0 < m ? '<div class="' + (ready(it) ? "ok" : "") + '"><b>' + esc(nextLine(it, true)) + '</b></div>' + segs(it) + '<div class="mut">Ichor ' + fmt(a.ichor || 0) + " \u00b7 Cost: " + costText(p, gate(s0 + 1)) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> needs item level " + ABBudget.ilvlForStage(s0 + 1) + " (this is " + (it.ilvl || 1) + ").</div>" : '<div class="ok">' + esc(ctext("full", {}, "Fully awake for its rank")) + ".</div>");
+      nxt += '<div class="aw-rw"><div class="mut">' + esc(ctext("rewardHead", {}, "What each stage gives on this item")) + "</div>" + rewardRows(it, m).map(function (r) {
+        return '<div class="aw-l' + (r.n <= s0 ? " ok" : "") + '">' + esc(ctext("rewardRow", { n: r.n, name: r.name, line: r.line }, "Stage " + r.n + " \u00b7 " + r.name + ": " + r.line)) + (r.stat ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: r.stat }, "\u2192 " + r.stat)) + "</b>" : "") + "</div>"; }).join("") + "</div>";
+      var btns = (s0 < m ? '<button type="button" class="btn2 pri" data-bench-act="awaken" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : " disabled") + ">" + esc(confirmLabel("awaken", it.uid, "Awaken")) + "</button>" : "") +
+        (s0 > 0 ? '<button type="button" class="btn2" data-bench-act="sup-down" data-uid="' + esc(it.uid) + '">' + esc(confirmLabel("sup-down", it.uid, "Suppress \u2212")) + '</button><button type="button" class="btn2" data-bench-act="sup-up" data-uid="' + esc(it.uid) + '">Wake +</button>' : "") +
+        (testMaxCfg() && (s0 < m || (a.ichor || 0) < need(m) || a.starved || it.dormant) ? '<button type="button" class="btn2" data-bench-act="test-max" data-uid="' + esc(it.uid) + '">' + esc(testMaxCfg().label || "Max awaken (test)") + "</button>" : "") +
+        (s0 >= ((C().sleep || {}).fromStage || 5) && it.uniqueId ? '<button type="button" class="btn2" data-bench-act="sleep" data-uid="' + esc(it.uid) + '">' + esc(confirmLabel("sleep", it.uid, "Sleep (Remnant)")) + "</button>" : "");
       var mul = root.ABPower ? ABPower.stagePower(it) : 1;
       return '<div class="card" data-aw-row="' + esc(it.uid) + '"><div class="row">' + (root.ABBench && ABBench.icoWrap ? ABBench.icoWrap(icon(it), it) : '<div class="ico">' + icon(it) + '</div>') + '<div style="flex:1;min-width:0"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(row.where) + " \u00b7 " + esc((root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : tierOf(it))) + '</span></div><div>' + esc(names[held(it)]) + ' <span style="color:#ff7a4a;letter-spacing:2px">' + pips(it) + '</span> <span class="mut">item power x' + mul.toFixed(1) + "</span>" + (a.starved ? ' <span class="no">Starved</span>' : "") + "</div>" + nxt +
         '</div><div style="display:flex;flex-direction:column;gap:4px">' + btns + "</div></div>" + (c.ok || s0 >= m ? "" : '<div class="mut">' + esc(c.reason) + "</div>") + "</div>";
     }).join("");
   }
+  /* v88f (Scott pt982u): STAGING-only test control. Sets an item's awaken stage to its max with full Ichor and Hunger. Needs a STAGING build AND forge.json testKit.enabled; data in power.json awaken.testMax */
+  function testMaxCfg() {
+    var t = C().testMax, f = ((root.ASHBOUND_DATA || {}).forge || {}).testKit;
+    return t && t.enabled !== false && root.ASHBOUND_CONFIG && ASHBOUND_CONFIG.STAGING === true && f && f.enabled ? t : null;
+  }
+  function testMax(p, it) {
+    var t = testMaxCfg(); if (!t) return { ok: false, toast: "Test control is off.", kind: "bad" };
+    var a = ensure(it), a0 = a.stage || 0; a.asleep = false;
+    var m = maxStage(it); if (!(m > 0)) return { ok: false, toast: String(t.none || "{name} cannot awaken.").split("{name}").join(it.name || "It"), kind: "bad" };
+    a.stage = Math.max(a0, m); a.ichor = Math.max(a.ichor || 0, need(m)); a.hunger = (C().hunger || {}).max || 100; a.starved = false; a.active = a.active == null ? null : a.active;
+    if (it.dormant) it.dormant = false;
+    if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc();
+    return { ok: true, toast: String(t.toast || "{name}: stage {stage} (max), Ichor full, fed.").split("{name}").join(it.name || "It").split("{stage}").join(String(a.stage)) };
+  }
+  /* v88f: Awaken and Sleep need a second tap (data power.json awaken.confirm); Suppress / Wake + stay one tap */
+  var pend = null;
+  function confirmCfg() { var c = C().confirm; return c && c.enabled !== false ? c : null; }
+  function pending(act, uid) { var c = confirmCfg(); return !!(c && pend && pend.act === act && pend.uid === uid && Date.now() - pend.t < (c.windowSec || 6) * 1000); }
+  function confirmLabel(act, uid, label) { var c = confirmCfg(); return pending(act, uid) && c[act] && c[act].label ? c[act].label : label; }
   function benchAct(act, el, s) {
     var p = s.player, it = findItem(p, el.getAttribute("data-uid")); if (!it) return { ok: false, toast: "Item not found.", kind: "bad" };
-    var r = act === "awaken" ? awaken(p, it) : act === "sup-down" ? suppress(p, it, held(it) - 1) : act === "sup-up" ? suppress(p, it, held(it) + 1) : act === "sleep" ? sleep(p, it) : null;
+    var cc = confirmCfg();
+    if (cc && cc[act] && typeof cc[act] === "object") {
+      if (!pending(act, it.uid)) {
+        var ck = act === "awaken" ? canAwaken(p, it) : { ok: true };
+        if (!ck.ok) return { ok: false, toast: ck.reason, kind: "bad" };
+        pend = { act: act, uid: it.uid, t: Date.now() };
+        return { ok: false, toast: String(cc[act].toast || "").split("{name}").join(it.name || "It").split("{cost}").join(act === "awaken" ? costText(p, ck.cost).replace(/<[^>]*>/g, "") : ""), kind: "bad" };
+      }
+      pend = null;
+    } else pend = null;
+    var r = act === "test-max" ? testMax(p, it) : act === "awaken" ? awaken(p, it) : act === "sup-down" ? suppress(p, it, held(it) - 1) : act === "sup-up" ? suppress(p, it, held(it) + 1) : act === "sleep" ? sleep(p, it) : null;
     if (r && !r.ok && !r.toast) r.toast = r.reason;
     return r;
   }
@@ -390,7 +470,7 @@
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { wrapArt(); wrapCanvas(); });
-  root.ABAwaken = { on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate,
+  root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax,
     canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };
