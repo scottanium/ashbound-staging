@@ -42,9 +42,9 @@
     var w = dim ? dim.w : 18, h = dim ? dim.h : 18, up = dim ? dim.up : -h - 3;
     e.r.push({ x: x - w / 2, y: y + up, w: w, h: h });
   }
-  function label(loot, r) {
+  function label(loot, r, isLayer) {
     if (!on() || !r) return; var e = ent(loot); if (!e) return;
-    e.r.push({ x: r.x, y: r.y, w: r.w, h: r.h });
+    e.r.push({ x: r.x, y: r.y, w: r.w, h: r.h, lab: !!isLayer }); /* v87c: isLayer = a box from the label layer (js/ab-groundlabels.js) */
   }
   function inRect(r, sx, sy, pad, minPx) {
     var w = Math.max(r.w + pad * 2, minPx), h = Math.max(r.h + pad * 2, minPx);
@@ -55,8 +55,11 @@
   function tap(sx, sy, monsterHit) {
     var s = st(); if (!on() || !s || !s.world) return null;
     var T = sub("tap"), pad = T.padPx == null ? 12 : T.padPx, minPx = T.minPx || 44;
-    var best = null, bs = null, alive = {};
+    var best = null, bs = null, alive = {}, bt = 9;
     (s.world.loots || []).forEach(function (l) { alive[l.uid || (l.item && l.item.uid)] = l; });
+    /* v87c: a label-layer box under the finger wins outright (the boxes never overlap), gold included */
+    var lk = Object.keys(cur), q;
+    for (q = 0; q < lk.length; q++) { var le = cur[lk[q]], ll = alive[lk[q]]; if (!ll) continue; for (var ri = 0; ri < le.r.length; ri++) if (le.r[ri].lab && inRect(le.r[ri], sx, sy, 0, 0)) return ll; }
     Object.keys(cur).forEach(function (k) {
       var e = cur[k], l = alive[k]; if (!l || l.item.rarity === "gold") return;
       var tight = false, padded = false, d = 1e9;
@@ -66,8 +69,10 @@
         d = Math.min(d, Math.hypot(sx - (r.x + r.w / 2), sy - (r.y + r.h / 2)));
       });
       if (!(tight || (padded && !(monsterHit && T.monsterWinsPadded !== false)))) return;
-      var ok = !best || (root.ABInvPots ? ABInvPots.better(l, d, best, bs) : d < bs);
-      if (ok) { best = l; bs = d; }
+      /* v87c: what is under the finger first (tight before padded), then the nearest; the better item only breaks a tie */
+      var tier = tight ? 0 : 1;
+      var ok = !best || tier < bt || (tier === bt && (Math.abs(d - bs) > 2 ? d < bs : (root.ABInvPots ? ABInvPots.better(l, d, best, bs) : d < bs)));
+      if (ok) { best = l; bs = d; bt = tier; }
     });
     return best;
   }
