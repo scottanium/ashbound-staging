@@ -53,9 +53,107 @@
     "lockedNote": "Locked cells open at level {levels}.",
     "slotCharm": "Slot charm",
     "unslot": "Unslot",
-    "packFull": "Your pack is full."
+    "packFull": "Your pack is full.",
+    "cardKind": "{rank} Charm"
   },
   "hint": {
     "seconds": 5.5
+  },
+  "roll": {
+    "about": "v87g (Scott t854u/t855u): how a dropped charm rolls. js/ab-charms.js roll() reads this; index.html calls it on every random charm drop (Go) and reads drop.chance for the monster drop roll. enabled:false gives the v87f charms back (always Magic, fixed T5/T2 labels, 8%/22% drop).",
+    "enabled": true,
+    "drop": {
+      "about": "Chance a kill drops a charm, by monster rank. v87f was 0.08 for every rank and 0.22 for elites; v87g is about a third of that.",
+      "default": 0.027,
+      "elite": 0.073
+    },
+    "rarity": {
+      "about": "Charm rarity weights by item level. The row with the highest fromIlvl at or under the charm's item level is used. Rarity sets the ground-filter rank (groundCharms), adds lines (lines.bonus) and lifts the tier floor (tiers.floorOffset). Item power still comes from ABPower: Magic..Epic share the same rarity power, Legendary gets its premium blended by item level (power-budget.json rarityBlend), so a charm stays inside the level-gated budget. Charms never roll Fabled or Mythical.",
+      "bands": [
+        {
+          "fromIlvl": 1,
+          "weights": {
+            "magic": 82,
+            "rare": 18
+          }
+        },
+        {
+          "fromIlvl": 10,
+          "weights": {
+            "magic": 66,
+            "rare": 26,
+            "elite": 8
+          }
+        },
+        {
+          "fromIlvl": 20,
+          "weights": {
+            "magic": 56,
+            "rare": 28,
+            "elite": 11,
+            "epic": 5
+          }
+        },
+        {
+          "fromIlvl": 35,
+          "weights": {
+            "magic": 50,
+            "rare": 29,
+            "elite": 12,
+            "epic": 7,
+            "legendary": 2
+          }
+        }
+      ],
+      "eliteBonus": {
+        "about": "Elite kills multiply every non-Magic weight by this.",
+        "mul": 1.5
+      }
+    },
+    "lines": {
+      "about": "Affix lines = items.json charmCounts for the size + bonus for the rarity, capped per size.",
+      "bonus": {
+        "magic": 0,
+        "rare": 1,
+        "elite": 1,
+        "epic": 2,
+        "legendary": 2
+      },
+      "cap": {
+        "small": 2,
+        "large": 3,
+        "grand": 4
+      }
+    },
+    "tiers": {
+      "about": "Each line rolls its own tier. The top tier is items.json affixTiers.byLevel for the charm's item level (T5 from ilvl 9, T6 from 30, T7 from 45). offsetWeights[k] is the weight of rolling k tiers under the top. floorOffset: at this rarity a line never rolls more than that many tiers under the top. mul: the line's value = the old charm value (base x size scale) x mul[tier]; T5 = 1.0 is exactly the v87f number.",
+      "offsetWeights": [
+        24,
+        30,
+        24,
+        14,
+        8
+      ],
+      "floorOffset": {
+        "magic": 4,
+        "rare": 3,
+        "elite": 2,
+        "epic": 2,
+        "legendary": 1
+      },
+      "mul": {
+        "1": 0.55,
+        "2": 0.65,
+        "3": 0.76,
+        "4": 0.88,
+        "5": 1.0,
+        "6": 1.15,
+        "7": 1.3
+      }
+    },
+    "legacy": {
+      "about": "Charms saved before v87g keep their numbers. Their numbers equal a T5 roll, so their tier label is set to T5 (or the item level's top tier if lower) instead of the old T5-big / T2-small labels.",
+      "tier": 5
+    }
   }
 }
