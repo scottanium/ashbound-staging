@@ -437,7 +437,39 @@
   ],
   "groundArt": true,
   "groundMaxPx": 64,
-  "groundArtAbout": "v84q1: ground drops use the item's awaken-stage art when it is already known (lazy, baked to groundMaxPx, cached per path). Falls back to the normal icon until the image is ready. Cheap: only items on the ground, one small canvas each."
+  "groundArtAbout": "v84q1: ground drops use the item's awaken-stage art when it is already known (lazy, baked to groundMaxPx, cached per path). Falls back to the normal icon until the image is ready. Cheap: only items on the ground, one small canvas each.",
+  "testMax": {
+   "about": "v88f (Scott pt982u): STAGING-only test control. Adds a 'Max awaken (test)' button to each item card on the Bench Awaken page. It sets that item to its maximum stage (rank and item-level cap) with full Ichor and Hunger and clears Starved / asleep / dormant, so any main-slot item (a freshly generated Crackvow too) can be tried at full power without Wake-Oil or kills. Needs a STAGING build AND data/forge.json testKit.enabled, so it never shows on live. enabled:false hides it.",
+   "enabled": true,
+   "label": "Max awaken (test)",
+   "toast": "{name}: stage {stage} (max), Ichor full, fed.",
+   "none": "{name} cannot awaken (needs a weapon, body armor, helm or shield of Elite rank or better)."
+  },
+  "confirm": {
+   "about": "v88f (Scott pt982u): Bench Awaken spends gate materials and Sleep wipes an item's stage and Ichor, so each needs a second tap on the same button within windowSec seconds (the button turns into the confirm label first). Nothing changes on the first tap. Suppress and Wake + stay one tap (they only hold a stage back).",
+   "enabled": true,
+   "windowSec": 6,
+   "awaken": { "label": "Confirm awaken", "toast": "{name}: spends {cost}. Tap Confirm awaken to go ahead." },
+   "sup-down": { "label": "Confirm suppress", "toast": "{name} fights one stage lower (its stage and Ichor are kept). Tap Confirm suppress to go ahead." },
+   "sleep": { "label": "Confirm sleep", "toast": "{name} goes back to stage 0 and loses all its Ichor (a Remnant stays). Tap Confirm sleep to go ahead." }
+  },
+  "clarity": {
+   "about": "v88f (Scott pt982u): plain words for how awakening works. An item earns Ichor only from kills while it is worn; each stage is finished separately at the Bench (gate cost); the bar shows every stage. toGo = Ichor still missing for the next stage while it fills; ready = the stage is full and waits for the Bench; toast and chip fire once when a worn item's stage becomes ready. Tokens: {n} Ichor, {stage} number, {name} stage name, {item} item name.",
+   "help": "Ichor comes only from kills while the item is worn. When the bar for a stage is full, finish that stage here and pay its gate cost. Every stage is finished separately. From Hungry on it must keep killing.",
+   "toGo": "{n} Ichor to Stage {stage} ({name})",
+   "ready": "Stage {stage} ready \u2014 finish at the Bench",
+   "readyBench": "Stage {stage} ready \u2014 tap Awaken",
+   "full": "Fully awake for its rank",
+   "stages": "Stages",
+   "toast": "{item}: Stage {stage} ready. Finish it at the Bench.",
+   "chip": "{item}: Stage {stage} ready \u00b7 Bench",
+   "chipMax": 2,
+   "rewardHead": "What each stage gives on this item (scaled for it)",
+   "rewardRow": "Stage {n} \u00b7 {name}: {line}",
+   "rewardStat": "\u2192 {stat}",
+   "rewardPower": "all its lines grow x{ratio} (item power x{from} \u2192 x{to})",
+   "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power; attributes get half of the gain). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number."
+  }
  },
  "endgame": {
   "riftTierHp": 1.16,

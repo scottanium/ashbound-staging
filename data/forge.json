@@ -696,11 +696,11 @@
     "xp": 1
   },
   "salvageConfirm": {
-    "about": "Salvage asks first (with Cancel) for items at or above minRank, uniques, set pieces, socketed items and runewords. Worn items cannot be salvaged at all (bulk or single) until they are taken off. If a worn item is ever asked about, salvAskWorn names it.",
+    "about": "Salvage asks first (with Cancel) for items at or above minRank, uniques, set pieces, socketed items, runewords and anything with awaken stage or Ichor. Worn items cannot be salvaged at all (bulk or single) until they are taken off. If a worn item is ever asked about, salvAskWorn names it.",
     "minRank": "epic",
     "unique": true,
     "set": true,
-    "socketed": true
+    "socketed": true, "awakened": true
   },
   "ashmarks": {
     "about": "Bind one affix from a normal bag item (the donor, destroyed) into an empty Ashmark on a unique or set piece. The bound affix keeps its tier and numbers (scaled by the host's Item Power like any affix). Cost: ichorPerTwoTiers Ichor Shards per 2 tiers (rounded up) + goldPerTier x tier.",
@@ -929,21 +929,40 @@
     "gold": 1000000,
     "tierButton": true,
     "resetButton": true,
+    "uniqueBuild": { "about": "v88f (Scott pt982u): the STAGING test tools (Menu > TEST tools: Unique, Spawn Mythical uniques, Spawn every Ashen unique) build a unique through the same path as a real drop (base roll, unique definition, ABForge.uniqueDrop: capstone, Ashen fill, line lift) at this item level and raised to this rank, so its lines, effect and capstone match a dropped one. They no longer add the old bare definition (4 fixed lines).", "ilvl": 54, "tier": "mythical" },
     "unlockAllRifts": true,
     "unlockAllRiftsAbout": "v87h (Scott t866u): opens every Riftstone tier (js/ab-power.js riftOpenMax). Staging only: it also needs testKit.enabled and a STAGING build, so it is off on live with the test kit. Nothing in the save changes (earned unlocks and best times are kept); off = the earned unlocks again. The Mael gate on the stone still applies.",
     "feed": {
       "enabled": true,
-      "about": "v88e (Scott pt957u): staging-only 'Feed gear' chip. Fills Hunger to max and clears Starved on every awakened item, and raises awaken stage / Ichor back to the snapshot below if a save lost them (never lowers anything). Snapshot = Mara build code mara-20261201 (pre-dummy).",
+      "about": "v88e/v88f (Scott pt957u/pt982u): staging-only 'Feed gear' chip. Refills Hunger and clears Starved / dormant on every awakened item, and raises the item worn in each main slot to at least that SLOT's stage and Ichor from the snapshot below (it never lowers anything, never exceeds what the item's rank and item level allow, and the old item is not needed: a new weapon takes the weapon slot's progress). Snapshot = Mara build code mara-20261201 (pre-dummy): Searmark stage 4 / Ichor 14328.25 in the weapon slot, Oath Coat stage 2 / Ichor 5510.75 in the chest slot, Door That Holds and Its Own Shadow stage 0 / Ichor 0 (their hunger 100).",
       "restore": [
         {
-          "name": "Searmark",
+          "slot": "weapon",
+          "from": "Searmark",
           "stage": 4,
-          "ichor": 14328.25
+          "ichor": 14328.25,
+          "hunger": 100
         },
         {
-          "name": "Oath Coat",
+          "slot": "armor",
+          "from": "Oath Coat",
           "stage": 2,
-          "ichor": 5510.75
+          "ichor": 5510.75,
+          "hunger": 100
+        },
+        {
+          "slot": "offhand",
+          "from": "Door That Holds",
+          "stage": 0,
+          "ichor": 0,
+          "hunger": 100
+        },
+        {
+          "slot": "helm",
+          "from": "Its Own Shadow",
+          "stage": 0,
+          "ichor": 0,
+          "hunger": 100
         }
       ]
     }

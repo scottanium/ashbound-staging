@@ -102,6 +102,8 @@
    "stick": 60
   },
   "phoneLandscape": {
+   "bossTopSafe": 28,
+   "bossTopSafeAbout": "v88f (Scott): phone landscape boss name bar top edge in px below the safe top (was 78). Sits beside the top-left bars (x 67-277 on iPhone 17 landscape), left of the minimap, clear of the Dynamic Island (left or right edge in landscape) and under the 20px hunger chip.",
    "query": "(max-height: 430px) and (min-aspect-ratio: 1/1)",
    "base": 15,
    "btnH": 46,
@@ -577,6 +579,9 @@
   }
  },
  "itemBox": {
+  "toBagWornEnabled": true,
+  "toBagWorn": "To Bag",
+  "toBagWornAbout": "v88f (Scott): an equipped item card has a full-size To Bag button in the bottom row beside Drop (the top-right Unequip icon stays). It does the same as Unequip (to the pack) and the item box closes after the move.",
   "about": "v84g item pop-up (js/ab-itembox.js). The card is a clean tooltip; Equip stays a wide button on the bottom; Unequip, Move to Stash, Drop and other secondary actions sit in a narrow icon strip beside the card. Drop asks for confirmation and names the item (dropAsk). Worn gear and charm-pouch items use dropAskWorn ('Are you sure? Drop {name}?'). Sizes in CSS px. A later settings screen can expose these as user-editable HUD values.",
   "pad": 8,
   "maxW": 340,

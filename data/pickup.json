@@ -167,6 +167,20 @@
       "toastAll": "Showing every charm.",
       "toastNone": "Hiding every charm on the ground.",
       "toastRank": "Charms: showing {rank} and up."
+    },
+    "dropPlace": {
+      "about": "v88f (Scott): a drop is placed on open floor the player can walk to (clear of walls, pillars and buildings by 'clear' tiles, falling back to 'minClear'), never inside a wall or a sealed pocket. Search rings step 'step' tiles out to 'maxRadius'. Reachability is a flood fill from the player on 'cell'-tile cells within 'reachRange'. Drops already on the ground are re-checked every 'checkSec' seconds within 'scanRange' and moved once if they sit in a wall or cannot be reached.",
+      "enabled": true,
+      "clear": 0.62,
+      "minClear": 0.34,
+      "playerClear": 0.3,
+      "step": 0.35,
+      "maxRadius": 9,
+      "cell": 0.5,
+      "reachRange": 16,
+      "cells": 7000,
+      "checkSec": 1.2,
+      "scanRange": 14
     }
   },
   "types": {
