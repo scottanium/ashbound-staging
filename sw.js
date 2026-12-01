@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v88d: cache name follows VERSION (ashbound-staging-v88d); fix for Scott pt952u: the training dummy is never an auto-target (Strike auto-seek, idle auto-pick), the readout patches in place so touches click, starts as a small chip, hides when far (js/ab-dummy.js, data/dummy.json, index.html Bl/El).
 // v88c: cache name follows VERSION (ashbound-staging-v88c); in-town training dummy (Scott t932u/t933u): Hearthveil / other hubs, Tink-test preset + rift-tier picker, compact DPS / biggest-hit / status / by-skill readout (js/ab-dummy.js, data/dummy.json precached).
 // v88b: cache name follows VERSION (ashbound-staging-v88b); build export/import codes (TTPC-115): Settings and Menu Export build / Import build, compact AB1: codes, imported test slots that never overwrite slots 0-2 (js/ab-buildcode.js, data/buildcode.json precached).
 // v88a: v88 (animation + hit feedback) merged with v87h (set ranks, capstones Mythical, unique lift, Ashen fill/art, durations, Riftstone unlock-all + fast clear, close-on-move); cache name follows VERSION (ashbound-staging-v88a).
