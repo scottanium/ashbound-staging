@@ -6,10 +6,10 @@
   "use strict";
 
   var hooked = false, lastSkill = "", lastSkillAt = 0, sessionT0 = 0;
-  var prefs = { mode: "tink", tier: 32, level: 54, lowHealth: false };
+  var prefs = { mode: "tink", tier: 32, level: 54, lowHealth: false, open: false };
   var meter = freshMeter();
   var panel = null, collapsed = { status: false, skills: false };
-  var evBound = false, raf = 0;
+  var evBound = false, raf = 0, lastHtml = "", pressing = 0, pressT = 0, lastPaintMs = 0;
 
   function data() { return root.ASHBOUND_DATA || {}; }
   function cfg() { return data().dummy || {}; }
@@ -222,6 +222,10 @@
   function addToWorld(w) {
     if (!cfg().enabled && cfg().enabled !== undefined) return 0;
     if (!w || w.kind !== "town") return 0;
+    if (!prefs.touched) {   /* data is loaded now: the top rift tier / level are the defaults until the player picks one */
+      prefs.tier = clampTier((cfg().tier || {}).defaultTier);
+      prefs.level = clampLevel((cfg().tier || {}).defaultLevel);
+    }
     w.monsters = (w.monsters || []).filter(function (m) { return !isDummy(m); });
     var want = (cfg().towns || {})[w.id];
     var pos = placeAt(w, want);
@@ -316,15 +320,15 @@
 
   function setMode(mode, opts) {
     prefs.mode = mode === "tier" ? "tier" : "tink";
-    if (opts && opts.tier != null) prefs.tier = clampTier(opts.tier);
-    if (opts && opts.level != null) prefs.level = clampLevel(opts.level);
+    if (opts && opts.tier != null) { prefs.tier = clampTier(opts.tier); prefs.touched = true; }
+    if (opts && opts.level != null) { prefs.level = clampLevel(opts.level); prefs.touched = true; }
     var m = current();
     if (m) applyProfile(m, activeProfile());
     if (!(opts && opts.keepMeter)) resetMeter();
     else paint();
   }
-  function setTier(T) { prefs.tier = clampTier(T); if (prefs.mode !== "tier") prefs.mode = "tier"; setMode(prefs.mode); }
-  function setLevel(lv) { prefs.level = clampLevel(lv); setMode(prefs.mode); }
+  function setTier(T) { prefs.touched = true; prefs.tier = clampTier(T); if (prefs.mode !== "tier") prefs.mode = "tier"; setMode(prefs.mode); }
+  function setLevel(lv) { prefs.touched = true; prefs.level = clampLevel(lv); setMode(prefs.mode); }
   function setLowHealth(on, opts) {
     prefs.lowHealth = !!on;
     var m = current();
@@ -407,7 +411,10 @@
       "z-index:36;max-width:268px;min-width:198px;box-sizing:border-box;padding:7px 8px 6px;" +
       "background:rgba(18,13,10,.86);border:1px solid #8d6840;border-radius:8px;color:#f4ecdf;" +
       "font:11px/1.25 var(--sans,system-ui,sans-serif);color-scheme:dark;pointer-events:auto;" +
-      "box-shadow:0 2px 10px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}" +
+      "box-shadow:0 2px 10px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:manipulation}" +
+      "#ab-dummy-panel.shut{min-width:0;padding:3px 6px}" +
+      "#ab-dummy-panel.shut .d-hd{margin:0;gap:8px}" +
+      "#ab-dummy-panel .d-state{color:#ffd7a8;font-weight:600;margin:0 0 4px}" +
       "body.left-hand #ab-dummy-panel{left:auto;right:max(8px,var(--safe-r,0px))}" +
       "#ab-dummy-panel .d-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}" +
       "#ab-dummy-panel .d-title{font-weight:650;font-size:12px;letter-spacing:.02em;color:#ffb067}" +
@@ -434,6 +441,8 @@
     (root.document.head || root.document.documentElement).appendChild(s);
   }
 
+  function nowMs() { return (root.performance && performance.now()) || Date.now(); }
+
   function el(tag, cls, text) {
     var n = root.document.createElement(tag);
     if (cls) n.className = cls;
@@ -451,6 +460,13 @@
     panel.setAttribute("aria-label", T("title", "Training Dummy"));
     root.document.body.appendChild(panel);
     panel.addEventListener("click", onPanelClick);
+    /* A real touch is pointerdown ... pointerup ... click. If the panel markup is rebuilt in between, the tap lands on a
+       dead node and never clicks (v88c bug: Rift tier / Low health / Reset did nothing on iPhone). Hold repaints while a finger is down. */
+    panel.addEventListener("pointerdown", function () { pressing = 1; pressT = nowMs(); });
+    var up = function () { pressing = 0; };
+    panel.addEventListener("pointerup", up);
+    panel.addEventListener("pointercancel", up);
+    panel.addEventListener("pointerleave", up);
     return panel;
   }
 
@@ -469,9 +485,10 @@
     else if (act === "lv-") setLevel(prefs.level - 1);
     else if (act === "lv+") setLevel(prefs.level + 1);
     else if (act === "lowhp") { setLowHealth(!prefs.lowHealth, { keepMeter: true }); return; }
+    else if (act === "tog-panel") prefs.open = !prefs.open;
     else if (act === "tog-status") collapsed.status = !collapsed.status;
     else if (act === "tog-skills") collapsed.skills = !collapsed.skills;
-    paint();
+    paint(true);
     var s2 = panel.querySelector('[data-list="status"]'), k2 = panel.querySelector('[data-list="skills"]');
     if (s2) s2.scrollTop = st;
     if (k2) k2.scrollTop = sk;
@@ -488,12 +505,23 @@
     var s = state();
     if (!s || s.mode !== "play" || !s.world || s.world.kind !== "town") return false;
     if (s.ui && (s.ui.panel || s.ui.talk)) return false;
-    return !!current(s.world);
+    var m = current(s.world);
+    if (!m) return false;
+    var pl = s.player, rad = ((cfg().panel || {}).showRadius) || 0;
+    if (rad && pl && Math.hypot((pl.x || 0) - m.x, (pl.y || 0) - m.y) > rad) return false;
+    return true;
   }
 
-  function paint() {
+  function hpPct(m) {
+    if (!m || !m.maxHp) return 100;
+    return Math.round(m.hp / m.maxHp * 100);
+  }
+
+  function paint(force) {
     ensurePanel();
-    if (!visible()) { panel.classList.add("hidden"); return; }
+    if (!visible()) { panel.classList.add("hidden"); lastHtml = ""; return; }
+    if (!force && pressing && nowMs() - pressT < 2500) return;
+    var wasHidden = panel.classList.contains("hidden");
     panel.classList.remove("hidden");
     var m = current(), p = activeProfile(), w = windowHits();
     var dps5 = w.sum5 / Math.max(w.win, 0.001);
@@ -502,15 +530,22 @@
     var big = meter.biggest ? fmt(meter.biggest) + (meter.biggestSkill ? "  " + skillName(meter.biggestSkill) : "") : "—";
     var sts = statuses(m), sk = skillRows();
     var html = "";
-    html += '<div class="d-hd"><span class="d-title">' + esc(T("title")) + '</span><button type="button" data-act="reset">' + esc(T("reset")) + "</button></div>";
+    html += '<div class="d-hd"><span class="d-title">' + esc(T("title")) + (prefs.open ? "" : "  " + esc(fmt(dps5))) + '</span><span>' +
+      (prefs.open ? '<button type="button" data-act="reset">' + esc(T("reset")) + "</button> " : "") +
+      '<button type="button" data-act="tog-panel" id="ab-dummy-toggle" aria-expanded="' + (prefs.open ? "true" : "false") + '">' + esc(prefs.open ? T("close") : T("open")) + "</button></span></div>";
+    panel.classList.toggle("shut", !prefs.open);
+    if (!prefs.open) { commit(html, wasHidden); return; }
     html += '<div class="d-modes"><button type="button" data-act="mode-tink"' + (prefs.mode === "tink" ? ' class="on"' : "") + ">" + esc(T("tink")) + "</button>";
     html += '<button type="button" data-act="mode-tier"' + (prefs.mode === "tier" ? ' class="on"' : "") + ">" + esc(T("tier")) + "</button></div>";
     if (prefs.mode === "tier") {
       html += '<div class="d-step"><span class="d-k">' + esc(T("tier")) + " " + prefs.tier + '</span><button type="button" data-act="tier-">−</button><button type="button" data-act="tier+">+</button></div>';
       html += '<div class="d-step"><span class="d-k">' + esc(T("level")) + " " + prefs.level + '</span><button type="button" data-act="lv-">−</button><button type="button" data-act="lv+">+</button></div>';
     }
+    html += '<div class="d-state" id="ab-dummy-state">' + esc(prefs.mode === "tier"
+      ? fill(T("stateTier"), { tier: prefs.tier, level: prefs.level, hp: hpPct(m) })
+      : fill(T("stateTink"), { hp: hpPct(m) })) + "</div>";
     html += '<div class="d-prof">' + esc(fill(T("defline"), { def: p.defense, fire: p.resist.fire, cold: p.resist.cold, light: p.resist.lightning, poison: p.resist.poison })) + "</div>";
-    html += '<div class="d-modes" style="margin-bottom:5px"><button type="button" data-act="lowhp" id="ab-dummy-lowhp"' + (prefs.lowHealth ? ' class="on"' : "") + ">" + esc(T("lowHealth")) + "</button></div>";
+    html += '<div class="d-modes" style="margin-bottom:5px"><button type="button" data-act="lowhp" id="ab-dummy-lowhp"' + (prefs.lowHealth ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">" + esc(prefs.lowHealth ? fill(T("lowHealthOn"), { pct: Math.round(lowPct() * 100) }) : T("lowHealth")) + "</button></div>";
     html += row(T("dps5"), fmt(dps5), "ab-dummy-dps5");
     html += row(T("dpsAll"), fmt(dpsA), "ab-dummy-dpsall");
     html += row(T("biggest"), big, "ab-dummy-biggest");
@@ -536,8 +571,48 @@
       html += "</div>";
     }
     html += "</div>";
-    panel.innerHTML = html;
+    commit(html, wasHidden);
+  }
+
+  function commit(html, wasHidden) {
+    if (!wasHidden && html === lastHtml) { layout(); return; }
+    var ks = panel.querySelector('[data-list="status"]'), kk = panel.querySelector('[data-list="skills"]');
+    var sTop = ks ? ks.scrollTop : 0, kTop = kk ? kk.scrollTop : 0, pTop = panel.scrollTop;
+    lastHtml = html;
+    var tmp = root.document.createElement("div");
+    tmp.innerHTML = html;
+    morph(panel, tmp);   /* patch in place: buttons keep their nodes, so a finger that is down on one still clicks it */
+    var ks2 = panel.querySelector('[data-list="status"]'), kk2 = panel.querySelector('[data-list="skills"]');
+    if (ks2) ks2.scrollTop = sTop;
+    if (kk2) kk2.scrollTop = kTop;
     layout();
+    panel.scrollTop = pTop;
+  }
+
+  function morph(a, b) {
+    var i, n, x, y;
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType === 1) {
+      var names = {};
+      for (i = 0; i < b.attributes.length; i++) {
+        names[b.attributes[i].name] = 1;
+        if (a.getAttribute(b.attributes[i].name) !== b.attributes[i].value) a.setAttribute(b.attributes[i].name, b.attributes[i].value);
+      }
+      for (i = a.attributes.length - 1; i >= 0; i--) {
+        var nm = a.attributes[i].name;
+        if (!names[nm] && a !== panel) a.removeAttribute(nm);
+        else if (!names[nm] && a === panel && nm !== "id" && nm !== "class" && nm !== "style" && nm !== "role" && nm !== "aria-label") a.removeAttribute(nm);
+      }
+    }
+    var ac = a.childNodes, bc = b.childNodes;
+    n = Math.min(ac.length, bc.length);
+    for (i = 0; i < n; i++) {
+      x = ac[i]; y = bc[i];
+      if (x.nodeType === y.nodeType && x.nodeName === y.nodeName) morph(x, y);
+      else a.replaceChild(y.cloneNode(true), x);
+    }
+    while (ac.length > bc.length) a.removeChild(a.lastChild);
+    for (i = n; i < bc.length; i++) a.appendChild(bc[i].cloneNode(true));
   }
 
   function overlap(a, b, pad) {
@@ -551,8 +626,15 @@
     var clear = ((cfg().panel || {}).skillClear) || 12;
     var ins = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || { left: 0, right: 0, top: 0, bottom: 0 };
     var leftHand = !!(root.document.body && root.document.body.classList.contains("left-hand"));
-    panel.style.top = Math.max(gap, ins.top || 0) + "px";
+    var topPx = Math.max(gap, ins.top || 0);
+    var qids = ["quest-track", "quest-banner", "tutor"], qi, qt, qr;
+    for (qi = 0; !prefs.open && qi < qids.length; qi++) {
+      qt = root.document.getElementById(qids[qi]); qr = qt && qt.getBoundingClientRect();
+      if (qr && qr.width > 8 && qr.height > 8 && qr.bottom > 0 && qr.bottom < root.innerHeight * 0.6) topPx = Math.max(topPx, Math.ceil(qr.bottom) + 6);
+    }
+    panel.style.top = topPx + "px";
     panel.style.bottom = "auto";
+    panel.style.overflow = "auto";
     if (leftHand) {
       panel.style.left = "auto";
       panel.style.right = Math.max(gap, ins.right || 0) + "px";
@@ -588,10 +670,11 @@
     }
     box = panel.getBoundingClientRect();
     var maxB = Math.min(root.innerHeight - Math.max(gap, ins.bottom || 0), dockTop - clear);
-    if (box.bottom > maxB) {
-      panel.style.maxHeight = Math.max(80, maxB - box.top) + "px";
-      panel.style.overflow = "auto";
-    }
+    /* cap against the natural content height (scrollHeight) so repaints never reset the panel's own scroll */
+    var natural = panel.scrollHeight + 2;
+    var cap = Math.max(80, Math.min(natural, maxB - box.top));
+    var capPx = Math.round(cap) + "px";
+    if (panel.style.maxHeight !== capPx) panel.style.maxHeight = capPx;
   }
 
   function bindBus() {
@@ -647,19 +730,41 @@
     if (w && w.kind === "town") try { addToWorld(w); } catch (e) {}
   }
 
+  /* The dummy never dies, so a sticky attack focus on it (set by auto-seek, or by a tap) would pull the hero toward it
+     forever. Keep the focus only while the player deliberately holds Strike or is within reach / walking to it by a tap. */
+  function releaseAuto(m) {
+    var s = state(), pl = s && s.player;
+    if (!pl || !m) return;
+    var mine = pl.targetId === m.uid || (pl.walkTo && pl.walkTo.monsterUid === m.uid);
+    if (!mine) return;
+    var inp = s.input || {};
+    if (inp.attack || inp.attackLatch) return;
+    var ac = cfg().autoTarget || {};
+    var wp = s.sheet && s.sheet.weapon, reach = wp && wp.ranged ? (wp.range || 6) : (ac.keepReach || 2.6);
+    var d = Math.hypot(pl.x - m.x, pl.y - m.y);
+    var tapWalk = pl.walkTo && pl.walkTo.monsterUid === m.uid && pl.focusAttack && d <= (ac.tapRange || 14);
+    if (tapWalk || d <= reach + (m.radius || 0)) return;
+    pl.focusAttack = false;
+    pl.targetId = null;
+    if (pl.walkTo && pl.walkTo.monsterUid === m.uid) pl.walkTo = null;
+  }
+
   function tick() {
     var w = state() && state().world, m;
     if (w && w.kind === "town") {
       m = current(w);
-      if (m) pacify(m);
+      if (m) { pacify(m); releaseAuto(m); }
     }
-    if (visible()) paint();
-    else if (panel) panel.classList.add("hidden");
+    if (visible()) {
+      var tms = nowMs();
+      if (tms - lastPaintMs >= (((cfg().panel || {}).repaintMs) || 250)) { lastPaintMs = tms; paint(); }
+    } else if (panel) { panel.classList.add("hidden"); lastHtml = ""; }
     raf = root.requestAnimationFrame ? requestAnimationFrame(tick) : setTimeout(tick, 80);
   }
 
   function boot() {
     prefs.mode = (cfg().defaultMode) || "tink";
+    prefs.open = !!(cfg().panel || {}).startOpen;
     prefs.tier = clampTier((cfg().tier || {}).defaultTier);
     prefs.level = clampLevel((cfg().tier || {}).defaultLevel);
     hookZones();
@@ -679,8 +784,8 @@
 
   root.ABDummy = {
     cfg: cfg, current: current, addToWorld: addToWorld, stats: function () { return { meter: meter, prefs: prefs, profile: activeProfile(), statuses: statuses(current()), skills: skillRows(), window: windowHits() }; },
-    reset: resetMeter, setMode: setMode, setTier: setTier, setLevel: setLevel, setLowHealth: setLowHealth,
+    reset: resetMeter, setMode: setMode, setTier: setTier, setLevel: setLevel, setLowHealth: setLowHealth, setOpen: function (on) { prefs.open = !!on; paint(true); },
     prefs: function () { return prefs; }, fillHp: fillHp, lowPct: lowPct,
-    pacify: pacify, layout: layout, refresh: paint, isDummy: isDummy, profile: activeProfile
+    pacify: pacify, layout: layout, refresh: function () { paint(true); }, releaseAuto: releaseAuto, isDummy: isDummy, profile: activeProfile
   };
 })(typeof window !== "undefined" ? window : self);
