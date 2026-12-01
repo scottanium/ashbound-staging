@@ -732,7 +732,7 @@
   }
  },
  "rarityGlow": {
-  "about": "v84o (TTPC-51): glow on painted item art by rarity (bag, gear slots, tooltip icon, ground drops), like the old pixel-art icon glow. Colours default to data/icons.json rarity[...].glow (set 'color' here to override). px = glow blur, alpha = strength, ring = tight inner outline, inner = hot core colour; pulse = slow halo behind the art (uniques, Ashen). Priority: ashen > unique > set > rank. ground: same glow as a cached sprite behind the drop (blurMul scales px to world size). LOW_FX or reduced motion stops the pulses. js/ab-rarityglow.js. v84q1: extraBoxes/extraHalos add the Bench list and picker so those icons get the same glow. v86 (Scott: rarity must read at a glance everywhere): glow px/alpha step up every tier; 'fx' per tier picks the cell extras drawn by an overlay <i class=rg-fx> in every item box (bag, stash, shared stash, charm pouch, gear slots, shop, item card icon, Anvil list): edge = inset rim in the tier colour (edgeAlpha, edgeGlowPx), pips = small corner dots, brackets = corner marks, shimmer = slow light sweep, embers = drifting sparks, trim = double border (colours in data/rarity.json trim). Common has no entry, so no glow is the signal. LOW_FX or reduced motion stops shimmer and embers. Ground: same ladder (glow + embers for mythical); unique/set ground labels get their double trim.",
+  "about": "v84o (TTPC-51): glow on painted item art by rarity (bag, gear slots, tooltip icon, ground drops). v86 (Scott: rarity must read at a glance everywhere): glow px/alpha step up every tier; 'fx' per tier picks the cell extras drawn by an overlay <i class=rg-fx> in every item box (bag, stash, shared stash, charm pouch, gear slots, shop, item card icon, Anvil list). v86c (Scott t813u: do not put colored frames back on the boxes): cells stay the v84v near-transparent black well (js/ab-itemlook.js) with at most a faint hairline. rg-fx no longer draws an edge or a double gold/green frame on cells. Rarity reads from the glow behind and around the art, stepping up by tier. Small icon effects stay subtle: pips from Rare, shimmer from Legendary and Fabled, embers on Mythical. LOW_FX or reduced motion stops shimmer, embers and the halo pulse. Unique cells get a thin gold inner hairline plus a gold-blue pulsing halo (not a frame). Set cells do the same with green. Item cards (#detail) keep the Unique/Set double trim. Ground labels are unchanged. Common has no entry, so no glow is the signal. Colours default to data/icons.json rarity[...].glow (set 'color' here to override). px = glow blur, alpha = strength, ring = tight inner outline, inner = hot core colour; pulse = slow halo behind the art. Priority: ashen > unique > set > rank. ground: same glow as a cached sprite behind the drop (blurMul scales px to world size). js/ab-rarityglow.js. v84q1: extraBoxes/extraHalos add the Bench list and picker so those icons get the same glow. Hairline colours for Unique/Set live in data/rarity.json trim.",
   "enabled": true,
   "order": [
    "magic",
@@ -750,77 +750,62 @@
    "magic": {
     "px": 2.5,
     "alpha": 0.7,
-    "fx": [
-     "edge"
-    ],
-    "edgeAlpha": 0.35,
+    "fx": [],
+    "edgeAlpha": 0,
     "edgeGlowPx": 0
    },
    "rare": {
     "px": 3.5,
     "alpha": 0.85,
     "fx": [
-     "edge",
      "pips"
     ],
-    "edgeAlpha": 0.55,
-    "edgeGlowPx": 3
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0
    },
    "elite": {
     "px": 4.5,
     "alpha": 0.9,
-    "fx": [
-     "edge",
-     "brackets"
-    ],
-    "edgeAlpha": 0.7,
-    "edgeGlowPx": 4
+    "fx": [],
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0
    },
    "epic": {
     "px": 5,
     "alpha": 0.92,
-    "fx": [
-     "edge",
-     "brackets"
-    ],
-    "edgeAlpha": 0.75,
-    "edgeGlowPx": 5
+    "fx": [],
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0
    },
    "legendary": {
     "px": 5.5,
     "alpha": 0.95,
     "fx": [
-     "edge",
-     "brackets",
      "shimmer"
     ],
-    "edgeAlpha": 0.85,
-    "edgeGlowPx": 6,
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0,
     "groundBoost": 1.05
    },
    "fabled": {
     "px": 6,
     "alpha": 0.95,
     "fx": [
-     "edge",
-     "brackets",
      "shimmer"
     ],
-    "edgeAlpha": 0.85,
-    "edgeGlowPx": 6,
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0,
     "groundBoost": 1.05
    },
    "mythical": {
     "px": 6.5,
     "alpha": 1,
     "fx": [
-     "edge",
-     "brackets",
      "shimmer",
      "embers"
     ],
-    "edgeAlpha": 0.95,
-    "edgeGlowPx": 7,
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0,
     "groundBoost": 1.1
    },
    "set": {
@@ -828,26 +813,33 @@
     "alpha": 0.92,
     "ring": 1,
     "fx": [
-     "trim",
-     "brackets"
+     "trim"
     ],
-    "edgeAlpha": 0.8,
-    "edgeGlowPx": 4
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0,
+    "pulse": true,
+    "pulseAlpha": 0.42,
+    "periodS": 2.8,
+    "pulseSize": "74%"
    },
    "unique": {
     "px": 6,
     "alpha": 0.95,
     "ring": 1.5,
     "pulse": true,
-    "pulseAlpha": 0.42,
+    "pulseAlpha": 0.5,
     "periodS": 2.8,
     "fx": [
      "trim",
-     "brackets",
      "shimmer"
     ],
-    "edgeAlpha": 0.9,
-    "edgeGlowPx": 5
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0,
+    "pulseColors": [
+     "#e8c35a",
+     "#6f95ff"
+    ],
+    "pulseSize": "78%"
    },
    "ashen": {
     "px": 7,
@@ -862,12 +854,13 @@
     "groundBoost": 1.15,
     "fx": [],
     "edgeAlpha": 0,
-    "edgeGlowPx": 0
+    "edgeGlowPx": 0,
+    "pulseSize": "80%"
    }
   },
   "pulse": {
    "enabled": true,
-   "size": "82%",
+   "size": "70%",
    "min": 0.3,
    "max": 0.9
   },
@@ -896,7 +889,7 @@
   "fx": {
    "enabled": true,
    "pips": {
-    "sizePx": 4,
+    "sizePx": 3,
     "insetPx": 2
    },
    "brackets": {
@@ -908,16 +901,16 @@
    },
    "shimmer": {
     "periodS": 3.8,
-    "alpha": 0.26,
+    "alpha": 0.18,
     "angleDeg": 115,
     "bandPct": 12
    },
    "embers": {
     "periodS": 2.6,
-    "alpha": 0.85,
-    "sizePx": 1.2,
+    "alpha": 0.7,
+    "sizePx": 1,
     "color": "#ffd0ef",
-    "count": 6,
+    "count": 4,
     "ground": 4,
     "groundRisePx": 18
    },
@@ -940,6 +933,12 @@
     "outerPx": 1.5,
     "gapPx": 1.5,
     "innerPx": 1
+   },
+   "hairline": {
+    "about": "v86c: Unique/Set cell overlay draws this thin inner hairline only (not the card/ground double trim). Colour is rarity.json trim.outer (gold / green).",
+    "widthPx": 1,
+    "insetPx": 1,
+    "alpha": 0.82
    }
   }
  },

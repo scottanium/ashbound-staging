@@ -254,7 +254,7 @@
   },
   "paletteNote": "v85 TTPC-78 (30 Nov 2026): Elite teal #2fd6c0 (was blue #3d6bff); Unique royal blue #6f95ff (was orange #e39a45, too close to Epic #ff9a3c); Mythical outline/glow hot pink #ff4fc3 (was gold #ffd34d, too close to Rare #f0d56a), Mythical name stays white-gold #fff1c0. Same values in data/icons.json rarity / tint.",
   "trim": {
-    "about": "v86: double-border trim for Unique and Set items (cells, item card, ground label) so Unique (blue #6f95ff) never reads as Magic (#8fd3ff). outer = thin outside frame, inner = the family colour just inside it, shimmer = the light sweep colour. Precedence stays ashen > unique > set > rank; Ashen keeps its own ember look and gets no trim. Effects per tier: data/ui.json rarityGlow.",
+    "about": "v86 / v86c: Unique and Set trim colours. Item cards and ground labels still use the double-border trim (outer + inner) so Unique (blue #6f95ff) never reads as Magic (#8fd3ff). v86c cells no longer get that double frame: Unique cells use outer as a thin gold inner hairline plus a gold-blue halo; Set cells use outer as a thin green inner hairline plus a green halo. outer = thin outside frame (or the cell hairline), inner = the family colour just inside it on cards and ground labels, shimmer = the light sweep colour. Precedence stays ashen > unique > set > rank; Ashen keeps its own ember look and gets no trim. Effects per tier: data/ui.json rarityGlow.",
     "unique": {
       "outer": "#e8c35a",
       "inner": "#6f95ff",

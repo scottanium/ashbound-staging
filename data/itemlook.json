@@ -1,5 +1,5 @@
 {
-  "about": "v84v-itemlook: Diablo-style item cells. Nearly transparent black boxes replace the painted rarity frames on bag, stash, equip (doll) slots, tooltip icons and vendor shop icons. Rarity still reads as a faint tint and a thin low-alpha edge. Item art gets a stronger rarity-coloured glow plus higher contrast and saturation so it pops against the dark well. Ground drops keep their existing dark name labels (already a plain fill, not an ornate frame) and get the same stronger glow and contrast on the icon. Numbers live here; js/ab-itemlook.js applies them. Socket pips, charm-size cells, drag and drop and tap targets are unchanged.",
+  "about": "v84v-itemlook: Diablo-style item cells. Nearly transparent black boxes replace the painted rarity frames on bag, stash, equip (doll) slots, tooltip icons and vendor shop icons. Rarity still reads as a faint tint and a thin low-alpha edge. Item art gets a stronger rarity-coloured glow plus higher contrast and saturation so it pops against the dark well. v86c: the v86 rarity-ladder overlay no longer paints a colored frame on these cells; Unique/Set get a thin inner hairline and a pulsing halo instead. Ground drops keep their existing dark name labels (already a plain fill, not an ornate frame) and get the same stronger glow and contrast on the icon. Numbers live here; js/ab-itemlook.js applies them. Socket pips, charm-size cells, drag and drop and tap targets are unchanged.",
   "enabled": true,
   "box": {
     "rgb": "0,0,0",
@@ -75,7 +75,11 @@
     "set": {
       "px": 10,
       "alpha": 1,
-      "ring": 1.2
+      "ring": 1.2,
+      "pulse": true,
+      "pulseAlpha": 0.42,
+      "periodS": 2.8,
+      "pulseSize": "74%"
     },
     "unique": {
       "px": 12,
@@ -83,7 +87,12 @@
       "ring": 1.8,
       "pulse": true,
       "pulseAlpha": 0.52,
-      "periodS": 2.8
+      "periodS": 2.8,
+      "pulseColors": [
+        "#e8c35a",
+        "#6f95ff"
+      ],
+      "pulseSize": "78%"
     },
     "ashen": {
       "px": 14,
@@ -95,7 +104,8 @@
       "pulse": true,
       "pulseAlpha": 0.65,
       "periodS": 2.2,
-      "groundBoost": 1.2
+      "groundBoost": 1.2,
+      "pulseSize": "80%"
     }
   },
   "ground": {
@@ -125,6 +135,9 @@
   "pulse": {
     "size": "58%",
     "min": 0.22,
-    "max": 0.7
+    "max": 0.7,
+    "sizeUnique": "78%",
+    "sizeSet": "74%",
+    "sizeAshen": "80%"
   }
 }
