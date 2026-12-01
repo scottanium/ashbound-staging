@@ -74,7 +74,7 @@
     var s = S; S = null; if (!s) return;
     clearTimeout(s.timer);
     if (!s.live) return;
-    eatClick = Date.now();
+    eatClick = Date.now(); root.ABLeDrag.endAt = eatClick;
     doc.documentElement.classList.remove("le-dragging");
     s.el.classList.remove("le-drag-src");
     doc.querySelectorAll("#panel .le-slot-ok,#panel .le-slot-bad").forEach(function (e) { e.classList.remove("le-slot-ok", "le-slot-bad"); });
@@ -101,7 +101,7 @@
   }, { capture: true, passive: false });
   doc.addEventListener("pointerup", function (ev) { if (S && ev.pointerId === S.id) end(true); }, true);
   doc.addEventListener("pointercancel", function (ev) { if (S && ev.pointerId === S.id) end(false); }, true);
-  doc.addEventListener("click", function (ev) { if (Date.now() - eatClick < 400) { ev.stopPropagation(); ev.preventDefault(); eatClick = 0; } }, true);
+  doc.addEventListener("click", function (ev) { if (Date.now() - eatClick < 400) { ev.stopImmediatePropagation(); ev.preventDefault(); eatClick = 0; } /* v87d: immediate, so ab-itemtip (same document) never pops a card after a drop/swap */ }, true);
   doc.addEventListener("contextmenu", function (ev) { if (S && S.live) ev.preventDefault(); }, true);
-  root.ABLeDrag = { active: function () { return !!(S && S.live); }, last: null };
+  root.ABLeDrag = { active: function () { return !!(S && S.live); }, last: null, endAt: 0 };
 })(window);

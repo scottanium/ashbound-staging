@@ -87,7 +87,7 @@
     var ft = fcfg() && root.ABForgeYard && ABForgeYard.tier ? ABForgeYard.tier() : 0; if (ft) el.setAttribute("data-ft", ft); else el.removeAttribute("data-ft");
     var tk = root.ABForgeUI && ABForgeUI.testHtml ? ABForgeUI.testHtml() : "";
     el.innerHTML = '<div class="bh"><h2>' + esc(title) + '</h2><div class="bt">' + list.map(function (t) { return '<button type="button" data-bench-tab="' + esc(t.id) + '" class="' + (t.id === tab.id ? "on" : "") + '">' + icon(t) + "<span>" + esc(lab(t)) + "</span></button>"; }).join("") +
-      '</div><button type="button" class="bx" data-bench-close aria-label="Close">\u00d7</button></div><div class="wallet">' + walletLine() + '</div>' + tk + '<div class="bb">' + body + "</div>";
+      '</div><button type="button" class="bx" data-bench-close aria-label="Close">\u00d7</button></div><div class="wallet">' + walletLine() + tk + '</div><div class="bb">' + body + "</div>";
     el.hidden = false; el.setAttribute("data-tab", tab.id);
     var bb = el.querySelector(".bb"); if (bb && keep) bb.scrollTop = keep; // keep the place after an action
     el.querySelectorAll("[data-keep]").forEach(function (k) { var v = kept[k.getAttribute("data-keep")]; if (v) k.scrollTop = v; });

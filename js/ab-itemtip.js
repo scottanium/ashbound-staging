@@ -199,6 +199,8 @@
 
   function onClick(ev) {
     var t = ev.target;
+    /* v87d (Scott: charms popped their card when swapped out of the pouch): the click a touch drop leaves behind never opens a card */
+    if (root.ABLeDrag && (ABLeDrag.active() || Date.now() - (ABLeDrag.endAt || 0) < 450)) return;
     if (mode === "touch" && back && (t === back || (t && t.id === "ab-item-tip-back"))) { hide(); return; }
     var el = t && t.closest && t.closest('[data-act="select-item"]');
     if (!el) {

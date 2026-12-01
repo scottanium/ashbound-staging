@@ -52,6 +52,17 @@
     if (p && t && isFinite(t.x) && isFinite(t.y) && Math.hypot(t.x - p.x, t.y - p.y) > num(R.maxTiles, 12)) return false;
     return true;
   }
+  /* v87d (Scott: a mythical unique 'U Emberstride' read as a white item): Unique / Set / Mythical labels get their own dark plate,
+     saturated text, a thick glowing pulsing border and a ground beam. Data: groundLabels.special. Returns the kinds key or null. */
+  function special(it) {
+    var S = (cfg() || {}).special; if (!it || !S || S.enabled === false) return null;
+    var K = S.kinds || {}, myth = (it.tier || it.rarity) === "mythical" || it.rarity === "mythical";
+    var uq = !!(it.uniqueId || it.rarity === "unique" || it.ashen || (root.ABCraft && ABCraft.isUnique && ABCraft.isUnique(it)));
+    var se = !uq && !!(it.setId || it.rarity === "set" || (root.ABCraft && ABCraft.isSet && ABCraft.isSet(it)));
+    var k = uq ? (myth && K.mythicalUnique ? "mythicalUnique" : "unique") : se ? "set" : myth ? "mythical" : null;
+    return k && K[k] ? k : null;
+  }
+  function lowFx() { var C = root.ASHBOUND_CONFIG || {}; return !!C.LOW_FX; }
   /* from _d: loot t, item it, anchor (x,y) in CSS px, tile n, o = {fill, nm, big, out, alpha} */
   function add(t, it, x, y, n, o) {
     if (!on() || !t || !it) return false;
@@ -257,6 +268,7 @@
       e = E[i]; e.px = fontPx(e); var m = measure(ctx, e.text, e.px); e.shown = m.t;
       e.w = Math.ceil(padX * 2 + gpx + ggap + m.w); e.h = Math.max(minH, Math.ceil(e.px + padY * 2));
       e.p = prio(e.it); e.d = Math.hypot(e.ax - hx, e.ay - hy); e.k = kindOf(e.it); e.uid = e.t.uid || (e.it && e.it.uid);
+      e.sp = special(e.it); if (e.sp && !(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it))) { e.fill = c.special.kinds[e.sp].text || e.fill; e.out = c.special.kinds[e.sp].glow || e.out; }
     }
     var maxL = num(c.maxLabels, 40);
     dropped = 0; mctx = ctx;
@@ -288,6 +300,17 @@
     var res = [], nlead = 0;
     ctx.save(); ctx.setLineDash([]); ctx.shadowBlur = 0;
     // leaders first (under the plates)
+    var S = c.special || {}, SB = S.beam || {}, tnow = (root.performance ? performance.now() : Date.now()) / 1000, P = S.pulse || {};
+    var pul = lowFx() || P.enabled === false ? 1 : num(P.min, 0.55) + (num(P.max, 1) - num(P.min, 0.55)) * (0.5 + 0.5 * Math.sin(tnow * Math.PI * 2 / num(P.periodS, 1.6)));
+    var beams = [];
+    if (SB.enabled !== false) for (i = 0; i < E.length; i++) { e = E[i]; if (!e.sp) continue;
+      var K = S.kinds[e.sp], bw = num(SB.widthPx, 6), bh = num(SB.heightPx, 90), gr = ctx.createLinearGradient(0, e.ay, 0, e.ay - bh);
+      gr.addColorStop(0, K.beam || K.border || e.fill); gr.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = num(SB.alpha, 0.55) * (0.75 + 0.25 * pul); ctx.fillStyle = gr; ctx.fillRect(e.ax - bw / 2, e.ay - bh, bw, bh);
+      ctx.globalAlpha = num(SB.coreAlpha, 0.8) * (0.75 + 0.25 * pul); ctx.fillRect(e.ax - 1, e.ay - bh * 0.8, 2, bh * 0.8);
+      ctx.globalAlpha = num(SB.poolAlpha, 0.35) * pul; ctx.fillStyle = K.beam || K.border || e.fill; ctx.beginPath(); ctx.ellipse(e.ax, e.ay, bw * 1.6, bw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1; beams.push(e.uid); }
+    stats.beams = beams.length;
     ctx.lineWidth = num(L.width, 1); ctx.strokeStyle = L.color || "rgba(255,240,210,0.55)";
     for (i = 0; i < E.length; i++) {
       e = E[i]; if (e.skip) continue;
@@ -299,8 +322,14 @@
     for (i = 0; i < E.length; i++) {
       e = E[i]; if (e.skip) continue;
       var a = Math.max(dimF, e.alpha); ctx.globalAlpha = a;
-      rrect(ctx, e.x, e.y, e.w, e.h, rad); ctx.fillStyle = plate; ctx.fill();
-      ctx.globalAlpha = a * bA; ctx.lineWidth = 1; ctx.strokeStyle = e.fill; ctx.stroke(); ctx.globalAlpha = a;
+      var K2 = e.sp ? S.kinds[e.sp] : null, pc = K2 ? (K2.plate || S.plate || plate) : plate; e.pc = pc; e.bw = 1;
+      if (K2) { a = 1; ctx.globalAlpha = 1; }
+      rrect(ctx, e.x, e.y, e.w, e.h, rad); ctx.fillStyle = pc; ctx.fill();
+      /* glow = two wide low-alpha strokes under the border (no shadowBlur: cheap on phones) */
+      if (K2) { var gpx2 = num(S.glowPx, 10) * pul; ctx.strokeStyle = K2.glow || K2.border || e.fill;
+        ctx.globalAlpha = 0.16; ctx.lineWidth = gpx2; ctx.stroke(); ctx.globalAlpha = 0.28; ctx.lineWidth = gpx2 * 0.5; ctx.stroke();
+        ctx.globalAlpha = 0.7 + 0.3 * pul; ctx.lineWidth = e.bw = num(S.borderPx, 2.5); ctx.strokeStyle = K2.border || e.fill; ctx.stroke(); ctx.globalAlpha = a; stats.specialDrawn = (stats.specialDrawn || 0) + 1; }
+      else { ctx.globalAlpha = a * bA; ctx.lineWidth = 1; ctx.strokeStyle = e.fill; ctx.stroke(); ctx.globalAlpha = a; }
       glyph(ctx, e.k, e.x + padX + gpx / 2, e.y + e.h / 2, gpx, e.fill);
       ctx.font = fontOf(e.px); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
       var tx = e.x + padX + gpx + ggap, ty = e.y + e.h / 2 + 0.5;
@@ -312,7 +341,7 @@
       if (root.ABWear && ABWear.groundMark) ABWear.groundMark(ctx, e.it, rect);
       var hit = { x: e.x - gap / 2, y: e.y - gap / 2, w: e.w + gap, h: e.h + gap };
       if (root.ABPickup && ABPickup.label) ABPickup.label(e.t, hit, true);
-      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: plate, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
+      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: e.pc || plate, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
     }
     var pp = {}; for (i = 0; i < E.length; i++) { e = E[i]; if (!e.skip && e.x != null) pp[e.uid] = { dx: e.x - e.ax, dy: e.y - e.ay, col: e.col }; } prevPos = pp;
     var more = null;
@@ -324,7 +353,7 @@
     }
     ctx.restore(); ctx.globalAlpha = 1;
     stats.labels = res.length; stats.leaders = nlead; stats.layoutMs = Math.round(((root.performance ? performance.now() : Date.now()) - t0) * 1000) / 1000;
-    last = { labels: res, W: W, H: H, leaders: nlead, frame: frameN, more: more, culled: stats.culled || 0 };
+    last = { labels: res, W: W, H: H, leaders: nlead, frame: frameN, more: more, culled: stats.culled || 0, hero: { x: hx, y: hy }, beams: beams };
   }
-  root.ABGroundLabels = { cfg: cfg, on: on, goldOn: goldOn, begin: begin, add: add, inRange: inRange, flush: flush, last: function () { return last; }, kindOf: kindOf, prio: prio, stats: stats };
+  root.ABGroundLabels = { cfg: cfg, on: on, goldOn: goldOn, begin: begin, add: add, inRange: inRange, flush: flush, last: function () { return last; }, kindOf: kindOf, prio: prio, special: special, stats: stats };
 })(typeof window !== "undefined" ? window : globalThis);

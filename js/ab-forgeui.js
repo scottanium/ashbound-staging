@@ -242,8 +242,14 @@
       P + " .fpick button.on{box-shadow:0 0 0 2px #ffb060 inset,0 0 10px rgba(255,150,60,.5)}",
       P + " .nm," + P + " .fsh{font-family:var(--ua-title);letter-spacing:.03em;color:#ecd6b0}",
       // test kit buttons in the wallet line (data/forge.json testKit)
-      "#ab-bench .ftests{position:absolute;top:40px;right:8px;display:flex;flex-direction:column;gap:6px;z-index:5}",
-      P + ":has(.ftests) .wallet{padding-right:90px !important}",
+      /* v87d (Scott: the test buttons were in the way of crafting): one small chip at the right end of the wallet line (a row no forge control
+         uses), collapsed by default; tapping it shows the three test buttons in that same row, never over a crafting / forge control */
+      "#ab-bench .wallet{position:relative}#ab-bench:has(.ftests) .wallet{min-height:34px;margin-top:4px;box-sizing:border-box;display:flex;align-items:center}",
+      "#ab-bench .ftests{position:absolute;top:50%;right:6px;transform:translateY(-50%);display:flex;flex-direction:row-reverse;align-items:center;gap:6px;z-index:5}",
+      "#ab-bench .ftests:not(.open) .ftest:not(.fchip){display:none}",
+      "#ab-bench .ftest.fchip{min-width:0;min-height:32px;height:32px;padding:0 8px;font-size:10px;background:rgba(127,208,160,.22);color:#bfe8cf;border-color:rgba(127,208,160,.6)}",
+      "#ab-bench .ftests .ftest:not(.fchip){min-height:32px;height:32px;min-width:0;font-size:10px}",
+      P + ":has(.ftests) .wallet{padding-right:70px !important}",
       "#ab-bench .ftest{box-sizing:border-box;min-height:32px;min-width:72px;padding:0 10px;font:700 11px/1 sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#1b0f06;background:#7fd0a0;border:1px solid #2e6b48;border-radius:8px}#ab-bench .ftest.t2{background:#9ec8ff;border-color:#36557e}#ab-bench .ftest.t3{background:#e8c07a;border-color:#8a6230}",
       // forge tier skins (decoration only: box-shadows, backgrounds and absolutely placed ornaments; no layout box changes)
       F0 + "[data-ft='2'] .bh{background:linear-gradient(180deg,rgba(110,60,28,.32),rgba(0,0,0,0))}",
@@ -277,10 +283,12 @@
 
   /* ---------- test kit (data/forge.json testKit; Scott's crafting test button; enabled:false for live) ---------- */
   function TK() { var t = (F() || {}).testKit; return t && t.enabled ? t : null; }
+  var tkOpen = false; // v87d: collapsed by default (this session only)
   function testHtml() {
     var t = TK(); if (!t) return "";
     var y = t.tierButton !== false && root.ABForgeYard;
-    return '<div class="ftests">' +
+    return '<div class="ftests' + (tkOpen ? " open" : "") + '">' +
+      '<button type="button" class="ftest fchip" data-forge-test="toggle" aria-expanded="' + (tkOpen ? "true" : "false") + '">' + esc(tkOpen ? T("testChipOpen", "Test \u25b8") : T("testChip", "Test \u25c2")) + "</button>" +
       '<button type="button" class="ftest" data-forge-test="kit">' + esc(T("testKit", "Test kit")) + "</button>" +
       (y ? '<button type="button" class="ftest t2" data-forge-test="tier">' + esc(T("testTier", "Tier +")) + "</button>" : "") +
       (y ? '<button type="button" class="ftest t3" data-forge-test="reset">' + esc(T("testReset", "Reset")) + "</button>" : "") +
@@ -288,6 +296,7 @@
   }
   function test(kind) {
     var t = TK(), s = root.ASHBOUND && ASHBOUND.state, p = s && s.player; if (!t || !p) return { ok: false, toast: "Test kit is off.", kind: "bad" };
+    if (kind === "toggle") { tkOpen = !tkOpen; return null; }
     if (kind === "kit") {
       var got = [];
       Object.keys(t.mats || {}).forEach(function (id) { W().addMat(p, id, t.mats[id]); got.push(t.mats[id] + " " + W().matName(id)); });

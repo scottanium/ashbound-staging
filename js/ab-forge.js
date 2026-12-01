@@ -361,8 +361,7 @@
     var k = PK(), c = k.colors || {}, w = k.width || 252, rh = k.rowH || 46, ic = k.ico || [34, 40];
     return ["#ab-bench[data-tab=forge] .bb{overflow:hidden;display:flex;flex-direction:column;padding-bottom:4px;min-height:0}",
       "#ab-bench[data-tab=forge] .bh,#ab-bench[data-tab=forge] .wallet{flex:0 0 auto}",
-      "#ab-bench[data-tab=forge] .ftests{flex-direction:row;top:42px;gap:4px}#ab-bench[data-tab=forge] .ftest{min-height:22px;min-width:0;padding:0 8px;font-size:10px}",
-      "#ab-bench[data-tab=forge]:has(.ftests) .wallet{padding-right:236px !important}",
+      "#ab-bench[data-tab=forge] .ftest{min-height:32px;min-width:0;padding:0 8px;font-size:10px}", /* v87d: the kit chip sits in the wallet line (js/ab-forgeui.js) */
       "#ab-bench .fpl-wrap{flex:1 1 auto;min-height:0;display:flex;gap:8px}",
       "#ab-bench .fpl{flex:0 0 " + w + "px;width:" + w + "px;min-height:0;display:flex;flex-direction:column;border-right:1px solid #3a2c20;padding-right:6px}",
       "#ab-bench .fpl-flt{display:flex;flex-wrap:wrap;gap:3px;padding:0 0 4px;flex:0 0 auto}",

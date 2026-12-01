@@ -54,6 +54,9 @@
       ":is(#panel,body) .detail.item-pop .detail-actions .btn.item-drop-inline{flex:0 0 auto;min-width:88px;min-height:var(--ib-equip-h);display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:15px;padding:0 14px;}",
       ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn.item-drop-inline:only-child{flex:1 1 100%;}",
       ".detail.item-pop .detail-actions .btn.item-drop-inline svg{width:18px;height:18px;flex:0 0 auto;fill:currentColor;}",
+      /* v87e: with To Stash / To Bag in the row the main action (Equip / Slot charm) keeps one line and >= 120px; To Stash / Drop take the squeeze */
+      ":is(#panel,body) .detail.item-pop .detail-actions .row:has(.item-xfer-inline) > .btn:not(.item-drop-inline){flex:1 0 auto;min-width:120px;white-space:nowrap;padding-left:10px;padding-right:10px;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row:has(.item-xfer-inline) > .btn.item-drop-inline{min-width:0;padding:0 10px;flex:0 1 auto;white-space:nowrap;}",
       ".detail.item-pop .detail-scroll{flex:1 1 auto;min-height:0;overflow:auto;}",
       ".item-side-strip{position:absolute;top:40px;display:flex;flex-direction:column;gap:var(--ib-icon-gap);z-index:8;pointer-events:auto;}",
       ".item-side-strip.strip-right{left:100%;right:auto;margin-left:var(--ib-strip-gap);margin-right:0;}",
@@ -62,6 +65,7 @@
       ".item-icon-btn svg{width:18px;height:18px;flex:0 0 auto;fill:currentColor;}",
       ".item-icon-btn .item-icon-lab{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
       ".item-icon-btn.primary{font-weight:700;}",
+      ".item-drop-confirm .drop-noask{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:32px;font-size:14px;color:#d9ccb4;cursor:pointer}.item-drop-confirm .drop-noask input{width:20px;height:20px;margin:0;accent-color:#c8862a}",
       ".item-drop-confirm{display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:6;margin:0;padding:8px;border-radius:10px;border:1px solid var(--line,#9a7448);background:#1a1410;box-shadow:0 8px 20px rgba(0,0,0,0.55);}",
       ".item-drop-confirm.on{display:block;}",
       ".item-drop-confirm .drop-ask{display:block;margin:0 0 6px;font-size:13px;}",
@@ -74,6 +78,8 @@
   function ICO(d) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   }
+  var ARROW_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5h11.2l-4-4L12.3 4.4 20 12l-7.7 7.6-2.1-2.1 4-4H3z"/></svg>';
+  var ARROW_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10.5H9.8l4-4-2.1-2.1L4 12l7.7 7.6 2.1-2.1-4-4H21z"/></svg>';
   var ICONS = {
     unequip: ICO("M8 3l2 2h4l2-2 3 2v3l-3-1v12H8V7L5 8V5l3-2zm2 6v2h4V9h-4z"),
     stash: ICO("M4 7h16v3H4V7zm1 4h14v8H5v-8zm2 2v2h10v-2H7z"),
@@ -162,6 +168,24 @@
     var tmpl = worn ? (b.dropAskWorn || "Are you sure? Drop {name}?") : (b.dropAsk || "Drop {name}?");
     return fillAsk(tmpl, { name: name });
   }
+  /* v87d (Scott: let me turn off the second 'are you sure' on Drop): settings.dropConfirm (saved, default on). Off = Drop acts at once.
+     Settings button (data-act drop-confirm) and the confirm's 'Don't ask again' box. Text: data/ui.json itemBox.dropConfirmOn/Off/dropNoAsk. */
+  function IB() { return ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).itemBox || {}; }
+  function sets() { var A = root.ASHBOUND; return (A && A.state && A.state.settings) || null; }
+  function confirmOn() { var st = sets(); return !(st && st.dropConfirm === false); }
+  function saveSets() { var st = sets(); try { if (st && root.ABLeHost && ABLeHost.xe) ABLeHost.xe(st); } catch (e) {} }
+  function setConfirm(v) { var st = sets(); if (!st) return; st.dropConfirm = !!v; saveSets(); }
+  function dropConfirmButton(st) {
+    var b = IB(), on = !(st && st.dropConfirm === false);
+    return '<button class="btn" data-act="drop-confirm">' + String(on ? (b.dropConfirmOn || "Confirm before dropping: on") : (b.dropConfirmOff || "Confirm before dropping: off")) + "</button>";
+  }
+  function hookConfirm() {
+    if (!root.ABLeGame || !ABLeGame.HOOK) { setTimeout(hookConfirm, 60); return; }
+    ABLeGame.HOOK["drop-confirm"] = function (H) {
+      var st = H.o.settings; st.dropConfirm = st.dropConfirm === false; if (H.xe) H.xe(st);
+      var b = IB(); return { toast: st.dropConfirm ? (b.dropConfirmToastOn || "Drop will ask first.") : (b.dropConfirmToastOff || "Drop acts at once."), save: false };
+    };
+  }
   function showConfirm(box) {
     var conf = box && box.querySelector(".item-drop-confirm");
     if (!conf) return;
@@ -172,6 +196,7 @@
     var ybtn = conf.querySelector("[data-drop-ok]");
     if (kbtn) kbtn.textContent = b.dropKeep || "Keep";
     if (ybtn) ybtn.textContent = b.dropYes || "Drop";
+    var nk = conf.querySelector("[data-drop-noask]"); if (nk) nk.checked = false;
     conf.classList.add("on");
   }
 
@@ -189,7 +214,16 @@
 
     // v84k: Drop sits inside the card, next to Equip, as a normal iron button. Beside the card it could end up
     // under the compare card or the Island on iPhone 17 landscape.
-    var dropBtn = null;
+    var dropBtn = null, xferBtn = null;
+    /* v87d (Scott: the move-to-stash button must be clearer): wherever the stash can be used (town / Stash tab), "To Stash" (bag or worn) / "To Bag"
+       (stash side) is a full-size labelled button with an arrow, beside Equip / Drop. Labels: data/ui.json itemBox.toStash / toBag. */
+    function xferKind(btn) {
+      if (box.id === "detail-compare") return null;
+      var a = btn.getAttribute("data-act"), t = dropTarget();
+      if (a === "to-stash" || (a === "unequip" && btn.getAttribute("data-dest") === "stash")) return "toStash";
+      if (a === "to-pack" && t && t.where === "stash") return "toBag";
+      return null;
+    }
     /* v84k: at the vendor the Equipped compare card is for reading only; no Unequip / Stash / Drop on it. */
     var A0 = root.ASHBOUND, atVendor = box.id === "detail-compare" && !!(A0 && A0.state && A0.state.ui && A0.state.ui.panel === "vendor");
     function take(btn) {
@@ -204,6 +238,7 @@
         if (!dropBtn) dropBtn = btn; else btn.remove();
         return;
       }
+      if (!xferBtn && xferKind(btn)) { xferBtn = btn; return; }
       restyleIcon(btn);
       strip.appendChild(btn);
     }
@@ -226,6 +261,19 @@
       row.appendChild(dropBtn);
       actions.classList.remove("is-empty");
     }
+    if (xferBtn) {
+      if (!row) {
+        if (!actions) { actions = document.createElement("div"); actions.className = "detail-actions"; box.appendChild(actions); }
+        row = document.createElement("div"); row.className = "row"; actions.appendChild(row);
+      }
+      var bx = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).itemBox || {}, xk = xferKind(xferBtn), xl = xk === "toBag" ? (bx.toBag || "To Bag") : (bx.toStash || "To Stash");
+      xferBtn.classList.add("btn", "item-drop-inline", "item-xfer-inline"); xferBtn.classList.remove("slim", "primary", "item-icon-btn", "equip-btn");
+      xferBtn.setAttribute("data-xfer", xk);
+      xferBtn.innerHTML = (xk === "toBag" ? ARROW_L : ARROW_R) + '<span class="item-drop-lab">' + xl + "</span>";
+      xferBtn.setAttribute("aria-label", xl);
+      if (dropBtn && dropBtn.parentNode === row) row.insertBefore(xferBtn, dropBtn); else row.appendChild(xferBtn);
+      actions.classList.remove("is-empty");
+    }
     if (actions && row && !row.querySelector("button")) actions.classList.add("is-empty");
 
     if (!atVendor && !box.querySelector(".item-drop-confirm")) {
@@ -235,7 +283,8 @@
       conf.innerHTML = '<span class="drop-ask">' + dropAskText() + '</span><div class="row">' +
         '<button type="button" class="btn slim" data-drop-cancel="1">' + (b0.dropKeep || "Keep") + '</button>' +
         '<button type="button" class="btn slim primary" data-act="drop" data-drop-ok="1">' + (b0.dropYes || "Drop") + '</button>' +
-        "</div>";
+        "</div>" +
+        '<label class="drop-noask"><input type="checkbox" data-drop-noask="1"><span>' + (b0.dropNoAsk || "Don't ask again") + "</span></label>";
       box.appendChild(conf);
     }
   }
@@ -554,10 +603,12 @@
       if (box) hideConfirm(box);
       return;
     }
+    if (t.closest(".drop-noask")) { ev.stopPropagation(); return; } // the checkbox toggles itself; the card stays
     var dropOk = t.closest("[data-act=drop][data-drop-ok]");
-    if (dropOk) return;
+    if (dropOk) { var nk = box && box.querySelector("[data-drop-noask]"); if (nk && nk.checked) setConfirm(false); return; }
     var dropBtn = t.closest("[data-act=drop]");
     if (!dropBtn) return;
+    if (!confirmOn()) return; // v87d: confirm off -> Drop acts at once
     if (!root.document.body.classList.contains("item-pop-open")) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -569,10 +620,11 @@
   function boot() {
     applyVars();
     root.document.addEventListener("click", onClick, true);
+    hookConfirm();
     schedule();
   }
 
-  root.ABItemBox = { place: schedule, layout: place, cfg: cfg };
+  root.ABItemBox = { place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn };
   root.addEventListener("resize", schedule);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
