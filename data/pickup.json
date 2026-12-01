@@ -27,7 +27,9 @@
   },
   "prompt": {
     "reach": 1.4,
-    "lootFirst": true
+    "lootFirst": true,
+    "prefer": "best",
+    "about": "v87c: the Pick up button / E key take the best visible item within reach (rank, then item level, then nearest; ABInvPots.better); hidden drops (Ground filter / Show <rarity> and up) are never offered."
   },
   "door": {
     "guard": true,
@@ -192,5 +194,89 @@
       "mark": "star"
     },
     "markPx": 5
+  },
+  "groundLabels": {
+    "about": "v87c (Scott pt830u: 'make item names show up more over the trees and more clear ... target picking'). js/ab-groundlabels.js draws every ground label on a layer above all scenery (after ABZoneGfx.post: trees, walls, buildings, canopies, FX, lighting); the beam/glow stays on the item. Plate: dark rounded box (plate, radius, borderAlpha = rarity-coloured 1px edge), text in the rarity ladder colour (or the Loot Filter recolour) at fontPx (bigPx for the Loot Filter 'Larger name', x largeTextMul with Large text) with an outlinePx dark outline, a type glyph (glyphPx: weapon, armor, jewelry, book, rune, charm, gem, potion, gold) left of the name; Unique/Set get the v86c double trim. Layout: labels whose default spot (offsetY above the drop) would collide form a pile: one column (up to maxRows, more columns when taller) sorted best rank on top, piles pushed apart, kept inside the screen and clear of the Dynamic Island (edgePx/topPx); a label moved more than leader.minPx from its drop gets a leader line. Tap: each plate plus half the gap around it is that item's tap box (boxes never overlap), so a tap on a label picks exactly that item (walks there if needed). maxLabels = most labels drawn (best and nearest first; the rest keep their icon tap box). gold.show: gold piles get a small label too. Off (enabled false) = the old in-place names. avoid: on-screen controls (CSS selectors) that swallow canvas taps within avoidPadPx; labels are laid out off them so every label stays tappable. cover: HUD pieces drawn over the game (top bar, quest banner, minimap, orbs) that labels are also kept off (coverPadPx). A pile with no room for one block is placed column by column; only when even that fails are its lowest labels left off (their icon stays tappable). more: when labels are left off, a small '+N more' chip near them says how many (display only; walk closer, use the Ground filter or E). searchRings: how far (grid rings) a pile or label looks for a free spot. Order: rarity ladder index (common 0 ... mythical 7), Unique/Set/runeword/rift above all; kindPrio overrides it for drop kinds (runes and books with the rares, potions and gems just above commons, gold last). Better labels always get a spot first; a worse label is only shown while a better one is left off when the better one cannot fit anywhere. fillFails: after this many labels in a row find no free spot the screen counts as full. relayoutMs: while the camera moves a placed layout is kept (if it still fits) and redone at most this often; a label keeps its last spot when it can (no jumping). sticky: a label keeps its spot while it still fits, so picking one item from a pile does not reshuffle the others (new labels are laid out around them).",
+    "enabled": true,
+    "font": "600 {px}px \"Avenir Next\", \"Segoe UI\", sans-serif",
+    "fontPx": 13,
+    "bigPx": 16,
+    "largeTextMul": 1.2,
+    "maxTextW": 170,
+    "padX": 6,
+    "padY": 5,
+    "minPlateH": 24,
+    "gap": 4,
+    "radius": 4,
+    "plate": "rgba(10,7,5,0.86)",
+    "borderAlpha": 0.55,
+    "outline": "rgba(0,0,0,0.92)",
+    "outlinePx": 2.5,
+    "glowPx": 6,
+    "dimFloor": 0.8,
+    "glyphPx": 12,
+    "glyphGap": 5,
+    "offsetY": 20,
+    "maxRows": 8,
+    "edgePx": 4,
+    "topPx": 4,
+    "maxLabels": 40,
+    "maxCollect": 120,
+    "leader": {
+      "minPx": 10,
+      "width": 1,
+      "color": "rgba(255,240,210,0.6)"
+    },
+    "leaderLift": 6,
+    "gold": {
+      "show": true,
+      "color": "#e8c35a"
+    },
+    "avoid": [
+      "#joystick",
+      "#btn-attack",
+      "#skillbar",
+      "#belt-left",
+      "#belt-right",
+      "#dock",
+      "#interact",
+      "#quest-track",
+      "#tutor",
+      "#btn-mute",
+      "#skillbar *",
+      "[id^=skill-]",
+      "#flask-life",
+      "#flask-mana",
+      "#dock *"
+    ],
+    "avoidPadPx": 14,
+    "cover": [
+      "#topbar",
+      "#quest-banner",
+      "#minimap",
+      "#life-orb",
+      "#mana-orb",
+      "#stam-bar",
+      "#obj-arrow"
+    ],
+    "coverPadPx": 3,
+    "more": {
+      "show": true,
+      "text": "+{n} more",
+      "px": 12,
+      "color": "#cfc6b4",
+      "plate": "rgba(10,7,5,0.7)"
+    },
+    "searchRings": 8,
+    "kindPrio": {
+      "rune": 3,
+      "book": 3,
+      "potion": 0.5,
+      "gem": 0.5,
+      "gold": -2
+    },
+    "fillFails": 3,
+    "relayoutMs": 250,
+    "sticky": true
   }
 }
