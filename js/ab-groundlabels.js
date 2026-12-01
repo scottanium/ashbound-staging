@@ -4,7 +4,7 @@
    thin outline, a type glyph, Unique/Set double trim (ABRarityGlow.groundLabel), never overlapping (piles become columns, best on top,
    with leader lines back to the drop). Each plate (plus half the gap around it) is that item's tap box (ABPickup.label(..., true));
    boxes never overlap, so a tap on a label picks exactly that item. The beam and glow stay on the item (drawn in _d as before).
-   Hidden drops (ABGround / Loot Filter) never reach add(). LOW cost: text widths cached, layout cached while the pile does not change. */
+   Hidden drops (ABGround / Loot Filter) never reach add(). v87d: only drops on screen and near the hero are labelled (inRange, data range). LOW cost: text widths cached, layout cached while the pile does not change. */
 (function (root) {
   "use strict";
   var stats = { order: "", frames: 0, labels: 0, layoutMs: 0, cacheHits: 0, leaders: 0 };
@@ -38,10 +38,24 @@
     else if (it.rarity === "potion" || it.rarity === "gem" || it.rarity === "mat") i = Math.min(i, 0.5);
     return i;
   }
-  function begin() { list.length = 0; }
+  function begin() { list.length = 0; stats.culled = 0; }
+  /* v87d (Scott t838u: 'gear from across the map is popping up over me'): a drop gets a label only when its anchor is inside the
+     visible view (plus range.marginPx) AND it is within range.maxTiles of the hero (world distance). Anything else is never added,
+     so it is never clamped to a screen edge, never takes a label slot and never counts in the '+N more' chip. */
+  function inRange(t, x, y, W, H) {
+    var R = (cfg() || {}).range || {}; if (R.enabled === false) return true;
+    var m = num(R.marginPx, 16), s = st(), v = s && s.view;
+    if (W == null && v && v.w) { W = v.w; H = v.h; }
+    if (!isFinite(x) || !isFinite(y)) return false;
+    if (W != null && (x < -m || x > W + m || y < -m || y > H + m)) return false;
+    var p = s && s.player;
+    if (p && t && isFinite(t.x) && isFinite(t.y) && Math.hypot(t.x - p.x, t.y - p.y) > num(R.maxTiles, 12)) return false;
+    return true;
+  }
   /* from _d: loot t, item it, anchor (x,y) in CSS px, tile n, o = {fill, nm, big, out, alpha} */
   function add(t, it, x, y, n, o) {
     if (!on() || !t || !it) return false;
+    if (!inRange(t, x, y)) { stats.culled = (stats.culled || 0) + 1; return true; }
     var c = cfg(); if (list.length >= num(c.maxCollect, 120)) return true;
     list.push({ t: t, it: it, ax: x, ay: y, fill: o.fill, text: String(o.nm == null ? it.name || "" : o.nm), big: !!o.big, out: o.out, alpha: o.alpha == null ? 1 : o.alpha });
     return true;
@@ -93,7 +107,7 @@
   function layout(E, W, H, fill) {
     var c = cfg(), gap = num(c.gap, 4), offY = num(c.offsetY, 20), I = insets(), edge = num(c.edgePx, 4);
     var L = I.left + edge, Rr = W - I.right - edge, T = I.top + num(c.topPx, 4), B = H - I.bottom - edge, maxRows = num(c.maxRows, 8);
-    var i, j, placed = avoid.slice(), colId = 1, clampedAny = false, pk;
+    var i, j, placed = avoid.slice(), colId = 1, clampedAny = false, pk, RG = c.range || {}, maxShift = RG.enabled === false ? 0 : num(RG.maxShiftPx, 0);
     for (pk in prevPos) colId = Math.max(colId, (prevPos[pk].col || 0) + 1);
     /* sticky: a label shown last frame keeps its spot (relative to its drop) while that spot is still free and on screen,
        so picking one item out of a pile does not reshuffle the rest; only new labels are laid out around them */
@@ -157,6 +171,8 @@
       stats.tries = (stats.tries || 0);
       for (s = 0; s < tries.length && !best; s++) { stats.tries++;
         var cb = clampBox({ x: b0.x + tries[s][0], y: b0.y + tries[s][1], w: tw, h: th }), ok = true;
+        /* v87d: a label block never lands further than range.maxShiftPx from its own drop (no names flung across the screen) */
+        if (maxShift > 0) { var nx = Math.max(cb.x, Math.min(cb.x + cb.w, ax)), ny = Math.max(cb.y, Math.min(cb.y + cb.h, ay)); if (Math.hypot(nx - ax, ny - ay) > maxShift) { stats.shiftRejects = (stats.shiftRejects || 0) + 1; continue; } }
         for (j = 0; j < placed.length; j++) if (inter(cb, placed[j], gap)) { ok = false; break; }
         if (ok) best = cb;
       }
@@ -235,7 +251,8 @@
     if (!on() || !list.length) { last = { labels: [], W: W, H: H, leaders: 0 }; stats.labels = 0; return; }
     var c = cfg(), t0 = (root.performance ? performance.now() : Date.now());
     var padX = num(c.padX, 6), padY = num(c.padY, 5), gpx = num(c.glyphPx, 12), ggap = num(c.glyphGap, 5), minH = num(c.minPlateH, 24), gap = num(c.gap, 4);
-    var E = list.slice(), hx = hero ? hero.x : W / 2, hy = hero ? hero.y : H / 2, i, e;
+    var E = list.filter(function (q) { return inRange(q.t, q.ax, q.ay, W, H); }), hx = hero ? hero.x : W / 2, hy = hero ? hero.y : H / 2, i, e;
+    if (!E.length) { last = { labels: [], W: W, H: H, leaders: 0, culled: stats.culled || 0 }; stats.labels = 0; chip = null; prevPos = {}; return; }
     for (i = 0; i < E.length; i++) {
       e = E[i]; e.px = fontPx(e); var m = measure(ctx, e.text, e.px); e.shown = m.t;
       e.w = Math.ceil(padX * 2 + gpx + ggap + m.w); e.h = Math.max(minH, Math.ceil(e.px + padY * 2));
@@ -307,7 +324,7 @@
     }
     ctx.restore(); ctx.globalAlpha = 1;
     stats.labels = res.length; stats.leaders = nlead; stats.layoutMs = Math.round(((root.performance ? performance.now() : Date.now()) - t0) * 1000) / 1000;
-    last = { labels: res, W: W, H: H, leaders: nlead, frame: frameN, more: more };
+    last = { labels: res, W: W, H: H, leaders: nlead, frame: frameN, more: more, culled: stats.culled || 0 };
   }
-  root.ABGroundLabels = { cfg: cfg, on: on, goldOn: goldOn, begin: begin, add: add, flush: flush, last: function () { return last; }, kindOf: kindOf, prio: prio, stats: stats };
+  root.ABGroundLabels = { cfg: cfg, on: on, goldOn: goldOn, begin: begin, add: add, inRange: inRange, flush: flush, last: function () { return last; }, kindOf: kindOf, prio: prio, stats: stats };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -77,7 +77,7 @@
         '<button type="button" class="le-fdel" data-act="le-filter-del" data-i="' + i + '" aria-label="Delete">\u00d7</button></div>';
     }).join("");
     return '<div class="le-fsheet" role="dialog" aria-label="' + esc(d.title || "Loot Filter") + '"><div class="le-fin"><div class="le-fhead"><b>' + esc(d.title || "Loot Filter") + "</b><span>" + esc(d.help || "") + "</span></div>" +
-      minRow() + '<div class="le-frules">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
+      minRow() + charmRow() + '<div class="le-frules">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
       '<div class="le-fbtns"><button type="button" class="btn slim le-btn le-fmaster" data-act="le-filter-onoff">' + esc(d.title || "Loot Filter") + ": " + (f.on ? "on" : "off") + '</button><span class="le-fgap"></span>' +
       (f.rules.length < (d.max || 20) ? '<button type="button" class="btn slim le-btn" data-act="le-filter-edit" data-i="new">' + esc(d.addLabel || "New rule") + "</button>" : "") +
       '<button type="button" class="btn slim primary le-btn" data-act="le-filter-close">Done</button></div></div></div>';
@@ -92,12 +92,23 @@
     return '<div class="le-frow le-fmin" data-ground-min="' + esc(cur) + '" title="' + esc(m.rowHelp || "") + '"><span class="le-flab">' + esc(m.rowLabel || "Show") + '</span><div class="le-fchips">' + ch + '<span class="le-fminafter">' + esc(m.rowAfter || "and up") + "</span></div></div>" +
       '<p class="le-fminhelp">' + esc(m.rowHelp || "") + "</p>";
   }
+  // v87d (Scott t837u): 'Charms [Show all] [Rare+] .. [Hide all]' picker (data/pickup.json ground.charms; state in settings via ABGround.setCharms)
+  function charmRow() {
+    var G = root.ABGround, k = G && G.charmCfg && G.charmCfg(); if (!k) return "";
+    var cur = G.charmMode(), R = (root.ASHBOUND_DATA && (ASHBOUND_DATA.rarityTable || ASHBOUND_DATA.rarity) || {}).ranks || [];
+    var col = function (id) { var r = R.find(function (x) { return x.id === id; }); return r ? r.color : ""; };
+    var ch = G.charmOpts().map(function (id) { var on = id === cur, c = col(id);
+      return '<button type="button" class="le-fchip le-fcharmchip' + (on ? " is-on" : "") + '" data-act="le-filter-charms" data-val="' + esc(id) + '" aria-pressed="' + on + '"' + (c ? ' style="--rk:' + esc(c) + '"' : "") + ">" + esc(G.charmLabel(id)) + "</button>"; }).join("");
+    return '<div class="le-frow le-fcharms" data-ground-charms="' + esc(cur) + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Charms") + '</span><div class="le-fchips">' + ch + "</div></div>" +
+      '<p class="le-fcharmhelp">' + esc(k.rowHelp || "") + "</p>";
+  }
   function saveSettings(h) { bump(); try { h.o.ui.rev = (h.o.ui.rev || 0) + 1; } catch (e) {} return { save: false, le: "filter", settings: true }; }
   function install() {
     if (!root.ABLeGame || ABLeGame.ACTS["le-filter-open"]) return;
     var A = function (n, f) { ABLeGame.ACTS[n] = f; };
     A("le-filter-open", function (h) { cfg(); h.o.ui.leFilter = true; h.o.ui.leFEdit = null; return { save: false }; });
     A("le-filter-min", function (h, d) { var G = root.ABGround; var r = G && G.setMin ? G.setMin(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
+    A("le-filter-charms", function (h, d) { var G = root.ABGround; var r = G && G.setCharms ? G.setCharms(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-close", function (h) { h.o.ui.leFilter = false; h.o.ui.leFEdit = null; persist(h); return { save: false }; });
     A("le-filter-onoff", function (h) { var f = cfg(); f.on = !f.on; persist(h); return saveSettings(h); });
     A("le-filter-toggle", function (h, d) { var r = cfg().rules[+d.i]; if (r) { r.on = r.on === false; persist(h); } return saveSettings(h); });
@@ -161,6 +172,8 @@
       ".le-flv{display:inline-flex;align-items:center;gap:4px;font-size:11px}.le-flv b{min-width:30px;text-align:center;color:#ffe2a8}",
       ".le-fmin{border-bottom:1px solid var(--line-dim,#5a4630);padding-bottom:3px}.le-fminchip{color:var(--rk,inherit)}.le-fminchip.is-on{color:var(--rk,#ffe2a8);border-color:var(--rk,#ffd38a);box-shadow:inset 0 0 0 1px var(--rk,#ffd38a)}.le-fminafter{font-size:11px;opacity:.8;margin-left:4px}",
       ".le-fminhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
+      ".le-fcharms{border-bottom:1px solid var(--line-dim,#5a4630);padding-bottom:3px}.le-fcharmchip{color:var(--rk,inherit)}.le-fcharmchip.is-on{color:var(--rk,#ffe2a8);border-color:var(--rk,#ffd38a);box-shadow:inset 0 0 0 1px var(--rk,#ffd38a)}",
+      ".le-fcharmhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
       ".le-fstep{width:32px;height:32px;border:1px solid var(--line-dim,#5a4630);border-radius:4px;background:rgba(0,0,0,.35);color:inherit;font-size:15px}"
     ].join("");
     (root.document.head || root.document.documentElement).appendChild(s);

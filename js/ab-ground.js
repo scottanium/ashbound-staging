@@ -54,8 +54,36 @@
     if ((it.quest || it.questItem) && keep.indexOf("quest") >= 0) return true;
     return false;
   }
+  /* v87d (Scott t837u): ground.charms, a charm-only picker. settings[charms.setting] = 'all' | rank id (charms below it hidden) | 'none' */
+  function ccfg() { var c = cfg(); return (c && c.charms && c.charms.enabled !== false) ? c.charms : null; }
+  function charmOpts() { var k = ccfg(); return k ? (k.options || ["all", "none"]).slice() : []; }
+  function charmMode() {
+    var k = ccfg(); if (!k) return "all"; var v = settings()[k.setting || "groundCharms"], o = charmOpts();
+    if (v && o.indexOf(v) >= 0) return v;
+    return o.indexOf(k["default"]) >= 0 ? k["default"] : "all";
+  }
+  function setCharms(v, s) {
+    var k = ccfg(); if (!k || charmOpts().indexOf(v) < 0) return null; s = s || settings();
+    s[k.setting || "groundCharms"] = v;
+    var t = v === "all" ? (k.toastAll || "Showing every charm.") : v === "none" ? (k.toastNone || "Hiding every charm on the ground.") : String(k.toastRank || "Charms: showing {rank} and up.").split("{rank}").join(rankName(v));
+    return { charms: v, toast: t };
+  }
+  function charmLabel(v) { var k = ccfg() || {}; return v === "all" ? (k.allLabel || "Show all") : v === "none" ? (k.noneLabel || "Hide all") : String(k.rankLabel || "{rank}+").split("{rank}").join(rankName(v)); }
+  function charmHidden(it) {
+    var k = ccfg(); if (!k || !it || !it.charm) return false;
+    var v = charmMode(); if (v === "all") return false;
+    if (v !== "none") {
+      var lad = (mcfg() && mcfg().ladder) || ((D().pickup || {}).labels || {}).rankOrder || ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"];
+      var need = lad.indexOf(v), have = lad.indexOf(rankOf(it)); if (have < 0) have = lad.indexOf(it.rarity);
+      if (need < 0 || have >= need) return false;
+    }
+    if (spared(it)) return false;
+    if (cfg().ruleWins !== false && root.ABLeFilter && ABLeFilter.verdict) { var r = ABLeFilter.verdict(it); if (r && r.act && r.act !== "hide") return false; }
+    return true;
+  }
   function hidden(it) {
     if (it && it.item) it = it.item;
+    if (it && it.charm && ccfg()) return charmHidden(it);
     var m = mode(); if (!m || !it || !(m.hide || []).length) return false;
     if (cfg().gearOnly !== false && !isGear(it)) return false;
     if (spared(it)) return false;
@@ -72,7 +100,7 @@
     return (typeof a === "number" && a > 0 && a < 1) ? a : 1;
   }
   function vis(list) {
-    if (!list || !mode()) return list || [];
+    if (!list || (!mode() && !ccfg())) return list || [];
     var out = [];
     for (var i = 0; i < list.length; i++) { var l = list[i]; if (!(l && l.item && hidden(l.item))) out.push(l); }
     return out;
@@ -94,5 +122,5 @@
     var m = c.modes[next] || {};
     return { mode: next, toast: m.toast || m.label || next };
   }
-  root.ABGround = { cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
+  root.ABGround = { cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);
