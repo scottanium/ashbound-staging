@@ -4614,8 +4614,10 @@
       "lockedHint": "Rank up to Mythical at the Forge to wake it.",
       "hintColor": "#ffcf96",
       "previewForged": true,
-      "countForged": "{n} lines: {s} stats + {a} forged + effect",
-      "countForgedNoFx": "{n} lines: {s} stats + {a} forged",
+      "countForged": "{l} rolled lines + effect",
+      "countForgedNoFx": "{l} rolled lines",
+      "countForgedCap": "{l} rolled lines + effect + capstone",
+      "countForgedAbout": "v88a (Scott: a dropped Mythical Shadechord read '4 stats + 2 forged' though he never forged it). Lines added by a Rank Up, a Mythical capstone drop or the Ashen fill roll like any other line, so the card counts every stat line as rolled: {l} = stat lines (fixed + added), {n} = all lines, {s} = fixed stats, {a} = added lines.",
       "kotoPolishV87f": ["lockedHint", "countForged", "countForgedNoFx"]
     }
   }

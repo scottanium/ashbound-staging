@@ -640,6 +640,8 @@
    "5": "assets/awaken/ashen_kilntooth-awake-5.png"
   }
  },
+ "ashenUseOriginal": true,
+ "ashenUseOriginalAbout": "v87h (Scott t864u/t865u): an Ashen unique (ashen_<id>) shows the art of its original unique <id> (the newer unique art), with the Ashen tint and ember A badge on top (data/ui.json ashenMark.tint / letter). Its own ashen_<id> entries stay as a fallback; false = old behaviour.",
  "badge": {
   "show": true
  }

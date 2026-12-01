@@ -836,7 +836,10 @@
   },
   "bonusPower": {
     "enabled": true,
-    "mul": 1.0,
+    "mul": 0.25,
+    "mulAbout": "v87h: was 1.0. At 1.0 every bonus stat scaled like a full gear line and awakened (x4) on top, so a full awakened set was worth about 2x the best non-set Mythical gear at L40-50 (line value) and 2-8x on the hero sheet (v87h-notes/SETS.md). 0.25 puts a natural Fabled full set at about 1.25x the best of 9 Mythical rolls for the same slots, and a Forge-ranked Mythical set about 1.4x. Raise it to make sets stronger.",
+    "bestPieces": true,
+    "bestPiecesAbout": "v87h: an active bonus row reads the rank and item level of its best row.count worn pieces (not the average of all worn), so putting on one more, weaker piece never shrinks a bonus you already had. false = old average.",
     "about": "v87f (Scott t843u/t844u): set bonus numbers grow with the worn pieces' average item level and average rank through Item Power (levelPower x rarity, the same multipliers as gear stats; utility stats like resists only by utilityMul). Replaces setAverageMuls while enabled. A piece ranked up at the Forge raises the average rank. mul scales every bonus."
   }
 }

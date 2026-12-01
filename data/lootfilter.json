@@ -18,7 +18,7 @@
   "bigSize": 15,
   "acts": [["show", "Show"], ["hide", "Hide"], ["recolor", "Recolor"], ["big", "Larger name"]],
   "ranks": [["magic", "Magic"], ["rare", "Rare"], ["elite", "Elite"], ["epic", "Epic"], ["legendary", "Legendary"], ["fabled", "Fabled"], ["mythical", "Mythical"]],
-  "families": [["unique", "Unique"], ["set", "Set"]],
+  "families": [["unique", "Unique"], ["ashen", "Ashen unique"], ["set", "Set"]], "ashenKind": {"enabled": true, "ruleV": 2, "hideHidesDrop": true, "about": "v88a (Scott): Kind 'Ashen unique' matches only Ashen uniques; Kind 'Unique' in a rule saved from v88a on (rule.v 2) matches regular uniques only, so he can show only Ashens, hide regular uniques, or both (top rule wins). Rules saved before v88a (no v) keep treating Ashen like Unique. A Hide rule on Kind Unique / Ashen unique also keeps those drops out of the ground layer (not named, tapped or offered by Pick up / E; js/ab-ground.js hidden). Kept in settings.leFilter like every rule."},
   "slots": [["weapon", "Weapon"], ["offhand", "Off-hand"], ["helm", "Helm"], ["armor", "Body armor"], ["gloves", "Gloves"], ["belt", "Belt"], ["boots", "Boots"], ["ring", "Ring"], ["amulet", "Amulet"]],
   "colors": {"white": "#ffffff", "gold": "#ffd34a", "orange": "#ff9a3c", "red": "#ff5a4a", "pink": "#ff7ad9", "violet": "#b98cff", "blue": "#6fb8ff", "cyan": "#5fe8e8", "green": "#7fe08a", "lime": "#c8f060", "grey": "#9a9a9a", "tan": "#c8a070"}
 }

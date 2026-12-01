@@ -14,5 +14,12 @@
     "trackFound": true
   },
   "setAffixes": { "common": 3, "magic": 3, "rare": 3, "elite": 3, "epic": 3, "legendary": 4, "fabled": 4, "mythical": 5 },
-  "setRollVersion": 1
+  "setRollVersion": 1,
+  "setTier": {
+    "about": "v87h (Scott t841u: sets mostly Epic, one Fabled in a long time). Before v87h a set piece's rank was fixed by its set (data/sets.json baseRarity: 6 sets Epic, Pale Watch and Name Oath Fabled), so difficulty, rifts and monster level never changed it and no set piece could ever be Legendary. Now each dropped set piece rolls its rank from the same Epic/Legendary/Fabled/Mythical chances a normal item has at that drop (data/power.json drops: monster level, champion/elite/boss bump, Magic Find, difficulty, rift tier; js/ab-lootpick.js rollSetTier), never below the set's baseRarity. upMul multiplies the chance of each grade above Epic for set pieces (1 = exactly normal gear). Dropped set pieces still stop at Fabled (js/ab-craft.js tierCap: only the Forge's Rank Up takes a set piece to Mythical), so a Mythical roll becomes Fabled while mythicalToFabled is true. A rolled-up rank is level-gated: its premium above the set's baseRarity is blended by item level like normal gear (js/ab-budget.js, item.tierRoll). enabled:false = the old fixed ranks.",
+    "enabled": true,
+    "grades": ["epic", "legendary", "fabled", "mythical"],
+    "upMul": { "legendary": 1, "fabled": 1, "mythical": 1 },
+    "mythicalToFabled": true
+  }
 }

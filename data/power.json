@@ -443,6 +443,12 @@
   "riftTierHp": 1.16,
   "riftTierDmg": 1.07,
   "riftTiers": 30,
+  "riftFastClear": {
+   "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1.",
+   "enabled": true,
+   "steps": [ { "under": 15, "tiers": 3 }, { "under": 30, "tiers": 2 } ],
+   "toast": "Rift {tier} cleared in {s}s! +{n} tiers unlocked."
+  },
   "difficultyAdd": {
    "kindled": {
     "hpMul": 2.5,
@@ -747,7 +753,7 @@
    "about": "Punch adds one socket up to the base's max; Seal removes one empty socket. So you can make an exact count for a runeword. Not on uniques, sets or finished runewords."
   },
   "rankUpFamily": {
-   "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold).",
+   "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold). v87h: the Mythical step is 3 Rank Stone IV (was 7; Stone IV was too grindy), so in stones it is now under a normal item's expected 6.7, but it still costs 30 Ichor Shards + 300000 gold.",
    "kotoPolish": true,
    "enabled": true,
    "cost": {
@@ -772,7 +778,7 @@
      "gold": 50000
     },
     "mythical": {
-     "rank_stone_4": 7,
+     "rank_stone_4": 3,
      "ichor_shard": 30,
      "gold": 300000
     }
@@ -824,6 +830,38 @@
     "woke": "Capstone awake: {name}."
    }
   },
+  "uniqueDrops": {
+   "about": "v87h. capstoneMythical (Scott t858u: 'make the capstones drop mythical'): the listed capstone uniques (the Fabled-base campaign/rift uniques, the intended best-in-slot items) always drop at Mythical with the capstone awake. On drop they get exactly what a Forge Rank Up from Fabled to Mythical gives (js/ab-forge.js famApplyRank: weak lines lifted to lineFloor.mythical, forged lines up to the Mythical line count, effectMul) and stay level-gated: the premium above Fabled is blended by item level (js/ab-budget.js, item.forgeRank.from = fabled, item.forgeRank.drop = 1). Existing Fabled copies are unchanged and can still be ranked up at the Forge. lineLift (Scott's call after v87f): naturally dropped uniques get the Rank Up weak-line lift at their own rank (ranks: share of a top pool line for that stat at the item's level on a normal item of that rank); never lowers a number; saved uniques get it on load (item.lineLiftV). enabled:false turns each off.",
+   "capstoneMythical": {
+    "enabled": true,
+    "tier": "mythical",
+    "ids": ["sallow_crown", "unbanked_loop", "banked_coal", "pale_note", "mawglass", "stillbell", "shadechord", "kilntooth"],
+    "version": 1,
+    "upgradeSaved": true,
+    "upgradeSavedAbout": "v88a (Scott): every capstone stands at Mythical with full stat lines (6 at item level 10+) + effect + capstone. On load, a saved Fabled (or lower) capstone is raised to Mythical exactly as a capstone drop (level-gated, item.forgeRank.drop), and a Mythical one missing lines gets them (item.capFillV). false = saved Fabled copies stay Fabled for the Forge Rank Up."
+   },
+   "lineLift": {
+    "enabled": true,
+    "version": 1,
+    "ranks": { "legendary": 0.75, "fabled": 0.9, "mythical": 1.0 }
+   },
+   "setLift": {
+    "about": "v88a (Scott: Pale Belt Mythical set vs Senn's Last Count, set lines looked unscaled by rank). Set pieces get the unique weak-line lift (lineLift.ranks) at mul x line strength: fixed set lines via item.lineFloor and rolled set lines scaled up to the same share of a top pool line at the item's level for its rank. On drop, after a Forge Rank Up, and once on load (item.setLiftV = version). Never lowers a number. enabled:false turns it off.",
+    "enabled": true,
+    "version": 1,
+    "mul": 0.85, "capOfBudget": 0.87, "capAbout": "a single set piece stays a bit below the unique: the lift stops when the piece's line score reaches capOfBudget x the rank's unique budget (0.87 x 7.2 = 6.26 at Mythical; Ashen uniques median ~7.7, ranked-up uniques ~6.8). The set bonuses carry the full set past them."
+   },
+   "ashen": {
+    "about": "v87h (Scott t862u: Its Own Shadow far worse than his forged Shadechord). An Ashen unique gets what a forged original gets, plus a premium, so at the same rank it always beats its original. On drop and once on load (item.ashenFillV = version; lines seeded by the item's uid): fixed lines lifted to premium x lineLift.ranks[rank] of a top line AND to premium x the original's line (budgets compared); forged lines added up to the rank's line count (like Rank Up) aiming at premium x the rank's line budget; effect and capstone numbers (effectKeys, default the Ashen rules' effectScaleKeys) at least premium x the original's Forge-ranked numbers (js/ab-power.js effectMul, capped at effectFloorMax). Durations stay on the durationScale cap. Never lowers a number. enabled:false turns it off.",
+    "enabled": true,
+    "version": 1,
+    "premium": 1.12,
+    "beatOriginal": true,
+    "fill": true,
+    "effectFloor": true,
+    "effectFloorMax": 6
+   }
+  },
   "uniqueReroll": {
    "cost": {
     "cinder_glass": 2,
@@ -868,9 +906,10 @@
     "minMlvl": 32
    },
    "rank_stone_4": {
-    "elite": 0.001,
-    "boss": 0.05,
-    "minMlvl": 44
+    "elite": 0.002,
+    "boss": 0.1,
+    "minMlvl": 44,
+    "about": "v87h: boss 0.05 -> 0.10, elite 0.001 -> 0.002 (Rank Stone IV was too grindy)."
    },
    "ember_dust": {
     "normal": 0.02,

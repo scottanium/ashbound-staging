@@ -3,6 +3,8 @@
     "about": "Level-50 Ashen versions of every unique, for harder endgame (rifts, later First Kiln, White Ash Mael). Originals are unchanged and cap at Fabled. Generated from data/items.json with the rules below. The light boss heal cap still applies, so a full Ashen Mythical kit is not immortal in rifts.",
     "idPrefix": "ashen_",
     "namePrefix": "Ashen ",
+    "originLine": "Ashen {name}",
+    "originLineAbout": "v87h (Scott t860u: 'How do these have the exact same unique effect'): the item card shows this line under an Ashen unique's name, {name} = the original unique it was remade from (ashenOf), so Its Own Shadow reads 'Ashen Shadechord'. Koto: wording. Empty string hides the line.",
     "namesNote": "v84o: each Ashen unique has its own name (Koto, v84o-notes/koto-names.md); namePrefix is only the bake default. tools/bake-ashen.py keeps the names and ranges already in this file.",
     "qlvl": 50,
     "reqLevel": 50,

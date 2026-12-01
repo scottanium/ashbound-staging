@@ -913,7 +913,9 @@
     },
     "gold": 1000000,
     "tierButton": true,
-    "resetButton": true
+    "resetButton": true,
+    "unlockAllRifts": true,
+    "unlockAllRiftsAbout": "v87h (Scott t866u): opens every Riftstone tier (js/ab-power.js riftOpenMax). Staging only: it also needs testKit.enabled and a STAGING build, so it is off on live with the test kit. Nothing in the save changes (earned unlocks and best times are kept); off = the earned unlocks again. The Mael gate on the stone still applies."
   },
   "picker": {
     "about": "TTPC-85 Anvil item picker: a list on the left grouped Worn (in slot order) / Bag / Stash (every stash tab), each row shows the icon with a rarity border, the name in its rarity colour, slot, item level and Temper, and an Equipped badge on worn gear. Filters: slot group chips and a rank step button (session only, not saved). width = list width in px on phone landscape; rowH = row height (>= 44 for touch); ico = icon box [w,h]. Bag and Stash sort by slotOrder, then rank (high first), then item level. On the Anvil tab the staging Test kit buttons sit in one short row beside the wallet line so they never cover the Hone / Reforge buttons (testKit is staging only).",

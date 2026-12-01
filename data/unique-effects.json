@@ -13,6 +13,13 @@
     "fabled": 1.25,
     "mythical": 1.35
   },
+  "durationScale": {
+    "about": "v87h: effect durations no longer grow with Item Power (item level x rank x awaken), which made Glass Chill read 16.85s at Fabled and 24.7s at forged Mythical. A duration (keys) now scales only by its rank (rarityMul, x enchant milestone), at most maxMul, and never past maxSeconds for its effect type (default when not listed). Damage, absorb, heal and the other numbers still scale with Item Power. enabled:false = old behaviour.",
+    "enabled": true,
+    "keys": ["duration"],
+    "maxMul": 1.5,
+    "maxSeconds": { "default": 6, "frost_on_hit": 4, "freeze_attackers": 4, "haste_on_kill": 5 }
+  },
   "types": [
     {
       "id": "hit_burst",

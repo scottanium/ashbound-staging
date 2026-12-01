@@ -724,6 +724,10 @@
   "perfectColor": "#ffd27a",
   "perfectGlow": "rgba(255,190,80,.8)"
  },
+ "itemCard": {
+  "closeOnMove": true,
+  "about": "v87h (Scott t870u): an item's box/card closes the moment the item lands in another container for any reason (To Stash, To Bag, shared stash, slot/unslot charm, equip/unequip, drag between containers). index.html abSelMoved: the container is remembered when the card opens and compared on every render. The panel scroll keeper is untouched. false = old behaviour."
+ },
  "ashenMark": {
   "about": "v84o (TTPC-51): small ember marker for Ashen (Mythical-tier) uniques, which now have their own names instead of the \"Ashen \" prefix. Tooltip: before the name (tipPx). Bag, gear slots and tooltip icon: bottom-left corner (badgePx, badgeInset). Ground label: groundGlyph before the name. js/ab-ashenmark.js.",
   "enabled": true,
@@ -733,6 +737,10 @@
   "badgeInset": 3,
   "haloPx": 4,
   "groundGlyph": "\u2726",
+  "letter": "A",
+  "letterPx": 12,
+  "tint": "grayscale(.55) sepia(.35) saturate(.9) brightness(.92) contrast(1.08)",
+  "tintAbout": "v87h (Scott t864u): Ashen uniques show their original's art in ember-grey (tint = CSS colour filter on the icon in pack, gear, stash, forge and on the card; the Ashen rarity glow from js/ab-rarityglow.js is drawn after it, so the glow keeps its colour) with a small ember chip carrying letter in the bottom-left corner (letterPx). Empty tint / letter = off.",
   "colors": {
    "core": "#fff1c2",
    "mid": "#ff9a3a",
