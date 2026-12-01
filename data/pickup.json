@@ -1,13 +1,196 @@
 {
   "about": "v84u pickup (js/ab-pickup.js, js/ab-zonekeep.js). Scott Nov 28: 'if you don't pick up an item right when it pops up the popup goes away and won't come back; sometimes I can tap it, sometimes I can't', and 'I missed a drop near the door, the pickup box wouldn't come up, it pulled me into the next zone and the drop was gone'. labels: names of magic and up stay on the ground (before: only magic/rare/set/unique, so Elite..Mythical names vanished after tune.labelFresh); commons show their name again when the player is within nearRadius. tap: a tap on the drawn picture or name (padded to minPx for a finger) picks the item, before shrines/doors/monsters; stopDist is how close the walk-to must get, stallSec/stallReach pick it up from the closest reach when the player cannot get closer. prompt: the Pick up button and the E key take loot within reach before any nearby prop (door, shrine, marker). door: a door will not take you through while an unpicked item is within radius, the second press within confirmSec goes through. pack: 'Pack is full' shows on every attempt (nagGapSec apart); an item that does not fit stops guarding doors for fullIgnoreSec. filter: blocksManual false = the 'magic and up' setting no longer blocks an item you tap or press E on. zoneKeep: the zone you leave is kept (loot, monsters, explored) for ttlSec, last maxZones zones, wild and dungeon zones only; memory only, never saved.",
   "enabled": true,
-  "labels": { "rankOrder": ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"], "persistFrom": "magic", "nearRadius": 2.4, "beamFrom": "rare" },
-  "tap": { "padPx": 12, "minPx": 44, "lootBeatsProps": true, "monsterWinsPadded": true, "stopDist": 0.65, "stallSec": 0.45, "stallReach": 1.4 },
-  "prompt": { "reach": 1.4, "lootFirst": true },
-  "door": { "guard": true, "radius": 2.2, "confirmSec": 1.8, "text": "Something is on the ground here. Pick it up, or press again to leave." },
-  "pack": { "nagGapSec": 1.6, "fullIgnoreSec": 20 },
-  "filter": { "blocksManual": false },
-  "zoneKeep": { "enabled": true, "kinds": ["wild", "dungeon"], "maxZones": 3, "ttlSec": 300, "keepMonsters": true },
-  "ground": {"about": "v85 TTPC-87 ground loot filter (js/ab-ground.js), a setting in the Settings menu (settings.groundFilter, cycles through order). hide: ranks of gear that are not drawn, named, tapped, offered by Pick up / E, or counted by the door guard (they stay on the ground and come back if you switch to Show all). dim: ranks drawn at that alpha. beamFrom: lowest rank with the big light beam (overrides labels.beamFrom). gearOnly: gold, potions, runes, gems, charms and lenses are never hidden. neverHide: uniques, sets, runewords, rift-only and quest items are never hidden or dimmed, whatever their rank. ruleWins: an item that matches one of the player's own Loot Filter rules (show, recolor or larger name) is shown even if its rank is hidden here. Separate from the 'Loot' pick-up setting.", "enabled": true, "setting": "groundFilter", "default": "clean", "label": "Ground", "order": ["clean", "all", "strict"], "gearOnly": true, "neverHide": ["unique", "set", "runeword", "riftOnly", "quest"], "ruleWins": true, "modes": {"clean": {"label": "Clean", "button": "hide white, dim blue", "help": "Plain (white) gear is hidden, magic (blue) is dimmed, Rare and up get a light beam.", "toast": "White gear hidden, blue dimmed, beams on Rare and up.", "hide": ["common"], "dim": {"magic": 0.55}, "beamFrom": "rare"}, "all": {"label": "Show all", "button": "show all", "help": "Every drop is shown.", "toast": "Showing every drop.", "hide": [], "dim": {}, "beamFrom": "rare"}, "strict": {"label": "Rare and up", "button": "rare and up", "help": "White and blue gear are hidden. Rare and up get a light beam.", "toast": "Only Rare and up are shown.", "hide": ["common", "magic"], "dim": {}, "beamFrom": "rare"}}},
-  "types": {"about": "v86 (Scott t791u): potions, runes and charms each get their own ground look so they read apart at a glance (js/ab-groundtype.js). beam: none = no light beam, pillar = a short pillar pillarH x the tile tall. shape: bottle (liquid-coloured glow and puddle), tablet (stone slab behind the rune with a glowing glyph), talisman (small charm frame with sparkles). label: name colour on the ground; format: how the ground name reads ({name}, {tag}); mark: small shape left of the name. These types are never hidden by the Ground filter (ground.gearOnly). LOW_FX stops the pulse and twinkle.", "enabled": true, "potion": {"beam": "none", "shape": "bottle", "glow": {"life": "#ff3b2f", "mana": "#3f8cff"}, "glowAlpha": 0.7, "glowRadius": 0.75, "puddleAlpha": 0.45, "label": {"life": "#ff9a8c", "mana": "#9cc4ff"}, "format": "{name}", "mark": "drop"}, "rune": {"beam": "pillar", "pillarH": 0.55, "pillarW": 6, "color": "#ff8a4a", "shape": "tablet", "tablet": "#5d554d", "tabletEdge": "#a79a8a", "glyph": "#ffcf9a", "glyphAlpha": 0.9, "pulseS": 2.2, "label": "#ffb27a", "tag": "Rune", "format": "{name} {tag}", "mark": "diamond"}, "charm": {"beam": "none", "shape": "talisman", "color": "#5fe08a", "sparkle": "#c8ffd8", "sparkles": 5, "twinkleS": 1.6, "label": "#9cf0a8", "tag": "Charm", "format": "{tag} · {name}", "mark": "star"}, "markPx": 5}
+  "labels": {
+    "rankOrder": [
+      "common",
+      "magic",
+      "rare",
+      "elite",
+      "epic",
+      "legendary",
+      "fabled",
+      "mythical"
+    ],
+    "persistFrom": "magic",
+    "nearRadius": 2.4,
+    "beamFrom": "rare"
+  },
+  "tap": {
+    "padPx": 12,
+    "minPx": 44,
+    "lootBeatsProps": true,
+    "monsterWinsPadded": true,
+    "stopDist": 0.65,
+    "stallSec": 0.45,
+    "stallReach": 1.4
+  },
+  "prompt": {
+    "reach": 1.4,
+    "lootFirst": true
+  },
+  "door": {
+    "guard": true,
+    "radius": 2.2,
+    "confirmSec": 1.8,
+    "text": "Something is on the ground here. Pick it up, or press again to leave."
+  },
+  "pack": {
+    "nagGapSec": 1.6,
+    "fullIgnoreSec": 20
+  },
+  "filter": {
+    "blocksManual": false
+  },
+  "zoneKeep": {
+    "enabled": true,
+    "kinds": [
+      "wild",
+      "dungeon"
+    ],
+    "maxZones": 3,
+    "ttlSec": 300,
+    "keepMonsters": true
+  },
+  "ground": {
+    "about": "v85 TTPC-87 ground loot filter (js/ab-ground.js), a setting in the Settings menu (settings.groundFilter, cycles through order). hide: ranks of gear that are not drawn, named, tapped, offered by Pick up / E, or counted by the door guard (they stay on the ground and come back if you switch to Show all). dim: ranks drawn at that alpha. beamFrom: lowest rank with the big light beam (overrides labels.beamFrom). gearOnly: gold, potions, runes, gems, charms and lenses are never hidden. neverHide: uniques, sets, runewords, rift-only and quest items are never hidden or dimmed, whatever their rank. ruleWins: an item that matches one of the player's own Loot Filter rules (show, recolor or larger name) is shown even if its rank is hidden here. Separate from the 'Loot' pick-up setting.",
+    "enabled": true,
+    "setting": "groundFilter",
+    "default": "clean",
+    "label": "Ground",
+    "order": [
+      "clean",
+      "all",
+      "strict"
+    ],
+    "gearOnly": true,
+    "neverHide": [
+      "unique",
+      "set",
+      "runeword",
+      "riftOnly",
+      "quest"
+    ],
+    "ruleWins": true,
+    "modes": {
+      "clean": {
+        "label": "Clean",
+        "button": "hide white, dim blue",
+        "help": "Plain (white) gear is hidden, magic (blue) is dimmed, Rare and up get a light beam.",
+        "toast": "White gear hidden, blue dimmed, beams on Rare and up.",
+        "hide": [
+          "common"
+        ],
+        "dim": {
+          "magic": 0.55
+        },
+        "beamFrom": "rare"
+      },
+      "all": {
+        "label": "Show all",
+        "button": "show all",
+        "help": "Every drop is shown.",
+        "toast": "Showing every drop.",
+        "hide": [],
+        "dim": {},
+        "beamFrom": "rare"
+      },
+      "strict": {
+        "label": "Rare and up",
+        "button": "rare and up",
+        "help": "White and blue gear are hidden. Rare and up get a light beam.",
+        "toast": "Only Rare and up are shown.",
+        "hide": [
+          "common",
+          "magic"
+        ],
+        "dim": {},
+        "beamFrom": "rare"
+      }
+    },
+    "min": {
+      "about": "v87b TTPC-97 'Show <rarity> and up' (js/ab-ground.js + the picker row in the Loot Filter sheet, js/ab-lefilter.js). settings[setting] = the lowest rank shown; gear below it is hidden (see ground.about). ladder = the full rarity ladder in order, names from data/rarity.json ranks. default = Magic and up (same as the old Clean default). presets: what the Settings 'Ground' button cycles and what old settings.groundFilter values migrate to. dimAt: extra dimming while a given minimum is picked (Magic and up keeps the old Clean look: blue at 0.55). beamFrom: lowest rank with the big light beam.",
+      "enabled": true,
+      "setting": "groundMin",
+      "default": "magic",
+      "ladder": [
+        "common",
+        "magic",
+        "rare",
+        "elite",
+        "epic",
+        "legendary",
+        "fabled",
+        "mythical"
+      ],
+      "presets": {
+        "clean": "magic",
+        "all": "common",
+        "strict": "rare"
+      },
+      "dimAt": {
+        "magic": {
+          "magic": 0.55
+        }
+      },
+      "beamFrom": "rare",
+      "rowLabel": "Show",
+      "rowAfter": "and up",
+      "rowHelp": "Gear below this stays on the ground: no name, beam or glow, and it can't be picked up. Uniques, sets, books, runes, charms, potions, gold and quest items always show.",
+      "button": "{rank} and up",
+      "allButton": "show all",
+      "toast": "Showing {rank} and up.",
+      "allToast": "Showing every drop."
+    }
+  },
+  "types": {
+    "about": "v86 (Scott t791u): potions, runes and charms each get their own ground look so they read apart at a glance (js/ab-groundtype.js). beam: none = no light beam, pillar = a short pillar pillarH x the tile tall. shape: bottle (liquid-coloured glow and puddle), tablet (stone slab behind the rune with a glowing glyph), talisman (small charm frame with sparkles). label: name colour on the ground; format: how the ground name reads ({name}, {tag}); mark: small shape left of the name. These types are never hidden by the Ground filter (ground.gearOnly). LOW_FX stops the pulse and twinkle.",
+    "enabled": true,
+    "potion": {
+      "beam": "none",
+      "shape": "bottle",
+      "glow": {
+        "life": "#ff3b2f",
+        "mana": "#3f8cff"
+      },
+      "glowAlpha": 0.7,
+      "glowRadius": 0.75,
+      "puddleAlpha": 0.45,
+      "label": {
+        "life": "#ff9a8c",
+        "mana": "#9cc4ff"
+      },
+      "format": "{name}",
+      "mark": "drop"
+    },
+    "rune": {
+      "beam": "pillar",
+      "pillarH": 0.55,
+      "pillarW": 6,
+      "color": "#ff8a4a",
+      "shape": "tablet",
+      "tablet": "#5d554d",
+      "tabletEdge": "#a79a8a",
+      "glyph": "#ffcf9a",
+      "glyphAlpha": 0.9,
+      "pulseS": 2.2,
+      "label": "#ffb27a",
+      "tag": "Rune",
+      "format": "{name} {tag}",
+      "mark": "diamond"
+    },
+    "charm": {
+      "beam": "none",
+      "shape": "talisman",
+      "color": "#5fe08a",
+      "sparkle": "#c8ffd8",
+      "sparkles": 5,
+      "twinkleS": 1.6,
+      "label": "#9cf0a8",
+      "tag": "Charm",
+      "format": "{tag} · {name}",
+      "mark": "star"
+    },
+    "markPx": 5
+  }
 }

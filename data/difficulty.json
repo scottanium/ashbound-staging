@@ -86,7 +86,7 @@
     }
   },
   "bosses": {
-    "about": "v86 (Scott t796u): a boss's guaranteed unique/set is for the FIRST kill only, per hero per boss (player.progress.bossLoot = {bossId: kills}; js/ab-bossloot.js). First kill: one of the boss's two gear rolls is forced to a unique or a set (firstKillGrades weights; if that grade has nothing at this level the other one is tried). Repeat kills: no guarantee and the big boss bump for unique/set (drops.boss) is replaced by the normal chance (base + Magic Find) x repeatUniqueMul / repeatSetMul. Other grades keep the boss bump. campaignOnly: Ember Rift bosses always count as repeats. Saves from before v86 count bosses already beaten (progress.bosses) as looted (seedFromProgress).",
+    "about": "v86 (Scott t796u): a boss's guaranteed unique/set is for the FIRST kill only, per hero per boss (player.progress.bossLoot = {bossId: kills}; js/ab-bossloot.js). First kill: one of the boss's two gear rolls is forced to a unique or a set (firstKillGrades weights; if that grade has nothing at this level the other one is tried). If both grades fail (no unique or set at this monster level), nearestFallback rolls the nearest level that can drop one and logs a warning (nearestMaxDelta). Repeat kills: no guarantee and the big boss bump for unique/set (drops.boss) is replaced by the normal chance (base + Magic Find) x repeatUniqueMul / repeatSetMul. Other grades keep the boss bump. campaignOnly: Ember Rift bosses always count as repeats. Saves from before v86 count bosses already beaten (progress.bosses) as looted (seedFromProgress). v87b TTPC-98: perDifficulty = the guarantee is per hero, per boss and per difficulty: player.progress.bossLoot = {difficultyId: {bossId: kills}} (difficulty = progress.difficulty, ids from content.json difficulties). Old flat books and the progress.bosses seed count for baseDifficulty only, so Kindled and White Ash give a fresh first-kill guarantee for bosses already beaten on Banked Fire. Fill-missing, idempotent.",
     "firstKillGuarantee": true,
     "firstKillGrades": {
       "unique": 0.6,
@@ -95,6 +95,10 @@
     "repeatUniqueMul": 3,
     "repeatSetMul": 3,
     "campaignOnly": true,
-    "seedFromProgress": true
+    "seedFromProgress": true,
+    "nearestFallback": true,
+    "nearestMaxDelta": 80,
+    "perDifficulty": true,
+    "baseDifficulty": "normal"
   }
 }
