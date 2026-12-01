@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v88: cache name follows VERSION (ashbound-staging-v88); one shared animation system (js/ab-anim.js, data/anim.json precached): blended walk cycles, state cross-fades, hero windup -> strike-frame damage -> follow-through + weapon trail, cast lift/recoil, enemy windups; hit feedback (js/ab-hitfx.js, data/hitfx.json precached): flash, flinch, knockback by hit size, stagger, hitstop on heavy hits/crits only, big-hit shake, readable damage pops.
 // v87g: cache name follows VERSION (ashbound-staging-v87g); charm fixes (Scott t854u/t855u): charms roll a rarity by item level (Magic..Legendary, so the groundCharms Rare+ rows work), lines by size + rarity, and a real tier per line capped by item level (no more stuck T5 big / T2 small); drop chance cut to about a third (0.027 / elite 0.073). All values in data/charms.json roll. js/ab-charms.js (roll, dropChance, fixLegacy, kindLine), js/ab-ledata.js (fixLegacy hook), index.html (charm drop line + card kind line). No new files.
 // v87f: cache name follows VERSION (ashbound-staging-v87f); Rank Up for uniques and set pieces at the Forge (Scott t853u/t857u): steep, certain cost (data/power.json crafting.rankUpFamily), keeps the item, lifts weak fixed lines (item.lineFloor), adds forged lines up to the rank's line count, forged rank blended by item level (js/ab-budget.js), capstone wakes at Mythical; locked capstone line says how to unlock it (data/items.json uniqueCard.lockedHint); set bonuses grow with worn item level and rank (data/sets.json bonusPower). js/ab-forge.js, ab-craft.js, ab-budget.js, ab-power.js, ab-effects.js, ab-ledata.js, ab-uroll.js. No new files.
 // v87e: cache name follows VERSION (ashbound-staging-v87e); Unique/Set/Mythical ground labels dark plate + saturated text + glowing border + beam (js/ab-groundlabels.js, data/pickup.json groundLabels.special); charm drop/swap out of the pouch never pops the item tooltip (js/ab-ledrag.js, js/ab-itemtip.js); To Stash / To Bag card buttons + Confirm before dropping setting (js/ab-itembox.js, data/ui.json, index.html); one shared panel scroll keeper (js/ab-panelscroll.js); forge test kit collapsed into one chip (js/ab-forgeui.js, js/ab-forge.js, js/ab-bench.js, data/forge.json). No new files.
@@ -156,6 +157,8 @@ self.addEventListener('install', (event) => {
     './data/questui.json',
     './data/feel.json',
     './js/ab-feel.js',
+    './js/ab-anim.js',
+    './js/ab-hitfx.js',
     './js/ab-itemtip.js',
     './js/ab-itembox.js',
     './js/ab-reskin.js',
@@ -206,6 +209,8 @@ self.addEventListener('install', (event) => {
     './data/uniques-ashen.json',
     './data/lootpick.json',
     './data/pickup.json',
+    './data/anim.json',
+    './data/hitfx.json',
     './data/uniques-r15.json',
     './data/uniques-trees.json',
     './js/ab-sustain.js',
