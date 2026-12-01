@@ -411,7 +411,7 @@
       "z-index:36;max-width:268px;min-width:198px;box-sizing:border-box;padding:7px 8px 6px;" +
       "background:rgba(18,13,10,.86);border:1px solid #8d6840;border-radius:8px;color:#f4ecdf;" +
       "font:11px/1.25 var(--sans,system-ui,sans-serif);color-scheme:dark;pointer-events:auto;" +
-      "box-shadow:0 2px 10px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:manipulation}" +
+      "box-shadow:0 2px 10px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}" +
       "#ab-dummy-panel.shut{min-width:0;padding:3px 6px}" +
       "#ab-dummy-panel.shut .d-hd{margin:0;gap:8px}" +
       "#ab-dummy-panel .d-state{color:#ffd7a8;font-weight:600;margin:0 0 4px}" +
@@ -435,7 +435,7 @@
       "#ab-dummy-panel .d-tog{display:flex;width:100%;justify-content:space-between;align-items:center;" +
       "background:transparent;border:0;color:#f4ecdf;min-height:26px;padding:0;text-align:left}" +
       "#ab-dummy-panel .d-tog .caret{color:#b6a48f;font-size:10px}" +
-      "#ab-dummy-panel .d-list{max-height:88px;overflow:auto;margin:2px 0 0;padding-right:2px}" +
+      "#ab-dummy-panel .d-list{max-height:88px;overflow:auto;margin:2px 0 0;padding-right:2px;overscroll-behavior:contain;touch-action:pan-y}" +
       "#ab-dummy-panel .d-empty{color:#b6a48f}" +
       "#ab-dummy-panel.hidden{display:none}";
     (root.document.head || root.document.documentElement).appendChild(s);
@@ -464,6 +464,16 @@
        dead node and never clicks (v88c bug: Rift tier / Low health / Reset did nothing on iPhone). Hold repaints while a finger is down. */
     panel.addEventListener("pointerdown", function () { pressing = 1; pressT = nowMs(); });
     var up = function () { pressing = 0; };
+    /* A swipe on the panel must scroll the panel's own list at most, never the page: stop it at the edges (iOS chains the scroll to the document otherwise). */
+    var ty = 0;
+    panel.addEventListener("touchstart", function (ev) { ty = ev.touches && ev.touches[0] ? ev.touches[0].clientY : 0; }, { passive: true });
+    panel.addEventListener("touchmove", function (ev) {
+      var y = ev.touches && ev.touches[0] ? ev.touches[0].clientY : ty, dy = y - ty, n = ev.target;
+      while (n && n !== panel && !(n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(root.getComputedStyle(n).overflowY))) n = n.parentNode;
+      if (!n || n === panel.parentNode) { ev.preventDefault(); return; }
+      if (n === panel && !(panel.scrollHeight > panel.clientHeight + 1)) { ev.preventDefault(); return; }
+      if ((dy > 0 && n.scrollTop <= 0) || (dy < 0 && n.scrollTop + n.clientHeight >= n.scrollHeight - 1)) ev.preventDefault();
+    }, { passive: false });
     panel.addEventListener("pointerup", up);
     panel.addEventListener("pointercancel", up);
     panel.addEventListener("pointerleave", up);

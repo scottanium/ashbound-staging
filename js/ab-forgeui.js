@@ -290,6 +290,7 @@
     return '<div class="ftests' + (tkOpen ? " open" : "") + '">' +
       '<button type="button" class="ftest fchip" data-forge-test="toggle" aria-expanded="' + (tkOpen ? "true" : "false") + '">' + esc(tkOpen ? T("testChipOpen", "Test \u25b8") : T("testChip", "Test \u25c2")) + "</button>" +
       '<button type="button" class="ftest" data-forge-test="kit">' + esc(T("testKit", "Test kit")) + "</button>" +
+      ((t.feed && t.feed.enabled) ? '<button type="button" class="ftest" data-forge-test="feed">' + esc(T("testFeed", "Feed gear")) + "</button>" : "") +
       (y ? '<button type="button" class="ftest t2" data-forge-test="tier">' + esc(T("testTier", "Tier +")) + "</button>" : "") +
       (y ? '<button type="button" class="ftest t3" data-forge-test="reset">' + esc(T("testReset", "Reset")) + "</button>" : "") +
       "</div>";
@@ -302,6 +303,19 @@
       Object.keys(t.mats || {}).forEach(function (id) { W().addMat(p, id, t.mats[id]); got.push(t.mats[id] + " " + W().matName(id)); });
       if (t.gold) { p.gold = (p.gold || 0) + t.gold; got.push(t.gold.toLocaleString("en-US") + " gold"); }
       return { ok: true, toast: fill(T("testKitToast", "Test kit: {got}."), { got: got.join(", ") }) };
+    }
+    if (kind === "feed") {   /* v88e (Scott pt957u): staging only. Refill Hunger on every awakened item and raise stage / Ichor back to the saved snapshot (never lowers) */
+      var fd = t.feed || {}; if (!fd.enabled) return null;
+      var mx = (((root.ASHBOUND_DATA || {}).power || {}).awaken || {}).hunger; mx = (mx && mx.max) || 100;
+      var all = [].concat(Object.values(p.equipment || {}), (p.inventory && p.inventory.items) || [], (p.stash && p.stash.items) || []), fed = [], rest = [];
+      all.forEach(function (it) {
+        if (!it || !it.awaken || typeof it.awaken !== "object") return;
+        var a = it.awaken, snap = (fd.restore || []).find(function (r) { return r.name === it.name; });
+        if (snap) { var st0 = a.stage || 0, ic0 = a.ichor || 0; a.stage = Math.max(st0, snap.stage || 0); a.ichor = Math.max(ic0, snap.ichor || 0); if (a.stage !== st0 || a.ichor !== ic0) rest.push(it.name); }
+        if ((a.stage || 0) >= 1) { a.hunger = mx; a.starved = false; a.asleep = false; fed.push(it.name); }
+      });
+      if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc();
+      return { ok: true, toast: fill(T("testFeedToast", "Fed: {fed}. Restored: {rest}."), { fed: fed.join(", ") || "none", rest: rest.join(", ") || "none needed" }) };
     }
     if (kind === "reset") {
       var Y = root.ABForgeYard; if (!Y) return null;

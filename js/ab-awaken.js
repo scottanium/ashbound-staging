@@ -156,6 +156,7 @@
   function onKill(pl) {
     if (!on() || !pl || !pl.state || !pl.target) return;
     var s = pl.state, p = s.player, m = pl.target; if (!p || m === p) return;
+    if (m.dummy) return;   /* v88e: the training dummy neither feeds nor counts as combat */
     lastCombat = s.time || 0;
     var ip = C().ichorPerKill || {}, rank = m.boss || m.rank === "boss" ? "boss" : (m.rank === "elite" || m.mini ? "elite" : (m.rank === "champion" ? "champion" : "normal"));
     var gain = (ip[rank] || 1) * (1 + (ip.levelBonusPer10 || 0) * Math.floor((m.mlvl || 1) / 10));
@@ -178,18 +179,23 @@
       if (Math.random() < ch) { addMat(p, id, 1); s.toasts.push({ text: "+1 " + matName(id), t: 2.5, kind: "good" }); }
     }
   }
-  function onCombat(pl) { if (pl && pl.state) lastCombat = pl.state.time || 0; }
+  function onCombat(pl) {
+    if (!pl || !pl.state) return;
+    if (pl.target && pl.target.dummy) return;                       /* v88e: hitting the unkillable training dummy is not combat (it can never feed) */
+    if (pl.state.world && pl.state.world.kind === "town") return;   /* v88e: nothing hungers in town */
+    lastCombat = pl.state.time || 0;
+  }
   function tick(dt, s) {
     if (!on() || !s || !s.player || s.mode !== "play") return;
-    var p = s.player, h = C().hunger || {}, fight = inCombat(), changed = false;
+    var p = s.player, h = C().hunger || {}, inTown = !!(s.world && s.world.kind === "town"), fight = inCombat() && !inTown, changed = false;
     worn(p).forEach(function (it) {
       var a = it.awaken; if (!a) return;
       var hs = held(it);
       if (hs >= (h.fromStage || 3)) {
         if (a.hunger == null) a.hunger = h.max || 100;
         if (fight) a.hunger = Math.max(0, a.hunger - ((h.drainPerSecInCombat || [])[hs] || 0) * dt);
-        if (a.hunger <= 0 && !a.starved) { a.starved = true; changed = true; s.toasts.push({ text: it.name + " is starving. Feed it kills.", t: 3, kind: "bad" }); }
-        if (a.starved) {
+        if (a.hunger <= 0 && !a.starved && !inTown) { a.starved = true; changed = true; s.toasts.push({ text: it.name + " is starving. Feed it kills.", t: 3, kind: "bad" }); }
+        if (a.starved && !inTown) {   /* v88e: no bite in town; a starved item stays starved until a kill feeds it */
           var life = (s.sheet && s.sheet.life) || 100, bite = life * ((h.starved || {}).selfDamagePctPerSec || 1) / 100 * dt;
           p.hp = h.lethal ? p.hp - bite : Math.max(1, p.hp - bite);
         }
