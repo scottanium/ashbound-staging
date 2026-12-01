@@ -113,6 +113,7 @@
   function fixItem(it) {
     if (!it || typeof it !== "object") return it;
     stampItem(it);
+    if (it.charm && root.ABCharms && ABCharms.fixLegacy) ABCharms.fixLegacy(it); // v87g: old charms read T5 / T2 by size; relabel honestly
     (it.affixes || []).forEach(function (a) { if (a && !a.tier) { var t = tierOf(a); if (t) a.tier = t; } });
     if (root.ABBudget && ABBudget.fixItem) ABBudget.fixItem(it); // v84w: tiers and hones re-capped to the item level (originals kept in affix.overBudget)
     return it;

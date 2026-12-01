@@ -17,7 +17,8 @@
       hint: "Charms now work only from the charm pouch. Open Gear, then Charms, and drag them in.",
       hintIdle: "You have charms in your pack that aren't working. Open Gear, then Charms, and drag them in.",
       pouchEmpty: "Drag a charm here from your pack.",
-      lockedNote: "Locked cells open at level {levels}."
+      lockedNote: "Locked cells open at level {levels}.",
+      cardKind: "{rank} Charm"
     },
     hint: { seconds: 5.5 }
   };
@@ -149,8 +150,88 @@
   root.addEventListener("ab-uiart", function () { setTimeout(install, 0); });
   if (root.document && root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", function () { setTimeout(install, 0); }); else setTimeout(install, 0);
 
+  /* ---- v87g (Scott t854u / t855u): how a dropped charm rolls. Data: data/charms.json roll. ----
+     v87f charms were always Magic and every line had a fixed level by size (grand 18, large 10, small 4), so the tier label
+     read T5 on big charms and T2 on small ones and nothing ever varied. Now: rarity by item level (so the groundCharms filter
+     means something), lines by size + rarity, and a real tier per line capped by the item level. */
+  function rcfg() { var r = cfg().roll; return r && r.enabled !== false ? r : null; }
+  function D() { return root.ASHBOUND_DATA || {}; }
+  function topTier(ilvl) { return root.ABLeData && ABLeData.tierForLevel ? Math.max(1, ABLeData.tierForLevel(Math.max(1, ilvl | 0)) | 0) : 5; }
+  function pickW(w, rng) {
+    var k, sum = 0; for (k in w) sum += Math.max(0, +w[k] || 0);
+    if (!(sum > 0)) return null;
+    var r = rng() * sum; for (k in w) { r -= Math.max(0, +w[k] || 0); if (r < 0) return k; }
+    return k;
+  }
+  function dropChance(rank) {
+    var r = rcfg(); if (!r || !r.drop) return rank === "elite" ? 0.22 : 0.08;
+    var v = r.drop[rank]; if (v == null) v = r.drop["default"];
+    return v == null ? (rank === "elite" ? 0.22 : 0.08) : +v;
+  }
+  function rarityWeights(ilvl, rank) {
+    var r = rcfg(), b = (r && r.rarity && r.rarity.bands) || [], row = null;
+    b.forEach(function (x) { if (x && (x.fromIlvl || 1) <= ilvl && (!row || (x.fromIlvl || 1) >= (row.fromIlvl || 1))) row = x; });
+    var w = {}, k, m = rank === "elite" && r && r.rarity && r.rarity.eliteBonus ? +r.rarity.eliteBonus.mul || 1 : 1;
+    for (k in ((row && row.weights) || { magic: 1 })) w[k] = row.weights[k] * (k === "magic" ? 1 : m);
+    return w;
+  }
+  function scaleMods(mods, mul) {
+    var o = {}, k, v;
+    for (k in mods) {
+      v = mods[k];
+      if (Array.isArray(v)) { o[k] = v.map(function (n) { return typeof n === "number" ? Math.max(1, Math.round(n * mul)) : n; }); if (o[k].length === 2 && o[k][1] < o[k][0]) o[k][1] = o[k][0]; }
+      else o[k] = typeof v === "number" ? Math.max(1, Math.round(v * mul)) : v;
+    }
+    return o;
+  }
+  function tierMinLevel(t) {
+    var by = ((D().affixTiers || {}).byLevel) || [[1, 1], [3, 2], [5, 3], [7, 4], [9, 5], [30, 6], [45, 7]], lv = 1;
+    by.forEach(function (p) { if (p[1] === t) lv = p[0]; });
+    return lv;
+  }
+  // roll(item, ilvl, rng, rank): re-rolls a fresh random charm in place (rarity, lines, tiers). Returns the item.
+  function roll(it, ilvl, rng, rank) {
+    var r = rcfg(); if (!r || !it || !it.charm) return it;
+    rng = rng || Math.random; ilvl = Math.max(1, ilvl || it.ilvl || 1);
+    var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
+    var pool = (D().affixes || []).slice(); if (!pool.length) return it;
+    var rar = pickW(rarityWeights(ilvl, rank), rng) || "magic";
+    var L = r.lines || {}, base = ((D().charmCounts || {})[size.id]) || 1;
+    var n = Math.min(base + (((L.bonus || {})[rar]) | 0), ((L.cap || {})[size.id]) || (base + 2));
+    var T = r.tiers || {}, top = topTier(ilvl), ow = T.offsetWeights || [1], fo = (T.floorOffset || {})[rar];
+    if (fo == null) fo = ow.length - 1;
+    var used = {}, out = [], oldName = it.affixes && it.affixes[0] && it.affixes[0].name;
+    for (var i = 0; i < n && pool.length; i++) {
+      var fresh = pool.filter(function (a) { return !used[a.group || a.id]; }), src = fresh.length ? fresh : pool;
+      var a = src[Math.floor(rng() * src.length) % src.length];
+      used[a.group || a.id] = 1; pool.splice(pool.indexOf(a), 1);
+      var w = {}; for (var k = 0; k < ow.length && k <= fo && top - k >= 1; k++) w[k] = ow[k];
+      var off = +(pickW(w, rng) || 0), t = Math.max(1, top - off), mul = +((T.mul || {})[t]) || 1;
+      out.push({ id: a.id, name: a.name, mods: scaleMods(a.mods || {}, (size.scale || 1) * mul), level: tierMinLevel(t), tier: t, charmRoll: 1 });
+    }
+    it.affixes = out; it.rarity = rar; it.tier = rar; it.ilvl = ilvl; it.charmVer = 2;
+    if (out[0] && typeof it.name === "string") it.name = oldName && it.name.slice(-oldName.length) === oldName ? it.name.slice(0, it.name.length - oldName.length) + out[0].name : it.name;
+    return it;
+  }
+  // v87g: the card's kind line names the charm's rarity ("Rare Charm"), text in data/charms.json text.cardKind
+  function kindLine(it) {
+    var id = (it && (it.tier || it.rarity)) || "magic", R = (D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || [], r = null;
+    R.forEach(function (x) { if (x.id === id) r = x; });
+    return String(T("cardKind") || "Charm").split("{rank}").join(r ? r.name : id.charAt(0).toUpperCase() + id.slice(1)).trim();
+  }
+  // Charms saved before v87g: keep the numbers, fix the label (their numbers are a T5 roll). Runs from ABLeData.fixItem.
+  function fixLegacy(it) {
+    if (!it || !it.charm || it.charmVer >= 2) return it;
+    var r = rcfg(); if (!r) return it;
+    var t = Math.min(((r.legacy || {}).tier) || 5, topTier(it.ilvl || 1));
+    (it.affixes || []).forEach(function (a) { if (a && !a.charmRoll) a.tier = t; });
+    it.charmVer = 2;
+    return it;
+  }
+
   root.ABCharms = {
     cfg: cfg, text: T, ensure: ensure, items: items, isCharm: isCharm, lockedCells: lockedCells, cellLocked: cellLocked, blockedHit: blockedHit,
-    stuckItems: stuckItems, packCharms: packCharms, tip: tip, lockedHtml: lockedHtml, hint: hint, boardHtml: boardHtml, css: css, install: install
+    stuckItems: stuckItems, packCharms: packCharms, tip: tip, lockedHtml: lockedHtml, hint: hint, boardHtml: boardHtml, css: css, install: install,
+    dropChance: dropChance, rarityWeights: rarityWeights, roll: roll, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
   };
 })(typeof window !== "undefined" ? window : globalThis);
