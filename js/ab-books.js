@@ -1,0 +1,297 @@
+/* v86 skill books (backbone). Data, rules and text: data/books.json (its "about" explains the design).
+   Three book types: codex (alternate tree for your own class), grimoire (borrow another class's tree; that class's kit runs
+   for it, js/ab-skilltree.js kitsOf), crown (rewrites the 40-point ultimate of one tree: a "crown~<book>~<tree>" tree that
+   is the base tree with its ultimate node swapped). Reading: pick a slot, confirm, ABTree.replaceTree (free full respec).
+   player.tree.books[slot] = {book, type, tier, origin} remembers what the slot held so Lye can restore it for gold.
+   Books never add points: ABTree.totalPoints is level-based and untouched. Tier bonuses are level-gated. */
+(function (root) {
+  "use strict";
+  var stats = { reads: 0, restores: 0, drops: 0 };
+  var cache = {}, cssDone = false;
+  function D() { return root.ASHBOUND_DATA || {}; }
+  function cfg() { return D().books || null; }
+  function on() { var c = cfg(); return !!(c && c.enabled !== false); }
+  function S() { return (cfg() || {}).strings || {}; }
+  function str(k, v) { var s = S()[k] || ""; for (var n in (v || {})) s = s.split("{" + n + "}").join(String(v[n])); return s; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function T() { return root.ABTree; }
+  function st() { return root.ASHBOUND && root.ASHBOUND.state; }
+  function tiers() { return (cfg() || {}).tiers || []; }
+  function tierOf(id) { var t = tiers(); for (var i = 0; i < t.length; i++) if (t[i].id === id) return t[i]; return t[0] || { id: "worn", name: "Worn", bonuses: [] }; }
+  function books() { return (cfg() || {}).books || []; }
+  function bookDef(id) { var b = books(); for (var i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; }
+  function typeCfg(t) { return ((cfg() || {}).types || {})[t] || { name: t, short: t }; }
+  function skillDef(id) { return (D().skills || []).find(function (s) { return s && s.id === id; }) || null; }
+  function clsData(c) { return (D().skillTreesByClass || {})[c] || null; }
+  function originalSlots(classId) { var d = clsData(classId); return d && Array.isArray(d.trees) ? d.trees.map(function (t) { return t.id; }) : []; }
+  function className(c) { return ((S().classNames || {})[c]) || c; }
+  /* which class's kit drives a tree (its own class, or kitClass for book trees) */
+  function ownerOf(treeId) {
+    var all = D().skillTreesByClass || {};
+    for (var c in all) if ((all[c].trees || []).some(function (t) { return t.id === treeId; })) return c;
+    var t = resolveTree(treeId); return (t && t.kitClass) || null;
+  }
+  /* tree ids that are not in class data: book trees (codex) and crowned trees */
+  function resolveTree(id) {
+    if (!id || !on()) return null;
+    if (cache[id]) return cache[id];
+    var b = books();
+    for (var i = 0; i < b.length; i++) if (b[i].tree && b[i].tree.id === id) { cache[id] = Object.assign({}, b[i].tree, { book: b[i].id }); return cache[id]; }
+    var m = /^crown~([^~]+)~(.+)$/.exec(id);
+    if (m) {
+      var bk = bookDef(m[1]), base = T() && T().treeDef(m[2]);
+      if (!bk || !base) return null;
+      var nodes = (base.nodes || []).map(function (n) { return n.ultimate ? { at: n.at, skill: bk.ultimate, ultimate: true, kind: ((skillDef(bk.ultimate) || {}).type === "passive" ? "passive" : "active") } : n; });
+      cache[id] = Object.assign({}, base, { id: id, name: base.name + " " + (bk.treeSuffix || ""), nodes: nodes, crownOf: m[2], book: bk.id, kitClass: ownerOf(m[2]) });
+      return cache[id];
+    }
+    return null;
+  }
+  function rec(p) { if (!p || !p.tree) return {}; if (!p.tree.books || typeof p.tree.books !== "object") p.tree.books = {}; return p.tree.books; }
+  function treeName(id) { var t = T() && T().treeDef(id); return (t && t.name) || id; }
+  function baseOf(id) { var t = resolveTree(id); return (t && t.crownOf) || id; }
+  /* the tree this book puts into slot i, or {reason} */
+  function resultTree(p, b, i) {
+    var slots = p.tree.slots || [], cur = slots[i];
+    if (b.type === "codex") {
+      if (b.classId !== p.classId) return { reason: str("wrongClass") };
+      return { id: b.tree.id };
+    }
+    if (b.type === "grimoire") {
+      if (b.borrowClass === p.classId) return { reason: str("ownClass") };
+      return { id: b.borrowTree };
+    }
+    if (b.type === "crown") return { id: "crown~" + b.id + "~" + baseOf(cur) };
+    return { reason: "?" };
+  }
+  function bookOf(it) { return it && it.rarity === "book" ? bookDef(it.bookId) : null; }
+  function choices(p, it) {
+    var b = bookOf(it), out = [];
+    if (!b || !p || !p.tree || !T() || !T().active(p)) return out;
+    var slots = p.tree.slots || [];
+    for (var i = 0; i < slots.length; i++) {
+      var r = resultTree(p, b, i), ok = !r.reason && !!(T().treeDef(r.id));
+      var why = r.reason || "";
+      if (ok && slots.indexOf(r.id) >= 0) { ok = false; why = str("already"); }
+      if (ok && b.type !== "crown" && slots.some(function (s, j) { return j !== i && baseOf(s) === r.id; })) { ok = false; why = str("already"); }
+      out.push({ slot: i, cur: slots[i], name: treeName(slots[i]), pts: (p.tree.pts || {})[slots[i]] || 0, result: r.id || null, ok: ok, why: why });
+    }
+    return out;
+  }
+  function canRead(p, it) {
+    var b = bookOf(it); if (!b) return { ok: false, reason: "?" };
+    if (!p || !p.tree || !T() || !T().active(p)) return { ok: false, reason: str("noTrees") };
+    var c = choices(p, it), any = c.filter(function (x) { return x.ok; });
+    return any.length ? { ok: true, choices: c } : { ok: false, reason: (c[0] && c[0].why) || str("already"), choices: c };
+  }
+  function takeOne(p, it) {
+    var grids = [p.inventory, p.stash].filter(Boolean);
+    for (var g = 0; g < grids.length; g++) {
+      var k = grids[g].items.indexOf(it); if (k < 0) k = grids[g].items.findIndex(function (x) { return x.uid === it.uid; });
+      if (k >= 0) { var x = grids[g].items[k]; if ((x.qty || 1) > 1) x.qty -= 1; else grids[g].items.splice(k, 1); return true; }
+    }
+    return false;
+  }
+  function read(p, it, i) {
+    var b = bookOf(it); if (!b) return { ok: false, reason: "?" };
+    var c = choices(p, it)[i]; if (!c || !c.ok) return { ok: false, reason: (c && c.why) || "?" };
+    var r = rec(p), orig = (r[i] && r[i].origin) || originalSlots(p.classId)[i] || c.cur, old = c.name;
+    if (!takeOne(p, it)) return { ok: false, reason: str("carry") || "Carry the book in your pack." };
+    if (!T().replaceTree(p, i, c.result)) return { ok: false, reason: "?" };
+    r[i] = { book: b.id, type: b.type, tier: it.bookTier || "worn", origin: orig, level: p.level || 1 };
+    stats.reads++;
+    return { ok: true, toast: str("readToast", { "new": treeName(c.result), old: old }) };
+  }
+  function scribeCost(p) { var s = (cfg() || {}).scribe || {}; return Math.round((s.base || 0) + (s.perLevel || 0) * ((p && p.level) || 1)); }
+  function restore(p, i) {
+    var r = rec(p), x = r[i]; if (!x) return { ok: false, reason: str("scribeNone") };
+    var cost = scribeCost(p);
+    if ((p.gold || 0) < cost) return { ok: false, reason: str("scribeGold", { orig: treeName(x.origin), cost: cost }) };
+    if ((p.tree.slots || []).indexOf(x.origin) >= 0 && p.tree.slots[i] !== x.origin) return { ok: false, reason: str("already") };
+    if (!T().replaceTree(p, i, x.origin)) return { ok: false, reason: "?" };
+    p.gold -= cost; delete r[i]; stats.restores++;
+    return { ok: true, toast: str("scribeToast", { orig: treeName(x.origin) }) };
+  }
+  /* tier bonuses for a tree in a slot, level-gated */
+  function slotOf(p, treeId) { return p && p.tree ? (p.tree.slots || []).indexOf(treeId) : -1; }
+  function tierBonus(p, treeId) {
+    var out = { dmg: 0, mods: {} }, i = slotOf(p, treeId), x = i >= 0 ? rec(p)[i] : null;
+    if (!x) return out;
+    (tierOf(x.tier).bonuses || []).forEach(function (b) {
+      if ((p.level || 1) < (b.level || 1)) return;
+      out.dmg += b.treeDamagePct || 0;
+      for (var k in (b.mods || {})) out.mods[k] = (out.mods[k] || 0) + b.mods[k];
+    });
+    return out;
+  }
+  function treeDamagePct(p, t) { return on() && t ? tierBonus(p, t.id).dmg : 0; }
+  function sheetMods(p, m) {
+    if (!on() || !p || !p.tree) return m;
+    (p.tree.slots || []).forEach(function (id) {
+      var tb = tierBonus(p, id); for (var k in tb.mods) m[k] = (m[k] || 0) + tb.mods[k];
+      var t = T().treeDef(id); if (!t) return;
+      (t.nodes || []).forEach(function (n) {
+        var d = skillDef(n.skill), r = (p.skills && p.skills[n.skill]) || 0;
+        if (!d || !d.bookMods || !(r > 0)) return;
+        for (var q in d.bookMods) m[q] = (m[q] || 0) + d.bookMods[q] * r;
+      });
+    });
+    return m;
+  }
+  /* items */
+  function uid() { return "bk" + Math.random().toString(36).slice(2, 10); }
+  function make(bookId, tierId, ilvl) {
+    var b = bookDef(bookId); if (!b) return null; var t = tierOf(tierId);
+    return { uid: uid(), rarity: "book", bookId: b.id, bookTier: t.id, tier: t.rank || "magic", name: t.name + " " + b.name, w: 1, h: 1, ilvl: ilvl || 1, identified: true, slot: null, qty: 1, flavor: b.flavor || "" };
+  }
+  function usable(p, b) {
+    if (!p || !T() || !T().supports(p.classId)) return false;
+    if (b.type === "codex") return b.classId === p.classId;
+    if (b.type === "grimoire") return b.borrowClass !== p.classId;
+    return b.type === "crown";
+  }
+  function pickW(rng, list, w) { var tot = 0; list.forEach(function (x) { tot += w(x); }); var r = rng() * tot; for (var i = 0; i < list.length; i++) { r -= w(list[i]); if (r < 0) return list[i]; } return list[list.length - 1]; }
+  function roll(mlvl, rng, p) {
+    rng = rng || Math.random; p = p || (st() && st().player);
+    var c = cfg() || {}, dr = c.drops || {}, tw = dr.typeWeight || {};
+    var pool = books().filter(function (b) { return usable(p, b) && (tw[b.type] || 0) > 0; });
+    var ts = tiers().filter(function (t) { return (t.minMlvl || 1) <= (mlvl || 1); });
+    if (!pool.length || !ts.length) return null;
+    var b = pickW(rng, pool, function (x) { return tw[x.type] || 0; }), t = pickW(rng, ts, function (x) { return x.weight || 0; });
+    return make(b.id, t.id, mlvl);
+  }
+  /* index.html ds: maybe add one book to a kill's drops */
+  function drop(list, mon, rng) {
+    if (!on() || !mon) return;
+    var dr = (cfg() || {}).drops || {}, ml = mon.mlvl || 1; rng = rng || Math.random;
+    if (ml < (dr.minMlvl || 1)) return;
+    var rk = mon.rank === "boss" ? "boss" : mon.rank === "elite" ? "elite" : mon.rank === "champion" ? "champion" : "normal";
+    var ch = (dr.chance || {})[rk] || 0;
+    if (!(rng() < ch)) return;
+    var it = roll(ml, rng); if (it) { list.push(it); stats.drops++; }
+  }
+  /* same book + tier stacks in one cell (index.html q) */
+  function stackInto(grid, it) {
+    if (!it || it.rarity !== "book" || !grid || !Array.isArray(grid.items)) return false;
+    var m = grid.items.find(function (x) { return x && x !== it && x.uid !== it.uid && x.rarity === "book" && x.bookId === it.bookId && x.bookTier === it.bookTier; });
+    if (!m) return false;
+    m.qty = (m.qty || 1) + (it.qty || 1); return true;
+  }
+  function price(it) { var p = (cfg() || {}).price || {}, i = tiers().findIndex(function (t) { return t.id === it.bookTier; }); return Math.round((p.base || 60) + (p.perTier || 90) * Math.max(0, i)); }
+  function icon(it) {
+    var t = tierOf(it.bookTier), col = t.color || "#d8c49a", b = bookOf(it) || {}, gl = b.type === "grimoire" ? "#7fc8ff" : b.type === "crown" ? "#ffd25a" : "#ff8a4a";
+    var q = (it.qty || 1) > 1 ? '<b class="bk-qty">' + esc(str("qty", { n: it.qty })) + "</b>" : "";
+    css();
+    return '<svg class="bk-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h16a4 4 0 0 1 4 4v18H10a4 4 0 0 1-4-4z" fill="#3a2a1c" stroke="' + col + '" stroke-width="1.6"/>' +
+      '<path d="M10 27a4 4 0 0 1 0-8h16" fill="none" stroke="' + col + '" stroke-width="1.4"/><rect x="9" y="8" width="13" height="9" rx="1.5" fill="none" stroke="' + col + '" stroke-width="1"/>' +
+      (b.type === "crown" ? '<path d="M11 15l2-5 2.5 3 2.5-3 2 5z" fill="' + gl + '"/>' : '<circle cx="15.5" cy="12.5" r="2.6" fill="' + gl + '"/>') + "</svg>" + q;
+  }
+  function kindLine(it) { var b = bookOf(it) || {}; return str("kindLine", { tier: tierOf(it.bookTier).name, type: typeCfg(b.type).name }); }
+  function bonusText(b, tree) {
+    var parts = [];
+    if (b.treeDamagePct) parts.push(str("treeDamage", { n: b.treeDamagePct, tree: tree }));
+    var names = { life: "life", defense: "armor", crit: "% crit", ias: "% attack speed", frw: "% move speed", fres: "% fire resist", lifeRegen: "life per second", mana: "mana", manaRegen: "mana per second", edmg: "% damage" };
+    for (var k in (b.mods || {})) { var nm = names[k] || k; parts.push("+" + b.mods[k] + (nm.charAt(0) === "%" ? nm : " " + nm)); }
+    return parts.join(", ");
+  }
+  function cardHtml(it) {
+    var b = bookOf(it); if (!b) return "";
+    css();
+    var s = st(), p = s && s.player, h = [], t = tierOf(it.bookTier);
+    var treeLabel = b.type === "codex" ? b.tree.name : b.type === "grimoire" ? treeName(b.borrowTree) : "";
+    h.push('<div class="bk-card">');
+    var rd = s && s.ui && s.ui.bookRead, picking = !!(rd && rd.uid === it.uid && p);
+    if (picking) {
+      var cs = choices(p, it);
+      if (rd.slot == null) {
+        h.push('<div class="bk-pick"><div class="small"><strong>' + esc(str("pick")) + "</strong></div>");
+        cs.forEach(function (c) { h.push('<button type="button" data-inline="1" class="bk-opt bk-slot" data-act="book-slot" data-uid="' + esc(it.uid) + '" data-index="' + c.slot + '"' + (c.ok ? "" : ' disabled title="' + esc(c.why) + '"') + ">" + esc(str("pickPts", { name: c.name, pts: c.pts })) + (c.ok ? "" : " · " + esc(c.why)) + "</button>"); });
+        h.push('<button type="button" data-inline="1" class="bk-opt bk-no" data-act="book-cancel">' + esc(str("no")) + "</button></div>");
+      } else {
+        var c = cs[rd.slot], r = rec(p)[rd.slot], orig = (r && r.origin) || originalSlots(p.classId)[rd.slot];
+        h.push('<div class="bk-pick"><div class="small bk-confirm">' + esc(str("confirm", { old: c ? c.name : "?", "new": c ? treeName(c.result) : "?", orig: treeName(orig) })) + "</div>");
+        h.push('<button type="button" data-inline="1" class="bk-opt bk-yes" data-act="book-confirm" data-uid="' + esc(it.uid) + '" data-index="' + rd.slot + '">' + esc(str("yes")) + "</button>");
+        h.push('<button type="button" data-inline="1" class="bk-opt bk-no" data-act="book-cancel">' + esc(str("no")) + "</button></div>");
+      }
+    }
+    if (!picking) {
+    h.push('<div class="small">' + esc(typeCfg(b.type).about) + "</div>");
+    if (b.type === "codex") h.push('<div class="small">' + esc(str("teaches", { tree: b.tree.name })) + "</div>");
+    if (b.type === "grimoire") h.push('<div class="small">' + esc(str("teaches", { tree: treeLabel })) + " " + esc(str("borrow", { cls: className(b.borrowClass) })) + "</div>");
+    if (b.type === "crown") { var u = skillDef(b.ultimate); h.push('<div class="small">' + esc(str("crownLine", { ult: (u && u.name) || b.ultimate })) + "</div>"); }
+    var tr = b.type === "codex" ? b.tree : b.type === "grimoire" ? (T() && T().treeDef(b.borrowTree)) : null;
+    if (tr) h.push('<div class="small muted bk-nodes">' + tr.nodes.map(function (n) { var d = skillDef(n.skill); return esc((d && d.name) || n.skill) + (n.ultimate ? " ★" : ""); }).join(" · ") + "</div>");
+    h.push('<div class="small muted">' + esc(str("rules")) + "</div>");
+    var bs = t.bonuses || [];
+    h.push('<div class="small bk-tier" style="color:' + esc(t.color || "") + '">' + esc(bs.length ? str("tierHead", { tier: t.name }) : str("tierNone")) + "</div>");
+    bs.forEach(function (x) {
+      var lock = p && (p.level || 1) < (x.level || 1);
+      h.push('<div class="small bk-bonus' + (lock ? " muted" : " good") + '">' + esc(str("tierLine", { level: x.level, text: bonusText(x, treeLabel || "tree") })) + (lock ? " " + esc(str("locked", { level: x.level })) : "") + "</div>");
+    });
+    }
+    h.push("</div>");
+    return h.join("");
+  }
+  /* the Read button (item card action row) */
+  function actionHtml(it, where) {
+    if (!bookOf(it) || (where !== "inventory" && where !== "stash")) return "";
+    var s = st(), p = s && s.player, c = canRead(p, it);
+    return '<button type="button" class="btn slim primary equip-btn bk-read" data-act="book-read" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : ' disabled title="' + esc(c.reason) + '"') + ">" + esc(str("read")) + (c.ok ? "" : " · " + esc(c.reason)) + "</button>";
+  }
+  function findIt(p, u) { var g = [p.inventory, p.stash].filter(Boolean); for (var i = 0; i < g.length; i++) { var x = g[i].items.find(function (y) { return y.uid === u; }); if (x) return x; } return null; }
+  function handleAct(name, t, s) {
+    if (!/^book-/.test(name || "")) return null;
+    var p = s.player; s.ui = s.ui || {};
+    if (name === "book-cancel") { s.ui.bookRead = null; return { save: false }; }
+    var it = t && t.uid ? findIt(p, t.uid) : null;
+    if (name === "book-read") { if (!it) return { toast: "?", kind: "bad" }; var c = canRead(p, it); if (!c.ok) return { toast: c.reason, kind: "bad", save: false }; s.ui.bookRead = { uid: it.uid, slot: null }; return { save: false }; }
+    if (name === "book-slot") { if (!it) return { toast: "?", kind: "bad" }; s.ui.bookRead = { uid: it.uid, slot: Number(t.index) }; return { save: false }; }
+    if (name === "book-confirm") {
+      if (!it) return { toast: "?", kind: "bad" };
+      var r = read(p, it, Number(t.index)); s.ui.bookRead = null;
+      if (!r.ok) return { toast: r.reason, kind: "bad" };
+      s.ui.selected = null; if (root.ASHBOUND && root.ASHBOUND.recalc) root.ASHBOUND.recalc();
+      return { toast: r.toast, kind: "good" };
+    }
+    if (name === "book-restore") { var q = restore(p, Number(t.index)); if (!q.ok) return { toast: q.reason, kind: "bad" }; if (root.ASHBOUND && root.ASHBOUND.recalc) root.ASHBOUND.recalc(); return { toast: q.toast, kind: "good" }; }
+    return null;
+  }
+  /* Lye's panel */
+  function scribeHtml() {
+    if (!on()) return ""; var s = st(), p = s && s.player; if (!p || !p.tree) return "";
+    var r = rec(p), ks = Object.keys(r), h = ['<div class="bk-scribe"><p class="small">' + esc(str("scribeHead")) + "</p>"];
+    if (!ks.length) h.push('<p class="small muted">' + esc(str("scribeNone")) + "</p>");
+    var cost = scribeCost(p);
+    ks.forEach(function (i) {
+      var x = r[i], now = treeName(p.tree.slots[i]), o = treeName(x.origin);
+      h.push('<p class="small">' + esc(str("scribeRow", { now: now, orig: o })) + "</p>");
+      h.push('<button class="btn" data-act="book-restore" data-index="' + esc(i) + '"' + ((p.gold || 0) < cost ? ' disabled title="' + esc(str("scribeGold", { orig: o, cost: cost })) + '"' : "") + ">" + esc(str("scribeBtn", { orig: o, cost: cost })) + "</button>");
+    });
+    h.push("</div>");
+    return h.join("");
+  }
+  /* save: fill-missing p.tree.books; a slot whose tree no longer resolves (book data removed) goes back to its class tree
+     (points come back free). Idempotent, no version bump. */
+  function migrateSave(e) {
+    var p = e && e.player; if (!p || !p.tree || !Array.isArray(p.tree.slots)) return e;
+    var r = rec(p), orig = originalSlots(p.classId), fixed = false;
+    p.tree.slots.forEach(function (id, i) {
+      if (T() && T().treeDef(id)) return;
+      var back = (r[i] && r[i].origin) || orig[i]; if (!back) return;
+      delete p.tree.pts[id]; p.tree.slots[i] = back; p.tree.pts[back] = 0; delete r[i]; fixed = true;
+    });
+    if (fixed && T()) { for (var k in p.tree.pts) p.tree.pts[k] = 0; T().derive && T().derive(p); }
+    return e;
+  }
+  function css() {
+    if (cssDone || typeof document === "undefined") return; cssDone = true;
+    var el = document.createElement("style"); el.id = "ab-books-css";
+    el.textContent = ".bk-ico{width:100%;height:100%;display:block}.bk-qty{position:absolute;right:2px;bottom:1px;font:700 10px/1 var(--sans,sans-serif);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;z-index:4;pointer-events:none}" +
+      ".bk-card{margin-top:4px}.bk-card .small{margin:2px 0}.bk-pick{margin-top:6px;display:flex;flex-direction:column;gap:4px}.bk-opt{min-height:44px;width:100%;padding:6px 10px;border:1px solid #8d6a3c;border-radius:6px;background:#2a1c12;color:#f1e2c2;font:600 13px/1.2 var(--sans,sans-serif);text-align:left}.bk-opt:disabled{opacity:.45}.bk-yes{background:#5a2c10;border-color:#ffb060;color:#fff}.bk-no{text-align:center}.bk-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bk-pick>div{grid-column:1/-1}.bk-confirm{color:#ffd9a0}.bk-scribe{margin:6px 0}";
+    (document.head || document.documentElement).appendChild(el);
+  }
+  root.ABBooks = { cfg: cfg, on: on, tiers: tiers, tierOf: tierOf, bookDef: bookDef, resolveTree: resolveTree, ownerOf: ownerOf, choices: choices, canRead: canRead, read: read,
+    restore: restore, scribeCost: scribeCost, tierBonus: tierBonus, treeDamagePct: treeDamagePct, sheetMods: sheetMods, make: make, roll: roll, drop: drop,
+    stackInto: stackInto, price: price, icon: icon, kindLine: kindLine, cardHtml: cardHtml, actionHtml: actionHtml, handleAct: handleAct, scribeHtml: scribeHtml,
+    migrateSave: migrateSave, originalSlots: originalSlots, rec: rec, stats: stats };
+})(typeof window !== "undefined" ? window : self);

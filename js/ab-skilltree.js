@@ -34,6 +34,7 @@
     if (extraTrees[id]) return extraTrees[id];
     const all = D().skillTreesByClass || {};
     for (const k of Object.keys(all)) { const t = (all[k].trees || []).find((x) => x.id === id); if (t) return t; }
+    if (root.ABBooks && root.ABBooks.resolveTree) return root.ABBooks.resolveTree(id) || null; // v86 book / crowned trees
     return null;
   }
   function supports(classId) { const d = data(classId); return !!(d && d.enabled !== false && Array.isArray(d.trees)); }
@@ -171,6 +172,20 @@
   // onHurt(ev,e), onKilled(ev,e), tick(e,dt,freeze), clear().
   function kit(classId, impl) { if (classId && impl) kits[classId] = impl; return !!kits[classId]; }
   function kitOf(p) { return (p && kits[p.classId]) || null; }
+  // v86 skill books: a tree's kit is its own class's kit (a borrowed Grimoire tree runs its class's kit; book trees name kitClass).
+  function ownerClass(t) {
+    if (!t) return null; if (t.kitClass) return t.kitClass;
+    const all = D().skillTreesByClass || {};
+    for (const c of Object.keys(all)) if ((all[c].trees || []).some((x) => x.id === t.id)) return c;
+    return null;
+  }
+  function kitFor(p, t) { const c = ownerClass(t); return (c && kits[c]) || kitOf(p); }
+  // every kit with a say for this hero: their class's, plus the class of any borrowed tree in a slot
+  function kitsOf(p) {
+    const out = [], k0 = kitOf(p); if (k0) out.push(k0);
+    if (p && p.tree && p.tree.slots) for (const t of slotTrees(p)) { const k = kitFor(p, t); if (k && out.indexOf(k) < 0) out.push(k); }
+    return out;
+  }
   function isTreeBuff(id) { for (const k of Object.keys(kits)) if ((kits[k].buffs || []).indexOf(id) >= 0) return true; return false; }
 
   // ---- sheet ---------------------------------------------------------------
@@ -181,14 +196,15 @@
       const sb = statBonus(t, p.tree.pts[t.id] || 0);
       for (const k of Object.keys(sb)) m[k] = (m[k] || 0) + sb[k];
     }
-    const k = kitOf(p); if (k && k.sheetMods) k.sheetMods(p, m);
+    for (const k of kitsOf(p)) if (k.sheetMods) k.sheetMods(p, m);
+    if (root.ABBooks && root.ABBooks.sheetMods) root.ABBooks.sheetMods(p, m); // v86: book tier bonuses + book passives
     return m;
   }
   function rankOf(state, id) { return (state.sheet && state.sheet.ranks && state.sheet.ranks[id]) || 0; }
   function postSheet(p, sheet) {
     if (!active(p) || !sheet) return sheet;
     p.skillPoints = freePoints(p);
-    const k = kitOf(p); if (k && k.postSheet) k.postSheet(p, sheet);
+    for (const k of kitsOf(p)) if (k.postSheet) k.postSheet(p, sheet);
     return sheet;
   }
 
@@ -209,7 +225,7 @@
   // point of that stat on the live sheet, added to the tree's damage %. Ember (Warden) spells use Energy; Brand's weapon hits already scale from Strength.
   function scalePct(t) { const sc = t && t.scaling; if (!sc || !sc.stat) return 0; const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return ((sh && sh[sc.stat]) || 0) * (sc.pctPerPoint || 0); }
   function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; return sc && sc.stat ? { stat: sc.stat, pctPerPoint: sc.pctPerPoint || 0, pct: scalePct(t), tree: t.id } : null; }
-  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; return { mul: 1 + (damagePct(t, pts) + scalePct(t)) / 100, area: 1 + areaPct(t, pts) / 100 }; }
+  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: 1 + (damagePct(t, pts) + scalePct(t) + bk) / 100, area: 1 + areaPct(t, pts) / 100 }; }
   function skillMul(p, id) { const t = treeOfSkill(p, id); return t ? treeMul(p, t) : { mul: 1, area: 1 }; }
   function withMul(mul, fn) { const prev = api.curMul; api.curMul = mul; try { return fn(); } finally { api.curMul = prev; } }
   // v84n: which skill is casting (tree marks read it). Queued hits (pending) remember the skill that queued them.
@@ -272,7 +288,7 @@
     const p = e.player;
     if (!H || !active(p) || !def) return false;
     const t = treeOfSkill(p, def.id); if (!t) return false;
-    const { mul, area } = treeMul(p, t), k = kitOf(p);
+    const { mul, area } = treeMul(p, t), k = kitFor(p, t);
     const extra = k && k.castExtra ? k.castExtra(e, def, t) : null;
     const d2 = scaled(def, mul, area * (def.id === "cinder_bloom" ? bloomAreaMul(p) : 1), extra);
     withSkill(def.id, () => {
@@ -467,11 +483,11 @@
       }
     }
     sigPre(e, target, a);
-    const k = kitOf(p); if (k && k.preDamage) k.preDamage(e, target, a);
+    for (const k of kitsOf(p)) if (k.preDamage) k.preDamage(e, target, a);
   }
-  function onHit(ev) { const e = ev.state; if (!e || !active(e.player) || ev.source !== "player") return; sigHit(ev, e); const k = kitOf(e.player); if (k && k.onHit) k.onHit(ev, e); }
-  function onHurt(ev) { const e = ev.state; if (!e || !active(e.player)) return; const k = kitOf(e.player); if (k && k.onHurt) k.onHurt(ev, e); }
-  function onKilled(ev) { const e = ev.state, t = ev.target; if (!e || !t || !active(e.player) || t.friendly) return; const k = kitOf(e.player); if (k && k.onKilled) k.onKilled(ev, e); sigKilled(ev, e); }
+  function onHit(ev) { const e = ev.state; if (!e || !active(e.player) || ev.source !== "player") return; sigHit(ev, e); for (const k of kitsOf(e.player)) if (k.onHit) k.onHit(ev, e); }
+  function onHurt(ev) { const e = ev.state; if (!e || !active(e.player)) return; for (const k of kitsOf(e.player)) if (k.onHurt) k.onHurt(ev, e); }
+  function onKilled(ev) { const e = ev.state, t = ev.target; if (!e || !t || !active(e.player) || t.friendly) return; for (const k of kitsOf(e.player)) if (k.onKilled) k.onKilled(ev, e); sigKilled(ev, e); }
 
   // ---- tick ---------------------------------------------------------------
   function tick(e, dt, freeze) {
@@ -488,8 +504,7 @@
     clock += dt;
     // New zone (or a reload): drop pools, queued hits and kit bookkeeping from the old world.
     if (e.world !== lastWorld) { lastWorld = e.world; clearWorld(); }
-    const k = kitOf(p);
-    if (k && k.tick) k.tick(e, dt, freeze);
+    for (const k of kitsOf(p)) if (k.tick) k.tick(e, dt, freeze);
     // Recalc when one of our buffs ends on its own.
     const key = (p.buffs || []).filter((b) => isTreeBuff(b.id)).map((b) => b.id).sort().join(",");
     if (key !== lastBuffKey) { const had = lastBuffKey; lastBuffKey = key; if (had && had.length > key.length) H.recalc(); }
@@ -902,7 +917,7 @@
     data, supports, active, fresh, totalPoints, spentPoints, freePoints, canSpend, spend, unspend, resetFree, derive,
     nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, treeDef, treeOfSkill,
     registerTree, replaceTree, sheetMods, postSheet, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
-    migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, attach, kit,
+    migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, attach, kit, kitOf, kitFor, kitsOf, ownerClass,
     // kit tools
     tools: { hooks, now, str, skillDef, rankOf, hasBuff, getBuff, addBuff, treeOfSkill, treeMul, skillMul, scaled, withMul,
       angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },

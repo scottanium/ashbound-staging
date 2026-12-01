@@ -77,7 +77,9 @@
     def = def || aff;
     var m = (def.slotMods && slot && def.slotMods[slot]) || def.mods || aff.mods;
     // v84q: a honed affix (js/ab-forge.js) grows by its honeMul
-    if (aff.honeMul > 0 && aff.honeMul !== 1 && m) { var o = {}; for (var k in m) { var v = m[k]; o[k] = k === "skills" ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * aff.honeMul); }) : (typeof v === "number" ? Math.round(v * aff.honeMul * 10) / 10 : v); } return o; }
+    // v86: a rolled affix (data/items.json affixRoll) keeps its roll
+    if (aff.roll > 0 && aff.roll !== 1 && m && !(aff.honeMul > 0 && aff.honeMul !== 1)) return root.ABPower && ABPower.scaleRolled ? ABPower.scaleRolled(m, aff.roll) : aff.mods;
+    if (aff.honeMul > 0 && aff.honeMul !== 1 && m) { var hk = aff.honeMul * (aff.roll || 1), o = {}; for (var k in m) { var v = m[k]; o[k] = k === "skills" ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * hk); }) : (typeof v === "number" ? Math.round(v * hk * 10) / 10 : v); } return o; }
     return m;
   }
   function frwClamp(v) {

@@ -110,7 +110,7 @@
   function tierCap(it) { return root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(it && it.ilvl || 1) : 7; }
   function natTier(d) { return d.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(d.level || 1) : 1); }
   function scaleBag(m, k) { var o = {}; for (var q in m) { var v = m[q]; o[q] = (q === "skills" || q === "treeSkills") ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * k); }) : (typeof v === "number" ? Math.round(v * k * 10) / 10 : v); } return o; }
-  function setHoned(a, d, n) { a.honed = n; if (n > 0) { a.honeMul = 1 + step() * n; a.mods = scaleBag(d.mods, a.honeMul); } else { delete a.honeMul; a.mods = d.mods; } a.tier = Math.min(7, natTier(d) + n); }
+  function setHoned(a, d, n) { a.honed = n; if (n > 0) { a.honeMul = 1 + step() * n; a.mods = scaleBag(d.mods, a.honeMul * (a.roll || 1)); } else { delete a.honeMul; a.mods = a.roll && root.ABPower && ABPower.scaleRolled ? ABPower.scaleRolled(d.mods, a.roll) : d.mods; } a.tier = Math.min(7, natTier(d) + n); }
   /* would one more hone step on affix idx stay inside the hone share? (swaps to a bigger pool entry are the affix system, not hone) */
   function honeRoom(it, idx) {
     if (!on() || !enforced("hone") || !meterable(it)) return { ok: true };

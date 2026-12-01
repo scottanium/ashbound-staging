@@ -23,6 +23,7 @@
     ["collision", "data/collision.json", true],
     ["zonesCfg", "data/zones.json", true],
     ["ui", "data/ui.json", true],
+    ["books", "data/books.json", true],
     ["uiArt", "data/ui-art.json", true],
     ["reskin", "data/reskin.json", true],
     ["audio", "data/audio.json", true],
@@ -230,6 +231,20 @@
     }
     // Back-compat: D.skillTrees is the Warden's merged data (r9 tests and tools read it).
     D.skillTrees = D.skillTreesByClass.cinder_warden || null;
+    // v86: skill books (data/books.json, js/ab-books.js). Book-only skills copy a base skill (behavior, art, scaling) and replace the listed fields.
+    D.books = bag.books || null;
+    if (treesOff && D.books) D.books = Object.assign({}, D.books, { enabled: false }); // old per-skill system: no books
+    if (D.books && D.books.enabled !== false && D.books.skills && Array.isArray(D.books.skills.list)) {
+      const list = Array.isArray(D.skills) ? D.skills : [];
+      for (const b of D.books.skills.list) {
+        if (!b || !b.id || list.some((x) => x && x.id === b.id)) continue;
+        const base = list.find((x) => x && x.id === b.base) || {};
+        const sk = Object.assign(JSON.parse(JSON.stringify(base)), { tree: true, book: true, reqLevel: 1 }, JSON.parse(JSON.stringify(b)));
+        delete sk.v84nOldName; delete sk.kotoPolish;
+        list.push(sk);
+      }
+      D.skills = list;
+    }
     D.inventoryLayout = bag.inventoryLayout || {};
     D.townLayout = bag.townLayout || {};
     D.difficulty = bag.campaignDifficulty || {};

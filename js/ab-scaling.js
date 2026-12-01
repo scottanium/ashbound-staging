@@ -137,9 +137,37 @@
     return out;
   }
 
+  /* v86: the sheet line is built from the class's real numbers (data/skill-scaling.json sheet.about). Legacy fixed lines stay as fallbacks. */
+  function joinList(arr, S) {
+    if (arr.length <= 1) return arr.join("");
+    return arr.slice(0, -1).join(S.join || ", ") + (S.joinLast || " and ") + arr[arr.length - 1];
+  }
+  function sheetParts(attrId, cls) {
+    var bonuses = cls.mainBonuses || ["crit", "armorDefense"];
+    var main = cls.mainStat || "dexterity";
+    var wstat = cls.weaponStat || "strength";
+    var list = [];
+    if (attrId === "dexterity") list.push("attackRating");
+    if (attrId === "energy") list.push("mana");
+    if (attrId === "vitality") list.push("life");
+    if (attrId === main) bonuses.forEach(function (b) { if (list.indexOf(b) < 0) list.push(b); });
+    var lead = attrId === wstat ? "weapon" : (attrId === main && attrId === "energy" && bonuses.indexOf("spellDamage") >= 0 ? "spell" : null);
+    var note = lead === "weapon" && attrId !== main && bonuses.indexOf("spellDamage") >= 0 ? main : null;
+    return { lead: lead, list: list, note: note, main: main, wstat: wstat, bonuses: bonuses };
+  }
   function sheetLine(attrId, classId) {
     var cls = clsOf(classId || classIdFromState());
     var S = cfg().sheet || {};
+    if (S.compose && attrId !== "vitality" && ["strength", "dexterity", "energy"].indexOf(attrId) >= 0) {
+      var q = sheetParts(attrId, cls), N = S.bonusNames || {}, stat = statFull(attrId), out = [];
+      if (q.lead === "weapon") out.push(fill(S.weaponLead, { stat: stat }));
+      if (q.lead === "spell") out.push(fill(S.spellLead, { stat: stat }));
+      if (q.note) out.push(fill(S.mainWeaponNote, { main: statFull(q.note) }));
+      var names = q.list.map(function (b) { return N[b] || b; });
+      if (names.length) out.push(fill(out.length ? S.also : S.raises, { stat: stat, list: joinList(names, S) }));
+      else if (attrId === "strength" && !out.length) out.push(S.strengthArmor);
+      return out.join(" ");
+    }
     var bonuses = cls.mainBonuses || [];
     var main = cls.mainStat;
     var wstat = cls.weaponStat || "strength";
@@ -279,6 +307,6 @@
 
   root.ABScale = {
     cfg: cfg, kindOf: kindOf, showTag: showTag, tagText: tagText, tagHtml: tagHtml, headerHtml: headerHtml,
-    lines: lines, sheetLine: sheetLine, showTip: showTip, hideTip: hideTip, css: css
+    lines: lines, sheetLine: sheetLine, sheetParts: sheetParts, showTip: showTip, hideTip: hideTip, css: css
   };
 })(typeof window !== "undefined" ? window : self);

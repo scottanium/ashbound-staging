@@ -187,6 +187,32 @@
   }
   function affixCap(it) { return Math.min(rankAffixCap(it && it.rarity), ilvlAffixCap(it && it.ilvl || 1)); }
   function affixCapByIlvl(it) { return ilvlAffixCap(it && it.ilvl || 1) < rankAffixCap(it && it.rarity); }
+  /* v86: per-affix value roll (data/items.json affixRoll). Fixed tier numbers + one affix per group made small pools (belts)
+     give identical items. roll in [min,max] is stored on the affix; mods = table mods x roll. Old affixes have no roll (= 1). */
+  function rollCfg() { var c = D().affixRoll || {}; return { on: c.enabled !== false && !!D().affixRoll, min: +c.min || 0.8, max: c.max == null ? 1 : +c.max }; }
+  function scaleRolled(m, k) {
+    if (!m || k === 1) return m;
+    var o = {};
+    for (var q in m) {
+      var v = m[q];
+      if (q === "skills" || q === "treeSkills") o[q] = v;
+      else if (Array.isArray(v)) o[q] = v.map(function (x) { return typeof x === "number" ? (Math.round(x) === x ? Math.max(1, Math.round(x * k)) : Math.round(x * k * 10) / 10) : x; });
+      else if (typeof v === "number") o[q] = Math.round(v) === v ? (v === 0 ? 0 : Math.max(1, Math.round(v * k))) : Math.round(v * k * 10) / 10;
+      else o[q] = v;
+    }
+    return o;
+  }
+  function rollAffix(row, rng) {
+    var c = rollCfg();
+    if (!row || !c.on || row.roll != null) return row;
+    rng = rng || Math.random;
+    var r = Math.round((c.min + (c.max - c.min) * rng()) * 1000) / 1000;
+    row.roll = r;
+    row.mods = scaleRolled(row.mods, r);
+    return row;
+  }
+  /* v86: the multiplier a hone recompute must use so the roll is kept */
+  function affixMul(a) { return ((a && a.honeMul) || 1) * ((a && a.roll) || 1); }
   /* add up to n legal affixes (level <= ilvl, slot match, one per group). Never removes existing ones. */
   function addAffixes(item, n, rng) {
     if (!item || !Array.isArray(item.affixes) || !(n > 0)) return [];
@@ -206,6 +232,7 @@
       if (!picked) break;
       used[picked.group] = 1;
       var row = { id: picked.id, name: picked.name, mods: picked.mods, prefix: isPre, level: picked.level || 1, tier: picked.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(picked.level) : 1) };
+      rollAffix(row, rng);
       item.affixes.push(row); added.push(row);
       item.reqLevel = Math.max(item.reqLevel || 1, picked.level || 1);
     }
@@ -223,5 +250,5 @@
   }
   root.ABPower = { on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     stagePower: stagePower, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

@@ -52,7 +52,7 @@
   function defOf(a) { var p = pools(); return p.pre.concat(p.suf).find(function (x) { return x.id === a.id; }) || null; }
   function fits(it, d) { return d.slots && (d.slots.indexOf(it.slot) >= 0 || d.slots.indexOf(it.kind) >= 0); }
   function tierFor(d) { return d.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(d.level || 1) : 1); }
-  function mkAffix(d, isPre) { return { id: d.id, name: d.name, mods: d.mods, prefix: isPre, level: d.level || 1, tier: tierFor(d) }; }
+  function mkAffix(d, isPre, keepRoll) { var a = { id: d.id, name: d.name, mods: d.mods, prefix: isPre, level: d.level || 1, tier: tierFor(d) }; if (keepRoll > 0 && root.ABPower && ABPower.scaleRolled) { a.roll = keepRoll; a.mods = ABPower.scaleRolled(d.mods, keepRoll); return a; } return root.ABPower && ABPower.rollAffix ? ABPower.rollAffix(a) : a; } // v86: new affixes roll their value (data/items.json affixRoll)
   function groupsUsed(it, except) { var u = {}; (it.affixes || []).forEach(function (a, i) { if (i === except) return; var d = defOf(a); u[(d && d.group) || a.group || a.id] = 1; }); return u; }
   /* Hone: if the affix's group has a bigger entry the item's level allows, swap to it; else step the affix's tier +1 and grow its
      numbers by hone.stepPct of the pool values per step (up to T7 and the item level's tier). */
@@ -81,8 +81,8 @@
     var c = canHone(p, it, idx); if (!c.ok) return c;
     W().pay(p, c.cost); spendTemper(it, "hone");
     var old = it.affixes[idx], t = c.to, step = (C().hone || {}).stepPct == null ? 0.15 : C().hone.stepPct;
-    if (t.swap) { it.affixes[idx] = mkAffix(t.swap, old.prefix); it.reqLevel = Math.max(it.reqLevel || 1, t.swap.level || 1); }
-    else { var n = (old.honed || 0) + 1; old.honed = n; old.honeMul = 1 + step * n; old.tier = t.tier; old.mods = scaleBag(t.def.mods, old.honeMul); }
+    if (t.swap) { it.affixes[idx] = mkAffix(t.swap, old.prefix, old.roll || 1); /* v86: a hone keeps the affix's roll */ it.reqLevel = Math.max(it.reqLevel || 1, t.swap.level || 1); }
+    else { var n = (old.honed || 0) + 1; old.honed = n; old.honeMul = 1 + step * n; old.tier = t.tier; old.mods = scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
     addXp(p, (C().hone || {}).xp || 4); recalc();
     return { ok: true, toast: (old.name || "Affix") + " honed to T" + t.tier + (t.swap ? " (" + t.swap.name + ")" : "") + "." };
   }
@@ -418,7 +418,7 @@
     else if (!isNormal(it)) meta.push(esc(PT("noTemper", "No Temper")));
     if (r.tab) meta.push(esc(r.tab));
     return '<button type="button" data-bench-act="pick" data-uid="' + esc(it.uid) + '" data-sec="' + r.sec + '" class="fpl-row ' + esc(root.ABBench && ABBench.itemCls ? ABBench.itemCls(it) : "") + (on ? " on" : "") + '" style="--rc:' + esc(oc) + '" title="' + esc(it.name) + '">' +
-      '<span class="fpl-ico">' + W().icon(it) + "</span>" +
+      '<span class="fpl-ico">' + W().icon(it) + (root.ABRarityGlow && ABRarityGlow.iconHtml ? ABRarityGlow.iconHtml(it) : "") + (root.ABWear ? ABWear.cellHtml(it) : "") + "</span>" + /* v86 rarity ladder overlay + unwearable lock (js/ab-wear.js) */
       '<span class="fpl-tx"><span class="fpl-nm" style="color:' + esc(nc) + '">' + esc(it.name) + '</span><span class="fpl-mt">' + meta.join(" \u00b7 ") + "</span></span>" +
       (r.worn ? '<span class="fpl-eq">' + esc(PT("equipped", "Equipped")) + "</span>" : "") + "</button>";
   }

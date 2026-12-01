@@ -6,9 +6,17 @@
   function cfg() { const D = root.ASHBOUND_DATA; return (D && D.skillArt && D.skillArt.enabled !== false) ? D.skillArt : null; }
   function url(id) {
     const c = cfg(); if (!c || !c.skills || !id) return null;
-    const e = c.skills[id]; if (!e) return null;
+    let e = c.skills[id];
+    if (!e) { const d = bookArt(id); e = d && c.skills[d]; } // v86: book skills (data/books.json) borrow an existing skill's art
+    if (!e) return null;
     const f = typeof e === "string" ? e : e.file; if (!f) return null;
     return (c.dir || "") + f;
+  }
+  const artOf = {};
+  function bookArt(id) {
+    if (id in artOf) return artOf[id];
+    const D = root.ASHBOUND_DATA, d = D && (D.skills || []).find((x) => x && x.id === id && x.book);
+    return (artOf[id] = (d && (d.art || d.base)) || null);
   }
   function attr(s) { return String(s).replace(/[&"<>]/g, (ch) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" }[ch])); }
   let pctDone = false;

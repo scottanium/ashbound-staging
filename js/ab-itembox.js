@@ -194,6 +194,7 @@
     var A0 = root.ASHBOUND, atVendor = box.id === "detail-compare" && !!(A0 && A0.state && A0.state.ui && A0.state.ui.panel === "vendor");
     function take(btn) {
       if (!btn || isPrimary(btn)) return;
+      if (btn.hasAttribute("data-inline")) return; // v86: in-card choices (book read)
       if (atVendor) {
         var a0 = btn.getAttribute("data-act");
         if (a0 !== "deselect" && a0 !== "item-details") btn.remove();

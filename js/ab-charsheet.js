@@ -242,5 +242,5 @@
     else btn.removeAttribute("tabindex");
   }
 
-  root.ABCharSheet = { attach: attach, panelHtml: panelHtml, bind: bind, enabled: enabled, syncDock: syncDock, layout: layout, labels: labels };
+  root.ABCharSheet = { attach: attach, panelHtml: panelHtml, bind: bind, enabled: enabled, syncDock: syncDock, layout: layout, labels: labels, _api: function () { return api; } }; // v86: _api for tests (r48_stattext)
 })(window);
