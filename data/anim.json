@@ -1,0 +1,226 @@
+{
+  "about": "v88 shared animation system (js/ab-anim.js). Every moving model (hero classes, enemies, hirelings, walking NPCs) goes through one state machine: idle, walk, run, windup, attack, recover, hit, death (+ cast for skill poses). Times in seconds, distances in tiles, angles in radians. Scott t769u/t771u/t772u/t832u/t833u.",
+  "enabled": true,
+  "pauseOnHitstop": true,
+  "blend": {
+    "about": "Smooth frame blending: in the last part of each sprite frame the next frame fades in on top (start = fraction of the frame where the fade starts, max = its alpha at the very end). 0 max = no blending for that state.",
+    "default": {
+      "start": 0.5,
+      "max": 0.55,
+      "min": 0.06
+    },
+    "walk": {
+      "start": 0.35,
+      "max": 0.6,
+      "min": 0.06
+    },
+    "run": {
+      "start": 0.35,
+      "max": 0.6,
+      "min": 0.06
+    },
+    "idle": {
+      "start": 0.3,
+      "max": 0.65,
+      "min": 0.06
+    },
+    "windup": {
+      "start": 0.45,
+      "max": 0.5,
+      "min": 0.08
+    },
+    "attack": {
+      "start": 0.6,
+      "max": 0.35,
+      "min": 0.08
+    },
+    "recover": {
+      "start": 1,
+      "max": 0,
+      "min": 1
+    },
+    "hit": {
+      "start": 1,
+      "max": 0,
+      "min": 1
+    },
+    "death": {
+      "start": 0.5,
+      "max": 0.5,
+      "min": 0.08
+    },
+    "cast": {
+      "start": 0.5,
+      "max": 0.5,
+      "min": 0.08
+    }
+  },
+  "transition": {
+    "about": "State changes cross-fade: the old pose fades out over dur seconds starting at alpha. noFade: pairs that never fade (strike states run as one sequence; hit and death cut in at once so they read).",
+    "dur": 0.12,
+    "alpha": 0.75,
+    "min": 0.05,
+    "instant": [
+      "hit",
+      "death"
+    ]
+  },
+  "states": {
+    "idle": {
+      "cycle": 1.5,
+      "breathe": 0.018
+    },
+    "walk": {
+      "bob": 0.045,
+      "lean": 0.05,
+      "leanSpeed": 3
+    },
+    "run": {
+      "bob": 0.06,
+      "lean": 0.09,
+      "leanSpeed": 5
+    },
+    "windup": {
+      "ease": 1.9,
+      "leanBack": 0.14,
+      "pull": 0.07,
+      "squash": 0.05
+    },
+    "attack": {
+      "lunge": 0.16,
+      "lean": 0.12,
+      "stretch": 0.06,
+      "ease": 2.2
+    },
+    "recover": {
+      "ease": 1.6
+    },
+    "hit": {
+      "dur": 0.22,
+      "recoil": 0.12,
+      "tilt": 0.16,
+      "squash": 0.08
+    },
+    "death": {
+      "dur": 0.57
+    },
+    "cast": {
+      "lift": 0.06,
+      "lean": -0.08,
+      "release": 0.42,
+      "recoil": 0.1,
+      "recoilTilt": 0.1,
+      "squash": 0.05
+    }
+  },
+  "melee": {
+    "about": "Hero basic attack timeline, as fractions of the attack period (ABFeel.attackPeriod(aps)), so attack speed scales it. Damage lands at the end of windup (the strike frame). min/max clamp each part; windup+strike never exceed maxOfPeriod of the period. cancelOnMove: moving during windup drops the swing.",
+    "on": true,
+    "windupFrac": 0.3,
+    "windupMin": 0.07,
+    "windupMax": 0.17,
+    "strikeFrac": 0.16,
+    "strikeMin": 0.05,
+    "strikeMax": 0.1,
+    "recoverFrac": 0.3,
+    "recoverMin": 0.08,
+    "recoverMax": 0.22,
+    "maxOfPeriod": 0.8,
+    "cancelOnMove": false,
+    "trail": {
+      "on": true,
+      "arc": 2.3,
+      "radius": 0.95,
+      "width": 0.16,
+      "steps": 14,
+      "color": "255,244,214",
+      "glow": "255,180,90",
+      "alpha": 0.85,
+      "life": 0.6
+    }
+  },
+  "ranged": {
+    "about": "Bow / wand basic attack: draw (windup) then release (the projectile leaves at the release frame).",
+    "on": true,
+    "windupFrac": 0.26,
+    "windupMin": 0.06,
+    "windupMax": 0.14,
+    "strikeFrac": 0.14,
+    "strikeMin": 0.04,
+    "strikeMax": 0.08,
+    "recoverFrac": 0.25,
+    "recoverMin": 0.06,
+    "recoverMax": 0.18,
+    "maxOfPeriod": 0.8,
+    "cancelOnMove": false,
+    "trail": {
+      "on": false
+    }
+  },
+  "strikeSeq": {
+    "about": "Order of the 4 baked strike frames per hero class and which position is the impact (damage) frame. Warden bake: 2,3 raise, 1 downswing, 0 blade out. Missing class = default.",
+    "default": {
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "impact": 2
+    },
+    "cinder_warden": {
+      "order": [
+        2,
+        3,
+        1,
+        0
+      ],
+      "impact": 3
+    },
+    "salt_reaver": {
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "impact": 2
+    },
+    "briar_stalker": {
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "impact": 3
+    },
+    "reed_caller": {
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "impact": 2
+    },
+    "bell_chanter": {
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "impact": 2
+    }
+  },
+  "enemy": {
+    "about": "Enemies and hirelings: windup shows when the next swing is due within lead seconds and the hero is in reach (+slack); the swing itself starts on the impact part of the strike frames. Walk cycles: an enemy's walk phase advances one full cycle per (data/models.json anim.walk/run cycleTiles x cycleMul) tiles walked; cycleByDef overrides the multiplier per monster id (bigger strides = larger number) so feet do not slide.",
+    "windup": true,
+    "lead": 0.24,
+    "reachSlack": 0.6,
+    "impactFrac": 0.5,
+    "cycleMul": 1,
+    "cycleByDef": {}
+  }
+}
