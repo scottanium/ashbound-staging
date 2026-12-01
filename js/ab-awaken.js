@@ -255,7 +255,7 @@
     if (s < m) { var nd = need(s + 1), pc = Math.min(100, Math.round(100 * (a.ichor || 0) / nd)); o += '<div class="aw-l">Ichor ' + fmt(a.ichor || 0) + " / " + fmt(nd) + (ready(item) ? " \u00b7 ready at the bench" : "") + '</div><div class="aw-bar"><i style="width:' + pc + '%"></i></div>'; }
     if (held(item) >= (h.fromStage || 3)) o += '<div class="aw-l">' + (a.starved ? "Starved: it bites and fights a stage lower" : "Hunger " + Math.round(a.hunger == null ? 100 : a.hunger)) + '</div><div class="aw-bar hu"><i style="width:' + Math.round(a.hunger == null ? 100 : a.hunger) + '%"></i></div>';
     for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + "</div>";
-    o += '<div class="aw-btns"><button type="button" class="btn slim" data-bench-open="awaken" data-uid="' + esc(item.uid) + '">Awaken\u2026</button>';
+    o += '<div class="aw-btns">' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("awaken", item.uid, "Awaken\u2026") : '<button type="button" class="btn slim" data-bench-open="awaken" data-uid="' + esc(item.uid) + '">Awaken\u2026</button>');
     if (s > 0) o += '<button type="button" class="btn slim" data-aw-act="down" data-uid="' + esc(item.uid) + '">Suppress \u2212</button><button type="button" class="btn slim" data-aw-act="up" data-uid="' + esc(item.uid) + '">Wake +</button>';
     return o + "</div></div>";
   }

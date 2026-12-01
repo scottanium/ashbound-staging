@@ -52,7 +52,7 @@
      runeword systemShares.runewords, and everything crafted together no more than combinedCap.
      systemShares.enforce says which shares the game clamps today (others are measured and shown in the meter only).
      Armor and jewelry have no offense score yet: for them the item-level tier cap and the awaken cap are the limits. */
-  var ELEM = ["fireDamage", "coldDamage", "lightningDamage", "poisonDamage"];
+  var ELEM = ["fireDamage", "coldDamage", "lightningDamage", "poisonDamage", "physicalDamage"]; /* v87: flat physical (Honed/Barbed/Serrated) is metered like flat element */
   function enforced(k) { var e = ((B() || {}).systemShares || {}).enforce; if (!e) return true; return e[k] !== false; }
   function poolDef(a) { if (!a || !a.id) return null; var l = (D().prefixes || []).concat(D().suffixes || []); for (var i = 0; i < l.length; i++) if (l[i].id === a.id) return l[i]; return null; }
   function avg(v) { if (Array.isArray(v)) { var n = v.filter(function (x) { return typeof x === "number"; }); return n.length ? n.reduce(function (a, b) { return a + b; }, 0) / n.length : 0; } return typeof v === "number" ? v : 0; }

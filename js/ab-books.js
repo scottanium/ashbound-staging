@@ -47,6 +47,13 @@
     }
     return null;
   }
+  /* v87 TTPC-95b: tier ladder + roll quality (data books.json roll) */
+  function tierIndex(id) { var t = tiers(); for (var i = 0; i < t.length; i++) if (t[i].id === id) return i; return 0; }
+  function rollCfg() { var r = (cfg() || {}).roll || {}; return { on: r.enabled !== false, min: r.min == null ? 0.8 : r.min, max: r.max == null ? 1 : r.max, step: r.step || 0.05 }; }
+  function rollValue(rng) { var c = rollCfg(); if (!c.on) return c.max; var n = Math.round((c.max - c.min) / c.step), k = Math.floor((rng || Math.random)() * (n + 1)); return Math.round(Math.min(c.max, c.min + k * c.step) * 1000) / 1000; }
+  function rollOf(x) { var c = rollCfg(); if (!c.on) return c.max; var v = x && typeof x.bookRoll === "number" ? x.bookRoll : x && typeof x.roll === "number" ? x.roll : c.max; return Math.max(c.min, Math.min(c.max, v)); }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function scaleBonus(b, roll) { var o = { level: b.level }; if (b.treeDamagePct) o.treeDamagePct = r1(b.treeDamagePct * roll); if (b.mods) { o.mods = {}; for (var k in b.mods) o.mods[k] = r1(b.mods[k] * roll); } return o; }
   function rec(p) { if (!p || !p.tree) return {}; if (!p.tree.books || typeof p.tree.books !== "object") p.tree.books = {}; return p.tree.books; }
   function treeName(id) { var t = T() && T().treeDef(id); return (t && t.name) || id; }
   function baseOf(id) { var t = resolveTree(id); return (t && t.crownOf) || id; }
@@ -98,7 +105,7 @@
     var r = rec(p), orig = (r[i] && r[i].origin) || originalSlots(p.classId)[i] || c.cur, old = c.name;
     if (!takeOne(p, it)) return { ok: false, reason: str("carry") || "Carry the book in your pack." };
     if (!T().replaceTree(p, i, c.result)) return { ok: false, reason: "?" };
-    r[i] = { book: b.id, type: b.type, tier: it.bookTier || "worn", origin: orig, level: p.level || 1 };
+    r[i] = { book: b.id, type: b.type, tier: it.bookTier || "worn", origin: orig, level: p.level || 1, roll: rollOf(it) };
     stats.reads++;
     return { ok: true, toast: str("readToast", { "new": treeName(c.result), old: old }) };
   }
@@ -117,8 +124,9 @@
   function tierBonus(p, treeId) {
     var out = { dmg: 0, mods: {} }, i = slotOf(p, treeId), x = i >= 0 ? rec(p)[i] : null;
     if (!x) return out;
-    (tierOf(x.tier).bonuses || []).forEach(function (b) {
-      if ((p.level || 1) < (b.level || 1)) return;
+    var rl = rollOf(x);
+    (tierOf(x.tier).bonuses || []).forEach(function (b0) {
+      if ((p.level || 1) < (b0.level || 1)) return; var b = scaleBonus(b0, rl);
       out.dmg += b.treeDamagePct || 0;
       for (var k in (b.mods || {})) out.mods[k] = (out.mods[k] || 0) + b.mods[k];
     });
@@ -140,9 +148,11 @@
   }
   /* items */
   function uid() { return "bk" + Math.random().toString(36).slice(2, 10); }
-  function make(bookId, tierId, ilvl) {
+  function make(bookId, tierId, ilvl, roll) {
     var b = bookDef(bookId); if (!b) return null; var t = tierOf(tierId);
-    return { uid: uid(), rarity: "book", bookId: b.id, bookTier: t.id, tier: t.rank || "magic", name: t.name + " " + b.name, w: 1, h: 1, ilvl: ilvl || 1, identified: true, slot: null, qty: 1, flavor: b.flavor || "" };
+    var it = { uid: uid(), rarity: "book", bookId: b.id, bookTier: t.id, tier: t.rank || "magic", name: t.name + " " + b.name, w: 1, h: 1, ilvl: ilvl || 1, identified: true, slot: null, qty: 1, flavor: b.flavor || "" };
+    if ((t.bonuses || []).length && rollCfg().on) it.bookRoll = typeof roll === "number" ? Math.max(rollCfg().min, Math.min(rollCfg().max, roll)) : rollCfg().max;
+    return it;
   }
   function usable(p, b) {
     if (!p || !T() || !T().supports(p.classId)) return false;
@@ -158,7 +168,7 @@
     var ts = tiers().filter(function (t) { return (t.minMlvl || 1) <= (mlvl || 1); });
     if (!pool.length || !ts.length) return null;
     var b = pickW(rng, pool, function (x) { return tw[x.type] || 0; }), t = pickW(rng, ts, function (x) { return x.weight || 0; });
-    return make(b.id, t.id, mlvl);
+    return make(b.id, t.id, mlvl, rollValue(rng));
   }
   /* index.html ds: maybe add one book to a kill's drops */
   function drop(list, mon, rng) {
@@ -173,7 +183,7 @@
   /* same book + tier stacks in one cell (index.html q) */
   function stackInto(grid, it) {
     if (!it || it.rarity !== "book" || !grid || !Array.isArray(grid.items)) return false;
-    var m = grid.items.find(function (x) { return x && x !== it && x.uid !== it.uid && x.rarity === "book" && x.bookId === it.bookId && x.bookTier === it.bookTier; });
+    var m = grid.items.find(function (x) { return x && x !== it && x.uid !== it.uid && x.rarity === "book" && x.bookId === it.bookId && x.bookTier === it.bookTier && rollOf(x) === rollOf(it); });
     if (!m) return false;
     m.qty = (m.qty || 1) + (it.qty || 1); return true;
   }
@@ -186,7 +196,37 @@
       '<path d="M10 27a4 4 0 0 1 0-8h16" fill="none" stroke="' + col + '" stroke-width="1.4"/><rect x="9" y="8" width="13" height="9" rx="1.5" fill="none" stroke="' + col + '" stroke-width="1"/>' +
       (b.type === "crown" ? '<path d="M11 15l2-5 2.5 3 2.5-3 2 5z" fill="' + gl + '"/>' : '<circle cx="15.5" cy="12.5" r="2.6" fill="' + gl + '"/>') + "</svg>" + q;
   }
-  function kindLine(it) { var b = bookOf(it) || {}; return str("kindLine", { tier: tierOf(it.bookTier).name, type: typeCfg(b.type).name }); }
+  function kindLine(it) { var b = bookOf(it) || {}; return str("kindLine", { tier: tierOf(it.bookTier).name, type: typeCfg(b.type).name, n: tierIndex(it.bookTier) + 1, total: tiers().length }); }
+  function tierHtml(it) {
+    var t = tierOf(it.bookTier), h = '<div class="small bk-tierlbl" style="color:' + esc(t.color || "") + '">' + esc(str("tierLabel", { tier: t.name, n: tierIndex(it.bookTier) + 1, total: tiers().length })) + "</div>";
+    if ((t.bonuses || []).length && rollCfg().on) {
+      var c = rollCfg(), pct = Math.round(100 * rollOf(it) / (c.max || 1));
+      h += '<div class="small bk-roll"><span>' + esc(str("rollLine", { pct: pct })) + '</span><i class="bk-rollbar"><b style="width:' + pct + "%;background:" + esc(t.color || "#d8c49a") + '"></b></i></div>';
+    }
+    return h;
+  }
+  function trunc(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; }
+  function previewHtml(it) {
+    var b = bookOf(it), s = st(), p = s && s.player, h = ['<div class="bk-prev">'], n = ((cfg() || {}).preview || {}).aboutChars || 52;
+    var tr = b.type === "codex" ? b.tree : b.type === "grimoire" ? (T() && T().treeDef(b.borrowTree)) : null;
+    if (tr) {
+      h.push('<div class="small bk-prev-h">' + esc(str("previewHead", { tree: tr.name })) + "</div><div class=\"bk-prev-grid\">");
+      (tr.nodes || []).forEach(function (nd) { var d = skillDef(nd.skill) || {};
+        h.push('<div class="bk-prev-row' + (nd.ultimate ? " ult" : "") + '"><b>' + esc(str("previewAt", { at: nd.at })) + "</b> <span class=\"nm\">" + esc(d.name || nd.skill) + (nd.ultimate ? " \u2605" : "") + '</span> <span class="ab">' + esc(trunc(d.about || (d.notes || [])[0] || "", n)) + "</span></div>"); });
+      h.push("</div>");
+    }
+    if (b.type === "crown") {
+      var u = skillDef(b.ultimate) || {};
+      h.push('<div class="small bk-prev-h">' + esc(str("previewCrownHead")) + "</div>");
+      var slots = (p && p.tree && p.tree.slots) || [];
+      slots.forEach(function (id) { var base = T() && T().treeDef(baseOf(id)); if (!base) return; var un = (base.nodes || []).find(function (x) { return x.ultimate; }); var od = un ? skillDef(un.skill) || {} : {};
+        h.push('<div class="bk-prev-row before"><b>' + esc(str("previewBefore", { tree: base.name })) + '</b> <span class="nm">' + esc(od.name || (un && un.skill) || "?") + '</span> <span class="ab">' + esc(trunc(od.about || "", n)) + "</span></div>"); });
+      h.push('<div class="bk-prev-row after"><b>' + esc(str("previewAfter")) + '</b> <span class="nm">' + esc(u.name || b.ultimate) + ' \u2605</span> <span class="ab">' + esc(trunc(u.about || (u.notes || [])[0] || "", n + 20)) + "</span></div>");
+    }
+    h.push('<div class="small muted">' + esc(str("previewNote")) + "</div>");
+    h.push('<button type="button" data-inline="1" class="bk-opt bk-prevbtn" data-act="book-preview" data-uid="' + esc(it.uid) + '">' + esc(str("previewBack")) + "</button></div>");
+    return h.join("");
+  }
   function bonusText(b, tree) {
     var parts = [];
     if (b.treeDamagePct) parts.push(str("treeDamage", { n: b.treeDamagePct, tree: tree }));
@@ -214,7 +254,10 @@
         h.push('<button type="button" data-inline="1" class="bk-opt bk-no" data-act="book-cancel">' + esc(str("no")) + "</button></div>");
       }
     }
-    if (!picking) {
+    var prev = !picking && s && s.ui && s.ui.bookPreview === it.uid;
+    if (prev) { h.push(tierHtml(it)); h.push(previewHtml(it)); }
+    if (!picking && !prev) {
+    h.push(tierHtml(it));
     h.push('<div class="small">' + esc(typeCfg(b.type).about) + "</div>");
     if (b.type === "codex") h.push('<div class="small">' + esc(str("teaches", { tree: b.tree.name })) + "</div>");
     if (b.type === "grimoire") h.push('<div class="small">' + esc(str("teaches", { tree: treeLabel })) + " " + esc(str("borrow", { cls: className(b.borrowClass) })) + "</div>");
@@ -224,10 +267,12 @@
     h.push('<div class="small muted">' + esc(str("rules")) + "</div>");
     var bs = t.bonuses || [];
     h.push('<div class="small bk-tier" style="color:' + esc(t.color || "") + '">' + esc(bs.length ? str("tierHead", { tier: t.name }) : str("tierNone")) + "</div>");
-    bs.forEach(function (x) {
-      var lock = p && (p.level || 1) < (x.level || 1);
+    var rl0 = rollOf(it);
+    bs.forEach(function (x0) {
+      var x = scaleBonus(x0, rl0), lock = p && (p.level || 1) < (x.level || 1);
       h.push('<div class="small bk-bonus' + (lock ? " muted" : " good") + '">' + esc(str("tierLine", { level: x.level, text: bonusText(x, treeLabel || "tree") })) + (lock ? " " + esc(str("locked", { level: x.level })) : "") + "</div>");
     });
+    h.push('<button type="button" data-inline="1" class="bk-opt bk-prevbtn" data-act="book-preview" data-uid="' + esc(it.uid) + '">' + esc(str("preview")) + "</button>");
     }
     h.push("</div>");
     return h.join("");
@@ -236,13 +281,15 @@
   function actionHtml(it, where) {
     if (!bookOf(it) || (where !== "inventory" && where !== "stash")) return "";
     var s = st(), p = s && s.player, c = canRead(p, it);
-    return '<button type="button" class="btn slim primary equip-btn bk-read" data-act="book-read" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : ' disabled title="' + esc(c.reason) + '"') + ">" + esc(str("read")) + (c.ok ? "" : " · " + esc(c.reason)) + "</button>";
+    css(); // v87: data-card-primary keeps Read in the card's action row beside Drop (js/ab-itembox.js isPrimary)
+    return '<button type="button" class="btn slim primary equip-btn bk-read" data-card-primary="1" data-act="book-read" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : ' disabled title="' + esc(c.reason) + '"') + ">" + esc(str("read")) + (c.ok ? "" : '<span class="bk-why">' + esc(c.reason) + "</span>") + "</button>";
   }
   function findIt(p, u) { var g = [p.inventory, p.stash].filter(Boolean); for (var i = 0; i < g.length; i++) { var x = g[i].items.find(function (y) { return y.uid === u; }); if (x) return x; } return null; }
   function handleAct(name, t, s) {
     if (!/^book-/.test(name || "")) return null;
     var p = s.player; s.ui = s.ui || {};
     if (name === "book-cancel") { s.ui.bookRead = null; return { save: false }; }
+    if (name === "book-preview") { s.ui.bookPreview = s.ui.bookPreview === (t && t.uid) ? null : (t && t.uid) || null; s.ui.bookRead = null; return { save: false }; } // v87: read-only, nothing in the save changes
     var it = t && t.uid ? findIt(p, t.uid) : null;
     if (name === "book-read") { if (!it) return { toast: "?", kind: "bad" }; var c = canRead(p, it); if (!c.ok) return { toast: c.reason, kind: "bad", save: false }; s.ui.bookRead = { uid: it.uid, slot: null }; return { save: false }; }
     if (name === "book-slot") { if (!it) return { toast: "?", kind: "bad" }; s.ui.bookRead = { uid: it.uid, slot: Number(t.index) }; return { save: false }; }
@@ -287,11 +334,11 @@
     if (cssDone || typeof document === "undefined") return; cssDone = true;
     var el = document.createElement("style"); el.id = "ab-books-css";
     el.textContent = ".bk-ico{width:100%;height:100%;display:block}.bk-qty{position:absolute;right:2px;bottom:1px;font:700 10px/1 var(--sans,sans-serif);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;z-index:4;pointer-events:none}" +
-      ".bk-card{margin-top:4px}.bk-card .small{margin:2px 0}.bk-pick{margin-top:6px;display:flex;flex-direction:column;gap:4px}.bk-opt{min-height:44px;width:100%;padding:6px 10px;border:1px solid #8d6a3c;border-radius:6px;background:#2a1c12;color:#f1e2c2;font:600 13px/1.2 var(--sans,sans-serif);text-align:left}.bk-opt:disabled{opacity:.45}.bk-yes{background:#5a2c10;border-color:#ffb060;color:#fff}.bk-no{text-align:center}.bk-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bk-pick>div{grid-column:1/-1}.bk-confirm{color:#ffd9a0}.bk-scribe{margin:6px 0}";
+      ".bk-card{margin-top:4px}.bk-card .small{margin:2px 0}.bk-pick{margin-top:6px;display:flex;flex-direction:column;gap:4px}.bk-opt{min-height:44px;width:100%;padding:6px 10px;border:1px solid #8d6a3c;border-radius:6px;background:#2a1c12;color:#f1e2c2;font:600 13px/1.2 var(--sans,sans-serif);text-align:left}.bk-opt:disabled{opacity:.45}.bk-yes{background:#5a2c10;border-color:#ffb060;color:#fff}.bk-no{text-align:center}.bk-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bk-pick>div{grid-column:1/-1}.bk-confirm{color:#ffd9a0}.bk-read{flex-direction:column}.bk-read .bk-why{display:block;font:600 11px/1.15 var(--sans,sans-serif);opacity:.9;margin-top:2px;text-transform:none;letter-spacing:0}.bk-scribe{margin:6px 0}.bk-tierlbl{font-weight:700;letter-spacing:.02em}.bk-roll{display:flex;align-items:center;justify-content:center;gap:6px}.bk-rollbar{display:inline-block;width:70px;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;font-style:normal}.bk-rollbar b{display:block;height:100%}.bk-prevbtn{min-height:36px;margin-top:4px;text-align:center}.bk-prev-h{font-weight:700;color:#ffd9a0}.bk-prev-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px}.bk-prev-row{font:500 11px/1.3 var(--sans,sans-serif);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bk-prev-row b{color:#ffb060;display:inline-block;min-width:16px}.bk-prev-row .nm{color:#f1e2c2;font-weight:700}.bk-prev-row .ab{color:#b8a888}.bk-prev-row.ult .nm,.bk-prev-row.after .nm{color:#ffd25a}.bk-prev-row.before .nm{color:#9b8f78;text-decoration:line-through}";
     (document.head || document.documentElement).appendChild(el);
   }
   root.ABBooks = { cfg: cfg, on: on, tiers: tiers, tierOf: tierOf, bookDef: bookDef, resolveTree: resolveTree, ownerOf: ownerOf, choices: choices, canRead: canRead, read: read,
     restore: restore, scribeCost: scribeCost, tierBonus: tierBonus, treeDamagePct: treeDamagePct, sheetMods: sheetMods, make: make, roll: roll, drop: drop,
     stackInto: stackInto, price: price, icon: icon, kindLine: kindLine, cardHtml: cardHtml, actionHtml: actionHtml, handleAct: handleAct, scribeHtml: scribeHtml,
-    migrateSave: migrateSave, originalSlots: originalSlots, rec: rec, stats: stats };
+    migrateSave: migrateSave, originalSlots: originalSlots, rec: rec, stats: stats, rollOf: rollOf, rollValue: rollValue, tierIndex: tierIndex, previewHtml: previewHtml };
 })(typeof window !== "undefined" ? window : self);

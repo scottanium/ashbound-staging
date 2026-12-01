@@ -48,9 +48,9 @@
       "body.item-pop-open #hud #toasts,body.item-pop-open #hud #hint{display:none !important;visibility:hidden;pointer-events:none;}",
       ".detail.item-pop .detail-actions{flex:0 0 auto;background:transparent;padding-top:8px;border-top:1px solid rgba(154,116,72,0.45);}",
       ".detail.item-pop .detail-actions .row{display:flex;flex-wrap:wrap;gap:6px;margin:0;}",
-      ".detail.item-pop .detail-actions .btn[data-act=equip],.detail.item-pop .detail-actions .btn[data-act=buy],.detail.item-pop .detail-actions .btn[data-charm-move]{flex:1 1 100%;min-height:var(--ib-equip-h);font-size:16px;font-weight:700;}",
+      ".detail.item-pop .detail-actions .btn[data-act=equip],.detail.item-pop .detail-actions .btn[data-act=buy],.detail.item-pop .detail-actions .btn[data-charm-move],.detail.item-pop .detail-actions .btn[data-card-primary]{flex:1 1 100%;min-height:var(--ib-equip-h);font-size:16px;font-weight:700;}",
       ".detail.item-pop .detail-actions.is-empty{display:none;}",
-      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=equip],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=buy],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-charm-move]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=equip],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=buy],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-charm-move],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-card-primary]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;}",
       ":is(#panel,body) .detail.item-pop .detail-actions .btn.item-drop-inline{flex:0 0 auto;min-width:88px;min-height:var(--ib-equip-h);display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:15px;padding:0 14px;}",
       ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn.item-drop-inline:only-child{flex:1 1 100%;}",
       ".detail.item-pop .detail-actions .btn.item-drop-inline svg{width:18px;height:18px;flex:0 0 auto;fill:currentColor;}",
@@ -120,7 +120,7 @@
 
   function isPrimary(btn) {
     var act = btn.getAttribute("data-act");
-    return act === "equip" || act === "buy" || btn.hasAttribute("data-charm-move"); // v84y: Slot charm / Unslot sit in the card like Equip
+    return act === "equip" || act === "buy" || btn.hasAttribute("data-charm-move") || btn.hasAttribute("data-card-primary"); // v84y: Slot charm / Unslot sit in the card like Equip; v87: book Read too
   }
 
   function restyleIcon(btn) {

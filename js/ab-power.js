@@ -225,9 +225,10 @@
       var np = item.affixes.filter(function (a) { return a.prefix; }).length, ns = item.affixes.length - np;
       var first = np <= ns ? pre : suf, second = first === pre ? suf : pre, picked = null, isPre = first === pre;
       [first, second].some(function (pool, j) {
+        if (j === 1 && root.ABAffix && ABAffix.sideRoom && !ABAffix.sideRoom(item, pool === pre, want)) return false; /* v87 prefix/suffix split */
         var e = pool.filter(function (a) { return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0); });
         if (!e.length) return false;
-        picked = e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true;
+        picked = root.ABAffix && ABAffix.pick ? ABAffix.pick(e, item, rng) : e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true; /* v87 weighted group pick */
       });
       if (!picked) break;
       used[picked.group] = 1;

@@ -225,7 +225,9 @@
   // point of that stat on the live sheet, added to the tree's damage %. Ember (Warden) spells use Energy; Brand's weapon hits already scale from Strength.
   function scalePct(t) { const sc = t && t.scaling; if (!sc || !sc.stat) return 0; const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return ((sh && sh[sc.stat]) || 0) * (sc.pctPerPoint || 0); }
   function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; return sc && sc.stat ? { stat: sc.stat, pctPerPoint: sc.pctPerPoint || 0, pct: scalePct(t), tree: t.id } : null; }
-  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: 1 + (damagePct(t, pts) + scalePct(t) + bk) / 100, area: 1 + areaPct(t, pts) / 100 }; }
+  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: 1 + (damagePct(t, pts) + scalePct(t) + bk) / 100, area: 1 + (areaPct(t, pts) + gearArea()) / 100 }; }
+  /* v87: affix Skill Area (data/items.json areaOfEffect -> sheet.area, capped by affixPools.caps) */
+  function gearArea() { const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return (sh && sh.area) || 0; }
   function skillMul(p, id) { const t = treeOfSkill(p, id); return t ? treeMul(p, t) : { mul: 1, area: 1 }; }
   function withMul(mul, fn) { const prev = api.curMul; api.curMul = mul; try { return fn(); } finally { api.curMul = prev; } }
   // v84n: which skill is casting (tree marks read it). Queued hits (pending) remember the skill that queued them.

@@ -109,13 +109,29 @@
     var r = null; try { r = tab && tab.onAct ? tab.onAct(act, t, S(), st) : null; } catch (e) { r = { ok: false, toast: e.message, kind: "bad" }; }
     toast(r); render();
   }
+  /* v87 TTPC-94: the bench/forge screen opens from a card or panel only at the town forge (data/forge.json access) */
+  function acc() { return (D().forge || {}).access || {}; }
+  function atForge() {
+    var a = acc(); if (a.enabled === false) return true;
+    var s = S(), w = s && s.world, p = s && s.player; if (!w || !p || w.kind !== "town") return false;
+    var r = a.range == null ? 4 : a.range, kinds = a.kinds || ["forge", "bench"];
+    return (w.props || []).some(function (q) { return q && kinds.indexOf(q.kind) >= 0 && Math.hypot(q.x - p.x, q.y - p.y) <= r; });
+  }
+  function gateText(tab) { var t = acc().text || {}; return t[tab] || t["default"] || "Visit the forge"; }
+  function gateBtn(tab, uid, label, cls) {
+    var u = uid ? ' data-uid="' + esc(uid) + '"' : "";
+    if (atForge()) return '<button type="button" class="' + esc(cls || "btn slim") + '" data-bench-open="' + esc(tab) + '"' + u + ">" + esc(label) + "</button>";
+    return '<button type="button" class="' + esc(cls || "btn slim") + ' bench-gated" data-bench-gated="' + esc(tab) + '"' + u + ' disabled title="' + esc(gateText(tab)) + '">' + esc(gateText(tab)) + "</button>";
+  }
   function leave() { tabs.forEach(function (t) { if (t.onClose) try { t.onClose(); } catch (e) {} }); }
   function open(tab, opts) { if (!st.open) leave(); st.open = true; st.tab = tab || st.tab || (sorted()[0] && sorted()[0].id); st.uid = opts && opts.uid || null; st.station = opts && opts.station || null; var s = S(); if (s && s.ui) { s.ui.selected = null; } render(); }
   function close() { leave(); st.open = false; render(); var s = S(); if (s && s.ui) s.ui.rev++; }
   /* the bench NPC panel and item popups get buttons with data-bench-open="tab" [data-uid] */
   if (root.document) document.addEventListener("click", function (ev) {
     var t = ev.target.closest && ev.target.closest("[data-bench-open]"); if (!t) return;
-    ev.preventDefault(); ev.stopPropagation(); open(t.getAttribute("data-bench-open"), { uid: t.getAttribute("data-uid") });
+    ev.preventDefault(); ev.stopPropagation();
+    if (!atForge()) { var tb0 = t.getAttribute("data-bench-open"); toast({ ok: false, toast: gateText(tb0), kind: "bad" }); return; }
+    open(t.getAttribute("data-bench-open"), { uid: t.getAttribute("data-uid") });
   }, true);
   function buttons() {
     return '<div class="bench-open-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">' + sorted().filter(function (t) { return t.id !== "box"; }).map(function (t) {
@@ -143,6 +159,6 @@
     return '<div class="ico ' + esc(itemCls(it)) + '" style="' + iconStyle(it) + '">' + (inner || "") + icoExtras(it) + "</div>";
   }
   function pickCls(it, extra) { return ((extra || "") + " " + itemCls(it)).trim(); }
-  root.ABBench = { register: register, open: open, close: close, render: render, isOpen: function () { return st.open; }, tab: function () { return st.tab; }, state: st, esc: esc, buttons: buttons, toast: toast, tabs: function () { return sorted(); }, label: lab, forgeOn: function () { return !!fcfg(); },
+  root.ABBench = { register: register, open: open, atForge: atForge, gateText: gateText, gateBtn: gateBtn, close: close, render: render, isOpen: function () { return st.open; }, tab: function () { return st.tab; }, state: st, esc: esc, buttons: buttons, toast: toast, tabs: function () { return sorted(); }, label: lab, forgeOn: function () { return !!fcfg(); },
     iconSize: iconSize, iconStyle: iconStyle, icoWrap: icoWrap, pickCls: pickCls, itemCls: itemCls };
 })(typeof window !== "undefined" ? window : self);

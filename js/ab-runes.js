@@ -235,7 +235,7 @@
     if (!on() || !fw()) return ""; css();
     var s = S(), p = s.player, f = fw(), q = fwState(p);
     if (!q) { if ((p.level || 1) < (f.minLevel || 1)) return ""; return '<div class="rw-card" data-rw-first="offer"><div class="rw-nm">' + esc(f.title) + '</div><div class="rw-l">' + esc(f.offer) + '</div><button type="button" class="rw-pinbtn on" data-rw-act="first-take" style="margin-top:5px">' + esc(f.take) + "</button></div>"; }
-    if (q === "taken") return '<div class="rw-card" data-rw-first="taken"><div class="rw-nm">' + esc(f.title) + '</div><div class="rw-l">' + esc(f.track) + '</div><button type="button" class="rw-pinbtn" data-bench-open="sockets" style="margin-top:5px">Open Sockets</button></div>';
+    if (q === "taken") return '<div class="rw-card" data-rw-first="taken"><div class="rw-nm">' + esc(f.title) + '</div><div class="rw-l">' + esc(f.track) + '</div><div style="margin-top:5px">' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("sockets", null, "Open Sockets", "rw-pinbtn") : '<button type="button" class="rw-pinbtn" data-bench-open="sockets">Open Sockets</button>') + '</div></div>';
     return '<div class="rw-card" data-rw-first="done"><div class="rw-nm">' + esc(f.title) + ' <span class="rw-l ok">Done</span></div><div class="rw-l">' + esc(f.done) + "</div></div>";
   }
   function firstTake(p) {
@@ -279,7 +279,7 @@
     css(); var sp = spelling(item), pips = (item.sockets || []).map(function (x) { return x ? "\u25cf" : "\u25cb"; }).join("");
     var txt = sp.done ? "" : sp.cand.length ? "Spelling " + sp.cand[0].name + " " + sp.n + "/" + sp.cand[0].runes.length : "";
     var sig = item.runeword ? signature(item) : null;
-    return '<div class="rw-sockline"><span class="pips">' + pips + "</span>" + esc(txt) + '<button type="button" class="btn slim" data-bench-open="sockets" data-uid="' + esc(item.uid) + '">Sockets\u2026</button></div>';
+    return '<div class="rw-sockline"><span class="pips">' + pips + "</span>" + esc(txt) + '' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("sockets", item.uid, "Sockets\u2026") : '<button type="button" class="btn slim" data-bench-open="sockets" data-uid="' + esc(item.uid) + '">Sockets\u2026</button>') + '</div>';
   }
   function wrap() {
     if (root.ABUiArt && !ABUiArt.__rw) { var o = ABUiArt.itemHtml; ABUiArt.__rw = true; ABUiArt.itemHtml = function (item) { var b = o.apply(this, arguments); return on() && marks(item) ? b + '<span class="rw-mark" title="Pinned runeword"></span>' : b; }; }

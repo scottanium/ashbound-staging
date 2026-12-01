@@ -99,7 +99,7 @@
       tries++;
       var np = have.filter(function (a) { return a.prefix; }).length, ns = have.length - np;
       var first = np <= ns ? pre : suf, second = first === pre ? suf : pre;
-      var a = rollOne(rng, first, item, used) || rollOne(rng, second, item, used);
+      var a = rollOne(rng, first, item, used) || ((!root.ABAffix || ABAffix.sideRoom(item, second === pre, want)) ? rollOne(rng, second, item, used) : null); /* v87 split */
       if (!a) break;
       used[a.group] = 1;
       have.push({ id: a.id, name: a.name, mods: a.mods, prefix: pre.indexOf(a) >= 0, level: a.level || 1,
@@ -118,7 +118,7 @@
     var ok = pool.filter(function (a) {
       return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0);
     });
-    return ok.length ? ok[Math.floor(rng() * ok.length)] : null;
+    return ok.length ? (root.ABAffix && ABAffix.pick ? ABAffix.pick(ok, item, rng) : ok[Math.floor(rng() * ok.length)]) : null; /* v87 weighted group pick */
   }
   // ---- save migration: fill-missing, idempotent, SAVE_VERSION stays 7 ----
   function hash(s) { var h = 2166136261 >>> 0; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
