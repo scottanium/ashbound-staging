@@ -3419,7 +3419,7 @@ function zd(){if(typeof ABTree!="undefined"&&ABTree.active(o.player))return ABTr
     </div>
     <input id="import-file" type="file" accept="application/json,.json" class="hidden">`}function $o(){let e=o.settings.textSize==="large"?"large":"normal",t=o.settings.colorblind?"on":"off",a=o.settings.shake===!1?"off":"on",n=o.settings.hand==="left"?"left":"right";return`
       <button class="btn" data-act="text-size">Text: ${e}</button>
-      <button class="btn" data-act="colorblind">Rarity marks: ${t}</button>
+      <button class="btn" data-act="colorblind">Rarity marks: ${t}</button>${window.ABItemBox&&ABItemBox.dropConfirmButton?ABItemBox.dropConfirmButton(o.settings):""}
       <button class="btn" data-act="shake">Screen shake: ${a}</button>       <button class="btn" data-act="gfx">Graphics: ${o.settings.gfx==="low"?"Low":"High"}</button>${window.ABZoneGfx?ABZoneGfx.todButton(o.settings):""}${window.ABFps?ABFps.button(o.settings):""}
       <button class="btn" data-act="targeting">Targeting: ${abTargetLabel()}</button>
       <button class="btn" data-act="hand">Hands: ${n}</button>`}function uc(){let e=o.settings.particles||"full",t=Math.round((o.settings.sfxVolume??.8)*100),a=Math.round((o.settings.musicVolume??.4)*100);return`
