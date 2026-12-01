@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v88b: cache name follows VERSION (ashbound-staging-v88b); build export/import codes (TTPC-115): Settings and Menu Export build / Import build, compact AB1: codes, imported test slots that never overwrite slots 0-2 (js/ab-buildcode.js, data/buildcode.json precached).
 // v88a: v88 (animation + hit feedback) merged with v87h (set ranks, capstones Mythical, unique lift, Ashen fill/art, durations, Riftstone unlock-all + fast clear, close-on-move); cache name follows VERSION (ashbound-staging-v88a).
 // v88a adds: Loot Filter Kind 'Ashen unique' (data/lootfilter.json ashenKind, js/ab-lefilter.js, js/ab-ground.js hidden); capstone card says rolled lines, capstones at Mythical with 6 lines + saves upgraded (js/ab-forge.js capstoneLoad); set line lift 0.85x capped (crafting.uniqueDrops.setLift).
 // v87h (ships in v88a): set pieces roll their rank like normal gear at the drop (Scott t841u; data/lootpick.json setTier, js/ab-lootpick.js rollSetTier, level-gated via item.tierRoll in js/ab-budget.js); set bonuses x0.25 and read their best pieces so they never shrink (data/sets.json bonusPower); capstone uniques drop Mythical (Scott t858u; data/power.json crafting.uniqueDrops.capstoneMythical, js/ab-forge.js famApplyRank/capstoneDrop); weak-line lift for dropped and saved uniques (uniqueDrops.lineLift); effect durations scale by rank only, capped (data/unique-effects.json durationScale); Forge reroll rows show scaled numbers (js/ab-uroll.js scaled); Ashen origin line on the card (data/uniques-ashen.json rules.originLine, js/ab-ashen.js); Ashen uniques: forged-style lift + line fill + premium over the forged original on drop and on load (data/power.json crafting.uniqueDrops.ashen), original's art with ember-grey tint and A badge (data/awaken-art.json ashenUseOriginal, data/ui.json ashenMark); Mythical Rank Up 3 Stone IV, Stone IV drops x2 (data/power.json). No new files.
@@ -107,6 +108,8 @@ self.addEventListener('install', (event) => {
     './js/ab-physics.js',
     './js/ab-ledata.js',
     './js/ab-save.js',
+    './js/ab-buildcode.js',
+    './data/buildcode.json',
     './js/ab-ai.js',
     './js/ab-render.js',
     './data/tune.json',
