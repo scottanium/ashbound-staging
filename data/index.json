@@ -82,6 +82,7 @@
     "skilltrees-reaver.json",
     "skilltrees-chanter.json",
     "skilltrees-caller.json",
-    "skilltrees-stalker.json"
+    "skilltrees-stalker.json",
+    "buildcode.json"
   ]
 }

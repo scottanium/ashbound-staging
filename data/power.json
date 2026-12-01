@@ -163,7 +163,7 @@
    ]
   },
   "rift": {
-   "about": "In an Ember Rift of tier T (1-30) these replace the campaign chances for the top grades: p = per[g] x max(0, T - from[g] + 1), capped at max[g]; bosses x bossMul; champion/elite packs x packMul; MF adds magicFindMul x MF% x p. Epic in rifts: epicBase + epicPerTier x T.",
+   "about": "In an Ember Rift of tier T (1-32) these replace the campaign chances for the top grades: p = per[g] x max(0, T - from[g] + 1), capped at max[g]; bosses x bossMul; champion/elite packs x packMul; MF adds magicFindMul x MF% x p. Epic in rifts: epicBase + epicPerTier x T.",
    "per": {
     "legendary": 0.0012,
     "fabled": 0.0005,
@@ -442,7 +442,7 @@
  "endgame": {
   "riftTierHp": 1.16,
   "riftTierDmg": 1.07,
-  "riftTiers": 30,
+  "riftTiers": 32,
   "riftFastClear": {
    "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1.",
    "enabled": true,
@@ -459,7 +459,7 @@
     "dmgMul": 3.0
    }
   },
-  "about": "v84q Ember Rift ladder (DESIGN.md 2d): 30 tiers. Monster life x riftTierHp^T and damage x riftTierDmg^T on top of the level scale; the rift's monster level is riftMlvl.base + perTier x T, capped at riftMlvl.max so item levels stay in the campaign's range (power comes from the tier, not from ilvl). Bosses every bossEvery tiers (the 3 rift bosses cycle past T12). difficultyAdd replaces the Kindled / White Ash life and damage multipliers (data/content.json difficulties) while power is on.",
+  "about": "v88b (Scott t920u): 32 tiers so the last tier is a boss (bossEvery 4). v84q Ember Rift ladder (DESIGN.md 2d). Monster life x riftTierHp^T and damage x riftTierDmg^T on top of the level scale; the rift's monster level is riftMlvl.base + perTier x T, capped at riftMlvl.max so item levels stay in the campaign's range (power comes from the tier, not from ilvl). Bosses every bossEvery tiers (the 3 rift bosses cycle past T12). difficultyAdd replaces the Kindled / White Ash life and damage multipliers (data/content.json difficulties) while power is on.",
   "riftMlvl": {
    "base": 32,
    "perTier": 3,
