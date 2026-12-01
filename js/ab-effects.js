@@ -289,6 +289,8 @@
     if (packet.canMiss == null) packet.canMiss = false;
     if (packet.canCrit == null) packet.canCrit = false;
     if (packet.canLeech == null) packet.canLeech = false;
+    /* v88c: combat:struck does not carry packet.tag; stamp it so the dummy can attribute Execute as its own line. */
+    if (packet.tag) target._abHitTag = packet.tag;
     return hook.apply(state, target, packet);
   }
 
@@ -531,7 +533,7 @@
       var line = nums.hpPct != null ? nums.hpPct : 30;
       if (hpPctNow > line && !payload.force) return;
       var d7 = nums.damage || 0;
-      applyHit(state, target, elemPacket(nums.element || "phys", d7));
+      applyHit(state, target, Object.assign(elemPacket(nums.element || "phys", d7), { tag: "execute", fx: typId }));
       rec = note(item, typ, nums, { amount: d7, capstone: fx.capstone });
       flash(state, typ, target.x, target.y);
       return rec;

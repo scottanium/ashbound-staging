@@ -66,6 +66,8 @@
     ["hitfx", "data/hitfx.json", true],
     // v88b: build share codes (js/ab-buildcode.js). Optional: missing = built-in text.
     ["buildCode", "data/buildcode.json", true],
+    // v88c: in-town training dummy (js/ab-dummy.js). Optional: missing = no dummy.
+    ["dummy", "data/dummy.json", true],
     // v84v: Diablo-style item cells (js/ab-itemlook.js). Optional: missing = the painted rarity frames stay.
     ["itemlook", "data/itemlook.json", true],
     // v84v: the forge yard + Forge screen (js/ab-forgeyard.js, js/ab-forgeui.js). Optional: missing = no yard, the old Bench.
@@ -178,6 +180,7 @@
     D.anim = bag.anim || null; // v88: data/anim.json (js/ab-anim.js)
     D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
     D.buildCode = bag.buildCode || null; // v88b: data/buildcode.json (js/ab-buildcode.js)
+    D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
     if (bag.uniquesR15 && Array.isArray(bag.uniquesR15.uniques)) {
