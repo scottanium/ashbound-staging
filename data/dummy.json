@@ -65,7 +65,10 @@
     "gap": 8,
     "maxWidth": 268,
     "skillClear": 12,
-    "z": 36
+    "z": 36,
+    "showRadius": 11,
+    "repaintMs": 250,
+    "startOpen": false
   },
   "text": {
     "title": "Training Dummy",
@@ -94,9 +97,18 @@
     "armorBreak": "Armor break",
     "mark": "Mark",
     "stack": "Stack",
-    "defline": "Def {def}  \u00b7  Res F{fire} C{cold} L{light} P{poison}",
+    "defline": "Def {def}  ·  Res F{fire} C{cold} L{light} P{poison}",
     "lowHealth": "Low health (under 30%)",
-    "execute": "Execute"
+    "execute": "Execute",
+    "stateTink": "Tink test · HP {hp}%",
+    "stateTier": "Rift tier {tier} · Lv {level} · HP {hp}%",
+    "lowHealthOn": "Low health ON · HP {pct}%",
+    "open": "Open",
+    "close": "Close"
   },
-  "lowHealthPct": 20
+  "lowHealthPct": 20,
+  "autoTarget": {
+    "keepReach": 2.6,
+    "tapRange": 14
+  }
 }
