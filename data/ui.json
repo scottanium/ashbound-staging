@@ -667,6 +667,23 @@
    "fitLineHeight": 13,
    "arrow": 4,
    "arrowH": 6
+  },
+  "dualSlots": {
+   "about": "v86b (Scott t812u): item types that fill two equipment slots. Compare-with-equipped shows one block per slot, each with its own stat deltas. An empty slot still gets a block. Layout is a two-column grid so both fit a phone in landscape.",
+   "ring": ["ring1", "ring2"]
+  },
+  "slotNames": {
+   "ring1": "Ring 1",
+   "ring2": "Ring 2"
+  },
+  "dualHead": "Compared to {slot}",
+  "dualHeadNamed": "Compared to {slot} \u00b7 {name}",
+  "dualHeadEmpty": "Compared to {slot} ({empty})",
+  "dualEmpty": "empty",
+  "dualLayout": {
+   "about": "Two compare blocks side by side on the item card. columns is how many slot blocks share a row. Sizes in CSS px; js/ab-compare.js reads these.",
+   "columns": 2,
+   "gap": 6
   }
  },
  "invFull": {
@@ -953,5 +970,9 @@
    "dexterity": "Requires {n} Dexterity",
    "lockLabel": "Can't equip yet"
   }
+ },
+ "questArrow": {
+  "about": "Edge compass (the quest objective arrow). showLabel false hides the area-name and distance pill; the arrow itself, its placement, and the top-left quest tracker stay. Scott (t804u): the name of the next area is obnoxious — just the arrow.",
+  "showLabel": false
  }
 }
