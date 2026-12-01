@@ -2968,7 +2968,11 @@
     "lifeLeech": "leech",
     "manaLeech": "manaLeech",
     "fireDamagePercent": "fireMult",
-    "minionDamagePercent": "minionDmg"
+    "minionDamagePercent": "minionDmg",
+    "coldDamagePercent": "coldMult",
+    "lightningDamagePercent": "lightMult",
+    "poisonDamagePercent": "poisonMult",
+    "dotDamagePercent": "dotMult"
   },
   "statIds": {
     "strength": "str",
@@ -2994,7 +2998,14 @@
     "manaRegen": "manaRegen",
     "allSkills": "allSkills",
     "minionLife": "minionLife",
-    "maxMinions": "maxMinions"
+    "maxMinions": "maxMinions",
+    "critDamage": "critDmg",
+    "cooldownReduction": "cdr",
+    "areaOfEffect": "area",
+    "blockChance": "blockAdd",
+    "damageReduction": "dr",
+    "lifeOnKill": "lifeOnKill",
+    "manaOnKill": "manaOnKill"
   },
   "rangeIds": {
     "fireDamage": [
@@ -3012,6 +3023,10 @@
     "poisonDamage": [
       "poisonMin",
       "poisonMax"
+    ],
+    "physicalDamage": [
+      "physMin",
+      "physMax"
     ]
   },
   "shards": [
@@ -3318,7 +3333,9 @@
         "helm",
         "armor",
         "offhand",
-        "amulet"
+        "amulet",
+        "boots",
+        "ring"
       ],
       "mods": {
         "fireResist": 14
@@ -3335,7 +3352,9 @@
         "helm",
         "armor",
         "offhand",
-        "amulet"
+        "amulet",
+        "boots",
+        "ring"
       ],
       "mods": {
         "coldResist": 14
@@ -3352,7 +3371,9 @@
         "helm",
         "armor",
         "offhand",
-        "amulet"
+        "amulet",
+        "boots",
+        "ring"
       ],
       "mods": {
         "lightningResist": 14
@@ -3504,6 +3525,337 @@
       "mods": {
         "energy": 4
       }
+    },
+    {
+      "id": "honed",
+      "name": "Honed",
+      "group": "phys",
+      "level": 1,
+      "tier": 1,
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "physicalDamage": [
+          1,
+          3
+        ]
+      },
+      "added": "v87"
+    },
+    {
+      "id": "barbed",
+      "name": "Barbed",
+      "group": "phys",
+      "level": 9,
+      "tier": 5,
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "physicalDamage": [
+          3,
+          7
+        ]
+      },
+      "added": "v87"
+    },
+    {
+      "id": "serrated",
+      "name": "Serrated",
+      "group": "phys",
+      "level": 29,
+      "tier": 5,
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "physicalDamage": [
+          7,
+          14
+        ]
+      },
+      "added": "v87"
+    },
+    {
+      "id": "venomous",
+      "name": "Venomous",
+      "group": "poison",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "poisonDamage": [
+          2,
+          5
+        ]
+      },
+      "added": "v87"
+    },
+    {
+      "id": "virulent",
+      "name": "Virulent",
+      "group": "poison",
+      "level": 14,
+      "tier": 5,
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "poisonDamage": [
+          6,
+          13
+        ]
+      },
+      "added": "v87"
+    },
+    {
+      "id": "tempered",
+      "name": "Tempered",
+      "group": "ed",
+      "level": 29,
+      "tier": 5,
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "enhancedDamage": 62
+      },
+      "added": "v87"
+    },
+    {
+      "id": "kindled",
+      "name": "Kindled",
+      "group": "firepct",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "weapon",
+        "amulet",
+        "offhand"
+      ],
+      "mods": {
+        "fireDamagePercent": 10
+      },
+      "added": "v87"
+    },
+    {
+      "id": "rimed",
+      "name": "Rimed",
+      "group": "coldpct",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "weapon",
+        "amulet",
+        "offhand"
+      ],
+      "mods": {
+        "coldDamagePercent": 10
+      },
+      "added": "v87"
+    },
+    {
+      "id": "stormy",
+      "name": "Stormy",
+      "group": "lightpct",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "weapon",
+        "amulet",
+        "offhand"
+      ],
+      "mods": {
+        "lightningDamagePercent": 10
+      },
+      "added": "v87"
+    },
+    {
+      "id": "noxious",
+      "name": "Noxious",
+      "group": "poisonpct",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "weapon",
+        "amulet",
+        "offhand"
+      ],
+      "mods": {
+        "poisonDamagePercent": 10
+      },
+      "added": "v87"
+    },
+    {
+      "id": "festering",
+      "name": "Festering",
+      "group": "dot",
+      "level": 8,
+      "tier": 4,
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet"
+      ],
+      "mods": {
+        "dotDamagePercent": 10
+      },
+      "added": "v87"
+    },
+    {
+      "id": "brutal",
+      "name": "Brutal",
+      "group": "critdmg",
+      "level": 10,
+      "tier": 5,
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "critDamage": 15
+      },
+      "added": "v87"
+    },
+    {
+      "id": "lucid",
+      "name": "Lucid",
+      "group": "fcr",
+      "level": 3,
+      "tier": 2,
+      "slots": [
+        "staff",
+        "ring",
+        "amulet",
+        "gloves"
+      ],
+      "mods": {
+        "castSpeed": 10
+      },
+      "added": "v87"
+    },
+    {
+      "id": "reinforced",
+      "name": "Reinforced",
+      "group": "armor",
+      "level": 1,
+      "tier": 1,
+      "slots": [
+        "armor",
+        "helm",
+        "gloves",
+        "boots",
+        "offhand",
+        "belt"
+      ],
+      "mods": {
+        "defense": 6
+      },
+      "added": "v87"
+    },
+    {
+      "id": "guarding",
+      "name": "Guarding",
+      "group": "block",
+      "level": 4,
+      "tier": 2,
+      "slots": [
+        "offhand"
+      ],
+      "mods": {
+        "blockChance": 5
+      },
+      "added": "v87"
+    },
+    {
+      "id": "bracing",
+      "name": "Bracing",
+      "group": "dr",
+      "level": 8,
+      "tier": 4,
+      "slots": [
+        "armor",
+        "offhand",
+        "belt"
+      ],
+      "mods": {
+        "damageReduction": 3
+      },
+      "added": "v87"
+    },
+    {
+      "id": "tranquil",
+      "name": "Tranquil",
+      "group": "mregen",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "ring",
+        "amulet",
+        "helm",
+        "offhand"
+      ],
+      "mods": {
+        "manaRegen": 0.8
+      },
+      "added": "v87"
+    },
+    {
+      "id": "robust",
+      "name": "Robust",
+      "group": "life",
+      "level": 22,
+      "tier": 5,
+      "slots": [
+        "helm",
+        "armor",
+        "belt",
+        "amulet"
+      ],
+      "mods": {
+        "life": 44
+      },
+      "added": "v87"
+    },
+    {
+      "id": "tarred",
+      "name": "Tarred",
+      "group": "pres",
+      "level": 3,
+      "tier": 2,
+      "slots": [
+        "belt",
+        "helm",
+        "armor",
+        "offhand",
+        "amulet",
+        "boots"
+      ],
+      "mods": {
+        "poisonResist": 14
+      },
+      "added": "v87"
+    },
+    {
+      "id": "hallowed",
+      "name": "Hallowed",
+      "group": "minion",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "amulet",
+        "offhand",
+        "helm"
+      ],
+      "mods": {
+        "minionDamagePercent": 10
+      },
+      "added": "v87"
     }
   ],
   "charmSizes": [
@@ -3547,7 +3899,8 @@
         "helm",
         "offhand",
         "boots",
-        "amulet"
+        "amulet",
+        "ring"
       ],
       "mods": {
         "fireResist": 18
@@ -3718,7 +4071,8 @@
         "armor",
         "helm",
         "offhand",
-        "boots"
+        "boots",
+        "gloves"
       ],
       "mods": {
         "defense": 12
@@ -3796,6 +4150,467 @@
       "mods": {
         "moveSpeed": 15
       }
+    },
+    {
+      "id": "of_vigor",
+      "name": "of Vigor",
+      "group": "life",
+      "level": 1,
+      "tier": 1,
+      "slots": [
+        "ring",
+        "amulet",
+        "gloves",
+        "boots",
+        "belt",
+        "offhand"
+      ],
+      "mods": {
+        "life": 8
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_accuracy",
+      "name": "of Accuracy",
+      "group": "ar",
+      "level": 1,
+      "tier": 1,
+      "slots": [
+        "weapon",
+        "gloves",
+        "ring",
+        "amulet"
+      ],
+      "mods": {
+        "attackRating": 20
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_slaughter",
+      "name": "of Slaughter",
+      "group": "lok",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "weapon",
+        "gloves",
+        "belt",
+        "ring"
+      ],
+      "mods": {
+        "lifeOnKill": 2
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_absorption",
+      "name": "of Absorption",
+      "group": "mok",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "weapon",
+        "helm",
+        "ring",
+        "amulet"
+      ],
+      "mods": {
+        "manaOnKill": 1
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_frostward",
+      "name": "of Frostward",
+      "group": "cres",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "belt",
+        "armor",
+        "helm",
+        "offhand",
+        "boots",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "coldResist": 12
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_grounding",
+      "name": "of Grounding",
+      "group": "lres",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "belt",
+        "armor",
+        "helm",
+        "offhand",
+        "boots",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "lightningResist": 12
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_the_adder",
+      "name": "of the Adder",
+      "group": "pres",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "belt",
+        "armor",
+        "helm",
+        "offhand",
+        "boots",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "poisonResist": 12
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_focus",
+      "name": "of Focus",
+      "group": "fcr",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "staff",
+        "helm",
+        "ring",
+        "amulet"
+      ],
+      "mods": {
+        "castSpeed": 12
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_the_lamprey",
+      "name": "of the Lamprey",
+      "group": "mleech",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "weapon",
+        "ring",
+        "gloves"
+      ],
+      "mods": {
+        "manaLeech": 3
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_clarity",
+      "name": "of Clarity",
+      "group": "mregen",
+      "level": 4,
+      "tier": 2,
+      "slots": [
+        "helm",
+        "ring",
+        "amulet",
+        "offhand"
+      ],
+      "mods": {
+        "manaRegen": 1.2
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_renewal",
+      "name": "of Renewal",
+      "group": "regen",
+      "level": 8,
+      "tier": 4,
+      "slots": [
+        "helm",
+        "belt",
+        "armor",
+        "ring"
+      ],
+      "mods": {
+        "lifeRegen": 2.2
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_reach",
+      "name": "of Reach",
+      "group": "area",
+      "level": 10,
+      "tier": 5,
+      "slots": [
+        "amulet",
+        "helm",
+        "staff",
+        "offhand"
+      ],
+      "mods": {
+        "areaOfEffect": 8
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_alacrity",
+      "name": "of Alacrity",
+      "group": "cdr",
+      "level": 8,
+      "tier": 4,
+      "slots": [
+        "helm",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "cooldownReduction": 4
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_deadliness",
+      "name": "of Deadliness",
+      "group": "crit",
+      "level": 22,
+      "tier": 5,
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "critChance": 8
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_iron",
+      "name": "of Iron",
+      "group": "def",
+      "level": 14,
+      "tier": 5,
+      "slots": [
+        "armor",
+        "helm",
+        "offhand",
+        "boots",
+        "belt",
+        "gloves"
+      ],
+      "mods": {
+        "defense": 22
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_spikes",
+      "name": "of Spikes",
+      "group": "thorns",
+      "level": 18,
+      "tier": 5,
+      "slots": [
+        "armor",
+        "offhand",
+        "helm",
+        "gloves"
+      ],
+      "mods": {
+        "thorns": 14
+      },
+      "added": "v87"
+    },
+    {
+      "id": "of_speed",
+      "name": "of Speed",
+      "group": "ias",
+      "level": 24,
+      "tier": 5,
+      "slots": [
+        "weapon",
+        "gloves"
+      ],
+      "mods": {
+        "attackSpeed": 26
+      },
+      "added": "v87"
     }
-  ]
+  ],
+  "affixPools": {
+    "about": "v87 affix pool expansion. caps: sheet caps for the new stats. modText: item line text for mod keys ({v} value, {a}/{b} range). compareLabels: compare-with-equipped rows (sheet metric -> label). Picker (js/ab-affixes.js): a roll picks a GROUP weighted by lean[slotClass][groupCat] (lean.bySlot rows win for that slot or kind), then a tier row inside the group, each higher-level row tierBias x likelier. split: at most ceil(affixes x maxShare) prefixes and the same for suffixes. enabled:false gives the old flat pick back. v87 pool: 39 -> 76 pool affixes (rows with added:v87 are new; amber/pale/arc also roll on boots and rings, of_embers on rings, of_stone on gloves). Names are placeholders for Koto. Group categories: offense, defense, utility, attribute (Str/Dex/Vit/Energy), resource (mana); jewelry leans utility while attributes and mana sit below 1 so a low-level amulet is rarely just mana + Energy.",
+    "caps": {
+      "critDamage": 100,
+      "cooldownReduction": 30,
+      "areaOfEffect": 30,
+      "damageReduction": 25,
+      "blockMax": 42
+    },
+    "modText": {
+      "physicalDamage": "Adds {a}–{b} Physical Damage",
+      "coldDamagePercent": "+{v}% Cold Damage",
+      "lightningDamagePercent": "+{v}% Lightning Damage",
+      "poisonDamagePercent": "+{v}% Poison Damage",
+      "dotDamagePercent": "+{v}% Damage over Time",
+      "critDamage": "+{v}% Critical Damage",
+      "cooldownReduction": "{v}% Faster Cooldowns",
+      "areaOfEffect": "+{v}% Skill Area",
+      "blockChance": "+{v}% Chance to Block",
+      "damageReduction": "{v}% Less Physical Damage Taken",
+      "lifeOnKill": "+{v} Life per Kill",
+      "manaOnKill": "+{v} Mana per Kill",
+      "minionDamagePercent": "+{v}% Minion Damage",
+      "minionLife": "+{v} to Minion Life",
+      "maxMinions": "+{v} to the Minion Cap"
+    },
+    "compareLabels": {
+      "critMult": "crit damage",
+      "fireMult": "fire damage %",
+      "coldMult": "cold damage %",
+      "lightMult": "lightning damage %",
+      "poisonMult": "poison damage %",
+      "dotMult": "damage over time %",
+      "cdr": "faster cooldowns %",
+      "area": "skill area %",
+      "dr": "less physical damage %",
+      "lifeOnKill": "life per kill",
+      "manaOnKill": "mana per kill"
+    },
+    "enabled": true,
+    "tierBias": 1.5,
+    "split": {
+      "enabled": true,
+      "maxShare": 0.5
+    },
+    "slotClass": {
+      "weapon": "weapon",
+      "armor": "armor",
+      "helm": "armor",
+      "gloves": "armor",
+      "boots": "armor",
+      "belt": "armor",
+      "offhand": "armor",
+      "ring": "jewelry",
+      "amulet": "jewelry"
+    },
+    "lean": {
+      "weapon": {
+        "offense": 2.2,
+        "defense": 0.4,
+        "utility": 1.0,
+        "attribute": 0.8,
+        "resource": 0.5
+      },
+      "armor": {
+        "offense": 0.5,
+        "defense": 2.0,
+        "utility": 1.0,
+        "attribute": 0.9,
+        "resource": 0.7
+      },
+      "jewelry": {
+        "offense": 1.0,
+        "defense": 0.9,
+        "utility": 1.8,
+        "attribute": 0.9,
+        "resource": 0.6
+      },
+      "bySlot": {
+        "gloves": {
+          "offense": 1.4,
+          "defense": 1.3,
+          "utility": 1.0,
+          "attribute": 1.0,
+          "resource": 0.6
+        },
+        "boots": {
+          "offense": 0.6,
+          "defense": 1.5,
+          "utility": 1.5,
+          "attribute": 0.9,
+          "resource": 0.6
+        }
+      }
+    },
+    "groupCat": {
+      "ed": "offense",
+      "fire": "offense",
+      "cold": "offense",
+      "light": "offense",
+      "poison": "offense",
+      "phys": "offense",
+      "ar": "offense",
+      "ias": "offense",
+      "fcr": "offense",
+      "crit": "offense",
+      "critdmg": "offense",
+      "leech": "offense",
+      "firepct": "offense",
+      "coldpct": "offense",
+      "lightpct": "offense",
+      "poisonpct": "offense",
+      "dot": "offense",
+      "minion": "offense",
+      "life": "defense",
+      "def": "defense",
+      "armor": "defense",
+      "fres": "defense",
+      "cres": "defense",
+      "lres": "defense",
+      "pres": "defense",
+      "allres": "defense",
+      "regen": "defense",
+      "thorns": "defense",
+      "block": "defense",
+      "dr": "defense",
+      "vit": "attribute",
+      "lok": "defense",
+      "mana": "resource",
+      "mregen": "utility",
+      "mleech": "utility",
+      "frw": "utility",
+      "mf": "utility",
+      "str": "attribute",
+      "dex": "attribute",
+      "ene": "attribute",
+      "mok": "utility",
+      "area": "utility",
+      "cdr": "utility",
+      "skills": "utility"
+    },
+    "skillLine": {
+      "about": "v87 (Scott t799u): +skill lines name the class and tree. Green when the skill's tree is one of the hero's trees (a borrowed book tree counts) or its class is the hero's class; red when not. {n} amount, {skill} skill name, {tree} tree name, {cls} class name.",
+      "enabled": true,
+      "skill": "+{n} to {skill} ({tree} tree, {cls})",
+      "skillBare": "+{n} to {skill}",
+      "tree": "+{n} to {tree} Skills ({cls})",
+      "treeBare": "+{n} to {tree} Skills",
+      "colors": {
+        "match": "#6fdc7a",
+        "other": "#ff6a5a"
+      }
+    },
+    "uniqueCard": {
+      "about": "v87 (Scott t798u: a Fabled unique with 4 affixes). Uniques keep fixed, hand-built stats; rank raises their numbers, not the count. The card says so and counts the unique effect as a line; below Mythical the capstone shows as a locked preview at Mythical numbers (js/ab-effects.js, js/ab-ledata.js).",
+      "enabled": true,
+      "label": "Unique: fixed stats",
+      "count": "{n} lines: {s} stats + effect",
+      "countNoFx": "{n} lines",
+      "lockedHead": "🔒 Capstone at Mythical:",
+      "lockedColor": "#9b8f78"
+    }
+  }
 }

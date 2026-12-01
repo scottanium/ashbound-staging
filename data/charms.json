@@ -1,5 +1,7 @@
 {
   "about": "Charm pouch (v84v). A fixed grid, in the spirit of Last Epoch's idol grid, but holding Diablo-style charms. Charms give their stats ONLY while they sit in the pouch (player.charms = {w,h,items}); in the pack or stash they do nothing. Nothing moves a charm in for you: pickups land in the pack like any item and the player drags them over (or taps To pouch). The pouch grid is w x h; 'locked' lists cells that are closed until the hero reaches that level (a locked cell can't hold part of a charm). Sizes (1x1 Mote, 1x2 Tablet, 2x2 Slate) and their random affixes stay in items.json charmSizes / charmCounts. All player-facing text is here so Koto can edit it (see charm-notes/KOTO-charm-text.txt). v84y (TTPC-81): the item card's main button moves a charm: 'slotCharm' (pack/stash -> pouch) and 'unslot' (pouch -> pack). Dragging a charm onto the Charms tab button slots it in the first free spot. A refused drag says why (onlyCharms / full / lockedCell).",
+  "closeOnUnslot": true,
+  "closeOnUnslotAbout": "v87 TTPC-93: Unslot (To pack) or To stash on a pouch charm closes its item card instead of reopening it in the new grid. false = old behavior.",
   "pouch": {
     "w": 6,
     "h": 4,

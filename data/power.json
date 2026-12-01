@@ -14,7 +14,10 @@
   "thorns",
   "lifeRegen",
   "attackRating",
-  "effectDamage"
+  "effectDamage",
+  "physicalDamage",
+  "lifeOnKill",
+  "manaOnKill"
  ],
  "utilityStats": [
   "attackSpeed",
@@ -33,7 +36,16 @@
   "skills",
   "enhancedDamage",
   "fireDamagePercent",
-  "minionDamagePercent"
+  "minionDamagePercent",
+  "coldDamagePercent",
+  "lightningDamagePercent",
+  "poisonDamagePercent",
+  "dotDamagePercent",
+  "critDamage",
+  "cooldownReduction",
+  "areaOfEffect",
+  "blockChance",
+  "damageReduction"
  ],
  "attributeStats": [
   "strength",

@@ -2,6 +2,7 @@
   "version": 1,
   "enabled": true,
   "about": "v84v forge (forge-notes/DESIGN.md). A forge yard in each town hub, built from props of kind 'forge' added at runtime by js/ab-forgeyard.js (ABZones.onWorld), on open tiles only. Every station opens the Forge screen (js/ab-bench.js skinned by js/ab-forgeui.js) on its tab. Painted art: assets/forge (tools/import_forgegfx.py from forge-notes/gen-src). Costs of the old actions stay in data/power.json crafting; new actions (smelt, ashmark bind, starter kit) are here. Player-facing text: forge-notes/KOTO-forge-text.txt (Koto polishes).",
+  "access": {"about": "v87 TTPC-94: item-card / panel buttons into the bench (Awaken..., Sockets..., Open Sockets, the bench's tab buttons) work only in town within range (tiles) of a prop of these kinds (forge stations, the bench). Out of range the button is disabled and reads text[tab]; a click is refused with that toast. Walking up to a station still opens it. enabled:false = old behavior.", "enabled": true, "range": 4, "kinds": ["forge", "bench"], "text": {"awaken": "Visit the forge to awaken", "sockets": "Visit the forge to use sockets", "default": "Visit the forge"}},
   "title": "The Forge",
   "art": {
     "dir": "assets/forge",

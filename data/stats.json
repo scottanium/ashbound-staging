@@ -162,6 +162,67 @@
           "unit": "%",
           "dp": 1,
           "hideZero": true
+        },
+        {
+          "label": "Fire damage bonus",
+          "metric": "fireMult",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Cold damage bonus",
+          "metric": "coldMult",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Lightning damage bonus",
+          "metric": "lightMult",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Poison damage bonus",
+          "metric": "poisonMult",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Damage over time",
+          "metric": "dotMult",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Faster cooldowns",
+          "metric": "cdr",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Skill area",
+          "metric": "area",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Life per kill",
+          "metric": "lifeOnKill",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Mana per kill",
+          "metric": "manaOnKill",
+          "dp": 0,
+          "hideZero": true
         }
       ]
     },
@@ -195,6 +256,13 @@
         {
           "label": "Thorns",
           "metric": "thorns",
+          "dp": 0,
+          "hideZero": true
+        },
+        {
+          "label": "Less physical damage taken",
+          "metric": "dr",
+          "unit": "%",
           "dp": 0,
           "hideZero": true
         }
