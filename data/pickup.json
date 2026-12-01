@@ -308,6 +308,58 @@
       "marginPx": 16,
       "maxTiles": 12,
       "maxShiftPx": 240
+    },
+    "special": {
+      "about": "v87d (Scott: a mythical unique 'U Emberstride' read as a white item, cream text). Unique / Set / Mythical ground labels: kinds[k].plate (dark, never light: luma <= maxPlateLuma, checked by r53_uslabels), kinds[k].text saturated name colour (a Loot Filter recolour rule still wins), a borderPx border in kinds[k].border with a glowPx glow in kinds[k].glow that pulses (pulse.periodS, alpha min..max; still with LOW_FX), and a vertical ground beam (beam: widthPx, heightPx, alpha, coreAlpha, poolAlpha; colour kinds[k].beam) for every such drop on screen and in range. mythicalUnique = a Unique rolled at Mythical tier (brighter gold). mythical = a non-unique Mythical item. Off: enabled false (v87c look).",
+      "enabled": true,
+      "maxPlateLuma": 40,
+      "plate": "rgba(8,5,3,0.94)",
+      "borderPx": 2.5,
+      "glowPx": 10,
+      "pulse": {
+        "enabled": true,
+        "periodS": 1.6,
+        "min": 0.55,
+        "max": 1
+      },
+      "beam": {
+        "enabled": true,
+        "widthPx": 6,
+        "heightPx": 90,
+        "alpha": 0.55,
+        "coreAlpha": 0.8,
+        "poolAlpha": 0.35
+      },
+      "kinds": {
+        "unique": {
+          "text": "#ff9a2e",
+          "border": "#ffb347",
+          "glow": "#ff8a1e",
+          "beam": "#ff9a2e",
+          "plate": "rgba(14,7,2,0.94)"
+        },
+        "mythicalUnique": {
+          "text": "#ffc83a",
+          "border": "#ffe066",
+          "glow": "#ffb000",
+          "beam": "#ffd23f",
+          "plate": "rgba(16,9,0,0.95)"
+        },
+        "set": {
+          "text": "#3fe36a",
+          "border": "#5cff84",
+          "glow": "#22d35a",
+          "beam": "#3fe36a",
+          "plate": "rgba(3,12,5,0.94)"
+        },
+        "mythical": {
+          "text": "#ff5fd2",
+          "border": "#ff8ae0",
+          "glow": "#ff3cc8",
+          "beam": "#ff6ad8",
+          "plate": "rgba(14,3,11,0.94)"
+        }
+      }
     }
   }
 }

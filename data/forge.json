@@ -770,6 +770,8 @@
     "testTierToast": "Test: crafting level {level}, forge tier {tier} ({name}).",
     "testTierReset": "Test: forge back to tier 1.",
     "plinthLabel": "{name} (unbuilt)",
+    "testChip": "Test \u25c2",
+    "testChipOpen": "Test \u25b8",
     "testReset": "Reset",
     "testTierMax": "Already at {name} (tier {tier}). Use Reset to go back."
   },
