@@ -113,6 +113,23 @@
   var tipItem = null;
   function tip(mods, sys) { return tipItem ? scaleMods(tipItem, mods, sys) : mods; }
   function withTip(item, fn) { var prev = tipItem; tipItem = item || null; try { return fn(); } finally { tipItem = prev; } }
+  /* v87h: Ashen effect premium = max over shared effect / capstone numbers of (original x Forge effectMul x premium) / (Ashen now), at least 1 */
+  var _afx = {};
+  function ashenFx(item) {
+    var c = ((((cfg() || {}).crafting || {}).uniqueDrops || {}).ashen) || {};
+    if (c.enabled === false || c.effectFloor === false) return 1;
+    var t = tierOf(item), key = (item.uniqueId || "") + "|" + t; if (_afx[key] != null) return _afx[key];
+    var d = uniqueDef(item), U = D().uniques || [], o = null, i, f = 1;
+    for (i = 0; d && i < U.length; i++) if (U[i].id === d.ashenOf && !U[i].ashen) o = U[i];
+    if (d && o) {
+      var b = (cfg() || {}).budget || {}, cur = d.effectScale ? (b.ashen || 1) / d.effectScale : 1, fe = ((((cfg() || {}).crafting || {}).rankUpFamily || {}).effectMul || {})[t] || 1, prem = c.premium || 1;
+      var R = root.ABAshen && ABAshen.rules ? ABAshen.rules() : {}, keys = c.effectKeys || R.effectScaleKeys || ["damage", "heal", "absorb", "mana", "amount"];
+      ["effect", "capstone"].forEach(function (s) { var a = d[s], x = o[s]; if (!a || !x || a.type !== x.type) return;
+        keys.forEach(function (k) { if (typeof a[k] === "number" && typeof x[k] === "number" && a[k] > 0) f = Math.max(f, x[k] * fe * prem / (a[k] * cur)); }); });
+    }
+    f = Math.min(f, c.effectFloorMax || 3);
+    _afx[key] = f; return f;
+  }
   /* unique signature effects (js/ab-effects.js scaleNums) */
   function effectMul(item) {
     if (!on() || !item) return 1;
@@ -121,6 +138,7 @@
     if (e.useStagePower !== false) m *= stagePower(item);
     if (e.sigBonusFromStage != null && activeStage(item) >= e.sigBonusFromStage) m *= (e.sigBonus || 1);
     if (isAshen(item)) { var d = uniqueDef(item), b = (cfg() || {}).budget || {}; if (d && d.effectScale) m *= (b.ashen || 1) / d.effectScale; }
+    if (isAshen(item)) m *= ashenFx(item); /* v87h Scott t862u: Ashen effect / capstone beat the forged original (crafting.uniqueDrops.ashen) */
     if (item.forgeRank && !isAshen(item)) { var fe = ((((cfg() || {}).crafting || {}).rankUpFamily || {}).effectMul || {})[tierOf(item)]; if (fe) m *= fe; } /* v87f Forge rank-up */
     return m;
   }
@@ -167,6 +185,23 @@
   /* Ember Rift ladder and difficulty (data/power.json endgame) */
   function eg() { return (cfg() || {}).endgame || {}; }
   function riftTiers() { return on() ? (eg().riftTiers || 12) : 12; }
+  /* v87h (Scott t866u) rift unlocks. Staging test switch: data/forge.json testKit.unlockAllRifts opens every tier (needs testKit.enabled
+     and a STAGING build; nothing in the save changes, so turning it off restores the earned unlocks). Fast clear: endgame.riftFastClear. */
+  function riftUnlockAll() {
+    var f = D().forge, tk = f && f.enabled !== false ? f.testKit : null, stg = !!(root.ASHBOUND_CONFIG && root.ASHBOUND_CONFIG.STAGING === true);
+    return !!(tk && tk.enabled && tk.unlockAllRifts && stg);
+  }
+  function riftOpenMax(board) {
+    var N = riftTiers(); if (riftUnlockAll()) return N;
+    board = board || {}; return Math.max(1, Math.min(N, Math.max((board.best || 0) + 1, board.unlocked || 0)));
+  }
+  /* tiers a clear in `secs` unlocks: the first step whose `under` beats the time (steps sorted fastest first), else 1 */
+  function riftFastTiers(secs) {
+    var c = eg().riftFastClear || {}; if (!on() || c.enabled === false) return 1;
+    var st = (c.steps || []).slice().sort(function (a, b) { return a.under - b.under; });
+    for (var i = 0; i < st.length; i++) if (secs < st[i].under) return Math.max(1, st[i].tiers | 0);
+    return 1;
+  }
   function riftMul(T, kind) { if (!on()) return 1; var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp; return g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1; }
   function riftMlvl(T) { var r = eg().riftMlvl || {}; return Math.min(r.max || 999, (r.base == null ? 32 : r.base) + (r.perTier == null ? 3 : r.perTier) * Math.max(1, T || 1)); }
   function diffMul(dd, kind) {
@@ -250,7 +285,7 @@
     addAffixes(item, want - item.affixes.length, rng);
     return item;
   }
-  root.ABPower = { on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
+  root.ABPower = { riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     stagePower: stagePower, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

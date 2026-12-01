@@ -120,6 +120,42 @@
     });
     return ok.length ? (root.ABAffix && ABAffix.pick ? ABAffix.pick(ok, item, rng) : ok[Math.floor(rng() * ok.length)]) : null; /* v87 weighted group pick */
   }
+  /* v87h (Scott t841u): a dropped set piece rolls its rank like a normal item at the same drop (data/lootpick.json setTier).
+     ctx = { mlvl, rng, opts } from index.html le(); P(grade) = the same p a normal item's top-grade roll uses (data/difficulty.json +
+     data/power.json drops, ABPower.dropTable/dropAdj with the game state), normalized over Epic..Mythical. Never below baseRarity. */
+  function topGradeOdds(mlvl, opts, state) {
+    var st = cfg().setTier || {}, grades = st.grades || ["epic", "legendary", "fabled", "mythical"];
+    var T = (D().difficulty && D().difficulty.drops) || null; if (!T || !T.base) return null;
+    if (root.ABPower && ABPower.dropTable) T = ABPower.dropTable(T);
+    opts = opts || {};
+    var mf = ((state && state.sheet && state.sheet.mf) || 0) / 100, bump = opts.boss ? T.boss || {} : opts.elite ? T.elitePack || {} : opts.champion ? T.champion || {} : {};
+    var out = {}, tot = 0, up = st.upMul || {};
+    grades.forEach(function (g) {
+      var p = (T.base || {})[g] || 0;
+      if (T.magicFind && T.magicFind[g] != null) p += mf * (T.magicFind[g] || 0);
+      if (bump[g] != null) p += bump[g];
+      if (root.ABPower && ABPower.dropAdj) p = ABPower.dropAdj(T, g, p, mlvl, opts, state);
+      if (g !== grades[0] && up[g] != null) p *= up[g];
+      p = Math.max(0, p || 0); out[g] = p; tot += p;
+    });
+    if (!(tot > 0)) return null;
+    for (var k in out) out[k] /= tot;
+    return out;
+  }
+  function rankOf(id) { var R = (D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || []; for (var i = 0; i < R.length; i++) if (R[i].id === id) return R[i].rank || 0; return 0; }
+  function rollSetTier(item, ctx) {
+    var st = cfg().setTier || {};
+    if (!item || !ctx || st.enabled === false || !(item.setId || item.setItemId)) return item;
+    var state = (root.ASHBOUND && ASHBOUND.state) || null, odds = topGradeOdds(ctx.mlvl || item.ilvl || 1, ctx.opts, state);
+    if (!odds) return item;
+    var rng = ctx.rng || Math.random, r = rng(), pick = null;
+    for (var g in odds) { r -= odds[g]; if (r < 0) { pick = g; break; } }
+    if (!pick) pick = Object.keys(odds)[0];
+    if (pick === "mythical" && st.mythicalToFabled !== false) pick = "fabled";
+    var base = item.tier || "epic";
+    if (rankOf(pick) > rankOf(base)) { item.tierRoll = { from: base, v: 1 }; item.tier = pick; }
+    return item;
+  }
   // ---- save migration: fill-missing, idempotent, SAVE_VERSION stays 7 ----
   function hash(s) { var h = 2166136261 >>> 0; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
   function seeded(seed) { var t = seed >>> 0; return function () { t |= 0; t = t + 1831565813 | 0; var n = Math.imul(t ^ t >>> 15, 1 | t); n = n + Math.imul(n ^ n >>> 7, 61 | n) ^ n; return ((n ^ n >>> 14) >>> 0) / 4294967296; }; }
@@ -145,5 +181,5 @@
     return s;
   }
   root.ABLootPick = { cfg: cfg, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickSet: pickSet,
-    rollSetAffixes: rollSetAffixes, migrateSave: migrateSave, migrateShared: migrateShared };
+    rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
 })(typeof window !== "undefined" ? window : globalThis);

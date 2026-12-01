@@ -12,10 +12,19 @@
   function cfg() { var s = st(); if (!s) return null; if (!s.leFilter || !Array.isArray(s.leFilter.rules)) s.leFilter = { on: true, rules: [] }; return s.leFilter; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function tierOf(a) { return root.ABLeData && ABLeData.tierOf ? ABLeData.tierOf(a) : (a && a.tier) || 0; }
-  function match(c, it) {
+  /* v88a (Scott): 'Ashen unique' is its own Kind. A rule saved from v88a on (rule.v >= 2) reads Kind 'Unique' as regular uniques only;
+     older saved rules keep matching Ashen uniques as Unique (data/lootfilter.json ashenKind). */
+  function isAshen(it) { return !!(it && (it.ashen || (root.ABAshen && ABAshen.isAshen && ABAshen.isAshen(it)))); }
+  function famOk(fam, it, v) {
+    var ak = D().ashenKind || {};
+    if (fam === "ashen") return isAshen(it);
+    if (fam === "unique") { if (!(it.rarity === "unique" || it.uniqueId)) return false; return !(ak.enabled !== false && (v || 1) >= (ak.ruleV || 2) && isAshen(it)); }
+    return it.rarity === fam;
+  }
+  function match(c, it, v) {
     if (!it || !c) return false;
     if (c.rankMin && (RANKS.indexOf(it.tier) < RANKS.indexOf(c.rankMin))) return false;
-    if (c.family && it.rarity !== c.family) return false;
+    if (c.family && !famOk(c.family, it, v)) return false;
     if (c.slot && it.slot !== c.slot) return false;
     if (c.lvl && ((it.ilvl || 0) < (c.lvl[0] || 0) || (it.ilvl || 0) > (c.lvl[1] == null ? 1e9 : c.lvl[1]))) return false;
     if (c.t6 && !(it.affixes || []).some(function (a) { return tierOf(a) >= 6; })) return false;
@@ -26,7 +35,7 @@
     var f = cfg(); if (!f || !f.on || !f.rules.length || !it || it.rarity === "gold") return null;
     var k = (it.uid || "") + "|" + rev, v = cache[k]; if (v !== undefined) return v;
     v = null;
-    for (var i = 0; i < f.rules.length; i++) { var r = f.rules[i]; if (r && r.on !== false && match(r.cond || {}, it)) { v = r; break; } }
+    for (var i = 0; i < f.rules.length; i++) { var r = f.rules[i]; if (r && r.on !== false && match(r.cond || {}, it, r.v)) { v = r; break; } }
     cache[k] = v; return v;
   }
   function color(it) { var v = verdict(it); return v && v.act === "recolor" ? (D().colors || {})[v.color] || v.color || null : null; }
@@ -136,7 +145,7 @@
     });
     A("le-filter-save", function (h) {
       var r = h.o.ui.leFDraft, f = cfg(); if (!r) return { save: false };
-      var clean = { on: r.on !== false, act: r.act, cond: r.cond || {} }; if (r.act === "recolor") clean.color = r.color;
+      var clean = { on: r.on !== false, act: r.act, cond: r.cond || {}, v: (D().ashenKind || {}).ruleV || 2 }; if (r.act === "recolor") clean.color = r.color;
       if (h.o.ui.leFEdit === "new") f.rules.push(clean); else f.rules[+h.o.ui.leFEdit] = clean;
       f.rules = f.rules.slice(0, D().max || 20); h.o.ui.leFEdit = null; h.o.ui.leFDraft = null; persist(h);
       return saveSettings(h);
@@ -180,5 +189,7 @@
   }
   if (root.document) { if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", css); else css(); }
   install();
-  root.ABLeFilter = { verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
+  /* hide rule on Kind Unique / Ashen also keeps the drop out of Pick up / E / taps (js/ab-ground.js hidden) */
+  function kindHides(it) { var ak = D().ashenKind || {}; if (ak.hideHidesDrop === false) return false; var v = verdict(it); return !!(v && v.act === "hide" && v.cond && (v.cond.family === "ashen" || v.cond.family === "unique")); }
+  root.ABLeFilter = { kindHides: kindHides, isAshen: isAshen, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
 })(typeof window !== "undefined" ? window : globalThis);

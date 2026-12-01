@@ -31,13 +31,13 @@
   function forgedRarity(it, raw) {
     var fam = ((((D().power || {}).crafting) || {}).rankUpFamily) || {}, rp = ((D().power || {}).rarityPower) || {};
     if (fam.blendForged === false) return raw;
-    var from = rp[(it.forgeRank && it.forgeRank.from) || ""]; if (from == null) from = 1;
+    var from = rp[(it.forgeRank && it.forgeRank.from) || (it.tierRoll && it.tierRoll.from) || ""]; if (from == null) from = 1;
     var blended = raw <= 1 ? raw : 1 + (raw - 1) * blend(it.ilvl);
     return Math.max(Math.min(from, raw), blended);
   }
   /* raw = the power.json rarityPower for the item's rank */
   function effRarity(it, raw) {
-    if (on() && raw != null && it && it.forgeRank && blendExempt(it)) return forgedRarity(it, raw);
+    if (on() && raw != null && it && (it.forgeRank || it.tierRoll) && blendExempt(it)) return forgedRarity(it, raw); /* v87h: a set piece rolled above its set's baseRarity (item.tierRoll) blends the same way */
     if (!on() || raw == null || raw <= 1 || blendExempt(it)) return raw;
     return 1 + (raw - 1) * blend(it && it.ilvl);
   }

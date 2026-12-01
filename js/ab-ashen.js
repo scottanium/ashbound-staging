@@ -77,7 +77,25 @@
     return D;
   }
 
+  /* v87h (Scott t860u): "Ashen Shadechord" under an Ashen unique's name on the item card (rules.originLine) */
+  function originName(it) {
+    if (!it || !isAshen(it)) return "";
+    const D = root.ASHBOUND_DATA || {}, uid = it.uniqueId || it.id;
+    const def = (D.uniques || []).find(function (u) { return u.id === uid; }) || (D.ashenUniques || []).find(function (u) { return u.id === uid; }) || null;
+    const of = (def && def.ashenOf) || (typeof uid === "string" ? uid.replace(/^ashen_/, "") : "");
+    const orig = of && ((D.uniques || []).find(function (u) { return u.id === of && !u.ashen; }));
+    return orig ? orig.name : "";
+  }
+  function originLine(it) {
+    const n = originName(it), tpl = rulesOf().originLine;
+    if (!n || tpl === "" || tpl == null && false) return "";
+    const txt = String(tpl == null ? "Ashen {name}" : tpl).split("{name}").join(n);
+    const esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    return '<div class="small muted le-ashenof" data-ashen-of="' + esc(n) + '">' + esc(txt) + "</div>";
+  }
   root.ABAshen = {
+    originName: originName,
+    originLine: originLine,
     merge: merge,
     canDrop: canDrop,
     isAshen: isAshen,

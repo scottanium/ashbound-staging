@@ -429,6 +429,9 @@
     if (isStagingStore() && (isUnique(item) || isSet(item)) && !isAshen(item) && !item.forgeRank && item.tier === "mythical") {
       item.tier = "fabled";
     }
+    if (isUnique(item) && root.ABForge && ABForge.ashenFill) { let sd = 0; const u = String(item.uid || item.uniqueId || "a"); for (let i = 0; i < u.length; i++) sd = (sd * 31 + u.charCodeAt(i)) >>> 0; sd = (sd % 2147483646) + 1; ABForge.ashenFill(item, function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }); if (ABForge.capstoneLoad) ABForge.capstoneLoad(item, function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }); } // v87h Scott t862u: saved Ashen uniques get the Ashen fill on load (seeded by uid; never lowers)
+    if (isUnique(item) && root.ABForge && ABForge.liftLines) ABForge.liftLines(item);
+    if (isSet(item) && root.ABForge && ABForge.setLift) ABForge.setLift(item); // v88a: set pieces get the line lift at setLift.mul on load (never lowers) // v87h: weak-line lift for saved uniques (never lowers; data/power.json crafting.uniqueDrops.lineLift)
     if (isUnique(item)) scaleUnique(item);
     const cap = affixCount(item.tier || displayId(item));
     const n = (item.affixes && item.affixes.length) || 0;
@@ -795,7 +798,10 @@
     for (let i = 0; i < list.length; i++) if (list[i].rank != null && list[i].rank <= Math.round(averageRank || 5) && (!best || list[i].rank > best.rank)) best = list[i];
     const forged = worn.some(function (w) { return w && w.forgeRank; });
     const from = forged ? (worn.find(function (w) { return w && w.forgeRank; }).forgeRank.from) : null;
-    return { synth: { rarity: "set", setId: "x", tier: best ? best.id : "epic", ilvl: il, forgeRank: forged ? { from: from } : undefined }, mul: bp.mul == null ? 1 : bp.mul };
+    /* v87h: a set piece whose rank rolled above its set's baseRarity (item.tierRoll) is level-gated here too */
+    const rolled = !forged && worn.some(function (w) { return w && w.tierRoll; });
+    const rfrom = rolled ? worn.find(function (w) { return w && w.tierRoll; }).tierRoll.from : null;
+    return { synth: { rarity: "set", setId: "x", tier: best ? best.id : "epic", ilvl: il, forgeRank: forged ? { from: from } : undefined, tierRoll: rolled ? { from: rfrom } : undefined }, mul: bp.mul == null ? 1 : bp.mul };
   }
 
   function scaleSetBonus(bonus, averageRank, awakened, worn) {
@@ -869,10 +875,15 @@
       const avg = setAverageRank(worn);
       const awakened = setAwakened(sid, player, worn);
       const list = def.bonuses || [];
+      /* v87h: an active row reads the rank and item level of its best row.count pieces, so wearing one more (weaker) piece never
+         shrinks a bonus you already had (data/sets.json bonusPower.bestPieces; false = average of every worn piece). */
+      const bestOn = ((setTable() || {}).bonusPower || {}).bestPieces !== false;
+      const rankedWorn = bestOn ? worn.slice().sort(function (x, y) { return (rankOf(displayId(y)) - rankOf(displayId(x))) || (((y && y.ilvl) || 1) - ((x && x.ilvl) || 1)); }) : worn;
       for (let b = 0; b < list.length; b++) {
         const row = list[b];
         const on = n >= (row.count || 0);
-        const scaled = scaleSetBonus(row, avg, awakened && on, worn);
+        const sub = bestOn && on && row.count ? rankedWorn.slice(0, row.count) : worn;
+        const scaled = scaleSetBonus(row, bestOn ? setAverageRank(sub) : avg, awakened && on, sub);
         const text = (row.count || 0) + " pieces: " + (scaled.text || "");
         detail.push({
           setId: sid,

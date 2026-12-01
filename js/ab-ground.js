@@ -83,6 +83,7 @@
   }
   function hidden(it) {
     if (it && it.item) it = it.item;
+    if (it && root.ABLeFilter && ABLeFilter.kindHides && ABLeFilter.kindHides(it)) return true; /* v88a: Loot Filter 'Hide' on Kind Unique / Ashen unique */
     if (it && it.charm && ccfg()) return charmHidden(it);
     var m = mode(); if (!m || !it || !(m.hide || []).length) return false;
     if (cfg().gearOnly !== false && !isGear(it)) return false;

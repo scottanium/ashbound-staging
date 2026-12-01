@@ -117,10 +117,15 @@
     var out = {};
     var keys = typ && typ.scale || ["damage", "absorb", "heal", "mana", "amount", "move", "ias", "duration", "absorbMax"];
     var mul = rarityMul(item) * milestoneMul(item && item.enchantLevel) * consumeMul(item) * (root.ABPower ? ABPower.effectMul(item) : 1);
+    /* v87h: durations scale by rank only, capped (data/unique-effects.json durationScale) */
+    var ds = table().durationScale || {}, dk = ds.enabled === false ? [] : (ds.keys || ["duration"]);
+    var dmul = Math.min(ds.maxMul == null ? 1.5 : ds.maxMul, rarityMul(item) * milestoneMul(item && item.enchantLevel));
+    var dmax = (ds.maxSeconds || {})[typ && typ.id]; if (dmax == null) dmax = (ds.maxSeconds || {})["default"];
     var k, v;
     for (k in nums) {
       if (!Object.prototype.hasOwnProperty.call(nums, k)) continue;
       v = nums[k];
+      if (keys.indexOf(k) >= 0 && dk.indexOf(k) >= 0 && typeof v === "number") { var dv = scaleVal(v, Math.max(1, dmul)); if (dmax != null) dv = Math.max(v, Math.min(dmax, dv)); out[k] = dv; continue; }
       out[k] = keys.indexOf(k) >= 0 ? scaleVal(v, mul) : v;
     }
     out._mul = mul;

@@ -270,7 +270,13 @@
   /* ---------- art hook: stage art from data/awaken-art.json, else the normal icon; a small stage badge ---------- */
   // stage shown = held awaken stage on a main-slot item, else 0 (inanimate); missing stage -> highest lower stage -> null (normal icon)
   function artStage(item) { return item && item.awaken && eligible(item) ? held(item) : 0; }
-  function artPath(item, st) { var a = D().awakenArt || {}, items = a.items || {}, e = item.uniqueId ? items[item.uniqueId] : items[item.baseId]; if (!e) return null;
+  /* v87h (Scott t864u/t865u): an Ashen unique shows its original unique's art (awakenArt.ashenUseOriginal), tinted and badged by js/ab-ashenmark.js */
+  function artKey(item) {
+    var a = D().awakenArt || {}, items = a.items || {}, id = item.uniqueId;
+    if (id && a.ashenUseOriginal !== false && (item.ashen || String(id).indexOf("ashen_") === 0)) { var o = item.ashenOf || String(id).replace(/^ashen_/, ""); if (items[o]) return o; }
+    return id || item.baseId;
+  }
+  function artPath(item, st) { var a = D().awakenArt || {}, items = a.items || {}, e = items[artKey(item)]; if (!e) return null;
     for (var k = Math.max(0, st | 0); k >= 0; k--) if (e[String(k)]) return e[String(k)]; return null; }
   function badge(item) { if (!on() || !item || !item.awaken || !(item.awaken.stage > 0)) return ""; var cfgA = (D().awakenArt || {}).badge || {}; if (cfgA.show === false) return ""; css();
     return '<span class="aw-badge' + (item.awaken.starved ? " st" : "") + '" title="Awaken stage">' + held(item) + "</span>"; }

@@ -93,5 +93,5 @@
       ".detail .u-perfect{margin-left:4px;color:" + (c.perfectColor || "#ffd27a") + " !important;font-size:.9em;text-shadow:0 0 6px " + (c.perfectGlow || "rgba(255,190,80,.8)") + "}";
     (root.document.head || root.document.documentElement).appendChild(s);
   }
-  root.ABURoll = { roll: roll, base: base, mark: mark, isPerfect: isPerfect, defOf: defOf, cfg: cfg };
+  root.ABURoll = { roll: roll, base: base, scaled: scaled, fmt: fmt, mark: mark, isPerfect: isPerfect, defOf: defOf, cfg: cfg };
 })(typeof window !== "undefined" ? window : self);

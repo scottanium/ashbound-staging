@@ -262,8 +262,8 @@
     if (isUniq(it)) { var d = uDef(it) || ((D().uniques || []).find(function (x) { return x.id === it.uniqueId; })); return d && d.mods ? (root.ABURoll ? ABURoll.base(it, d.mods) : d.mods) : (it.fixedMods || {}); }
     var sd = root.ABCraft && ABCraft.setItemDef ? ABCraft.setItemDef(it.setItemId) : null; return (sd && sd.mods) || it.fixedMods || {};
   }
-  function lineFloors(it, r) {
-    var q = (FAM().lineFloor || {})[r]; if (!(q > 0)) return it.lineFloor || null;
+  function lineFloors(it, r, qOver) {
+    var q = qOver != null ? qOver : (FAM().lineFloor || {})[r]; if (!(q > 0)) return it.lineFloor || null;
     var base = famBaseMods(it), sim = Object.assign({}, it), out = {}, mx = FAM().lineFloorMax || 8, old = it.lineFloor || {}, any = false;
     for (var k in base) {
       if (k === "skills" || k === "treeSkills" || k === "allSkills") continue;
@@ -289,14 +289,14 @@
   function famBudget(r) { var a = (((D().power || {}).affixCount) || {})[r] || 4, b = (((D().power || {}).budget) || {}).unique || 1; return Math.round(a * b * (FAM().budgetMul == null ? 1 : FAM().budgetMul) * 100) / 100; }
   /* forged lines aim at the room left under famBudget(rank) (6 lines x unique budget 1.2 = 7.2 at Mythical), each between
      forgedQ.min and forgedQ.max of a top line; never a stat the unique already has, one per affix group. */
-  function famAddLines(it, n, rg) {
+  function famAddLines(it, n, rg, budOver) {
     if (!(n > 0)) return [];
     it.affixes = Array.isArray(it.affixes) ? it.affixes : [];
     var r = famRank(it), fq = FAM().forgedQ || { min: 0.35, max: 0.95 };
     var fk = {}, fm = it.fixedMods || {}; for (var k in fm) fk[k] = 1;
     var used = groupsUsed(it, -1), added = [], guard = 0;
     while (added.length < n && guard++ < 24) {
-      var left = n - added.length, room = famBudget(r) - famScore(it, r), target = Math.max(fq.min, Math.min(fq.max, room / left));
+      var left = n - added.length, room = (budOver || famBudget(r)) - famScore(it, r), target = Math.max(fq.min, Math.min(budOver ? (fq.max * budOver / famBudget(r)) : fq.max, room / left));
       var np = it.affixes.filter(function (a) { return a.prefix; }).length, ns = it.affixes.length - np, order = np <= ns ? [true, false] : [false, true], got = null;
       for (var i = 0; i < 2 && !got; i++) {
         var isPre = order[i], l = (isPre ? pools().pre : pools().suf).filter(function (x) {
@@ -335,20 +335,160 @@
     if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: n, chance: pv.chance, preview: pv };
     return { ok: true, cost: cost, to: n, chance: pv.chance, preview: pv };
   }
+  /* v87h: the item side of a Rank Up (no cost, no xp), shared by famRankUp and capstoneDrop. Returns {ok, added} or {ok:false, reason}. */
+  function famApplyRank(it, to, p, rg, extra) {
+    var from = famRank(it), keep = { tier: it.tier, forgeRank: it.forgeRank };
+    /* v88a: a set piece's earlier lift is taken off its rolled lines before the rank changes and given again at the new rank under
+       setLift's cap (lifts at two ranks would stack past it); afterwards no rolled number ends below where it was (prevAff). */
+    var prevAff = null;
+    if (isSet(it) && Array.isArray(it.affixes)) { prevAff = JSON.parse(JSON.stringify(it.affixes)); it.affixes.forEach(unlift); }
+    it.forgeRank = { from: (it.forgeRank && it.forgeRank.from) || from, v: 1, n: ((it.forgeRank && it.forgeRank.n) || 0) + (extra && extra.drop ? 0 : 1) };
+    if (extra && extra.drop) it.forgeRank.drop = 1;
+    var st = root.ABCraft && ABCraft.setTier ? ABCraft.setTier(it, to, { scale: false }) : (it.tier = to, { ok: true });
+    if (!st || !st.ok) { it.tier = keep.tier; it.forgeRank = keep.forgeRank; return { ok: false, reason: (st && st.reason) || "Can't rank up." }; }
+    var lf = lineFloors(it, to); if (lf) it.lineFloor = lf;
+    if (isUniq(it) && root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p);
+    else if (isSet(it)) { var b = famBaseMods(it); it.fixedMods = root.ABCraft && ABCraft.applyLineFloor ? ABCraft.applyLineFloor(it, b) : b; if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p); }
+    var added = [];
+    if (isSet(it) && root.ABLootPick && ABLootPick.rollSetAffixes) { var n0 = (it.affixes || []).length; ABLootPick.rollSetAffixes(it, rg); added = (it.affixes || []).slice(n0); added.forEach(function (a) { a.forged = 1; }); setLift(it, true); if (prevAff) keepUp(it.affixes, prevAff); }
+    else added = famAddLines(it, famLineGoal(it, to) - fixedLineCount(it) - (it.affixes || []).length, rg);
+    return { ok: true, added: added };
+  }
+  /* v87h data/power.json crafting.uniqueDrops */
+  function UD() { return C().uniqueDrops || {}; }
+  function isCapstoneId(it) { var c = UD().capstoneMythical || {}; return c.enabled !== false && Array.isArray(c.ids) && it && c.ids.indexOf(it.uniqueId) >= 0; }
+  /* Scott t858u: a capstone unique drops at Mythical with its capstone awake, built exactly like a Fabled copy ranked up at the Forge. */
+  function capstoneDrop(it, rg) {
+    if (!on() || !isUniq(it) || it.ashen || (root.ABCraft && ABCraft.isAshen && ABCraft.isAshen(it)) || !isCapstoneId(it)) return it;
+    var to = (UD().capstoneMythical || {}).tier || "mythical";
+    if (famRank(it) === to || it.forgeRank) return it;
+    famApplyRank(it, to, null, rg || rng(), { drop: true });
+    return it;
+  }
+  /* Scott (after v87f): naturally dropped uniques get the weak-line lift at their own rank. Never lowers (lineFloors keeps old factors). */
+  function liftLines(it) {
+    var L = UD().lineLift || {};
+    if (!on() || L.enabled === false || !isUniq(it)) return false;
+    var v = L.version || 1; if ((it.lineLiftV || 0) >= v) return false;
+    var r = famRank(it), q = (L.ranks || {})[r];
+    it.lineLiftV = v;
+    if (!(q > 0)) return false;
+    var lf = lineFloors(it, r, q); if (lf) { it.lineFloor = lf; return true; }
+    return false;
+  }
+  /* Scott t862u: an Ashen unique gets what a forged original gets (weak-line lift, forged lines up to the rank's line count)
+     plus an Ashen premium, so at the same rank it always beats its original (data/power.json crafting.uniqueDrops.ashen).
+     Fixed lines: at least premium x lineLift of a top line, and at least premium x the original's line (budgets compared).
+     The effect / capstone premium lives in js/ab-power.js effectMul. Never lowers a number (lineFloor only rises). */
+  function isAshenIt(it) { return !!(it && (it.ashen || (root.ABCraft && ABCraft.isAshen && ABCraft.isAshen(it)))); }
+  function ashenFill(it, rg) {
+    var c = UD().ashen || {};
+    if (!on() || c.enabled === false || !isUniq(it) || !isAshenIt(it)) return false;
+    var v = c.version || 1; if ((it.ashenFillV || 0) >= v) return false;
+    it.ashenFillV = v;
+    var r = famRank(it), prem = c.premium || 1, q = ((UD().lineLift || {}).ranks || {})[r] || (FAM().lineFloor || {})[r] || 1;
+    var lf = lineFloors(it, r, q * prem) || it.lineFloor || {}, out = Object.assign({}, lf);
+    var U = D().uniques || [], def = null, orig = null, i;
+    for (i = 0; i < U.length; i++) if (U[i].id === it.uniqueId) def = U[i];
+    var oid = (def && def.ashenOf) || it.ashenOf; for (i = 0; i < U.length; i++) if (U[i].id === oid && !U[i].ashen) orig = U[i];
+    if (c.beatOriginal !== false && def && orig && orig.mods) {
+      var pb = ((D().power || {}).budget) || {}, bu = pb.unique || 1, ba = bu * (pb.ashen || 1) / ((pb.ashenDividesOutAshenScale !== false && def.ashenScale) || 1);
+      var mine = root.ABURoll ? ABURoll.base(it, def.mods) : def.mods, mx = FAM().lineFloorMax || 8;
+      for (var k in orig.mods) {
+        if (k === "skills" || k === "treeSkills" || k === "allSkills" || mine[k] == null) continue;
+        var a = avgV(mine[k]), o = avgV(orig.mods[k]); if (!(a > 0 && o > 0)) continue;
+        var need = Math.min(mx, o * bu * prem / (a * ba)); if (need > (out[k] || 1)) out[k] = Math.round(need * 1000) / 1000;
+      }
+    }
+    if (Object.keys(out).length) it.lineFloor = out;
+    if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
+    if (c.fill !== false) famAddLines(it, famLineGoal(it, r) - fixedLineCount(it) - (it.affixes || []).length, rg || rng(), famBudget(r) * prem);
+    return true;
+  }
+  /* Scott (Pale Belt vs Senn's Last Count): set pieces get the unique weak-line lift at setLift.mul x line strength for their rank
+     (data/power.json crafting.uniqueDrops.setLift): fixed set lines via item.lineFloor, rolled set lines by scaling their numbers up to
+     the same share of a top line. On drop, after a Rank Up, and once on load (item.setLiftV). Never lowers a number. */
+  function setLift(it, force) {
+    var c = UD().setLift || {};
+    if (!on() || c.enabled === false || !isSet(it)) return false;
+    var v = c.version || 1; if (!force && (it.setLiftV || 0) >= v) return false;
+    var r = famRank(it), q = ((UD().lineLift || {}).ranks || {})[r];
+    it.setLiftV = v;
+    if (!(q > 0)) return false;
+    q *= (c.mul == null ? 0.85 : c.mul);
+    /* a single piece stays a bit below the same-rank unique: the lift stops at capOfBudget x famBudget(rank) (never below where it was) */
+    var cap = c.capOfBudget > 0 ? c.capOfBudget * famBudget(r) : 0;
+    if (cap) {
+      var s0 = famScore(it, r), snap = JSON.stringify({ f: it.fixedMods, l: it.lineFloor, a: it.affixes }), qq = q, res = false;
+      for (var tr = 0; tr < 14; tr++) {
+        res = liftSet(it, r, qq);
+        if (famScore(it, r) <= Math.max(s0, cap) + 1e-9) return res;
+        var o = JSON.parse(snap); it.fixedMods = o.f; if (o.l === undefined) delete it.lineFloor; else it.lineFloor = o.l; it.affixes = o.a;
+        qq *= 0.9;
+      }
+      return false;
+    }
+    return liftSet(it, r, q);
+  }
+  function unlift(a) {
+    var f = a && a.lift > 1 ? a.lift : 0; if (!f) return;
+    var m = {}; for (var k in a.mods) { var x = a.mods[k];
+      if (k === "skills" || k === "treeSkills" || k === "allSkills") m[k] = x;
+      else if (Array.isArray(x)) m[k] = x.map(function (y) { return typeof y === "number" ? Math.round(y / f) : y; });
+      else m[k] = typeof x === "number" ? Math.round(x / f * 10) / 10 : x; }
+    a.mods = m; delete a.lift;
+  }
+  function keepUp(now, prev) {
+    (prev || []).forEach(function (p, i) { var a = now[i]; if (!a || !p || a.id !== p.id) return;
+      for (var k in p.mods) { var x = p.mods[k], y = a.mods[k];
+        if (typeof x === "number" && typeof y === "number" && y < x) a.mods[k] = x;
+        else if (Array.isArray(x) && Array.isArray(y)) a.mods[k] = y.map(function (v, j) { return typeof v === "number" && typeof x[j] === "number" && v < x[j] ? x[j] : v; }); }
+      if (p.lift > 1 && !(a.lift > 1)) a.lift = p.lift; });
+  }
+  function liftSet(it, r, q) {
+    var any = false, mx = FAM().lineFloorMax || 8;
+    var lf = lineFloors(it, r, q);
+    if (lf) { it.lineFloor = lf; var b = famBaseMods(it); it.fixedMods = root.ABCraft && ABCraft.applyLineFloor ? ABCraft.applyLineFloor(it, b) : b; any = true; }
+    (it.affixes || []).forEach(function (a) {
+      var qa = lineQ(it, a.mods, r); if (!(qa > 0) || qa >= q) return;
+      var f = Math.min(mx, q / qa), m = {};
+      for (var k in a.mods) { var x = a.mods[k];
+        if (k === "skills" || k === "treeSkills" || k === "allSkills") m[k] = x;
+        else if (Array.isArray(x)) m[k] = x.map(function (y) { return typeof y === "number" ? Math.max(y, Math.round(y * f)) : y; });
+        else m[k] = typeof x === "number" ? Math.max(x, Math.round(x * f * 10) / 10) : x; }
+      a.mods = m; a.lift = Math.round(Math.max(a.lift || 1, f) * 1000) / 1000; any = true;
+    });
+    if (any && root.ABCraft && ABCraft.isConsumePiece && ABCraft.isConsumePiece(it) && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
+    return any;
+  }
+  /* v88a (Scott): every capstone unique stands at Mythical with the rank's full stat lines (famLineGoal, 6 at item level 10+) and its
+     effect + capstone. Saved copies: a Fabled (or lower) capstone is raised to Mythical exactly as a capstone drop is (upgradeSaved),
+     a Mythical one missing lines gets them. Once per item (item.capFillV = capstoneMythical.version). Never lowers a number. */
+  function capstoneLoad(it, rg) {
+    var c = UD().capstoneMythical || {};
+    if (!on() || c.enabled === false || !isUniq(it) || it.ashen || !isCapstoneId(it)) return false;
+    var v = c.version || 1; if ((it.capFillV || 0) >= v) return false;
+    it.capFillV = v; rg = rg || rng();
+    var to = c.tier || "mythical";
+    if (famRank(it) !== to) { if (c.upgradeSaved === false) return false; famApplyRank(it, to, null, rg, { drop: true }); return true; }
+    var n = famLineGoal(it, to) - fixedLineCount(it) - (it.affixes || []).length;
+    if (n > 0) { famAddLines(it, n, rg); return true; }
+    return false;
+  }
+  function uniqueDrop(it, rg) {
+    if (!it || !isUniq(it)) return it;
+    capstoneDrop(it, rg);
+    ashenFill(it, rg);
+    if (liftLines(it) && root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
+    return it;
+  }
   function famRankUp(p, it) {
     var c = canFamRankUp(p, it); if (!c.ok) return c;
     W().pay(p, c.cost); addXp(p, FAM().xp || 25);
     if (c.chance < 1 && rng()() >= c.chance) { recalc(); return { ok: true, failed: true, kind: "bad", toast: tfmt(FS("miss", "The rank didn't take. {name} is unchanged ({pct}% chance)."), { name: it.name || "", pct: Math.round(c.chance * 100) }) }; }
-    var from = famRank(it), keep = { tier: it.tier, forgeRank: it.forgeRank };
-    it.forgeRank = { from: (it.forgeRank && it.forgeRank.from) || from, v: 1, n: ((it.forgeRank && it.forgeRank.n) || 0) + 1 };
-    var st = root.ABCraft && ABCraft.setTier ? ABCraft.setTier(it, c.to, { scale: false }) : (it.tier = c.to, { ok: true });
-    if (!st || !st.ok) { it.tier = keep.tier; it.forgeRank = keep.forgeRank; recalc(); return { ok: false, reason: (st && st.reason) || "Can't rank up." }; }
-    var lf = lineFloors(it, c.to); if (lf) it.lineFloor = lf;
-    if (isUniq(it) && root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p);
-    else if (isSet(it)) { var b = famBaseMods(it); it.fixedMods = root.ABCraft && ABCraft.applyLineFloor ? ABCraft.applyLineFloor(it, b) : b; if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p); }
-    var added = [];
-    if (isSet(it) && root.ABLootPick && ABLootPick.rollSetAffixes) { var n0 = (it.affixes || []).length; ABLootPick.rollSetAffixes(it, rng()); added = (it.affixes || []).slice(n0); added.forEach(function (a) { a.forged = 1; }); }
-    else added = famAddLines(it, famLineGoal(it, c.to) - fixedLineCount(it) - (it.affixes || []).length, rng());
+    var ap = famApplyRank(it, c.to, p, rng());
+    if (!ap.ok) { recalc(); return { ok: false, reason: ap.reason }; }
+    var added = ap.added;
     recalc();
     var woke = isUniq(it) && c.to === "mythical" && root.ABEffects && ABEffects.resolvedCapstone ? ABEffects.resolvedCapstone(it) : null;
     var t = tfmt(FS("done", "{name} is now {rank}."), { name: it.name || "Item", rank: rankName(c.to) });
@@ -606,8 +746,11 @@
       if (!keys.length) h += '<div class="mut">This unique has no ranged stats to reroll.</div>';
       keys.forEach(function (k) {
         var d = uDef(it), r = d.ranges[k], cur = roll[k] != null ? roll[k] : (d.mods || {})[k], cr = canReroll(p, it, k);
-        var m = {}; m[k] = cur;
-        h += '<div class="fa" data-forge-range="' + esc(k) + '"><div class="t">' + esc(modLines(m).join(", ")) + ' <span class="mut">(' + esc(Array.isArray(r[0]) ? r[0].join("\u2013") + " to " + r[1].join("\u2013") : r.join("\u2013")) + ')</span><div class="c">Reroll: ' + costHtml(p, (C().uniqueReroll || {}).cost) + "</div></div>" + btn("reroll", "Reroll", cr, ' data-k="' + esc(k) + '"') + "</div>";
+        /* v87h: show this copy's numbers as the item card does (rank, item level, line floor), not the base roll */
+        var U = root.ABURoll && ABURoll.scaled ? function (v) { var o = ABURoll.scaled(it, v, k); return Array.isArray(o) ? o.map(function (x) { return Math.round(x * 10) / 10; }) : (typeof o === "number" ? Math.round(o * 10) / 10 : o); } : function (v) { return v; };
+        var m = {}; m[k] = U(cur);
+        var rr = Array.isArray(r[0]) ? U(r[0]).join("\u2013") + " to " + U(r[1]).join("\u2013") : [U(r[0]), U(r[1])].join("\u2013");
+        h += '<div class="fa" data-forge-range="' + esc(k) + '"><div class="t">' + esc(modLines(m).join(", ")) + ' <span class="mut">(' + esc(rr) + ')</span><div class="c">Reroll: ' + costHtml(p, (C().uniqueReroll || {}).cost) + "</div></div>" + btn("reroll", "Reroll", cr, ' data-k="' + esc(k) + '"') + "</div>";
       });
     } else h += famCardHtml(p, it);
     return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? (C().temperFoot || "Each action except Rank Up spends Temper from the item; at 0 it is Spent.") : "")) + "</div></div></div></div>";
@@ -658,6 +801,7 @@
   root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear,
     honeTarget: honeTarget, canHone: canHone, hone: hone, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
+    famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     temperOn: temperOn, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);
