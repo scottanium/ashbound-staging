@@ -2,7 +2,8 @@
    item shows its difference against the worn item (green better, red worse), the base Damage / Defense lines do the
    same, and stats only the worn item has are listed as red "lose" lines. Totals add every mod list on the item:
    implicit, boot implicit, affixes, fixed (unique) mods and socketed runes. Colours and labels: data/ui.json "compare".
-   v84x (TTPC-77): ABCompare.blockHtml lays the Compared to equipped list out as a two-column grid (layout in that same block). */
+   v84x (TTPC-77): ABCompare.blockHtml lays the Compared to equipped list out as a two-column grid (layout in that same block).
+   v86b (Scott t812u): dual slots (rings) get one compare block per slot, including an empty slot; blocksHtml lays them side by side. */
 (function (root) {
   var cssDone = false;
   function cfg() { var u = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}; return u.compare || {}; }
@@ -12,6 +13,7 @@
     var cols = L.columns || 2, padX = L.padX != null ? L.padX : 6, padY = L.padY != null ? L.padY : 3;
     var gapX = L.gapX != null ? L.gapX : 10, gapY = L.gapY != null ? L.gapY : 1, cellGap = L.cellGap != null ? L.cellGap : 4;
     var fs = L.fontSize != null ? L.fontSize : 11, lh = L.lineHeight != null ? L.lineHeight : 15;
+    var DL = c.dualLayout || {}, dualCols = DL.columns || 2, dualGap = DL.gap != null ? DL.gap : 6;
     var s = root.document.createElement("style"); s.id = "ab-compare-style";
     s.textContent = [
       ".detail .cmp-d{display:inline-block;margin-left:6px;font-weight:700;font-size:.92em;white-space:nowrap}",
@@ -30,7 +32,12 @@
       ".detail .compare .le-delta-name{grid-column:2;min-width:0;text-align:left;font-weight:600;overflow-wrap:break-word}",
       ".detail .compare .le-delta-val{grid-column:3;min-width:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:break-word}",
       ".detail .compare .le-nochange{display:block;width:100%;text-align:center;font-weight:600}",
-      ".detail .compare .le-nochange::before{display:none;content:none;border:0}"
+      ".detail .compare .le-nochange::before{display:none;content:none;border:0}",
+      /* v86b: two slot compare blocks side by side (phone landscape) */
+      ".detail .compare-dual{display:grid;grid-template-columns:repeat(" + dualCols + ",minmax(0,1fr));gap:" + dualGap + "px;width:100%;min-width:0;align-items:start}",
+      ".detail .compare-dual .compare{min-width:0;height:100%}",
+      ".detail .compare-dual .le-delta{grid-template-columns:auto max-content minmax(0,auto)}",
+      ".detail .compare-dual .le-delta-name{overflow-wrap:normal;word-break:normal;hyphens:manual}"
     ].join("\n");
     (root.document.head || root.document.documentElement).appendChild(s);
   }
@@ -136,5 +143,40 @@
     else if (rest.length) h += '<div class="compare-grid">' + rest.map(rowHtml).join("") + "</div>";
     return h + "</div>";
   }
-  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml };
+
+  function dualSlots(slot) {
+    var m = cfg().dualSlots || {};
+    var list = slot && m[slot];
+    return (list && list.length) ? list : null;
+  }
+  function slotName(slot) {
+    var n = (cfg().slotNames || {})[slot];
+    return n || slot || "";
+  }
+  function fmtTpl(s, bag) {
+    s = String(s || "");
+    Object.keys(bag || {}).forEach(function (k) {
+      s = s.split("{" + k + "}").join(bag[k] == null ? "" : String(bag[k]));
+    });
+    return s;
+  }
+  function dualHead(slot, item) {
+    var L = cfg(), name = slotName(slot), empty = L.dualEmpty || "empty";
+    if (!item) return fmtTpl(L.dualHeadEmpty || "Compared to {slot} ({empty})", { slot: name, name: "", empty: empty });
+    if (item.name) return fmtTpl(L.dualHeadNamed || L.dualHead || "Compared to {slot}", { slot: name, name: item.name, empty: empty });
+    return fmtTpl(L.dualHead || "Compared to {slot}", { slot: name, name: "", empty: empty });
+  }
+  /* v86b: one compare block per dual slot, laid out side by side so both fit a phone in landscape. */
+  function blocksHtml(blocks) {
+    css();
+    var list = blocks || [];
+    if (!list.length) return "";
+    if (list.length === 1) return '<div class="compare-dual" data-slots="1">' + blockHtml(list[0].rows, list[0].labels) + "</div>";
+    var inner = list.map(function (b) {
+      var h = blockHtml(b.rows, b.labels);
+      return '<div class="compare-slot" data-compare-slot="' + esc(b.slot || "") + '" data-empty="' + (b.occupied ? "0" : "1") + '">' + h + "</div>";
+    }).join("");
+    return '<div class="compare-dual" data-slots="' + list.length + '">' + inner + "</div>";
+  }
+  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml };
 })(typeof window !== "undefined" ? window : self);

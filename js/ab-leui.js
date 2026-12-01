@@ -246,6 +246,9 @@
       C + " .detail-scroll .compare .le-delta.down::before{border-top:" + arH + "px solid currentColor;border-bottom:0;margin-top:2px}",
       C + " .detail-scroll .compare .le-nochange{display:block;width:100%;text-align:center;font-weight:600}",
       C + " .detail-scroll .compare .le-nochange::before{display:none;content:none;border:0}",
+      C + " .detail-scroll .compare-dual .le-delta{grid-template-columns:auto max-content minmax(0,auto)}",
+      C + " .detail-scroll .compare-dual .le-delta-name{overflow-wrap:normal;word-break:normal;hyphens:manual}",
+      C + " .detail-scroll .compare-dual .le-delta-val{overflow-wrap:normal;word-break:normal}",
       C + ":is([data-le-fit='4'],[data-le-fit='5']) .detail-scroll .compare .le-delta{font-size:" + ffs + "px;line-height:" + flh + "px}"
     ].join("\n");
   }

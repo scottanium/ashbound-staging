@@ -11,6 +11,11 @@
     var d = (root.ASHBOUND_DATA || {}).questUi || {};
     return d;
   }
+  // v86b: data/ui.json questArrow.showLabel. false hides the area-name pill; the arrow stays. Default true if the flag is missing.
+  function showLabel() {
+    var u = ((root.ASHBOUND_DATA || {}).ui || {}).questArrow || {};
+    return u.showLabel !== false;
+  }
   function state() {
     return (root.ASHBOUND && root.ASHBOUND.state) || null;
   }
@@ -88,6 +93,8 @@
       "#obj-arrow.on-target .obj-ptr{color:var(--quest-ptr-fill-on,#ffe7b0);}",
       "#obj-arrow .obj-lab{pointer-events:none;white-space:nowrap;font:700 12px/1.15 system-ui,sans-serif;letter-spacing:.02em;color:#fff3d2;text-shadow:0 1px 2px #000,0 0 8px #000,0 0 2px #000;padding:3px 8px;border-radius:999px;background:rgba(28,16,10,.82);border:1px solid rgba(255,200,120,.65);box-shadow:0 0 10px rgba(255,160,60,.35);}",
       "#obj-arrow.on-target .obj-lab{border-color:#ffe7b0;background:rgba(40,22,10,.9);}",
+      "#obj-arrow.no-label{gap:0;}",
+      "#obj-arrow.no-label .obj-lab{display:none;}",
       "#obj-arrow::after{content:none;display:none;}"
     ].join("\n");
     document.head.appendChild(s);
@@ -164,6 +171,8 @@
     if (!el) return null;
     ensureCss();
     applyPtrVars(el);
+    if (showLabel()) el.classList.remove("no-label");
+    else el.classList.add("no-label");
     var ptr = el.querySelector(".obj-ptr");
     var isSvg = ptr && ptr.tagName && ptr.tagName.toLowerCase() === "svg" && ptr.querySelector("polygon");
     if (!isSvg) {
@@ -477,7 +486,8 @@
       euclid: +((route.euclid || 0).toFixed(2)), pathTiles: route.path ? route.path.length : 0,
       arrow: { x: px, y: py, ang: ang, edge: edge }, onScreen: onScreen, near: near, dist: dist,
       pointer: { kind: ptrCfg().kind, length: ptrCfg().length, width: ptrCfg().width },
-      layer: { zIndex: layerCfg().zIndex, pointerEvents: layerCfg().pointerEvents }
+      layer: { zIndex: layerCfg().zIndex, pointerEvents: layerCfg().pointerEvents },
+      showLabel: showLabel()
     };
   }
 
@@ -593,6 +603,7 @@
     pickHere: pickHere,
     hudCss: hudCss,
     cfg: cfg,
+    showLabel: showLabel,
     layerCfg: layerCfg,
     line: line,
     target: target,
