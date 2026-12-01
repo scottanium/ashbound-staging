@@ -2,7 +2,20 @@
   "version": 1,
   "enabled": true,
   "about": "v84v forge (forge-notes/DESIGN.md). A forge yard in each town hub, built from props of kind 'forge' added at runtime by js/ab-forgeyard.js (ABZones.onWorld), on open tiles only. Every station opens the Forge screen (js/ab-bench.js skinned by js/ab-forgeui.js) on its tab. Painted art: assets/forge (tools/import_forgegfx.py from forge-notes/gen-src). Costs of the old actions stay in data/power.json crafting; new actions (smelt, ashmark bind, starter kit) are here. Player-facing text: forge-notes/KOTO-forge-text.txt (Koto polishes).",
-  "access": {"about": "v87 TTPC-94: item-card / panel buttons into the bench (Awaken..., Sockets..., Open Sockets, the bench's tab buttons) work only in town within range (tiles) of a prop of these kinds (forge stations, the bench). Out of range the button is disabled and reads text[tab]; a click is refused with that toast. Walking up to a station still opens it. enabled:false = old behavior.", "enabled": true, "range": 4, "kinds": ["forge", "bench"], "text": {"awaken": "Visit the forge to awaken", "sockets": "Visit the forge to use sockets", "default": "Visit the forge"}},
+  "access": {
+    "about": "v87 TTPC-94: item-card / panel buttons into the bench (Awaken..., Sockets..., Open Sockets, the bench's tab buttons) work only in town within range (tiles) of a prop of these kinds (forge stations, the bench). Out of range the button is disabled and reads text[tab]; a click is refused with that toast. Walking up to a station still opens it. enabled:false = old behavior.",
+    "enabled": true,
+    "range": 4,
+    "kinds": [
+      "forge",
+      "bench"
+    ],
+    "text": {
+      "awaken": "Visit the forge to awaken",
+      "sockets": "Visit the forge to use sockets",
+      "default": "Visit the forge"
+    }
+  },
   "title": "The Forge",
   "art": {
     "dir": "assets/forge",
@@ -770,10 +783,12 @@
     "testTierToast": "Test: crafting level {level}, forge tier {tier} ({name}).",
     "testTierReset": "Test: forge back to tier 1.",
     "plinthLabel": "{name} (unbuilt)",
-    "testChip": "Test \u25c2",
-    "testChipOpen": "Test \u25b8",
+    "testChip": "Test ◂",
+    "testChipOpen": "Test ▸",
     "testReset": "Reset",
-    "testTierMax": "Already at {name} (tier {tier}). Use Reset to go back."
+    "testTierMax": "Already at {name} (tier {tier}). Use Reset to go back.",
+    "testFeed": "Feed gear",
+    "testFeedToast": "Fed: {fed}. Restored: {rest}."
   },
   "tiers": {
     "about": "Forge tiers (forge-notes/DESIGN-tiers.md). The yard's tier comes from the crafting level (ABForge.craftLevel); thresholds sit on the crafting-level gates in data/power.json. hall = hall art per tier (drawn at a fixed width w so it always matches its BUILDING footprint). look = which station art each tier uses (base = the plain sprite, fine = <st>_fine, grand = <st>_grand); stations.<st>.minLevel can hold a look back until that crafting level. learn = crafts that show a plinth until found (stay found: player.forge.learned). decor items appear from tier 'from' and use the grand art from grandFrom. A plinth still opens its tab.",
@@ -915,7 +930,23 @@
     "tierButton": true,
     "resetButton": true,
     "unlockAllRifts": true,
-    "unlockAllRiftsAbout": "v87h (Scott t866u): opens every Riftstone tier (js/ab-power.js riftOpenMax). Staging only: it also needs testKit.enabled and a STAGING build, so it is off on live with the test kit. Nothing in the save changes (earned unlocks and best times are kept); off = the earned unlocks again. The Mael gate on the stone still applies."
+    "unlockAllRiftsAbout": "v87h (Scott t866u): opens every Riftstone tier (js/ab-power.js riftOpenMax). Staging only: it also needs testKit.enabled and a STAGING build, so it is off on live with the test kit. Nothing in the save changes (earned unlocks and best times are kept); off = the earned unlocks again. The Mael gate on the stone still applies.",
+    "feed": {
+      "enabled": true,
+      "about": "v88e (Scott pt957u): staging-only 'Feed gear' chip. Fills Hunger to max and clears Starved on every awakened item, and raises awaken stage / Ichor back to the snapshot below if a save lost them (never lowers anything). Snapshot = Mara build code mara-20261201 (pre-dummy).",
+      "restore": [
+        {
+          "name": "Searmark",
+          "stage": 4,
+          "ichor": 14328.25
+        },
+        {
+          "name": "Oath Coat",
+          "stage": 2,
+          "ichor": 5510.75
+        }
+      ]
+    }
   },
   "picker": {
     "about": "TTPC-85 Anvil item picker: a list on the left grouped Worn (in slot order) / Bag / Stash (every stash tab), each row shows the icon with a rarity border, the name in its rarity colour, slot, item level and Temper, and an Equipped badge on worn gear. Filters: slot group chips and a rank step button (session only, not saved). width = list width in px on phone landscape; rowH = row height (>= 44 for touch); ico = icon box [w,h]. Bag and Stash sort by slotOrder, then rank (high first), then item level. On the Anvil tab the staging Test kit buttons sit in one short row beside the wallet line so they never cover the Hone / Reforge buttons (testKit is staging only).",
