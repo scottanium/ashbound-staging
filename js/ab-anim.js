@@ -1,0 +1,301 @@
+/* Ashbound v88: ONE animation system for every moving model (hero classes, enemies, hirelings, walking NPCs).
+   Scott t769u ("too samey, no windups, just a fast hit box"), t771u/t772u (walking choppy: more frames, smooth blending),
+   t832u (hits should feel like an actual attack), t833u (better movement in everything).
+   All numbers live in data/anim.json. index.html hooks:
+     abPose()  -> ABAnim.pose(ent, R, motion, cycleTiles)   state machine: idle/walk/run/windup/attack/recover/hit/death/cast
+     Dn()      -> ABAnim.xform(pose, px, screenAngle)        lean / lunge / bob / squash, drawn around the sprite
+                  ABAnim.partner(pose, G)                    the blend partner (next frame or the old pose of a transition)
+                  ABAnim.trail(ctx, pose, px, screenAngle)   weapon trail on the strike
+     Cr()      -> ABAnim.tick(dt, freeze)                    the anim clock (paused during hitstop) + deferred attack damage
+     gn(), abMeleeSwing() -> ABAnim.defer(...)               the hero's basic attack lands on the strike frame, not at the press */
+(function (root) {
+  "use strict";
+  var DEF = {
+    enabled: true, pauseOnHitstop: true,
+    blend: { "default": { start: 0.5, max: 0.55, min: 0.06 } },
+    transition: { dur: 0.12, alpha: 0.75, min: 0.05, instant: ["hit", "death"] },
+    states: {
+      idle: { cycle: 1.5, breathe: 0.018 }, walk: { bob: 0.045, lean: 0.05, leanSpeed: 3 }, run: { bob: 0.06, lean: 0.09, leanSpeed: 5 },
+      windup: { ease: 1.9, leanBack: 0.14, pull: 0.07, squash: 0.05 }, attack: { lunge: 0.16, lean: 0.12, stretch: 0.06, ease: 2.2 },
+      recover: { ease: 1.6 }, hit: { dur: 0.22, recoil: 0.12, tilt: 0.16, squash: 0.08 }, death: { dur: 0.57 },
+      cast: { lift: 0.06, lean: -0.08, release: 0.42, recoil: 0.1, recoilTilt: 0.1, squash: 0.05 }
+    },
+    melee: { on: true, windupFrac: 0.3, windupMin: 0.07, windupMax: 0.17, strikeFrac: 0.16, strikeMin: 0.05, strikeMax: 0.1, recoverFrac: 0.3, recoverMin: 0.08, recoverMax: 0.22, maxOfPeriod: 0.8, cancelOnMove: false, trail: { on: true } },
+    ranged: { on: true, windupFrac: 0.26, windupMin: 0.06, windupMax: 0.14, strikeFrac: 0.14, strikeMin: 0.04, strikeMax: 0.08, recoverFrac: 0.25, recoverMin: 0.06, recoverMax: 0.18, maxOfPeriod: 0.8, cancelOnMove: false, trail: { on: false } },
+    strikeSeq: { "default": { order: [0, 1, 2, 3], impact: 2 } },
+    enemy: { windup: true, lead: 0.24, reachSlack: 0.6, impactFrac: 0.5, cycleMul: 1, cycleByDef: {} }
+  };
+  var GF = { idle: 4, walk: 8, run: 8, strike: 4, hit: 1, death: 4 };   /* game frame counts (old integer pose.frame) */
+  var TAU = Math.PI * 2;
+  var C = 0;                 /* anim clock, seconds; stops during hitstop */
+  var ST = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  var pend = null, firing = false;
+  var stats = { poses: 0, blends: 0, trans: 0, defers: 0, fires: 0, cancels: 0, early: 0, trails: 0, lastReq: null, lastFire: null, lastDelay: null };
+  var CK = null, CV = null;
+
+  function src() { return (root.ASHBOUND_DATA && root.ASHBOUND_DATA.anim) || null; }
+  function merge(base, over) {
+    var o = {}, k;
+    for (k in base) o[k] = base[k];
+    if (over) for (k in over) {
+      if (over[k] && typeof over[k] === "object" && !Array.isArray(over[k]) && o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) o[k] = merge(o[k], over[k]);
+      else if (over[k] != null) o[k] = over[k];
+    }
+    return o;
+  }
+  function cfg() { var s = src(); if (s !== CK || !CV) { CK = s; CV = merge(DEF, s || {}); } return CV; }
+  function on() { return cfg().enabled !== false; }
+  function st(ent) {
+    var S = ST && ST.get(ent);
+    if (!S) { S = { name: null, mode: null, phase: 0, seq: null, loop: false, since: C, prev: null, off: Math.random(), flash: 0, hitAt: -9, swMax: 0, swLast: 0, atk: null }; ST && ST.set(ent, S); }
+    return S;
+  }
+  function game() { return root.ASHBOUND && root.ASHBOUND.state; }
+  function isPlayer(ent) { var g = game(); return !!(g && ent === g.player); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function easeIn(k, p) { return Math.pow(clamp(k, 0, 1), p || 2); }
+  function easeOut(k, p) { return 1 - Math.pow(1 - clamp(k, 0, 1), p || 2); }
+
+  /* ---------- timing (attack speed scales it) ---------- */
+  function timing(period, T) {
+    var w = clamp(period * T.windupFrac, T.windupMin, T.windupMax);
+    var s = clamp(period * T.strikeFrac, T.strikeMin, T.strikeMax);
+    var r = clamp(period * T.recoverFrac, T.recoverMin, T.recoverMax);
+    var cap = period * (T.maxOfPeriod || 0.8);
+    if (w + s > cap && w + s > 0) { var k = cap / (w + s); w *= k; s *= k; }
+    r = Math.min(r, Math.max(0.02, period - w - s));
+    return { w: w, s: s, r: r };
+  }
+  function seqFor(ent) {
+    var S = cfg().strikeSeq || {}, d = S["default"] || { order: [0, 1, 2, 3], impact: 2 };
+    var q = (ent && ent.classId && S[ent.classId]) || d;
+    return { order: q.order || d.order, impact: q.impact != null ? q.impact : d.impact };
+  }
+  function periodFor(g) {
+    var aps = (g && g.sheet && g.sheet.aps) || 1;
+    return root.ABFeel && ABFeel.attackPeriod ? ABFeel.attackPeriod(aps) : 1 / aps;
+  }
+
+  /* ---------- the hero's basic attack lands on the strike frame ---------- */
+  function defer(g, target, fn, kind) {
+    var c = cfg();
+    if (firing || !on() || !g || !g.player || typeof fn !== "function") return false;
+    var ranged = !!(g.sheet && g.sheet.weapon && g.sheet.weapon.ranged), T = ranged ? c.ranged : c.melee;
+    if (!T || T.on === false) return false;
+    if (pend) { stats.early++; fireNow(); }
+    var pl = g.player, tm = timing(periodFor(g), T);
+    if (target && target.x != null && target.y != null) pl.facing = Math.atan2(target.y - pl.y, target.x - pl.x);
+    pend = { fn: fn, g: g, t: target, kind: kind, at: C + tm.w, t0: C, pl: pl };
+    var S = st(pl); S.atk = { t0: C, w: tm.w, s: tm.s, r: tm.r, ranged: ranged, seq: seqFor(pl), trail: !ranged && T.trail && T.trail.on !== false, fired: null };
+    stats.defers++; stats.lastReq = C;
+    return true;
+  }
+  function fireNow() {
+    var p = pend; if (!p) return false; pend = null;
+    firing = true;
+    try { p.fn(p.g, p.t, true); } finally { firing = false; }
+    var S = st(p.pl); if (S.atk && S.atk.t0 === p.t0) S.atk.fired = C;
+    stats.fires++; stats.lastFire = C; stats.lastDelay = +(C - p.t0).toFixed(4);
+    return true;
+  }
+  function cancel() {
+    if (!pend) return false; var S = st(pend.pl); S.atk = null; pend = null; stats.cancels++; return true;
+  }
+  function tick(dt, freeze) {
+    var c = cfg();
+    if (!(freeze && c.pauseOnHitstop !== false)) C += Math.max(0, dt || 0);
+    if (!pend) return;
+    var g = game();
+    if (!g || g.mode !== "play" || !g.player || g.player !== pend.pl || g.player.dead || g.player.hp <= 0) { cancel(); return; }
+    var T = pend.g.sheet && pend.g.sheet.weapon && pend.g.sheet.weapon.ranged ? c.ranged : c.melee;
+    if (T && T.cancelOnMove) { var mv = g.input && Math.hypot(g.input.x || 0, g.input.y || 0) > 0.3; if (mv) { cancel(); g.player.attackTimer = 0; return; } }
+    if (C >= pend.at - 1e-9) fireNow();
+  }
+
+  /* ---------- pose: the state machine ---------- */
+  function pose(ent, R, mot, cyc) {
+    if (!R || !ent || !on()) return R;
+    var c = cfg(), S = st(ent), pl = isPlayer(ent), mode = R.mode, X = c.states;
+    stats.poses++;
+    var out = { mode: mode, frame: R.frame, face: R.face, fx: R.fx, st: null, phase: null, loop: false, seq: null, xf: null, prev: null, trail: null };
+    var fl = ent.flash || 0; if (fl > S.flash + 0.005) S.hitAt = C; S.flash = fl;
+    var speed = (mot && mot.speed) || 0, name, phase = null, loop = false, seq = null, xf = null;
+    var a = pl ? S.atk : null, ael = a ? C - a.t0 : 0;
+    if (a && ael > a.w + a.s + a.r) { S.atk = a = null; }
+    if (mode === "death") {
+      name = "death"; phase = Math.min(0.999, (ent.deathT || 0) / (X.death.dur || 0.57));
+    } else if (R.fx) {
+      name = "cast"; mode = R.mode;
+      if (R.fxp != null && !(R.fxLoops > 1)) phase = Math.min(0.999, R.fxp);
+      xf = castXf(X.cast, R.fxp || 0);
+    } else if (a) {
+      seq = a.seq; mode = "strike"; var L = seq.order.length, imp = seq.impact;
+      if (ael < a.w) {
+        name = "windup"; var kw = ael / Math.max(1e-4, a.w);
+        phase = Math.min((imp - 0.001) / L, easeIn(kw, X.windup.ease) * imp / L);
+        xf = { lunge: -X.windup.pull * easeOut(kw), lean: -X.windup.leanBack * easeOut(kw), sq: X.windup.squash * easeOut(kw) };
+      } else if (ael < a.w + a.s) {
+        name = "attack"; var ks = (ael - a.w) / Math.max(1e-4, a.s);
+        phase = Math.min(0.999, (imp + ks * Math.max(0.999, L - imp)) / L);
+        var e = 1 - easeOut(ks, X.attack.ease) * 0.35;
+        xf = { lunge: X.attack.lunge * e, lean: X.attack.lean * e, sq: -X.attack.stretch * e };
+        if (a.trail) out.trail = { k: ks, ang: ent.facing || 0 };
+      } else {
+        name = "recover"; var kr = (ael - a.w - a.s) / Math.max(1e-4, a.r), e2 = (1 - easeOut(kr, X.recover.ease)) * 0.65;
+        phase = 0.999;
+        xf = { lunge: X.attack.lunge * e2, lean: X.attack.lean * e2, sq: -X.attack.stretch * e2 };
+        if (a.trail && kr < 0.5) out.trail = { k: 1 + kr, ang: ent.facing || 0 };
+      }
+    } else if (mode === "strike") {
+      var sw = pl ? (ent.swingT || 0) : (ent.swing || 0);
+      if (sw > S.swLast + 1e-4) S.swMax = sw; S.swLast = sw;
+      var kp = S.swMax > 0 ? clamp(1 - sw / S.swMax, 0, 1) : 1;
+      if (pl) { seq = seqFor(ent); var Lp = seq.order.length; phase = Math.min(0.999, (seq.impact + kp * Math.max(0.999, Lp - seq.impact)) / Lp); }
+      else { var f0 = c.enemy.impactFrac || 0.5; phase = Math.min(0.999, f0 + kp * (1 - f0)); }
+      name = sw > 0 ? (kp < 0.55 ? "attack" : "recover") : "attack";
+      var e3 = 1 - easeOut(kp, X.attack.ease) * 0.8;
+      xf = { lunge: X.attack.lunge * e3, lean: X.attack.lean * e3, sq: -X.attack.stretch * e3 };
+    } else if (mode === "hit") {
+      name = "hit"; phase = 0;
+    } else if (mode === "walk" || mode === "run") {
+      name = mode; loop = true;
+      var dist = (mot && mot.dist) || 0, cy = cyc || 2, EC = c.enemy || {};
+      if (!pl) cy *= (ent.defId && EC.cycleByDef && EC.cycleByDef[ent.defId]) || EC.cycleMul || 1;
+      phase = ((dist / cy) % 1 + 1) % 1;
+      var W = X[mode], ls = clamp(speed / (W.leanSpeed || 3), 0, 1);
+      xf = { bob: -Math.abs(Math.sin(phase * TAU)) * W.bob, lean: W.lean * ls };
+    } else if (mode === "idle") {
+      var wu = pl ? null : enemyWindup(ent, c);
+      if (wu != null) {
+        name = "windup"; mode = "strike"; var fi = c.enemy.impactFrac || 0.5;
+        phase = Math.min(fi - 0.001, easeIn(wu, X.windup.ease) * fi);
+        xf = { lunge: -X.windup.pull * easeOut(wu), lean: -X.windup.leanBack * easeOut(wu), sq: X.windup.squash * easeOut(wu) };
+      } else {
+        name = "idle"; loop = true;
+        phase = ((C / (X.idle.cycle || 1.5)) + S.off) % 1;
+        xf = { sq: Math.sin((C / (X.idle.cycle || 1.5) + S.off) * TAU) * (X.idle.breathe || 0) };
+      }
+    } else {
+      name = mode;    /* any other baked pose: keep its frame */
+    }
+    if ((mode === "walk" || mode === "run") && !pl) {
+      var wu2 = enemyWindup(ent, c);
+      if (wu2 != null && speed < 1.2) {
+        name = "windup"; mode = "strike"; loop = false; var fi2 = c.enemy.impactFrac || 0.5;
+        phase = Math.min(fi2 - 0.001, easeIn(wu2, X.windup.ease) * fi2);
+        xf = { lunge: -X.windup.pull * easeOut(wu2), lean: -X.windup.leanBack * easeOut(wu2), sq: X.windup.squash * easeOut(wu2) };
+      }
+    }
+    /* hit flinch rides on top of whatever the body is doing */
+    var hk = (C - S.hitAt) / (X.hit.dur || 0.22);
+    if (hk >= 0 && hk < 1 && name !== "death") {
+      var amp = (1 - hk) * (ent.hitK != null ? ent.hitK : 1), wob = Math.sin(hk * Math.PI);
+      xf = xf || {};
+      xf.lunge = (xf.lunge || 0) - X.hit.recoil * amp;
+      xf.lean = (xf.lean || 0) - X.hit.tilt * amp;
+      xf.sq = (xf.sq || 0) + X.hit.squash * wob * amp;
+    }
+    /* transitions */
+    if (S.name && name !== S.name) {
+      var inst = (c.transition.instant || []).indexOf(name) >= 0, same = S.mode === mode && mode === "strike";
+      if (!inst && !same && S.phase != null && S.mode && GF[S.mode] != null) S.prev = { mode: S.mode, phase: S.phase, seq: S.seq, loop: S.loop, at: C, face: R.face };
+      else S.prev = null;
+      S.since = C;
+    }
+    S.name = name; S.mode = mode; S.phase = phase; S.seq = seq; S.loop = loop; S.xf = xf;
+    if (S.prev) {
+      var ta = c.transition.alpha * (1 - (C - S.prev.at) / Math.max(1e-3, c.transition.dur));
+      if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: R.face, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
+      else S.prev = null;
+    }
+    out.mode = mode; out.st = name; out.phase = phase; out.loop = loop; out.seq = seq ? seq.order : null; out.xf = xf;
+    if (phase != null && GF[mode] != null) out.frame = frameOf(mode, phase, loop, seq ? seq.order : null);
+    return out;
+  }
+  function frameOf(mode, phase, loop, order) {
+    var n = GF[mode] || 4, i = Math.floor((phase || 0) * n);
+    i = loop ? ((i % n) + n) % n : clamp(i, 0, n - 1);
+    return order && order.length === n ? order[i] : i;
+  }
+  function enemyWindup(ent, c) {
+    var E = c.enemy; if (!E || !E.windup || ent.dead || ent.friendly || ent.ally) return null;
+    if (ent.state !== "chase" || !(ent.attackCd > 0) || ent.attackCd >= E.lead || ent.projectile) return null;
+    var g = game(), p = g && g.player; if (!p) return null;
+    var d = Math.hypot(p.x - ent.x, p.y - ent.y); if (d > (ent.range || 1) + (p.radius || 0.34) + (E.reachSlack || 0.6)) return null;
+    return clamp(1 - ent.attackCd / E.lead, 0, 1);
+  }
+  function castXf(K, p) {
+    var rel = K.release || 0.42;
+    if (p < rel) { var k = p / rel; return { lift: K.lift * Math.sin(k * Math.PI * 0.5), lean: K.lean * k, sq: -K.squash * k }; }
+    var k2 = (p - rel) / Math.max(1e-3, 1 - rel), d = 1 - easeOut(k2, 2);
+    return { lift: K.lift * d, lunge: -K.recoil * Math.sin(Math.min(1, k2 * 2.2) * Math.PI) * 0.8, lean: -K.recoilTilt * d, sq: K.squash * d * 0.6 };
+  }
+
+  /* ---------- draw helpers for Dn ---------- */
+  function xform(P, px, ang) {
+    var x = P && P.xf; if (!x) return null;
+    var cs = Math.cos(ang || 0), sn = Math.sin(ang || 0), side = cs >= 0 ? 1 : -1;
+    var L = (x.lunge || 0) * px, dx = cs * L, dy = sn * L * 0.5 + ((x.bob || 0) - (x.lift || 0)) * px;
+    var rot = (x.lean || 0) * side, q = x.sq || 0;
+    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05 && Math.abs(rot) < 0.002 && Math.abs(q) < 0.002) return null;
+    return { dx: dx, dy: dy, rot: rot, sx: 1 + q, sy: 1 - q };
+  }
+  function partner(P, G) {
+    if (!P || !G || !on()) return null;
+    var c = cfg();
+    if (P.prev && G.fn > 1) { stats.trans++; return { pose: P.prev.pose, a: P.prev.a, kind: "trans" }; }
+    if (P.phase == null || !(G.fn > 1)) return null;
+    var B = (c.blend && (c.blend[P.st] || c.blend["default"])) || null; if (!B || !(B.max > 0)) return null;
+    var n = G.fn, pos = P.phase * n, i = Math.floor(pos), f = pos - i;
+    if (f < B.start) return null;
+    var al = (f - B.start) / Math.max(1e-3, 1 - B.start) * B.max; if (al < (B.min || 0.05)) return null;
+    var nx = i + 1; if (nx >= n) { if (!P.loop) return null; nx = 0; }
+    stats.blends++;
+    return { pose: { mode: P.mode, phase: (nx + 0.5) / n, seq: P.seq, loop: P.loop, face: P.face, frame: frameOf(P.mode, (nx + 0.5) / n, P.loop, P.seq), ghost: true }, a: al, kind: "next" };
+  }
+  /* sprite frame index for a phase (used by js/ab-heroreal.js and js/ab-enemyreal.js with the atlas's own frame count) */
+  function atlasFrame(P, n, fallback) {
+    if (!P || P.phase == null || !(n > 0)) return fallback;
+    var i = Math.floor(P.phase * n);
+    i = P.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1);
+    return P.seq && P.seq.length === n ? P.seq[i] : i;
+  }
+  function trail(ctx, P, px, ang) {
+    var T = P && P.trail; if (!T) return;
+    var c = cfg(), M = c.melee.trail || {}; if (M.on === false) return;
+    var life = M.life || 0.6, k = T.k; if (k > 1 + life) return;
+    var arc = M.arc || 2.3, R = (M.radius || 0.95) * px, wd = (M.width || 0.16) * px, n = M.steps || 14;
+    var head = Math.min(1, k), tail = k <= 1 ? Math.max(0, k - 0.55) : Math.min(1, 0.45 + (k - 1) / life * 0.55);
+    var a0 = -arc / 2, fade = k > 1 ? 1 - (k - 1) / life : 1; if (fade <= 0) return;
+    var side = Math.cos(ang || 0) >= 0 ? 1 : -1;
+    ctx.save();
+    ctx.translate(0, -px * 0.45);
+    ctx.globalCompositeOperation = "lighter";
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.beginPath();
+      var w0 = pass ? wd * 0.45 : wd;
+      for (var j = 0; j <= n; j++) {
+        var u = tail + (head - tail) * j / n, an = (ang || 0) + side * (a0 + arc * u);
+        var x = Math.cos(an) * R, y = Math.sin(an) * R * 0.55;
+        j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.lineCap = "round"; ctx.lineWidth = w0;
+      ctx.strokeStyle = "rgba(" + (pass ? M.color || "255,244,214" : M.glow || "255,180,90") + "," + ((M.alpha || 0.85) * fade * (pass ? 1 : 0.45)).toFixed(3) + ")";
+      ctx.stroke();
+    }
+    ctx.restore();
+    stats.trails++;
+  }
+
+  function peek(ent) {
+    var S = ST && ST.get(ent); if (!S) return null;
+    return { state: S.name, mode: S.mode, phase: S.phase, frame: S.phase != null && GF[S.mode] != null ? frameOf(S.mode, S.phase, S.loop, S.seq ? S.seq.order : null) : null, blend: 0, prev: !!S.prev, xf: S.xf || null, atk: S.atk ? { t0: S.atk.t0, w: S.atk.w, s: S.atk.s, r: S.atk.r, fired: S.atk.fired } : null };
+  }
+  root.ABAnim = {
+    cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
+    timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
+    xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
+    reload: function () { CK = null; CV = null; return cfg(); }
+  };
+})(typeof window !== "undefined" ? window : this);

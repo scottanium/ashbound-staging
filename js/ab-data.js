@@ -60,6 +60,10 @@
     ["uniquesTrees", "data/uniques-trees.json", true],
     // v84u: pickup labels, tap boxes, door guard, zone keep (js/ab-pickup.js, js/ab-zonekeep.js). Optional: missing = the old behaviour.
     ["pickup", "data/pickup.json", true],
+    // v88: shared animation system (js/ab-anim.js). Optional: missing = built-in defaults.
+    ["anim", "data/anim.json", true],
+    // v88: hit feedback (js/ab-hitfx.js). Optional: missing = built-in defaults.
+    ["hitfx", "data/hitfx.json", true],
     // v84v: Diablo-style item cells (js/ab-itemlook.js). Optional: missing = the painted rarity frames stay.
     ["itemlook", "data/itemlook.json", true],
     // v84v: the forge yard + Forge screen (js/ab-forgeyard.js, js/ab-forgeui.js). Optional: missing = no yard, the old Bench.
@@ -169,6 +173,8 @@
     // r15: campaign uniques from data/uniques-r15.json join the original list (before the Ashen twins).
     D.lootPick = bag.lootPick || null;
     D.pickup = bag.pickup || null;
+    D.anim = bag.anim || null; // v88: data/anim.json (js/ab-anim.js)
+    D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
     if (bag.uniquesR15 && Array.isArray(bag.uniquesR15.uniques)) {

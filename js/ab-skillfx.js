@@ -407,7 +407,7 @@
     if (anim === "strike") n = 4;
     var fr = f.loops ? Math.floor(p * n * f.loops) % n : Math.min(n - 1, Math.floor(p * n));
     var face = f.spin ? f.face + TAU * f.spin * p : R.face;
-    return { mode: anim, frame: fr, face: face, fx: f.n };
+    return { mode: anim, frame: fr, face: face, fx: f.n, fxp: p, fxLoops: f.loops || 0 }; /* v88: progress for js/ab-anim.js (cast pose + recoil) */
   }
   function heroLift(s) {
     var pl = w.ASHBOUND && w.ASHBOUND.state && w.ASHBOUND.state.player, f = pl && pl.fxPose; if (!f || !f.hop || !on()) return 0;

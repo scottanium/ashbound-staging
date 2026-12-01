@@ -520,6 +520,9 @@
     }
     lastLoadedBy[t] = path;
     var targetRec = m.anims[anim] || m.anims.idle;
+    /* v88: frame from the pose phase with this atlas's own frame count (js/ab-anim.js) */
+    var fnAt = 0;
+    if (pose && pose.phase != null && w.ABAnim && m.anims[anim] && m.anims[anim].frames > 0) { fnAt = m.anims[anim].frames; fr = ABAnim.atlasFrame(pose, fnAt, fr); }
     var useAnim = anim;
     var F = null;
     if (targetRec && atlasses.has(m.path + targetRec.file)) {
@@ -542,8 +545,16 @@
     lastAnimDrawn = useAnim;
     lastDirDrawn = dir;
     var scaled = scaleToGame(F, r, cfg);
-    return scaled ? { F: scaled, mir: 0 } : null;
+    return scaled ? { F: scaled, mir: 0, fn: useAnim === anim ? fnAt : 0 } : null;
   }
+  /* v88: a ghost pose (blend partner) is drawn but leaves the draw stats / last-frame memory alone */
+  var abRealFrame0 = abRealFrame;
+  abRealFrame = function (t, col, acc, pose, face, r, quiet) {
+    if (!pose || !pose.ghost) return abRealFrame0(t, col, acc, pose, face, r, quiet);
+    var sv = [lastPending, lastLook, w.abRealLast, activeNeedsMask, activePath, lastLoadedBy[t], lastRawBy[t], lastFallbackAnim, lastAnimDrawn, lastDirDrawn];
+    try { return abRealFrame0(t, col, acc, pose, face, r, true); }
+    finally { lastPending = sv[0]; lastLook = sv[1]; w.abRealLast = sv[2]; activeNeedsMask = sv[3]; activePath = sv[4]; lastLoadedBy[t] = sv[5]; lastRawBy[t] = sv[6]; lastFallbackAnim = sv[7]; lastAnimDrawn = sv[8]; lastDirDrawn = sv[9]; }
+  };
   w.abRealFrame = abRealFrame;
   /* r15 skillfx: does the hero's current look have this baked anim (and how many frames)? */
   var FX_ANIMS = { slam: 1, throw: 1, dash: 1, hook: 1, cast: 1, plant: 1, roll: 1 };

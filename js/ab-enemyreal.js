@@ -211,6 +211,7 @@
   }
 
   function frame(ent, shape, pose, face, r, quiet) {
+    if (pose && pose.ghost) return ghostFrame(ent, shape, pose, face, r);
     pend = false;
     if (!ent || !ent.defId || !enabled()) return null;
     if (!root) {
@@ -240,6 +241,9 @@
     var same = anim === mode || ANIM_ALIAS[mode] === anim;
     var fr = same ? Math.min(n - 1, Math.max(0, Math.floor(f0 * n / gf))) : 0;
     if (same && sp.fine) fr = fineFrame(ent, sp, mode, n, fr);
+    /* v88: smooth phase from js/ab-anim.js, mapped to this atlas's own frame count (6-frame walks no longer repeat frames) */
+    var fnAt = 0;
+    if (same && !sp.fine && pose && pose.phase != null && w.ABAnim) { fnAt = n; fr = ABAnim.atlasFrame(pose, n, fr); }
     var shift = sp.dirShift || 0;
     var dir = (((Math.round((Math.PI / 2 - (face || 0)) / (Math.PI / 4)) % 8) + 8) % 8 + shift) % 8;
     /* 5-direction bakes (bosses: rows 0..4 = front .. back through the right side): rows 5..7 are mirrors of 3..1 */
@@ -254,7 +258,23 @@
     lastBy.set(ent, { F: F, mir: mir });
     S.real++; S.byType[id] = (S.byType[id] || 0) + 1;
     S.lastDir[id] = mir ? 8 - dir : dir; S.lastAnim[id] = anim; S.lastFrame[id] = fr; S.lastFace[id] = face; S.lastMir[id] = mir;
-    return { F: F, mir: mir };
+    return { F: F, mir: mir, fn: fnAt };
+  }
+  /* v88: blend partner frame: only from what is already loaded, no stats, no hold/prefetch */
+  function ghostFrame(ent, shape, pose, face, r) {
+    if (!ent || !ent.defId || !enabled() || !root) return null;
+    var id = ent.defId, sp = spec(id); if (!sp || manFailed[id] || sp.fine) return null;
+    var m = mans.get(id); if (!m) return null;
+    var mode = (pose && pose.mode) || "idle", anim = ANIM_ALIAS[mode] || mode;
+    if (!m.anims[anim] || !has(m, anim)) return null;
+    var rec = m.anims[anim], n = rec.frames, fr = w.ABAnim ? ABAnim.atlasFrame(pose, n, 0) : 0;
+    var shift = sp.dirShift || 0, dir = (((Math.round((Math.PI / 2 - (face || 0)) / (Math.PI / 4)) % 8) + 8) % 8 + shift) % 8, mir = 0;
+    if (rec.dirs === 5 && dir > 4) { dir = 8 - dir; mir = 1; }
+    var D = (typeof ab3BakeDpr === "function") ? ab3BakeDpr() : 2;
+    var sc = cfg("tilesPerMeter", 0.82) * (r || 53) * D * (sp.scale || 1) / (m.ppm || 60);
+    var rank = ent.rank === "elite" || ent.rank === "champion" ? ent.rank : "";
+    var F = composite(id, m, anim, rec, dir, fr, rank, sc);
+    return F ? { F: F, mir: mir, fn: n } : null;
   }
 
   w.abEnemyRiftFx = function (g, t, a) {
