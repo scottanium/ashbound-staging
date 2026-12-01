@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v87: cache name follows VERSION (ashbound-staging-v87); affix pool 39 -> 76 with slot lean, tier pick and prefix/suffix split (js/ab-affixes.js precached, data/items.json affixPools), new live stats (crit damage, faster cooldowns, skill area, less physical damage taken, life/mana per kill, cold/lightning/poison %, damage over time, flat physical, block), +skill lines name class and tree in green/red, unique card 'Unique: fixed stats' + locked capstone preview.
 // v86c: cache name follows VERSION (ashbound-staging-v86c); item boxes back to dark wells with rarity glow (no colored frames); Unique gold hairline + gold-blue halo, Set green (js/ab-rarityglow.js, data/ui.json rarityGlow, data/itemlook.json).
 // v86b: cache name follows VERSION (ashbound-staging-v86b); quest arrow hides the next-area name (data/ui.json questArrow.showLabel), stamina refill 2x (data/feel.json regenWalk 55 / regenIdle 90), ring compare shows both slots (js/ab-compare.js).
 // v86: cache name follows VERSION (ashbound-staging-v86); rarity ladder + unique gold double trim, ground look per type (potions/runes/charms), affix value roll (dup belts), stat help text from data, unwearable indicator (js/ab-wear.js), boss first-kill drops (js/ab-bossloot.js), skill books (js/ab-books.js + data/books.json precached).
@@ -87,6 +88,7 @@ self.addEventListener('install', (event) => {
     './js/ab-wear.js',
     './js/ab-bossloot.js',
     './js/ab-books.js',
+    './js/ab-affixes.js',
     './data/books.json',
     './js/ab-zonekeep.js',
     './js/ab-craft.js',
