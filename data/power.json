@@ -746,6 +746,84 @@
    },
    "about": "Punch adds one socket up to the base's max; Seal removes one empty socket. So you can make an exact count for a runeword. Not on uniques, sets or finished runewords."
   },
+  "rankUpFamily": {
+   "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold).",
+   "kotoPolish": true,
+   "enabled": true,
+   "cost": {
+    "elite": {
+     "rank_stone_1": 2,
+     "ichor_shard": 3,
+     "gold": 2000
+    },
+    "epic": {
+     "rank_stone_1": 2,
+     "ichor_shard": 4,
+     "gold": 4000
+    },
+    "legendary": {
+     "rank_stone_2": 2,
+     "ichor_shard": 8,
+     "gold": 12000
+    },
+    "fabled": {
+     "rank_stone_3": 3,
+     "ichor_shard": 15,
+     "gold": 50000
+    },
+    "mythical": {
+     "rank_stone_4": 7,
+     "ichor_shard": 30,
+     "gold": 300000
+    }
+   },
+   "chance": {
+    "elite": 1.0,
+    "epic": 1.0,
+    "legendary": 1.0,
+    "fabled": 1.0,
+    "mythical": 1.0
+   },
+   "craftLevelFor": {
+    "fabled": 3,
+    "mythical": 6
+   },
+   "xp": 25,
+   "blendForged": true,
+   "lineFloor": {
+    "elite": 0.6,
+    "epic": 0.65,
+    "legendary": 0.75,
+    "fabled": 0.9,
+    "mythical": 1.0
+   },
+   "lineFloorMax": 8,
+   "forgedQ": {"min": 0.35, "max": 0.95},
+   "forgedPickOf": 4,
+   "budgetMul": 1.0,
+   "effectMul": {
+    "mythical": 1.2
+   },
+   "strings": {
+    "title": "Rank Up",
+    "button": "Rank Up",
+    "note": "Keeps its name and stats. Certain, no Temper.",
+    "lines": "Stat lines {from} → {to}",
+    "linesSame": "Stat lines {n}",
+    "power": "Item power ×{from} → ×{to}",
+    "floor": "Weak stat lines lifted to {pct}% of a top {rank} line",
+    "awaken": "Awaken cap {from} → {to}",
+    "capstone": "Wakes the capstone: {name}",
+    "setBonus": "Set bonuses grow with the set's average rank",
+    "level": "{rank} needs crafting level {n}.",
+    "top": "Already the top rank.",
+    "off": "Uniques and set pieces keep their rank.",
+    "miss": "The rank didn't take. {name} is unchanged ({pct}% chance).",
+    "done": "{name} is now {rank}.",
+    "added": "New lines: {lines}.",
+    "woke": "Capstone awake: {name}."
+   }
+  },
   "uniqueReroll": {
    "cost": {
     "cinder_glass": 2,

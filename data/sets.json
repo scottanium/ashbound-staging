@@ -833,5 +833,10 @@
         }
       ]
     }
+  },
+  "bonusPower": {
+    "enabled": true,
+    "mul": 1.0,
+    "about": "v87f (Scott t843u/t844u): set bonus numbers grow with the worn pieces' average item level and average rank through Item Power (levelPower x rarity, the same multipliers as gear stats; utility stats like resists only by utilityMul). Replaces setAverageMuls while enabled. A piece ranked up at the Forge raises the average rank. mul scales every bonus."
   }
 }

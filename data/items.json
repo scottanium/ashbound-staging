@@ -4610,7 +4610,13 @@
       "count": "{n} lines: {s} stats + effect",
       "countNoFx": "{n} lines",
       "lockedHead": "🔒 Capstone at Mythical:",
-      "lockedColor": "#9b8f78"
+      "lockedColor": "#9b8f78",
+      "lockedHint": "Rank up to Mythical at the Forge to wake it.",
+      "hintColor": "#ffcf96",
+      "previewForged": true,
+      "countForged": "{n} lines: {s} stats + {a} forged + effect",
+      "countForgedNoFx": "{n} lines: {s} stats + {a} forged",
+      "kotoPolishV87f": ["lockedHint", "countForged", "countForgedNoFx"]
     }
   }
 }

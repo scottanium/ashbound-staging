@@ -10,7 +10,7 @@
       "fromIlvl": 14,
       "fullIlvl": 50,
       "exempt": ["unique", "set"],
-      "aboutExempt": "Uniques and set pieces keep their table rarity: they are hand-tuned, gated by their own qlvl, and cannot be ranked up or honed. Remove a family from this list to blend it too.",
+      "aboutExempt": "Uniques and set pieces keep their table rarity for the rank they dropped at: they are hand-tuned and gated by their own qlvl. v87f: a rank gained at the Forge (power.json crafting.rankUpFamily) is blended by item level like normal gear (js/ab-budget.js forgedRarity). Remove a family from this list to blend it too.",
       "about": "effectiveRarity = 1 + (rarityPower-1) x clamp((ilvl-fromIlvl)/(fullIlvl-fromIlvl), 0, 1). At ilvl 14 and below every rarity has effective 1.0 (Act 1 stays unchanged). At 50 the table in power.json is used in full (Legendary 1.8, Fabled 3.5, Mythical 7)."
     }
   },
