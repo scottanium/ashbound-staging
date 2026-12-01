@@ -2,6 +2,7 @@ importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
 const CACHE = FAMILY + (CFG.VERSION || 'v52');
+// v86c: cache name follows VERSION (ashbound-staging-v86c); item boxes back to dark wells with rarity glow (no colored frames); Unique gold hairline + gold-blue halo, Set green (js/ab-rarityglow.js, data/ui.json rarityGlow, data/itemlook.json).
 // v86b: cache name follows VERSION (ashbound-staging-v86b); quest arrow hides the next-area name (data/ui.json questArrow.showLabel), stamina refill 2x (data/feel.json regenWalk 55 / regenIdle 90), ring compare shows both slots (js/ab-compare.js).
 // v86: cache name follows VERSION (ashbound-staging-v86); rarity ladder + unique gold double trim, ground look per type (potions/runes/charms), affix value roll (dup belts), stat help text from data, unwearable indicator (js/ab-wear.js), boss first-kill drops (js/ab-bossloot.js), skill books (js/ab-books.js + data/books.json precached).
 // v85: cache name follows VERSION (ashbound-staging-v85); Anvil item picker Worn/Bag/Stash + filter (TTPC-85), rarity palette elite teal / unique blue / mythical pink edge (TTPC-78), Koto's cursed chests by level (data/events.json precached) + L15-50 armor bases (TTPC-84), fewer white/blue drops + Ground loot filter (js/ab-ground.js precached, TTPC-87).
