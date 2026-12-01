@@ -84,5 +84,17 @@
       "common": 0.3,
       "magic": 0.7
     }
+  },
+  "bosses": {
+    "about": "v86 (Scott t796u): a boss's guaranteed unique/set is for the FIRST kill only, per hero per boss (player.progress.bossLoot = {bossId: kills}; js/ab-bossloot.js). First kill: one of the boss's two gear rolls is forced to a unique or a set (firstKillGrades weights; if that grade has nothing at this level the other one is tried). Repeat kills: no guarantee and the big boss bump for unique/set (drops.boss) is replaced by the normal chance (base + Magic Find) x repeatUniqueMul / repeatSetMul. Other grades keep the boss bump. campaignOnly: Ember Rift bosses always count as repeats. Saves from before v86 count bosses already beaten (progress.bosses) as looted (seedFromProgress).",
+    "firstKillGuarantee": true,
+    "firstKillGrades": {
+      "unique": 0.6,
+      "set": 0.4
+    },
+    "repeatUniqueMul": 3,
+    "repeatSetMul": 3,
+    "campaignOnly": true,
+    "seedFromProgress": true
   }
 }

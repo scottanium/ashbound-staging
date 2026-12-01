@@ -715,7 +715,7 @@
   }
  },
  "rarityGlow": {
-  "about": "v84o (TTPC-51): glow on painted item art by rarity (bag, gear slots, tooltip icon, ground drops), like the old pixel-art icon glow. Colours default to data/icons.json rarity[...].glow (set 'color' here to override). px = glow blur, alpha = strength, ring = tight inner outline, inner = hot core colour; pulse = slow halo behind the art (uniques, Ashen). Priority: ashen > unique > set > rank. ground: same glow as a cached sprite behind the drop (blurMul scales px to world size). LOW_FX or reduced motion stops the pulses. js/ab-rarityglow.js. v84q1: extraBoxes/extraHalos add the Bench list and picker so those icons get the same glow.",
+  "about": "v84o (TTPC-51): glow on painted item art by rarity (bag, gear slots, tooltip icon, ground drops), like the old pixel-art icon glow. Colours default to data/icons.json rarity[...].glow (set 'color' here to override). px = glow blur, alpha = strength, ring = tight inner outline, inner = hot core colour; pulse = slow halo behind the art (uniques, Ashen). Priority: ashen > unique > set > rank. ground: same glow as a cached sprite behind the drop (blurMul scales px to world size). LOW_FX or reduced motion stops the pulses. js/ab-rarityglow.js. v84q1: extraBoxes/extraHalos add the Bench list and picker so those icons get the same glow. v86 (Scott: rarity must read at a glance everywhere): glow px/alpha step up every tier; 'fx' per tier picks the cell extras drawn by an overlay <i class=rg-fx> in every item box (bag, stash, shared stash, charm pouch, gear slots, shop, item card icon, Anvil list): edge = inset rim in the tier colour (edgeAlpha, edgeGlowPx), pips = small corner dots, brackets = corner marks, shimmer = slow light sweep, embers = drifting sparks, trim = double border (colours in data/rarity.json trim). Common has no entry, so no glow is the signal. LOW_FX or reduced motion stops shimmer and embers. Ground: same ladder (glow + embers for mythical); unique/set ground labels get their double trim.",
   "enabled": true,
   "order": [
    "magic",
@@ -731,48 +731,109 @@
   ],
   "tiers": {
    "magic": {
-    "px": 3.5,
-    "alpha": 0.85
+    "px": 2.5,
+    "alpha": 0.7,
+    "fx": [
+     "edge"
+    ],
+    "edgeAlpha": 0.35,
+    "edgeGlowPx": 0
    },
    "rare": {
-    "px": 4,
-    "alpha": 0.9
+    "px": 3.5,
+    "alpha": 0.85,
+    "fx": [
+     "edge",
+     "pips"
+    ],
+    "edgeAlpha": 0.55,
+    "edgeGlowPx": 3
    },
    "elite": {
-    "px": 4,
-    "alpha": 0.9
-   },
-   "epic": {
-    "px": 3.5,
-    "alpha": 0.85
-   },
-   "legendary": {
-    "px": 4,
-    "alpha": 0.85
-   },
-   "fabled": {
-    "px": 4,
-    "alpha": 0.9
-   },
-   "mythical": {
-    "px": 4.5,
-    "alpha": 0.9
-   },
-   "set": {
     "px": 4.5,
     "alpha": 0.9,
-    "ring": 1
+    "fx": [
+     "edge",
+     "brackets"
+    ],
+    "edgeAlpha": 0.7,
+    "edgeGlowPx": 4
+   },
+   "epic": {
+    "px": 5,
+    "alpha": 0.92,
+    "fx": [
+     "edge",
+     "brackets"
+    ],
+    "edgeAlpha": 0.75,
+    "edgeGlowPx": 5
+   },
+   "legendary": {
+    "px": 5.5,
+    "alpha": 0.95,
+    "fx": [
+     "edge",
+     "brackets",
+     "shimmer"
+    ],
+    "edgeAlpha": 0.85,
+    "edgeGlowPx": 6,
+    "groundBoost": 1.05
+   },
+   "fabled": {
+    "px": 6,
+    "alpha": 0.95,
+    "fx": [
+     "edge",
+     "brackets",
+     "shimmer"
+    ],
+    "edgeAlpha": 0.85,
+    "edgeGlowPx": 6,
+    "groundBoost": 1.05
+   },
+   "mythical": {
+    "px": 6.5,
+    "alpha": 1,
+    "fx": [
+     "edge",
+     "brackets",
+     "shimmer",
+     "embers"
+    ],
+    "edgeAlpha": 0.95,
+    "edgeGlowPx": 7,
+    "groundBoost": 1.1
+   },
+   "set": {
+    "px": 5,
+    "alpha": 0.92,
+    "ring": 1,
+    "fx": [
+     "trim",
+     "brackets"
+    ],
+    "edgeAlpha": 0.8,
+    "edgeGlowPx": 4
    },
    "unique": {
-    "px": 5,
+    "px": 6,
     "alpha": 0.95,
     "ring": 1.5,
     "pulse": true,
     "pulseAlpha": 0.42,
-    "periodS": 2.8
+    "periodS": 2.8,
+    "fx": [
+     "trim",
+     "brackets",
+     "shimmer"
+    ],
+    "edgeAlpha": 0.9,
+    "edgeGlowPx": 5
    },
    "ashen": {
-    "px": 6,
+    "px": 7,
     "alpha": 1,
     "ring": 1.5,
     "color": "#ff7a2a",
@@ -781,7 +842,10 @@
     "pulse": true,
     "pulseAlpha": 0.55,
     "periodS": 2.2,
-    "groundBoost": 1.15
+    "groundBoost": 1.15,
+    "fx": [],
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0
    }
   },
   "pulse": {
@@ -805,11 +869,89 @@
   },
   "extraBoxes": [
    "#ab-bench .ico{q} .item-ico.art",
-   "#ab-bench .fpick button{q} .item-ico.art"
+   "#ab-bench .fpick button{q} .item-ico.art",
+   "#ab-bench .fpl-row{q} .item-ico.art"
   ],
   "extraHalos": [
    "#ab-bench .ico{q}::before",
    "#ab-bench .fpick button{q}::before"
-  ]
+  ],
+  "fx": {
+   "enabled": true,
+   "pips": {
+    "sizePx": 4,
+    "insetPx": 2
+   },
+   "brackets": {
+    "lenPx": 7,
+    "thickPx": 1.5,
+    "insetPx": 1,
+    "lenPxTrim": 9,
+    "thickPxTrim": 2
+   },
+   "shimmer": {
+    "periodS": 3.8,
+    "alpha": 0.26,
+    "angleDeg": 115,
+    "bandPct": 12
+   },
+   "embers": {
+    "periodS": 2.6,
+    "alpha": 0.85,
+    "sizePx": 1.2,
+    "color": "#ffd0ef",
+    "count": 6,
+    "ground": 4,
+    "groundRisePx": 18
+   },
+   "trim": {
+    "outerPx": 1.5,
+    "gapPx": 1.5,
+    "innerPx": 1.2
+   },
+   "card": {
+    "enabled": true,
+    "outerPx": 1.5,
+    "gapPx": 2,
+    "innerPx": 1.2,
+    "glowPx": 14,
+    "glowAlpha": 0.35
+   },
+   "groundLabel": {
+    "enabled": true,
+    "padPx": 2,
+    "outerPx": 1.5,
+    "gapPx": 1.5,
+    "innerPx": 1
+   }
+  }
+ },
+ "wear": {
+  "about": "v86 (Scott t794u): gear the hero can't equip right now (level / Strength / Dexterity, same rule as Equip). js/ab-wear.js. Recomputed on every render from the live sheet. Cells: red tint + lock badge (bag, stash, shared stash, charms, shop, Anvil list). Card: each requirement on its own line, unmet ones red. Equip button disabled with the reason. Ground label: small red marker on the left.",
+  "enabled": true,
+  "tint": "rgba(200,24,24,.30)",
+  "border": "#ff4a4a",
+  "borderPx": 1.5,
+  "lock": {
+   "px": 11,
+   "color": "#ff5a4a",
+   "bg": "rgba(20,4,4,.85)",
+   "insetPx": 1
+  },
+  "card": {
+   "bad": "#ff5c4a",
+   "ok": "#bfae92"
+  },
+  "ground": {
+   "color": "#ff4a3a",
+   "px": 4,
+   "gapPx": 3
+  },
+  "text": {
+   "level": "Requires Level {n}",
+   "strength": "Requires {n} Strength",
+   "dexterity": "Requires {n} Dexterity",
+   "lockLabel": "Can't equip yet"
+  }
  }
 }

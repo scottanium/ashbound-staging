@@ -1,0 +1,521 @@
+{
+  "about": "v86 skill books (backbone). js/ab-books.js. A hero has 3 skill trees. Reading a book swaps ONE tree slot for the book's tree (the player picks which) and refunds every tree point for free. Books never add points: the total stays level-based (data/skilltrees-common.json points) and two trees at 40 stay impossible (ABTree canSpend). Lye the Archivist (town scribe) restores a slot's original class tree for gold. Each book has a tier (Worn .. Forbidden); higher tiers add small passive bonuses to the tree it was read into, each gated by hero level (tiers[].bonuses[].level). Only three book types are built: codex (an alternate tree for your own class), grimoire (borrow another class's tree; that class's kit runs for it), crown (rewrites the 40-point ultimate of one tree). Bargain Codex and Apocrypha are not built. All text and numbers live here.",
+  "enabled": true,
+  "budget": {
+    "about": "Ceiling for tier bonuses (checked by tests/r48_books.py): the Forbidden tier at max level may add at most maxTreeDamagePct to its tree and maxStat of any one stat.",
+    "maxTreeDamagePct": 15,
+    "maxStat": {
+      "life": 40,
+      "defense": 40,
+      "crit": 3,
+      "ias": 6,
+      "frw": 4,
+      "fres": 12,
+      "manaRegen": 1,
+      "mana": 30,
+      "lifeRegen": 2
+    }
+  },
+  "tiers": [
+    {
+      "id": "worn",
+      "name": "Worn",
+      "rank": "magic",
+      "color": "#9fb4c8",
+      "minMlvl": 1,
+      "weight": 50,
+      "bonuses": []
+    },
+    {
+      "id": "bound",
+      "name": "Bound",
+      "rank": "rare",
+      "color": "#f0d264",
+      "minMlvl": 10,
+      "weight": 26,
+      "bonuses": [
+        {
+          "level": 12,
+          "treeDamagePct": 3
+        }
+      ]
+    },
+    {
+      "id": "ornate",
+      "name": "Ornate",
+      "rank": "elite",
+      "color": "#ff9a3c",
+      "minMlvl": 18,
+      "weight": 13,
+      "bonuses": [
+        {
+          "level": 12,
+          "treeDamagePct": 3
+        },
+        {
+          "level": 20,
+          "mods": {
+            "life": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "gilded",
+      "name": "Gilded",
+      "rank": "epic",
+      "color": "#c070ff",
+      "minMlvl": 26,
+      "weight": 6,
+      "bonuses": [
+        {
+          "level": 12,
+          "treeDamagePct": 3
+        },
+        {
+          "level": 20,
+          "mods": {
+            "life": 15
+          }
+        },
+        {
+          "level": 28,
+          "treeDamagePct": 3
+        }
+      ]
+    },
+    {
+      "id": "ancient",
+      "name": "Ancient",
+      "rank": "legendary",
+      "color": "#ff7a2a",
+      "minMlvl": 34,
+      "weight": 3,
+      "bonuses": [
+        {
+          "level": 12,
+          "treeDamagePct": 3
+        },
+        {
+          "level": 20,
+          "mods": {
+            "life": 15
+          }
+        },
+        {
+          "level": 28,
+          "treeDamagePct": 3
+        },
+        {
+          "level": 36,
+          "mods": {
+            "defense": 25,
+            "crit": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "forbidden",
+      "name": "Forbidden",
+      "rank": "mythical",
+      "color": "#ff4f9a",
+      "minMlvl": 42,
+      "weight": 1.2,
+      "bonuses": [
+        {
+          "level": 12,
+          "treeDamagePct": 3
+        },
+        {
+          "level": 20,
+          "mods": {
+            "life": 15
+          }
+        },
+        {
+          "level": 28,
+          "treeDamagePct": 3
+        },
+        {
+          "level": 36,
+          "mods": {
+            "defense": 25,
+            "crit": 1
+          }
+        },
+        {
+          "level": 44,
+          "treeDamagePct": 4,
+          "mods": {
+            "life": 15
+          }
+        }
+      ]
+    }
+  ],
+  "drops": {
+    "about": "Chance per kill that one book falls (index.html ds -> ABBooks.drop). Only books the hero can read are rolled (codex: own class; grimoire: another class; crown: anyone). Tier: weighted pick among tiers whose minMlvl <= monster level. Books never drop below minMlvl.",
+    "minMlvl": 6,
+    "chance": {
+      "normal": 0.0012,
+      "champion": 0.005,
+      "elite": 0.012,
+      "boss": 0.12
+    },
+    "typeWeight": {
+      "codex": 4,
+      "grimoire": 3,
+      "crown": 2
+    }
+  },
+  "scribe": {
+    "about": "Lye the Archivist (town, index.html ic panel) restores a slot's original class tree. Cost = base + perLevel x hero level gold. Points are refunded for free again. The book is not given back.",
+    "base": 150,
+    "perLevel": 30
+  },
+  "price": {
+    "base": 60,
+    "perTier": 90
+  },
+  "types": {
+    "codex": {
+      "name": "Codex of Replacement",
+      "short": "Codex",
+      "about": "An alternate tree for your own class."
+    },
+    "grimoire": {
+      "name": "Cross-Class Grimoire",
+      "short": "Grimoire",
+      "about": "Borrow a tree from another class."
+    },
+    "crown": {
+      "name": "Crown Palimpsest",
+      "short": "Palimpsest",
+      "about": "Rewrites the 40-point ultimate of one tree."
+    }
+  },
+  "books": [
+    {
+      "id": "codex_pyre",
+      "type": "codex",
+      "classId": "cinder_warden",
+      "name": "Codex of the Pyre",
+      "flavor": "Margins full of soot. Someone kept a fire here instead of a forge.",
+      "tree": {
+        "id": "bk_pyre",
+        "name": "Pyre",
+        "kitClass": "cinder_warden",
+        "about": "Wide fire swings and burning bursts. Trades the forge for an open flame.",
+        "between": {
+          "damagePct": 4,
+          "stats": {
+            "str": 1,
+            "life": 2
+          },
+          "areaPctPer2": 2,
+          "label": "Pyre"
+        },
+        "nodes": [
+          {
+            "at": 1,
+            "skill": "pyre_arc"
+          },
+          {
+            "at": 5,
+            "skill": "bk_pyre_tinder"
+          },
+          {
+            "at": 10,
+            "skill": "bk_pyre_burst"
+          },
+          {
+            "at": 15,
+            "skill": "bk_pyre_banked"
+          },
+          {
+            "at": 20,
+            "skill": "bk_pyre_cinders"
+          },
+          {
+            "at": 25,
+            "skill": "bk_pyre_draft"
+          },
+          {
+            "at": 30,
+            "skill": "bk_pyre_sweep"
+          },
+          {
+            "at": 35,
+            "skill": "bk_pyre_ember_skin"
+          },
+          {
+            "at": 40,
+            "skill": "bk_pyre_heart",
+            "ultimate": true,
+            "kind": "passive"
+          }
+        ]
+      }
+    },
+    {
+      "id": "grimoire_tide",
+      "type": "grimoire",
+      "borrowClass": "reed_caller",
+      "borrowTree": "tide",
+      "name": "Grimoire of the Tide",
+      "flavor": "The pages are damp and never dry. A Reed Caller's cold verses, copied for other hands."
+    },
+    {
+      "id": "crown_ashfall",
+      "type": "crown",
+      "name": "Palimpsest of Ashfall",
+      "flavor": "An old crown-rite scraped off and written over. The new words still smoke.",
+      "ultimate": "bk_crown_ashfall",
+      "treeSuffix": "(Crowned)"
+    }
+  ],
+  "skills": {
+    "about": "Skills that only books teach. base = an existing skill to copy (behavior, art, scaling); the other fields replace its values. bookMods = passive stats per rank (the hero's stat bag: life, defense, crit, ias, frw, fres, lifeRegen, edmg, str, ar, mana, manaRegen).",
+    "list": [
+      {
+        "id": "bk_pyre_tinder",
+        "base": "forgebreaker",
+        "name": "Tinder",
+        "type": "passive",
+        "behavior": "passive",
+        "about": "Your fire catches faster.",
+        "notes": [
+          "+1% damage per rank."
+        ],
+        "params": {},
+        "bookMods": {
+          "edmg": 1
+        },
+        "art": "kindle"
+      },
+      {
+        "id": "bk_pyre_burst",
+        "base": "tide_ring",
+        "name": "Pyre Burst",
+        "branch": "bk_pyre",
+        "icon": "flame",
+        "about": "A ring of fire bursts out around you.",
+        "notes": [
+          "Fire damage around you."
+        ],
+        "scaleStats": [
+          "strength"
+        ],
+        "params": {
+          "radius": [
+            2.4,
+            0.04
+          ],
+          "fire": [
+            10,
+            18,
+            3.0,
+            3.6
+          ]
+        },
+        "art": "ash_detonation"
+      },
+      {
+        "id": "bk_pyre_banked",
+        "base": "forgebreaker",
+        "name": "Banked Coals",
+        "type": "passive",
+        "behavior": "passive",
+        "about": "A low fire that keeps you standing.",
+        "notes": [
+          "+3 life and +2 armor per rank."
+        ],
+        "params": {},
+        "bookMods": {
+          "life": 3,
+          "defense": 2
+        },
+        "art": "living_coal"
+      },
+      {
+        "id": "bk_pyre_cinders",
+        "base": "reed_bolt",
+        "name": "Thrown Cinder",
+        "branch": "bk_pyre",
+        "icon": "flame",
+        "about": "Flick a burning coal at a foe.",
+        "notes": [
+          "Fire damage at range."
+        ],
+        "scaleStats": [
+          "strength"
+        ],
+        "params": {
+          "speed": 10,
+          "range": 7.0,
+          "radius": 0.2,
+          "fire": [
+            8,
+            13,
+            2.2,
+            2.6
+          ]
+        },
+        "art": "slag_rain"
+      },
+      {
+        "id": "bk_pyre_draft",
+        "base": "forgebreaker",
+        "name": "Updraft",
+        "type": "passive",
+        "behavior": "passive",
+        "about": "Heat lifts you.",
+        "notes": [
+          "+0.3% attack speed and +0.2% move speed per rank."
+        ],
+        "params": {},
+        "bookMods": {
+          "ias": 0.3,
+          "frw": 0.2
+        },
+        "art": "sear_step"
+      },
+      {
+        "id": "bk_pyre_sweep",
+        "base": "pyre_arc",
+        "name": "Pyre Sweep",
+        "branch": "bk_pyre",
+        "about": "A full turn with the weapon, trailing fire.",
+        "notes": [
+          "Hits all around you."
+        ],
+        "params": {
+          "arc": 6.2,
+          "range": 1.9,
+          "physMult": [
+            0.8,
+            0.03
+          ],
+          "fire": [
+            8,
+            12,
+            2.0,
+            2.4
+          ]
+        },
+        "cooldown": 4,
+        "art": "furnace_flurry"
+      },
+      {
+        "id": "bk_pyre_ember_skin",
+        "base": "forgebreaker",
+        "name": "Ember Skin",
+        "type": "passive",
+        "behavior": "passive",
+        "about": "Fire stops hurting as much.",
+        "notes": [
+          "+0.6% fire resist and +0.05 life per second per rank."
+        ],
+        "params": {},
+        "bookMods": {
+          "fres": 0.6,
+          "lifeRegen": 0.05
+        },
+        "art": "ash_skin"
+      },
+      {
+        "id": "bk_pyre_heart",
+        "base": "heart_of_the_sunken_kiln",
+        "name": "Heart of the Pyre",
+        "type": "passive",
+        "behavior": "passive",
+        "about": "The fire is yours now. Ultimate (passive, always on).",
+        "notes": [
+          "+1% damage and +0.1% crit per rank."
+        ],
+        "params": {},
+        "bookMods": {
+          "edmg": 1,
+          "crit": 0.1
+        },
+        "art": "heart_of_the_sunken_kiln"
+      },
+      {
+        "id": "bk_crown_ashfall",
+        "base": "tide_ring",
+        "name": "Ashfall",
+        "type": "active",
+        "branch": "crown",
+        "icon": "flame",
+        "about": "Ultimate. Ash and fire fall in a wide ring around you.",
+        "notes": [
+          "Big fire damage in a wide ring.",
+          "Replaces this tree's own ultimate."
+        ],
+        "mana": [
+          30,
+          0
+        ],
+        "cooldown": 22,
+        "scaleStats": [
+          "strength",
+          "energy"
+        ],
+        "params": {
+          "radius": [
+            3.6,
+            0.03
+          ],
+          "fire": [
+            26,
+            44,
+            5.0,
+            6.5
+          ]
+        },
+        "art": "avatar_of_the_kiln"
+      }
+    ],
+    "_artNote": "art: borrow the painted icon of an existing skill (data/skill-art.json) until Koto paints book icons"
+  },
+  "strings": {
+    "kindLine": "{tier} {type}",
+    "teaches": "Teaches the {tree} tree.",
+    "borrow": "Borrowed from the {cls}.",
+    "crownLine": "Rewrites a tree's ultimate into {ult}.",
+    "rules": "Swaps one of your trees. All tree points come back for free. Gives no extra points.",
+    "tierHead": "{tier} bonuses for that tree:",
+    "tierNone": "No tier bonus.",
+    "tierLine": "Level {level}: {text}",
+    "treeDamage": "+{n}% {tree} damage",
+    "locked": "(needs level {level})",
+    "read": "Read",
+    "pick": "Replace which tree?",
+    "pickPts": "{name} · {pts} points",
+    "confirm": "Replace {old} with {new}? Your tree points come back for free. Lye can restore {orig} later for gold.",
+    "yes": "Read and replace",
+    "no": "Cancel",
+    "readToast": "{new} replaces {old}. Tree points refunded.",
+    "wrongClass": "This codex is written for another class.",
+    "ownClass": "You already know this class's trees.",
+    "already": "You already have that tree.",
+    "noTrees": "Your class has no skill trees.",
+    "qty": "×{n}",
+    "carry": "Carry the book in your pack or stash to read it.",
+    "scribeHead": "Lye can copy your old trees back from the ledger.",
+    "scribeRow": "{now} → {orig}",
+    "scribeBtn": "Restore {orig} ({cost}g)",
+    "scribeNone": "All your trees are your own.",
+    "scribeGold": "Restoring {orig} costs {cost} gold.",
+    "scribeToast": "Lye restores {orig}. Tree points refunded.",
+    "treeFromBook": "From a book: {book}",
+    "classNames": {
+      "cinder_warden": "Cinder Warden",
+      "reed_caller": "Reed Caller",
+      "bell_chanter": "Bell Chanter",
+      "salt_reaver": "Salt Reaver",
+      "briar_stalker": "Briar Stalker"
+    }
+  }
+}

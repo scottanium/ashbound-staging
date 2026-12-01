@@ -1,4 +1,5 @@
 {
+  "affixRoll": {"about": "v86 (bug: two identical Elite belts). Every newly rolled affix rolls its value inside its tier: roll is picked between min and max and stored on the affix (roll), then applied to the table numbers (whole numbers stay whole, never below 1; decimals keep one place; skill grants are never scaled). max is 1 so the table value stays the top of the tier and the power budget (tests/power_budget.py, which models table values) cannot be exceeded. Hone keeps the roll (honeMul x roll). Affixes saved before v86 have no roll and keep their numbers. The belt pool also gained defense (of_stone), the three resists (amber, pale, arc, of_embers) and mana (vivid): it had only life, regen, Strength and Vitality, so a 4-affix belt had about 9 possible outcomes.", "enabled": true, "min": 0.8, "max": 1.0},
   "temper": {"about": "v84y Temper (TTPC-80). temperMax = base[rank] + round(ilvl * perIlvl) + a stable jitter of -jitter..+jitter from the item's id; temper starts full. Uniques and set pieces have none. On a successful Rank Up the item also gains crafting.rankUp.temperGain (js/ab-forge.js). version stamps the formula so old saves top up (spent Temper is kept; never reduced). Names are Koto's; labels were changed so empty Temper is Spent, never Set.","version": 2,"name": "Temper","spentLabel": "Spent","need": "Needs {need} Temper ({left} left).","none": "No Temper left.","help": "How much more working this piece can take. Each craft spends some. At 0 it is Spent and those crafts can't run. Rank Up costs no Temper and adds Temper when it succeeds.","base": {"common": 28,"magic": 32,"rare": 36,"elite": 40,"epic": 44,"legendary": 48,"fabled": 52,"mythical": 56},"perIlvl": 1.2,"jitter": 2},
   "ashmarks": {"about": "le-ui step 17 (UI-SPEC 5.3): uniques and set pieces roll 0-4 empty Ashmarks at drop with these weights; display only in Phase 2.", "name": "Ashmarks", "help": "Empty marks on this unique. Each one can hold an affix taken from gear you consume.", "weights": [50, 30, 14, 5, 1]},
   "slotNames": {
@@ -3296,6 +3297,7 @@
       "level": 2,
       "tier": 1,
       "slots": [
+        "belt",
         "helm",
         "armor",
         "ring",
@@ -3312,6 +3314,7 @@
       "level": 3,
       "tier": 2,
       "slots": [
+        "belt",
         "helm",
         "armor",
         "offhand",
@@ -3328,6 +3331,7 @@
       "level": 3,
       "tier": 2,
       "slots": [
+        "belt",
         "helm",
         "armor",
         "offhand",
@@ -3344,6 +3348,7 @@
       "level": 3,
       "tier": 2,
       "slots": [
+        "belt",
         "helm",
         "armor",
         "offhand",
@@ -3537,6 +3542,7 @@
       "level": 4,
       "tier": 2,
       "slots": [
+        "belt",
         "armor",
         "helm",
         "offhand",
@@ -3708,6 +3714,7 @@
       "level": 2,
       "tier": 1,
       "slots": [
+        "belt",
         "armor",
         "helm",
         "offhand",
