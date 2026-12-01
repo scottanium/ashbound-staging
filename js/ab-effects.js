@@ -211,13 +211,15 @@
     var typ = typeDef(spec.type); if (!typ) return null;
     var nums = {}; for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
     var at = Object.assign({}, item, { tier: "mythical" });
+    if (!item.ashen && uniqueCardCfg().previewForged !== false) at.forgeRank = item.forgeRank || { from: item.tier || "fabled" }; /* v87f: preview = what a Forge rank-up gives */
     return { type: typ, nums: scaleNums(nums, at, typ), spec: spec, capstone: true, locked: true };
   }
   function lockedCapstoneHtml(item) {
     var r = lockedCapstone(item); if (!r) return "";
     var c = uniqueCardCfg(), name = (r.spec && r.spec.name) || r.type.name || r.type.id;
     return '<div class="unique-sig capstone is-locked" data-capstone-locked="1"><span class="unique-sig-lock">' + esc(c.lockedHead || "Capstone \u00b7 locked until Mythical") +
-      '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, r.nums)) + "</div>";
+      '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, r.nums)) +
+      (c.lockedHint ? '<span class="unique-sig-lockhint" data-capstone-hint="1">' + esc(c.lockedHint) + "</span>" : "") + "</div>";
   }
 
   function ensureStyle() {
@@ -229,7 +231,7 @@
     var st = document.createElement("style");
     st.id = "ab-effects-style";
     st.textContent = ".unique-sig{color:" + col + ";font-weight:700;margin:3px 0 2px;line-height:1.3}.unique-sig-name{display:block;font-size:.92em}.unique-sig.capstone{text-shadow:0 0 6px " + col + "}" +
-      ".unique-sig.capstone.is-locked{color:" + (uniqueCardCfg().lockedColor || "#9b8f78") + ";text-shadow:none;font-weight:600;opacity:.92;font-size:11px;line-height:1.25;margin:2px 0}.unique-sig-lock{font-size:.86em;opacity:.9}.unique-sig-lockname{font-weight:700}";
+      ".unique-sig.capstone.is-locked{color:" + (uniqueCardCfg().lockedColor || "#9b8f78") + ";text-shadow:none;font-weight:600;opacity:.92;font-size:11px;line-height:1.25;margin:2px 0}.unique-sig-lock{font-size:.86em;opacity:.9}.unique-sig-lockhint{display:block;font-size:.86em;font-weight:700;color:" + (uniqueCardCfg().hintColor || "#ffcf96") + "}.unique-sig-lockname{font-weight:700}";
     document.head.appendChild(st);
   }
 

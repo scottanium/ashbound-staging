@@ -121,6 +121,7 @@
     if (e.useStagePower !== false) m *= stagePower(item);
     if (e.sigBonusFromStage != null && activeStage(item) >= e.sigBonusFromStage) m *= (e.sigBonus || 1);
     if (isAshen(item)) { var d = uniqueDef(item), b = (cfg() || {}).budget || {}; if (d && d.effectScale) m *= (b.ashen || 1) / d.effectScale; }
+    if (item.forgeRank && !isAshen(item)) { var fe = ((((cfg() || {}).crafting || {}).rankUpFamily || {}).effectMul || {})[tierOf(item)]; if (fe) m *= fe; } /* v87f Forge rank-up */
     return m;
   }
   /* monsters (index.html ge): life and damage on top of hp + hpLvl * L */

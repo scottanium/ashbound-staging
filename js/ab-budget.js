@@ -25,8 +25,19 @@
     return clamp01((l - lo) / (hi - lo));
   }
   function blendExempt(it) { var ex = ((((B() || {}).base || {}).rarityBlend || {}).exempt) || []; return ex.indexOf(family(it)) >= 0; }
+  /* v87f: a unique / set piece ranked up at the Forge keeps the table value of the rank it dropped at (it.forgeRank.from) and
+     gets the premium above that blended by item level, the same blend normal items use, so the level gate holds.
+     Switch: data/power.json crafting.rankUpFamily.blendForged (false = full table value). */
+  function forgedRarity(it, raw) {
+    var fam = ((((D().power || {}).crafting) || {}).rankUpFamily) || {}, rp = ((D().power || {}).rarityPower) || {};
+    if (fam.blendForged === false) return raw;
+    var from = rp[(it.forgeRank && it.forgeRank.from) || ""]; if (from == null) from = 1;
+    var blended = raw <= 1 ? raw : 1 + (raw - 1) * blend(it.ilvl);
+    return Math.max(Math.min(from, raw), blended);
+  }
   /* raw = the power.json rarityPower for the item's rank */
   function effRarity(it, raw) {
+    if (on() && raw != null && it && it.forgeRank && blendExempt(it)) return forgedRarity(it, raw);
     if (!on() || raw == null || raw <= 1 || blendExempt(it)) return raw;
     return 1 + (raw - 1) * blend(it && it.ilvl);
   }

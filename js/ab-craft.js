@@ -317,6 +317,8 @@
   // items may still be Mythical. Only Ashen L50 uniques can reach Mythical.
   function tierCap(item) {
     if (isAshen(item)) return "mythical";
+    // v87f (Scott t853u): a unique or set piece ranked up at the Forge may climb to Mythical (js/ab-forge.js rankUpFamily).
+    if ((isUnique(item) || isSet(item)) && item.forgeRank) return "mythical";
     if (isUnique(item) || isSet(item)) return "fabled";
     return "mythical";
   }
@@ -376,13 +378,30 @@
     if (!def || !def.mods) return item;
     const mul = uniqueStatMul(item);
     // v84o: this copy's rolled stats (item.uniqueRoll, js/ab-uroll.js) over def.mods; old items have no rolls and keep def.mods
-    const baseMods = root.ABURoll ? ABURoll.base(item, def.mods) : def.mods;
+    const baseMods = applyLineFloor(item, root.ABURoll ? ABURoll.base(item, def.mods) : def.mods);
     if (root.ABEffects && ABEffects.scaleMods) item.fixedMods = ABEffects.scaleMods(baseMods, mul);
     else item.fixedMods = baseMods;
     item.uniqueStatMul = mul;
     if (def.effect && !item.effect) item.effect = def.effect;
     if (def.capstone && !item.capstone) item.capstone = def.capstone;
     return item;
+  }
+
+  // v87f: a Forge rank-up stores per-stat floor multipliers (item.lineFloor, js/ab-forge.js) so each fixed line reaches the
+  // new rank's floor at the item's level. Old items have none and are unchanged. Never lowers a number.
+  function applyLineFloor(item, mods) {
+    const f = item && item.lineFloor;
+    if (!f || !mods) return mods;
+    const out = {};
+    for (const k of Object.keys(mods)) {
+      const v = mods[k], m = f[k];
+      if (!(m > 1) || k === "skills" || k === "treeSkills" || k === "allSkills") { out[k] = v; continue; }
+      const r = function (x) { return Math.round(x) === x ? Math.round(x * m) : Math.round(x * m * 10) / 10; };
+      if (Array.isArray(v)) out[k] = v.map(function (x) { return typeof x === "number" ? r(x) : x; });
+      else if (typeof v === "number") out[k] = r(v);
+      else out[k] = v;
+    }
+    return out;
   }
 
   function migrateItem(item) {
@@ -407,7 +426,7 @@
     // v84o: Ashen uniques got their own names (Koto); saved copies take the current def name
     if (isAshen(item) && item.uniqueId) { const ad = uniqueDef(item.uniqueId); if (ad && ad.name && item.name !== ad.name) item.name = ad.name; }
     stampTier(item);
-    if (isStagingStore() && (isUnique(item) || isSet(item)) && !isAshen(item) && item.tier === "mythical") {
+    if (isStagingStore() && (isUnique(item) || isSet(item)) && !isAshen(item) && !item.forgeRank && item.tier === "mythical") {
       item.tier = "fabled";
     }
     if (isUnique(item)) scaleUnique(item);
@@ -688,7 +707,7 @@
     const piece = isConsumePiece(item);
     if (unique) _scaleUniqueOrig(item);
     else if (piece) {
-      const defMods = uniqueBaseMods(item);
+      const defMods = applyLineFloor(item, uniqueBaseMods(item));
       const mul = uniqueStatMul(item);
       if (root.ABEffects && ABEffects.scaleMods) item.fixedMods = ABEffects.scaleMods(defMods, mul);
       else item.fixedMods = scaleModBag(defMods, mul);
@@ -765,9 +784,39 @@
     return out;
   }
 
-  function scaleSetBonus(bonus, averageRank, awakened) {
+  /* v87f (Scott t843u/t844u): set bonuses grow with the worn pieces' item level and rank like any gear (Item Power:
+     levelPower x rarity, js/ab-power.js). On when data/sets.json bonusPower.enabled; the old setAverageMuls rank table is then
+     replaced by the rarity in Item Power. A piece ranked up at the Forge raises the average rank, so its set bonuses grow. */
+  function setBonusPower(worn, averageRank) {
+    const bp = (setTable() || {}).bonusPower || {};
+    if (!bp.enabled || !root.ABPower || !ABPower.on() || !worn || !worn.length) return null;
+    let il = 0; worn.forEach(function (w) { il += (w && w.ilvl) || 1; }); il = Math.round(il / worn.length);
+    const list = ranks(); let best = null;
+    for (let i = 0; i < list.length; i++) if (list[i].rank != null && list[i].rank <= Math.round(averageRank || 5) && (!best || list[i].rank > best.rank)) best = list[i];
+    const forged = worn.some(function (w) { return w && w.forgeRank; });
+    const from = forged ? (worn.find(function (w) { return w && w.forgeRank; }).forgeRank.from) : null;
+    return { synth: { rarity: "set", setId: "x", tier: best ? best.id : "epic", ilvl: il, forgeRank: forged ? { from: from } : undefined }, mul: bp.mul == null ? 1 : bp.mul };
+  }
+
+  function scaleSetBonus(bonus, averageRank, awakened, worn) {
     if (!bonus) return { mods: {}, text: "", active: false };
     const dormantMul = (consumeCfg().dormantSetMul != null ? consumeCfg().dormantSetMul : 0.25);
+    const sp = setBonusPower(worn, averageRank);
+    if (sp) {
+      const awM = awakened ? (1 / dormantMul) : 1;
+      const raw = scaleModBag(bonus.mods || {}, awM * sp.mul);
+      const mods = ABPower.scaleMods(sp.synth, raw) || raw;
+      const pm = ABPower.itemMul(sp.synth);
+      let text;
+      if (pm * sp.mul === 1) {
+        text = bonus.text || "";
+        if (awM !== 1) text = scaleBonusText(text, awM);
+      } else {
+        try { text = root.abModLines ? root.abModLines(mods).join(", ") : scaleBonusText(bonus.text || "", awM * pm * sp.mul); } catch (e) { text = scaleBonusText(bonus.text || "", awM * pm * sp.mul); }
+      }
+      if (awakened && text && text.indexOf("(awakened)") < 0) text = text + " (awakened)";
+      return { mods: mods, text: text, mul: awM * pm * sp.mul, rankMul: pm, powerMul: pm, awakened: !!awakened, count: bonus.count };
+    }
     const rankMul = setRankMul(averageRank);
     const bodyMul = (awakened ? 1 : dormantMul) * rankMul;
     const base = bonus.mods || {};
@@ -823,7 +872,7 @@
       for (let b = 0; b < list.length; b++) {
         const row = list[b];
         const on = n >= (row.count || 0);
-        const scaled = scaleSetBonus(row, avg, awakened && on);
+        const scaled = scaleSetBonus(row, avg, awakened && on, worn);
         const text = (row.count || 0) + " pieces: " + (scaled.text || "");
         detail.push({
           setId: sid,
@@ -833,7 +882,8 @@
           awakened: !!(awakened && on),
           dormant: on && !awakened,
           count: row.count,
-          worn: n
+          worn: n,
+          mods: scaled.mods
         });
         if (on) {
           if (hooks.add && hooks.fromMods) hooks.add(mods, hooks.fromMods(scaled.mods));
@@ -1181,7 +1231,7 @@
     rarityDef, affixCount, isUnique, isSet, isCurrency,
     baseRarityFor, displayId, rankLabel, floorLabel, kindLabel,
     cssClass, family, familyDef, families, color, nameColor, legacyColorMap, rarityCss, outline, pip, goldMul, stampTier, isAshen, isStagingStore, mythicRefusal, tierCap, canSetTier, setTier, enforceTierCap, migrateItem, migrateSave,
-    migrateShared, migrateAllItems, ranks, strings, scaleUnique: scaleUniqueWithConsume, uniqueStatMul,
+    migrateShared, migrateAllItems, ranks, strings, scaleUnique: scaleUniqueWithConsume, applyLineFloor, uniqueBaseMods, setItemDef, uniqueStatMul,
     milestoneMul, consumeCfg, milestones, setDef, setTable, majorSlots, isMajorSlot,
     matDef, isBoundMat, makeMat, canConsume, uniqueKey, isConsumePiece, consumePieceId,
     remnantList, remnantOf, remnantActive, remnantMods, buildRemnant,

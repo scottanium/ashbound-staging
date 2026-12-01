@@ -101,7 +101,9 @@
       var fm = it.fixedMods || {}, ns = 0;
       for (var mk in fm) { if (mk === "skills" || mk === "treeSkills") { for (var sk in (fm[mk] || {})) ns++; } else ns++; }
       var nf = root.ABEffects && ABEffects.resolved && ABEffects.resolved(it) ? 1 : 0;
-      var ul = fmt(nf ? (uc.count || "{n} lines ({s} stats + {f} effect)") : (uc.countNoFx || "{n} lines"), { n: ns + nf, s: ns, f: nf });
+      var na = (it.affixes || []).length; /* v87f: lines a Forge rank-up added */
+      var ul = na ? fmt(nf ? (uc.countForged || "{n} lines: {s} stats + {a} forged + effect") : (uc.countForgedNoFx || "{n} lines: {s} stats + {a} forged"), { n: ns + na + nf, s: ns, a: na, f: nf })
+        : fmt(nf ? (uc.count || "{n} lines ({s} stats + {f} effect)") : (uc.countNoFx || "{n} lines"), { n: ns + nf, s: ns, f: nf });
       bits.unshift('<span class="le-affcap le-uniqfixed" data-unique-fixed="1"><b>' + esc(uc.label || "Unique: fixed stats") + "</b> \u00b7 " + esc(ul) + "</span>");
     }
     if (it.ashPot > 0) bits.push('<span class="le-ash" title="' + esc(a.help || "") + '" data-ash="' + it.ashPot + '">' + esc(a.name || "Ashmarks") + ' <i class="le-am" style="--n:' + it.ashPot + '"></i></span>');

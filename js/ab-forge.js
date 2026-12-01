@@ -194,6 +194,7 @@
   function nextRank(it) { var r = ranks(), i = r.indexOf(it.rarity); return i >= 0 && i < r.length - 1 ? r[i + 1] : null; }
   function rankCost(it) { var ru = C().rankUp || {}, n = nextRank(it), o = {}; if (!n) return o; var st = (ru.stoneFor || {})[n]; if (st) o[st] = 1; if ((ru.gold || {})[n]) o.gold = ru.gold[n]; return o; }
   function canRankUp(p, it) {
+    if (isFam(it)) return canFamRankUp(p, it);
     if (!isNormal(it)) return { ok: false, reason: "Uniques and set pieces keep their rank." };
     var n = nextRank(it); if (!n) return { ok: false, reason: "Already the top rank." };
     if (it.rarity === "common" || it.rarity === "magic") return { ok: false, reason: "Rank Up starts at Rare." };
@@ -213,6 +214,7 @@
     return g;
   }
   function rankUp(p, it) {
+    if (isFam(it)) return famRankUp(p, it);
     var c = canRankUp(p, it); if (!c.ok) return c;
     W().pay(p, c.cost); addXp(p, (C().rankUp || {}).xp || 10);
     if (rng()() >= c.chance) { spendTemper(it, "rankUpFail"); recalc(); return { ok: true, failed: true, kind: "bad", toast: "The rank didn't take. " + (it.name || "The item") + " is unchanged (" + Math.round(c.chance * 100) + "% chance)." }; }
@@ -225,6 +227,134 @@
     recalc();
     var extra = added.length ? " +" + added.map(function (a) { return a.name; }).join(", ") + "." : ".";
     return { ok: true, added: added, temperGain: gained, toast: (it.name || "Item") + " is now " + rankName(c.to) + extra };
+  }
+  /* ---------- v87f Rank Up for uniques and set pieces (Scott t853u / t857u). Numbers + text: data/power.json crafting.rankUpFamily.
+     +1 rank for a steep, certain cost (Rank Stones + gold + Ichor Shards; chance table defaults to 100%). The item keeps its name,
+     its fixed stat list and its rolls; then (1) each fixed line is lifted to lineFloor[rank] x the best pool line for that stat at
+     the item's level (never lowered; item.lineFloor), (2) a unique gains random legal affix lines until its stat lines reach
+     power.affixCount[rank] (6 at Mythical; a set piece tops up to its own lootpick setAffixes count), (3) Item Power uses the new
+     rank, its premium blended by item level like normal gear (js/ab-budget.js forgedRarity), (4) at Mythical the capstone wakes
+     (js/ab-effects.js capstoneSpec), with effectMul[rank] on its effect numbers (js/ab-power.js effectMul). ---------- */
+  function FAM() { return C().rankUpFamily || {}; }
+  function FS(k, d) { return (FAM().strings || {})[k] || d; }
+  function isFam(it) { return isGear(it) && (isUniq(it) || isSet(it)); }
+  function famRank(it) { return root.ABCraft && ABCraft.displayId ? ABCraft.displayId(it) : (it.tier || "epic"); }
+  function famNext(it) { var r = ranks(), i = r.indexOf(famRank(it)); return i >= 0 && i < r.length - 1 ? r[i + 1] : null; }
+  function famCost(it) { var n = famNext(it), o = {}, c = n ? ((FAM().cost || {})[n] || {}) : {}; for (var k in c) o[k] = c[k]; return o; }
+  function fixedLineCount(it) { var fm = it.fixedMods || {}, n = 0; for (var k in fm) { if (k === "skills" || k === "treeSkills") { for (var q in (fm[k] || {})) n++; } else n++; } return n; }
+  function famLineGoal(it, rank) {
+    if (isSet(it)) { var sa = ((D().lootPick || {}).setAffixes || {}); return fixedLineCount(it) + (sa[rank] != null ? sa[rank] : 3); }
+    var want = (((D().power || {}).affixCount) || {})[rank] || 0, il = root.ABPower && ABPower.ilvlAffixCap ? ABPower.ilvlAffixCap(it.ilvl || 1) : 99;
+    return Math.max(fixedLineCount(it), Math.min(want, Math.max(il, fixedLineCount(it))));
+  }
+  function avgV(v) { if (Array.isArray(v)) { var s = 0, n = 0; v.forEach(function (x) { if (typeof x === "number") { s += x; n++; } }); return n ? s / n : 0; } return typeof v === "number" ? v : 0; }
+  /* best pool line for stat k at this item level, scaled as a normal item of rank r (falls back to any slot) */
+  function poolRef(it, k, r) {
+    var all = pools().pre.concat(pools().suf), best = 0, any = 0, ref = { rarity: r, tier: r, ilvl: it.ilvl || 1, slot: it.slot, kind: it.kind };
+    all.forEach(function (a) {
+      if (!a.mods || a.mods[k] == null || (a.level || 1) > (it.ilvl || 1)) return;
+      var q = {}; q[k] = a.mods[k]; var v = avgV(root.ABPower ? ABPower.scaleMods(ref, q)[k] : a.mods[k]);
+      if (fits(it, a)) best = Math.max(best, v); else any = Math.max(any, v);
+    });
+    return best || any;
+  }
+  function famBaseMods(it) {
+    if (isUniq(it)) { var d = uDef(it) || ((D().uniques || []).find(function (x) { return x.id === it.uniqueId; })); return d && d.mods ? (root.ABURoll ? ABURoll.base(it, d.mods) : d.mods) : (it.fixedMods || {}); }
+    var sd = root.ABCraft && ABCraft.setItemDef ? ABCraft.setItemDef(it.setItemId) : null; return (sd && sd.mods) || it.fixedMods || {};
+  }
+  function lineFloors(it, r) {
+    var q = (FAM().lineFloor || {})[r]; if (!(q > 0)) return it.lineFloor || null;
+    var base = famBaseMods(it), sim = Object.assign({}, it), out = {}, mx = FAM().lineFloorMax || 8, old = it.lineFloor || {}, any = false;
+    for (var k in base) {
+      if (k === "skills" || k === "treeSkills" || k === "allSkills") continue;
+      var m = {}; m[k] = base[k]; var cur = avgV(root.ABPower ? ABPower.scaleMods(sim, m)[k] : base[k]), ref = poolRef(it, k, r);
+      var f = old[k] || 1; if (cur > 0 && ref > 0 && cur * f < q * ref) f = Math.min(mx, q * ref / cur);
+      if (f > 1) { out[k] = Math.round(f * 1000) / 1000; any = true; }
+    }
+    return any ? out : null;
+  }
+  /* line quality: a stat line's value / the best pool line for that stat at this item level on a normal item of rank r.
+     famScore = sum over the item's lines (each capped at 2; +skills count 1). A normal Mythical scores about 4.6-4.9 at L44-51. */
+  function lineQ(it, mods, r) {
+    var q = null, sc = root.ABPower ? ABPower.scaleMods(it, mods) : mods;
+    for (var k in sc) { if (k === "skills" || k === "treeSkills" || k === "allSkills") { q = q == null ? 1 : Math.min(q, 1); continue; } var ref = poolRef(it, k, r), v = avgV(sc[k]); if (ref > 0 && typeof v === "number") q = q == null ? v / ref : Math.min(q, v / ref); }
+    return q;
+  }
+  function famScore(it, r) {
+    r = r || famRank(it); var t = 0, fm = it.fixedMods || {};
+    for (var k in fm) { if (k === "skills" || k === "treeSkills") { for (var z in (fm[k] || {})) t += 1; continue; } if (k === "allSkills") { t += 1; continue; } var m = {}; m[k] = fm[k]; var q = lineQ(it, m, r); if (q != null) t += Math.min(2, q); }
+    (it.affixes || []).forEach(function (a) { var q = lineQ(it, a.mods, r); if (q != null) t += Math.min(2, q); });
+    return Math.round(t * 100) / 100;
+  }
+  function famBudget(r) { var a = (((D().power || {}).affixCount) || {})[r] || 4, b = (((D().power || {}).budget) || {}).unique || 1; return Math.round(a * b * (FAM().budgetMul == null ? 1 : FAM().budgetMul) * 100) / 100; }
+  /* forged lines aim at the room left under famBudget(rank) (6 lines x unique budget 1.2 = 7.2 at Mythical), each between
+     forgedQ.min and forgedQ.max of a top line; never a stat the unique already has, one per affix group. */
+  function famAddLines(it, n, rg) {
+    if (!(n > 0)) return [];
+    it.affixes = Array.isArray(it.affixes) ? it.affixes : [];
+    var r = famRank(it), fq = FAM().forgedQ || { min: 0.35, max: 0.95 };
+    var fk = {}, fm = it.fixedMods || {}; for (var k in fm) fk[k] = 1;
+    var used = groupsUsed(it, -1), added = [], guard = 0;
+    while (added.length < n && guard++ < 24) {
+      var left = n - added.length, room = famBudget(r) - famScore(it, r), target = Math.max(fq.min, Math.min(fq.max, room / left));
+      var np = it.affixes.filter(function (a) { return a.prefix; }).length, ns = it.affixes.length - np, order = np <= ns ? [true, false] : [false, true], got = null;
+      for (var i = 0; i < 2 && !got; i++) {
+        var isPre = order[i], l = (isPre ? pools().pre : pools().suf).filter(function (x) {
+          if ((x.level || 1) > (it.ilvl || 1) || used[x.group || x.id] || !fits(it, x)) return false;
+          for (var q in x.mods || {}) if (fk[q]) return false; return true; });
+        var c = l.map(function (x) { var q = lineQ(it, x.mods, r); return { x: x, q: q == null ? 0.5 : q }; }).filter(function (o) { return o.q <= target + 0.05; });
+        c.sort(function (a, b) { return Math.abs(a.q - target) - Math.abs(b.q - target); });
+        c = c.slice(0, FAM().forgedPickOf || 4);
+        if (c.length) got = { d: c[Math.floor(rg() * c.length)].x, pre: isPre };
+      }
+      if (!got || !got.d) break;
+      var a = mkAffix(got.d, got.pre, 1); a.forged = 1; used[got.d.group || got.d.id] = 1; it.affixes.push(a); added.push(a);
+    }
+    return added;
+  }
+  function famPreview(it) {
+    var n = famNext(it); if (!n) return { to: null, lines: [], gain: false };
+    var cur = famRank(it), sim = Object.assign({}, it, { tier: n, forgeRank: it.forgeRank || { from: cur } }), L = [];
+    var l0 = fixedLineCount(it) + (it.affixes || []).length, l1 = Math.max(l0, famLineGoal(it, n));
+    L.push(tfmt(l1 > l0 ? FS("lines", "Stat lines {from} \u2192 {to}") : FS("linesSame", "Stat lines {n}"), { from: l0, to: l1, n: l0 }));
+    var p0 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(it) : 1, p1 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(sim) : 1;
+    L.push(tfmt(FS("power", "Item power \u00d7{from} \u2192 \u00d7{to}"), { from: fmtMul(p0), to: fmtMul(p1) }));
+    if ((FAM().lineFloor || {})[n]) L.push(tfmt(FS("floor", "Weak stat lines lifted to {pct}% of a top {rank} line"), { pct: Math.round(100 * FAM().lineFloor[n]), rank: rankName(n) }));
+    var s0 = reachStage(Object.assign({}, it, { rarity: cur })), s1 = reachStage(Object.assign({}, it, { rarity: n }));
+    if (s1 > s0) L.push(tfmt(FS("awaken", "Awaken cap {from} \u2192 {to}"), { from: s0, to: s1 }));
+    if (isUniq(it) && n === "mythical" && root.ABEffects && ABEffects.lockedCapstone) { var lc = ABEffects.lockedCapstone(it); if (lc) L.push(tfmt(FS("capstone", "Wakes the capstone: {name}"), { name: (lc.spec && lc.spec.name) || lc.type.name || "" })); }
+    if (isSet(it)) L.push(FS("setBonus", "Set bonuses grow with the set's average rank"));
+    var ch = (FAM().chance || {})[n]; return { to: n, lines: L, gain: true, chance: ch == null ? 1 : ch, l0: l0, l1: l1, p0: p0, p1: p1 };
+  }
+  function canFamRankUp(p, it) {
+    if (FAM().enabled === false) return { ok: false, reason: FS("off", "Uniques and set pieces keep their rank.") };
+    var n = famNext(it); if (!n) return { ok: false, reason: FS("top", "Already the top rank.") };
+    var need = (FAM().craftLevelFor || {})[n]; if (need && craftLevel(p) < need) return { ok: false, reason: tfmt(FS("level", "{rank} needs crafting level {n}."), { rank: rankName(n), n: need }), to: n };
+    if (root.ABCraft && ABCraft.canSetTier) { var ck = ABCraft.canSetTier(Object.assign({}, it, { forgeRank: it.forgeRank || { from: famRank(it) } }), n); if (!ck.ok) return { ok: false, reason: ck.reason, to: n }; }
+    var pv = famPreview(it), cost = famCost(it);
+    if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: n, chance: pv.chance, preview: pv };
+    return { ok: true, cost: cost, to: n, chance: pv.chance, preview: pv };
+  }
+  function famRankUp(p, it) {
+    var c = canFamRankUp(p, it); if (!c.ok) return c;
+    W().pay(p, c.cost); addXp(p, FAM().xp || 25);
+    if (c.chance < 1 && rng()() >= c.chance) { recalc(); return { ok: true, failed: true, kind: "bad", toast: tfmt(FS("miss", "The rank didn't take. {name} is unchanged ({pct}% chance)."), { name: it.name || "", pct: Math.round(c.chance * 100) }) }; }
+    var from = famRank(it), keep = { tier: it.tier, forgeRank: it.forgeRank };
+    it.forgeRank = { from: (it.forgeRank && it.forgeRank.from) || from, v: 1, n: ((it.forgeRank && it.forgeRank.n) || 0) + 1 };
+    var st = root.ABCraft && ABCraft.setTier ? ABCraft.setTier(it, c.to, { scale: false }) : (it.tier = c.to, { ok: true });
+    if (!st || !st.ok) { it.tier = keep.tier; it.forgeRank = keep.forgeRank; recalc(); return { ok: false, reason: (st && st.reason) || "Can't rank up." }; }
+    var lf = lineFloors(it, c.to); if (lf) it.lineFloor = lf;
+    if (isUniq(it) && root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p);
+    else if (isSet(it)) { var b = famBaseMods(it); it.fixedMods = root.ABCraft && ABCraft.applyLineFloor ? ABCraft.applyLineFloor(it, b) : b; if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p); }
+    var added = [];
+    if (isSet(it) && root.ABLootPick && ABLootPick.rollSetAffixes) { var n0 = (it.affixes || []).length; ABLootPick.rollSetAffixes(it, rng()); added = (it.affixes || []).slice(n0); added.forEach(function (a) { a.forged = 1; }); }
+    else added = famAddLines(it, famLineGoal(it, c.to) - fixedLineCount(it) - (it.affixes || []).length, rng());
+    recalc();
+    var woke = isUniq(it) && c.to === "mythical" && root.ABEffects && ABEffects.resolvedCapstone ? ABEffects.resolvedCapstone(it) : null;
+    var t = tfmt(FS("done", "{name} is now {rank}."), { name: it.name || "Item", rank: rankName(c.to) });
+    if (added.length) t += " " + tfmt(FS("added", "+{lines}."), { lines: added.map(function (a) { return a.name; }).join(", ") });
+    if (woke) t += " " + tfmt(FS("woke", "Capstone awake: {name}."), { name: (woke.spec && woke.spec.name) || woke.type.name || "" });
+    return { ok: true, added: added, woke: !!woke, toast: t };
   }
   function baseMaxSockets(it) { var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; }); return (b && b.maxSockets) || 0; }
   function socketsBusy(it) { return !!(it.runeword) ; }
@@ -471,6 +601,7 @@
         '<div class="card"><div class="t"><b>Rank Up</b> <span class="mut">' + ruHead + '</span><div class="mut">' + ruBody + "</div></div>" + btn("rankup", "Rank Up", cu) + "</div>" +
         '<div class="card"><div class="t"><b>Sockets</b> <span class="mut">' + (it.socketMax || 0) + " / " + baseMaxSockets(it) + '</span><div class="mut">Punch: ' + (cp.ok || cp.reason === "Missing materials." ? costHtml(p, ((C().sockets || {}).punch || {}).cost) : esc(cp.reason)) + "</div></div>" + btn("punch", "Punch", cp) + btn("seal", "Seal", cs) + "</div></div>";
     } else if (isUniq(it)) {
+      h += famCardHtml(p, it);
       var keys = rangeKeys(it), roll = it.uniqueRoll || {};
       if (!keys.length) h += '<div class="mut">This unique has no ranged stats to reroll.</div>';
       keys.forEach(function (k) {
@@ -478,8 +609,16 @@
         var m = {}; m[k] = cur;
         h += '<div class="fa" data-forge-range="' + esc(k) + '"><div class="t">' + esc(modLines(m).join(", ")) + ' <span class="mut">(' + esc(Array.isArray(r[0]) ? r[0].join("\u2013") + " to " + r[1].join("\u2013") : r.join("\u2013")) + ')</span><div class="c">Reroll: ' + costHtml(p, (C().uniqueReroll || {}).cost) + "</div></div>" + btn("reroll", "Reroll", cr, ' data-k="' + esc(k) + '"') + "</div>";
       });
-    } else h += '<div class="mut">Set pieces can\'t be worked at the bench.</div>';
+    } else h += famCardHtml(p, it);
     return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? (C().temperFoot || "Each action except Rank Up spends Temper from the item; at 0 it is Spent.") : "")) + "</div></div></div></div>";
+  }
+  /* v87f: Rank Up card for a unique or set piece (data/power.json crafting.rankUpFamily) */
+  function famCardHtml(p, it) {
+    var cu = canFamRankUp(p, it), n = famNext(it), pv = cu.preview || (n ? famPreview(it) : null);
+    var head = n ? "\u2192 " + esc(rankName(n)) + (pv && pv.chance != null ? " \u00b7 " + Math.round(100 * pv.chance) + "%" : "") : "";
+    var body = (cu.ok || cu.reason === "Missing materials.") ? (pv && pv.lines.length ? pv.lines.map(esc).join(" \u00b7 ") + "<br>" : "") + costHtml(p, famCost(it)) : esc(cu.reason || "");
+    return '<div class="facts"><div class="card" data-forge-famrank="1"><div class="t"><b>' + esc(FS("title", "Rank Up")) + '</b> <span class="mut">' + head + '</span><div class="mut">' + body +
+      (n ? '<div class="mut" style="opacity:.8">' + esc(FS("note", "Keeps its name and stats; certain, no Temper.")) + "</div>" : "") + "</div></div>" + btn("rankup", esc(FS("button", "Rank Up")), cu) + "</div></div>";
   }
   function salvageHtml(s) {
     css(); var p = s.player, l = (p.inventory.items || []).filter(function (it) { return isGear(it); });
@@ -518,7 +657,7 @@
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear,
     honeTarget: honeTarget, canHone: canHone, hone: hone, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
-    nextRank: nextRank, rankCost: rankCost, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
+    nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     temperOn: temperOn, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);

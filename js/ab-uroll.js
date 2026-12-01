@@ -44,6 +44,9 @@
   function scaled(item, v, key) {
     var mul = item && item.uniqueStatMul, cm = item && item.consumeMul;
     var o = { x: v };
+    var lf = item && item.lineFloor && key ? item.lineFloor[key] : 0; /* v87f: Forge rank-up floor (js/ab-forge.js) */
+    var rl = function (x) { return Math.round(x) === x ? Math.round(x * lf) : Math.round(x * lf * 10) / 10; };
+    if (lf > 1) o.x = Array.isArray(v) ? v.map(function (x) { return typeof x === "number" ? rl(x) : x; }) : (typeof v === "number" ? rl(v) : v);
     if (root.ABEffects && ABEffects.scaleMods) {
       if (mul != null && mul !== 1) o = ABEffects.scaleMods(o, mul);
       if (cm != null && cm !== 1) o = ABEffects.scaleMods(o, cm);
