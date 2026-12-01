@@ -1,4 +1,8 @@
-/* v86: rarity ladder (fx overlay per tier, Unique/Set double trim, card frame, ground label trim, mythical embers); see fxCss below.
+/* v86: rarity ladder (fx overlay per tier, Unique/Set card + ground-label trim, mythical embers); see fxCss below.
+   v86c (Scott t813u): item cells keep the v84v near-transparent black well. The overlay no longer draws a colored edge or
+   a double gold/green frame on bag, stash, charms, equipped or Anvil boxes. Rarity reads from the art glow. Unique cells
+   get a thin gold inner hairline plus a gold-blue pulsing halo; Set cells do the same with green. Item cards keep their
+   double trim; ground labels are unchanged. LOW_FX turns off shimmer, embers and the halo pulse.
    v84o (TTPC-51): rarity glow on painted item art, like the old pixel-art icon glow (data/icons.json rarity .glow colours).
    Bag items, gear (doll) slots and the tooltip icon get a CSS drop-shadow glow in the rarity colour; set, unique and Ashen
    items glow stronger, and uniques / Ashen get a slow halo pulse behind the art (opacity only, so it stays on the compositor).
@@ -72,13 +76,14 @@
     var g = "radial-gradient(circle," + col + " 0 45%," + hexA(col, 0) + " 60%)", pos = ["left " + ins + "px top " + ins + "px", "right " + ins + "px top " + ins + "px", "left " + ins + "px bottom " + ins + "px", "right " + ins + "px bottom " + ins + "px"];
     return pos.map(function (p) { return g + " " + p + "/" + d + "px " + d + "px no-repeat"; }).join(",");
   }
+  /* v86c: cells never get a thick or colored frame. Unique/Set draw a thin inner hairline (data/ui.json rarityGlow.fx.hairline);
+     the double trim stays on the item card and ground label only (fxCss card + groundLabel). The old "edge" rim is unused. */
   function rimShadow(k, t, col) {
-    var L = fxList(k), sh = [], tr = trimOf(k), T = fxCfg().trim || {};
+    var L = fxList(k), sh = [], tr = trimOf(k), H = fxCfg().hairline || {};
     if (L.indexOf("trim") >= 0 && tr) {
-      var o = T.outerPx || 1.5, gp = T.gapPx || 1.5, i = T.innerPx || 1.2;
-      sh.push("inset 0 0 0 " + o + "px " + tr.outer, "inset 0 0 0 " + (o + gp) + "px rgba(10,7,5,.7)", "inset 0 0 0 " + (o + gp + i) + "px " + (tr.inner || col));
-    } else if (L.indexOf("edge") >= 0) sh.push("inset 0 0 0 1px " + hexA(col, t.edgeAlpha != null ? t.edgeAlpha : 0.5));
-    if (t.edgeGlowPx) sh.push("inset 0 0 " + t.edgeGlowPx + "px " + hexA(tr && L.indexOf("trim") >= 0 ? tr.outer : col, Math.min(1, (t.edgeAlpha || 0.5) * 0.7)));
+      var w = H.widthPx != null ? H.widthPx : 1, a = H.alpha != null ? H.alpha : 0.82;
+      sh.push("inset 0 0 0 " + w + "px " + hexA(tr.outer, a));
+    }
     return sh.join(",");
   }
   function fxCss(c, out) {
@@ -91,6 +96,10 @@
       var t = T[k]; if (!t || !t.fx || !t.fx.length) return;
       var col = colorOf(k), tr = trimOf(k), L = t.fx, sel = ".rg-fx.rg-" + k, rules = [];
       var rim = rimShadow(k, t, col); if (rim) rules.push("box-shadow:" + rim);
+      if (L.indexOf("trim") >= 0) {
+        var ins = (F.hairline || {}).insetPx; if (ins == null) ins = 1;
+        rules.push("inset:" + ins + "px");
+      }
       out.push(sel + "{" + rules.join(";") + "}");
       var bg = [];
       var cc = (tr && L.indexOf("trim") >= 0 && tr.corner) || col;
@@ -160,9 +169,13 @@
       var q = k === "set" ? ".family-set" : k === "unique" ? ".family-unique" : k === "ashen" ? ".family-unique:has(.ember-badge)" : ".rar-" + k;
       out.push(boxes(q) + "{filter:" + shadows(t, colorOf(k)) + "}");
       if (t.pulse && P.enabled !== false && !lowFx()) {
-        out.push(halos(q) + "{content:'';position:absolute;left:50%;top:50%;width:" + (P.size || "80%") + ";height:" + (P.size || "80%") +
-          ";transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle," + hexA(colorOf(k), t.pulseAlpha || 0.45) +
-          " 0," + hexA(colorOf(k), 0) + " 70%);animation:abGlowPulse " + (t.periodS || P.periodS || 2.6) + "s ease-in-out infinite;will-change:opacity}");
+        var cols = t.pulseColors || [colorOf(k)], pa = t.pulseAlpha || 0.45, psz = t.pulseSize || P.size || "80%";
+        var grad = cols.length >= 2
+          ? "radial-gradient(circle," + hexA(cols[0], pa) + " 0," + hexA(cols[1], pa * 0.75) + " 42%," + hexA(cols[1], 0) + " 74%)"
+          : "radial-gradient(circle," + hexA(cols[0], pa) + " 0," + hexA(cols[0], 0) + " 70%)";
+        out.push(halos(q) + "{content:'';position:absolute;left:50%;top:50%;width:" + psz + ";height:" + psz +
+          ";transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;background:" + grad +
+          ";animation:abGlowPulse " + (t.periodS || P.periodS || 2.6) + "s ease-in-out infinite;will-change:opacity}");
       }
     });
     out.push(".gitem .ico,.doll-slot .slot-ico{position:relative}.gitem .ico>.item-ico,.doll-slot .slot-ico>.item-ico,.detail-ico>.item-ico{position:relative;z-index:1}");

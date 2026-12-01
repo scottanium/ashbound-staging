@@ -2,7 +2,9 @@
    black box; item art gets a stronger rarity glow plus contrast/saturation. All numbers in
    data/itemlook.json (ASHBOUND_DATA.itemlook). Applies to bag, stash, doll slots, tooltip
    icons and vendor shop icons. Ground drops get the same stronger glow/contrast on the art;
-   their name labels were already a plain dark fill, not an ornate frame. */
+   their name labels were already a plain dark fill, not an ornate frame.
+   v86c: Unique / Set / Ashen pulse sizes (pulse.sizeUnique / sizeSet / sizeAshen) stay larger
+   than the default so the halo reads around the art; the v86 overlay no longer frames the cell. */
 (function (root) {
   var done = false, wrapped = false;
   function D() { return root.ASHBOUND_DATA || {}; }
@@ -126,6 +128,15 @@
     out.push("html.ua-ready.il-ready .gitem .ico,html.ua-ready.il-ready .doll-slot .slot-ico,html.ua-ready.il-ready .detail-ico{overflow:visible}");
     var ps = (c.pulse && c.pulse.size) || "58%";
     out.push("html.ua-ready.il-ready .gitem .ico::before,html.ua-ready.il-ready .doll-slot .slot-ico::before,html.ua-ready.il-ready .detail-ico::before{width:" + ps + ";height:" + ps + "}");
+    /* v86c: Unique / Set / Ashen halos stay larger than the default pulse so the glow reads around the art, not as a frame */
+    var Psz = c.pulse || {};
+    [[".family-unique:not(:has(.ember-badge))", Psz.sizeUnique || (G.unique && G.unique.pulseSize)],
+     [".family-set", Psz.sizeSet || (G.set && G.set.pulseSize)],
+     [".family-unique:has(.ember-badge)", Psz.sizeAshen || (G.ashen && G.ashen.pulseSize)]].forEach(function (row) {
+      if (!row[1]) return;
+      var q = row[0], sz = row[1];
+      out.push("html.ua-ready.il-ready .gitem" + q + " .ico::before,html.ua-ready.il-ready .doll-slot" + q + " .slot-ico::before,html.ua-ready.il-ready .detail-ico" + q + "::before{width:" + sz + ";height:" + sz + "}");
+    });
     return out.join("\n");
   }
   function install() {
