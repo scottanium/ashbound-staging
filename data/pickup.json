@@ -138,11 +138,35 @@
       "beamFrom": "rare",
       "rowLabel": "Show",
       "rowAfter": "and up",
-      "rowHelp": "Gear below this stays on the ground: no name, beam or glow, and it can't be picked up. Uniques, sets, books, runes, charms, potions, gold and quest items always show.",
+      "rowHelp": "Gear below this stays on the ground: no name, beam or glow, and it can't be picked up. Uniques, sets, books, runes, potions, gold and quest items always show. Charms have their own row below.",
       "button": "{rank} and up",
       "allButton": "show all",
       "toast": "Showing {rank} and up.",
       "allToast": "Showing every drop."
+    },
+    "charms": {
+      "about": "v87d (Scott t837u: 'Need a way to hide certain charms', on the ground with the loot filter). A second picker row in the Loot Filter sheet (js/ab-lefilter.js), same chip style as 'Show <rarity> and up'. settings[setting]: 'all' = every charm shows (default, the old behaviour), a rank id = charms below that rank are hidden, 'none' = every charm is hidden. A hidden charm is treated like hidden gear (ABGround.hidden): not drawn, no name or label, can't be tapped, not offered by Pick up / E, ignored by the door guard; it stays on the ground and comes back when the setting changes. Auto-pickup is unchanged (it only takes gold and potions). A charm's rank is its tier, else its rarity (every charm drops Magic today, so any rank above Magic hides them all until higher-rank charms exist). ruleWins (ground.ruleWins) still applies: a matching Loot Filter Show / Recolor / Larger name rule shows the charm. options = the chips in order; labels: allLabel, noneLabel, rank chips use rankLabel ('{rank} and up').",
+      "enabled": true,
+      "setting": "groundCharms",
+      "default": "all",
+      "options": [
+        "all",
+        "rare",
+        "elite",
+        "epic",
+        "legendary",
+        "fabled",
+        "mythical",
+        "none"
+      ],
+      "rowLabel": "Charms",
+      "allLabel": "Show all",
+      "noneLabel": "Hide all",
+      "rankLabel": "{rank}+",
+      "rowHelp": "Hide charms on the ground: all of them, or those below a rarity. Hidden charms get no name and can't be tapped or picked up.",
+      "toastAll": "Showing every charm.",
+      "toastNone": "Hiding every charm on the ground.",
+      "toastRank": "Charms: showing {rank} and up."
     }
   },
   "types": {
@@ -277,6 +301,13 @@
     },
     "fillFails": 3,
     "relayoutMs": 250,
-    "sticky": true
+    "sticky": true,
+    "range": {
+      "about": "v87d (Scott t838u: 'The names are tracking way too far. Gear from across the map is popping up over me.'). A drop gets a ground label only when its spot on screen is inside the visible view plus marginPx AND it is within maxTiles tiles of the hero (world distance; 12 tiles is about one iPhone landscape screen from the hero to a corner at the default zoom). Drops outside are never labelled, never pulled to a screen edge and never counted in the '+N more' chip; walk closer and their names appear where they lie. Labels stay pinned to their drop and move with it as the camera moves. maxShiftPx: a label (or a pile's block of labels) is never placed further than this from its own drop; in a very big pile the rest go into the '+N more' chip instead of being flung across the screen (0 = no limit). enabled false = the v87c behaviour.",
+      "enabled": true,
+      "marginPx": 16,
+      "maxTiles": 12,
+      "maxShiftPx": 240
+    }
   }
 }
