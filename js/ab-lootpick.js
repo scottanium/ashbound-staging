@@ -118,6 +118,8 @@
     var ok = pool.filter(function (a) {
       return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0);
     });
+    var sp = root.ABForge && ABForge.themeSplit && (item.setId || item.setItemId) ? ABForge.themeSplit(item, ok) : null; /* v88g: set lines lean toward the piece's theme */
+    if (sp && ok.length) ok = ABForge.themeChoose(sp, rng);
     return ok.length ? (root.ABAffix && ABAffix.pick ? ABAffix.pick(ok, item, rng) : ok[Math.floor(rng() * ok.length)]) : null; /* v87 weighted group pick */
   }
   /* v87h (Scott t841u): a dropped set piece rolls its rank like a normal item at the same drop (data/lootpick.json setTier).

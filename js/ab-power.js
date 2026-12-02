@@ -65,7 +65,12 @@
     if (root.ABBudget) s = ABBudget.capStage(item, s); /* v84w: item level caps the stage it fights at (data/power-budget.json awaken.unlockByIlvl) */
     return s;
   }
-  function stagePower(item) { var sp = ((cfg() || {}).awaken || {}).stagePower || [1]; var s = activeStage(item); return sp[Math.min(s, sp.length - 1)] || 1; }
+  /* v88g (Scott t1014u): the stage curve is split by slot (data/power.json awaken.stagePowerBySlot: weapon / default); awaken.stagePower is the old fallback */
+  function stageCurve(item) { var a = (cfg() || {}).awaken || {}, by = a.stagePowerBySlot; if (by) return (item && item.slot === "weapon" ? by.weapon : by["default"]) || by["default"] || a.stagePower || [1]; return a.stagePower || [1]; }
+  function stagePowerAt(item, s) { var sp = stageCurve(item); return sp[Math.min(Math.max(0, s), sp.length - 1)] || 1; }
+  function stagePower(item) { return stagePowerAt(item, activeStage(item)); }
+  /* v88g: how much of the stage multiplier attributes get (data/power.json stageAttributeFactor; 0 = attributes ignore awaken stage) */
+  function attrStage(item) { var f = (cfg() || {}).stageAttributeFactor; if (f == null) f = 1; return 1 + (stagePower(item) - 1) * f; }
   function itemMul(item) {
     if (!on() || !item) return 1;
     return levelPower(item.ilvl || 1) * rarityPower(item) * stagePower(item) * budget(item);
@@ -75,8 +80,9 @@
   function attrMul(item) {
     if (!on() || !item) return 1;
     var f = (cfg() || {}).attributeFactor; if (f == null) f = 0.5;
-    if (levelPower(item.ilvl || 1) * rarityPower(item) * stagePower(item) <= 1) return 1;
-    return 1 + (itemMul(item) - 1) * f;
+    var base = levelPower(item.ilvl || 1) * rarityPower(item), st = attrStage(item);
+    if (base * st <= 1) return 1;
+    return 1 + (base * st * budget(item) - 1) * f;
   }
   function round(orig, v) { return Math.abs(orig - Math.round(orig)) < 1e-9 ? Math.round(v) : Math.round(v * 10) / 10; }
   function mulFor(item, key, P, U) {
@@ -286,6 +292,6 @@
     return item;
   }
   root.ABPower = { riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
-    stagePower: stagePower, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
+    stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

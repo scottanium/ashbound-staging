@@ -262,14 +262,40 @@
     if (isUniq(it)) { var d = uDef(it) || ((D().uniques || []).find(function (x) { return x.id === it.uniqueId; })); return d && d.mods ? (root.ABURoll ? ABURoll.base(it, d.mods) : d.mods) : (it.fixedMods || {}); }
     var sd = root.ABCraft && ABCraft.setItemDef ? ABCraft.setItemDef(it.setItemId) : null; return (sd && sd.mods) || it.fixedMods || {};
   }
+  /* v88g (Scott t1040u): a unique's fixed line lands on a random share of its floor target per stat (data/power.json
+     crafting.uniqueDrops.lineLift.roll[rank] = [lo, hi], Mythical 0.85-1.0) instead of a flat 100%. Seeded by item uid + stat, so the
+     same item always gets the same share. Saved copies are never lowered: lineFloors starts from the item's stored factor. */
+  function hash01(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
+  function lineRoll(it, k, r) {
+    var R = ((UD().lineLift || {}).roll || {})[r]; if (!R || !isUniq(it)) return 1;
+    var lo = R[0], hi = R[1] == null ? 1 : R[1]; if (!(lo > 0) || lo >= hi) return lo > 0 ? lo : 1;
+    return lo + (hi - lo) * hash01(String(it.uid || ((it.uniqueId || "") + ":" + (it.ilvl || 0))) + "|" + k);
+  }
+  /* v88g (Scott t1040u): fill lines on uniques (famAddLines) and rolled set lines (js/ab-lootpick.js rollSetAffixes) lean toward the item's
+     theme: data/power.json crafting.uniqueDrops.themeLines (per-item group lists, else per-element lists for weapons / other gear).
+     An off-theme line is picked with probability offTheme (when on-theme lines are available). Returns null when off. */
+  function themeGroups(it) {
+    var c = UD().themeLines || {}; if (!on() || c.enabled === false || !it || !(isUniq(it) || isSet(it))) return null;
+    var id = it.uniqueId || it.setItemId || "", by = c.items || {}, g = by[id] || (id.indexOf("ashen_") === 0 ? by[id.slice(6)] : null);
+    if (!g) { var el = root.ABAwaken && ABAwaken.theme ? ABAwaken.theme({ fixedMods: it.fixedMods, affixes: [], effect: it.effect }) : "phys"; var E = (it.slot === "weapon" ? c.weapon : c["default"]) || {}; g = E[el] || E.phys; }
+    return g && g.length ? g : null;
+  }
+  function themeSplit(it, list, keyFn) {
+    var g = themeGroups(it); if (!g) return null;
+    var w = (UD().themeLines || {}).offTheme; if (w == null) w = 0.12;
+    var onL = [], offL = []; (list || []).forEach(function (x) { var d = keyFn ? keyFn(x) : x; (g.indexOf(d.group || d.id) >= 0 ? onL : offL).push(x); });
+    return { on: onL, off: offL, w: w };
+  }
+  function themeChoose(sp, rg) { return sp.on.length && (!sp.off.length || rg() >= sp.w) ? sp.on : sp.off; }
   function lineFloors(it, r, qOver) {
     var q = qOver != null ? qOver : (FAM().lineFloor || {})[r]; if (!(q > 0)) return it.lineFloor || null;
     var base = famBaseMods(it), sim = Object.assign({}, it), out = {}, mx = FAM().lineFloorMax || 8, old = it.lineFloor || {}, any = false;
     for (var k in base) {
       if (k === "skills" || k === "treeSkills" || k === "allSkills") continue;
       var m = {}; m[k] = base[k]; var cur = avgV(root.ABPower ? ABPower.scaleMods(sim, m)[k] : base[k]), ref = poolRef(it, k, r);
-      var f = old[k] || 1; if (cur > 0 && ref > 0 && cur * f < q * ref) f = Math.min(mx, q * ref / cur);
-      if (f > 1) { out[k] = Math.round(f * 1000) / 1000; any = true; }
+      var qk = q * lineRoll(it, k, r);
+      var f = old[k] || 1; if (cur > 0 && ref > 0 && cur * f < qk * ref) f = Math.min(mx, qk * ref / cur);
+      if (f > 1) { out[k] = Math.max(old[k] || 0, Math.round(f * 1000) / 1000); any = true; } /* v88g: rounding never lowers a stored factor */
     }
     return any ? out : null;
   }
@@ -298,15 +324,25 @@
     while (added.length < n && guard++ < 24) {
       var left = n - added.length, room = (budOver || famBudget(r)) - famScore(it, r), target = Math.max(fq.min, Math.min(budOver ? (fq.max * budOver / famBudget(r)) : fq.max, room / left));
       var np = it.affixes.filter(function (a) { return a.prefix; }).length, ns = it.affixes.length - np, order = np <= ns ? [true, false] : [false, true], got = null;
-      for (var i = 0; i < 2 && !got; i++) {
+      var sides = [];
+      for (var i = 0; i < 2; i++) {
         var isPre = order[i], l = (isPre ? pools().pre : pools().suf).filter(function (x) {
           if ((x.level || 1) > (it.ilvl || 1) || used[x.group || x.id] || !fits(it, x)) return false;
           for (var q in x.mods || {}) if (fk[q]) return false; return true; });
-        var c = l.map(function (x) { var q = lineQ(it, x.mods, r); return { x: x, q: q == null ? 0.5 : q }; }).filter(function (o) { return o.q <= target + 0.05; });
+        var c = l.map(function (x) { var q = lineQ(it, x.mods, r); return { x: x, q: q == null ? 0.5 : q, pre: isPre }; }).filter(function (o) { return o.q <= target + 0.05; });
         c.sort(function (a, b) { return Math.abs(a.q - target) - Math.abs(b.q - target); });
-        c = c.slice(0, FAM().forgedPickOf || 4);
-        if (c.length) got = { d: c[Math.floor(rg() * c.length)].x, pre: isPre };
+        sides.push(c);
       }
+      /* v88g (Scott t1040u): lean toward the item's theme (data/power.json crafting.uniqueDrops.themeLines). The preferred side (prefix /
+         suffix balance) is used first; if it has no on-theme line the other side's on-theme lines are used, and off-theme lines win
+         only with probability offTheme. */
+      var pickOf = FAM().forgedPickOf || 4, sp0 = themeSplit(it, sides[0], function (o) { return o.x; }), sp1 = themeSplit(it, sides[1], function (o) { return o.x; }), pickL = null;
+      if (sp0 && sp1) {
+        var onL = sp0.on.length ? sp0.on : sp1.on, offL = sp0.on.length ? sp0.off : (sp0.off.length ? sp0.off : sp1.off);
+        pickL = themeChoose({ on: onL, off: offL, w: sp0.w }, rg);
+      } else pickL = sides[0].length ? sides[0] : sides[1];
+      pickL = (pickL || []).slice(0, pickOf);
+      if (pickL.length) { var ch = pickL[Math.floor(rg() * pickL.length)]; got = { d: ch.x, pre: ch.pre }; }
       if (!got || !got.d) break;
       var a = mkAffix(got.d, got.pre, 1); a.forged = 1; used[got.d.group || got.d.id] = 1; it.affixes.push(a); added.push(a);
     }
@@ -800,7 +836,7 @@
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear,
     honeTarget: honeTarget, canHone: canHone, hone: hone, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
-    nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
+    themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     temperOn: temperOn, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };

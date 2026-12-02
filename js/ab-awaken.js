@@ -153,9 +153,9 @@
     if (!on() || !item || !root.ABPower) return "";
     var sc = function (m) { return ABPower.scaleMods(atStage(item, n), m); }, mods = null;
     if (n === 1) mods = bestPart(item);
-    else if (n === 2) mods = themeMods(item);
+    else if (n === 2) { mods = themeMods(item); sc = function (m) { return ABPower.scaleMods(atStage(item, 0), m); }; } /* v88g: the themed affix scales like a stage-0 rolled affix */
     else if (n === 4) {
-      var sp = C().stagePower || [], from = sp[3] || 1, to = sp[4] || 1;
+      var from = ABPower.stagePowerAt ? ABPower.stagePowerAt(item, 3) : ((C().stagePower || [])[3] || 1), to = ABPower.stagePowerAt ? ABPower.stagePowerAt(item, 4) : ((C().stagePower || [])[4] || 1);
       return ctext("rewardPower", { ratio: String(Math.round(to / from * 100) / 100), from: from, to: to }, "all its lines grow x" + (to / from).toFixed(2) + " (item power x" + from + " to x" + to + ")");
     }
     if (!mods || !root.abModLines) return "";
@@ -170,7 +170,7 @@
     if (!on() || !e || !e.awaken || !mainSlot(e)) return;
     var s = active(e), a = e.awaken, sc = function (m) { return root.ABPower ? ABPower.scaleMods(e, m) : m; };
     if (s >= 1) { var bp = bestPart(e); if (bp) V(t, Z(sc(bp))); }
-    if (s >= 2) { var tm = themeMods(e); if (tm) V(t, Z(sc(tm))); }
+    if (s >= 2) { var tm = themeMods(e); if (tm) V(t, Z(root.ABPower ? ABPower.scaleMods(atStage(e, 0), tm) : tm)); } /* v88g (Scott t1014u): no stage power on the themed affix: it is worth one rolled affix on this item */
     var heldBack = (a.stage || 0) - held(e);
     if (heldBack > 0) { var lb = ((C().suppress || {}).leashBonusPerStageSuppressed) || {}, lm = {}; for (var q in lb) lm[q] = lb[q] * heldBack; V(t, Z(lm)); }
   }

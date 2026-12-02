@@ -133,6 +133,43 @@
     return out;
   }
   function treeDamagePct(p, t) { return on() && t ? tierBonus(p, t.id).dmg : 0; }
+  /* v88g (Scott chose option B): Heart of the Pyre dmgMul is a multiplier after additive edmg. ranks (optional) is the effective rank bag from Jo (items / all-skills). */
+  function mulAt(spec, r) {
+    if (!spec) return 1;
+    var t = Array.isArray(spec) ? spec : spec.byRank;
+    if (t && t.length) { r = Math.max(0, Math.min(r, t.length - 1)); return t[r] != null ? t[r] : 1; }
+    if (spec.atMax && spec.maxRank) return 1 + (spec.atMax - 1) * (Math.max(0, r) / spec.maxRank);
+    if (spec.perRank) return 1 + spec.perRank * Math.max(0, r);
+    return 1;
+  }
+  function dmgMul(p, ranks) {
+    if (!on() || !p) return 1;
+    var mul = 1, seen = {};
+    function add(id, r) {
+      if (!id || seen[id] || !(r > 0)) return;
+      var d = skillDef(id); if (!d || !d.dmgMul) return;
+      seen[id] = 1; mul *= mulAt(d.dmgMul, r);
+    }
+    if (ranks) { for (var k in ranks) add(k, ranks[k]); }
+    else {
+      (p.tree && p.tree.slots || []).forEach(function (id) {
+        var t = T() && T().treeDef(id); if (!t) return;
+        (t.nodes || []).forEach(function (n) { add(n.skill, (p.skills && p.skills[n.skill]) || 0); });
+      });
+    }
+    return mul;
+  }
+  function fillNote(d, text, rank) {
+    if (!text || text.indexOf("{") < 0) return text;
+    var spec = d && d.dmgMul, mul = mulAt(spec, rank || 0), mx = 1, mr = 0;
+    if (spec) {
+      var t = Array.isArray(spec) ? spec : spec.byRank;
+      if (t && t.length) { mr = t.length - 1; mx = t[mr]; }
+      else if (spec.atMax && spec.maxRank) { mx = spec.atMax; mr = spec.maxRank; }
+    }
+    function fmt(n) { n = Math.round(n * 100) / 100; return String(n); }
+    return String(text).split("{dmgMul}").join(fmt(mul)).split("{dmgMulMax}").join(fmt(mx)).split("{dmgMulMaxRank}").join(String(mr));
+  }
   function sheetMods(p, m) {
     if (!on() || !p || !p.tree) return m;
     (p.tree.slots || []).forEach(function (id) {
@@ -347,7 +384,7 @@
     (document.head || document.documentElement).appendChild(el);
   }
   root.ABBooks = { cfg: cfg, on: on, tiers: tiers, tierOf: tierOf, bookDef: bookDef, resolveTree: resolveTree, ownerOf: ownerOf, choices: choices, canRead: canRead, read: read,
-    restore: restore, scribeCost: scribeCost, tierBonus: tierBonus, treeDamagePct: treeDamagePct, sheetMods: sheetMods, make: make, roll: roll, drop: drop,
+    restore: restore, scribeCost: scribeCost, tierBonus: tierBonus, treeDamagePct: treeDamagePct, dmgMul: dmgMul, mulAt: mulAt, fillNote: fillNote, sheetMods: sheetMods, make: make, roll: roll, drop: drop,
     stackInto: stackInto, price: price, icon: icon, kindLine: kindLine, cardHtml: cardHtml, actionHtml: actionHtml, handleAct: handleAct, scribeHtml: scribeHtml,
     migrateSave: migrateSave, originalSlots: originalSlots, rec: rec, stats: stats, rollOf: rollOf, rollValue: rollValue, tierIndex: tierIndex, previewHtml: previewHtml };
 })(typeof window !== "undefined" ? window : self);

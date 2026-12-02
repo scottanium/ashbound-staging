@@ -862,7 +862,7 @@
   }
   function rankLines(d, rank) {
     let lines = [];
-    if (d.tree) { lines.push(d.about || ""); for (const n of d.notes || []) lines.push(n); }
+    if (d.tree) { lines.push(d.about || ""); for (const n of d.notes || []) lines.push((root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n); }
     else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } }
     const p = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
     if (p && d && d.id) {
