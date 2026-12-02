@@ -227,11 +227,11 @@
   },
   "stagePower": [
    1.0,
-   1.3,
+   1.12,
+   1.25,
+   1.45,
    1.7,
-   2.3,
-   3.1,
-   4.3
+   2.0
   ],
   "stageNames": [
    "Dormant",
@@ -320,7 +320,7 @@
    "Its best affix grows by 20%.",
    "A hidden affix opens, themed to what the item does.",
    "Its signature effect is 50% stronger. It starts to hunger.",
-   "It grows into its power (x3.1 item power).",
+   "It grows into its power (item power up again).",
    "It moves on its own: Mimic Strike."
   ],
   "runewordMaxStage": 3,
@@ -449,27 +449,56 @@
    "about": "v88f (Scott pt982u): Bench Awaken spends gate materials and Sleep wipes an item's stage and Ichor, so each needs a second tap on the same button within windowSec seconds (the button turns into the confirm label first). Nothing changes on the first tap. Suppress and Wake + stay one tap (they only hold a stage back).",
    "enabled": true,
    "windowSec": 6,
-   "awaken": { "label": "Confirm awaken", "toast": "{name}: spends {cost}. Tap Confirm awaken to go ahead." },
-   "sup-down": { "label": "Confirm suppress", "toast": "{name} fights one stage lower (its stage and Ichor are kept). Tap Confirm suppress to go ahead." },
-   "sleep": { "label": "Confirm sleep", "toast": "{name} goes back to stage 0 and loses all its Ichor (a Remnant stays). Tap Confirm sleep to go ahead." }
+   "awaken": {
+    "label": "Confirm awaken",
+    "toast": "{name}: spends {cost}. Tap Confirm awaken to go ahead."
+   },
+   "sup-down": {
+    "label": "Confirm suppress",
+    "toast": "{name} fights one stage lower (its stage and Ichor are kept). Tap Confirm suppress to go ahead."
+   },
+   "sleep": {
+    "label": "Confirm sleep",
+    "toast": "{name} goes back to stage 0 and loses all its Ichor (a Remnant stays). Tap Confirm sleep to go ahead."
+   }
   },
   "clarity": {
    "about": "v88f (Scott pt982u): plain words for how awakening works. An item earns Ichor only from kills while it is worn; each stage is finished separately at the Bench (gate cost); the bar shows every stage. toGo = Ichor still missing for the next stage while it fills; ready = the stage is full and waits for the Bench; toast and chip fire once when a worn item's stage becomes ready. Tokens: {n} Ichor, {stage} number, {name} stage name, {item} item name.",
    "help": "Ichor comes only from kills while the item is worn. When the bar for a stage is full, finish that stage here and pay its gate cost. Every stage is finished separately. From Hungry on it must keep killing.",
    "toGo": "{n} Ichor to Stage {stage} ({name})",
-   "ready": "Stage {stage} ready \u2014 finish at the Bench",
-   "readyBench": "Stage {stage} ready \u2014 tap Awaken",
+   "ready": "Stage {stage} ready — finish at the Bench",
+   "readyBench": "Stage {stage} ready — tap Awaken",
    "full": "Fully awake for its rank",
    "stages": "Stages",
    "toast": "{item}: Stage {stage} ready. Finish it at the Bench.",
-   "chip": "{item}: Stage {stage} ready \u00b7 Bench",
+   "chip": "{item}: Stage {stage} ready · Bench",
    "chipMax": 2,
    "rewardHead": "What each stage gives on this item (scaled for it)",
-   "rewardRow": "Stage {n} \u00b7 {name}: {line}",
-   "rewardStat": "\u2192 {stat}",
-   "rewardPower": "all its lines grow x{ratio} (item power x{from} \u2192 x{to})",
-   "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power; attributes get half of the gain). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number."
-  }
+   "rewardRow": "Stage {n} · {name}: {line}",
+   "rewardStat": "→ {stat}",
+   "rewardPower": "all its lines grow x{ratio} (item power x{from} → x{to})",
+   "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power for its slot; v88g: attributes ignore stage power and the stage 2 themed affix scales like a stage 0 rolled affix). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number."
+  },
+  "stagePowerBySlot": {
+   "about": "v88g (Scott t1014u): flatter awaken curve, split by slot. Weapons rise less because the weapon line multiplies every hit. Index = active stage 0-5.",
+   "weapon": [
+    1.0,
+    1.1,
+    1.2,
+    1.35,
+    1.55,
+    1.8
+   ],
+   "default": [
+    1.0,
+    1.12,
+    1.25,
+    1.45,
+    1.7,
+    2.0
+   ]
+  },
+  "stagePowerNote": "v88g: fallback only; the live curve is stagePowerBySlot (weapon / default). v84q-v88f was [1.0,1.3,1.7,2.3,3.1,4.3]."
  },
  "endgame": {
   "riftTierHp": 1.16,
@@ -478,7 +507,16 @@
   "riftFastClear": {
    "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1.",
    "enabled": true,
-   "steps": [ { "under": 15, "tiers": 3 }, { "under": 30, "tiers": 2 } ],
+   "steps": [
+    {
+     "under": 15,
+     "tiers": 3
+    },
+    {
+     "under": 30,
+     "tiers": 2
+    }
+   ],
    "toast": "Rift {tier} cleared in {s}s! +{n} tiers unlocked."
   },
   "difficultyAdd": {
@@ -703,9 +741,18 @@
     "mythical": 6
    },
    "maxAffixesByIlvl": [
-    [1, 4],
-    [5, 5],
-    [10, 6]
+    [
+     1,
+     4
+    ],
+    [
+     5,
+     5
+    ],
+    [
+     10,
+     6
+    ]
    ],
    "maxAffixesByIlvlAbout": "Item level caps how many affixes an item can hold, on top of the rank cap. Levels 1-4 stay at 4 (what Act 1 drops already roll); 5-9 open a 5th; 10 and up open a 6th. Imbue and Rank Up never raise an item past this. Existing items that already have more keep them.",
    "strings": {
@@ -836,7 +883,10 @@
     "mythical": 1.0
    },
    "lineFloorMax": 8,
-   "forgedQ": {"min": 0.35, "max": 0.95},
+   "forgedQ": {
+    "min": 0.35,
+    "max": 0.95
+   },
    "forgedPickOf": 4,
    "budgetMul": 1.0,
    "effectMul": {
@@ -867,7 +917,16 @@
    "capstoneMythical": {
     "enabled": true,
     "tier": "mythical",
-    "ids": ["sallow_crown", "unbanked_loop", "banked_coal", "pale_note", "mawglass", "stillbell", "shadechord", "kilntooth"],
+    "ids": [
+     "sallow_crown",
+     "unbanked_loop",
+     "banked_coal",
+     "pale_note",
+     "mawglass",
+     "stillbell",
+     "shadechord",
+     "kilntooth"
+    ],
     "version": 1,
     "upgradeSaved": true,
     "upgradeSavedAbout": "v88a (Scott): every capstone stands at Mythical with full stat lines (6 at item level 10+) + effect + capstone. On load, a saved Fabled (or lower) capstone is raised to Mythical exactly as a capstone drop (level-gated, item.forgeRank.drop), and a Mythical one missing lines gets them (item.capFillV). false = saved Fabled copies stay Fabled for the Forge Rank Up."
@@ -875,13 +934,26 @@
    "lineLift": {
     "enabled": true,
     "version": 1,
-    "ranks": { "legendary": 0.75, "fabled": 0.9, "mythical": 1.0 }
+    "ranks": {
+     "legendary": 0.75,
+     "fabled": 0.9,
+     "mythical": 1.0
+    },
+    "roll": {
+     "mythical": [
+      0.85,
+      1.0
+     ]
+    },
+    "rollAbout": "v88g (Scott t1040u): a Mythical unique's fixed lines land on a random 85-100% of the top pool line (per stat, seeded by item uid), not a flat 100%. Only new lifts use it; saved items keep their stored factors (never lowered; lineLift.version unchanged). Remove a rank to go back to the flat share."
    },
    "setLift": {
     "about": "v88a (Scott: Pale Belt Mythical set vs Senn's Last Count, set lines looked unscaled by rank). Set pieces get the unique weak-line lift (lineLift.ranks) at mul x line strength: fixed set lines via item.lineFloor and rolled set lines scaled up to the same share of a top pool line at the item's level for its rank. On drop, after a Forge Rank Up, and once on load (item.setLiftV = version). Never lowers a number. enabled:false turns it off.",
     "enabled": true,
     "version": 1,
-    "mul": 0.85, "capOfBudget": 0.87, "capAbout": "a single set piece stays a bit below the unique: the lift stops when the piece's line score reaches capOfBudget x the rank's unique budget (0.87 x 7.2 = 6.26 at Mythical; Ashen uniques median ~7.7, ranked-up uniques ~6.8). The set bonuses carry the full set past them."
+    "mul": 0.85,
+    "capOfBudget": 0.87,
+    "capAbout": "a single set piece stays a bit below the unique: the lift stops when the piece's line score reaches capOfBudget x the rank's unique budget (0.87 x 7.2 = 6.26 at Mythical; Ashen uniques median ~7.7, ranked-up uniques ~6.8). The set bonuses carry the full set past them."
    },
    "ashen": {
     "about": "v87h (Scott t862u: Its Own Shadow far worse than his forged Shadechord). An Ashen unique gets what a forged original gets, plus a premium, so at the same rank it always beats its original. On drop and once on load (item.ashenFillV = version; lines seeded by the item's uid): fixed lines lifted to premium x lineLift.ranks[rank] of a top line AND to premium x the original's line (budgets compared); forged lines added up to the rank's line count (like Rank Up) aiming at premium x the rank's line budget; effect and capstone numbers (effectKeys, default the Ashen rules' effectScaleKeys) at least premium x the original's Forge-ranked numbers (js/ab-power.js effectMul, capped at effectFloorMax). Durations stay on the durationScale cap. Never lowers a number. enabled:false turns it off.",
@@ -892,6 +964,122 @@
     "fill": true,
     "effectFloor": true,
     "effectFloorMax": 6
+   },
+   "themeLines": {
+    "about": "v88g (Scott t1040u): fill lines on uniques (Rank Up / capstone / Ashen fill to 6) and rolled set-piece lines lean toward the item's theme. items = affix groups per unique or set item id (an ashen_ id falls back to its original); otherwise the element from ABAwaken.theme picks a list (weapon or default). offTheme = chance a line is picked from the rest of the legal pool when on-theme lines are available. enabled:false = old uniform pick.",
+    "enabled": true,
+    "offTheme": 0.12,
+    "items": {
+     "kilntooth": [
+      "firepct",
+      "dot",
+      "crit",
+      "critdmg",
+      "ed",
+      "ias"
+     ]
+    },
+    "weapon": {
+     "fire": [
+      "firepct",
+      "fire",
+      "dot",
+      "ed",
+      "crit",
+      "critdmg",
+      "ias"
+     ],
+     "cold": [
+      "coldpct",
+      "cold",
+      "ed",
+      "crit",
+      "critdmg",
+      "ias",
+      "ar"
+     ],
+     "lightning": [
+      "lightpct",
+      "light",
+      "ed",
+      "crit",
+      "critdmg",
+      "ias",
+      "ar"
+     ],
+     "poison": [
+      "poisonpct",
+      "poison",
+      "dot",
+      "ed",
+      "crit",
+      "ias"
+     ],
+     "phys": [
+      "ed",
+      "phys",
+      "crit",
+      "critdmg",
+      "ias",
+      "ar",
+      "leech",
+      "str"
+     ]
+    },
+    "default": {
+     "fire": [
+      "firepct",
+      "fire",
+      "fres",
+      "crit",
+      "critdmg",
+      "ias",
+      "life",
+      "str"
+     ],
+     "cold": [
+      "coldpct",
+      "cold",
+      "cres",
+      "crit",
+      "critdmg",
+      "ias",
+      "life",
+      "dex"
+     ],
+     "lightning": [
+      "lightpct",
+      "light",
+      "lres",
+      "crit",
+      "critdmg",
+      "ias",
+      "life",
+      "ene"
+     ],
+     "poison": [
+      "poisonpct",
+      "poison",
+      "pres",
+      "dot",
+      "crit",
+      "ias",
+      "life",
+      "dex"
+     ],
+     "phys": [
+      "life",
+      "def",
+      "armor",
+      "allres",
+      "dr",
+      "regen",
+      "block",
+      "vit",
+      "str",
+      "thorns"
+     ]
+    }
    }
   },
   "uniqueReroll": {
@@ -1224,5 +1412,7 @@
     ]
    }
   }
- }
+ },
+ "stageAttributeFactor": 0,
+ "stageAttributeNote": "v88g (Scott t1014u): attributes (str/dex/vit/ene) do not grow with awaken stage (0 = ignore stage power; 1 = full). Stops an awakened offhand or weapon from adding hundreds of Strength."
 }

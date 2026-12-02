@@ -174,8 +174,17 @@
     "base": 150,
     "perLevel": 30
   },
-  "roll": {"about": "v87 TTPC-95b: a dropped book rolls its tier bonuses like affixRoll: a multiplier min..max in steps (same book + tier + roll stacks). ABBooks.make without a roll, old books and old saves = max. Worn has no bonuses, so no roll. enabled:false = fixed bonuses, no roll line. v87b: Scott decided books always drop at max -> false (rolled v87 books show and apply at max).", "enabled": false, "min": 0.8, "max": 1.0, "step": 0.05},
-  "preview": {"about": "v87 TTPC-95b: card Preview (read-only): max characters of a skill's short effect per row.", "aboutChars": 52},
+  "roll": {
+    "about": "v87 TTPC-95b: a dropped book rolls its tier bonuses like affixRoll: a multiplier min..max in steps (same book + tier + roll stacks). ABBooks.make without a roll, old books and old saves = max. Worn has no bonuses, so no roll. enabled:false = fixed bonuses, no roll line. v87b: Scott decided books always drop at max -> false (rolled v87 books show and apply at max).",
+    "enabled": false,
+    "min": 0.8,
+    "max": 1.0,
+    "step": 0.05
+  },
+  "preview": {
+    "about": "v87 TTPC-95b: card Preview (read-only): max characters of a skill's short effect per row.",
+    "aboutChars": 52
+  },
   "price": {
     "base": 60,
     "perTier": 90
@@ -278,7 +287,7 @@
     }
   ],
   "skills": {
-    "about": "Skills that only books teach. base = an existing skill to copy (behavior, art, scaling); the other fields replace its values. bookMods = passive stats per rank (the hero's stat bag: life, defense, crit, ias, frw, fres, lifeRegen, edmg, str, ar, mana, manaRegen).",
+    "about": "Skills that only books teach. base = an existing skill to copy (behavior, art, scaling); the other fields replace its values. bookMods = passive stats per rank (the hero's stat bag: life, defense, crit, ias, frw, fres, lifeRegen, edmg, str, ar, mana, manaRegen). edmg is a FRACTION of damage (0.01 = +1%); v88g (Scott t1014u) fixed Tinder / Heart of the Pyre, which had edmg 1 = +100% per rank. dmgMul (Heart of the Pyre): a multiplicative damage bonus after additive edmg, byRank[rank], x3.6 at rank 20 (Scott chose option B).",
     "list": [
       {
         "id": "bk_pyre_tinder",
@@ -292,7 +301,7 @@
         ],
         "params": {},
         "bookMods": {
-          "edmg": 1
+          "edmg": 0.01
         },
         "art": "kindle"
       },
@@ -434,14 +443,41 @@
         "behavior": "passive",
         "about": "The fire is yours now. Ultimate (passive, always on).",
         "notes": [
-          "+1% damage and +0.1% crit per rank."
+          "+1% additive damage and +0.1% crit per rank.",
+          "Multiplies your damage by {dmgMul} after enhanced damage (x{dmgMulMax} at rank {dmgMulMaxRank})."
         ],
         "params": {},
         "bookMods": {
-          "edmg": 1,
+          "edmg": 0.01,
           "crit": 0.1
         },
-        "art": "heart_of_the_sunken_kiln"
+        "art": "heart_of_the_sunken_kiln",
+        "dmgMul": {
+          "about": "v88g (Scott chose option B): multiplies weapon physical damage and skill damage after additive edmg, so rolled affixes still matter. byRank[rank], rank 0 = x1, rank 20 = x3.6 (linear +0.13 per rank). Applied in index.html Re and abSkillMul via ABBooks.dmgMul. Tokens {dmgMul} / {dmgMulMax} / {dmgMulMaxRank} in notes are filled on the skill tip.",
+          "byRank": [
+            1.0,
+            1.13,
+            1.26,
+            1.39,
+            1.52,
+            1.65,
+            1.78,
+            1.91,
+            2.04,
+            2.17,
+            2.3,
+            2.43,
+            2.56,
+            2.69,
+            2.82,
+            2.95,
+            3.08,
+            3.21,
+            3.34,
+            3.47,
+            3.6
+          ]
+        }
       },
       {
         "id": "bk_crown_ashfall",
@@ -482,7 +518,20 @@
     "_artNote": "art: borrow the painted icon of an existing skill (data/skill-art.json) until Koto paints book icons"
   },
   "strings": {
-    "kindLine": "{tier} {type} · Tier {n} of {total}", "tierLabel": "{tier} · Tier {n} of {total}", "rollLine": "Roll {pct}% of max", "preview": "Preview", "treePreviewBanner": "Preview: {book}", "treePreviewBack": "Back to the book", "treePreviewNote": "Read-only. Nothing is learned until you Read the book.", "previewBack": "Back", "previewHead": "{tree} tree: points · skill · effect", "previewAt": "{at}", "previewCrownHead": "Ultimate rewrite (the tree you pick):", "previewBefore": "Now ({tree}):", "previewAfter": "After:", "previewNote": "Preview only. Nothing is learned until you Read.",
+    "kindLine": "{tier} {type} · Tier {n} of {total}",
+    "tierLabel": "{tier} · Tier {n} of {total}",
+    "rollLine": "Roll {pct}% of max",
+    "preview": "Preview",
+    "treePreviewBanner": "Preview: {book}",
+    "treePreviewBack": "Back to the book",
+    "treePreviewNote": "Read-only. Nothing is learned until you Read the book.",
+    "previewBack": "Back",
+    "previewHead": "{tree} tree: points · skill · effect",
+    "previewAt": "{at}",
+    "previewCrownHead": "Ultimate rewrite (the tree you pick):",
+    "previewBefore": "Now ({tree}):",
+    "previewAfter": "After:",
+    "previewNote": "Preview only. Nothing is learned until you Read.",
     "teaches": "Teaches the {tree} tree.",
     "borrow": "Borrowed from the {cls}.",
     "crownLine": "Rewrites a tree's ultimate into {ult}.",
