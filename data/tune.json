@@ -6,6 +6,8 @@
   "hpMul": 1,
   "dmgMul": 1.18,
   "playerApsMul": 1.25,
+  "playerApsCap": 2.7,
+  "playerApsCapAbout": "v88h: replaces the old hardcoded 3.3 APS cap base. Final cap is playerApsCap * playerApsMul (2.7*1.25=3.375). Daggers stay the fastest 1H and still outpace a 2H, but cannot sit at 4.13 and dominate a 2H with an empty off-hand.",
   "playerDmgMul": 0.88,
   "spellFlatMul": 0.4,
   "spellFlatCap": 0.3,

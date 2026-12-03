@@ -287,7 +287,7 @@
     }
   ],
   "skills": {
-    "about": "Skills that only books teach. base = an existing skill to copy (behavior, art, scaling); the other fields replace its values. bookMods = passive stats per rank (the hero's stat bag: life, defense, crit, ias, frw, fres, lifeRegen, edmg, str, ar, mana, manaRegen). edmg is a FRACTION of damage (0.01 = +1%); v88g (Scott t1014u) fixed Tinder / Heart of the Pyre, which had edmg 1 = +100% per rank. dmgMul (Heart of the Pyre): a multiplicative damage bonus after additive edmg, byRank[rank], x3.6 at rank 20 (Scott chose option B).",
+    "about": "Skills that only books teach. base = an existing skill to copy (behavior, art, scaling); the other fields replace its values. bookMods = passive stats per rank (the hero's stat bag: life, defense, crit, ias, frw, fres, lifeRegen, edmg, str, ar, mana, manaRegen). edmg is a FRACTION of damage (0.01 = +1%); v88g (Scott t1014u) fixed Tinder / Heart of the Pyre, which had edmg 1 = +100% per rank. dmgMul (Heart of the Pyre): a multiplicative damage bonus after additive edmg, byRank[rank], x3.6 at rank 20 (Scott chose option B). v88h: Heart dmgMul appliesTo=physical (weapon/physical only, not elemental).",
     "list": [
       {
         "id": "bk_pyre_tinder",
@@ -444,7 +444,7 @@
         "about": "The fire is yours now. Ultimate (passive, always on).",
         "notes": [
           "+1% additive damage and +0.1% crit per rank.",
-          "Multiplies your damage by {dmgMul} after enhanced damage (x{dmgMulMax} at rank {dmgMulMaxRank})."
+          "Multiplies your weapon (physical) damage by {dmgMul} after enhanced damage (x{dmgMulMax} at rank {dmgMulMaxRank}). Does not multiply fire, cold, or lightning."
         ],
         "params": {},
         "bookMods": {
@@ -453,30 +453,31 @@
         },
         "art": "heart_of_the_sunken_kiln",
         "dmgMul": {
-          "about": "v88g (Scott chose option B): multiplies weapon physical damage and skill damage after additive edmg, so rolled affixes still matter. byRank[rank], rank 0 = x1, rank 20 = x3.6 (linear +0.13 per rank). Applied in index.html Re and abSkillMul via ABBooks.dmgMul. Tokens {dmgMul} / {dmgMulMax} / {dmgMulMaxRank} in notes are filled on the skill tip.",
+          "about": "v88h (Scott too strong on staging, Tink): multiplies weapon physical damage after additive edmg; does not multiply elemental sheet or skill elemental damage (appliesTo=physical). byRank is linear +0.02 per rank, x1.40 at rank 20 (was x3.60 in v88g). Applied in index.html Re on phys only, via ABBooks.dmgMul.",
           "byRank": [
             1.0,
-            1.13,
+            1.02,
+            1.04,
+            1.06,
+            1.08,
+            1.1,
+            1.12,
+            1.14,
+            1.16,
+            1.18,
+            1.2,
+            1.22,
+            1.24,
             1.26,
-            1.39,
-            1.52,
-            1.65,
-            1.78,
-            1.91,
-            2.04,
-            2.17,
-            2.3,
-            2.43,
-            2.56,
-            2.69,
-            2.82,
-            2.95,
-            3.08,
-            3.21,
-            3.34,
-            3.47,
-            3.6
-          ]
+            1.28,
+            1.3,
+            1.32,
+            1.34,
+            1.36,
+            1.38,
+            1.4
+          ],
+          "appliesTo": "physical"
         }
       },
       {

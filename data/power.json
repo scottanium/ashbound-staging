@@ -95,7 +95,11 @@
  "budget": {
   "unique": 1.2,
   "ashen": 1.25,
-  "ashenDividesOutAshenScale": true
+  "ashenDividesOutAshenScale": true,
+  "ashenScaleCap": 1.15,
+  "ashenScaleCapAbout": "v88h (Scott: fully awakened Searmark ~12k vs Uncooled Fang ~50k). When ashenDividesOutAshenScale is on, a 1-hand ashen weapon's ashenScale is capped at this value (Uncooled Fang's scale) before it divides item budget. Early epic twins (Searmark, Dawnkiln Brand) had ashenScale ~1.8–1.9, which crushed item power on Act 1 bases. 2-hand weapons already sit in or above Fang's sheet band (bigger bases) and are not capped. Fang (scale 1.15) is unchanged. Saved items pick this up on recalc; it never lowers a scale already at or below the cap.",
+  "twoHandDmgMul": 1.5,
+  "twoHandDmgMulAbout": "v88h (Scott: Uncooled Fang 1H, no off-hand, top ~42k vs Crackvow 2H ~43k). A two-hand weapon's base damage is multiplied by this after item power (js/ab-power.js num, key dmg), so 2H clearly beats a comparable 1H with an empty off-hand and sits near 1H + a good off-hand. 1.5 is in the 1.4–1.6 band. Item power, budget, and awaken stage still use the same curve as 1H; this is the 2H premium. Saved items pick it up on recalc."
  },
  "effect": {
   "useLevelPower": true,
@@ -535,7 +539,12 @@
    "perTier": 3,
    "max": 54
   },
-  "bossEvery": 4
+  "bossEvery": 4,
+  "riftHpExtra": {
+   "about": "v88h: extra HP from fromTier onward (mul = perTier^(tier-fromTier)). Tuned so a maxed L50 / Paragon 100 Pyre build takes about 20-30s on a T32 boss after Heart dmgMul was cut to x1.4 physical-only, and the same loadout with all gear unawakened takes about 60-90s. Early tiers are unchanged. The same ramp keeps higher tiers meaningfully harder if the ladder grows toward T100. perTier 1.12 => x3.90 at T32 (12 steps from 20).",
+   "fromTier": 20,
+   "perTier": 1.12
+  }
  },
  "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
  "crafting": {

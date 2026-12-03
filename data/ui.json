@@ -667,6 +667,13 @@
   "plus": "+",
   "minus": "\u2212",
   "lowerIsBetter": [],
+  "dps": {
+   "about": "v88h: Compared-to-equipped DPS estimates training-dummy DPS, not mid-damage * attacks/s. Weapon-damage skills are cooldown-bound, so APS barely changes dummy DPS; mid * APS was the bug that showed a huge gain for a faster 1H that actually lost dummy DPS. Formula: mid(phys+elem) * critFactor * (skillHitMul + apsWeight * aps). Heart dmgMul is already in the sheet mid.",
+   "includeCrit": true,
+   "includeElem": true,
+   "skillHitMul": 3,
+   "apsWeight": 0
+  },
   "layout": {
    "about": "v84x (TTPC-77): Compared to equipped is a two-column grid (stat name left, change right), one stat per row. columns is the name|value pair. js/ab-leui.js and js/ab-compare.js read these.",
    "columns": 2,
@@ -728,6 +735,21 @@
   "perfectTitle": "Perfect roll",
   "perfectColor": "#ffd27a",
   "perfectGlow": "rgba(255,190,80,.8)"
+ },
+ "brokenWeapon": {
+  "about": "v88h: when a weapon's durability is 0, Re() multiplies its physical damage by 0.5. The item card (weapons only) and the character sheet show this warning so the half-damage state is obvious. A toast and a HUD chip also fire when any equipped item first drops to lowPct (20%) or breaks (dur 0). Armor/off-hand breaks do not use the half-damage wording.",
+  "item": "Broken: half damage",
+  "sheet": "Broken: half damage",
+  "lowItem": "Low durability",
+  "lowSheet": "Low durability",
+  "lowPct": 0.2,
+  "lowToast": "{name} is running low on durability.",
+  "brokeToast": "{name} broke: half damage",
+  "brokeToastOther": "{name} broke.",
+  "hudLow": "Low durability: {name}",
+  "hudBroke": "Broken: {name}",
+  "toastT": 2.8,
+  "toastKind": "bad"
  },
  "itemCard": {
   "closeOnMove": true,
