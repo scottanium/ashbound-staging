@@ -81,9 +81,44 @@
     if (cfg().ruleWins !== false && root.ABLeFilter && ABLeFilter.verdict) { var r = ABLeFilter.verdict(it); if (r && r.act && r.act !== "hide") return false; }
     return true;
   }
+  /* v88m: Uniques chip row — Show all / Ashen only / Class weapons only (data/pickup.json ground.uniqueKind). */
+  function ukcfg() { var c = cfg(); return (c && c.uniqueKind && c.uniqueKind.enabled !== false) ? c.uniqueKind : null; }
+  function uniqueKindOpts() { var k = ukcfg(); return k ? (k.options || ["all", "ashen", "classWeapon"]).slice() : []; }
+  function uniqueKindMode() {
+    var k = ukcfg(); if (!k) return "all"; var v = settings()[k.setting || "groundUniqueKind"], o = uniqueKindOpts();
+    if (v && o.indexOf(v) >= 0) return v;
+    return o.indexOf(k["default"]) >= 0 ? k["default"] : "all";
+  }
+  function uniqueKindLabel(v) {
+    var k = ukcfg() || {};
+    if (v === "ashen") return k.ashenLabel || "Ashen only";
+    if (v === "classWeapon") return k.classWeaponLabel || "Class weapons only";
+    return k.allLabel || "Show all";
+  }
+  function setUniqueKind(v, s) {
+    var k = ukcfg(); if (!k || uniqueKindOpts().indexOf(v) < 0) return null; s = s || settings();
+    s[k.setting || "groundUniqueKind"] = v;
+    var t = v === "ashen" ? (k.toastAshen || "Showing only Ashen uniques.") : v === "classWeapon" ? (k.toastClassWeapon || "Showing only class weapons.") : (k.toastAll || "Showing every unique.");
+    return { uniqueKind: v, toast: t };
+  }
+  function isUniqueIt(it) { return !!(it && (it.uniqueId || it.rarity === "unique")); }
+  function uniqueKindHidden(it) {
+    var k = ukcfg(); if (!k || !it) return false;
+    var v = uniqueKindMode(); if (v === "all") return false;
+    if (!isUniqueIt(it)) return false;
+    var F = root.ABLeFilter || {};
+    var ashen = F.isAshen ? F.isAshen(it) : !!(it.ashen);
+    var cw = F.isClassWeapon ? F.isClassWeapon(it) : !!(it.classWeapon || it.superUnique);
+    if (v === "ashen" && ashen) return false;
+    if (v === "classWeapon" && cw) return false;
+    if (spared(it) && v === "all") return false;
+    if (cfg().ruleWins !== false && F.verdict) { var r = F.verdict(it); if (r && r.act && r.act !== "hide") return false; }
+    return true;
+  }
   function hidden(it) {
     if (it && it.item) it = it.item;
     if (it && root.ABLeFilter && ABLeFilter.kindHides && ABLeFilter.kindHides(it)) return true; /* v88a: Loot Filter 'Hide' on Kind Unique / Ashen unique */
+    if (it && uniqueKindHidden(it)) return true;
     if (it && it.charm && ccfg()) return charmHidden(it);
     var m = mode(); if (!m || !it || !(m.hide || []).length) return false;
     if (cfg().gearOnly !== false && !isGear(it)) return false;
@@ -187,5 +222,5 @@
     });
     return moved;
   }
-  root.ABGround = { place: place, fixLoots: fixLoots, cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
+  root.ABGround = { place: place, fixLoots: fixLoots, cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, uniqueKindCfg: ukcfg, uniqueKindOpts: uniqueKindOpts, uniqueKindMode: uniqueKindMode, setUniqueKind: setUniqueKind, uniqueKindLabel: uniqueKindLabel, uniqueKindHidden: uniqueKindHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -15,10 +15,29 @@
   /* v88a (Scott): 'Ashen unique' is its own Kind. A rule saved from v88a on (rule.v >= 2) reads Kind 'Unique' as regular uniques only;
      older saved rules keep matching Ashen uniques as Unique (data/lootfilter.json ashenKind). */
   function isAshen(it) { return !!(it && (it.ashen || (root.ABAshen && ABAshen.isAshen && ABAshen.isAshen(it)))); }
+  function uniqueDef(id) {
+    var U = (root.ASHBOUND_DATA && ASHBOUND_DATA.uniques) || [], i;
+    if (!id) return null;
+    for (i = 0; i < U.length; i++) if (U[i] && U[i].id === id) return U[i];
+    return null;
+  }
+  /* v88m: a T30+ per-class chase weapon is tagged classWeapon (or superUnique) on its unique definition. Documented in data/lootfilter.json classWeapon. */
+  function isClassWeapon(it) {
+    if (!it) return false;
+    if (it.classWeapon || it.superUnique) return true;
+    var def = uniqueDef(it.uniqueId || it.id);
+    return !!(def && (def.classWeapon || def.superUnique));
+  }
   function famOk(fam, it, v) {
-    var ak = D().ashenKind || {};
+    var ak = D().ashenKind || {}, nv = (v || 1) >= (ak.ruleV || 2);
     if (fam === "ashen") return isAshen(it);
-    if (fam === "unique") { if (!(it.rarity === "unique" || it.uniqueId)) return false; return !(ak.enabled !== false && (v || 1) >= (ak.ruleV || 2) && isAshen(it)); }
+    if (fam === "classWeapon") return isClassWeapon(it);
+    if (fam === "unique") {
+      if (!(it.rarity === "unique" || it.uniqueId)) return false;
+      if (ak.enabled !== false && nv && isAshen(it)) return false;
+      if (nv && isClassWeapon(it)) return false;
+      return true;
+    }
     return it.rarity === fam;
   }
   function match(c, it, v) {
@@ -86,7 +105,7 @@
         '<button type="button" class="le-fdel" data-act="le-filter-del" data-i="' + i + '" aria-label="Delete">\u00d7</button></div>';
     }).join("");
     return '<div class="le-fsheet" role="dialog" aria-label="' + esc(d.title || "Loot Filter") + '"><div class="le-fin"><div class="le-fhead"><b>' + esc(d.title || "Loot Filter") + "</b><span>" + esc(d.help || "") + "</span></div>" +
-      minRow() + charmRow() + '<div class="le-frules">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
+      minRow() + charmRow() + uniqueKindRow() + '<div class="le-frules">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
       '<div class="le-fbtns"><button type="button" class="btn slim le-btn le-fmaster" data-act="le-filter-onoff">' + esc(d.title || "Loot Filter") + ": " + (f.on ? "on" : "off") + '</button><span class="le-fgap"></span>' +
       (f.rules.length < (d.max || 20) ? '<button type="button" class="btn slim le-btn" data-act="le-filter-edit" data-i="new">' + esc(d.addLabel || "New rule") + "</button>" : "") +
       '<button type="button" class="btn slim primary le-btn" data-act="le-filter-close">Done</button></div></div></div>';
@@ -111,6 +130,15 @@
     return '<div class="le-frow le-fcharms" data-ground-charms="' + esc(cur) + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Charms") + '</span><div class="le-fchips">' + ch + "</div></div>" +
       '<p class="le-fcharmhelp">' + esc(k.rowHelp || "") + "</p>";
   }
+  // v88m: 'Uniques [Show all] [Ashen only] [Class weapons only]' (data/pickup.json ground.uniqueKind)
+  function uniqueKindRow() {
+    var G = root.ABGround, k = G && G.uniqueKindCfg && G.uniqueKindCfg(); if (!k) return "";
+    var cur = G.uniqueKindMode();
+    var ch = G.uniqueKindOpts().map(function (id) { var on = id === cur;
+      return '<button type="button" class="le-fchip le-fukchip' + (on ? " is-on" : "") + '" data-act="le-filter-uniquekind" data-val="' + esc(id) + '" aria-pressed="' + on + '">' + esc(G.uniqueKindLabel(id)) + "</button>"; }).join("");
+    return '<div class="le-frow le-funiques" data-ground-uniquekind="' + esc(cur) + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Uniques") + '</span><div class="le-fchips">' + ch + "</div></div>" +
+      '<p class="le-fukhelp">' + esc(k.rowHelp || "") + "</p>";
+  }
   function saveSettings(h) { bump(); try { h.o.ui.rev = (h.o.ui.rev || 0) + 1; } catch (e) {} return { save: false, le: "filter", settings: true }; }
   function install() {
     if (!root.ABLeGame || ABLeGame.ACTS["le-filter-open"]) return;
@@ -118,6 +146,7 @@
     A("le-filter-open", function (h) { cfg(); h.o.ui.leFilter = true; h.o.ui.leFEdit = null; return { save: false }; });
     A("le-filter-min", function (h, d) { var G = root.ABGround; var r = G && G.setMin ? G.setMin(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-charms", function (h, d) { var G = root.ABGround; var r = G && G.setCharms ? G.setCharms(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
+    A("le-filter-uniquekind", function (h, d) { var G = root.ABGround; var r = G && G.setUniqueKind ? G.setUniqueKind(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-close", function (h) { h.o.ui.leFilter = false; h.o.ui.leFEdit = null; persist(h); return { save: false }; });
     A("le-filter-onoff", function (h) { var f = cfg(); f.on = !f.on; persist(h); return saveSettings(h); });
     A("le-filter-toggle", function (h, d) { var r = cfg().rules[+d.i]; if (r) { r.on = r.on === false; persist(h); } return saveSettings(h); });
@@ -183,6 +212,8 @@
       ".le-fminhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
       ".le-fcharms{border-bottom:1px solid var(--line-dim,#5a4630);padding-bottom:3px}.le-fcharmchip{color:var(--rk,inherit)}.le-fcharmchip.is-on{color:var(--rk,#ffe2a8);border-color:var(--rk,#ffd38a);box-shadow:inset 0 0 0 1px var(--rk,#ffd38a)}",
       ".le-fcharmhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
+      ".le-funiques{border-bottom:1px solid var(--line-dim,#5a4630);padding-bottom:3px}.le-fukchip.is-on{color:#ffe2a8;border-color:#ffd38a;box-shadow:inset 0 0 0 1px #ffd38a}",
+      ".le-fukhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
       ".le-fstep{width:32px;height:32px;border:1px solid var(--line-dim,#5a4630);border-radius:4px;background:rgba(0,0,0,.35);color:inherit;font-size:15px}"
     ].join("");
     (root.document.head || root.document.documentElement).appendChild(s);
@@ -190,6 +221,6 @@
   if (root.document) { if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", css); else css(); }
   install();
   /* hide rule on Kind Unique / Ashen also keeps the drop out of Pick up / E / taps (js/ab-ground.js hidden) */
-  function kindHides(it) { var ak = D().ashenKind || {}; if (ak.hideHidesDrop === false) return false; var v = verdict(it); return !!(v && v.act === "hide" && v.cond && (v.cond.family === "ashen" || v.cond.family === "unique")); }
-  root.ABLeFilter = { kindHides: kindHides, isAshen: isAshen, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
+  function kindHides(it) { var ak = D().ashenKind || {}; if (ak.hideHidesDrop === false) return false; var v = verdict(it); return !!(v && v.act === "hide" && v.cond && (v.cond.family === "ashen" || v.cond.family === "unique" || v.cond.family === "classWeapon")); }
+  root.ABLeFilter = { kindHides: kindHides, isAshen: isAshen, isClassWeapon: isClassWeapon, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
 })(typeof window !== "undefined" ? window : globalThis);

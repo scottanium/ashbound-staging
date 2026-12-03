@@ -417,6 +417,8 @@
   function capstoneDrop(it, rg) {
     if (!on() || !isUniq(it) || it.ashen || (root.ABCraft && ABCraft.isAshen && ABCraft.isAshen(it)) || !isCapstoneId(it)) return it;
     var to = (UD().capstoneMythical || {}).tier || "mythical";
+    /* v88m testKit: an explicit spawn rarity wins, unless it is already the capstone Mythical rank. */
+    if (it.spawnTier && it.spawnTier !== to) return it;
     if (famRank(it) === to || it.forgeRank) return it;
     famApplyRank(it, to, null, rg || rng(), { drop: true });
     return it;

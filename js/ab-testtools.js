@@ -1,21 +1,36 @@
 /* Ashbound STAGING-ONLY Test Tools. Loaded by index.html only when ASHBOUND_CONFIG.STAGING === true, and this file does nothing
    unless that is true AND the game handed over its bridge. The live build never loads it and has no menu button or panel for it.
-   Panel: Menu > TEST tools. Spawn items (base / rarity / unique / set / runeword / rune / gem / flask / charm, item level, sockets),
+   Panel: Menu > TEST tools. Spawn items (base / rarity / unique / Ashen / set / class weapon / runeword / rune / gem / flask / charm, item level, sockets),
    set the hero's level, add points and gold, ignore level and stat requirements, jump to any zone.
-   Also spawn 1/5/10 random maxed uniques raised to Mythical (top upgrade tier; no separate awakened flag) or random maxed set pieces. Also spawn a random maxed Mythical normal item (no unique or set). */
+   Also spawn 1/5/10 random maxed uniques raised to Mythical (top upgrade tier; no separate awakened flag) or random maxed set pieces (including Mythical). Also spawn a random maxed Mythical normal item (no unique or set). */
 (function () {
   "use strict";
   var C = self.ASHBOUND_CONFIG, B = self.ABSTG_BRIDGE;
   if (!C || C.STAGING !== true || !B) return;
-  var S = { kind: "gear", base: "", rarity: "rare", ilvl: 20, sockets: 0, unique: "", set: "", word: "", rune: "", gem: "", flask: "life", charm: "small", count: 1, mythCount: 1, lvl: 30, pts: 5, gold: 1000, zone: "", msg: "" };
+  var S = { kind: "gear", base: "", rarity: "rare", spawnRarity: "mythical", ilvl: 20, sockets: 0, unique: "", set: "", word: "", rune: "", gem: "", flask: "life", charm: "small", count: 1, mythCount: 1, lvl: 30, pts: 5, gold: 1000, zone: "", msg: "" };
   self.ABSTG_IGNORE = false;
-  var KINDS = [["gear", "Base item"], ["unique", "Unique"], ["set", "Set item"], ["runeword", "Runeword"], ["rune", "Rune"], ["gem", "Gem"], ["flask", "Flask"], ["charm", "Charm"]];
+  var KINDS = [["gear", "Base item"], ["unique", "Unique"], ["ashen", "Ashen unique"], ["classWeapon", "Class weapon"], ["set", "Set item"], ["runeword", "Runeword"], ["rune", "Rune"], ["gem", "Gem"], ["flask", "Flask"], ["charm", "Charm"]];
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function opts(list, cur, val, lab) { return list.map(function (x) { var v = val(x); return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? " selected" : "") + ">" + esc(lab(x)) + "</option>"; }).join(""); }
   function sel(key, list, val, lab) { if (!S[key] && list.length) S[key] = val(list[0]); return '<select class="tt-in" data-tt="' + key + '">' + opts(list, S[key], val, lab) + "</select>"; }
   function num(key, min, max) { return '<input class="tt-in tt-num" data-tt="' + key + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + esc(S[key]) + '">'; }
   function row(label, ctl) { return '<label class="tt-row"><span>' + esc(label) + "</span>" + ctl + "</label>"; }
   function bases() { return B.bases.slice().sort(function (a, b) { return (a.slot || "").localeCompare(b.slot || "") || a.ilvl - b.ilvl || a.name.localeCompare(b.name); }); }
+  function spawnCfg() { var f = ((self.ASHBOUND_DATA || {}).forge || {}).testKit; return (f && f.spawn) || { rarities: ["epic", "legendary", "fabled", "mythical"], defaultRarity: "mythical" }; }
+  function spawnRarities() {
+    var ids = spawnCfg().rarities || ["epic", "legendary", "fabled", "mythical"], R = ((self.ASHBOUND_DATA || {}).rarityTable || (self.ASHBOUND_DATA || {}).rarity || {}).ranks || [];
+    return ids.map(function (id) { var r = R.find(function (x) { return x.id === id; }); return [id, r ? r.name : id.charAt(0).toUpperCase() + id.slice(1)]; });
+  }
+  function isAshenDef(u) { return !!(u && (u.ashen || (u.id && String(u.id).indexOf("ashen_") === 0))); }
+  function isClassWeaponDef(u) { return !!(u && (u.classWeapon || u.superUnique)); }
+  function sortUniques(list) { return (list || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); }); }
+  function uniqueList() { return sortUniques(B.uniques); }
+  function ashenList() { return sortUniques((B.uniques || []).filter(isAshenDef)); }
+  function classWeaponList() { return sortUniques((B.uniques || []).filter(isClassWeaponDef)); }
+  function spawnRarityRow() {
+    if (!S.spawnRarity) S.spawnRarity = spawnCfg().defaultRarity || "mythical";
+    return row("Rarity", sel("spawnRarity", spawnRarities(), function (x) { return x[0]; }, function (x) { return x[1]; }));
+  }
   function render() {
     var o = B.o, p = o.player, h = [];
     if (!p) return '<p class="small">Start a hero first.</p>';
@@ -26,11 +41,21 @@
       h.push(row("Base", sel("base", bases(), function (b) { return b.id; }, function (b) { return b.name + " \u00b7 " + b.slot + " \u00b7 il" + b.ilvl; })));
       h.push(row("Rarity", sel("rarity", [["common", "Common"], ["magic", "Magic"], ["rare", "Rare"]], function (x) { return x[0]; }, function (x) { return x[1]; })));
       h.push(row("Item level", num("ilvl", 1, 80))); h.push(row("Sockets", num("sockets", 0, 6)));
-    } else if (S.kind === "unique") {
-      h.push(row("Unique", sel("unique", B.uniques.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }), function (u) { return u.id; }, function (u) { return u.name + " \u00b7 lvl " + u.qlvl; })));
-      h.push(row("Sockets", num("sockets", 0, 6)));
+    } else if (S.kind === "unique" || S.kind === "ashen" || S.kind === "classWeapon") {
+      var ulist = S.kind === "ashen" ? ashenList() : S.kind === "classWeapon" ? classWeaponList() : uniqueList();
+      var lab = S.kind === "ashen" ? "Ashen unique" : S.kind === "classWeapon" ? "Class weapon" : "Unique";
+      if (ulist.length) {
+        h.push(row(lab, sel("unique", ulist, function (u) { return u.id; }, function (u) { return u.name + " \u00b7 lvl " + u.qlvl; })));
+        h.push(spawnRarityRow());
+        h.push(row("Item level", num("ilvl", 1, 80)));
+        h.push(row("Sockets", num("sockets", 0, 6)));
+      } else {
+        h.push('<p class="small muted">No ' + esc(lab.toLowerCase()) + "s in the game yet. The list will fill when they land.</p>");
+      }
     } else if (S.kind === "set") {
       h.push(row("Set item", sel("set", B.sets.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }), function (u) { return u.id; }, function (u) { return u.name + " \u00b7 " + u.setId; })));
+      h.push(spawnRarityRow());
+      h.push(row("Item level", num("ilvl", 1, 80)));
     } else if (S.kind === "runeword") {
       h.push(row("Runeword", sel("word", B.words, function (w) { return w.id; }, function (w) { return w.name + " (" + w.runes.map(function (r) { return (B.rune(r) || {}).name || r; }).join("+") + ")"; })));
     } else if (S.kind === "rune") {
@@ -45,7 +70,7 @@
     h.push(row("How many", num("count", 1, 20)));
     h.push('<div class="row"><button class="btn primary" data-act="tt-add">Add to pack</button><button class="btn" data-act="tt-equip">Add and equip</button></div></section>');
     h.push('<section class="tt-card"><h3>Spawn maxed</h3>');
-    h.push('<p class="small muted">Random Ashen unique (or a set piece, capped at Fabled) with best base defense, full sockets, and top legal rank. Only Ashen uniques can be Mythical. There is no separate awakened flag.</p>');
+    h.push('<p class="small muted">Random Ashen unique or set piece with best base defense, full sockets, and top legal rank. Sets can now be Mythical (same as a natural Mythical set drop). There is no separate awakened flag.</p>');
     h.push('<div class="row tt-counts">' + [1, 5, 10].map(function (n) {
       return '<button class="btn' + (S.mythCount === n ? " primary" : "") + '" data-act="tt-mc" data-n="' + n + '">' + n + "</button>";
     }).join("") + "</div>");
@@ -92,8 +117,32 @@
      at the item level and rank in data/forge.json testKit.uniqueBuild, so a generated unique has the lines, effect and capstone of a dropped one. */
   function ubuild() { var f = ((self.ASHBOUND_DATA || {}).forge || {}).testKit; return (f && f.uniqueBuild) || { ilvl: 54, tier: "mythical" }; }
   function buildUnique(id, il, tier) {
-    var u = ubuild(), d = B.dropUnique ? B.dropUnique(id, Math.max(il || 0, u.ilvl || 0), tier === undefined ? u.tier : tier) : null;
+    var u = ubuild(), want = tier === undefined ? (S.spawnRarity || u.tier || spawnCfg().defaultRarity || "mythical") : tier;
+    var d = B.dropUnique ? B.dropUnique(id, Math.max(il || 0, u.ilvl || 0, S.ilvl || 0), want) : null;
     return d || B.Lt(id);
+  }
+  function rankId(id) {
+    var R = ((self.ASHBOUND_DATA || {}).rarityTable || (self.ASHBOUND_DATA || {}).rarity || {}).ranks || [], i;
+    for (i = 0; i < R.length; i++) if (R[i].id === id) return R[i].rank || 0;
+    return 0;
+  }
+  function applySetRank(it, tier, rng) {
+    if (!it || !tier) return it;
+    rng = rng || Math.random;
+    it.spawnTier = tier;
+    var cur = (self.ABCraft && ABCraft.displayId && ABCraft.displayId(it)) || it.tier || "epic";
+    if (tier === "mythical" && self.ABForge && ABForge.famApplyRank && !it.forgeRank) {
+      ABForge.famApplyRank(it, "mythical", null, rng, { drop: true });
+      return it;
+    }
+    if (rankId(tier) > rankId(cur) && self.ABForge && ABForge.famApplyRank) {
+      ABForge.famApplyRank(it, tier, null, rng, { drop: true });
+      return it;
+    }
+    if (cur !== tier) { it.tier = tier; if (it.tierRoll && it.tierRoll.from === tier) delete it.tierRoll; }
+    if (self.ABLootPick && ABLootPick.rollSetAffixes) ABLootPick.rollSetAffixes(it, rng);
+    if (self.ABForge && ABForge.setLift) ABForge.setLift(it, true);
+    return it;
   }
   function maxOut(it) {
     var b = baseOf(it);
@@ -108,14 +157,15 @@
     if (self.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
     return it;
   }
-  function makeSet(def) {
+  function makeSet(def, il, tier) {
     if (!def) return null;
-    var it = B._e(def.baseId);
+    var it = B._e(def.baseId), want = tier === undefined ? (S.spawnRarity || spawnCfg().defaultRarity || "mythical") : tier;
     if (!it) return null;
     if (it.uniqueId || it.rarity === "unique") return null;
-    if (!B.Ho(it, def)) return null;
+    it.ilvl = Math.max(it.ilvl || 1, il || S.ilvl || 1);
+    if (!B.Ho(it, def)) return null; /* no ctx: do not randomly roll a drop rank; the picker chooses it */
     it.identified = true;
-    return it;
+    return applySetRank(it, want);
   }
   function spawnMaxed(kind, n) {
     var out = [], i, it, def;
@@ -139,8 +189,8 @@
     for (var i = 0; i < Math.max(1, Math.min(20, S.count | 0)); i++) {
       var it = null;
       if (k === "gear") { it = B.le(il, 0, Math.random, { baseId: S.base, rarity: S.rarity }); if (so) B.rn(it, so); }
-      else if (k === "unique") { it = buildUnique(S.unique, il); if (so) B.rn(it, so); }
-      else if (k === "set") { var si = B.sets.find(function (x) { return x.id === S.set; }); it = makeSet(si); }
+      else if (k === "unique" || k === "ashen" || k === "classWeapon") { it = buildUnique(S.unique, il, S.spawnRarity); if (it && so) B.rn(it, so); }
+      else if (k === "set") { var si = B.sets.find(function (x) { return x.id === S.set; }); it = makeSet(si, il, S.spawnRarity); }
       else if (k === "runeword") {
         var w = B.words.find(function (x) { return x.id === S.word; }), bs = B.bases.filter(function (b) { return w.slots.indexOf(b.slot) >= 0 && (b.maxSockets || 0) >= w.runes.length; }).sort(function (a, b) { return a.ilvl - b.ilvl; });
         var pick = bs.find(function (b) { return b.id === S.base; }) || bs[0]; if (!pick) return n;
@@ -176,6 +226,10 @@
     var o = B.o, p = o.player; if (!p) return;
     if (e === "tt-zonetest") { zoneTest(p); return; }
     if (e === "tt-add" || e === "tt-equip") {
+      if ((S.kind === "classWeapon" && !classWeaponList().length) || (S.kind === "ashen" && !ashenList().length) || (S.kind === "unique" && !S.unique)) {
+        say(S.kind === "classWeapon" ? "No class weapons in the game yet." : "Pick an item first.");
+        B.se(); B.refresh(); return;
+      }
       var items = make(), ok = 0, last = null;
       items.forEach(function (it) { if (give(it)) { ok++; last = it; } });
       if (e === "tt-equip" && last && last.slot) { var slot = last.slot === "ring" ? (p.equipment.ring1 ? "ring2" : "ring1") : last.slot; B.equip(last, slot); }
@@ -237,6 +291,10 @@
   function onChange(ev) {
     var el = ev.target; if (!el || !el.dataset || !el.dataset.tt || !el.closest || !el.closest("#panel")) return;
     var k = el.dataset.tt, v = el.type === "number" ? Number(el.value) : el.value; S[k] = v; S.msg = "";
+    if (k === "kind") {
+      var list = S.kind === "ashen" ? ashenList() : S.kind === "classWeapon" ? classWeaponList() : S.kind === "unique" ? uniqueList() : [];
+      if (list.length && !list.some(function (u) { return u.id === S.unique; })) S.unique = list[0].id;
+    }
     if (k === "kind" || k === "base") B.refresh();
   }
   document.addEventListener("change", onChange);
@@ -248,6 +306,6 @@
       ".tt .btn{min-height:44px}.tt .row{display:flex;gap:8px;flex-wrap:wrap}.tt .row .btn{flex:1 1 120px}.tt-counts .btn{flex:1 1 44px}";
     document.head.appendChild(st);
   }
-  self.ABSTG = { render: render, act: act, state: S, menuButton: menuButton };
+  self.ABSTG = { render: render, act: act, state: S, menuButton: menuButton, buildUnique: buildUnique, makeSet: makeSet, applySetRank: applySetRank, classWeaponList: classWeaponList, ashenList: ashenList };
   B.refresh();
 })();

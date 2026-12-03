@@ -158,6 +158,12 @@
     if (!pick) pick = Object.keys(odds)[0];
     if (pick === "mythical" && st.mythicalToFabled !== false) pick = "fabled";
     var base = item.tier || "epic";
+    /* v88m: a Mythical roll stays Mythical and is built like a Forge Rank Up (real Mythical, not a renamed Fabled). */
+    if (pick === "mythical" && st.mythicalToFabled === false && st.mythicalApplyRank !== false && root.ABForge && ABForge.famApplyRank) {
+      if (rankOf(pick) > rankOf(base)) item.tierRoll = { from: base, v: 1 };
+      ABForge.famApplyRank(item, "mythical", null, rng, { drop: true });
+      return item;
+    }
     if (rankOf(pick) > rankOf(base)) { item.tierRoll = { from: base, v: 1 }; item.tier = pick; }
     return item;
   }
