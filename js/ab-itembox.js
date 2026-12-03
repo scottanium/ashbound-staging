@@ -110,7 +110,7 @@
     if (act === "to-shared") return { icon: "shared", label: "Shared" };
     if (act === "to-pack") return { icon: "pack", label: "Pack" };
     if (act === "to-charms") return { icon: "pouch", label: "Pouch" };
-    if (act === "to-cube") return { icon: "cube", label: "Box" };
+    if (act === "to-cube") return { icon: "cube", label: "Put in cube" };
     if (act === "consume-into") return { icon: "consume", label: "Consume" };
     if (act === "consume-sleep") return { icon: "sleep", label: "Sleep" };
     if (act === "consume-awaken") return { icon: "awaken", label: "Awaken" };

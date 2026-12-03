@@ -5,8 +5,8 @@
 (function (root) {
   "use strict";
   var C = root.ASHBOUND_CONFIG, B = root.ABSTG_BRIDGE;
-  var Q = { level: 50, paragon: 0, rarity: "legendary", mix: "none", confirm: false, msg: "" };
-  var V = { q: "", cat: "all", slot: "", rarity: "rare", ilvl: 20, exact: "", pick: "", msg: "", listTop: 0 };
+  var Q = { level: 50, paragon: 0, rarity: "legendary", mix: "none", awaken: "none", confirm: false, msg: "" };
+  var V = { q: "", cat: "all", slot: "", rarity: "rare", ilvl: 20, exact: "", pick: "", msg: "", listTop: 0, awaken: "none", awakenLevel: 1, maxUp: false, preview: null };
 
   function D() { return root.ASHBOUND_DATA || {}; }
   function forgeKit() { return ((D().forge || {}).testKit) || {}; }
@@ -377,7 +377,13 @@
     spendStats(p, classPreset(p));
     spendTrees(p, classPreset(p));
     p.equipment = p.equipment || {};
-    rollGear(p, rarity, mix, capIlvl(p.level));
+    var gear = rollGear(p, rarity, mix, capIlvl(p.level));
+    if (Q.awaken === "full") {
+      (gear || []).forEach(function (it) { applyMaxUpgrades(it); applyAwaken(it, "full"); });
+      Object.keys(p.equipment || {}).forEach(function (k) {
+        if (p.equipment[k]) { applyMaxUpgrades(p.equipment[k]); applyAwaken(p.equipment[k], "full"); }
+      });
+    }
     fillFlasks(p);
     if (B.se) B.se();
     if (o.sheet) { p.hp = o.sheet.life; p.mana = o.sheet.mana; }
@@ -409,6 +415,11 @@
     h.push('<label class="tt-row"><span>Mix</span><select class="tt-in" data-tk="mix">' + mixes.map(function (x) {
       return '<option value="' + esc(x[0]) + '"' + (Q.mix === x[0] ? " selected" : "") + ">" + esc(x[1]) + "</option>";
     }).join("") + "</select></label>");
+    if (!Q.awaken) Q.awaken = "none";
+    h.push('<label class="tt-row"><span>Gear</span><select class="tt-in" data-tk="awaken">' +
+      [["none", "As rolled"], ["full", "Fully awakened + maxed upgrades"]].map(function (x) {
+        return '<option value="' + x[0] + '"' + (Q.awaken === x[0] ? " selected" : "") + ">" + x[1] + "</option>";
+      }).join("") + "</select></label>");
     if (!Q.confirm) {
       h.push('<button type="button" class="btn primary" data-act="tt-qb-prep">Quick build…</button>');
     } else {
@@ -520,6 +531,95 @@
     return rows;
   }
 
+  function iconHtml(it) {
+    if (!it) return '<span class="shop-ico"></span>';
+    var inner = "";
+    if (root.ASHBOUND && ASHBOUND.itemIcon) inner = ASHBOUND.itemIcon(it);
+    else if (root.ABIcons && ABIcons.item) inner = ABIcons.item(it);
+    else if (root.ABBench && ABBench.icoWrap && Wicon) inner = Wicon(it);
+    var cls = (root.ABCraft && ABCraft.rankCss) ? ABCraft.rankCss(it) : ("rar-" + (it.rarity || "common"));
+    if (root.abRankCss) cls = root.abRankCss(it);
+    return '<span class="shop-ico ' + cls + '">' + (inner || "") + (root.ABWear && ABWear.cellHtml ? ABWear.cellHtml(it) : "") + "</span>";
+  }
+  function Wicon(it) { try { return (root.ABForge && ABForge.icon) ? ABForge.icon(it) : ""; } catch (e) { return ""; } }
+  function applyAwaken(it, mode, level) {
+    if (!it || !root.ABAwaken) return it;
+    var AW = root.ABAwaken;
+    if (!AW.eligible || !AW.eligible(it)) return it;
+    var cap = AW.maxStage ? AW.maxStage(it) : 0;
+    if (!(cap > 0)) return it;
+    if (!mode || mode === "none") return it;
+    var want = mode === "full" ? cap : Math.max(0, Math.min(cap, Number(level) || 0));
+    if (!(want > 0)) return it;
+    if (mode === "full" && AW.testMax) { AW.testMax(player(), it); return it; }
+    var a = AW.ensure(it);
+    a.asleep = false; a.starved = false; a.stage = want; a.active = null;
+    if (it.dormant) it.dormant = false;
+    if (AW.need) a.ichor = Math.max(a.ichor || 0, AW.need(want) || 0);
+    var hMax = ((root.ASHBOUND_DATA || {}).power || {}).awaken || {};
+    a.hunger = ((hMax.hunger || {}).max) || 100;
+    return it;
+  }
+  function applyMaxUpgrades(it) {
+    if (!it || !root.ABForge) return it;
+    var F = root.ABForge, i, n, guard, t, af;
+    if (F.isNormal && F.isNormal(it) && F.nextRank) {
+      guard = 0;
+      while (guard++ < 8) {
+        n = F.nextRank(it);
+        if (!n) break;
+        if (it.rarity === "common" || it.rarity === "magic") break;
+        if (root.ABCraft && ABCraft.canSetTier) { var ck = ABCraft.canSetTier(it, n); if (!ck.ok) break; }
+        if (F.addRankTemper) F.addRankTemper(it, n);
+        it.rarity = n; it.tier = n;
+      }
+    }
+    if (F.imbueMax && F.canImbue && F.imbue) {
+      guard = 0;
+      while (guard++ < 8) {
+        var p = player();
+        if (!F.canImbue(p, it).ok && F.imbueMax(it) <= ((it.affixes || []).length)) break;
+        /* don't spend mats; stop at legal cap by reading imbueMax */
+        break;
+      }
+    }
+    if (F.honeTarget) {
+      for (i = 0; i < (it.affixes || []).length; i++) {
+        guard = 0;
+        while (guard++ < 12) {
+          t = F.honeTarget(it, i);
+          if (!t) break;
+          af = it.affixes[i];
+          if (t.swap) {
+            af.id = t.swap.id || af.id; af.name = t.swap.name || af.name;
+            if (t.swap.group) af.group = t.swap.group;
+            if (t.tier != null) af.tier = t.tier;
+            if (t.swap.min != null) { af.min = t.swap.min; af.max = t.swap.max; }
+          } else if (t.tier != null && t.tier > (af.tier || 0)) af.tier = t.tier;
+          else break;
+        }
+      }
+    }
+    if (it.temperMax != null) it.temper = it.temperMax;
+    return it;
+  }
+  function finishVendorItem(it) {
+    if (!it) return it;
+    it.identified = true;
+    if (V.maxUp) applyMaxUpgrades(it);
+    applyAwaken(it, V.awaken, V.awakenLevel);
+    return it;
+  }
+  function previewItem() { return V.preview || null; }
+  function openPreview(it) {
+    var o = S();
+    V.preview = it || null;
+    if (!o || !o.ui) return;
+    if (it) o.ui.selected = { uid: it.uid, from: "testvendor" };
+    else o.ui.selected = null;
+    if (B && B.refresh) B.refresh();
+  }
+
   function makeVendorItem(row) {
     if (!row || !B) return null;
     var il = capIlvl(V.ilvl || 1), rar = V.rarity || "rare", it = null;
@@ -534,7 +634,7 @@
       var pick = bs[0];
       if (pick) { it = B._e(pick.id); if (B.rn) B.rn(it, w.runes.length); (w.runes || []).forEach(function (r) { if (B.on && B.Oe) B.on(it, B.Oe(r)); }); }
     }
-    if (it) it.identified = true;
+    if (it) { it.identified = true; finishVendorItem(it); }
     return it;
   }
 
@@ -542,8 +642,9 @@
     if (!on()) return;
     var rows = catalog(), row = rows.find(function (r) { return r.id === V.pick; });
     if (!row) { V.msg = "Pick an item first."; return; }
-    var it = makeVendorItem(row);
+    var it = (V.preview && V.pick === row.id) ? V.preview : makeVendorItem(row);
     if (!it) { V.msg = "Could not build that item."; return; }
+    V.preview = null;
     var uid = it.uid, p = player(), placed = giveToBag(it);
     if (!placed.ok) { V.msg = placed.why === "potion" ? T("noPotionBag") : T("bagFull"); return; }
     if (equip && !placed.potion && it.slot && B.equip) {
@@ -552,8 +653,10 @@
     }
     closeBoxIfMoved(uid);
     V.msg = placed.potion ? T("potionBelt") : T("bought", { name: it.name });
+    var o2 = S(); if (o2 && o2.ui) o2.ui.selected = null;
     captureListScroll();
     if (B.se) B.se();
+    if (B && B.refresh) B.refresh();
   }
   function captureListScroll() {
     var el = typeof document !== "undefined" && document.getElementById("tv-list");
@@ -595,10 +698,35 @@
     }).join("") + "</select></label>");
     h.push('<label class="tt-row"><span>Item level</span><input class="tt-in tt-num" data-tv="ilvl" type="number" inputmode="numeric" min="1" max="80" value="' + esc(V.ilvl) + '"></label>');
     h.push("</div>");
+    h.push('<div class="tv-filters">');
+    h.push('<label class="tt-row"><span>Awaken</span><select class="tt-in" data-tv="awaken">' +
+      [["none", "None"], ["level", "Pick level"], ["full", "Fully awakened"]].map(function (x) {
+        return '<option value="' + x[0] + '"' + (V.awaken === x[0] ? " selected" : "") + ">" + x[1] + "</option>";
+      }).join("") + "</select></label>");
+    if (V.awaken === "level") {
+      var awMax = 8, ai;
+      h.push('<label class="tt-row"><span>Awaken level</span><select class="tt-in" data-tv="awakenLevel">');
+      for (ai = 1; ai <= awMax; ai++) h.push('<option value="' + ai + '"' + ((V.awakenLevel | 0) === ai ? " selected" : "") + ">" + ai + "</option>");
+      h.push("</select></label>");
+    }
+    h.push('<label class="tt-row"><span>Max upgrades</span><select class="tt-in" data-tv="maxUp">' +
+      '<option value="0"' + (!V.maxUp ? " selected" : "") + ">Off</option>" +
+      '<option value="1"' + (V.maxUp ? " selected" : "") + ">Temper and tier maxed</option></select></label>");
+    h.push("</div>");
     h.push('<div class="tv-list" id="tv-list">');
     if (!shown.length) h.push('<p class="small muted">Nothing matches.</p>');
     shown.forEach(function (r) {
-      h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '"><span>' + esc(r.name) + '</span><span class="small muted">' + esc(r.kind + (r.slot ? " · " + r.slot : "")) + "</span></button>");
+      var thumb = '<span class="shop-ico tv-ico"></span>';
+      try {
+        var sample = (V.preview && V.pick === r.id) ? V.preview : null;
+        if (!sample && (r.kind === "base" || r.def || r.id)) {
+          /* cheap icon: reuse last-built preview only; otherwise a bare plate */
+        }
+        if (sample) thumb = iconHtml(sample);
+        else if (root.ASHBOUND && ASHBOUND.itemIcon && r.def) thumb = iconHtml({ baseId: (r.def && r.def.baseId) || r.id, rarity: V.rarity || "rare", name: r.name, uniqueId: r.kind === "unique" ? r.id : null });
+        else if (root.ASHBOUND && ASHBOUND.itemIcon) thumb = iconHtml({ baseId: r.id, rarity: V.rarity || "rare", name: r.name, slot: r.slot });
+      } catch (err) {}
+      h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '">' + thumb + '<span class="tv-name">' + esc(r.name) + '</span><span class="small muted">' + esc(r.kind + (r.slot ? " · " + r.slot : "")) + "</span></button>");
     });
     if (rows.length > shown.length) h.push('<p class="small muted">Showing ' + shown.length + " of " + rows.length + ". Type to narrow the list.</p>");
     h.push("</div>");
@@ -639,7 +767,12 @@
       var o = S(); if (o && o.ui) { o.ui.panel = "testvendor"; o.ui.talk = null; } if (B && B.refresh) B.refresh(); return true;
     }
     if (e === "tt-tv-cat") { V.cat = (t && t.cat) || "all"; V.pick = ""; V.msg = ""; return true; }
-    if (e === "tt-tv-pick") { V.pick = (t && t.id) || ""; V.msg = ""; return true; }
+    if (e === "tt-tv-pick") {
+      V.pick = (t && t.id) || ""; V.msg = "";
+      var row = catalog().find(function (r) { return r.id === V.pick; });
+      openPreview(row ? makeVendorItem(row) : null);
+      return true;
+    }
     if (e === "tt-tv-bag") { buy(false); return true; }
     if (e === "tt-tv-equip") { buy(true); return true; }
     return false;
@@ -654,7 +787,10 @@
     }
     if (el.dataset && el.dataset.tv) {
       var k2 = el.dataset.tv, v2 = el.type === "number" ? Number(el.value) : el.value;
-      V[k2] = v2; V.msg = "";
+      if (k2 === "maxUp") v2 = v2 === "1" || v2 === 1 || v2 === true;
+      if (k2 === "awakenLevel") v2 = Number(v2);
+      V[k2] = v2; V.msg = ""; V.preview = null;
+      var o3 = S(); if (o3 && o3.ui && o3.ui.selected && o3.ui.selected.from === "testvendor") o3.ui.selected = null;
       if (B && B.refresh) B.refresh();
     }
   }
@@ -683,7 +819,10 @@
         ".tv-cats,.tv-buy{display:flex;flex-wrap:wrap;gap:6px}.tv-cats .btn{min-height:44px;flex:1 1 110px}" +
         ".tv-filters{display:flex;flex-direction:column;gap:6px}" +
         ".tv-list{display:flex;flex-direction:column;gap:4px;max-height:min(46vh,220px);overflow:auto;-webkit-overflow-scrolling:touch}" +
-        ".tv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:4px 10px;text-align:left;background:#1c1612;color:#f0e2c4;border:1px solid var(--line-dim,#4a3a28);border-radius:8px}" +
+        ".tv-row{display:flex;justify-content:flex-start;align-items:center;gap:8px;min-height:48px;padding:4px 10px;text-align:left;background:#1c1612;color:#f0e2c4;border:1px solid var(--line-dim,#4a3a28);border-radius:8px}" +
+        ".tv-row .shop-ico,.tv-row .tv-ico{width:40px;height:40px;padding:2px;box-sizing:border-box;flex:none}" +
+        ".tv-row .tv-name{flex:1;min-width:0}" +
+        ".tv-row .small{flex:none}" +
         ".tv-row.on{border-color:#c4a050;background:#2a2218}" +
         "#panel:has(.tv) .panel-head,#panel:has(.tk-quick) .panel-head{max-width:none}" +
         "@supports (padding:max(0px)){.tv{padding-left:max(0px,env(safe-area-inset-left));padding-right:max(0px,env(safe-area-inset-right))}}";
@@ -696,7 +835,7 @@
   root.ABTestKit = {
     on: on, syncZones: syncZones, toolsHtml: toolsHtml, vendorHtml: vendorHtml, menuButtons: menuButtons,
     act: act, goGrounds: goGrounds, applyQuickBuild: applyQuickBuild, backupNow: backupNow,
-    restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, state: { Q: Q, V: V }, grant: function (pl) {
+    restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, previewItem: previewItem, state: { Q: Q, V: V }, grant: function (pl) {
       return root.ABZones && ABZones.grantGrounds ? ABZones.grantGrounds(pl || player()) : false;
     }
   };
@@ -1007,36 +1146,56 @@
     out.label = T("tierNow", { tier: t, mlvl: mlvl });
     return out;
   }
+  function toastTier() {
+    var t = currentTier();
+    if (t == null || t === "zone") return "zone level";
+    return "rift " + t;
+  }
+  function kitToast(text, kind) {
+    var o = S();
+    if (o && o.toasts) o.toasts.push({ text: text, t: 3.4, kind: kind || "good" });
+    else if (B && B.toast) B.toast({ toast: text, kind: kind || "good", ok: kind !== "bad" });
+  }
   function spawnAt(id, x, y, rank, isBoss) {
     ensureBossLookup();
     var o = S(), A = root.ASHBOUND, m = null, sc = spawnScale(!!isBoss);
     var opts = { mlvl: sc.mlvl, hpMul: sc.hpMul, dmgMul: sc.dmgMul };
     if (sc.riftTier != null) opts.riftTier = sc.riftTier;
-    if (A && A.spawnMonster) m = A.spawnMonster(id, x, y, rank || "normal", opts);
+    if (!o || !o.world) return { m: null, why: "No world is loaded." };
+    if (!(A && A.spawnMonster)) return { m: null, why: "Spawn is not available." };
+    m = A.spawnMonster(id, x, y, rank || "normal", opts);
     if (m) {
       m.arena = true; m.homeX = x; m.homeY = y;
       if (isBoss) m.boss = true;
       if (sc.riftTier != null) m.riftTier = sc.riftTier;
       clampToArena(m);
+      return { m: m, why: null };
     }
-    return m;
+    return { m: null, why: "Could not spawn " + (id || "that monster") + "." };
   }
   function spawnPack() {
-    if (!on() || !playerInWorld()) return 0;
+    if (!on()) return { n: 0, why: "The test kit is off." };
+    if (!playerInWorld()) return { n: 0, why: "Go to the Test Grounds first." };
     var A = arenaCfg(), n = Math.max(1, Math.min(12, AState.pack | 0)), id = AState.monster || (A && A.defaultMonster) || "bramble_hound";
-    var c = (A && A.spawn) || [20.5, 8], i, ok = 0, ang, r, x, y;
+    var c = (A && A.spawn) || [20.5, 8], i, ok = 0, ang, r, x, y, why = null, one;
     for (i = 0; i < n; i++) {
       ang = (Math.PI * 2 * i) / n; r = 0.4 + (n > 1 ? 0.55 : 0);
       x = c[0] + Math.cos(ang) * r; y = c[1] + Math.sin(ang) * r;
-      if (inArenaRect(x, y, 0.6) && spawnAt(id, x, y, AState.rank || "normal", false)) ok++;
+      if (!inArenaRect(x, y, 0.6)) { why = why || "Spawn point is outside the arena."; continue; }
+      one = spawnAt(id, x, y, AState.rank || "normal", false);
+      if (one && one.m) ok++;
+      else why = why || (one && one.why) || ("Could not spawn " + id + ".");
     }
-    return ok;
+    return { n: ok, why: ok ? null : (why || "Could not spawn.") };
   }
   function spawnBoss() {
-    if (!on() || !playerInWorld()) return 0;
+    if (!on()) return { n: 0, why: "The test kit is off." };
+    if (!playerInWorld()) return { n: 0, why: "Go to the Test Grounds first." };
     var A = arenaCfg(), id = AState.boss || (A && A.riftBosses && A.riftBosses[0] && A.riftBosses[0].id) || "cinder_maw";
     var c = (A && A.spawn) || [20.5, 8];
-    return spawnAt(id, c[0], c[1], "boss", true) ? 1 : 0;
+    if (!inArenaRect(c[0], c[1], 0.2)) return { n: 0, why: "Boss spawn is outside the arena." };
+    var one = spawnAt(id, c[0], c[1], "boss", true);
+    return (one && one.m) ? { n: 1, why: null, name: one.m.name || id } : { n: 0, why: (one && one.why) || ("Could not spawn " + id + ".") };
   }
   function playerInWorld() {
     var o = S();
@@ -1066,13 +1225,19 @@
       arenaHud = document.createElement("div");
       arenaHud.id = "ab-arena-hud";
       document.body.appendChild(arenaHud);
-      arenaHud.addEventListener("click", function (ev) {
-        var btn = ev.target.closest("[data-act]");
-        if (!btn) return;
+      var lastHudAct = 0;
+      function onHudAct(ev) {
+        var btn = ev.target && ev.target.closest && ev.target.closest("[data-act]");
+        if (!btn || !arenaHud.contains(btn)) return;
         ev.preventDefault(); ev.stopPropagation();
+        var now = Date.now();
+        if (now - lastHudAct < 400) return; /* pointerup + click must not double-fire */
+        lastHudAct = now;
         actEx(btn.getAttribute("data-act"), { id: btn.getAttribute("data-id"), n: btn.getAttribute("data-n") });
         if (B && B.refresh) B.refresh();
-      });
+      }
+      arenaHud.addEventListener("pointerup", onHudAct);
+      arenaHud.addEventListener("click", onHudAct);
     }
     arenaHud.classList.remove("hidden");
     var mons = monsterOptions(), A = arenaCfg() || {};
@@ -1105,10 +1270,12 @@
     h.push('<button type="button" class="btn" data-act="tt-ar-boss">' + esc(T("spawnBoss")) + "</button>");
     h.push('<button type="button" class="btn primary ah-kill" data-act="tt-ar-kill">' + esc(T("killAll")) + "</button>");
     h.push("</div>");
-    if (arenaHud.innerHTML !== h.join("")) {
-      var mSel = arenaHud.querySelector('[data-ar="monster"]'), pSel = arenaHud.querySelector('[data-ar="pack"]'), bSel = arenaHud.querySelector('[data-ar="boss"]');
-      var keep = { monster: mSel && mSel.value, pack: pSel && pSel.value, boss: bSel && bSel.value };
-      arenaHud.innerHTML = h.join("");
+    /* v88q: never compare live innerHTML to the source string — WebKit rewrites it every
+       paint, which tore down the buttons each frame and swallowed iOS click. Paint only when state changes. */
+    var html = h.join(""), key = [show ? 1 : 0, cur, AState.monster, AState.pack, AState.boss, sc.label || ""].join("|");
+    if (arenaHud._key !== key || !arenaHud.firstChild) {
+      arenaHud._key = key;
+      arenaHud.innerHTML = html;
     }
     if (!arenaHud._bound) {
       arenaHud._bound = true;
@@ -1293,9 +1460,19 @@
       if (p && A && A.spawn && o && o.world) { p.x = A.spawn[0]; p.y = A.spawn[1] + 1.2; }
       return true;
     }
-    if (e === "tt-ar-spawn") { var n = spawnPack(); if (B && B.toast) B.toast(n ? ("Spawned " + n + ".") : "Could not spawn.", n ? "good" : "bad"); return true; }
-    if (e === "tt-ar-boss") { var ok = spawnBoss(); if (B && B.toast) B.toast(ok ? "Boss spawned." : "Could not spawn that boss.", ok ? "good" : "bad"); return true; }
-    if (e === "tt-ar-kill") { var k = killAll(); if (B && B.toast) B.toast("Cleared " + k + ".", "good"); return true; }
+    if (e === "tt-ar-spawn") {
+      var pack = spawnPack();
+      if (pack.n) kitToast("Spawned " + pack.n + " at " + toastTier(), "good");
+      else kitToast(pack.why || "Could not spawn.", "bad");
+      return true;
+    }
+    if (e === "tt-ar-boss") {
+      var boss = spawnBoss();
+      if (boss.n) kitToast("Spawned " + (boss.name || "boss") + " at " + toastTier(), "good");
+      else kitToast(boss.why || "Could not spawn that boss.", "bad");
+      return true;
+    }
+    if (e === "tt-ar-kill") { var k = killAll(); kitToast("Cleared " + k + ".", "good"); return true; }
     if (e === "tt-wn-open") { var o2 = S(); if (o2 && o2.ui) o2.ui.panel = "whatsnew"; return true; }
     if (e === "tt-wn-tick") {
       var res = wnResults(); res.ticks = res.ticks || {}; res.notes = res.notes || {};
@@ -1362,9 +1539,9 @@
         ".wn-tick .btn{min-height:44px;flex:1 1 80px}" +
         ".wn-note{display:block;width:100%;box-sizing:border-box;min-height:72px;margin-top:8px;padding:8px;border:1px solid var(--line-dim,#4a3a28);border-radius:8px;background:#120e0b;color:#f0e2c4;font:13px/1.35 system-ui,sans-serif}" +
         "#panel.wn-kb .wn{padding-bottom:max(96px, var(--wn-kb, 0px))}" +
-        "#ab-arena-hud{position:fixed;top:max(88px,calc(8px + env(safe-area-inset-top,0px) + 82px));right:max(10px,env(safe-area-inset-right,0px),var(--safe-r,0px));bottom:auto;z-index:37;" +
-        "display:flex;flex-direction:column;gap:6px;max-width:min(380px,calc(100vw - 200px));padding:8px;background:rgba(18,13,10,.92);border:1px solid #8d6840;border-radius:10px;" +
-        "box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto}" +
+        "#ab-arena-hud{position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));right:max(10px,env(safe-area-inset-right,0px),var(--safe-r,0px));bottom:auto;z-index:37;" +
+        "display:flex;flex-direction:column;gap:4px;max-width:min(280px,calc(100vw - 420px));padding:6px 8px;background:rgba(18,13,10,.82);border:1px solid #8d6840;border-radius:10px;" +
+        "box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;-webkit-user-select:none}" +
         "#ab-arena-hud.hidden{display:none}" +
         "#ab-arena-hud .ah-tier{font-size:12px;color:#f0c090;font-weight:700;letter-spacing:.02em}" +
         "#ab-arena-hud .ah-lab{font-size:11px;color:#c4b8a4;margin-right:2px}" +

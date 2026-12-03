@@ -99,8 +99,10 @@
   /* ---------- Box ---------- */
   function boxHtml() {
     css(); var L = T("boxLines", ["Wake a socket: a Dor rune and a piece that can take a socket.", "Temper the roll: a gem and a magic item rerolls its affixes.", "Press a mote: a gem and 40 gold make a small charm.", "Stack three runes: three of one rune make the next rune.", "Bind as a set piece: a normal item whose base belongs to a set."]);
-    return '<div class="card"><div class="nm">' + esc(T("boxTitle", "The transmute box")) + '</div><div class="mut" style="margin:2px 0 6px">' + esc(T("boxAbout", "Put pieces in the box, then transmute.")) + '</div><ul class="fbox">' + L.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
-      btn("box-open", T("boxOpen", "Open the box"), true) + "</div>";
+    var o = S(), cube = (o && o.player && o.player.cube && o.player.cube.items) || [], names;
+    names = cube.length ? cube.map(function (it) { return esc((it && it.name) || "Item"); }).join(", ") : esc(T("boxEmpty", "The box is empty."));
+    return '<div class="card"><div class="nm">' + esc(T("boxTitle", "The transmute box")) + '</div><div class="mut" style="margin:2px 0 6px">' + esc(T("boxAbout", "On a pack or stash item, tap Put in the box, then Transmute here.")) + '</div><p class="mut" style="margin:0 0 8px"><strong>' + esc(T("boxNow", "In the box:")) + "</strong> " + names + "</p><ul class=\"fbox\">" + L.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
+      '<div class="row" style="gap:8px;flex-wrap:wrap">' + btn("transmute", T("boxTransmute", "Transmute"), true) + btn("box-open", T("boxOpen", "Open the box"), false) + "</div></div>";
   }
   // the old box panel opens through the game's own #ui click handler (data-act="panel"), after the Forge closes
   function openBox() {
@@ -345,7 +347,19 @@
   function init() {
     if (inited || !F() || !root.ABBench) return; inited = true;
     css(); chain(); wrapSalvage();
-    ABBench.register({ id: "box", label: "Box", order: 60, html: boxHtml, onAct: function (act) { if (act === "box-open") openBox(); return null; } });
+    function doTransmute() {
+      var ui = document.getElementById("ui") || document.body;
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("data-act", "transmute"); b.style.display = "none";
+      ui.appendChild(b);
+      try { b.click(); } finally { b.remove(); }
+      return { ok: true };
+    }
+    ABBench.register({ id: "box", label: "Box", order: 60, html: boxHtml, onAct: function (act) {
+      if (act === "box-open") openBox();
+      if (act === "transmute") return doTransmute();
+      return null;
+    } });
     ABBench.register({ id: "ashmarks", label: "Ashmarks", order: 50, html: amHtml, onAct: amAct, onClose: function () { am.pend = null; } });
   }
   function boot() { if (root.document && document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }

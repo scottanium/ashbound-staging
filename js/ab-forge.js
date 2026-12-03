@@ -17,7 +17,15 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
   function W() { return root.ABAwaken; }
-  function ranks() { return C().ranks || ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"]; }
+  function ranks() {
+    var table = D().rarityTable || D().rarity || {}, raw = table.ranks || [];
+    var ids = raw.map(function (x) { return typeof x === "string" ? x : x && x.id; }).filter(Boolean);
+    if (raw.length && raw[0] && raw[0].rank != null) {
+      ids = raw.slice().sort(function (a, b) { return (a.rank || 0) - (b.rank || 0); }).map(function (x) { return x.id; }).filter(Boolean);
+    }
+    if (ids.length) return ids;
+    return C().ranks || ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"];
+  }
   function rankName(r) { var d = root.ABCraft && ABCraft.rarityDef ? ABCraft.rarityDef(r) : null; return (d && (d.label || d.name)) || (r ? r[0].toUpperCase() + r.slice(1) : ""); }
   function isUniq(it) { return !!(it && (it.rarity === "unique" || it.uniqueId)); }
   function isSet(it) { return !!(it && (it.rarity === "set" || it.setId)); }
@@ -738,7 +746,7 @@
     if (!below || below === all) return R.slice();
     var i = R.indexOf(below);
     if (i < 0) return [];
-    return R.slice(0, i);
+    return R.slice(0, i + 1); /* v88q: chosen rank AND all lower */
   }
   function getBelow(p) {
     var s = S(), def = protCfg().defaultBelow || "rare", key = protCfg().setting || "salvageAllBelow";
@@ -880,7 +888,12 @@
       "#ab-bench .salv-all-lab{display:flex;align-items:center;gap:6px;font-size:12px;color:#efe4d2}",
       "#ab-bench .salv-all-sel{min-height:44px;min-width:120px;padding:0 8px;border:1px solid #6b5536;border-radius:8px;background:#2a1f17;color:#efe4d2;font-size:14px}",
       "#ab-bench .salv-all .btn2{min-height:44px;padding:0 14px}",
-      "#ab-bench .salv-all-conf{margin:0 0 8px}"];
+      "#ab-bench .salv-all-conf{margin:0 0 8px}",
+      "#ab-bench .salv-lock{display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 8px;flex:none;cursor:pointer;user-select:none}",
+      "#ab-bench .salv-lock input{width:22px;height:22px;margin:0;accent-color:#d9772e}",
+      "#ab-bench .salv-lock-ico{display:inline-block;width:14px;height:16px;flex:none;background:currentColor;color:#c4b8a4;-webkit-mask:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'><rect x='2' y='6' width='8' height='7' rx='1' fill='black'/><path d='M3 6V4a3 3 0 0 1 6 0v2' fill='none' stroke='black' stroke-width='1.4'/></svg>\") center/contain no-repeat;mask:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'><rect x='2' y='6' width='8' height='7' rx='1' fill='black'/><path d='M3 6V4a3 3 0 0 1 6 0v2' fill='none' stroke='black' stroke-width='1.4'/></svg>\") center/contain no-repeat}",
+      "#ab-bench .salv-lock.on .salv-lock-ico,#ab-bench .salv-row.is-locked .nm .salv-lock-ico{color:#f0c090}",
+      "#ab-bench .salv-row .nm .salv-lock-ico{width:12px;height:14px;margin-right:4px;vertical-align:-2px}"];
   }
   function modLines(mods) { try { if (root.abModLines) return root.abModLines(mods); } catch (e) {} var o = []; for (var k in mods || {}) o.push(k + " " + (Array.isArray(mods[k]) ? mods[k].join("\u2013") : JSON.stringify(mods[k]))); return o; }
   /* TTPC-85 picker: Worn (slot order) / Bag / Stash (every stash tab). Layout, labels and colours: data/forge.json picker. */
@@ -1004,8 +1017,8 @@
   }
   function salvageCard(p, it) {
     var y = salvageYield(it), c = canSalvage(p, it), kept = isKept(it);
-    var keepBtn = '<button type="button" class="btn2' + (kept ? " on" : "") + '" data-bench-act="salv-keep" data-uid="' + esc(it.uid) + '">' + (kept ? "Kept" : "Keep") + "</button>";
-    return '<div class="card salv-row" data-salv="' + esc(it.uid) + '"><div class="row">' + (root.ABBench && ABBench.icoWrap ? ABBench.icoWrap(W().icon(it), it) : '<div class="ico">' + W().icon(it) + "</div>") + '<div style="flex:1;min-width:0"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : it.rarity) + "</span></div><div class=\"mut\">" +
+    var keepBtn = '<label class="salv-lock' + (kept ? " on" : "") + '"><input type="checkbox" data-bench-act="salv-keep" data-uid="' + esc(it.uid) + '"' + (kept ? " checked" : "") + ' aria-label="' + (kept ? "Unlock, allow salvage" : "Keep, lock from salvage") + '"><span class="salv-lock-ico" aria-hidden="true"></span><span class="salv-lock-lab">' + (kept ? "Locked" : "Keep") + "</span></label>";
+    return '<div class="card salv-row' + (kept ? " is-locked" : "") + '" data-salv="' + esc(it.uid) + '"><div class="row">' + (root.ABBench && ABBench.icoWrap ? ABBench.icoWrap(W().icon(it), it) : '<div class="ico">' + W().icon(it) + "</div>") + '<div style="flex:1;min-width:0"><div class="nm">' + (kept ? '<span class="salv-lock-ico" aria-hidden="true"></span> ' : "") + esc(it.name) + ' <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : it.rarity) + "</span></div><div class=\"mut\">" +
       Object.keys(y).map(function (k) { return y[k][0] + (y[k][1] > y[k][0] ? "\u2013" + y[k][1] : "") + " " + esc(W().matName(k)); }).join(" \u00b7 ") + (c.ok || kept ? "" : " \u00b7 " + esc(c.reason)) + "</div></div>" +
       keepBtn + (kept ? "" : btn("salvage", "Salvage", c, ' data-uid="' + esc(it.uid) + '"')) + "</div></div>";
   }
@@ -1017,16 +1030,19 @@
     var conf = "";
     if (pendAll && pendAll.preview) {
       var pr = pendAll.preview, rank = rankName(pendAll.below);
-      var ask = pendAll.below === all ? (tx.confirmAll || "Salvage {count} items?") : (tx.confirm || "Salvage {count} items below {rank}?");
+      var ask = pendAll.below === all ? (tx.confirmAll || "Salvage {count} items?") : (tx.confirm || "Salvage {count} items at {rank} and below?");
       ask = ask.replace("{count}", String(pr.count)).replace("{rank}", rank || pendAll.below || "");
       conf = '<div class="card fconf salv-all-conf" data-keep="salv-all"><div class="nm">' + esc(ask) + "</div>" +
         '<div class="mut">' + esc(tx.get || "You get:") + " " + esc(pr.rangeText || "") + "</div>" +
         '<div class="fbtns"><button type="button" class="btn2 pri" data-bench-act="salv-all-yes">' + esc(tx.yes || "Salvage them") + '</button><button type="button" class="btn2" data-bench-act="salv-all-no">' + esc(tx.no || "Cancel") + "</button></div></div>";
     }
+    var btnLab = below === all
+      ? (tx.btnAll || tx.btn || "Salvage all")
+      : String(tx.btn || "Salvage {rank} and below").replace("{rank}", rankName(below) || below || "");
     return '<div class="salv-all">' +
-      '<label class="salv-all-lab">' + esc(tx.belowLabel || "Below") +
-      ' <select class="salv-all-sel" data-bench-act="salv-below" aria-label="' + esc(tx.belowLabel || "Below") + '">' + opts + "</select></label>" +
-      '<button type="button" class="btn2 pri" data-bench-act="salv-all">' + esc(tx.btn || "Salvage all") + "</button></div>" + conf;
+      '<label class="salv-all-lab">' + esc(tx.belowLabel || "Up to") +
+      ' <select class="salv-all-sel" data-bench-act="salv-below" aria-label="' + esc(tx.belowLabel || "Up to") + '">' + opts + "</select></label>" +
+      '<button type="button" class="btn2 pri" data-bench-act="salv-all">' + esc(btnLab) + "</button></div>" + conf;
   }
   function salvageHtml(s) {
     css(); var p = s.player, rows = salvageRows(p);
@@ -1065,7 +1081,11 @@
     else if (act === "salv-keep") {
       var itK = W().findItem(p, el.getAttribute("data-uid"));
       if (!itK) r = { ok: false, reason: "Item not found." };
-      else { itK.locked = !itK.locked; r = { ok: true, toast: itK.locked ? "Kept at the top of the list." : "Back in the bag list." }; }
+      else {
+        var box = el.tagName === "INPUT" ? el : (el.querySelector && el.querySelector("input[type=checkbox]"));
+        itK.locked = box && box.type === "checkbox" ? !!box.checked : !itK.locked;
+        r = { ok: true, toast: itK.locked ? "Locked. Bulk salvage will skip it." : "Unlocked." };
+      }
     }
     else if (act === "salvage") { var it = W().findItem(p, el.getAttribute("data-uid")); r = it ? salvage(p, it) : { ok: false, reason: "Item not found." }; }
     if (r && !r.ok && !r.toast) r.toast = r.reason;
