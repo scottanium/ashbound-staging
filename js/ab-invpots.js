@@ -159,13 +159,16 @@
     });
     return best;
   }
-  // walk-over potion pickup: true when this potion should be pulled in (belt has room for its type)
+  // v88n walk-over: true when takeLoot would accept this potion (belt room, or a health potion drunk because life is missing).
+  // Mana potions are never auto-consumed; with a full mana stack they stay on the ground.
   function autoPotion(player, loot) {
     var f = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).flasks || {};
     if (f.autoPickup === false) return false;
     var it = loot && loot.item;
-    if (!it || it.rarity !== "potion" || !root.ABFlasks || !root.ABFlasks.room) return false;
-    return root.ABFlasks.room(player, it) > 0;
+    if (!it || it.rarity !== "potion" || !root.ABFlasks) return false;
+    var sheet = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.sheet;
+    if (root.ABFlasks.shouldAutoPick) return root.ABFlasks.shouldAutoPick(player, sheet, it);
+    return !!(root.ABFlasks.room && root.ABFlasks.room(player, it) > 0);
   }
 
   root.ABInvPots = {

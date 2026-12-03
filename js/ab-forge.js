@@ -4,12 +4,12 @@
    Every forge action except Rank Up spends Temper (data/ui.json leui.temperSpend; labels in data/items.json temper); at 0 it is Spent.
    Rank Up costs no Temper, adds Temper on a hit, and grants a free affix for each newly opened slot. Uniques/sets have no
    Temper; only their range reroll works. Salvage turns bag gear into Ember Dust / Cinder Glass / Ichor Shards (runes come back).
-   Salvage All / Salvage Rares never touch worn gear, charm-pouch items, the consume slot, or locked items.
+   v88n: Salvage all uses one Below-rarity dropdown and one confirm (count + materials). Protections and charm dust yields live in data/salvage-protect.json. Bag charms are salvageable. Worn, Keep, Ashen, sets, class weapons, socketed/runeword, stash, pouch, and the consume slot are never touched.
    Crafting XP from every Bench action raises player.craftingLevel (gates Hone T6/T7, Rank Up to Fabled/Mythical, Awaken 4-5).
    Materials go to the wallet player.craftMats (js/ab-awaken.js). Rank Stones / Dust / Glass drop from kills (crafting.matDrops). */
 (function (root) {
   "use strict";
-  var sel = null, bound = false, cssDone = false;
+  var sel = null, bound = false, cssDone = false, pendAll = null;
   function D() { return root.ASHBOUND_DATA || {}; }
   function C() { return ((D().power || {}).crafting) || {}; }
   function on() { return !!(root.ABPower && ABPower.on() && (D().power || {}).crafting && root.ABAwaken); }
@@ -23,6 +23,7 @@
   function isSet(it) { return !!(it && (it.rarity === "set" || it.setId)); }
   function isGear(it) { return !!(it && it.slot && it.baseId && !it.matId && !it.charm && ["rune", "gem", "currency", "potion", "charm"].indexOf(it.rarity) < 0 && ["rune", "gem", "potion", "mat", "charm"].indexOf(it.kind) < 0); }
   function isNormal(it) { return isGear(it) && !isUniq(it) && !isSet(it) && Array.isArray(it.affixes); }
+  function isCharm(it) { return !!(it && (it.charm || it.rarity === "charm" || it.kind === "charm")); }
   function temperOn() { var u = (D().ui || {}).leui || {}; return u.temperSpend === true; }
   function tcost(k) { return (C().temperCost || {})[k] || 0; }
   function temperOk(it, k) { if (!temperOn() || !isNormal(it)) return true; var t = it.temper == null ? Infinity : it.temper; return t >= tcost(k); }
@@ -438,7 +439,7 @@
      plus an Ashen premium, so at the same rank it always beats its original (data/power.json crafting.uniqueDrops.ashen).
      Fixed lines: at least premium x lineLift of a top line, and at least premium x the original's line (budgets compared).
      The effect / capstone premium lives in js/ab-power.js effectMul. Never lowers a number (lineFloor only rises). */
-  function isAshenIt(it) { return !!(it && (it.ashen || (root.ABCraft && ABCraft.isAshen && ABCraft.isAshen(it)))); }
+  function isAshenIt(it) { return !!(it && (it.ashen || (root.ABLeFilter && ABLeFilter.isAshen && ABLeFilter.isAshen(it)) || (root.ABCraft && ABCraft.isAshen && ABCraft.isAshen(it)))); }
   function ashenFill(it, rg) {
     var c = UD().ashen || {};
     if (!on() || c.enabled === false || !isUniq(it) || !isAshenIt(it)) return false;
@@ -609,7 +610,50 @@
     return { ok: true, toast: "Rerolled: " + before + " \u2192 " + JSON.stringify(one[key]) + "." };
   }
   /* ---------- salvage ---------- */
+  function protCfg() { return D().salvageProtect || {}; }
+  function protList() { return protCfg().protect || []; }
+  function protOn(id) {
+    var list = protList(), i;
+    if (!list.length) return true;
+    for (i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i].on !== false;
+    return true;
+  }
+  function charmMat() { return protCfg().charmMat || { id: "charm_dust", fallback: [1, 1], yields: {} }; }
+  function allText() { return (protCfg().text || {}); }
+  function isClassWeaponIt(it) {
+    if (!it) return false;
+    if (root.ABLeFilter && ABLeFilter.isClassWeapon) return !!ABLeFilter.isClassWeapon(it);
+    if (it.classWeapon || it.superUnique) return true;
+    var def = (D().uniques || []).find(function (u) { return u && (u.id === it.uniqueId); });
+    return !!(def && (def.classWeapon || def.superUnique));
+  }
+  function sharedItems() {
+    try {
+      if (root.ABLeData && ABLeData.sharedItems) return ABLeData.sharedItems() || [];
+      if (root.ASHBOUND && ASHBOUND.sharedItems) return ASHBOUND.sharedItems() || [];
+    } catch (e) {}
+    return [];
+  }
+  function stashUids(p) {
+    var o = {}, i, j, tabs, items;
+    function add(it) { if (it && it.uid) o[it.uid] = 1; }
+    tabs = stashTabs(p);
+    for (i = 0; i < tabs.length; i++) {
+      items = (tabs[i] && tabs[i].items) || [];
+      for (j = 0; j < items.length; j++) add(items[j]);
+    }
+    items = (p && p.cube && p.cube.items) || [];
+    for (i = 0; i < items.length; i++) add(items[i]);
+    items = sharedItems();
+    for (i = 0; i < items.length; i++) add(items[i]);
+    return o;
+  }
   function salvageYield(it) {
+    if (isCharm(it)) {
+      var cm = charmMat(), size = it.charmSize || it.size || "small", rar = it.rarity || it.tier || "magic";
+      var tab = ((cm.yields || {})[size] || {})[rar] || cm.fallback || [1, 1];
+      var o = {}; o[cm.id || "charm_dust"] = tab; return o;
+    }
     var sv = C().salvage || {}, tab = isUniq(it) ? sv.unique : isSet(it) ? sv.set : (sv.byRank || {})[it.rarity || it.tier] || (sv.byRank || {}).common || {};
     return tab || {};
   }
@@ -629,36 +673,148 @@
     var ch = (p && p.charms && p.charms.items) || [];
     for (i = 0; i < ch.length; i++) addProt(o, ch[i]);
     if (p && p.consume) addProt(o, p.consume);
+    if (protOn("stash")) {
+      var st = stashUids(p);
+      for (i in st) o[i] = 1;
+    }
     return o;
   }
   function addProt(o, it) { if (it && it.uid) o[it.uid] = 1; }
   function isProtected(p, it) { return !!(it && (it.locked || it.favorite || protectedUids(p)[it.uid])); }
+  function protectWhy(p, it) {
+    if (!it) return "missing";
+    if (protOn("keep") && (it.locked || it.favorite)) return "keep";
+    if (protOn("equipped") && wornUids(p)[it.uid]) return "equipped";
+    if (protOn("consume") && p && p.consume && p.consume.uid === it.uid) return "consume";
+    if (protOn("pouch") && ((p.charms && p.charms.items) || []).some(function (x) { return x && x.uid === it.uid; })) return "pouch";
+    if (protOn("stash") && stashUids(p)[it.uid]) return "stash";
+    if (protOn("ashen") && isAshenIt(it)) return "ashen";
+    if (protOn("set") && isSet(it)) return "set";
+    if (protOn("classWeapon") && isClassWeaponIt(it)) return "classWeapon";
+    if (protOn("runeword") && it.runeword) return "runeword";
+    if (protOn("socketed") && (it.sockets || []).some(Boolean)) return "socketed";
+    return null;
+  }
   function canSalvage(p, it) {
-    if (!isGear(it)) return { ok: false, reason: salvReason("gear", "Only gear can be salvaged.") };
-    if (wornUids(p)[it.uid]) return { ok: false, reason: salvReason("worn", "Take it off first.") };
-    if (p.consume && p.consume.uid === it.uid) return { ok: false, reason: salvReason("consume", "That unique is being consumed.") };
-    var pouch = (p.charms && p.charms.items) || [];
-    if (pouch.some(function (x) { return x && x.uid === it.uid; })) return { ok: false, reason: salvReason("pouch", "It's in your charm pouch.") };
-    if (it.locked || it.favorite) return { ok: false, reason: salvReason("locked", "It's locked.") };
+    if (!(isGear(it) || isCharm(it))) return { ok: false, reason: salvReason("gear", "Only gear can be salvaged.") };
+    var why = protectWhy(p, it);
+    if (why === "equipped") return { ok: false, reason: salvReason("worn", "Take it off first.") };
+    if (why === "consume") return { ok: false, reason: salvReason("consume", "That unique is being consumed.") };
+    if (why === "pouch") return { ok: false, reason: salvReason("pouch", "It's in your charm pouch.") };
+    if (why === "keep") return { ok: false, reason: salvReason("locked", "It's locked.") };
+    if (why === "stash") return { ok: false, reason: salvReason("bag", "Only items in your bag.") };
+    if (why === "ashen") return { ok: false, reason: "Ashen uniques cannot be bulk-cleared." };
+    if (why === "set") return { ok: false, reason: "Set pieces cannot be bulk-cleared." };
+    if (why === "classWeapon") return { ok: false, reason: "Class weapons cannot be bulk-cleared." };
+    if (why === "runeword" || why === "socketed") return { ok: false, reason: "Socketed items are skipped." };
     if (!(p.inventory.items || []).some(function (x) { return x.uid === it.uid; })) return { ok: false, reason: salvReason("bag", "Only items in your bag.") };
     return { ok: true };
+  }
+  function closeBoxIf(uids) {
+    var s = S(); if (!s || !s.ui || !s.ui.selected) return;
+    var u = s.ui.selected.uid;
+    if (u && (!uids || uids[u])) { s.ui.selected = null; s.ui.explain = null; }
   }
   function salvage(p, it) {
     var c = canSalvage(p, it); if (!c.ok) return c;
     var y = salvageYield(it), got = {}, r = rng();
     for (var k in y) { var lo = y[k][0], hi = y[k][1], n = lo + Math.floor(r() * (hi - lo + 1)); if (n > 0) { W().addMat(p, k, n); got[k] = n; } }
-    var rs = ((C().salvage || {}).rankStoneChance || {})[it.rarity] || {}; for (var q in rs) if (r() < rs[q]) { W().addMat(p, q, 1); got[q] = (got[q] || 0) + 1; }
+    var rs = isCharm(it) ? {} : (((C().salvage || {}).rankStoneChance || {})[it.rarity] || {}); for (var q in rs) if (r() < rs[q]) { W().addMat(p, q, 1); got[q] = (got[q] || 0) + 1; }
     p.inventory.items = p.inventory.items.filter(function (x) { return x.uid !== it.uid; });
     var back = (it.sockets || []).filter(Boolean); back.forEach(function (ru) { if (root.ASHBOUND && ASHBOUND.give) ASHBOUND.give(ru); });
-    addXp(p, (C().salvage || {}).xp || 2); recalc();
+    addXp(p, (C().salvage || {}).xp || 2); var gone = {}; gone[it.uid] = 1; closeBoxIf(gone); recalc();
     var txt = Object.keys(got).map(function (k) { return "+" + got[k] + " " + W().matName(k); }).join(", ") || "nothing";
     return { ok: true, got: got, toast: "Salvaged " + (it.name || "item") + ": " + txt + (back.length ? " (runes back in your bag)" : "") + "." };
   }
-  function salvageMany(p, rarities) {
-    var prot = protectedUids(p), l = (p.inventory.items || []).filter(function (it) { return isNormal(it) && rarities.indexOf(it.rarity) >= 0 && !prot[it.uid] && !it.locked && !it.favorite && canSalvage(p, it).ok && !(it.sockets || []).some(Boolean); }), n = 0, tot = {};
-    l.forEach(function (it) { var r = salvage(p, it); if (r.ok) { n++; for (var k in r.got) tot[k] = (tot[k] || 0) + r.got[k]; } });
-    return { ok: n > 0, reason: "Nothing to salvage.", toast: n ? "Salvaged " + n + " items: " + Object.keys(tot).map(function (k) { return "+" + tot[k] + " " + W().matName(k); }).join(", ") + "." : "Nothing to salvage." };
+  function eligible(p, it) {
+    if (!it) return false;
+    if (protectWhy(p, it)) return false;
+    if (!(isNormal(it) || isCharm(it))) return false;
+    if (!canSalvage(p, it).ok) return false;
+    return true;
   }
+  function ranksBelow(below) {
+    var R = ranks(), all = (protCfg().allValue || "all");
+    if (!below || below === all) return R.slice();
+    var i = R.indexOf(below);
+    if (i < 0) return [];
+    return R.slice(0, i);
+  }
+  function getBelow(p) {
+    var s = S(), def = protCfg().defaultBelow || "rare", key = protCfg().setting || "salvageAllBelow";
+    if (s && s.settings && s.settings[key]) return s.settings[key];
+    if (p && p[key]) return p[key];
+    return def;
+  }
+  function setBelow(p, v) {
+    var s = S(), key = protCfg().setting || "salvageAllBelow", R = ranks(), all = protCfg().allValue || "all";
+    if (v !== all && R.indexOf(v) < 0) return getBelow(p);
+    if (s) {
+      s.settings = s.settings || {};
+      s.settings[key] = v;
+      s.pendingSave = true;
+    }
+    if (p) p[key] = v;
+    return v;
+  }
+  function listBelow(p, below) {
+    var allow = ranksBelow(below), set = {};
+    allow.forEach(function (r) { set[r] = 1; });
+    var all = (protCfg().allValue || "all");
+    return (p.inventory.items || []).filter(function (it) {
+      if (!eligible(p, it)) return false;
+      if (below === all) return true;
+      return !!set[it.rarity || it.tier];
+    });
+  }
+  function yieldRange(items) {
+    var lo = {}, hi = {}, i, y, k;
+    for (i = 0; i < (items || []).length; i++) {
+      y = salvageYield(items[i]);
+      for (k in y) {
+        lo[k] = (lo[k] || 0) + (y[k][0] || 0);
+        hi[k] = (hi[k] || 0) + (y[k][1] != null ? y[k][1] : y[k][0] || 0);
+      }
+    }
+    var keys = Object.keys(lo), text = keys.map(function (k) {
+      var a = lo[k], b = hi[k], nm = W().matName(k);
+      return (b > a ? a + "\u2013" + b : String(a)) + " " + nm;
+    }).join(", ");
+    return { lo: lo, hi: hi, text: text };
+  }
+  function previewBelow(p, below) {
+    var items = listBelow(p, below == null ? getBelow(p) : below), yr = yieldRange(items);
+    return { count: items.length, items: items, lo: yr.lo, hi: yr.hi, rangeText: yr.text, text: yr.text, below: below == null ? getBelow(p) : below };
+  }
+  function previewCharms(p) {
+    var items = (p.inventory.items || []).filter(function (it) { return isCharm(it) && eligible(p, it); }), yr = yieldRange(items);
+    return { count: items.length, items: items, lo: yr.lo, hi: yr.hi, rangeText: yr.text, text: yr.text };
+  }
+  function salvageList(p, items) {
+    var n = 0, tot = {}, gone = {};
+    (items || []).forEach(function (it) {
+      var r = salvage(p, it);
+      if (r.ok) { n++; gone[it.uid] = 1; for (var k in r.got) tot[k] = (tot[k] || 0) + r.got[k]; }
+    });
+    closeBoxIf(gone);
+    var got = Object.keys(tot).map(function (k) { return "+" + tot[k] + " " + W().matName(k); }).join(", ");
+    return { ok: n > 0, n: n, got: tot, reason: "Nothing to salvage.", toast: n ? "Salvaged " + n + " items: " + got + "." : "Nothing to salvage." };
+  }
+  function salvageMany(p, rarities) {
+    var set = {};
+    (rarities || []).forEach(function (r) { set[r] = 1; });
+    var list = (p.inventory.items || []).filter(function (it) { return eligible(p, it) && set[it.rarity || it.tier]; });
+    return salvageList(p, list);
+  }
+  function salvageBelow(p, below) {
+    return salvageList(p, listBelow(p, below == null ? getBelow(p) : below));
+  }
+  function salvageCharms(p) {
+    var pr = previewCharms(p), r = salvageList(p, pr.items);
+    if (r.ok) r.toast = "Salvaged " + r.n + " charms: " + Object.keys(r.got).map(function (k) { return "+" + r.got[k] + " " + W().matName(k); }).join(", ") + ".";
+    return r;
+  }
+
   /* ---------- drops ---------- */
   function onKill(pl) {
     if (!on() || !pl || !pl.state || !pl.target) return;
@@ -717,7 +873,12 @@
       "#ab-bench .salv-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
       "#ab-bench .salv-hd{font:700 11px Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#c9a46a;padding:2px 2px 4px}",
       "#ab-bench .salv-row .btn2{min-height:32px}",
-      "#ab-bench .salv-row .btn2.on{background:#d9772e;color:#1b0f06;font-weight:700}"];
+      "#ab-bench .salv-row .btn2.on{background:#d9772e;color:#1b0f06;font-weight:700}",
+      "#ab-bench .salv-all{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}",
+      "#ab-bench .salv-all-lab{display:flex;align-items:center;gap:6px;font-size:12px;color:#efe4d2}",
+      "#ab-bench .salv-all-sel{min-height:44px;min-width:120px;padding:0 8px;border:1px solid #6b5536;border-radius:8px;background:#2a1f17;color:#efe4d2;font-size:14px}",
+      "#ab-bench .salv-all .btn2{min-height:44px;padding:0 14px}",
+      "#ab-bench .salv-all-conf{margin:0 0 8px}"];
   }
   function modLines(mods) { try { if (root.abModLines) return root.abModLines(mods); } catch (e) {} var o = []; for (var k in mods || {}) o.push(k + " " + (Array.isArray(mods[k]) ? mods[k].join("\u2013") : JSON.stringify(mods[k]))); return o; }
   /* TTPC-85 picker: Worn (slot order) / Bag / Stash (every stash tab). Layout, labels and colours: data/forge.json picker. */
@@ -834,7 +995,7 @@
      Salvaging a row leaves the next row under your finger; scroll is kept by ABPanelScroll. */
   function isKept(it) { return !!(it && (it.locked || it.favorite)); }
   function salvageRows(p) {
-    var l = (p.inventory.items || []).filter(function (it) { return isGear(it); });
+    var l = (p.inventory.items || []).filter(function (it) { return isGear(it) || isCharm(it); });
     var kept = [], rest = [];
     l.forEach(function (it) { (isKept(it) ? kept : rest).push(it); });
     return { kept: kept, rest: rest };
@@ -846,11 +1007,30 @@
       Object.keys(y).map(function (k) { return y[k][0] + (y[k][1] > y[k][0] ? "\u2013" + y[k][1] : "") + " " + esc(W().matName(k)); }).join(" \u00b7 ") + (c.ok || kept ? "" : " \u00b7 " + esc(c.reason)) + "</div></div>" +
       keepBtn + (kept ? "" : btn("salvage", "Salvage", c, ' data-uid="' + esc(it.uid) + '"')) + "</div></div>";
   }
+  function allBar(p) {
+    var tx = allText(), below = getBelow(p), R = ranks(), all = protCfg().allValue || "all";
+    var opts = R.slice(1).map(function (r) {
+      return '<option value="' + esc(r) + '"' + (below === r ? " selected" : "") + ">" + esc(rankName(r)) + "</option>";
+    }).join("") + '<option value="' + esc(all) + '"' + (below === all ? " selected" : "") + ">" + esc(tx.allLabel || "All") + "</option>";
+    var conf = "";
+    if (pendAll && pendAll.preview) {
+      var pr = pendAll.preview, rank = rankName(pendAll.below);
+      var ask = pendAll.below === all ? (tx.confirmAll || "Salvage {count} items?") : (tx.confirm || "Salvage {count} items below {rank}?");
+      ask = ask.replace("{count}", String(pr.count)).replace("{rank}", rank || pendAll.below || "");
+      conf = '<div class="card fconf salv-all-conf" data-keep="salv-all"><div class="nm">' + esc(ask) + "</div>" +
+        '<div class="mut">' + esc(tx.get || "You get:") + " " + esc(pr.rangeText || "") + "</div>" +
+        '<div class="fbtns"><button type="button" class="btn2 pri" data-bench-act="salv-all-yes">' + esc(tx.yes || "Salvage them") + '</button><button type="button" class="btn2" data-bench-act="salv-all-no">' + esc(tx.no || "Cancel") + "</button></div></div>";
+    }
+    return '<div class="salv-all">' +
+      '<label class="salv-all-lab">' + esc(tx.belowLabel || "Below") +
+      ' <select class="salv-all-sel" data-bench-act="salv-below" aria-label="' + esc(tx.belowLabel || "Below") + '">' + opts + "</select></label>" +
+      '<button type="button" class="btn2 pri" data-bench-act="salv-all">' + esc(tx.btn || "Salvage all") + "</button></div>" + conf;
+  }
   function salvageHtml(s) {
     css(); var p = s.player, rows = salvageRows(p);
     var h = '<div class="salv-top">' + lvlHtml(p) + '<div class="mut" style="margin-bottom:6px">' + esc((C().salvage || {}).about || "") + "</div>" +
-      '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap"><button type="button" class="btn2" data-bench-act="salv-low">Salvage all Common + Magic</button><button type="button" class="btn2" data-bench-act="salv-rare">Salvage all Rare</button></div></div>';
-    if (!rows.kept.length && !rows.rest.length) return h + '<div class="card mut">No gear in your bag.</div>';
+      allBar(p) + "</div>";
+    if (!rows.kept.length && !rows.rest.length) return h + '<div class="card mut">No gear or charms in your bag.</div>';
     var kept = rows.kept.length ? '<div class="salv-kept" data-keep="salv-kept"><div class="salv-hd">Keeping</div>' + rows.kept.map(function (it) { return salvageCard(p, it); }).join("") + "</div>" : "";
     var rest = '<div class="salv-list" data-keep="salv-list">' + (rows.rest.length ? (rows.kept.length ? '<div class="salv-hd">Bag</div>' : "") + rows.rest.map(function (it) { return salvageCard(p, it); }).join("") : '<div class="card mut">No other gear in your bag.</div>') + "</div>";
     return h + kept + rest;
@@ -867,8 +1047,17 @@
     return r;
   }
   function salvageAct(act, el, s) {
-    var p = s.player, r;
-    if (act === "salv-low") r = salvageMany(p, ["common", "magic"]);
+    var p = s.player, r, tx = allText();
+    if (act === "salv-below") { setBelow(p, el.value || el.getAttribute("data-v")); return null; }
+    if (act === "salv-all") {
+      var prev = previewBelow(p, getBelow(p));
+      if (!prev.count) return { ok: false, toast: tx.none || "Nothing to salvage.", kind: "bad" };
+      pendAll = { below: getBelow(p), preview: prev };
+      return null;
+    }
+    if (act === "salv-all-no") { pendAll = null; return { ok: true, toast: tx.kept || "Kept.", kind: "good" }; }
+    if (act === "salv-all-yes") { var b = pendAll && pendAll.below; pendAll = null; r = salvageBelow(p, b); }
+    else if (act === "salv-low") r = salvageMany(p, ["common", "magic"]);
     else if (act === "salv-rare") r = salvageMany(p, ["rare"]);
     else if (act === "salv-keep") {
       var itK = W().findItem(p, el.getAttribute("data-uid"));
@@ -881,13 +1070,13 @@
   }
   function init() {
     if (!bound && root.ABBus) { bound = true; ABBus.on("combat:killed", onKill); }
-    if (root.ABBench) { ABBench.register({ id: "forge", label: "Forge", order: 20, html: forgeHtml, onAct: forgeAct }); ABBench.register({ id: "salvage", label: "Salvage", order: 30, html: salvageHtml, onAct: salvageAct }); }
+    if (root.ABBench) { ABBench.register({ id: "forge", label: "Forge", order: 20, html: forgeHtml, onAct: forgeAct }); ABBench.register({ id: "salvage", label: "Salvage", order: 30, html: salvageHtml, onAct: salvageAct, onClose: function () { pendAll = null; } }); }
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
-  root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear,
+  root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear, isCharm: isCharm,
     honeTarget: honeTarget, canHone: canHone, hone: hone, honeChance: honeChance, honeStep: honeStep, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
-    rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
+    rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, salvageBelow: salvageBelow, salvageCharms: salvageCharms, previewBelow: previewBelow, previewCharms: previewCharms, ranksBelow: ranksBelow, getBelow: getBelow, setBelow: setBelow, protectWhy: protectWhy, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     temperOn: temperOn, isKept: isKept, salvageRows: salvageRows, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);

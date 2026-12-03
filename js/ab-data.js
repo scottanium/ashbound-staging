@@ -72,6 +72,8 @@
     ["itemlook", "data/itemlook.json", true],
     // v84v: the forge yard + Forge screen (js/ab-forgeyard.js, js/ab-forgeui.js). Optional: missing = no yard, the old Bench.
     ["forge", "data/forge.json", true],
+    // v88n: Salvage all protections + charm dust yields (js/ab-forge.js, js/ab-bagclear.js).
+    ["salvageProtect", "data/salvage-protect.json", true],
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
@@ -183,6 +185,7 @@
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
+    D.salvageProtect = bag.salvageProtect || null; // v88n TTPC-123 protections + charm yields
     if (bag.uniquesR15 && Array.isArray(bag.uniquesR15.uniques)) {
       const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
       const have = {};

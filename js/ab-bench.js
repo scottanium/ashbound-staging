@@ -75,6 +75,7 @@
     if (!el) {
       el = document.createElement("div"); el.id = "ab-bench"; el.hidden = true; document.body.appendChild(el);
       el.addEventListener("click", onClick);
+      el.addEventListener("change", onChange);
       if (root.ABPanelScroll && ABPanelScroll.watch) ABPanelScroll.watch();
     }
     if (!st.open) { el.hidden = true; return; }
@@ -100,8 +101,15 @@
     if (s.ui) s.ui.rev++;
     s.pendingSave = true;
   }
+  function onChange(ev) {
+    var t = ev.target.closest("[data-bench-act]"); if (!t || t.tagName !== "SELECT" || !el.contains(t)) return;
+    var act = t.getAttribute("data-bench-act"); if (!act || t.disabled) return;
+    var tab = tabs.find(function (x) { return x.id === st.tab; });
+    var r = null; try { r = tab && tab.onAct ? tab.onAct(act, t, S(), st) : null; } catch (e) { r = { ok: false, toast: e.message, kind: "bad" }; }
+    toast(r); render();
+  }
   function onClick(ev) {
-    var t = ev.target.closest("button,[data-bench-act]"); if (!t || !el.contains(t)) return;
+    var t = ev.target.closest("button,[data-bench-act]"); if (!t || !el.contains(t) || t.tagName === "SELECT") return;
     if (t.hasAttribute("data-bench-close")) { close(); return; }
     if (t.hasAttribute("data-forge-test") && root.ABForgeUI && ABForgeUI.test) { var tr = null; try { tr = ABForgeUI.test(t.getAttribute("data-forge-test")); } catch (e) { tr = { ok: false, toast: e.message, kind: "bad" }; } toast(tr); render(); return; }
     var tb = t.getAttribute("data-bench-tab"); if (tb) { leave(); st.tab = tb; render(); return; }

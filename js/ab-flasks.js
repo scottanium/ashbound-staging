@@ -1,8 +1,12 @@
-/* Ashbound v84g + invpots + v88j: health and mana potions each sit on one HUD icon with a charge count.
+/* Ashbound v84g + invpots + v88j + v88n: health and mana potions each sit on one HUD icon with a charge count.
    belt[0] = health stack, belt[2] = mana stack (belt[1] and belt[3] stay null; the second mana slot is retired).
    The equipped belt's rank sets how many charges each stack holds (data/ui.json flasks.beltCaps / noBelt /
    uniqueMin / setMin). Over-cap charges (after swapping to a smaller belt) are kept until drunk, never dropped.
-   Pickup, auto-pickup on walk-over, vendor buy and Fill belt all go through add().
+   v88n: potions never enter the bag. Walk-over and tap pickup go through takeLoot() (belt if there is room;
+   a health potion is drunk on the spot if the belt is full and life is missing; mana potions are never auto-consumed
+   and stay on the ground when the mana stack is full). Saved bag potions migrate into the belt; surplus is discarded.
+   Values live in data/ui.json flasks (autoPickup, autoPickupRadius, magnetRadius, healthDrinkWhenMissing,
+   manaAutoConsume, missingMin, migrateBag, bagNever). Vendor buy and Fill belt still go through add() / fill().
    v88j: use() heals max(flat, pct of max life/mana) from data/ui.json flasks.heal; a small instant share, the rest over overSec; cooldownSec per type. */
 (function (root) {
   "use strict";
@@ -330,8 +334,84 @@
     }
   }
 
+
+  function isPot(it) { return !!(it && it.rarity === "potion" && (it.kind === "life" || it.kind === "mana")); }
+  function autoRadius() { var n = +fcfg().autoPickupRadius; return n > 0 ? n : 0.72; }
+  function magnetRadius() { var n = +fcfg().magnetRadius; return n > 0 ? n : 2.6; }
+  function missingAmt(player, sheet, kind) {
+    if (!player || !sheet) return false;
+    var min = fcfg().missingMin != null ? +fcfg().missingMin : 1;
+    if (!(min >= 0)) min = 1;
+    if (kind === "mana") return (player.mana || 0) < ((sheet.mana || 0) - min);
+    return (player.hp || 0) < ((sheet.life || 0) - min);
+  }
+  function shouldAutoPick(player, sheet, it) {
+    if (fcfg().autoPickup === false) return false;
+    if (!isPot(it)) return false;
+    if (room(player, it) > 0) return true;
+    if (it.kind === "mana") return false;
+    if (fcfg().healthDrinkWhenMissing === false) return false;
+    return missingAmt(player, sheet, "life");
+  }
+  function applyDrink(player, sheet, it) {
+    if (!player || !sheet || !isPot(it)) return { ok: false };
+    var kind = it.kind || "life";
+    var h = healCfg();
+    var amt = healTotal(it, sheet, kind);
+    if (!(amt > 0)) amt = it.amount || 0;
+    var share = h.instantShare != null ? +h.instantShare : 0.2;
+    if (!(share >= 0) || share > 1) share = 0.2;
+    var overSec = h.overSec != null ? +h.overSec : 2;
+    if (!(overSec > 0)) overSec = 2;
+    var instant = Math.round(amt * share);
+    if (instant < 0) instant = 0;
+    if (instant > amt) instant = amt;
+    var rest = amt - instant;
+    if (kind === "mana") player.mana = Math.min(sheet.mana, (player.mana || 0) + instant);
+    else player.hp = Math.min(sheet.life, (player.hp || 0) + instant);
+    var hot = player.flaskHot || (player.flaskHot = {});
+    if (rest > 0) hot[kind] = { left: rest, perSec: rest / overSec, overSec: overSec };
+    else hot[kind] = { left: 0, perSec: 0, overSec: 0 };
+    var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
+    var cdSec = h.cooldownSec != null ? +h.cooldownSec : 0;
+    if (cdSec > 0) cd[kind] = cdSec;
+    return { ok: true, kind: kind, amount: amt, instant: instant, over: rest, overSec: overSec };
+  }
+  function takeLoot(player, sheet, it) {
+    if (!isPot(it)) return { ok: false };
+    migrate(player);
+    if (room(player, it) > 0 && add(player, it)) return { ok: true, how: "belt" };
+    if (it.kind === "life" && fcfg().healthDrinkWhenMissing !== false && missingAmt(player, sheet, "life")) {
+      var r = applyDrink(player, sheet, it);
+      if (r.ok) return { ok: true, how: "drink", toast: "Drank " + (it.name || "a potion") + ".", drink: r };
+    }
+    return { ok: false, how: "leave", toast: "Belt is full." };
+  }
+  function vacuumBag(player) {
+    if (!player || fcfg().migrateBag === false) return { moved: 0, dropped: 0 };
+    var inv = player.inventory && player.inventory.items;
+    if (!inv || !inv.length) return { moved: 0, dropped: 0 };
+    var pots = [], rest = [], i, it, moved = 0, dropped = 0;
+    for (i = 0; i < inv.length; i++) {
+      it = inv[i];
+      if (isPot(it)) pots.push(it);
+      else rest.push(it);
+    }
+    if (!pots.length) return { moved: 0, dropped: 0 };
+    inv.length = 0;
+    for (i = 0; i < rest.length; i++) inv.push(rest[i]);
+    for (i = 0; i < pots.length; i++) {
+      it = pots[i];
+      if (room(player, it) > 0 && add(player, it)) moved += 1;
+      else dropped += 1;
+    }
+    return { moved: moved, dropped: dropped };
+  }
+
   root.ABFlasks = {
     max: max, capForBelt: capForBelt, count: count, room: room, migrate: migrate, add: add, use: use, fill: fill,
+    isPot: isPot, autoRadius: autoRadius, magnetRadius: magnetRadius, missingAmt: missingAmt,
+    shouldAutoPick: shouldAutoPick, takeLoot: takeLoot, vacuumBag: vacuumBag, applyDrink: applyDrink,
     fresh: fresh, paint: paint, LIFE: LIFE, MANA: [MANA0], MANA_SLOT: MANA0,
     healCfg: healCfg, tierForLevel: tierForLevel, tierOf: tierOf, healTotal: healTotal, cardText: cardText,
     tick: tick, ready: ready

@@ -154,6 +154,8 @@
       root.ABInvPots.migrateSave(e);
     }
     if (typeof root.ABFlasks !== "undefined" && root.ABFlasks.migrate) root.ABFlasks.migrate(t);
+    // v88n: potions never live in the bag; fill the belt from saved pack potions, discard leftover charges.
+    if (typeof root.ABFlasks !== "undefined" && root.ABFlasks.vacuumBag) root.ABFlasks.vacuumBag(t);
     // v9 (v84q): the Consume slot folds into Awaken; the consumed item goes back on the hero at stage consumeLevel/4, Remnants stay (js/ab-awaken.js). Idempotent.
     if (typeof root.ABAwaken !== "undefined" && root.ABAwaken.migrateSave) root.ABAwaken.migrateSave(e);
     // v86: player.progress.bossLoot (first-kill boss guarantee, js/ab-bossloot.js), filled from bosses already beaten. Fill-missing, idempotent.
