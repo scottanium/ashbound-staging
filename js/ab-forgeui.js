@@ -352,5 +352,5 @@
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(boot, function () {}); else boot();
   if (root.addEventListener) root.addEventListener("ab-uiart", function (e) { if (e.detail && e.detail.ready && inited) css(); });
   root.ABForgeUI = { init: init, smelt: smelt, canSmelt: canSmelt, needsConfirm: needsConfirm, canBind: canBind, bind: bind, amCost: amCost, freeMarks: freeMarks, hosts: hosts, donors: donors,
-    testHtml: testHtml, test: test, pending: function () { return { salvage: pend, ashmark: am.pend, host: am.host }; } };
+    testHtml: testHtml, test: test, subView: function () { return sub; }, pending: function () { return { salvage: pend, ashmark: am.pend, host: am.host }; } };
 })(typeof window !== "undefined" ? window : self);

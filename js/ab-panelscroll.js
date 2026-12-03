@@ -1,20 +1,18 @@
-/* Keep every #panel menu's scroll when So() rebuilds it with innerHTML
-   (skills, Gear/Pack, Stash, Stats, Menu, Test Tools, shop, bench, journal…).
-   Click/focus can zero scrollTop before the render frame, so we arm a snapshot
-   on pointerdown and reuse it if the live capture already jumped to the top.
-   After restore, we re-apply on animation frames so a late focus() cannot
-   yank the list back to the top. */
-/* v87d (Scott: 'stop coding every single window to scroll back to the top after an action'): this is THE one shared helper.
-   - every user scroll inside #panel is remembered per view (ui.panel + ui.tab + loot filter sheet) - mem
-   - any re-render of the panel (So() innerHTML, or a module redrawing part of it: char sheet, skill tree, loot filter, forge, item card)
-     is caught by one MutationObserver and the remembered positions are put back
-   - only a fresh open (panel was hidden, or a different panel / tab) starts at the top.
+/* Keep scroll on every game panel and overlay when the DOM is rebuilt.
+   v88l: the v87d helper only watched #panel. The bench (#ab-bench: Salvage, Forge,
+   Awaken, Sockets, Ashmarks) is a separate overlay, so salvage/forge still jumped
+   to the top after every action. This is still THE one shared helper.
+   - Watch #panel, #ab-bench, the loot-filter sheet, and any [data-ab-scroll-root].
+   - Remember scroll per view (panel+tab, or bench tab + sub + picker filter).
+   - Click/focus can zero scrollTop before the render frame: arm a snapshot on
+     pointerdown and reuse it if the live capture already jumped to the top.
+   - A short confirm (or any re-render shorter than the saved offset) must not
+     overwrite the remembered position with 0.
+   - Only a fresh open (root was hidden, or a different panel / tab / filter)
+     starts at the top.
    Coding rule (README / MASTER-LIST): never reset panel scroll after an action. */
 (function (root) {
-  var armed = null, mem = { id: "", map: {} }, mo = null, moPend = 0, lastHidden = true;
-  var bound = false;
-  var styled = false;
-  var applying = 0;
+  var stores = {}, mo = {}, moPend = {}, bound = false, styled = false, applying = 0, bodyMo = null;
 
   function bind() {
     if (bound || !root.document) return;
@@ -23,42 +21,114 @@
     root.document.addEventListener("pointerdown", onPointer, true);
     root.document.addEventListener("click", onPointer, true);
     root.document.addEventListener("scroll", onScroll, true);
-    observe();
+    watchKnown();
+    observeBody();
   }
-  function ident() {
-    var A = root.ASHBOUND, u = A && A.state && A.state.ui; if (!u) return "";
+  function store(id) {
+    if (!stores[id]) stores[id] = { id: "", map: {}, lastHidden: true, armed: null };
+    return stores[id];
+  }
+  function rootOf(el) {
+    if (!el || !el.closest) return null;
+    return el.closest("#panel, #ab-bench, .le-fsheet, #ab-dummy-panel, [data-ab-scroll-root]");
+  }
+  function rootId(el) {
+    if (!el) return "panel";
+    if (el.id === "ab-bench") return "bench";
+    if (el.id === "panel") return "panel";
+    if (el.id === "ab-dummy-panel") return "dummy";
+    if (el.classList && el.classList.contains("le-fsheet")) return "lootfilter";
+    return el.id || el.getAttribute("data-ab-scroll-root") || "other";
+  }
+  function ident(el) {
+    var A = root.ASHBOUND, u = A && A.state && A.state.ui;
+    var rid = rootId(el);
+    if (rid === "bench") {
+      var tab = (root.ABBench && ABBench.tab && ABBench.tab()) || (el && el.getAttribute("data-tab")) || "";
+      var sub = (root.ABForgeUI && ABForgeUI.subView && ABForgeUI.subView()) || (el && el.getAttribute("data-bench-sub")) || "";
+      if (!sub) {
+        var on = el && el.querySelector && el.querySelector(".fsub button.on");
+        if (on) sub = on.getAttribute("data-sub") || "";
+      }
+      var pf = root.ABForge && ABForge.pickFilter ? ABForge.pickFilter() : null;
+      var flt = pf ? String(pf.g || "") + "-" + String(pf.r || 0) : "";
+      return "bench|" + tab + "|" + sub + "|" + flt;
+    }
+    if (rid === "lootfilter") return "lootfilter";
+    if (rid === "dummy") return "dummy";
+    if (!u) return rid + "|";
     return String(u.panel || "") + "|" + (u.panel === "gear" || u.panel === "journal" || !u.panel ? String(u.tab || "") : "") + "|" + (u.leFilter ? "lf" : "");
   }
-  /* the item card's own scroll belongs to that item: a different item's card opens at the top */
   function selUid() { var A = root.ASHBOUND, u = A && A.state && A.state.ui; return (u && u.selected && u.selected.uid) || ""; }
   function owns(k, m) { return k.indexOf("detail-scroll") < 0 || (m.sel || "") === selUid(); }
   function panelEl() { return root.document && root.document.getElementById("panel"); }
+
   function onScroll(e) {
-    var panel = panelEl(), el = e && e.target;
-    if (!panel || !el || el.nodeType !== 1 || (el !== panel && !panel.contains(el))) return;
-    if (panel.classList.contains("hidden")) return;
-    var id = ident(); if (mem.id !== id) mem = { id: id, map: {} };
-    mem.map[keyFor(el, panel)] = { top: el.scrollTop || 0, left: el.scrollLeft || 0, sel: selUid() };
+    var el = e && e.target;
+    if (applying || !el || el.nodeType !== 1) return;
+    var box = rootOf(el);
+    if (!box || (el !== box && !box.contains(el))) return;
+    if (isHidden(box)) return;
+    var st = store(rootId(box)), id = ident(box);
+    if (st.id !== id) st.map = {}, st.id = id;
+    var key = keyFor(el, box), prev = st.map[key];
+    var top = el.scrollTop || 0, left = el.scrollLeft || 0;
+    /* a confirm / short page clamps scroll to 0: do not forget the real place */
+    if (prev && prev.top > 2 && top <= 1 && el.scrollHeight - el.clientHeight < prev.top - 2) return;
+    st.map[key] = { top: top, left: left, sel: selUid() };
   }
-  function putBack(panel) {
-    if (!panel || panel.classList.contains("hidden") || mem.id !== ident()) return;
-    for (var k in mem.map) {
-      var el = find(panel, k), m = mem.map[k]; if (!el || !owns(k, m)) continue;
-      if (Math.abs((el.scrollTop || 0) - m.top) > 2 && el.scrollHeight - el.clientHeight >= m.top - 2) el.scrollTop = m.top;
+
+  function isHidden(el) {
+    if (!el) return true;
+    if (el.hidden || (el.classList && el.classList.contains("hidden"))) return true;
+    if (el.getAttribute && el.getAttribute("hidden") != null && el.getAttribute("hidden") !== "false") return true;
+    return false;
+  }
+
+  function putBack(box) {
+    var st = store(rootId(box));
+    if (!box || isHidden(box) || st.id !== ident(box)) return;
+    for (var k in st.map) {
+      var el = find(box, k), m = st.map[k]; if (!el || !owns(k, m)) continue;
+      var max = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (m.top > 2 && max < m.top - 2) continue; /* short page: wait until the list is back */
+      if (Math.abs((el.scrollTop || 0) - m.top) > 2 && max >= m.top - 2) el.scrollTop = m.top;
       if (Math.abs((el.scrollLeft || 0) - m.left) > 2) el.scrollLeft = m.left;
     }
   }
-  function observe() {
-    var panel = panelEl(); if (mo || !panel || !root.MutationObserver) return;
-    mo = new MutationObserver(function () {
-      var hidden = panel.classList.contains("hidden");
-      if (hidden) { lastHidden = true; return; }
-      if (lastHidden || mem.id !== ident()) { lastHidden = false; if (mem.id !== ident()) mem = { id: ident(), map: {} }; return; } // fresh open: top
-      if (moPend) return; moPend = 1;
-      putBack(panel);
-      (root.requestAnimationFrame || root.setTimeout)(function () { moPend = 0; putBack(panel); });
+
+  function watchKnown() {
+    if (!root.document) return;
+    var nodes = [];
+    var p = root.document.getElementById("panel"); if (p) nodes.push(p);
+    var b = root.document.getElementById("ab-bench"); if (b) nodes.push(b);
+    var d = root.document.getElementById("ab-dummy-panel"); if (d) nodes.push(d);
+    var sheets = root.document.querySelectorAll(".le-fsheet, [data-ab-scroll-root]");
+    for (var i = 0; i < sheets.length; i++) nodes.push(sheets[i]);
+    for (var j = 0; j < nodes.length; j++) observe(nodes[j]);
+  }
+  function observe(box) {
+    if (!box || !root.MutationObserver) return;
+    var id = rootId(box);
+    if (mo[id]) return;
+    mo[id] = new MutationObserver(function () {
+      var st = store(id), hidden = isHidden(box);
+      if (hidden) { st.lastHidden = true; return; }
+      if (st.lastHidden || st.id !== ident(box)) {
+        st.lastHidden = false;
+        if (st.id !== ident(box)) { st.id = ident(box); st.map = {}; }
+        return;
+      }
+      if (moPend[id]) return; moPend[id] = 1;
+      putBack(box);
+      (root.requestAnimationFrame || root.setTimeout)(function () { moPend[id] = 0; putBack(box); });
     });
-    mo.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    mo[id].observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  }
+  function observeBody() {
+    if (bodyMo || !root.document || !root.document.body || !root.MutationObserver) return;
+    bodyMo = new MutationObserver(function () { watchKnown(); });
+    bodyMo.observe(root.document.body, { childList: true, subtree: true });
   }
 
   function style() {
@@ -66,36 +136,35 @@
     styled = true;
     var s = root.document.createElement("style");
     s.id = "ab-panelscroll-style";
-    s.textContent = "#panel,#panel .panel-body,#panel .detail-scroll,#panel .craft-scroll,#panel .stack{overflow-anchor:none;}";
+    s.textContent = "#panel,#panel .panel-body,#panel .detail-scroll,#panel .craft-scroll,#panel .stack," +
+      "#ab-bench,#ab-bench .bb,#ab-bench .fpl-list,#ab-bench .fpl-main,#ab-bench .salv-list,#ab-bench .salv-kept," +
+      ".le-fsheet,#ab-dummy-panel,#ab-dummy-panel .ab-dummy-status,#ab-dummy-panel .ab-dummy-skills" +
+      "{overflow-anchor:none;}";
     root.document.head.appendChild(s);
   }
 
   function onPointer(e) {
-    var panel = root.document.getElementById("panel");
-    if (!panel || !e || !e.target) return;
-    if (panel.classList && panel.classList.contains("hidden")) return;
-    if (!panel.contains(e.target)) return;
-    arm(panel, e.target);
+    if (!e || !e.target) return;
+    var box = rootOf(e.target);
+    if (!box || isHidden(box)) return;
+    arm(box, e.target);
   }
 
   function focusKey(el, panel) {
     if (!el || !panel || !el.closest) return null;
-    var hit = el.closest("[data-uid],[data-skill],[data-act],[data-tab],[data-panel]");
+    var hit = el.closest("[data-uid],[data-skill],[data-act],[data-tab],[data-panel],[data-bench-act],[data-bench-tab]");
     if (!hit || !panel.contains(hit)) return null;
-    var parts = [];
-    if (hit.getAttribute("data-uid")) parts.push('[data-uid="' + hit.getAttribute("data-uid") + '"]');
-    if (hit.getAttribute("data-skill")) parts.push('[data-skill="' + hit.getAttribute("data-skill") + '"]');
-    if (hit.getAttribute("data-act")) parts.push('[data-act="' + hit.getAttribute("data-act") + '"]');
-    if (hit.getAttribute("data-tab")) parts.push('[data-tab="' + hit.getAttribute("data-tab") + '"]');
-    if (hit.getAttribute("data-slot")) parts.push('[data-slot="' + hit.getAttribute("data-slot") + '"]');
-    if (hit.getAttribute("data-index")) parts.push('[data-index="' + hit.getAttribute("data-index") + '"]');
-    if (hit.getAttribute("data-n")) parts.push('[data-n="' + hit.getAttribute("data-n") + '"]');
+    var parts = [], attrs = ["data-uid", "data-skill", "data-act", "data-bench-act", "data-tab", "data-slot", "data-index", "data-n", "data-sub"];
+    for (var i = 0; i < attrs.length; i++) {
+      if (hit.getAttribute(attrs[i])) parts.push("[" + attrs[i] + '="' + hit.getAttribute(attrs[i]) + '"]');
+    }
     return parts.length ? parts.join("") : null;
   }
 
   function keyFor(el, panel) {
     if (!el || el === panel) return ":root";
     if (el.id) return "#" + el.id;
+    if (el.getAttribute && el.getAttribute("data-keep")) return '[data-keep="' + el.getAttribute("data-keep") + '"]';
     if (el.classList) {
       if (el.classList.contains("panel-body")) return ".panel-body";
       if (el.classList.contains("detail-scroll")) return ".detail-scroll";
@@ -103,6 +172,11 @@
       if (el.classList.contains("craft-scroll")) return ".craft-scroll";
       if (el.classList.contains("stats-tab")) return ".stats-tab";
       if (el.classList.contains("stats-sets")) return ".stats-sets";
+      if (el.classList.contains("fpl-list")) return ".fpl-list";
+      if (el.classList.contains("fpl-main")) return ".fpl-main";
+      if (el.classList.contains("salv-list")) return ".salv-list";
+      if (el.classList.contains("salv-kept")) return ".salv-kept";
+      if (el.classList.contains("bb")) return ".bb";
       if (el.classList.contains("grid") && el.closest && el.closest(".gear-bag")) return ".gear-bag .grid";
     }
     var tag = (el.tagName || "div").toLowerCase();
@@ -173,6 +247,8 @@
       var s = shot.snaps[i];
       var el = find(panel, s.key);
       if (!el) continue;
+      var max = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (s.top > 2 && max < s.top - 2) continue;
       el.scrollTop = s.top;
       el.scrollLeft = s.left;
     }
@@ -191,7 +267,8 @@
   function arm(panel, target) {
     bind();
     if (!panel) return;
-    armed = {
+    var st = store(rootId(panel));
+    st.armed = {
       shot: snapshot(panel),
       at: root.performance ? performance.now() : Date.now(),
       focus: focusKey(target, panel)
@@ -200,14 +277,18 @@
 
   function capture(panel) {
     bind();
-    var id = ident();
-    observe();
-    if (!panel || lastHidden || panel.classList.contains("hidden") || mem.id !== id) { mem = { id: id, map: {} }; armed = null; lastHidden = false; return { fresh: true, page: null, snaps: [] }; }
+    observe(panel);
+    watchKnown();
+    var st = store(rootId(panel)), id = ident(panel);
+    if (!panel || st.lastHidden || isHidden(panel) || st.id !== id) {
+      st.id = id; st.map = {}; st.armed = null; st.lastHidden = false;
+      return { fresh: true, page: null, snaps: [] };
+    }
     var live = snapshot(panel);
-    if (armed && ((root.performance ? performance.now() : Date.now()) - armed.at) < 1200) {
-      var armedMax = maxTop(armed.shot);
+    if (st.armed && ((root.performance ? performance.now() : Date.now()) - st.armed.at) < 1200) {
+      var armedMax = maxTop(st.armed.shot);
       var liveMax = maxTop(live);
-      if (armedMax > 4 && armedMax >= liveMax) return armed.shot;
+      if (armedMax > 4 && armedMax >= liveMax) return st.armed.shot;
     }
     return live;
   }
@@ -215,30 +296,45 @@
   function restore(panel, shot) {
     bind();
     if (!shot) return;
-    observe();
+    observe(panel);
+    var st = store(rootId(panel));
     if (shot.fresh) { if (panel) panel.scrollTop = 0; return; }
-    /* the remembered user scroll wins over a snapshot that was already zeroed (iOS focus / a late redraw) */
-    for (var k in mem.map) { if (!owns(k, mem.map[k])) continue; var hit = false; for (var q = 0; q < shot.snaps.length; q++) if (shot.snaps[q].key === k) { hit = true; if (!shot.snaps[q].top && mem.map[k].top) shot.snaps[q].top = mem.map[k].top; } if (!hit) shot.snaps.push({ key: k, top: mem.map[k].top, left: mem.map[k].left }); }
+    for (var k in st.map) {
+      if (!owns(k, st.map[k])) continue;
+      var hit = false;
+      for (var q = 0; q < shot.snaps.length; q++) {
+        if (shot.snaps[q].key === k) {
+          hit = true;
+          if (!shot.snaps[q].top && st.map[k].top) shot.snaps[q].top = st.map[k].top;
+          if (!shot.snaps[q].left && st.map[k].left) shot.snaps[q].left = st.map[k].left;
+        }
+      }
+      if (!hit) shot.snaps.push({ key: k, top: st.map[k].top, left: st.map[k].left });
+    }
+    applying++;
     apply(panel, shot);
-    var focus = armed && armed.focus;
+    var focus = st.armed && st.armed.focus;
     refocus(panel, focus);
-    if (applying) return;
-    applying = 1;
     var steps = 0;
     function again() {
       apply(panel, shot);
       refocus(panel, focus);
       steps++;
       if (steps < 3 && root.requestAnimationFrame) root.requestAnimationFrame(again);
-      else applying = 0;
+      else applying = Math.max(0, applying - 1);
     }
     if (root.requestAnimationFrame) root.requestAnimationFrame(again);
-    else applying = 0;
+    else applying = Math.max(0, applying - 1);
     if (root.setTimeout) {
-      root.setTimeout(function () { apply(panel, shot); refocus(panel, focus); }, 40);
+      root.setTimeout(function () { apply(panel, shot); refocus(panel, focus); applying = Math.max(0, applying - 1); }, 40);
+      applying++;
     }
   }
 
   bind();
-  root.ABPanelScroll = { capture: capture, restore: restore, arm: arm, snapshot: snapshot, mem: function () { return mem; }, ident: ident };
+  if (root.document && root.document.readyState === "loading") {
+    root.document.addEventListener("DOMContentLoaded", function () { bind(); watchKnown(); });
+  }
+  root.ABPanelScroll = { capture: capture, restore: restore, arm: arm, snapshot: snapshot, ident: ident, watch: watchKnown,
+    mem: function (el) { var st = store(rootId(el || panelEl())); return { id: st.id, map: st.map }; } };
 })(typeof window !== "undefined" ? window : this);

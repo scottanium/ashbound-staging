@@ -707,7 +707,15 @@
       "#ab-bench .fpl-eq{flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:1px 4px;background:" + (c.equippedBg || "#2f5a2a") + ";color:" + (c.equippedFg || "#c8f5b8") + "}",
       "#ab-bench .fpl-none{padding:8px 4px}",
       "#ab-bench .fpl-main .fa .c{white-space:normal}#ab-bench .fpl-main .fa .btn2{flex:0 0 auto}",
-      "#ab-bench .fpl-main{flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}"];
+      "#ab-bench .fpl-main{flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}",
+      /* v88l salvage: kept items stay in a top strip; the bag list scrolls under them */
+      "#ab-bench[data-tab=salvage] .bb{overflow:hidden;display:flex;flex-direction:column;min-height:0;padding-bottom:4px}",
+      "#ab-bench .salv-top{flex:0 0 auto}",
+      "#ab-bench .salv-kept{flex:0 1 auto;max-height:40%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-bottom:1px solid #3a2c20;margin-bottom:4px;padding-bottom:4px}",
+      "#ab-bench .salv-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+      "#ab-bench .salv-hd{font:700 11px Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#c9a46a;padding:2px 2px 4px}",
+      "#ab-bench .salv-row .btn2{min-height:32px}",
+      "#ab-bench .salv-row .btn2.on{background:#d9772e;color:#1b0f06;font-weight:700}"];
   }
   function modLines(mods) { try { if (root.abModLines) return root.abModLines(mods); } catch (e) {} var o = []; for (var k in mods || {}) o.push(k + " " + (Array.isArray(mods[k]) ? mods[k].join("\u2013") : JSON.stringify(mods[k]))); return o; }
   /* TTPC-85 picker: Worn (slot order) / Bag / Stash (every stash tab). Layout, labels and colours: data/forge.json picker. */
@@ -722,7 +730,7 @@
     var keys = Object.keys(eq).sort(function (a, b) { var x = wo.indexOf(a), y = wo.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
     keys.forEach(function (k) { var it = eq[k]; if (it && isGear(it) && !seen[it.uid]) { out.push({ it: it, worn: true, sec: "worn", key: k }); seen[it.uid] = 1; } });
     var so = PK().slotOrder || ["weapon", "offhand", "helm", "armor", "gloves", "belt", "boots", "ring", "amulet"];
-    function ord(a, b) { var x = so.indexOf(a.it.slot), y = so.indexOf(b.it.slot); x = x < 0 ? 99 : x; y = y < 0 ? 99 : y; return x - y || rankIdx(b.it) - rankIdx(a.it) || (b.it.ilvl || 0) - (a.it.ilvl || 0); }
+    function ord(a, b) { var x = so.indexOf(a.it.slot), y = so.indexOf(b.it.slot); x = x < 0 ? 99 : x; y = y < 0 ? 99 : y; return x - y || rankIdx(b.it) - rankIdx(a.it) || (b.it.ilvl || 0) - (a.it.ilvl || 0) || String(a.it.uid || "").localeCompare(String(b.it.uid || "")); }
     var bag = []; (p.inventory.items || []).forEach(function (it) { if (isGear(it) && !seen[it.uid]) { bag.push({ it: it, worn: false, sec: "bag" }); seen[it.uid] = 1; } });
     var tabs = stashTabs(p), sta = []; tabs.forEach(function (t) { (t && t.items || []).forEach(function (it) { if (isGear(it) && !seen[it.uid]) { sta.push({ it: it, worn: false, sec: "stash", tab: tabs.length > 1 ? t.name : "" }); seen[it.uid] = 1; } }); });
     return out.concat(bag.sort(ord), sta.sort(ord));
@@ -819,16 +827,31 @@
     return '<div class="facts"><div class="card" data-forge-famrank="1"><div class="t"><b>' + esc(FS("title", "Rank Up")) + '</b> <span class="mut">' + head + '</span><div class="mut">' + body +
       (n ? '<div class="mut" style="opacity:.8">' + esc(FS("note", "Keeps its name and stats; certain, no Temper.")) + "</div>" : "") + "</div></div>" + btn("rankup", esc(FS("button", "Rank Up")), cu) + "</div></div>";
   }
+  /* v88l: bag order is stable (inventory array order, no re-sort after an action).
+     Locked / favorite pieces stay in a strip at the top so "keep this" really keeps it on top.
+     Salvaging a row leaves the next row under your finger; scroll is kept by ABPanelScroll. */
+  function isKept(it) { return !!(it && (it.locked || it.favorite)); }
+  function salvageRows(p) {
+    var l = (p.inventory.items || []).filter(function (it) { return isGear(it); });
+    var kept = [], rest = [];
+    l.forEach(function (it) { (isKept(it) ? kept : rest).push(it); });
+    return { kept: kept, rest: rest };
+  }
+  function salvageCard(p, it) {
+    var y = salvageYield(it), c = canSalvage(p, it), kept = isKept(it);
+    var keepBtn = '<button type="button" class="btn2' + (kept ? " on" : "") + '" data-bench-act="salv-keep" data-uid="' + esc(it.uid) + '">' + (kept ? "Kept" : "Keep") + "</button>";
+    return '<div class="card salv-row" data-salv="' + esc(it.uid) + '"><div class="row">' + (root.ABBench && ABBench.icoWrap ? ABBench.icoWrap(W().icon(it), it) : '<div class="ico">' + W().icon(it) + "</div>") + '<div style="flex:1;min-width:0"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : it.rarity) + "</span></div><div class=\"mut\">" +
+      Object.keys(y).map(function (k) { return y[k][0] + (y[k][1] > y[k][0] ? "\u2013" + y[k][1] : "") + " " + esc(W().matName(k)); }).join(" \u00b7 ") + (c.ok || kept ? "" : " \u00b7 " + esc(c.reason)) + "</div></div>" +
+      keepBtn + (kept ? "" : btn("salvage", "Salvage", c, ' data-uid="' + esc(it.uid) + '"')) + "</div></div>";
+  }
   function salvageHtml(s) {
-    css(); var p = s.player, l = (p.inventory.items || []).filter(function (it) { return isGear(it); });
-    var h = lvlHtml(p) + '<div class="mut" style="margin-bottom:6px">' + esc((C().salvage || {}).about || "") + "</div>" +
-      '<div style="display:flex;gap:6px;margin-bottom:6px"><button type="button" class="btn2" data-bench-act="salv-low">Salvage all Common + Magic</button><button type="button" class="btn2" data-bench-act="salv-rare">Salvage all Rare</button></div>';
-    if (!l.length) return h + '<div class="card mut">No gear in your bag.</div>';
-    return h + l.map(function (it) {
-      var y = salvageYield(it), c = canSalvage(p, it);
-      return '<div class="card" data-salv="' + esc(it.uid) + '"><div class="row">' + (root.ABBench && ABBench.icoWrap ? ABBench.icoWrap(W().icon(it), it) : '<div class="ico">' + W().icon(it) + '</div>') + '<div style="flex:1;min-width:0"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : it.rarity) + '</span></div><div class="mut">' +
-        Object.keys(y).map(function (k) { return y[k][0] + (y[k][1] > y[k][0] ? "\u2013" + y[k][1] : "") + " " + esc(W().matName(k)); }).join(" \u00b7 ") + (c.ok ? "" : " \u00b7 " + esc(c.reason)) + "</div></div>" + btn("salvage", "Salvage", c, ' data-uid="' + esc(it.uid) + '"') + "</div></div>";
-    }).join("");
+    css(); var p = s.player, rows = salvageRows(p);
+    var h = '<div class="salv-top">' + lvlHtml(p) + '<div class="mut" style="margin-bottom:6px">' + esc((C().salvage || {}).about || "") + "</div>" +
+      '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap"><button type="button" class="btn2" data-bench-act="salv-low">Salvage all Common + Magic</button><button type="button" class="btn2" data-bench-act="salv-rare">Salvage all Rare</button></div></div>';
+    if (!rows.kept.length && !rows.rest.length) return h + '<div class="card mut">No gear in your bag.</div>';
+    var kept = rows.kept.length ? '<div class="salv-kept" data-keep="salv-kept"><div class="salv-hd">Keeping</div>' + rows.kept.map(function (it) { return salvageCard(p, it); }).join("") + "</div>" : "";
+    var rest = '<div class="salv-list" data-keep="salv-list">' + (rows.rest.length ? (rows.kept.length ? '<div class="salv-hd">Bag</div>' : "") + rows.rest.map(function (it) { return salvageCard(p, it); }).join("") : '<div class="card mut">No other gear in your bag.</div>') + "</div>";
+    return h + kept + rest;
   }
   function sel0(p) { return findAny(p, sel); }
   function forgeAct(act, el, s) {
@@ -845,6 +868,11 @@
     var p = s.player, r;
     if (act === "salv-low") r = salvageMany(p, ["common", "magic"]);
     else if (act === "salv-rare") r = salvageMany(p, ["rare"]);
+    else if (act === "salv-keep") {
+      var itK = W().findItem(p, el.getAttribute("data-uid"));
+      if (!itK) r = { ok: false, reason: "Item not found." };
+      else { itK.locked = !itK.locked; r = { ok: true, toast: itK.locked ? "Kept at the top of the list." : "Back in the bag list." }; }
+    }
     else if (act === "salvage") { var it = W().findItem(p, el.getAttribute("data-uid")); r = it ? salvage(p, it) : { ok: false, reason: "Item not found." }; }
     if (r && !r.ok && !r.toast) r.toast = r.reason;
     return r;
@@ -859,5 +887,5 @@
     themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
-    temperOn: temperOn, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
+    temperOn: temperOn, isKept: isKept, salvageRows: salvageRows, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);

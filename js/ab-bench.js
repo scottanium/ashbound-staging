@@ -75,13 +75,15 @@
     if (!el) {
       el = document.createElement("div"); el.id = "ab-bench"; el.hidden = true; document.body.appendChild(el);
       el.addEventListener("click", onClick);
+      if (root.ABPanelScroll && ABPanelScroll.watch) ABPanelScroll.watch();
     }
     if (!st.open) { el.hidden = true; return; }
     var s = S(), list = sorted(), tab = list.find(function (t) { return t.id === st.tab; }) || list[0];
     if (!tab) return;
     st.tab = tab.id;
-    var title = (fcfg() && fcfg().title) || cfg().title || "The bench", oldBb = el.querySelector(".bb"), keep = oldBb && el.getAttribute("data-tab") === tab.id ? oldBb.scrollTop : 0;
-    var kept = {}; if (oldBb && el.getAttribute("data-tab") === tab.id) el.querySelectorAll("[data-keep]").forEach(function (k) { kept[k.getAttribute("data-keep")] = k.scrollTop; }); // TTPC-85: inner scroll panes keep their place
+    var title = (fcfg() && fcfg().title) || cfg().title || "The bench";
+    /* v88l: one shared helper (js/ab-panelscroll.js) keeps #ab-bench scroll; the old .bb / [data-keep] snapshot was taken after the click had already zeroed scrollTop, and confirm screens overwrote it with 0. */
+    var shot = root.ABPanelScroll ? ABPanelScroll.capture(el) : null;
     var body = ""; try { body = tab.html(s, st) || ""; } catch (e) { body = '<div class="no">' + esc(e.message) + "</div>"; }
     el.classList.toggle("forge", !!fcfg());
     var ft = fcfg() && root.ABForgeYard && ABForgeYard.tier ? ABForgeYard.tier() : 0; if (ft) el.setAttribute("data-ft", ft); else el.removeAttribute("data-ft");
@@ -89,8 +91,7 @@
     el.innerHTML = '<div class="bh"><h2>' + esc(title) + '</h2><div class="bt">' + list.map(function (t) { return '<button type="button" data-bench-tab="' + esc(t.id) + '" class="' + (t.id === tab.id ? "on" : "") + '">' + icon(t) + "<span>" + esc(lab(t)) + "</span></button>"; }).join("") +
       '</div><button type="button" class="bx" data-bench-close aria-label="Close">\u00d7</button></div><div class="wallet">' + walletLine() + tk + '</div><div class="bb">' + body + "</div>";
     el.hidden = false; el.setAttribute("data-tab", tab.id);
-    var bb = el.querySelector(".bb"); if (bb && keep) bb.scrollTop = keep; // keep the place after an action
-    el.querySelectorAll("[data-keep]").forEach(function (k) { var v = kept[k.getAttribute("data-keep")]; if (v) k.scrollTop = v; });
+    if (shot && root.ABPanelScroll) ABPanelScroll.restore(el, shot);
   }
   function toast(r) {
     var s = S(); if (!r || !s) return;
