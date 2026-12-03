@@ -541,9 +541,35 @@
   },
   "bossEvery": 4,
   "riftHpExtra": {
-   "about": "v88h: extra HP from fromTier onward (mul = perTier^(tier-fromTier)). Tuned so a maxed L50 / Paragon 100 Pyre build takes about 20-30s on a T32 boss after Heart dmgMul was cut to x1.4 physical-only, and the same loadout with all gear unawakened takes about 60-90s. Early tiers are unchanged. The same ramp keeps higher tiers meaningfully harder if the ladder grows toward T100. perTier 1.12 => x3.90 at T32 (12 steps from 20).",
+   "about": "v88i: late-tier HP from fromTier onward (mul = perTier^(tier-fromTier), capped at maxMul). v88h applied x3.90 at T32 to every monster, which made elites/trash spongy and the boss a long, low-threat slog. Extra HP is now mostly on bosses (byRank.boss). Packs (normal/champion/elite, byRank.pack) are trimmed below the plain riftTierHp curve so a maxed L50 / Paragon 100 Pyre build kills T32 elites in about 3-5s and the T32 boss in about 12-15s (same loadout unawakened, boss about 35-45s). Early tiers unchanged. Player power is unchanged.",
    "fromTier": 20,
-   "perTier": 1.12
+   "byRank": {
+    "boss": {
+     "about": "perTier 1.08 => x2.52 at T32 (12 steps from 20). Aimed at a 12-15s maxed T32 boss (unawakened about 35s, low end of 35-45; the maxed/unawakened power ratio does not comfortably reach both middles).",
+     "perTier": 1.08,
+     "maxMul": 4
+    },
+    "pack": {
+     "about": "perTier 0.934 => x0.44 at T32. Used for normal, champion and elite (anything that is not a boss). Elites target about 3-5s; trash dies faster.",
+     "perTier": 0.934
+    }
+   }
+  },
+  "riftDmgExtra": {
+   "about": "v88i: late-tier extra monster damage (mul = min(perTier^(tier-fromTier), maxMul)) from fromTier onward, on top of riftTierDmg. Tuned so a maxed T32 player is under real pressure: dangerous and survivable with dodging and heals, not a one-shot. Bosses use a higher curve than packs so a frenzied elite is scary but not a 2-second melt. Early tiers unchanged. maxMul keeps a hypothetical T50 from stacking unbounded extra (T50 still hits much harder than T32 because the base riftTierDmg curve keeps growing).",
+   "fromTier": 20,
+   "byRank": {
+    "boss": {
+     "about": "perTier 1.26, maxMul 12 => x12 at T32 (raw 1.26^12 is x16, capped). About 22% of a maxed Mara's life per boss swing, ~12s unhealed time-to-kill.",
+     "perTier": 1.26,
+     "maxMul": 12
+    },
+    "pack": {
+     "about": "perTier 1.20, maxMul 8 => x8 at T32. Elites hit hard (~25-30% life) but give a few seconds to dodge or drink, not a two-second melt.",
+     "perTier": 1.20,
+     "maxMul": 8
+    }
+   }
   }
  },
  "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
