@@ -1,0 +1,85 @@
+{
+  "about": "v88o staging What's new test list. Shown on first load of a staging build when testKit is on. Scott ticks pass/fail; results are kept in localStorage and included in the bug snapshot. Add a block per VERSION.",
+  "versions": {
+    "v88n": {
+      "title": "What's new in v88n",
+      "intro": "Bag clearing and potions. Tick pass or fail after you try each one.",
+      "items": [
+        {
+          "id": "salvage_all",
+          "text": "Salvage all: one Below-rarity dropdown and one button, with a confirm that names the count and materials."
+        },
+        {
+          "id": "protections",
+          "text": "Salvage all never touches equipped, Keep, Ashen, sets, class weapons, socketed/runeword, stash, pouch, or the consume slot."
+        },
+        {
+          "id": "charm_salvage",
+          "text": "Bag charms salvage (single, Salvage all, or Clear charms) for Charm Dust. Pouch and Keep charms stay."
+        },
+        {
+          "id": "pots_bag",
+          "text": "Potions never enter the bag. They fill the belt when that type has room."
+        },
+        {
+          "id": "pots_health",
+          "text": "A health potion with a full belt is drunk only if life is missing; if life is full it stays on the ground."
+        },
+        {
+          "id": "pots_mana",
+          "text": "Mana potions never auto-consume. They go to the belt or stay on the ground."
+        },
+        {
+          "id": "scroll_box",
+          "text": "Panels keep their scroll after these actions, and an item box closes when its item moves."
+        }
+      ]
+    },
+    "v88o": {
+      "title": "What's new in v88o",
+      "intro": "Test kit smoothness. Tick pass or fail after you try each one. The kit, vendor, grounds and this list must stay hidden when testKit is off.",
+      "items": [
+        {
+          "id": "quick_build",
+          "text": "Quick build: pick level, paragon and gear, confirm, optional backup, then one tap sets a default class build and a full matching gear set."
+        },
+        {
+          "id": "vendor",
+          "text": "Test Vendor: search and filter, buy to bag or buy and equip. Potions go to the belt, never the bag. The list keeps its scroll."
+        },
+        {
+          "id": "grounds",
+          "text": "Test Grounds is a short walk from the forge, stash, rift, waypoint, dummy, respec and vendors, with no extra monsters."
+        },
+        {
+          "id": "waypoint_on",
+          "text": "On staging with the test kit on, every character (new and existing) already has the Test Grounds waypoint, with no need to discover it."
+        },
+        {
+          "id": "waypoint_off",
+          "text": "With the test kit off, Test Grounds is never granted or shown, and TEST tools / vendor / arena are unreachable."
+        },
+        {
+          "id": "dummy_readout",
+          "text": "The dummy meter shows live DPS, per-skill hits and damage, mana gained versus spent, and a Reset button."
+        },
+        {
+          "id": "snapshot",
+          "text": "Bug snapshot copies version, class/level, gear, zone, position, What's new ticks, and the last ~20 console errors as text."
+        },
+        {
+          "id": "loadouts",
+          "text": "Tink loadouts load with one button. Player Save Slots save/load, and Share Save / Import Save copy the whole character as a code."
+        },
+        {
+          "id": "arena",
+          "text": "The Spawn Arena is a walled yard monsters cannot leave. Spawn by type, pack size or rift boss, and use the on-screen Kill All."
+        },
+        {
+          "id": "toggles",
+          "text": "God mode and instant cooldowns are available. There is no game-speed toggle."
+        }
+      ]
+    }
+  }
+}

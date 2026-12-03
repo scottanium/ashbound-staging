@@ -1,0 +1,222 @@
+{
+  "about": "v88o staging-only Test Grounds. Injected only when STAGING and testKit.enabled are both true. The west yard holds the forge, stash, rift, waypoint, dummy, respec (Lye) and vendors within a few steps. The east side is a walled Spawn Arena monsters cannot leave, with an on-screen Kill All. No monsters except the dummy and what you spawn. Hunger does not tick (town).",
+  "id": "test_grounds",
+  "gateTo": "hearthveil",
+  "townSpot": [
+    8,
+    4.4
+  ],
+  "zone": {
+    "id": "test_grounds",
+    "name": "Test Grounds",
+    "act": 1,
+    "kind": "town",
+    "rec": "Test",
+    "blurb": "A staging yard with every bench close together. No one lives here.",
+    "testKitOnly": true,
+    "palette": "town"
+  },
+  "town": {
+    "skin": "ash",
+    "gate": "To Hearthveil",
+    "stash": "Test Chest",
+    "well": "Test Well",
+    "bench": "Test Bench",
+    "kiln": {
+      "kind": "rift",
+      "name": "Test Rift",
+      "line": "A rift stone, close at hand."
+    },
+    "places": {
+      "smith": "The anvil is for tests.",
+      "inn": "",
+      "stall": "",
+      "house": ""
+    },
+    "people": [
+      {
+        "uid": "senn",
+        "role": "vendor",
+        "name": "Senn",
+        "title": "Quartermaster",
+        "folk": "merchant",
+        "tint": "#8a5a3a"
+      },
+      {
+        "uid": "voss",
+        "role": "testvendor",
+        "name": "Voss",
+        "title": "Test Vendor",
+        "folk": "merchant",
+        "tint": "#c4a050"
+      },
+      {
+        "uid": "lye",
+        "role": "lye",
+        "name": "Lye",
+        "title": "Archivist",
+        "folk": "elder",
+        "tint": "#6a5348"
+      },
+      {
+        "uid": "pell",
+        "role": "hire",
+        "name": "Pell",
+        "title": "Scout-keeper",
+        "folk": "smith",
+        "tint": "#a86840"
+      }
+    ]
+  },
+  "layout": {
+    "w": 26,
+    "h": 16,
+    "gate": [
+      8,
+      1.3
+    ],
+    "spawn": [
+      8,
+      6
+    ],
+    "path": {
+      "x0": 7,
+      "x1": 8,
+      "y0": 1,
+      "y1": 10
+    },
+    "buildings": [],
+    "fenceXs": [],
+    "fenceYTop": 3.4,
+    "fenceYBot": 10.8,
+    "stash": [
+      5.8,
+      5.2
+    ],
+    "bench": [
+      10.2,
+      5.2
+    ],
+    "fountain": [
+      5.6,
+      7.2
+    ],
+    "kiln": [
+      10.4,
+      7.2
+    ],
+    "npc": {
+      "senn": [
+        5.6,
+        8.6
+      ],
+      "merchant": [
+        5.6,
+        8.6
+      ],
+      "voss": [
+        6.4,
+        9.6
+      ],
+      "lye": [
+        10.4,
+        8.6
+      ],
+      "elder": [
+        10.4,
+        8.6
+      ],
+      "pell": [
+        9.2,
+        9.6
+      ]
+    },
+    "decor": []
+  },
+  "text": {
+    "wpGroup": "Test",
+    "vendorName": "Voss",
+    "vendorTitle": "Test Vendor",
+    "vendorHello": "Anything you want. It costs nothing here.",
+    "menuVendor": "Test Vendor",
+    "menuGrounds": "Test Grounds",
+    "granted": "Test Grounds waypoint unlocked.",
+    "arena": "Spawn Arena",
+    "killAll": "Kill All",
+    "spawn": "Spawn pack",
+    "spawnBoss": "Spawn rift boss"
+  },
+  "arena": {
+    "x0": 16,
+    "y0": 2,
+    "x1": 24,
+    "y1": 14,
+    "gate": {
+      "x": 16,
+      "y0": 7,
+      "y1": 8
+    },
+    "spawn": [
+      20.5,
+      8.0
+    ],
+    "packs": [
+      1,
+      3,
+      5,
+      8
+    ],
+    "defaultPack": 3,
+    "defaultMonster": "bramble_hound",
+    "defaultRank": "normal",
+    "ranks": [
+      [
+        "normal",
+        "Normal"
+      ],
+      [
+        "champion",
+        "Champion"
+      ],
+      [
+        "elite",
+        "Elite"
+      ]
+    ],
+    "riftBosses": [
+      {
+        "id": "cinder_maw",
+        "name": "Cinder Maw",
+        "tier": 4
+      },
+      {
+        "id": "bell_warden",
+        "name": "Bell Warden",
+        "tier": 8
+      },
+      {
+        "id": "unbanked_shade",
+        "name": "Unbanked Shade",
+        "tier": 12
+      }
+    ],
+    "campaignBosses": [
+      {
+        "id": "veyra",
+        "name": "Veyra"
+      },
+      {
+        "id": "morra",
+        "name": "Morra"
+      },
+      {
+        "id": "sallow",
+        "name": "Sallow"
+      },
+      {
+        "id": "mael",
+        "name": "Mael"
+      }
+    ]
+  }
+}

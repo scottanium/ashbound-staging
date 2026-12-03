@@ -1,0 +1,229 @@
+{
+  "about": "v88o test kit values. Quick build spends stats and tree points from these class presets, then rolls a full gear set through the same drop path as the world (le / uniqueDrop / makeSet) at the chosen item level and rarity. Vendor categories and price live here too. The master switch is still data/forge.json testKit.enabled (true on staging, must be false before live).",
+  "levels": [
+    1,
+    10,
+    20,
+    30,
+    40,
+    50
+  ],
+  "defaultLevel": 50,
+  "paragon": [
+    0,
+    20,
+    50,
+    100
+  ],
+  "defaultParagon": 0,
+  "rarities": [
+    [
+      "rare",
+      "Rare"
+    ],
+    [
+      "epic",
+      "Epic"
+    ],
+    [
+      "legendary",
+      "Legendary"
+    ],
+    [
+      "fabled",
+      "Fabled"
+    ],
+    [
+      "mythical",
+      "Mythical"
+    ]
+  ],
+  "defaultRarity": "legendary",
+  "mixes": [
+    [
+      "none",
+      "Matching rarity"
+    ],
+    [
+      "ashen",
+      "Ashen uniques mix"
+    ],
+    [
+      "set",
+      "Set pieces mix"
+    ],
+    [
+      "mix",
+      "Ashen and set mix"
+    ]
+  ],
+  "defaultMix": "none",
+  "ilvlCap": 54,
+  "slots": [
+    "weapon",
+    "offhand",
+    "helm",
+    "armor",
+    "gloves",
+    "boots",
+    "belt",
+    "ring1",
+    "ring2",
+    "amulet"
+  ],
+  "statOrder": [
+    "strength",
+    "dexterity",
+    "vitality",
+    "energy"
+  ],
+  "backupKey": "testkit-backup",
+  "vendorPrice": 0,
+  "classes": {
+    "cinder_warden": {
+      "weapon": "kiln_maul",
+      "trees": [
+        "brand",
+        "ember"
+      ],
+      "stats": {
+        "strength": 0.7,
+        "vitality": 0.3
+      }
+    },
+    "salt_reaver": {
+      "weapon": "glass_dirk",
+      "trees": [
+        "edge",
+        "tempo"
+      ],
+      "stats": {
+        "dexterity": 0.7,
+        "vitality": 0.3
+      }
+    },
+    "bell_chanter": {
+      "weapon": "cinder_staff",
+      "trees": [
+        "bell",
+        "hymn"
+      ],
+      "stats": {
+        "energy": 0.7,
+        "vitality": 0.3
+      }
+    },
+    "reed_caller": {
+      "weapon": "thorn_bow",
+      "trees": [
+        "call",
+        "tide"
+      ],
+      "stats": {
+        "energy": 0.7,
+        "vitality": 0.3
+      }
+    },
+    "briar_stalker": {
+      "weapon": "ashwood_knife",
+      "trees": [
+        "snare",
+        "venom"
+      ],
+      "stats": {
+        "dexterity": 0.7,
+        "vitality": 0.3
+      }
+    }
+  },
+  "vendorCats": [
+    [
+      "all",
+      "All"
+    ],
+    [
+      "weapon",
+      "Weapons"
+    ],
+    [
+      "armor",
+      "Armor"
+    ],
+    [
+      "jewelry",
+      "Jewelry"
+    ],
+    [
+      "unique",
+      "Uniques"
+    ],
+    [
+      "ashen",
+      "Ashen"
+    ],
+    [
+      "set",
+      "Set pieces"
+    ],
+    [
+      "classWeapon",
+      "Class weapons"
+    ],
+    [
+      "runeword",
+      "Runeword bases"
+    ],
+    [
+      "charm",
+      "Charms"
+    ]
+  ],
+  "armorSlots": [
+    "helm",
+    "armor",
+    "gloves",
+    "boots",
+    "belt",
+    "offhand"
+  ],
+  "jewelrySlots": [
+    "ring",
+    "amulet"
+  ],
+  "text": {
+    "quickTitle": "Quick build",
+    "quickHelp": "Sets your level, spends stats and tree points into a default build for this class, fills the skill bar, and equips a full gear set rolled the same way drops are. This overwrites the current hero.",
+    "confirm": "Overwrite this character? Level, spent points, skill bar and worn gear will change.",
+    "backup": "Back up save first",
+    "backed": "Backup saved. You can restore it from this card.",
+    "restore": "Restore backup",
+    "apply": "Apply Quick build",
+    "cancel": "Cancel",
+    "done": "Quick build applied: level {level}{para}, {rarity} gear.",
+    "vendorTitle": "Test Vendor",
+    "buyBag": "Buy to bag",
+    "buyEquip": "Buy and equip",
+    "bought": "Bought {name}.",
+    "bagFull": "The pack is full.",
+    "potionBelt": "That potion went to the belt.",
+    "noPotionBag": "Potions never go in the bag.",
+    "price": "Free",
+    "snapshot": "Copy bug snapshot",
+    "snapCopied": "Snapshot copied. It's also in the box if the clipboard is blocked.",
+    "god": "God mode",
+    "instant": "Instant cooldowns",
+    "loadouts": "Tink loadouts",
+    "loadPreset": "Load",
+    "playerSlots": "Save slots",
+    "saveSlot": "Save here",
+    "loadSlot": "Load",
+    "slotEmpty": "Empty",
+    "shareSave": "Share Save",
+    "importSave": "Import Save",
+    "shareCopied": "Save code copied. It's also in the box if the clipboard is blocked.",
+    "imported": "Save imported onto this character.",
+    "whatsnew": "What's new"
+  },
+  "savePrefix": "ABSAVE1:",
+  "playerSlots": 4
+}

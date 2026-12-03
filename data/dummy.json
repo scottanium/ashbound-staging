@@ -58,6 +58,10 @@
     "ashgate": {
       "x": 18.8,
       "y": 13.4
+    },
+    "test_grounds": {
+      "x": 13.0,
+      "y": 6.6
     }
   },
   "clearOf": 1.15,
@@ -97,14 +101,18 @@
     "armorBreak": "Armor break",
     "mark": "Mark",
     "stack": "Stack",
-    "defline": "Def {def}  ·  Res F{fire} C{cold} L{light} P{poison}",
+    "defline": "Def {def}  \u00b7  Res F{fire} C{cold} L{light} P{poison}",
     "lowHealth": "Low health (under 30%)",
     "execute": "Execute",
-    "stateTink": "Tink test · HP {hp}%",
-    "stateTier": "Rift tier {tier} · Lv {level} · HP {hp}%",
-    "lowHealthOn": "Low health ON · HP {pct}%",
+    "stateTink": "Tink test \u00b7 HP {hp}%",
+    "stateTier": "Rift tier {tier} \u00b7 Lv {level} \u00b7 HP {hp}%",
+    "lowHealthOn": "Low health ON \u00b7 HP {pct}%",
     "open": "Open",
-    "close": "Close"
+    "close": "Close",
+    "mana": "Mana in / out",
+    "manaIn": "Mana gained",
+    "manaOut": "Mana spent",
+    "skillHits": "hits"
   },
   "lowHealthPct": 20,
   "autoTarget": {

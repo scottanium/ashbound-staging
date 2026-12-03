@@ -1,0 +1,66 @@
+{
+  "about": "v88o Tink-authored test loadouts. Each has a name and a 'what to test' note. Loading one runs the same Quick build path (drop-rolled gear, default tree spend) for the listed class and level. Player Save Slots and Share/Import Save live in js/ab-testkit.js (localStorage + ABSAVE1: codes) and are testKit-gated.",
+  "slots": 4,
+  "presets": [
+    {
+      "id": "warden_l50_myth",
+      "name": "Warden L50 Mythical",
+      "note": "Dummy DPS baseline: default Brand/Ember spend, full Mythical rarity gear.",
+      "classId": "cinder_warden",
+      "level": 50,
+      "paragon": 0,
+      "rarity": "mythical",
+      "mix": "none"
+    },
+    {
+      "id": "reaver_l50_set",
+      "name": "Reaver L50 set mix",
+      "note": "Compare set pieces against a default Salt Reaver spend.",
+      "classId": "salt_reaver",
+      "level": 50,
+      "paragon": 0,
+      "rarity": "legendary",
+      "mix": "set"
+    },
+    {
+      "id": "chanter_l50_ashen",
+      "name": "Chanter L50 Ashen mix",
+      "note": "Ashen unique mix on a Bell Chanter for capstone / line checks.",
+      "classId": "bell_chanter",
+      "level": 50,
+      "paragon": 0,
+      "rarity": "mythical",
+      "mix": "ashen"
+    },
+    {
+      "id": "caller_l50_myth",
+      "name": "Caller L50 Mythical",
+      "note": "Reed Caller default Call/Tide spend, full Mythical gear.",
+      "classId": "reed_caller",
+      "level": 50,
+      "paragon": 0,
+      "rarity": "mythical",
+      "mix": "none"
+    },
+    {
+      "id": "stalker_l50_mix",
+      "name": "Stalker L50 mixed",
+      "note": "Briar Stalker with Ashen and set mix for pouch / venom tests.",
+      "classId": "briar_stalker",
+      "level": 50,
+      "paragon": 0,
+      "rarity": "fabled",
+      "mix": "mix"
+    },
+    {
+      "id": "fresh_l1",
+      "name": "Fresh L1 (current class)",
+      "note": "Reset the current class to a level-1 start with Rare gear, for new-character checks.",
+      "classId": null,
+      "level": 1,
+      "paragon": 0,
+      "rarity": "rare",
+      "mix": "none"
+    }
+  ]
+}
