@@ -31,6 +31,35 @@
   function zone(id) { return list().find(function (z) { return z.id === id; }) || null; }
   function zname(id) { var z = zone(id); return z ? z.name : String(id || ""); }
   function actTown(act) { var z = list().find(function (q) { return q.kind === "town" && q.act === act; }); return z ? z.id : "hearthveil"; }
+  /* v88p: a rift entered from Test Grounds (or any town, when the kit is on) returns there. Saved on the player so a mid-rift reload still knows. */
+  function rememberOrigin() {
+    if (!kitOn()) return;
+    var st = S(), w = st && st.world, pl = st && st.player;
+    if (!pl || !w || w.kind !== "town") return;
+    pl.riftOrigin = w.id;
+    pl.progress = pl.progress || {};
+    pl.progress.riftOrigin = w.id;
+  }
+  function originId(pl) {
+    return (pl && (pl.riftOrigin || (pl.progress && pl.progress.riftOrigin))) || "";
+  }
+  function inRiftContext() {
+    var st = S(); if (!st) return false;
+    var w = st.world;
+    if (w && w.kind === "rift") return true;
+    if (st.mode === "dead" && ((st.ui && st.ui.deathRift) || (w && w.kind === "rift"))) return true;
+    return false;
+  }
+  function riftReturn(fb, bag) {
+    var st = S(), pl = (bag && bag.player) || (st && st.player);
+    var w = (bag && bag.world) || (st && st.world);
+    var fallback = fb == null ? actTown((w && w.act) || (st && st.world && st.world.act) || 4) : fb;
+    var rift = (w && w.kind === "rift") || (bag && bag.rift) || inRiftContext();
+    if (!kitOn() || !pl || !rift) return fallback;
+    var id = originId(pl);
+    if (id && zone(id) && zone(id).kind === "town") return id;
+    return fallback;
+  }
 
   // previous zone: the zone that unlocks this one, else the act's town (first field zone of an act)
   function prevOf(id) {
@@ -182,7 +211,7 @@
   function addWaypoint(w, z) {
     if (!isWpZone(z.id) || hasUid(w, "zwp")) return;
     var q = z.kind === "town" ? townSpot(w) : fieldSpot(w);
-    w.props.push({ uid: "zwp", kind: "waypoint", zone: z.id, name: z.name, x: q.x, y: q.y, radius: .3 });
+    w.props.push({ uid: "zwp", kind: "waypoint", zone: z.id, name: z.name, x: q.x, y: q.y, radius: .3, showName: z.id === groundsId() });
   }
   function found(id) { var st = S(); var m = ensure(st && st.player); return !!(m && m[id]); }
   function discover(id, quiet) {
@@ -253,7 +282,16 @@
     var st = S(), w = st.world, pl = st.player, c = pcfg();
     if (!w || !pl) return { save: false };
     if (w.kind === "town") return { toast: T("tpTown") };
-    if (w.kind === "rift" || !zone(w.id)) return { toast: T("tpRift"), kind: "bad" };
+    if (w.kind === "rift") {
+      if (kitOn()) {
+        var dest = riftReturn("hearthveil");
+        A.closePanel();
+        pl.channel = { name: "Returning to " + zname(dest), t: 2.3, max: 2.3, kind: "town", keepOnHit: false, x0: pl.x, y0: pl.y };
+        return { toast: "Hold still. A hit will cancel the return to town.", touch: false };
+      }
+      return { toast: T("tpRift"), kind: "bad" };
+    }
+    if (!zone(w.id)) return { toast: T("tpRift"), kind: "bad" };
     if (c.cooldown && pl.tpReadyAt && st.time < pl.tpReadyAt) return { toast: T("tpCooldown"), kind: "bad" };
     ensureScrolls(pl);
     if (typeof c.scrolls === "number" && pl.tpScrolls <= 0) return { toast: T("tpNoScroll"), kind: "bad" };
@@ -422,7 +460,7 @@
   }
   function doorTarget(e) {
     var st = S(), w = st.world; if (!w) return null;
-    if (w.kind === "rift" && e.kind === "exit") return { to: actTown(w.act || 4), side: "back", rift: true };
+    if (w.kind === "rift" && e.kind === "exit") return { to: riftReturn(actTown(w.act || 4)), side: "back", rift: true };
     if (e.kind === "entry") return { to: e.to || prevOf(w.id), side: "back" };
     if (e.kind === "gate") return { to: e.to || nextOf(w.id), side: "fwd" };
     if (e.kind === "exit" && e.bossGate) return { to: e.to || nextOf(w.id), side: "fwd", boss: true };
@@ -485,6 +523,7 @@
     prevOf: prevOf, nextOf: nextOf, text: T, cfg: cfg,
     tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, discover: discover, found: found, isWpZone: isWpZone,
     grantGrounds: grantGrounds, kitOn: kitOn, syncZoneList: syncZoneList, groundsId: groundsId,
+    rememberOrigin: rememberOrigin, riftReturn: riftReturn, riftReturnName: function (fb) { return zname(riftReturn(fb)); },
     _go: go
   };
 })(typeof window !== "undefined" ? window : self);

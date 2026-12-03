@@ -41,11 +41,19 @@
   function hasBackup() {
     try { return !!(root.localStorage && localStorage.getItem(backupKey())); } catch (e) { return false; }
   }
-  function backupNow() {
+  function qbSlotKey() { return ((C && C.STORAGE_PREFIX) || "ashbound-staging:") + "testkit-slot-qb"; }
+  function backupBag() {
     var p = player(), o = S();
-    if (!p || !root.localStorage) return false;
+    if (!p) return null;
+    return { at: Date.now(), slot: o && o.slot, name: p.name, classId: p.classId, level: p.level, paragonLevel: p.paragonLevel || 0, label: "Quick build backup", player: JSON.parse(JSON.stringify(p)) };
+  }
+  function backupNow() {
+    if (!player() || !root.localStorage) return false;
     try {
-      localStorage.setItem(backupKey(), JSON.stringify({ at: Date.now(), slot: o.slot, name: p.name, classId: p.classId, player: JSON.parse(JSON.stringify(p)) }));
+      var bag = backupBag();
+      if (!bag) return false;
+      localStorage.setItem(backupKey(), JSON.stringify(bag));
+      localStorage.setItem(qbSlotKey(), JSON.stringify(bag));
       return true;
     } catch (e) { return false; }
   }
@@ -128,21 +136,43 @@
     }
   }
 
-  function spendTrees(p, preset) {
-    if (!root.ABTree || !ABTree.active || !ABTree.active(p)) return;
-    if (ABTree.resetFree) ABTree.resetFree(p);
-    var trees = preset.trees || [], i, id, guard;
-    if (!trees.length && ABTree.slotTrees) {
-      var slots = ABTree.slotTrees(p) || [];
-      trees = slots.map(function (t) { return t.id; });
+  function treePriority(p, preset) {
+    var pref = (preset && preset.trees) || [], slots = [], i, out = [], seen = {};
+    if (root.ABTree && ABTree.slotTrees && p && p.tree) {
+      var st = ABTree.slotTrees(p) || [];
+      for (i = 0; i < st.length; i++) if (st[i] && st[i].id) slots.push(st[i].id);
     }
-    if (!trees.length) return;
-    var left = (ABTree.freePoints && ABTree.freePoints(p)) || 0;
-    var primary = trees[0], secondary = trees[1] || trees[0];
-    var wantPri = Math.min(40, left);
-    for (i = 0, guard = 0; i < wantPri && guard < 80 && ABTree.canSpend && ABTree.canSpend(p, primary); i++, guard++) ABTree.spend(p, primary);
-    left = (ABTree.freePoints && ABTree.freePoints(p)) || 0;
-    for (i = 0, guard = 0; i < left && guard < 80 && secondary && ABTree.canSpend && ABTree.canSpend(p, secondary); i++, guard++) ABTree.spend(p, secondary);
+    function add(id) { if (id && !seen[id]) { seen[id] = 1; out.push(id); } }
+    for (i = 0; i < pref.length; i++) add(pref[i]);
+    for (i = 0; i < slots.length; i++) add(slots[i]);
+    return out;
+  }
+  function canSpendTree(p, id) {
+    if (!root.ABTree || !ABTree.canSpend) return false;
+    var c = ABTree.canSpend(p, id);
+    return !!(c && (c === true || c.ok === true));
+  }
+  function spendTrees(p, preset) {
+    if (!root.ABTree || !ABTree.active) return;
+    if (!ABTree.active(p)) {
+      if (ABTree.fresh) p.tree = ABTree.fresh(p.classId);
+      if (!ABTree.active(p)) return;
+    }
+    if (ABTree.resetFree) ABTree.resetFree(p);
+    var trees = treePriority(p, preset), i, guard = 0, progressed;
+    var cap = (preset && preset.primaryTo != null) ? preset.primaryTo : ((ABTree.ultAt && ABTree.ultAt()) || 40);
+    /* fill the first tree up to primaryTo (the ultimate gate), then each later tree, then dump leftovers anywhere that will take them */
+    while (trees[0] && canSpendTree(p, trees[0]) && (p.tree.pts[trees[0]] || 0) < cap && guard++ < 200) ABTree.spend(p, trees[0]);
+    for (i = 1; i < trees.length && guard < 200; i++) {
+      while (canSpendTree(p, trees[i]) && guard++ < 200) ABTree.spend(p, trees[i]);
+    }
+    while (((ABTree.freePoints && ABTree.freePoints(p)) || 0) > 0 && guard++ < 240) {
+      progressed = false;
+      for (i = 0; i < trees.length; i++) {
+        if (canSpendTree(p, trees[i])) { ABTree.spend(p, trees[i]); progressed = true; break; }
+      }
+      if (!progressed) break;
+    }
     if (ABTree.derive) ABTree.derive(p);
     p.bar = [null, null, null, null];
     if (root.ABSkillBar && ABSkillBar.fill) ABSkillBar.fill(p, root.ASHBOUND && ASHBOUND.skill);
@@ -172,64 +202,156 @@
   function isClassWeaponDef(u) { return !!(u && (u.classWeapon || u.superUnique)); }
   function uniques() { return (B && B.uniques) || []; }
   function sets() { return (B && B.sets) || []; }
-  function uniqueForSlot(slot, ashen) {
-    var want = slot === "ring1" || slot === "ring2" ? "ring" : slot, list = uniques().filter(function (u) {
-      if (ashen && !isAshenDef(u)) return false;
-      if (!ashen && isAshenDef(u)) return false;
-      var b = baseById(u.baseId);
-      return b && b.slot === want;
-    });
-    return list[0] || null;
+  function slotWant(slot) { return slot === "ring1" || slot === "ring2" ? "ring" : slot; }
+  function defLegalFor(def, slot, ilvl, level) {
+    if (!def) return false;
+    var b = baseById(def.baseId);
+    if (!b || b.slot !== slotWant(slot)) return false;
+    if ((def.reqLevel || b.reqLevel || 1) > (level || 1)) return false;
+    if ((def.ilvl || b.ilvl || 1) > (ilvl || 99) + 4) return false;
+    return true;
   }
-  function setForSlot(slot, setId) {
-    var want = slot === "ring1" || slot === "ring2" ? "ring" : slot;
-    var list = sets().filter(function (s) {
-      if (setId && s.setId !== setId) return false;
-      var b = baseById(s.baseId);
-      return b && b.slot === want;
-    });
-    return list[0] || null;
+  function classTags(p) {
+    var cls = (p && p.classId) || "", pri = ((P().affixPriority || {})[cls]) || {};
+    return pri.tags || classPreset(p).gearTags || [];
   }
-  function pickSetFamily() {
-    var ids = [], seen = {}, i, s, list = sets();
+  function defBlob(def) { return (def.id + " " + (def.name || "") + " " + JSON.stringify(def.mods || def.affixes || def.effects || {})).toLowerCase(); }
+  function tagScore(blob, tags) {
+    var s = 0, i;
+    for (i = 0; i < tags.length; i++) if (blob.indexOf(String(tags[i]).toLowerCase()) >= 0) s += Math.max(1, tags.length - i);
+    return s;
+  }
+  function kindWeight(def, cls) {
+    var w = (P().gearRank || {}).weights || { classWeapon: 420, ashen: 300, unique: 200, set: 150 };
+    if (isClassWeaponDef(def)) return (def.classId && def.classId !== cls) ? -40 : (w.classWeapon || 420);
+    if (isAshenDef(def)) return w.ashen || 300;
+    if (def.setId || def.setItemId) return w.set || 150;
+    return w.unique || 200;
+  }
+  function scoreDef(def, slot, p, ilvl) {
+    var cls = p.classId || "";
+    var s = kindWeight(def, cls) + tagScore(defBlob(def), classTags(p));
+    s += (def.ilvl || 0) * 0.15;
+    if (def.classId && def.classId === cls) s += 40;
+    return s;
+  }
+  function bestSpecialForSlot(slot, p, ilvl) {
+    var cls = p.classId || "", best = null, bestS = -1e9, i, def, list, s;
+    list = uniques().concat(sets());
     for (i = 0; i < list.length; i++) {
-      s = list[i];
-      if (s.setId && !seen[s.setId]) { seen[s.setId] = true; ids.push(s.setId); }
+      def = list[i];
+      if (!defLegalFor(def, slot, ilvl, p.level)) continue;
+      if (isClassWeaponDef(def) && def.classId && def.classId !== cls) continue;
+      s = scoreDef(def, slot, p, ilvl);
+      if (s > bestS) { bestS = s; best = def; }
     }
-    return ids[0] || null;
+    return best;
+  }
+  function makeSpecial(def, ilvl, rarity) {
+    var it = null;
+    if (!def) return null;
+    if (def.setId || def.setItemId) {
+      if (root.ABSTG && ABSTG.makeSet) it = ABSTG.makeSet(def, ilvl, rarity);
+      else if (B._e && B.Ho) {
+        it = B._e(def.baseId);
+        if (it) { it.ilvl = Math.max(it.ilvl || 1, ilvl); B.Ho(it, def); it.identified = true; if (ABSTG && ABSTG.applySetRank) ABSTG.applySetRank(it, rarity); }
+      }
+    } else if (B.dropUnique) it = B.dropUnique(def.id, ilvl, rarity);
+    return it;
+  }
+  function affixBlob(row) { return ((row && (row.id + " " + (row.name || "") + " " + JSON.stringify(row.mods || {}))) || "").toLowerCase(); }
+  function pickPriorityAffix(item, used, tags, wantPrefix) {
+    var pre = (root.ASHBOUND_DATA && ASHBOUND_DATA.prefixes) || [], suf = (root.ASHBOUND_DATA && ASHBOUND_DATA.suffixes) || [];
+    var pools = wantPrefix ? [pre, suf] : [suf, pre], i, j, pool, row, best = null, bestS = 0, sc, isPre;
+    for (i = 0; i < pools.length; i++) {
+      pool = pools[i];
+      for (j = 0; j < pool.length; j++) {
+        row = pool[j];
+        if ((row.level || 1) > (item.ilvl || 1)) continue;
+        if (used[(row.group || row.id)]) continue;
+        if (!row.slots || (row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0)) continue;
+        sc = tagScore(affixBlob(row), tags) + 1;
+        if (sc > bestS) { bestS = sc; best = row; isPre = (pools[i] === pre); }
+      }
+      if (best && bestS > 1) break;
+    }
+    return best ? { def: best, prefix: isPre, score: bestS } : null;
+  }
+  function highLegalRoll() {
+    var c = root.ABPower && ABPower.rollCfg ? ABPower.rollCfg() : { min: 0.8, max: 1 };
+    return c.max == null ? 1 : c.max;
+  }
+  function applyHighRoll(row) {
+    if (!row) return row;
+    var k = highLegalRoll();
+    if (root.ABPower && ABPower.scaleRolled) {
+      /* rebuild from the table def so we don't stack rolls */
+      var pre = (root.ASHBOUND_DATA && ASHBOUND_DATA.prefixes) || [], suf = (root.ASHBOUND_DATA && ASHBOUND_DATA.suffixes) || [];
+      var src = pre.concat(suf).find(function (x) { return x.id === row.id; });
+      if (src && src.mods) row.mods = ABPower.scaleRolled(JSON.parse(JSON.stringify(src.mods)), k);
+    }
+    row.roll = k;
+    return row;
+  }
+  function optimizeAffixes(item, p) {
+    if (!item) return item;
+    var tags = classTags(p), cap = (root.ABPower && ABPower.affixCap) ? ABPower.affixCap(item) : (item.affixes || []).length, i, used = {}, keep = [], row, pick, isUnique;
+    isUnique = !!(item.uniqueId || item.setId || item.setItemId);
+    item.affixes = item.affixes || [];
+    if (isUnique) {
+      for (i = 0; i < item.affixes.length; i++) {
+        row = item.affixes[i];
+        applyHighRoll(row);
+        keep.push(row);
+        used[(row.group || row.id)] = 1;
+      }
+    }
+    /* fill remaining cap with priority affixes at a high legal roll */
+    if (!isUnique) { item.affixes = []; keep = []; used = {}; }
+    while (keep.length < (cap || keep.length) && keep.length < 8) {
+      pick = pickPriorityAffix(item, used, tags, keep.filter(function (a) { return a.prefix; }).length <= keep.length / 2);
+      if (!pick) break;
+      used[pick.def.group || pick.def.id] = 1;
+      row = { id: pick.def.id, name: pick.def.name, mods: JSON.parse(JSON.stringify(pick.def.mods || {})), prefix: pick.prefix, level: pick.def.level || 1, group: pick.def.group, tier: pick.def.tier || 1 };
+      applyHighRoll(row);
+      keep.push(row);
+    }
+    item.affixes = keep;
+    item.identified = true;
+    return item;
+  }
+  function describeGear(it, slot, kind) {
+    return { slot: slot, name: it && it.name, rarity: it && (it.rarity || it.tier), uniqueId: it && it.uniqueId, setId: it && (it.setId || it.setItemId), ashen: !!(it && (it.ashen || (it.uniqueId && String(it.uniqueId).indexOf("ashen_") === 0))), classWeapon: !!(it && (it.classWeapon || it.superUnique)), kind: kind, affixes: ((it && it.affixes) || []).map(function (a) { return a.name || a.id; }) };
   }
   function rollGear(p, rarity, mix, ilvl) {
     if (!B || !B.le) return [];
     var slots = P().slots || ["weapon", "offhand", "helm", "armor", "gloves", "boots", "belt", "ring1", "ring2", "amulet"];
-    var preset = classPreset(p), fam = (mix === "set" || mix === "mix") ? pickSetFamily() : null;
-    var out = [], used2h = false, i, slot, it, def, base;
+    var preset = classPreset(p);
+    var out = [], used2h = false, i, slot, it, def, base, kind, report = [];
     for (i = 0; i < slots.length; i++) {
       slot = slots[i];
       if (slot === "offhand" && used2h) { p.equipment.offhand = null; continue; }
-      it = null;
-      if ((mix === "ashen" || mix === "mix") && (slot === "weapon" || slot === "armor" || slot === "amulet")) {
-        def = uniqueForSlot(slot, true);
-        if (def && B.dropUnique) it = B.dropUnique(def.id, ilvl, rarity);
-      }
-      if (!it && (mix === "set" || mix === "mix")) {
-        def = setForSlot(slot, fam);
-        if (def && root.ABSTG && ABSTG.makeSet) it = ABSTG.makeSet(def, ilvl, rarity);
-        else if (def && B._e && B.Ho) {
-          it = B._e(def.baseId);
-          if (it) { it.ilvl = Math.max(it.ilvl || 1, ilvl); B.Ho(it, def); it.identified = true; if (ABSTG && ABSTG.applySetRank) ABSTG.applySetRank(it, rarity); }
-        }
+      it = null; kind = "mythical";
+      def = bestSpecialForSlot(slot, p, ilvl);
+      if (def) {
+        it = makeSpecial(def, ilvl, rarity);
+        if (it) kind = isClassWeaponDef(def) ? "classWeapon" : (isAshenDef(def) ? "ashen" : ((def.setId || def.setItemId) ? "set" : "unique"));
       }
       if (!it) {
         base = bestBase(slot, ilvl, slot === "weapon" ? preset.weapon : null);
         if (!base) continue;
         it = B.le(ilvl, 0, Math.random, { baseId: base.id, rarity: rarity });
+        kind = "mythical";
       }
       if (!it) continue;
       it.identified = true;
+      optimizeAffixes(it, p);
       if ((baseById(it.baseId) || {}).hands === 2) used2h = true;
       p.equipment[slot] = it;
       out.push(it);
+      report.push(describeGear(it, slot, kind));
     }
+    lastBuild = { classId: p.classId, level: p.level, rarity: rarity, items: report };
     return out;
   }
   function fillFlasks(p) {
@@ -245,10 +367,12 @@
     p.belt[2] = mana || p.belt[2];
   }
 
+  var lastBuild = null;
   function applyQuickBuild() {
     var p = player(), o = S();
     if (!on() || !p || !B) return "The test kit is off.";
     var level = Q.level, para = Q.paragon, rarity = Q.rarity, mix = Q.mix;
+    backupNow();
     setLevelAndParagon(p, level, para);
     spendStats(p, classPreset(p));
     spendTrees(p, classPreset(p));
@@ -572,7 +696,7 @@
   root.ABTestKit = {
     on: on, syncZones: syncZones, toolsHtml: toolsHtml, vendorHtml: vendorHtml, menuButtons: menuButtons,
     act: act, goGrounds: goGrounds, applyQuickBuild: applyQuickBuild, backupNow: backupNow,
-    restoreBackup: restoreBackup, hasBackup: hasBackup, state: { Q: Q, V: V }, grant: function (pl) {
+    restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, state: { Q: Q, V: V }, grant: function (pl) {
       return root.ABZones && ABZones.grantGrounds ? ABZones.grantGrounds(pl || player()) : false;
     }
   };
@@ -584,7 +708,7 @@
   var TK = root.ABTestKit, C = root.ASHBOUND_CONFIG, B = root.ABSTG_BRIDGE;
   if (!TK) return;
   var errs = [], god = false, instant = false, hooked = false, arenaHud = null;
-  var AState = { monster: "", pack: 3, boss: "cinder_maw", rank: "normal", share: "", importCode: "", slotMsg: "", snapText: "" };
+  var AState = { monster: "", pack: 3, boss: "cinder_maw", rank: "normal", tier: "8", share: "", importCode: "", slotMsg: "", snapText: "" };
 
   function D() { return root.ASHBOUND_DATA || {}; }
   function on() { return TK.on && TK.on(); }
@@ -632,6 +756,7 @@
     var order = [];
     if (all.v88n) order.push("v88n");
     if (all.v88o) order.push("v88o");
+    if (all.v88p) order.push("v88p");
     if (order.indexOf(ver()) < 0 && all[ver()]) order.push(ver());
     order.forEach(function (id) {
       block = all[id];
@@ -641,12 +766,39 @@
     return items;
   }
   function wnResults() {
-    try { return JSON.parse(lsGet(wnKey()) || "null") || { version: ver(), ticks: {}, savedAt: 0 }; } catch (e) { return { version: ver(), ticks: {}, savedAt: 0 }; }
+    try { return JSON.parse(lsGet(wnKey()) || "null") || { version: ver(), ticks: {}, notes: {}, savedAt: 0 }; } catch (e) { return { version: ver(), ticks: {}, notes: {}, savedAt: 0 }; }
   }
-  function wnSave(ticks) {
-    var r = { version: ver(), ticks: ticks || wnResults().ticks, savedAt: Date.now() };
+  function wnSave(part) {
+    var r = wnResults(), ticks = part && part.ticks ? part.ticks : (part && !part.notes && part) || r.ticks;
+    /* allow wnSave(ticks) from older callers, or wnSave({ticks, notes}) */
+    if (part && (part.ticks || part.notes || part.dismissed != null)) {
+      if (part.ticks) r.ticks = part.ticks;
+      if (part.notes) r.notes = part.notes;
+      if (part.dismissed != null) r.dismissed = part.dismissed;
+    } else if (part && !part.ticks && !part.notes) r.ticks = part;
+    r.notes = r.notes || {};
+    r.ticks = r.ticks || ticks || {};
+    r.version = ver();
+    r.savedAt = Date.now();
     lsSet(wnKey(), JSON.stringify(r));
     return r;
+  }
+  function wnReportText() {
+    var res = wnResults(), blocks = wnItems(), lines = [], i, j, it, key, mark, note;
+    lines.push("Ashbound " + ver() + (C && C.STAGING ? " (staging)" : ""));
+    if (!blocks.length) lines.push("No checklist for this build.");
+    for (i = 0; i < blocks.length; i++) {
+      lines.push((blocks[i].title || blocks[i].version) + ":");
+      for (j = 0; j < (blocks[i].items || []).length; j++) {
+        it = blocks[i].items[j];
+        key = blocks[i].version + ":" + it.id;
+        mark = (res.ticks && res.ticks[key]) || "unticked";
+        note = (res.notes && res.notes[key]) || "";
+        lines.push("  " + (it.id || key) + ": " + String(mark).toUpperCase());
+        if (note) lines.push("    " + note.replace(/\n/g, "\n    "));
+      }
+    }
+    return lines.join("\n");
   }
   function wnSeen() { var r = wnResults(); return !!(r.savedAt || r.dismissed); }
   function wnHtml() {
@@ -658,13 +810,18 @@
       if (b.intro) h.push('<p class="small muted">' + esc(b.intro) + "</p>");
       b.items.forEach(function (it) {
         var key = b.version + ":" + it.id, mark = res.ticks[key] || "";
-        h.push('<div class="wn-item"><p>' + esc(it.text) + "</p><div class=\"row wn-tick\">");
+        var note = (res.notes && res.notes[key]) || "", open = mark === "fail" || !!note;
+        h.push('<div class="wn-item" data-wn-key="' + esc(key) + '"><p>' + esc(it.text) + "</p><div class=\"row wn-tick\">");
         h.push('<button type="button" class="btn slim' + (mark === "pass" ? " primary" : "") + '" data-act="tt-wn-tick" data-id="' + esc(key) + '" data-v="pass">Pass</button>');
         h.push('<button type="button" class="btn slim' + (mark === "fail" ? " primary" : "") + '" data-act="tt-wn-tick" data-id="' + esc(key) + '" data-v="fail">Fail</button>');
-        h.push("</div></div>");
+        if (mark === "pass" && !note) h.push('<button type="button" class="btn slim" data-act="tt-wn-note" data-id="' + esc(key) + '">Note</button>');
+        h.push("</div>");
+        if (open) h.push('<textarea class="wn-note" data-wn-note="' + esc(key) + '" rows="3" placeholder="' + esc(T("wnNoteHint") || "Note (optional)") + '">' + esc(note) + "</textarea>");
+        h.push("</div>");
       });
     });
     h.push('<div class="row"><button type="button" class="btn primary" data-act="tt-wn-save">Save and close</button>');
+    h.push('<button type="button" class="btn" data-act="tt-wn-copy">' + esc(T("wnCopy") || "Copy report") + "</button>");
     h.push('<button type="button" class="btn" data-act="tt-wn-later">Later</button></div></div>');
     return h.join("");
   }
@@ -704,7 +861,15 @@
     lines.push("what's new (" + (res.version || ver()) + "):");
     var ticks = res.ticks || {}, keys = Object.keys(ticks);
     if (!keys.length) lines.push("  (none ticked yet)");
-    keys.sort().forEach(function (k) { lines.push("  " + k + ": " + ticks[k]); });
+    keys.sort().forEach(function (k) {
+      lines.push("  " + k + ": " + ticks[k]);
+      if (res.notes && res.notes[k]) lines.push("    note: " + res.notes[k]);
+    });
+    Object.keys(res.notes || {}).sort().forEach(function (k) {
+      if (ticks[k]) return;
+      lines.push("  " + k + ": (no tick)");
+      lines.push("    note: " + res.notes[k]);
+    });
     lines.push("console errors (last " + errs.length + "):");
     if (!errs.length) lines.push("  (none captured)");
     else errs.forEach(function (e) { lines.push("  " + e); });
@@ -761,7 +926,8 @@
         if (x < 0 || y < 0 || x >= W || y >= w.h) continue;
         gate = A.gate && x === (A.gate.x | 0) && y >= (A.gate.y0 | 0) && y <= (A.gate.y1 | 0);
         i = y * W + x;
-        if ((x === (A.x0 | 0) || x === (A.x1 | 0) || y === (A.y0 | 0) || y === (A.y1 | 0)) && !gate) w.tiles[i] = wall;
+        if (gate) w.tiles[i] = 6; /* PATH */
+        else if ((x === (A.x0 | 0) || x === (A.x1 | 0) || y === (A.y0 | 0) || y === (A.y1 | 0))) w.tiles[i] = wall;
         else if (x > A.x0 && x < A.x1 && y > A.y0 && y < A.y1) w.tiles[i] = floor;
       }
     }
@@ -815,13 +981,42 @@
     for (k in bosses) add(bosses[k]);
     add(data.bossVeyra); add(data.bossMorra); add(data.bossSallow); add(data.bossMael);
   }
+  function maxRiftTier() {
+    if (root.ABPower && ABPower.riftTiers) return ABPower.riftTiers();
+    return (((D().power || {}).endgame || {}).riftTiers) || 32;
+  }
+  function currentTier() {
+    var A = arenaCfg() || {};
+    if (AState.tier == null || AState.tier === "") AState.tier = String(A.defaultTier != null ? A.defaultTier : 8);
+    return AState.tier;
+  }
+  function spawnScale(isBoss) {
+    var raw = currentTier(), p = player(), zoneLvl = (p && p.level) || 1;
+    var out = { mlvl: zoneLvl, hpMul: 1, dmgMul: 1, riftTier: null, label: "" };
+    if (raw === "zone" || raw === "Zone" || raw === (arenaCfg() || {}).zoneTier) {
+      out.label = T("tierZone", { mlvl: out.mlvl });
+      return out;
+    }
+    var Tiers = maxRiftTier(), t = Math.max(1, Math.min(Tiers, Number(raw) || 1));
+    var mlvl = (root.ABPower && ABPower.riftMlvl) ? ABPower.riftMlvl(t) : (32 + t * 3);
+    var rank = isBoss ? "boss" : "normal";
+    var hpMul = 1, dmgMul = 1;
+    if (typeof root.abRiftM === "function") { hpMul = root.abRiftM(t, "hp", rank); dmgMul = root.abRiftM(t, "dmg", rank); }
+    else if (root.ABPower && ABPower.riftMul) { hpMul = ABPower.riftMul(t, "hp", rank); dmgMul = ABPower.riftMul(t, "dmg", rank); }
+    out.mlvl = mlvl; out.hpMul = hpMul; out.dmgMul = dmgMul; out.riftTier = t;
+    out.label = T("tierNow", { tier: t, mlvl: mlvl });
+    return out;
+  }
   function spawnAt(id, x, y, rank, isBoss) {
     ensureBossLookup();
-    var o = S(), A = root.ASHBOUND, m = null;
-    if (A && A.spawnMonster) m = A.spawnMonster(id, x, y, rank || "normal");
+    var o = S(), A = root.ASHBOUND, m = null, sc = spawnScale(!!isBoss);
+    var opts = { mlvl: sc.mlvl, hpMul: sc.hpMul, dmgMul: sc.dmgMul };
+    if (sc.riftTier != null) opts.riftTier = sc.riftTier;
+    if (A && A.spawnMonster) m = A.spawnMonster(id, x, y, rank || "normal", opts);
     if (m) {
       m.arena = true; m.homeX = x; m.homeY = y;
       if (isBoss) m.boss = true;
+      if (sc.riftTier != null) m.riftTier = sc.riftTier;
       clampToArena(m);
     }
     return m;
@@ -841,7 +1036,7 @@
     if (!on() || !playerInWorld()) return 0;
     var A = arenaCfg(), id = AState.boss || (A && A.riftBosses && A.riftBosses[0] && A.riftBosses[0].id) || "cinder_maw";
     var c = (A && A.spawn) || [20.5, 8];
-    return spawnAt(id, c[0], c[1], "elite", true) ? 1 : 0;
+    return spawnAt(id, c[0], c[1], "boss", true) ? 1 : 0;
   }
   function playerInWorld() {
     var o = S();
@@ -883,8 +1078,17 @@
     var mons = monsterOptions(), A = arenaCfg() || {};
     if (!AState.monster) AState.monster = A.defaultMonster || (mons[0] && mons[0][0]) || "";
     if (!AState.boss) AState.boss = (A.riftBosses && A.riftBosses[0] && A.riftBosses[0].id) || "cinder_maw";
+    if (!AState.pack) AState.pack = A.defaultPack || 3;
+    currentTier();
+    var sc = spawnScale(false), maxT = maxRiftTier(), cur = String(currentTier()), i;
     var h = [];
+    h.push('<div class="ah-tier" data-ar-tier-label="1">' + esc(sc.label) + "</div>");
     h.push('<div class="ah-row">');
+    h.push('<label class="ah-lab">' + esc(T("riftTier") || "Rift tier") + '</label>');
+    h.push('<select class="tt-in ah-tier-sel" data-ar="tier" aria-label="' + esc(T("riftTier") || "Rift tier") + '">');
+    h.push('<option value="zone"' + (cur === "zone" ? " selected" : "") + ">" + esc(T("zoneLevel") || "Zone level") + "</option>");
+    for (i = 1; i <= maxT; i++) h.push('<option value="' + i + '"' + (cur === String(i) ? " selected" : "") + ">" + i + "</option>");
+    h.push("</select>");
     h.push('<select class="tt-in" data-ar="monster">');
     mons.forEach(function (p) { h.push('<option value="' + esc(p[0]) + '"' + (AState.monster === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"); });
     h.push("</select>");
@@ -1002,6 +1206,16 @@
     h.push("</section>");
 
     h.push('<section class="tt-card"><h3>' + esc(T("playerSlots")) + "</h3>");
+    (function () {
+      var qb = null, k = TK.qbSlotKey && TK.qbSlotKey();
+      try { qb = k && JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { qb = null; }
+      if (qb && qb.player) {
+        var when = qb.at ? new Date(qb.at).toLocaleString() : "";
+        h.push('<div class="tk-lo"><div><strong>' + esc(T("qbBackup") || "Quick build backup") + "</strong><p class=\"small muted\">" +
+          esc((qb.name || "Hero") + " · " + (qb.classId || "") + " · L" + (qb.level || qb.player.level || "?") + (qb.paragonLevel ? " P" + qb.paragonLevel : "") + (when ? " · " + when : "")) +
+          "</p></div><div class=\"row\"><button type=\"button\" class=\"btn\" data-act=\"tt-slot-load\" data-n=\"qb\">" + esc(T("loadSlot")) + "</button></div></div>");
+      }
+    })();
     for (i = 1; i <= nSlots; i++) {
       sl = readSlot(i);
       h.push('<div class="tk-lo"><div><strong>Slot ' + i + "</strong><p class=\"small muted\">" +
@@ -1019,7 +1233,14 @@
     h.push("</section>");
 
     h.push('<section class="tt-card"><h3>' + esc((G().text || {}).arena || "Spawn Arena") + "</h3>");
-    h.push('<p class="small muted">A walled yard on the east side of Test Grounds. Spawned monsters cannot leave it. Kill All is also on screen while you are in the arena.</p>');
+    h.push('<p class="small muted">A walled yard on the east side of Test Grounds, reached by the path from the spawn. Spawned monsters cannot leave it and scale like a real rift at the chosen tier. Kill All is also on screen while you are in the arena.</p>');
+    (function(){ currentTier(); var sc=spawnScale(false), maxT=maxRiftTier(), cur=String(currentTier()), i;
+      h.push('<p class="small" data-ar-tier-label="1">' + esc(sc.label) + "</p>");
+      h.push('<label class="tt-row"><span>' + esc(T("riftTier") || "Rift tier") + '</span><select class="tt-in" data-ar="tier">');
+      h.push('<option value="zone"' + (cur==="zone"?" selected":"") + ">" + esc(T("zoneLevel") || "Zone level") + "</option>");
+      for(i=1;i<=maxT;i++) h.push('<option value="'+i+'"'+(cur===String(i)?" selected":"")+">"+i+"</option>");
+      h.push("</select></label>");
+    })();
     h.push('<label class="tt-row"><span>Monster</span><select class="tt-in" data-ar="monster">');
     mons.forEach(function (p) { h.push('<option value="' + esc(p[0]) + '"' + (AState.monster === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"); });
     h.push("</select></label>");
@@ -1049,8 +1270,11 @@
     if (e === "tt-lo-load") { AState.slotMsg = loadPreset(t && t.id); if (B && B.toast) B.toast(AState.slotMsg, "good"); return true; }
     if (e === "tt-slot-save") { AState.slotMsg = writeSlot(Number(t && t.n) || 1) ? "Saved slot " + (t.n || 1) + "." : "Could not save."; return true; }
     if (e === "tt-slot-load") {
-      var sl = readSlot(Number(t && t.n) || 1);
-      AState.slotMsg = sl && sl.player && applyPlayer(sl.player) ? "Loaded slot " + t.n + "." : "That slot is empty.";
+      var nLoad = t && t.n, sl = null;
+      if (String(nLoad) === "qb") {
+        try { sl = JSON.parse((TK.qbSlotKey && localStorage.getItem(TK.qbSlotKey())) || "null"); } catch (err) { sl = null; }
+      } else sl = readSlot(Number(nLoad) || 1);
+      AState.slotMsg = sl && sl.player && applyPlayer(sl.player) ? (String(nLoad) === "qb" ? "Quick build backup loaded." : "Loaded slot " + nLoad + ".") : "That slot is empty.";
       return true;
     }
     if (e === "tt-share") { AState.share = encodeSave(player()); copyText(AState.share); if (B && B.toast) B.toast(T("shareCopied"), "good"); return true; }
@@ -1074,10 +1298,20 @@
     if (e === "tt-ar-kill") { var k = killAll(); if (B && B.toast) B.toast("Cleared " + k + ".", "good"); return true; }
     if (e === "tt-wn-open") { var o2 = S(); if (o2 && o2.ui) o2.ui.panel = "whatsnew"; return true; }
     if (e === "tt-wn-tick") {
-      var res = wnResults(); res.ticks[t && t.id || ""] = (t && t.v) || "pass"; wnSave(res.ticks); return true;
+      var res = wnResults(); res.ticks = res.ticks || {}; res.notes = res.notes || {};
+      res.ticks[t && t.id || ""] = (t && t.v) || "pass";
+      wnSave(res);
+      return true;
     }
-    if (e === "tt-wn-save") { wnSave(wnResults().ticks); var o3 = S(); if (o3 && o3.ui) o3.ui.panel = "menu"; return true; }
-    if (e === "tt-wn-later") { var rL = wnResults(); rL.dismissed = true; lsSet(wnKey(), JSON.stringify({ version: ver(), ticks: rL.ticks || {}, savedAt: rL.savedAt || 0, dismissed: true })); var oL = S(); if (oL && oL.ui) oL.ui.panel = "menu"; return true; }
+    if (e === "tt-wn-note") {
+      var rN = wnResults(); rN.notes = rN.notes || {}; if (!rN.notes[t && t.id || ""]) rN.notes[t && t.id || ""] = "";
+      wnSave(rN); return true;
+    }
+    if (e === "tt-wn-copy") {
+      var report = wnReportText(); copyText(report); if (B && B.toast) B.toast(T("wnCopied") || "Report copied.", "good"); return true;
+    }
+    if (e === "tt-wn-save") { wnSave(wnResults()); var o3 = S(); if (o3 && o3.ui) o3.ui.panel = "menu"; return true; }
+    if (e === "tt-wn-later") { var rL = wnResults(); rL.dismissed = true; wnSave(rL); var oL = S(); if (oL && oL.ui) oL.ui.panel = "menu"; return true; }
     return false;
   }
 
@@ -1088,7 +1322,36 @@
     });
     document.addEventListener("input", function (ev) {
       var el = ev.target; if (el && el.id === "tt-import-box") AState.importCode = el.value;
+      if (el && el.dataset && el.dataset.wnNote) {
+        var r = wnResults(); r.notes = r.notes || {}; r.notes[el.dataset.wnNote] = el.value; wnSave(r);
+      }
     });
+    function wnLift() {
+      var a = document.activeElement, vv = root.visualViewport, panel = document.getElementById("panel");
+      if (!a || !a.classList || !a.classList.contains("wn-note")) {
+        if (panel) { panel.classList.remove("wn-kb"); panel.style.removeProperty("--wn-kb"); }
+        return;
+      }
+      if (panel && vv) {
+        var covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        panel.classList.add("wn-kb");
+        panel.style.setProperty("--wn-kb", covered + 16 + "px");
+      }
+      setTimeout(function () {
+        try { a.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) { a.scrollIntoView(); }
+        if (vv) {
+          var r = a.getBoundingClientRect(), bottom = (vv.offsetTop || 0) + vv.height - 12;
+          var rootEl = a.closest("#panel") || a.closest("[data-ab-scroll-root]");
+          if (rootEl && r.bottom > bottom) rootEl.scrollTop += (r.bottom - bottom);
+        }
+      }, 60);
+    }
+    document.addEventListener("focusin", function (ev) { if (ev.target && ev.target.classList && ev.target.classList.contains("wn-note")) wnLift(); });
+    document.addEventListener("focusout", function () { setTimeout(wnLift, 0); });
+    if (root.visualViewport) {
+      root.visualViewport.addEventListener("resize", wnLift);
+      root.visualViewport.addEventListener("scroll", wnLift);
+    }
     if (!document.getElementById("ab-tk-plus-style")) {
       var st = document.createElement("style"); st.id = "ab-tk-plus-style";
       st.textContent = ".tk-lo{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:6px 0;padding:6px 0;border-top:1px solid rgba(176,131,80,.25)}" +
@@ -1097,13 +1360,18 @@
         ".wn{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}" +
         ".wn-item{border:1px solid var(--line-dim,#4a3a28);border-radius:10px;padding:8px 10px;background:#1c1612}.wn-item p{margin:0 0 6px}" +
         ".wn-tick .btn{min-height:44px;flex:1 1 80px}" +
-        "#ab-arena-hud{position:fixed;right:max(10px,env(safe-area-inset-right,0px),var(--safe-r,0px));bottom:max(10px,env(safe-area-inset-bottom,0px),var(--safe-b,0px));z-index:37;" +
-        "display:flex;flex-direction:column;gap:6px;max-width:min(420px,calc(100vw - 20px));padding:8px;background:rgba(18,13,10,.9);border:1px solid #8d6840;border-radius:10px;" +
+        ".wn-note{display:block;width:100%;box-sizing:border-box;min-height:72px;margin-top:8px;padding:8px;border:1px solid var(--line-dim,#4a3a28);border-radius:8px;background:#120e0b;color:#f0e2c4;font:13px/1.35 system-ui,sans-serif}" +
+        "#panel.wn-kb .wn{padding-bottom:max(96px, var(--wn-kb, 0px))}" +
+        "#ab-arena-hud{position:fixed;top:max(88px,calc(8px + env(safe-area-inset-top,0px) + 82px));right:max(10px,env(safe-area-inset-right,0px),var(--safe-r,0px));bottom:auto;z-index:37;" +
+        "display:flex;flex-direction:column;gap:6px;max-width:min(380px,calc(100vw - 200px));padding:8px;background:rgba(18,13,10,.92);border:1px solid #8d6840;border-radius:10px;" +
         "box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto}" +
         "#ab-arena-hud.hidden{display:none}" +
+        "#ab-arena-hud .ah-tier{font-size:12px;color:#f0c090;font-weight:700;letter-spacing:.02em}" +
+        "#ab-arena-hud .ah-lab{font-size:11px;color:#c4b8a4;margin-right:2px}" +
         "#ab-arena-hud .ah-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}" +
         "#ab-arena-hud .btn,#ab-arena-hud .tt-in{min-height:44px}" +
-        "#ab-arena-hud .tt-in{flex:1 1 120px;max-width:200px}" +
+        "#ab-arena-hud .tt-in{flex:1 1 90px;max-width:160px}" +
+        "#ab-arena-hud .ah-tier-sel{flex:0 1 90px;max-width:110px}" +
         "#ab-arena-hud .ah-kill{flex:1 1 120px;font-weight:700}" +
         "body.left-hand #ab-arena-hud{right:auto;left:max(10px,env(safe-area-inset-left,0px),var(--safe-l,0px))}" +
         "@supports (padding:max(0px)){.wn{padding-top:max(0px,env(safe-area-inset-top))}}";
@@ -1120,10 +1388,12 @@
     return s;
   };
   TK.vendorHtml = TK.vendorHtml;
-  TK.whatsnewHtml = wnHtml;
+  TK.whatsnewHtml = wnHtml; TK.wnReportText = wnReportText;
   TK.stampArena = stampArena;
   TK.playerInArena = playerInArena;
   TK.killAll = killAll;
+  TK.spawnScale = spawnScale;
+  TK.currentTier = currentTier;
   TK.snapshotText = snapshotText;
   TK.god = function (v) { if (v != null) god = !!v; return god; };
   TK.instant = function (v) { if (v != null) instant = !!v; return instant; };

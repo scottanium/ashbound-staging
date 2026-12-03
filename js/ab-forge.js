@@ -866,11 +866,13 @@
       "#ab-bench .fpl-none{padding:8px 4px}",
       "#ab-bench .fpl-main .fa .c{white-space:normal}#ab-bench .fpl-main .fa .btn2{flex:0 0 auto}",
       "#ab-bench .fpl-main{flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}",
-      /* v88l salvage: kept items stay in a top strip; the bag list scrolls under them */
+      /* v88p: iPhone 17 landscape — keep Salvage all + the bag list visible. The about text used to fill .bb, overflow:hidden clipped the list and the confirm, so the tab could not scroll and Salvage all looked dead. */
       "#ab-bench[data-tab=salvage] .bb{overflow:hidden;display:flex;flex-direction:column;min-height:0;padding-bottom:4px}",
-      "#ab-bench .salv-top{flex:0 0 auto}",
-      "#ab-bench .salv-kept{flex:0 1 auto;max-height:40%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-bottom:1px solid #3a2c20;margin-bottom:4px;padding-bottom:4px}",
-      "#ab-bench .salv-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+      "#ab-bench .salv-toolbar{flex:0 0 auto;position:sticky;top:0;z-index:3;background:#1b1410;padding:0 0 4px}",
+      "#ab-bench .salv-top{flex:0 1 auto;max-height:26%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}",
+      "#ab-bench .salv-about{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-bottom:6px}",
+      "#ab-bench .salv-kept{flex:0 1 auto;max-height:24%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-bottom:1px solid #3a2c20;margin-bottom:4px;padding-bottom:4px}",
+      "#ab-bench .salv-list{flex:1 1 auto;min-height:88px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
       "#ab-bench .salv-hd{font:700 11px Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#c9a46a;padding:2px 2px 4px}",
       "#ab-bench .salv-row .btn2{min-height:32px}",
       "#ab-bench .salv-row .btn2.on{background:#d9772e;color:#1b0f06;font-weight:700}",
@@ -1028,8 +1030,9 @@
   }
   function salvageHtml(s) {
     css(); var p = s.player, rows = salvageRows(p);
-    var h = '<div class="salv-top">' + lvlHtml(p) + '<div class="mut" style="margin-bottom:6px">' + esc((C().salvage || {}).about || "") + "</div>" +
-      allBar(p) + "</div>";
+    var about = (C().salvage || {}).about || "";
+    var h = '<div class="salv-toolbar">' + allBar(p) + "</div>" +
+      '<div class="salv-top">' + (about ? '<div class="mut salv-about">' + esc(about) + "</div>" : "") + "</div>";
     if (!rows.kept.length && !rows.rest.length) return h + '<div class="card mut">No gear or charms in your bag.</div>';
     var kept = rows.kept.length ? '<div class="salv-kept" data-keep="salv-kept"><div class="salv-hd">Keeping</div>' + rows.kept.map(function (it) { return salvageCard(p, it); }).join("") + "</div>" : "";
     var rest = '<div class="salv-list" data-keep="salv-list">' + (rows.rest.length ? (rows.kept.length ? '<div class="salv-hd">Bag</div>' : "") + rows.rest.map(function (it) { return salvageCard(p, it); }).join("") : '<div class="card mut">No other gear in your bag.</div>') + "</div>";

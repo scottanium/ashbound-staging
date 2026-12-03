@@ -28,7 +28,7 @@
     if (css || !root.document) return; css = true;
     var s = document.createElement("style"); s.id = "ab-bench-style";
     s.textContent = [
-      "#ab-bench{position:fixed;z-index:60;top:calc(var(--safe-t,0px) + 6px);bottom:calc(var(--safe-b,0px) + 6px);left:calc(var(--safe-l,0px) + 8px);right:calc(var(--safe-r,0px) + 8px);",
+      "#ab-bench{position:fixed;z-index:60;top:calc(var(--safe-t,0px) + 6px);bottom:calc(var(--safe-b,0px) + 6px);left:calc(var(--safe-l,0px) + 8px);right:calc(var(--safe-r,0px) + 8px);min-height:0;overflow:hidden;",
       "background:#1b1410;border:1px solid #6b5536;border-radius:12px;color:#efe4d2;font:13px/1.3 'Noto Sans',system-ui,sans-serif;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.6)}",
       "#ab-bench[hidden]{display:none}",
       "#ab-bench .bh{display:flex;align-items:center;gap:8px;padding:6px 10px 4px}",
