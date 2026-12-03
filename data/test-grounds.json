@@ -1,10 +1,10 @@
 {
-  "about": "v88o staging-only Test Grounds. Injected only when STAGING and testKit.enabled are both true. The west yard holds the forge, stash, rift, waypoint, dummy, respec (Lye) and vendors within a few steps. The east side is a walled Spawn Arena monsters cannot leave, with an on-screen Kill All. No monsters except the dummy and what you spawn. Hunger does not tick (town).",
+  "about": "v88p staging-only Test Grounds. Injected only when STAGING and testKit.enabled are both true. The west yard holds a labeled Forge next to the spawn, plus the stash, rift, waypoint, dummy, respec (Lye) and vendors within a few steps. A path leads east through a marked gate into a walled Spawn Arena. Spawned packs and rift bosses scale like a real rift at the chosen tier. A rift entered from the Test Grounds stone returns here on every exit. No monsters except the dummy and what you spawn. Hunger does not tick (town).",
   "id": "test_grounds",
   "gateTo": "hearthveil",
   "townSpot": [
-    8,
-    4.4
+    7.0,
+    3.8
   ],
   "zone": {
     "id": "test_grounds",
@@ -21,7 +21,7 @@
     "gate": "To Hearthveil",
     "stash": "Test Chest",
     "well": "Test Well",
-    "bench": "Test Bench",
+    "bench": "Forge",
     "kiln": {
       "kind": "rift",
       "name": "Test Rift",
@@ -37,7 +37,7 @@
       {
         "uid": "senn",
         "role": "vendor",
-        "name": "Senn",
+        "name": "Senn \u00b7 Quartermaster",
         "title": "Quartermaster",
         "folk": "merchant",
         "tint": "#8a5a3a"
@@ -45,15 +45,15 @@
       {
         "uid": "voss",
         "role": "testvendor",
-        "name": "Voss",
+        "name": "Voss \u00b7 Test Vendor",
         "title": "Test Vendor",
-        "folk": "merchant",
+        "folk": "voss",
         "tint": "#c4a050"
       },
       {
         "uid": "lye",
         "role": "lye",
-        "name": "Lye",
+        "name": "Lye \u00b7 Archivist",
         "title": "Archivist",
         "folk": "elder",
         "tint": "#6a5348"
@@ -61,9 +61,9 @@
       {
         "uid": "pell",
         "role": "hire",
-        "name": "Pell",
+        "name": "Pell \u00b7 Scout-keeper",
         "title": "Scout-keeper",
-        "folk": "smith",
+        "folk": "pell",
         "tint": "#a86840"
       }
     ]
@@ -90,48 +90,56 @@
     "fenceYTop": 3.4,
     "fenceYBot": 10.8,
     "stash": [
-      5.8,
-      5.2
+      5.2,
+      4.6
     ],
     "bench": [
-      10.2,
-      5.2
+      9.2,
+      5.15
     ],
     "fountain": [
-      5.6,
-      7.2
+      5.2,
+      7.4
     ],
     "kiln": [
-      10.4,
-      7.2
+      3.8,
+      5.8
     ],
     "npc": {
       "senn": [
-        5.6,
-        8.6
+        4.2,
+        10.2
       ],
       "merchant": [
-        5.6,
-        8.6
+        4.2,
+        10.2
       ],
       "voss": [
-        6.4,
-        9.6
+        7.0,
+        10.2
       ],
       "lye": [
-        10.4,
-        8.6
+        10.0,
+        10.2
       ],
       "elder": [
-        10.4,
-        8.6
+        10.0,
+        10.2
       ],
       "pell": [
-        9.2,
-        9.6
+        13.0,
+        10.2
       ]
     },
-    "decor": []
+    "decor": [],
+    "paths": [
+      {
+        "x0": 9,
+        "x1": 16,
+        "y0": 6,
+        "y1": 8
+      }
+    ]
   },
   "text": {
     "wpGroup": "Test",
@@ -144,7 +152,12 @@
     "arena": "Spawn Arena",
     "killAll": "Kill All",
     "spawn": "Spawn pack",
-    "spawnBoss": "Spawn rift boss"
+    "spawnBoss": "Spawn rift boss",
+    "forge": "Forge",
+    "riftTier": "Rift tier",
+    "zoneLevel": "Zone level",
+    "tierNow": "Rift {tier} \u00b7 monster level {mlvl}",
+    "tierZone": "Zone level \u00b7 monster level {mlvl}"
   },
   "arena": {
     "x0": 16,
@@ -153,7 +166,7 @@
     "y1": 14,
     "gate": {
       "x": 16,
-      "y0": 7,
+      "y0": 6,
       "y1": 8
     },
     "spawn": [
@@ -217,6 +230,8 @@
         "id": "mael",
         "name": "Mael"
       }
-    ]
+    ],
+    "defaultTier": 8,
+    "zoneTier": "zone"
   }
 }

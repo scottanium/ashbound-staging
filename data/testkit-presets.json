@@ -84,56 +84,66 @@
       "weapon": "kiln_maul",
       "trees": [
         "brand",
-        "ember"
+        "ember",
+        "warden"
       ],
       "stats": {
         "strength": 0.7,
         "vitality": 0.3
-      }
+      },
+      "primaryTo": 40
     },
     "salt_reaver": {
       "weapon": "glass_dirk",
       "trees": [
         "edge",
-        "tempo"
+        "tempo",
+        "vein"
       ],
       "stats": {
         "dexterity": 0.7,
         "vitality": 0.3
-      }
+      },
+      "primaryTo": 40
     },
     "bell_chanter": {
       "weapon": "cinder_staff",
       "trees": [
         "bell",
-        "hymn"
+        "hymn",
+        "keep"
       ],
       "stats": {
         "energy": 0.7,
         "vitality": 0.3
-      }
+      },
+      "primaryTo": 40
     },
     "reed_caller": {
       "weapon": "thorn_bow",
       "trees": [
         "call",
-        "tide"
+        "tide",
+        "bond"
       ],
       "stats": {
         "energy": 0.7,
         "vitality": 0.3
-      }
+      },
+      "primaryTo": 40
     },
     "briar_stalker": {
       "weapon": "ashwood_knife",
       "trees": [
         "snare",
-        "venom"
+        "venom",
+        "hide"
       ],
       "stats": {
         "dexterity": 0.7,
         "vitality": 0.3
-      }
+      },
+      "primaryTo": 40
     }
   },
   "vendorCats": [
@@ -192,7 +202,7 @@
   ],
   "text": {
     "quickTitle": "Quick build",
-    "quickHelp": "Sets your level, spends stats and tree points into a default build for this class, fills the skill bar, and equips a full gear set rolled the same way drops are. This overwrites the current hero.",
+    "quickHelp": "Sets level, spends every skill and stat point (secondary trees follow the class priority), and equips the strongest unique / Ashen unique / set / class weapon for each slot, with class-priority affixes rolled high inside the budget. A backup is always written first and appears under Save Slots.",
     "confirm": "Overwrite this character? Level, spent points, skill bar and worn gear will change.",
     "backup": "Back up save first",
     "backed": "Backup saved. You can restore it from this card.",
@@ -222,8 +232,135 @@
     "importSave": "Import Save",
     "shareCopied": "Save code copied. It's also in the box if the clipboard is blocked.",
     "imported": "Save imported onto this character.",
-    "whatsnew": "What's new"
+    "whatsnew": "What's new",
+    "riftTier": "Rift tier",
+    "zoneLevel": "Zone level",
+    "qbBackup": "Quick build backup",
+    "wnCopy": "Copy report",
+    "wnCopied": "Report copied.",
+    "wnNoteHint": "Note (optional)"
   },
   "savePrefix": "ABSAVE1:",
-  "playerSlots": 4
+  "playerSlots": 4,
+  "gearRank": {
+    "about": "v88p: Quick build equips the strongest legal unique / Ashen unique / set / class weapon per slot for the class and level. Score = kind weight + tag hits from affixPriority + ilvl. Mix/rarity still apply to the fallback Mythical and to unique/set rank. Class weapons are included when defined; none ship until the TTPC-120 lineup is signed off.",
+    "weights": {
+      "classWeapon": 420,
+      "ashen": 300,
+      "unique": 220,
+      "set": 160,
+      "mythical": 40
+    }
+  },
+  "affixPriority": {
+    "about": "v88p: Quick build picks rollable affixes from these per-class tag lists (first is highest). Rolls use the legal max of data/items.json affixRoll, inside the ilvl/rank affix cap (the power budget). Unique and set signature lines are kept and only re-rolled high; empty cap slots are filled from this list. Tags match affix id, name, or mods.",
+    "cinder_warden": {
+      "mainStat": "strength",
+      "damageTypes": [
+        "fire",
+        "phys"
+      ],
+      "tags": [
+        "strength",
+        "fire",
+        "skill",
+        "skills",
+        "crit",
+        "attackspeed",
+        "ias",
+        "life",
+        "defense",
+        "resistall",
+        "resist",
+        "armor"
+      ]
+    },
+    "salt_reaver": {
+      "mainStat": "dexterity",
+      "damageTypes": [
+        "phys"
+      ],
+      "tags": [
+        "dexterity",
+        "physical",
+        "phys",
+        "bleed",
+        "skill",
+        "skills",
+        "crit",
+        "attackspeed",
+        "ias",
+        "life",
+        "defense",
+        "resistall",
+        "resist"
+      ]
+    },
+    "bell_chanter": {
+      "mainStat": "energy",
+      "damageTypes": [
+        "spell",
+        "fire",
+        "light"
+      ],
+      "tags": [
+        "energy",
+        "spell",
+        "fire",
+        "light",
+        "lightning",
+        "skill",
+        "skills",
+        "crit",
+        "cast",
+        "fcr",
+        "life",
+        "mana",
+        "resistall",
+        "resist"
+      ]
+    },
+    "reed_caller": {
+      "mainStat": "energy",
+      "damageTypes": [
+        "spell",
+        "cold"
+      ],
+      "tags": [
+        "energy",
+        "spell",
+        "cold",
+        "skill",
+        "skills",
+        "crit",
+        "cast",
+        "fcr",
+        "life",
+        "mana",
+        "resistall",
+        "resist"
+      ]
+    },
+    "briar_stalker": {
+      "mainStat": "dexterity",
+      "damageTypes": [
+        "poison",
+        "phys"
+      ],
+      "tags": [
+        "dexterity",
+        "poison",
+        "thorn",
+        "skill",
+        "skills",
+        "crit",
+        "attackspeed",
+        "ias",
+        "life",
+        "defense",
+        "resistall",
+        "resist"
+      ]
+    }
+  }
 }

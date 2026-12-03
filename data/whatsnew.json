@@ -1,5 +1,5 @@
 {
-  "about": "v88o staging What's new test list. Shown on first load of a staging build when testKit is on. Scott ticks pass/fail; results are kept in localStorage and included in the bug snapshot. Add a block per VERSION.",
+  "about": "Staging What's new test list. Shown on first load of a staging build when testKit is on. Scott ticks pass/fail; results are kept in localStorage and included in the bug snapshot. Add a block per VERSION.",
   "versions": {
     "v88n": {
       "title": "What's new in v88n",
@@ -78,6 +78,32 @@
         {
           "id": "toggles",
           "text": "God mode and instant cooldowns are available. There is no game-speed toggle."
+        }
+      ]
+    },
+    "v88p": {
+      "title": "What's new in v88p",
+      "intro": "Spawn arena, a visible Forge, and rifts that return to Test Grounds. Tick pass or fail after you try each one.",
+      "items": [
+        {
+          "id": "arena_tier",
+          "text": "Spawn arena + rift tier: walk the path into the arena, pick a rift tier (1 through the max, or Zone level), and spawn a pack or boss that scales like a real rift at that tier. Kill All stays on screen and clear of Strike."
+        },
+        {
+          "id": "forge_spawn",
+          "text": "Test Grounds has a labeled Forge next to the spawn, with the same art and the same full forge UI as Hearthveil."
+        },
+        {
+          "id": "rift_return",
+          "text": "A rift entered from the Test Grounds stone returns you to Test Grounds when you finish, die, use the portal/town button, or reload mid-rift. Rifts from Hearthveil still return to Hearthveil."
+        },
+        {
+          "id": "wn_notes",
+          "text": "What's new items take a free-text note (auto-opens on Fail, optional on Pass). Copy report copies the build version plus every pass/fail/note. Notes are included in the bug snapshot. The list scrolls and keeps its place; the iPhone keyboard does not cover the field you type in."
+        },
+        {
+          "id": "qb_gear",
+          "text": "Quick build always backs up first (the backup shows under Save Slots), spends every skill and stat point, equips the strongest unique/Ashen/set/class weapon per slot, and rolls class-priority affixes high inside the budget."
         }
       ]
     }
