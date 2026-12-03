@@ -3,8 +3,19 @@
   "enabled": true,
   "baseWindow": 10,
   "kindWeights": {
-    "dagger": 0.6, "sword": 0.6, "mace": 0.6, "staff": 0.6, "bow": 0.6,
-    "armor": 1, "helm": 1, "gloves": 1, "boots": 1, "belt": 1, "shield": 1, "ring": 1, "amulet": 1
+    "dagger": 0.6,
+    "sword": 0.6,
+    "mace": 0.6,
+    "staff": 0.6,
+    "bow": 0.6,
+    "armor": 1,
+    "helm": 1,
+    "gloves": 1,
+    "boots": 1,
+    "belt": 1,
+    "shield": 1,
+    "ring": 1,
+    "amulet": 1
   },
   "unique": {
     "dupeWeight": 0.15,
@@ -13,13 +24,33 @@
     "oldWeight": 0.5,
     "trackFound": true
   },
-  "setAffixes": { "common": 3, "magic": 3, "rare": 3, "elite": 3, "epic": 3, "legendary": 4, "fabled": 4, "mythical": 5 },
+  "setAffixes": {
+    "common": 3,
+    "magic": 3,
+    "rare": 3,
+    "elite": 3,
+    "epic": 3,
+    "legendary": 4,
+    "fabled": 4,
+    "mythical": 5
+  },
   "setRollVersion": 1,
   "setTier": {
-    "about": "v87h (Scott t841u: sets mostly Epic, one Fabled in a long time). Before v87h a set piece's rank was fixed by its set (data/sets.json baseRarity: 6 sets Epic, Pale Watch and Name Oath Fabled), so difficulty, rifts and monster level never changed it and no set piece could ever be Legendary. Now each dropped set piece rolls its rank from the same Epic/Legendary/Fabled/Mythical chances a normal item has at that drop (data/power.json drops: monster level, champion/elite/boss bump, Magic Find, difficulty, rift tier; js/ab-lootpick.js rollSetTier), never below the set's baseRarity. upMul multiplies the chance of each grade above Epic for set pieces (1 = exactly normal gear). Dropped set pieces still stop at Fabled (js/ab-craft.js tierCap: only the Forge's Rank Up takes a set piece to Mythical), so a Mythical roll becomes Fabled while mythicalToFabled is true. A rolled-up rank is level-gated: its premium above the set's baseRarity is blended by item level like normal gear (js/ab-budget.js, item.tierRoll). enabled:false = the old fixed ranks.",
+    "about": "v87h (Scott t841u: sets mostly Epic, one Fabled in a long time). Before v87h a set piece's rank was fixed by its set (data/sets.json baseRarity: 6 sets Epic, Pale Watch and Name Oath Fabled), so difficulty, rifts and monster level never changed it and no set piece could ever be Legendary. Now each dropped set piece rolls its rank from the same Epic/Legendary/Fabled/Mythical chances a normal item has at that drop (data/power.json drops: monster level, champion/elite/boss bump, Magic Find, difficulty, rift tier; js/ab-lootpick.js rollSetTier), never below the set's baseRarity. upMul multiplies the chance of each grade above Epic for set pieces (1 = exactly normal gear). v88m (Scott: sets should drop as Mythical so he can compare them to Ashens without crafting): a Mythical roll stays Mythical (mythicalToFabled false). It is built like a Forge Rank Up to Mythical (js/ab-forge.js famApplyRank with drop:true: full Mythical affix count from setAffixes.mythical, line floors, item.forgeRank.drop), so it is actually Mythical, not a renamed Fabled. The same rarity ladder and weights as uniques/normal top grades are used (power.json drops, then setTier.upMul). Every set slot can roll Mythical. There are no Ashen versions of set items. Existing saved set pieces are never raised or lowered on load (a Fabled copy stays Fabled and can still be ranked up at the Forge). enabled:false = the old fixed ranks.",
     "enabled": true,
-    "grades": ["epic", "legendary", "fabled", "mythical"],
-    "upMul": { "legendary": 1, "fabled": 1, "mythical": 1 },
-    "mythicalToFabled": true
+    "grades": [
+      "epic",
+      "legendary",
+      "fabled",
+      "mythical"
+    ],
+    "upMul": {
+      "legendary": 1,
+      "fabled": 1,
+      "mythical": 1
+    },
+    "mythicalToFabled": false,
+    "mythicalApplyRank": true,
+    "mythicalApplyRankAbout": "v88m: when a set piece rolls Mythical, apply the Forge Rank Up construction (famApplyRank, drop:true) so the item is a real Mythical. false = only stamp the Mythical name (do not use). Weights are not hardcoded: they live in data/power.json drops and setTier.upMul above."
   }
 }

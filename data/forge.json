@@ -700,7 +700,8 @@
     "minRank": "epic",
     "unique": true,
     "set": true,
-    "socketed": true, "awakened": true
+    "socketed": true,
+    "awakened": true
   },
   "ashmarks": {
     "about": "Bind one affix from a normal bag item (the donor, destroyed) into an empty Ashmark on a unique or set piece. The bound affix keeps its tier and numbers (scaled by the host's Item Power like any affix). Cost: ichorPerTwoTiers Ichor Shards per 2 tiers (rounded up) + goldPerTier x tier.",
@@ -783,8 +784,8 @@
     "testTierToast": "Test: crafting level {level}, forge tier {tier} ({name}).",
     "testTierReset": "Test: forge back to tier 1.",
     "plinthLabel": "{name} (unbuilt)",
-    "testChip": "Test ◂",
-    "testChipOpen": "Test ▸",
+    "testChip": "Test \u25c2",
+    "testChipOpen": "Test \u25b8",
     "testReset": "Reset",
     "testTierMax": "Already at {name} (tier {tier}). Use Reset to go back.",
     "testFeed": "Feed gear",
@@ -912,7 +913,7 @@
     }
   },
   "testKit": {
-    "about": "Test buttons on the Forge screen (Scott, for trying crafting). enabled:false hides them (turn off for live). 'Test kit' adds mats + gold per tap. 'Tier +' raises the crafting level to the next forge tier and stops at the top tier (it does not wipe XP). 'Reset' returns to crafting level 1 / tier 1.",
+    "about": "Test buttons on the Forge screen (Scott, for trying crafting). enabled:false hides them (turn off for live). 'Test kit' adds mats + gold per tap. 'Tier +' raises the crafting level to the next forge tier and stops at the top tier (it does not wipe XP). 'Reset' returns to crafting level 1 / tier 1. v88m: Menu > TEST tools can also spawn a unique, set piece, Ashen unique, or class weapon at a chosen rarity, including Mythical sets. testKit.enabled stays true on staging and must be false before any live build.",
     "enabled": true,
     "mats": {
       "ember_dust": 500,
@@ -929,7 +930,11 @@
     "gold": 1000000,
     "tierButton": true,
     "resetButton": true,
-    "uniqueBuild": { "about": "v88f (Scott pt982u): the STAGING test tools (Menu > TEST tools: Unique, Spawn Mythical uniques, Spawn every Ashen unique) build a unique through the same path as a real drop (base roll, unique definition, ABForge.uniqueDrop: capstone, Ashen fill, line lift) at this item level and raised to this rank, so its lines, effect and capstone match a dropped one. They no longer add the old bare definition (4 fixed lines).", "ilvl": 54, "tier": "mythical" },
+    "uniqueBuild": {
+      "about": "v88f (Scott pt982u) / v88m: the STAGING test tools (Menu > TEST tools) build a unique through the same path as a real drop (base roll, unique definition, ABForge.uniqueDrop: capstone, Ashen fill, line lift) at this item level, then raise it to the rarity picked in the spawner (spawn.rarities, default spawn.defaultRarity), so its lines, effect and capstone match a dropped one of that rank. They no longer add the old bare definition (4 fixed lines).",
+      "ilvl": 54,
+      "tier": "mythical"
+    },
     "unlockAllRifts": true,
     "unlockAllRiftsAbout": "v87h (Scott t866u): opens every Riftstone tier (js/ab-power.js riftOpenMax). Staging only: it also needs testKit.enabled and a STAGING build, so it is off on live with the test kit. Nothing in the save changes (earned unlocks and best times are kept); off = the earned unlocks again. The Mael gate on the stone still applies.",
     "feed": {
@@ -965,6 +970,16 @@
           "hunger": 100
         }
       ]
+    },
+    "spawn": {
+      "about": "v88m: TEST tools Type Unique / Ashen unique / Set item / Class weapon plus a Rarity picker (Epic\u2013Mythical). A set spawned as Mythical is built like a natural Mythical set drop (famApplyRank, drop:true). Class weapons are unique defs with classWeapon or superUnique; the list is empty until those items land. enabled on the test kit is still the master switch: keep it true on staging, false before any live build.",
+      "rarities": [
+        "epic",
+        "legendary",
+        "fabled",
+        "mythical"
+      ],
+      "defaultRarity": "mythical"
     }
   },
   "picker": {

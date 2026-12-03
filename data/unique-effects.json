@@ -1,6 +1,21 @@
 {
   "version": 1,
-  "duplicates": {"about": "v88k (from held v87i TTPC-109, kept): two worn items with the same effect type do not stack. Only the strongest copy fires or counts (score = the first number found in scoreKeys; a damage proc is weighed by its chance). The other copy is idle while both are worn. mode 'stack' restores the old behaviour.", "mode": "best", "idleText": "(idle: a stronger copy is worn)", "scoreKeys": ["damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"]},
+  "duplicates": {
+    "about": "v88k (from held v87i TTPC-109, kept): two worn items with the same effect type do not stack. Only the strongest copy fires or counts (score = the first number found in scoreKeys; a damage proc is weighed by its chance). The other copy is idle while both are worn. mode 'stack' restores the old behaviour.",
+    "mode": "best",
+    "idleText": "(idle: a stronger copy is worn)",
+    "scoreKeys": [
+      "damage",
+      "heal",
+      "absorb",
+      "mana",
+      "amount",
+      "move",
+      "ias",
+      "duration",
+      "chance"
+    ]
+  },
   "notes": "Reusable unique signature effects. Names and text are first drafts for Koto to polish (no tags in player text). Numbers on each unique are Epic-base values; ABEffects scales them by rarity and optional enchant milestones.",
   "rarityMul": {
     "epic": 1.0,
@@ -17,9 +32,16 @@
   "durationScale": {
     "about": "v87h: effect durations no longer grow with Item Power (item level x rank x awaken), which made Glass Chill read 16.85s at Fabled and 24.7s at forged Mythical. A duration (keys) now scales only by its rank (rarityMul, x enchant milestone), at most maxMul, and never past maxSeconds for its effect type (default when not listed). Damage, absorb, heal and the other numbers still scale with Item Power. enabled:false = old behaviour.",
     "enabled": true,
-    "keys": ["duration"],
+    "keys": [
+      "duration"
+    ],
     "maxMul": 1.5,
-    "maxSeconds": { "default": 6, "frost_on_hit": 4, "freeze_attackers": 4, "haste_on_kill": 5 }
+    "maxSeconds": {
+      "default": 6,
+      "frost_on_hit": 4,
+      "freeze_attackers": 4,
+      "haste_on_kill": 5
+    }
   },
   "types": [
     {
@@ -209,5 +231,10 @@
       "flash": "#ff6a2a",
       "kotoPolish": true
     }
-  ]
+  ],
+  "classWeapon": {
+    "about": "v88m: mark a unique definition with classWeapon: true (or superUnique: true) to treat it as a T30+ per-class chase weapon. The loot filter and testKit spawner key off this flag. No such items are defined in this build; do not add the weapons until Scott signs off on the TTPC-120 lineup.",
+    "flag": "classWeapon",
+    "also": "superUnique"
+  }
 }

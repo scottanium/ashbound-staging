@@ -16,9 +16,133 @@
   "sockLabel": "Sockets",
   "max": 20,
   "bigSize": 15,
-  "acts": [["show", "Show"], ["hide", "Hide"], ["recolor", "Recolor"], ["big", "Larger name"]],
-  "ranks": [["magic", "Magic"], ["rare", "Rare"], ["elite", "Elite"], ["epic", "Epic"], ["legendary", "Legendary"], ["fabled", "Fabled"], ["mythical", "Mythical"]],
-  "families": [["unique", "Unique"], ["ashen", "Ashen unique"], ["set", "Set"]], "ashenKind": {"enabled": true, "ruleV": 2, "hideHidesDrop": true, "about": "v88a (Scott): Kind 'Ashen unique' matches only Ashen uniques; Kind 'Unique' in a rule saved from v88a on (rule.v 2) matches regular uniques only, so he can show only Ashens, hide regular uniques, or both (top rule wins). Rules saved before v88a (no v) keep treating Ashen like Unique. A Hide rule on Kind Unique / Ashen unique also keeps those drops out of the ground layer (not named, tapped or offered by Pick up / E; js/ab-ground.js hidden). Kept in settings.leFilter like every rule."},
-  "slots": [["weapon", "Weapon"], ["offhand", "Off-hand"], ["helm", "Helm"], ["armor", "Body armor"], ["gloves", "Gloves"], ["belt", "Belt"], ["boots", "Boots"], ["ring", "Ring"], ["amulet", "Amulet"]],
-  "colors": {"white": "#ffffff", "gold": "#ffd34a", "orange": "#ff9a3c", "red": "#ff5a4a", "pink": "#ff7ad9", "violet": "#b98cff", "blue": "#6fb8ff", "cyan": "#5fe8e8", "green": "#7fe08a", "lime": "#c8f060", "grey": "#9a9a9a", "tan": "#c8a070"}
+  "acts": [
+    [
+      "show",
+      "Show"
+    ],
+    [
+      "hide",
+      "Hide"
+    ],
+    [
+      "recolor",
+      "Recolor"
+    ],
+    [
+      "big",
+      "Larger name"
+    ]
+  ],
+  "ranks": [
+    [
+      "magic",
+      "Magic"
+    ],
+    [
+      "rare",
+      "Rare"
+    ],
+    [
+      "elite",
+      "Elite"
+    ],
+    [
+      "epic",
+      "Epic"
+    ],
+    [
+      "legendary",
+      "Legendary"
+    ],
+    [
+      "fabled",
+      "Fabled"
+    ],
+    [
+      "mythical",
+      "Mythical"
+    ]
+  ],
+  "families": [
+    [
+      "unique",
+      "Unique"
+    ],
+    [
+      "ashen",
+      "Ashen unique"
+    ],
+    [
+      "classWeapon",
+      "Class weapon"
+    ],
+    [
+      "set",
+      "Set"
+    ]
+  ],
+  "ashenKind": {
+    "enabled": true,
+    "ruleV": 2,
+    "hideHidesDrop": true,
+    "about": "v88a (Scott): Kind 'Ashen unique' matches only Ashen uniques; Kind 'Unique' in a rule saved from v88a on (rule.v 2) matches regular uniques only, so he can show only Ashens, hide regular uniques, or both (top rule wins). Rules saved before v88a (no v) keep treating Ashen like Unique. A Hide rule on Kind Unique / Ashen unique also keeps those drops out of the ground layer (not named, tapped or offered by Pick up / E; js/ab-ground.js hidden). Kept in settings.leFilter like every rule. v88m also adds Kind 'Class weapon' and a Uniques chip row (Ashen only / Class weapons only) in data/pickup.json ground.uniqueKind."
+  },
+  "slots": [
+    [
+      "weapon",
+      "Weapon"
+    ],
+    [
+      "offhand",
+      "Off-hand"
+    ],
+    [
+      "helm",
+      "Helm"
+    ],
+    [
+      "armor",
+      "Body armor"
+    ],
+    [
+      "gloves",
+      "Gloves"
+    ],
+    [
+      "belt",
+      "Belt"
+    ],
+    [
+      "boots",
+      "Boots"
+    ],
+    [
+      "ring",
+      "Ring"
+    ],
+    [
+      "amulet",
+      "Amulet"
+    ]
+  ],
+  "colors": {
+    "white": "#ffffff",
+    "gold": "#ffd34a",
+    "orange": "#ff9a3c",
+    "red": "#ff5a4a",
+    "pink": "#ff7ad9",
+    "violet": "#b98cff",
+    "blue": "#6fb8ff",
+    "cyan": "#5fe8e8",
+    "green": "#7fe08a",
+    "lime": "#c8f060",
+    "grey": "#9a9a9a",
+    "tan": "#c8a070"
+  },
+  "classWeapon": {
+    "about": "v88m: T30+ per-class chase weapons from the TTPC-120 lineup (the 'super uniques') are tagged on the unique definition with classWeapon: true (superUnique: true is also accepted). Kind 'Class weapon' and the Loot Filter 'Class weapons only' chip (data/pickup.json ground.uniqueKind) match those flags, as does the staging testKit spawner. No class weapons ship in v88m; the option still appears and shows nothing until they land. Do not invent a separate rarity. Kind 'Unique' in a v2+ rule matches regular uniques only (not Ashen, not classWeapon).",
+    "flag": "classWeapon",
+    "also": "superUnique"
+  }
 }

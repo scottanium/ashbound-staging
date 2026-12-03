@@ -181,6 +181,25 @@
       "cells": 7000,
       "checkSec": 1.2,
       "scanRange": 14
+    },
+    "uniqueKind": {
+      "about": "v88m (Scott: the loot filter needs to show only Ashen, or only the new class weapons). A picker row in the Loot Filter sheet (js/ab-lefilter.js + js/ab-ground.js), same chip style as Charms. settings[setting]: 'all' = every unique shows (default, the old behaviour), 'ashen' = only Ashen uniques (regular uniques and class weapons are hidden), 'classWeapon' = only uniques flagged classWeapon or superUnique on their definition (data/lootfilter.json classWeapon / data/unique-effects.json classWeapon). Sets, gold, potions, books, runes, charms and normal gear still follow Show-and-up / Charms / custom rules. A hidden unique is treated like hidden gear (ABGround.hidden): not drawn, no name, can't be tapped or picked up; it stays on the ground and comes back when the setting changes. ruleWins still applies: a matching Loot Filter Show / Recolor / Larger name rule shows the item. No class weapons ship in v88m, so 'Class weapons only' shows no uniques until they land. enabled:false hides the row.",
+      "enabled": true,
+      "setting": "groundUniqueKind",
+      "default": "all",
+      "options": [
+        "all",
+        "ashen",
+        "classWeapon"
+      ],
+      "rowLabel": "Uniques",
+      "allLabel": "Show all",
+      "ashenLabel": "Ashen only",
+      "classWeaponLabel": "Class weapons only",
+      "rowHelp": "Show every unique, only Ashen uniques, or only class weapons (the T30+ per-class chase weapons). Hidden uniques get no name and can't be tapped or picked up. Sets and other loot still follow the rows above.",
+      "toastAll": "Showing every unique.",
+      "toastAshen": "Showing only Ashen uniques.",
+      "toastClassWeapon": "Showing only class weapons."
     }
   },
   "types": {
@@ -228,7 +247,7 @@
       "twinkleS": 1.6,
       "label": "#9cf0a8",
       "tag": "Charm",
-      "format": "{tag} · {name}",
+      "format": "{tag} \u00b7 {name}",
       "mark": "star"
     },
     "markPx": 5
