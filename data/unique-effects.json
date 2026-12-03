@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "duplicates": {"about": "v88k (from held v87i TTPC-109, kept): two worn items with the same effect type do not stack. Only the strongest copy fires or counts (score = the first number found in scoreKeys; a damage proc is weighed by its chance). The other copy is idle while both are worn. mode 'stack' restores the old behaviour.", "mode": "best", "idleText": "(idle: a stronger copy is worn)", "scoreKeys": ["damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"]},
   "notes": "Reusable unique signature effects. Names and text are first drafts for Koto to polish (no tags in player text). Numbers on each unique are Epic-base values; ABEffects scales them by rarity and optional enchant milestones.",
   "rarityMul": {
     "epic": 1.0,

@@ -739,7 +739,17 @@
    },
    "xp": 4,
    "about": "Raise one affix one tier (T1-T7). If its group has a bigger affix the item level allows, it becomes that one; otherwise its numbers grow by stepPct (15%) of the pool values per hone. Capped by the item level's tier; T6/T7 need crafting level 4/6.",
-   "stepPct": 0.15
+   "stepPct": 0.15,
+   "rng": {
+    "about": "v88k (from held v87i TTPC-108, kept): tier upgrades on Fabled and Mythical gear are a gamble. chance[rank][targetTier] = hit chance for a Hone to that tier (a missing tier or rank is certain). A miss spends the mats and Temper (crafting.temperCost.hone) and leaves the affix as it was; crafting XP is still earned. A hit grows the affix by a rolled step between stepMin and stepPct (15%) of its pool value instead of the flat 15%. enabled:false restores the old certain hone. Chance is the same for an unawakened or maxed item (hone is a craft rule, not combat).",
+    "enabled": true,
+    "chance": {
+     "fabled": { "5": 0.85, "6": 0.65, "7": 0.45 },
+     "mythical": { "4": 0.85, "5": 0.7, "6": 0.5, "7": 0.3 }
+    },
+    "stepMin": 0.06,
+    "strings": { "miss": "The hone slipped. {name} stays T{tier}.", "chance": "{pct}%" }
+   }
   },
   "reforge": {
    "cost": {
@@ -950,6 +960,8 @@
   "uniqueDrops": {
    "about": "v87h. capstoneMythical (Scott t858u: 'make the capstones drop mythical'): the listed capstone uniques (the Fabled-base campaign/rift uniques, the intended best-in-slot items) always drop at Mythical with the capstone awake. On drop they get exactly what a Forge Rank Up from Fabled to Mythical gives (js/ab-forge.js famApplyRank: weak lines lifted to lineFloor.mythical, forged lines up to the Mythical line count, effectMul) and stay level-gated: the premium above Fabled is blended by item level (js/ab-budget.js, item.forgeRank.from = fabled, item.forgeRank.drop = 1). Existing Fabled copies are unchanged and can still be ranked up at the Forge. lineLift (Scott's call after v87f): naturally dropped uniques get the Rank Up weak-line lift at their own rank (ranks: share of a top pool line for that stat at the item's level on a normal item of that rank); never lowers a number; saved uniques get it on load (item.lineLiftV). enabled:false turns each off.",
    "capstoneMythical": {
+    "dropWeight": 0.6,
+    "dropWeightAbout": "v88k (from held v87i TTPC-109, changed from 0.35): when a unique drops, a capstone unique is picked at this weight against 1 for any other unique (js/ab-lootpick.js pickUnique). 1 = as common as the rest. v87i's 0.35 made capstones about 3.7% of unique drops in a ~80-item pool, too scarce while the pool is still small and Scott is chasing items; 0.6 keeps them a bit rarer than other uniques (~6%) so new uniques have room without starving the capstone chase.",
     "enabled": true,
     "tier": "mythical",
     "ids": [
