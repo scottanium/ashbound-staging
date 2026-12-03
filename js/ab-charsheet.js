@@ -226,6 +226,15 @@
     h.push('<div class="cs-col cs-attrs">');
     (c.attributes || []).forEach(function (a) { h.push(attrCard(a, o, e, t, T)); });
     h.push("</div><div class=\"cs-col cs-derived\">");
+    var eq = e.equipment || {}, wpn = eq.weapon, bw = ((data().ui || {}).brokenWeapon) || {}, pct = bw.lowPct != null ? bw.lowPct : 0.2;
+    if (wpn && wpn.durMax && wpn.dur <= 0) h.push('<div class="small bad cs-broken" data-broken-weapon="1">' + esc(bw.sheet || bw.item || "Broken: half damage") + "</div>");
+    else if (wpn && wpn.durMax && wpn.dur > 0 && wpn.dur <= wpn.durMax * pct) h.push('<div class="small bad cs-lowdur" data-low-durability="1">' + esc(bw.lowSheet || bw.lowItem || "Low durability") + "</div>");
+    Object.keys(eq).forEach(function (k) {
+      var it = eq[k];
+      if (!it || !it.durMax || it === wpn) return;
+      if (it.dur <= 0) h.push('<div class="small bad cs-broken" data-dur-warn="broke">' + esc((bw.brokeToastOther || "{name} broke.").split("{name}").join(it.name || "Item")) + "</div>");
+      else if (it.dur <= it.durMax * pct) h.push('<div class="small bad cs-lowdur" data-dur-warn="low">' + esc((bw.hudLow || "Low durability: {name}").split("{name}").join(it.name || "Item")) + "</div>");
+    });
     (c.groups || []).forEach(function (g) { h.push(groupCard(g, t, t2, T)); });
     h.push(setsCard(e, t, c.sets || {}));
     h.push("</div></div></div>");

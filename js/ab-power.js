@@ -51,10 +51,20 @@
     return null;
   }
   function isAshen(item) { return !!(item && (item.ashen || (root.ABAshen && ABAshen.isAshen && ABAshen.isAshen(item)))); }
+  /* v88h: 1-hand ashen weapons cap ashenScale when it divides item budget (data/power.json budget.ashenScaleCap). */
+  function ashenScaleDivisor(item, d, b) {
+    b = b || (cfg() || {}).budget || {};
+    var sc = (d && d.ashenScale) || 1, cap = b.ashenScaleCap;
+    if (cap && item && item.slot === "weapon" && (item.hands || 1) !== 2) sc = Math.min(sc, cap);
+    return sc || 1;
+  }
   function budget(item) {
     var b = (cfg() || {}).budget || {}; if (!isUnique(item)) return 1;
     var m = b.unique || 1;
-    if (isAshen(item)) { var d = uniqueDef(item); m *= (b.ashen || 1); if (b.ashenDividesOutAshenScale !== false && d && d.ashenScale) m /= d.ashenScale; }
+    if (isAshen(item)) {
+      var d = uniqueDef(item); m *= (b.ashen || 1);
+      if (b.ashenDividesOutAshenScale !== false && d && d.ashenScale) m /= ashenScaleDivisor(item, d, b);
+    }
     return m;
   }
   /* awaken: the stage that is fighting now (earned stage, lowered by Suppress and by a Starved item) */
@@ -109,10 +119,16 @@
     }
     return o;
   }
+  /* v88h: 2H base weapon damage premium (data/power.json budget.twoHandDmgMul). Item power / stage / budget still match 1H. */
+  function twoHandMul(item) {
+    if (!item || item.slot !== "weapon" || (item.hands || 1) !== 2) return 1;
+    var m = ((cfg() || {}).budget || {}).twoHandDmgMul; return m > 0 ? m : 1;
+  }
   /* one number of a power stat on this item ("dmg" for weapon damage, "defense") */
   function num(item, key, v) {
     if (!on() || !item || typeof v !== "number") return v;
     var m = keySets().a[key] ? attrMul(item) : (key === "dmg" || keySets().p[key] ? itemMul(item) : (keySets().u[key] ? utilityMul(item) : 1));
+    if (key === "dmg") m *= twoHandMul(item);
     return m === 1 ? v : round(v, v * m);
   }
   /* tooltip context: abItemTextHtml sets the item it is drawing; Hn and socket lines scale through it */
@@ -208,7 +224,16 @@
     for (var i = 0; i < st.length; i++) if (secs < st[i].under) return Math.max(1, st[i].tiers | 0);
     return 1;
   }
-  function riftMul(T, kind) { if (!on()) return 1; var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp; return g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1; }
+  function riftMul(T, kind) {
+    if (!on()) return 1;
+    var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp, m = g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1;
+    /* v88h: extra HP on late Ember Rift tiers (data/power.json endgame.riftHpExtra) */
+    if (kind !== "dmg") {
+      var x = eg().riftHpExtra || {}, from = x.fromTier, p = x.perTier;
+      if (from > 0 && p && (T || 1) >= from) m *= Math.pow(p, (T || 1) - from);
+    }
+    return m;
+  }
   function riftMlvl(T) { var r = eg().riftMlvl || {}; return Math.min(r.max || 999, (r.base == null ? 32 : r.base) + (r.perTier == null ? 3 : r.perTier) * Math.max(1, T || 1)); }
   function diffMul(dd, kind) {
     if (!dd) return 1; var base = kind === "dmg" ? dd.dmgMul : dd.hpMul;
@@ -292,6 +317,6 @@
     return item;
   }
   root.ABPower = { riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
-    stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
+    ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

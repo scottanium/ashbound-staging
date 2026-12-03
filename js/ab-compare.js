@@ -3,7 +3,8 @@
    same, and stats only the worn item has are listed as red "lose" lines. Totals add every mod list on the item:
    implicit, boot implicit, affixes, fixed (unique) mods and socketed runes. Colours and labels: data/ui.json "compare".
    v84x (TTPC-77): ABCompare.blockHtml lays the Compared to equipped list out as a two-column grid (layout in that same block).
-   v86b (Scott t812u): dual slots (rings) get one compare block per slot, including an empty slot; blocksHtml lays them side by side. */
+   v86b (Scott t812u): dual slots (rings) get one compare block per slot, including an empty slot; blocksHtml lays them side by side.
+   v88h: DPS uses dpsOf (dummy-combat estimate in data/ui.json compare.dps), not mid * APS. */
 (function (root) {
   var cssDone = false;
   function cfg() { var u = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}; return u.compare || {}; }
@@ -178,5 +179,33 @@
     }).join("");
     return '<div class="compare-dual" data-slots="' + list.length + '">' + inner + "</div>";
   }
-  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml };
+
+  /* v88h: compare DPS is an estimate of dummy / combat DPS (data/ui.json compare.dps), not mid * APS. */
+  function midDmg(s) {
+    if (!s) return 0;
+    var n = (s.physMin || 0) + (s.physMax || 0);
+    var C = (cfg().dps || {});
+    if (C.includeElem !== false) n += (s.fireMin || 0) + (s.fireMax || 0) + (s.coldMin || 0) + (s.coldMax || 0) + (s.lightMin || 0) + (s.lightMax || 0) + (s.poisonMin || 0) + (s.poisonMax || 0);
+    return n / 2;
+  }
+  function critFactor(s) {
+    var C = (cfg().dps || {});
+    if (C.includeCrit === false) return 1;
+    return 1 + ((s && s.crit) || 0) / 100 * (((s && s.critMult) || 1.5) - 1);
+  }
+  function dpsOf(s) {
+    if (!s) return 0;
+    var C = (cfg().dps || {}), mid = midDmg(s);
+    var skill = C.skillHitMul != null ? C.skillHitMul : 3, apsW = C.apsWeight || 0;
+    return mid * critFactor(s) * (skill + apsW * (s.aps || 1));
+  }
+  function dpsDelta(h, c, e) {
+    if (!e || (e.slot !== "weapon" && e.slot !== "offhand") || !h || !c) return null;
+    var d = dpsOf(c) - dpsOf(h);
+    if (Math.abs(d) < 0.05) return null;
+    var v = (Math.round(d * 10) / 10).toFixed(1);
+    return { label: "DPS", delta: d, value: (d > 0 ? "+" : "") + v, text: (d > 0 ? "+" : "") + v + " DPS" };
+  }
+
+  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml, dpsOf: dpsOf, dpsDelta: dpsDelta, midDmg: midDmg };
 })(typeof window !== "undefined" ? window : self);

@@ -142,6 +142,15 @@
     if (spec.perRank) return 1 + spec.perRank * Math.max(0, r);
     return 1;
   }
+  function dmgMulApplies() {
+    /* v88h: Heart (or any book skill with dmgMul) says where the multiplier lands. physical = weapon phys only; all = also elemental (v88g). */
+    var list = (D().skills || []);
+    for (var i = 0; i < list.length; i++) {
+      var sp = list[i] && list[i].dmgMul; if (!sp) continue;
+      return (Array.isArray(sp) ? "physical" : (sp.appliesTo || "physical"));
+    }
+    return "physical";
+  }
   function dmgMul(p, ranks) {
     if (!on() || !p) return 1;
     var mul = 1, seen = {};
@@ -384,7 +393,7 @@
     (document.head || document.documentElement).appendChild(el);
   }
   root.ABBooks = { cfg: cfg, on: on, tiers: tiers, tierOf: tierOf, bookDef: bookDef, resolveTree: resolveTree, ownerOf: ownerOf, choices: choices, canRead: canRead, read: read,
-    restore: restore, scribeCost: scribeCost, tierBonus: tierBonus, treeDamagePct: treeDamagePct, dmgMul: dmgMul, mulAt: mulAt, fillNote: fillNote, sheetMods: sheetMods, make: make, roll: roll, drop: drop,
+    restore: restore, scribeCost: scribeCost, tierBonus: tierBonus, treeDamagePct: treeDamagePct, dmgMul: dmgMul, dmgMulApplies: dmgMulApplies, mulAt: mulAt, fillNote: fillNote, sheetMods: sheetMods, make: make, roll: roll, drop: drop,
     stackInto: stackInto, price: price, icon: icon, kindLine: kindLine, cardHtml: cardHtml, actionHtml: actionHtml, handleAct: handleAct, scribeHtml: scribeHtml,
     migrateSave: migrateSave, originalSlots: originalSlots, rec: rec, stats: stats, rollOf: rollOf, rollValue: rollValue, tierIndex: tierIndex, previewHtml: previewHtml };
 })(typeof window !== "undefined" ? window : self);

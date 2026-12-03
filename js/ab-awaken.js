@@ -408,6 +408,63 @@
     if (r && !r.ok && !r.toast) r.toast = r.reason;
     return r;
   }
+
+  /* v88h: repair items mutated or wiped during a 1H<->2H swap (or an older save). Never lowers a saved value.
+     If awaken.stage was cleared (0 / missing) but Ichor still pays for a higher stage, and the item was not put to sleep,
+     restore the earned stage. Do not auto-awaken an item that already has a saved stage (banked Ichor is spent at the Bench).
+     If base weapon dmg/aps were wiped below the item base, restore the base. */
+  function baseOf(it) {
+    var id = it && it.baseId, D = root.ASHBOUND_DATA || {}, list = D.itemBases || [];
+    if (!id) return null;
+    if (Array.isArray(list)) { for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i]; return null; }
+    return list[id] || null;
+  }
+  function repairSavedItem(it) {
+    if (!it) return false;
+    var changed = false, b = baseOf(it);
+    if (b && b.dmg) {
+      if ((it.dmgMin || 0) < b.dmg[0]) { it.dmgMin = b.dmg[0]; changed = true; }
+      if ((it.dmgMax || 0) < b.dmg[1]) { it.dmgMax = b.dmg[1]; changed = true; }
+    }
+    if (b && b.aps && (it.aps || 0) < b.aps) { it.aps = b.aps; changed = true; }
+    var a = it.awaken;
+    if (!a || a.asleep) return changed;
+    var mx = 0;
+    try { mx = rarityMax(it) || 0; } catch (e) { mx = 0; }
+    if (!(mx > 0)) {
+      var t = tierOf(it);
+      mx = (C().maxStageByRarity || {})[t] || 0;
+    }
+    var ichor = a.ichor || 0, st = a.stage || 0, want = st, costs = C().ichorToStage || [];
+    /* only a wiped stage (0 / missing) is restored; a positive saved stage is left alone */
+    if (!st) {
+      for (var s = 1; s <= mx && s < costs.length; s++) {
+        if (ichor >= (costs[s] != null ? costs[s] : Infinity)) want = s; else break;
+      }
+      if (want > 0) { a.stage = want; if (a.starved && ichor > 0) a.starved = false; changed = true; }
+    }
+    return changed;
+  }
+  function walkRepair(bag) {
+    if (!bag) return;
+    if (Array.isArray(bag)) { bag.forEach(repairSavedItem); return; }
+    if (bag.items) { walkRepair(bag.items); return; }
+    Object.keys(bag).forEach(function (k) { if (bag[k] && typeof bag[k] === "object") repairSavedItem(bag[k]); });
+  }
+  function repairPlayer(p, world) {
+    if (!p) return p;
+    walkRepair(p.equipment);
+    walkRepair(p.inventory);
+    walkRepair(p.stash);
+    walkRepair(p.cube);
+    walkRepair(p.belt);
+    if (p.consume) repairSavedItem(p.consume);
+    if (p.hireling && p.hireling.equipment) walkRepair(p.hireling.equipment);
+    if (p.companions) p.companions.forEach(function (c) { if (c && c.equipment) walkRepair(c.equipment); });
+    if (world && world.loots) world.loots.forEach(function (L) { if (L && L.item) repairSavedItem(L.item); });
+    return p;
+  }
+
   /* ---------- save: SAVE_VERSION 9 (fold the Consume slot) ---------- */
   function migratePlayer(p) {
     if (!p) return p;
@@ -427,7 +484,7 @@
     all.forEach(function (it) { if (it && it.awaken && typeof it.awaken !== "object") delete it.awaken; });
     return p;
   }
-  function migrateSave(dto) { if (dto && dto.player) migratePlayer(dto.player); return dto; }
+  function migrateSave(dto) { if (dto && dto.player) { migratePlayer(dto.player); repairPlayer(dto.player, dto.world); } return dto; }
   /* items the migration could not place in a gear slot go to the bag (or stash) once the game is running */
   function placeReturned(p) {
     if (!p || !p.consumeReturned || !p.consumeReturned.length || !root.ASHBOUND || !ASHBOUND.give) return;
@@ -473,5 +530,5 @@
   root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax,
     canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
-    addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };
+    addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };
 })(typeof window !== "undefined" ? window : self);

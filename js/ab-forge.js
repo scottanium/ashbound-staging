@@ -428,7 +428,7 @@
     for (i = 0; i < U.length; i++) if (U[i].id === it.uniqueId) def = U[i];
     var oid = (def && def.ashenOf) || it.ashenOf; for (i = 0; i < U.length; i++) if (U[i].id === oid && !U[i].ashen) orig = U[i];
     if (c.beatOriginal !== false && def && orig && orig.mods) {
-      var pb = ((D().power || {}).budget) || {}, bu = pb.unique || 1, ba = bu * (pb.ashen || 1) / ((pb.ashenDividesOutAshenScale !== false && def.ashenScale) || 1);
+      var pb = ((D().power || {}).budget) || {}, bu = pb.unique || 1, ba = bu * (pb.ashen || 1) / ((pb.ashenDividesOutAshenScale !== false && (root.ABPower && ABPower.ashenScaleDivisor ? ABPower.ashenScaleDivisor(it, def, pb) : def.ashenScale)) || 1);
       var mine = root.ABURoll ? ABURoll.base(it, def.mods) : def.mods, mx = FAM().lineFloorMax || 8;
       for (var k in orig.mods) {
         if (k === "skills" || k === "treeSkills" || k === "allSkills" || mine[k] == null) continue;
