@@ -1,0 +1,78 @@
+{
+  "about": "v88n TTPC-123: bulk Salvage all and charm salvage. Salvage all uses one rarity dropdown and one button; it salvages bag gear and unslotted bag charms strictly below the chosen rarity (All = every eligible rarity). Last pick is remembered in settings.salvageAllBelow. Protections in `protect` are never touched, including by single salvage, Salvage all, and Clear charms. Charm Dust yields are by size and rarity; the name is a placeholder (Koto names later). Charm crafting is not built yet.",
+  "setting": "salvageAllBelow",
+  "defaultBelow": "rare",
+  "allValue": "all",
+  "protect": [
+    { "id": "equipped", "about": "Items worn by the player or a hireling." },
+    { "id": "keep", "about": "Items marked Keep on the v88l salvage strip (locked or favorite)." },
+    { "id": "ashen", "about": "Ashen uniques." },
+    { "id": "set", "about": "Set pieces." },
+    { "id": "classWeapon", "about": "Class weapons." },
+    { "id": "socketed", "about": "Items with anything in a socket." },
+    { "id": "runeword", "about": "Runeword items." },
+    { "id": "stash", "about": "Stash tabs, shared stash, and the transmute box." },
+    { "id": "pouch", "about": "Anything in the charm pouch." },
+    { "id": "consume", "about": "A unique in the consume or awaken slot." }
+  ],
+  "text": {
+    "belowLabel": "Below",
+    "allLabel": "All",
+    "btn": "Salvage all",
+    "confirm": "Salvage {count} items below {rank}?",
+    "confirmAll": "Salvage {count} items?",
+    "get": "You get:",
+    "yes": "Salvage them",
+    "no": "Cancel",
+    "none": "Nothing to salvage.",
+    "kept": "Kept."
+  },
+  "clearCharms": {
+    "btn": "Clear charms",
+    "confirm": "Salvage {count} unslotted charms?",
+    "get": "You get:",
+    "yes": "Salvage them",
+    "no": "Cancel",
+    "none": "No charms to clear.",
+    "kept": "Kept.",
+    "toast": "Salvaged {count} charms: {got}."
+  },
+  "charmMat": {
+    "id": "charm_dust",
+    "name": "Charm Dust",
+    "about": "Salvaged from charms. Temporary name; Koto names later. Not used for crafting yet.",
+    "yields": {
+      "small": {
+        "common": [1, 1],
+        "magic": [1, 2],
+        "rare": [2, 2],
+        "elite": [2, 3],
+        "epic": [3, 3],
+        "legendary": [3, 4],
+        "fabled": [4, 5],
+        "mythical": [5, 6]
+      },
+      "large": {
+        "common": [2, 2],
+        "magic": [2, 3],
+        "rare": [3, 4],
+        "elite": [3, 5],
+        "epic": [4, 5],
+        "legendary": [5, 6],
+        "fabled": [6, 7],
+        "mythical": [7, 8]
+      },
+      "grand": {
+        "common": [3, 3],
+        "magic": [3, 4],
+        "rare": [4, 6],
+        "elite": [5, 7],
+        "epic": [6, 8],
+        "legendary": [7, 9],
+        "fabled": [8, 10],
+        "mythical": [10, 12]
+      }
+    },
+    "fallback": [1, 1]
+  }
+}

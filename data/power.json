@@ -588,6 +588,10 @@
     "name": "Ichor Shards",
     "about": "Salvaged from Legendary and better gear and uniques."
    },
+   "charm_dust": {
+    "name": "Charm Dust",
+    "about": "Salvaged from charms by size and rarity (data/salvage-protect.json charmMat). Temporary name; Koto names later. Not used for crafting yet."
+   },
    "rank_stone_1": {
     "name": "Rank Stone I",
     "about": "Raises an item to Rare, Elite or Epic."
@@ -609,6 +613,7 @@
    "ember_dust",
    "cinder_glass",
    "ichor_shard",
+   "charm_dust",
    "rank_stone_1",
    "rank_stone_2",
    "rank_stone_3",
@@ -701,7 +706,7 @@
     }
    },
    "xp": 2,
-   "about": "Salvage destroys a bag item for materials. It never destroys worn gear, a charm in the charm pouch, a unique in the consume slot, or a locked item. Salvage all Common + Magic and Salvage all Rare skip those too. Runes in its sockets come back first.",
+   "about": "Salvage destroys a bag item for materials. Salvage all uses one Below-rarity dropdown and one button; it salvages bag gear and unslotted bag charms strictly below that rarity (All = every eligible rarity), after one confirm showing the count and materials. It never touches equipped items, Keep, Ashen uniques, set pieces, class weapons, socketed or runeword items, stash, the charm pouch, or the consume slot (data/salvage-protect.json). Charms in the bag can be salvaged one at a time, in Salvage all, or with Clear charms, and yield Charm Dust (amounts by size and rarity). Runes in sockets come back first.",
    "reasons": {
     "gear": "Only gear can be salvaged.",
     "worn": "Take it off first.",
