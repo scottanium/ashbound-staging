@@ -1,8 +1,9 @@
-/* Ashbound v84g + invpots: health and mana potions each sit on one HUD icon with a charge count.
+/* Ashbound v84g + invpots + v88j: health and mana potions each sit on one HUD icon with a charge count.
    belt[0] = health stack, belt[2] = mana stack (belt[1] and belt[3] stay null; the second mana slot is retired).
    The equipped belt's rank sets how many charges each stack holds (data/ui.json flasks.beltCaps / noBelt /
    uniqueMin / setMin). Over-cap charges (after swapping to a smaller belt) are kept until drunk, never dropped.
-   Pickup, auto-pickup on walk-over, vendor buy and Fill belt all go through add(). */
+   Pickup, auto-pickup on walk-over, vendor buy and Fill belt all go through add().
+   v88j: use() heals max(flat, pct of max life/mana) from data/ui.json flasks.heal; a small instant share, the rest over overSec; cooldownSec per type. */
 (function (root) {
   "use strict";
   var LIFE = 0, SKIP = 1, MANA0 = 2, MANA1 = 3;
@@ -12,6 +13,102 @@
     var u = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {};
     return u.flasks || {};
   }
+  function healCfg() { return fcfg().heal || {}; }
+  function tiers() {
+    return (healCfg().tiers || []).slice().sort(function (a, b) { return (a.minLevel || 1) - (b.minLevel || 1); });
+  }
+  function tierForLevel(level) {
+    var list = tiers(), t = list[0] || null, lv = +level || 1, i;
+    for (i = 0; i < list.length; i++) if (lv >= (list[i].minLevel || 1)) t = list[i];
+    return t;
+  }
+  function tierOf(it) {
+    var list = tiers(), i, nm, amt;
+    if (!list.length) return null;
+    if (it && it.flaskTier) {
+      for (i = 0; i < list.length; i++) if (list[i].id === it.flaskTier) return list[i];
+    }
+    if (it && it.name) {
+      nm = String(it.name);
+      for (i = list.length - 1; i >= 0; i--) if (list[i].name && nm.indexOf(list[i].name) === 0) return list[i];
+    }
+    if (it && it.amount != null) {
+      amt = +it.amount;
+      for (i = 0; i < list.length; i++) if (amt === list[i].lifeFlat || amt === list[i].manaFlat) return list[i];
+    }
+    return list[0];
+  }
+  function capOf(sheet, kind) {
+    return kind === "mana" ? ((sheet && sheet.mana) || 0) : ((sheet && sheet.life) || 0);
+  }
+  function healTotal(it, sheet, kind) {
+    kind = kind || (it && it.kind) || "life";
+    var t = tierOf(it) || {}, h = healCfg();
+    var pct = kind === "mana" ? (+t.manaPct || 0) : (+t.lifePct || 0);
+    var flat = kind === "mana" ? (+t.manaFlat || 0) : (+t.lifeFlat || 0);
+    if (!(flat > 0) && it && it.amount != null) flat = +it.amount || 0;
+    var fromPct = Math.round(pct * capOf(sheet, kind));
+    var blend = h.blend || "maxFlatOrPct";
+    if (blend === "pctOnly") return fromPct;
+    if (blend === "flatOnly") return flat;
+    return Math.max(flat, fromPct);
+  }
+  function fmtPct(p) {
+    var n = Math.round((+p || 0) * 1000) / 10;
+    if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n)) + "%";
+    return String(n) + "%";
+  }
+  function fmtAmt(n) {
+    n = Math.round(n);
+    var neg = n < 0; n = Math.abs(n);
+    var s = String(n);
+    if (s.length <= 3) return (neg ? "-" : "") + s;
+    return (neg ? "-" : "") + s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function fillTpl(tpl, map) {
+    return String(tpl || "").replace(/\{(\w+)\}/g, function (_, k) { return map[k] != null ? map[k] : ""; });
+  }
+  function cardText(it, sheet) {
+    var h = healCfg(), kind = (it && it.kind) || "life";
+    var t = tierOf(it) || {};
+    var pct = kind === "mana" ? t.manaPct : t.lifePct;
+    var flat = kind === "mana" ? t.manaFlat : t.lifeFlat;
+    var stat = kind === "mana" ? "mana" : "life";
+    var card = h.card || {};
+    var map = { pct: fmtPct(pct), flat: fmtAmt(flat || (it && it.amount) || 0), stat: stat, amount: "" };
+    if (sheet) {
+      var total = healTotal(it, sheet, kind);
+      map.amount = fmtAmt(total);
+      var fromPct = Math.round((pct || 0) * capOf(sheet, kind));
+      if (fromPct > (flat || 0) && card.knownPct) return fillTpl(card.knownPct, map);
+      if (card.known) return fillTpl(card.known, map);
+    }
+    return fillTpl(card.generic || card.known || "Restores {pct} of your {stat}.", map);
+  }
+  function ready(player, kind) {
+    if (!player) return false;
+    var cd = player.flaskCd || {};
+    return !(cd[kind] > 0);
+  }
+  function tick(player, sheet, dt) {
+    if (!player || !(dt > 0)) return;
+    var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
+    if (cd.life > 0) cd.life = Math.max(0, cd.life - dt);
+    if (cd.mana > 0) cd.mana = Math.max(0, cd.mana - dt);
+    var hot = player.flaskHot;
+    if (!hot || !sheet) return;
+    function apply(kind) {
+      var h = hot[kind];
+      if (!h || !(h.left > 0)) return;
+      var give = Math.min(h.left, (h.perSec || 0) * dt);
+      h.left -= give;
+      if (kind === "mana") player.mana = Math.min(sheet.mana, (player.mana || 0) + give);
+      else if (player.hp > 0) player.hp = Math.min(sheet.life, (player.hp || 0) + give);
+    }
+    apply("life");
+    apply("mana");
+  }
+
   function cfg() {
     var f = fcfg();
     var n = f.noBelt != null ? +f.noBelt : f.lifeCharges != null ? +f.lifeCharges : 2;
@@ -132,12 +229,29 @@
     var kind = (index === 2 || index === 3 || index === "2" || index === "3" || index === "mana") ? "mana" : "life";
     var idx = slotOf(kind), it = b[idx], n = countOf(it);
     if (!it || n < 1) return { ok: false };
-    var amt = it.amount || 0;
-    if (kind === "mana") player.mana = Math.min(sheet.mana, (player.mana || 0) + amt);
-    else player.hp = Math.min(sheet.life, (player.hp || 0) + amt);
+    var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
+    if (cd[kind] > 0) return { ok: false, reason: "cooldown", left: cd[kind] };
+    var h = healCfg();
+    var amt = healTotal(it, sheet, kind);
+    if (!(amt > 0)) amt = it.amount || 0;
+    var share = h.instantShare != null ? +h.instantShare : 0.2;
+    if (!(share >= 0) || share > 1) share = 0.2;
+    var overSec = h.overSec != null ? +h.overSec : 2;
+    if (!(overSec > 0)) overSec = 2;
+    var instant = Math.round(amt * share);
+    if (instant < 0) instant = 0;
+    if (instant > amt) instant = amt;
+    var rest = amt - instant;
+    if (kind === "mana") player.mana = Math.min(sheet.mana, (player.mana || 0) + instant);
+    else player.hp = Math.min(sheet.life, (player.hp || 0) + instant);
+    var hot = player.flaskHot || (player.flaskHot = {});
+    if (rest > 0) hot[kind] = { left: rest, perSec: rest / overSec, overSec: overSec };
+    else hot[kind] = { left: 0, perSec: 0, overSec: 0 };
+    var cdSec = h.cooldownSec != null ? +h.cooldownSec : 0;
+    if (cdSec > 0) cd[kind] = cdSec;
     it.charges = n - 1;
     if (it.charges <= 0) b[idx] = null;
-    return { ok: true, kind: kind, amount: amt };
+    return { ok: true, kind: kind, amount: amt, instant: instant, over: rest, overSec: overSec };
   }
   function fill(player, take) {
     if (!player) return { toast: "No flasks in the pack.", filled: 0 };
@@ -182,13 +296,16 @@
   function dummy(kind) {
     return { rarity: "potion", kind: kind, name: kind === "mana" ? "Mana flask" : "Life flask" };
   }
-  function paintStack(btn, it, n, kind, icon, title, cap) {
-    btn.className = "flask " + kind + " rar-potion" + (n ? "" : " is-empty");
+  function paintStack(btn, it, n, kind, icon, title, cap, player) {
+    var cdLeft = 0;
+    if (player && player.flaskCd && player.flaskCd[kind] != null) cdLeft = player.flaskCd[kind] || 0;
+    btn.className = "flask " + kind + " rar-potion" + (n ? "" : " is-empty") + (cdLeft > 0 ? " is-cd" : "");
     btn.innerHTML = icon(it || dummy(kind)) + '<span class="flask-count">' + n + "</span>";
     btn.title = n ? title(it) + " (" + n + " / " + cap + ")" : (kind === "mana" ? "Empty mana potion" : "Empty health potion");
     btn.setAttribute("data-charges", String(n));
     btn.setAttribute("data-cap", String(cap));
     btn.setAttribute("data-kind", kind);
+    btn.setAttribute("data-cd", cdLeft > 0 ? String(+cdLeft.toFixed(2)) : "0");
     btn.setAttribute("data-index", kind === "mana" ? String(MANA0) : "0");
   }
   function paint(rootEl, player, hooks) {
@@ -199,11 +316,11 @@
     var title = hooks.title || function (it) { return (it && it.name) || ""; };
     var cap = max(player);
     var lifeBtn = rootEl.querySelector("#flask-life") || rootEl.querySelector("#belt-left .flask");
-    if (lifeBtn) paintStack(lifeBtn, player.belt[LIFE], count(player, "life"), "life", icon, title, cap);
+    if (lifeBtn) paintStack(lifeBtn, player.belt[LIFE], count(player, "life"), "life", icon, title, cap, player);
     var manaBtns = rootEl.querySelectorAll("#belt-right button.flask:not(#flask-life)");
     if (manaBtns[0]) {
       if (!manaBtns[0].id) manaBtns[0].id = "flask-mana";
-      paintStack(manaBtns[0], player.belt[MANA0], count(player, "mana"), "mana", icon, title, cap);
+      paintStack(manaBtns[0], player.belt[MANA0], count(player, "mana"), "mana", icon, title, cap, player);
     }
     for (var i = 1; i < manaBtns.length; i++) {
       manaBtns[i].className = "flask hidden";
@@ -215,6 +332,8 @@
 
   root.ABFlasks = {
     max: max, capForBelt: capForBelt, count: count, room: room, migrate: migrate, add: add, use: use, fill: fill,
-    fresh: fresh, paint: paint, LIFE: LIFE, MANA: [MANA0], MANA_SLOT: MANA0
+    fresh: fresh, paint: paint, LIFE: LIFE, MANA: [MANA0], MANA_SLOT: MANA0,
+    healCfg: healCfg, tierForLevel: tierForLevel, tierOf: tierOf, healTotal: healTotal, cardText: cardText,
+    tick: tick, ready: ready
   };
 })(typeof window !== "undefined" ? window : globalThis);
