@@ -56,6 +56,9 @@
     if (!gk.kinds.length) return null;
     function defW(u) {
       var w = (u.qlvl || 0) < e - gap ? ow : 1, n = found[u.id] || 0;
+      /* v88k: capstone uniques use crafting.uniqueDrops.capstoneMythical.dropWeight (1 = as common as the rest) */
+      var cm = ((((root.ASHBOUND_DATA || {}).power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {};
+      if (cm.enabled !== false && cm.dropWeight != null && (cm.ids || []).indexOf(u.id) >= 0) w *= cm.dropWeight;
       if (n > 0) w *= dw * Math.pow(dx, n - 1);
       return w;
     }

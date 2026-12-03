@@ -884,7 +884,9 @@
         const on = n >= (row.count || 0);
         const sub = bestOn && on && row.count ? rankedWorn.slice(0, row.count) : worn;
         const scaled = scaleSetBonus(row, bestOn ? setAverageRank(sub) : avg, awakened && on, sub);
-        const text = (row.count || 0) + " pieces: " + (scaled.text || "");
+        let text = (row.count || 0) + " pieces: " + (scaled.text || "");
+        /* v88k: a set row's effect shows in the text, at live numbers once the row is active (Epic-base numbers before) */
+        if (row.effect && root.ABEffects && ABEffects.typeDef) { const td = ABEffects.typeDef(row.effect.type); if (td) { let nums = row.effect; try { const ps = on && ABEffects.setEffectItems ? ABEffects.setEffectItems({ equipment: equipment }).find(function (x) { return x.uid === "setfx-" + sid + "-" + row.count; }) : null; const rs = ps && ABEffects.resolved(ps); if (rs) nums = rs.nums; } catch (e) {} text += (scaled.text ? ", " : "") + (td.name || td.id) + ": " + ABEffects.formatText(td, nums); } }
         detail.push({
           setId: sid,
           name: def.name,

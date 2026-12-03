@@ -77,14 +77,34 @@
     var cost = honeCost(t); if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: t };
     return { ok: true, cost: cost, to: t };
   }
+  /* v88k TTPC-108: tier upgrades on high ranks are a gamble (data/power.json crafting.hone.rng). chance[rank][targetTier] is the hit
+     chance (missing = certain); a miss spends the mats and the Temper and leaves the affix as it was. A hit grows the numbers by a
+     rolled step between stepMin and stepPct instead of the flat stepPct. Ranks not listed keep the old certain hone. */
+  function honeRng() { return (C().hone || {}).rng || {}; }
+  function honeChance(it, t) {
+    var r = honeRng(); if (r.enabled === false || !t) return 1;
+    var tb = (r.chance || {})[it && it.tier] || null; if (!tb) return 1;
+    var v = tb[String(t.tier)]; return v == null ? 1 : Math.max(0, Math.min(1, v));
+  }
+  function honeStep(it) {
+    var h = C().hone || {}, hi = h.stepPct == null ? 0.15 : h.stepPct, r = honeRng();
+    var ranked = r.enabled !== false && (r.chance || {})[it && it.tier];
+    if (!ranked || r.stepMin == null) return hi;
+    var lo = Math.min(hi, r.stepMin); return Math.round((lo + (hi - lo) * rng()()) * 1000) / 1000;
+  }
   function hone(p, it, idx) {
     var c = canHone(p, it, idx); if (!c.ok) return c;
     W().pay(p, c.cost); spendTemper(it, "hone");
-    var old = it.affixes[idx], t = c.to, step = (C().hone || {}).stepPct == null ? 0.15 : C().hone.stepPct;
+    var old = it.affixes[idx], t = c.to, chance = honeChance(it, t);
+    if (chance < 1 && rng()() >= chance) {
+      addXp(p, (C().hone || {}).xp || 4); recalc();
+      var rs = honeRng().strings || {};
+      return { ok: true, miss: true, chance: chance, toast: tfmt(rs.miss || "The hone slipped. {name} stays T{tier}.", { name: old.name || "Affix", tier: old.tier || tierFor(defOf(old) || old) }), kind: "bad" };
+    }
     if (t.swap) { it.affixes[idx] = mkAffix(t.swap, old.prefix, old.roll || 1); /* v86: a hone keeps the affix's roll */ it.reqLevel = Math.max(it.reqLevel || 1, t.swap.level || 1); }
-    else { var n = (old.honed || 0) + 1; old.honed = n; old.honeMul = 1 + step * n; old.tier = t.tier; old.mods = scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
+    else { var n = (old.honed || 0) + 1, st = honeStep(it); old.honed = n; old.honeMul = Math.round(((old.honeMul || 1) + st) * 1000) / 1000; old.tier = t.tier; old.mods = scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
     addXp(p, (C().hone || {}).xp || 4); recalc();
-    return { ok: true, toast: (old.name || "Affix") + " honed to T" + t.tier + (t.swap ? " (" + t.swap.name + ")" : "") + "." };
+    return { ok: true, chance: chance, toast: (old.name || "Affix") + " honed to T" + t.tier + (t.swap ? " (" + t.swap.name + ")" : "") + "." };
   }
   function reforgePool(it, idx) {
     var a = it.affixes[idx], used = groupsUsed(it, idx), pool = a.prefix ? pools().pre : pools().suf;
@@ -759,7 +779,7 @@
       (it.affixes || []).forEach(function (a, i) {
         var ch = canHone(p, it, i), cr = canReforge(p, it, i), to = ch.to || honeTarget(it, i);
         h += '<div class="fa" data-forge-affix="' + i + '"><div class="t"><span class="tchip">T' + (a.tier || tierFor(defOf(a) || a)) + "</span>" + esc(modLines(root.ABPower ? ABPower.scaleMods(it, a.mods) : a.mods).join(", ")) +
-          '<div class="c">' + (to ? "Hone \u2192 T" + to.tier + ": " + costHtml(p, honeCost(to)) + (ch.ok || !ch.reason || ch.reason === "Missing materials." ? "" : " \u00b7 " + esc(ch.reason)) : "Top tier") + " \u00b7 Reforge: " + costHtml(p, (C().reforge || {}).cost) + "</div></div>" +
+          '<div class="c">' + (to ? "Hone \u2192 T" + to.tier + (honeChance(it, to) < 1 ? " \u00b7 " + Math.round(100 * honeChance(it, to)) + "%" : "") + ": " + costHtml(p, honeCost(to)) + (ch.ok || !ch.reason || ch.reason === "Missing materials." ? "" : " \u00b7 " + esc(ch.reason)) : "Top tier") + " \u00b7 Reforge: " + costHtml(p, (C().reforge || {}).cost) + "</div></div>" +
           btn("hone", "Hone", ch, ' data-i="' + i + '"') + btn("reforge", "Reforge", cr, ' data-i="' + i + '"') + "</div>";
       });
       var ci = canImbue(p, it), cu = canRankUp(p, it), cp = canPunch(p, it), cs = canSeal(p, it), nr = nextRank(it);
@@ -835,7 +855,7 @@
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear,
-    honeTarget: honeTarget, canHone: canHone, hone: hone, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
+    honeTarget: honeTarget, canHone: canHone, hone: hone, honeChance: honeChance, honeStep: honeStep, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,

@@ -60,12 +60,16 @@
     var c = D().temper || {}, ver = c.version || 1, j = c.jitter == null ? 2 : c.jitter;
     var formulaMax = Math.max(1, ((c.base || {})[it.tier] || (c.base || {})[it.rarity] || (c.base || {}).common || 20) + Math.round((it.ilvl || 1) * (c.perIlvl == null ? 0.5 : c.perIlvl)) + (j ? (h % (2 * j + 1)) - j : 0));
     if (it.temperMax == null || !(it.temperMax >= 0)) {
+      /* v88k TTPC-108: Fabled / Mythical Temper is rolled once per item (data/items.json temper.rankRoll), stable from the item's id */
+      var rr = (c.rankRoll || {})[it.tier];
+      if (Array.isArray(rr) && rr.length === 2) { var u = (hash("tr|" + (it.uid || "") + "|" + it.baseId) % 10007) / 10006; it.temperRoll = Math.round((rr[0] + (rr[1] - rr[0]) * u) * 1000) / 1000; formulaMax = Math.max(1, Math.round(formulaMax * it.temperRoll)); }
       it.temperMax = formulaMax;
       it.temper = it.temperMax;
       it.temperVer = ver;
     } else {
       if (it.temper == null || it.temper > it.temperMax) it.temper = it.temperMax;
       /* v84y: top up old stamps to the new formula, minus already-spent Temper. Never reduce. */
+      if (it.temperRoll > 0) formulaMax = Math.max(1, Math.round(formulaMax * it.temperRoll));
       if ((it.temperVer || 1) < ver) {
         var spent = Math.max(0, (it.temperMax | 0) - (it.temper | 0));
         if (formulaMax > it.temperMax) {

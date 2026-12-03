@@ -186,7 +186,8 @@
     var name = (resolvedFx.spec && resolvedFx.spec.name) || typ.name || typ.id;
     var body = formatText(typ, resolvedFx.nums);
     var cls = cap ? "unique-sig capstone" : "unique-sig";
-    return '<div class="' + cls + '"><span class="unique-sig-name">' + esc(name) + "</span> " + esc(body) + "</div>";
+    var idle = isIdle(item, resolvedFx) ? ' <span class="unique-sig-idle" data-fx-idle="1" style="color:#9a8f80;font-weight:400">' + esc(dupCfg().idleText || "(idle: a stronger copy is worn)") + "</span>" : "";
+    return '<div class="' + cls + '"><span class="unique-sig-name">' + esc(name) + "</span> " + esc(body) + idle + "</div>";
   }
 
   function esc(s) {
@@ -576,6 +577,7 @@
   /* v84v: summed numbers of a passive (or partly passive) effect across worn uniques, e.g. passiveSum(p, "spark_coal", "projectiles").
      Effect + capstone both count; numbers are the resolved ones the tooltip prints. */
   function passiveSum(player, typeId, key) {
+    if ((dupCfg().mode || "best") !== "stack") { var act = activeEffects(player); for (var a = 0; a < act.length; a++) if (act[a].fx.type && act[a].fx.type.id === typeId) { var v = act[a].fx.nums && act[a].fx.nums[key]; return typeof v === "number" ? v : 0; } return 0; }
     var items = equippedUniques(player), sum = 0, i, j, list, n;
     for (i = 0; i < items.length; i++) {
       list = effectsOn(items[i]);
@@ -600,18 +602,82 @@
     return best;
   }
 
+  /* v88k TTPC-109: the same effect type on two worn items does not stack. Only the strongest copy (by the first number in
+     data/unique-effects.json duplicates.scoreKeys) fires or counts; the other copy is idle while both are worn. duplicates.mode
+     "stack" restores the old behaviour. Effect and capstone of one item count as copies too. */
+  function dupCfg() { return table().duplicates || {}; }
+  function fxScore(fx) {
+    var keys = dupCfg().scoreKeys || ["damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"], n = fx && fx.nums || {};
+    for (var i = 0; i < keys.length; i++) if (typeof n[keys[i]] === "number") return n[keys[i]] * (keys[i] === "damage" && typeof n.chance === "number" ? n.chance / 100 : 1);
+    return 0;
+  }
+  /* v88k: set bonus rows can carry an effect (data/sets.json bonuses[].effect, setEffects). Each active row becomes a
+     pseudo item: rank = the lowest rank among the best row.count worn pieces, item level = their lowest item level, no awaken
+     stage. The full-set row's numbers get setEffects.fullMul. */
+  var _setFxCache = {};
+  var RANKS = ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"];
+  function setFx() { var d = data(); return (d.setDefs && d.setDefs.setEffects) || {}; }
+  function setEffectItems(player) {
+    var cfg = setFx(), d = data(), sets = d.setDefs && d.setDefs.sets; if (!sets || cfg.enabled === false || !player) return [];
+    var eq = player.equipment || {}, by = {}, k, it, out = [];
+    for (k in eq) { it = eq[k]; if (it && it.setId && it.identified !== false) (by[it.setId] = by[it.setId] || []).push(it); }
+    for (var sid in by) {
+      var def = sets[sid]; if (!def) continue;
+      var worn = by[sid].slice().sort(function (a, b) { return (RANKS.indexOf(rarityId(b)) - RANKS.indexOf(rarityId(a))) || ((b.ilvl || 1) - (a.ilvl || 1)); });
+      (def.bonuses || []).forEach(function (row) {
+        if (!row.effect || worn.length < (row.count || 0)) return;
+        var sub = worn.slice(0, row.count || 1), low = sub[sub.length - 1], fx = {}, q;
+        for (q in row.effect) fx[q] = row.effect[q];
+        if (row.fullSet && cfg.fullMul) { var sk = (typeDef(fx.type) || {}).scale || ["damage", "absorb", "heal", "mana", "amount", "move", "ias", "absorbMax"]; sk.forEach(function (x) { if (typeof fx[x] === "number") fx[x] = Math.round(fx[x] * cfg.fullMul * 100) / 100; }); }
+        var nm = String((row.fullSet ? (cfg.names || {}).full : (cfg.names || {}).two) || "Set: {set}").replace("{set}", def.name || sid);
+        var uidK = "setfx-" + sid + "-" + row.count, prev = _setFxCache[uidK];
+        var obj = { uid: uidK, name: nm, rarity: "set", tier: rarityId(low), ilvl: Math.min.apply(null, sub.map(function (x) { return x.ilvl || 1; })), identified: true, setBonusFx: true, setId: sid, effect: fx };
+        if (prev && prev._fxCd) obj._fxCd = prev._fxCd; if (prev && prev._strikes) obj._strikes = prev._strikes;
+        _setFxCache[uidK] = obj; out.push(obj);
+      });
+    }
+    return out;
+  }
+  function activeEffects(player) {
+    var items = equippedUniques(player).concat(setEffectItems(player)), all = [], i, j, list;
+    for (i = 0; i < items.length; i++) { list = effectsOn(items[i]); for (j = 0; j < list.length; j++) all.push({ fx: list[j], item: items[i] }); }
+    if ((dupCfg().mode || "best") === "stack") return all;
+    var best = {}, order = [];
+    all.forEach(function (e) {
+      var id = e.fx.type && e.fx.type.id; if (!id) return;
+      if (!best[id]) { best[id] = e; order.push(id); return; }
+      if (fxScore(e.fx) > fxScore(best[id].fx)) best[id] = e;
+    });
+    return order.map(function (id) { return best[id]; });
+  }
   function handle(event, payload) {
     payload = payload || {};
     var state = payload.state;
     if (!state || !state.player) return [];
-    var out = [], items = equippedUniques(state.player), i, j, list, got;
-    for (i = 0; i < items.length; i++) {
-      list = effectsOn(items[i]);
-      for (j = 0; j < list.length; j++) {
-        got = fireEffect(list[j], event, payload, items[i]);
-        if (got) out.push(got);
-      }
+    var out = [], list = activeEffects(state.player), i, got;
+    for (i = 0; i < list.length; i++) {
+      got = fireEffect(list[i].fx, event, payload, list[i].item);
+      if (got) out.push(got);
     }
+    return out;
+  }
+  function isIdle(item, fx) {
+    if ((dupCfg().mode || "best") === "stack" || !item || !fx || !fx.type) return false;
+    var pl = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player, eq = pl && pl.equipment || {}, worn = false, k;
+    for (k in eq) if (eq[k] && eq[k].uid === item.uid) worn = true;
+    if (!worn) return false;
+    var act = activeEffects(pl);
+    for (var i = 0; i < act.length; i++) if (act[i].fx.type.id === fx.type.id) return !(act[i].item.uid === item.uid && !!act[i].fx.capstone === !!fx.capstone);
+    return false;
+  }
+  function idleCopies(player) {
+    var act = activeEffects(player), out = [];
+    equippedUniques(player).forEach(function (it) {
+      effectsOn(it).forEach(function (fx) {
+        var on = act.some(function (e) { return e.fx.type.id === fx.type.id && e.item.uid === it.uid && !!e.fx.capstone === !!fx.capstone; });
+        if (!on) out.push({ item: it.name, type: fx.type.id, capstone: !!fx.capstone });
+      });
+    });
     return out;
   }
 
@@ -674,6 +740,7 @@
     scaleMods: scaleMods,
     equipped: equippedUniques,
     passiveSum: passiveSum,
+    activeEffects: activeEffects, idleCopies: idleCopies, fxScore: fxScore, setEffectItems: setEffectItems,
     passiveMax: passiveMax,
     fired: function () { return fired.slice(); },
     lastFired: function () { return fired.length ? fired[fired.length - 1] : null; },

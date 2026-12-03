@@ -65,6 +65,10 @@
       var d = uniqueDef(item); m *= (b.ashen || 1);
       if (b.ashenDividesOutAshenScale !== false && d && d.ashenScale) m /= ashenScaleDivisor(item, d, b);
     }
+    /* v88k: a unique can carry powerTrim when one item is far over the budget for its slot.
+       Multiplies item power (weapon damage, power and attribute lines); effects are separate.
+       budget.powerTrim false turns the hook off. Searmark is not trimmed here: v88h ashenScaleCap already bands it. */
+    var td = uniqueDef(item); if (td && td.powerTrim > 0 && b.powerTrim !== false) m *= td.powerTrim;
     return m;
   }
   /* awaken: the stage that is fighting now (earned stage, lowered by Suppress and by a Starved item) */
