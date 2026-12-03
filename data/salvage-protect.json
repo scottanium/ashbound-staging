@@ -4,28 +4,59 @@
   "defaultBelow": "rare",
   "allValue": "all",
   "protect": [
-    { "id": "equipped", "about": "Items worn by the player or a hireling." },
-    { "id": "keep", "about": "Items marked Keep on the v88l salvage strip (locked or favorite)." },
-    { "id": "ashen", "about": "Ashen uniques." },
-    { "id": "set", "about": "Set pieces." },
-    { "id": "classWeapon", "about": "Class weapons." },
-    { "id": "socketed", "about": "Items with anything in a socket." },
-    { "id": "runeword", "about": "Runeword items." },
-    { "id": "stash", "about": "Stash tabs, shared stash, and the transmute box." },
-    { "id": "pouch", "about": "Anything in the charm pouch." },
-    { "id": "consume", "about": "A unique in the consume or awaken slot." }
+    {
+      "id": "equipped",
+      "about": "Items worn by the player or a hireling."
+    },
+    {
+      "id": "keep",
+      "about": "Items marked Keep on the v88l salvage strip (locked or favorite)."
+    },
+    {
+      "id": "ashen",
+      "about": "Ashen uniques."
+    },
+    {
+      "id": "set",
+      "about": "Set pieces."
+    },
+    {
+      "id": "classWeapon",
+      "about": "Class weapons."
+    },
+    {
+      "id": "socketed",
+      "about": "Items with anything in a socket."
+    },
+    {
+      "id": "runeword",
+      "about": "Runeword items."
+    },
+    {
+      "id": "stash",
+      "about": "Stash tabs, shared stash, and the transmute box."
+    },
+    {
+      "id": "pouch",
+      "about": "Anything in the charm pouch."
+    },
+    {
+      "id": "consume",
+      "about": "A unique in the consume or awaken slot."
+    }
   ],
   "text": {
-    "belowLabel": "Below",
+    "belowLabel": "Up to",
     "allLabel": "All",
-    "btn": "Salvage all",
-    "confirm": "Salvage {count} items below {rank}?",
+    "btn": "Salvage {rank} and below",
+    "confirm": "Salvage {count} items at {rank} and below?",
     "confirmAll": "Salvage {count} items?",
     "get": "You get:",
     "yes": "Salvage them",
     "no": "Cancel",
     "none": "Nothing to salvage.",
-    "kept": "Kept."
+    "kept": "Kept.",
+    "btnAll": "Salvage all"
   },
   "clearCharms": {
     "btn": "Clear charms",
@@ -43,36 +74,111 @@
     "about": "Salvaged from charms. Temporary name; Koto names later. Not used for crafting yet.",
     "yields": {
       "small": {
-        "common": [1, 1],
-        "magic": [1, 2],
-        "rare": [2, 2],
-        "elite": [2, 3],
-        "epic": [3, 3],
-        "legendary": [3, 4],
-        "fabled": [4, 5],
-        "mythical": [5, 6]
+        "common": [
+          1,
+          1
+        ],
+        "magic": [
+          1,
+          2
+        ],
+        "rare": [
+          2,
+          2
+        ],
+        "elite": [
+          2,
+          3
+        ],
+        "epic": [
+          3,
+          3
+        ],
+        "legendary": [
+          3,
+          4
+        ],
+        "fabled": [
+          4,
+          5
+        ],
+        "mythical": [
+          5,
+          6
+        ]
       },
       "large": {
-        "common": [2, 2],
-        "magic": [2, 3],
-        "rare": [3, 4],
-        "elite": [3, 5],
-        "epic": [4, 5],
-        "legendary": [5, 6],
-        "fabled": [6, 7],
-        "mythical": [7, 8]
+        "common": [
+          2,
+          2
+        ],
+        "magic": [
+          2,
+          3
+        ],
+        "rare": [
+          3,
+          4
+        ],
+        "elite": [
+          3,
+          5
+        ],
+        "epic": [
+          4,
+          5
+        ],
+        "legendary": [
+          5,
+          6
+        ],
+        "fabled": [
+          6,
+          7
+        ],
+        "mythical": [
+          7,
+          8
+        ]
       },
       "grand": {
-        "common": [3, 3],
-        "magic": [3, 4],
-        "rare": [4, 6],
-        "elite": [5, 7],
-        "epic": [6, 8],
-        "legendary": [7, 9],
-        "fabled": [8, 10],
-        "mythical": [10, 12]
+        "common": [
+          3,
+          3
+        ],
+        "magic": [
+          3,
+          4
+        ],
+        "rare": [
+          4,
+          6
+        ],
+        "elite": [
+          5,
+          7
+        ],
+        "epic": [
+          6,
+          8
+        ],
+        "legendary": [
+          7,
+          9
+        ],
+        "fabled": [
+          8,
+          10
+        ],
+        "mythical": [
+          10,
+          12
+        ]
       }
     },
-    "fallback": [1, 1]
+    "fallback": [
+      1,
+      1
+    ]
   }
 }

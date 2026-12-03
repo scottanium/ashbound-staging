@@ -106,6 +106,36 @@
           "text": "Quick build always backs up first (the backup shows under Save Slots), spends every skill and stat point, equips the strongest unique/Ashen/set/class weapon per slot, and rolls class-priority affixes high inside the budget."
         }
       ]
+    },
+    "v88q": {
+      "title": "What's new in v88q",
+      "intro": "Salvage at or below a rarity, a keep lock on items, a clearer transmute box, spawn buttons that actually fire on a phone, and Test Vendor / Quick build awaken options.",
+      "items": [
+        {
+          "id": "salv_below",
+          "text": "Bulk salvage now takes the rarity you pick AND every lower rarity (respecting locked, equipped, set, unique, and the other salvage-protect rules). The button reads e.g. Salvage Rare and below, and the confirm shows the count."
+        },
+        {
+          "id": "keep_lock",
+          "text": "Each salvage-list row and bag or stash item box has a Keep / lock checkbox. Locked items show a lock icon, stay out of bulk salvage and the confirm count, and the lock is saved."
+        },
+        {
+          "id": "cube_phone",
+          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button \u2014 you no longer have to hunt for To box only after opening the old bench panel."
+        },
+        {
+          "id": "spawn_toast",
+          "text": "Spawn pack and Spawn rift boss on the arena HUD no longer rebuild every frame (that swallowed taps on iPhone). The panel sits clear of the spawn, and a toast says Spawned N at rift X or the exact reason it failed."
+        },
+        {
+          "id": "vendor_box",
+          "text": "Voss and the normal vendors show each item's art in the list. Tap a row to open the full item box (affixes, rarity, item level, awaken, compare to what's equipped) with Buy and Buy and equip. The list keeps its scroll after you close or buy."
+        },
+        {
+          "id": "awaken_kit",
+          "text": "Test Vendor can sell an item unawakened, at a chosen awaken level, or fully awakened, with a toggle to also max legal temper and tier upgrades. Quick build has a gear option: Fully awakened + maxed upgrades. Caps come from the real awaken and craft rules."
+        }
+      ]
     }
   }
 }
