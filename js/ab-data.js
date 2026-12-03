@@ -74,6 +74,12 @@
     ["forge", "data/forge.json", true],
     // v88n: Salvage all protections + charm dust yields (js/ab-forge.js, js/ab-bagclear.js).
     ["salvageProtect", "data/salvage-protect.json", true],
+    // v88o: Quick build presets + Test Vendor categories (js/ab-testkit.js).
+    ["testkitPresets", "data/testkit-presets.json", true],
+    // v88o: Test Grounds zone, compact layout, NPCs (js/ab-testkit.js, js/ab-zones.js).
+    ["testGrounds", "data/test-grounds.json", true],
+    ["testkitLoadouts", "data/testkit-loadouts.json", true],
+    ["whatsnew", "data/whatsnew.json", true],
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
@@ -182,6 +188,10 @@
     D.anim = bag.anim || null; // v88: data/anim.json (js/ab-anim.js)
     D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
     D.buildCode = bag.buildCode || null; // v88b: data/buildcode.json (js/ab-buildcode.js)
+    D.testkitPresets = bag.testkitPresets || null; // v88o
+    D.testGrounds = bag.testGrounds || null; // v88o
+    D.testkitLoadouts = bag.testkitLoadouts || null; // v88o
+    D.whatsnew = bag.whatsnew || null; // v88o
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)

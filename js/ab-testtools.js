@@ -1,5 +1,5 @@
 /* Ashbound STAGING-ONLY Test Tools. Loaded by index.html only when ASHBOUND_CONFIG.STAGING === true, and this file does nothing
-   unless that is true AND the game handed over its bridge. The live build never loads it and has no menu button or panel for it.
+   unless that is true AND the game handed over its bridge AND data/forge.json testKit.enabled is true. The live build never loads it. When the kit is off, the menu button, vendor, Test Grounds and What's new list are unreachable.
    Panel: Menu > TEST tools. Spawn items (base / rarity / unique / Ashen / set / class weapon / runeword / rune / gem / flask / charm, item level, sockets),
    set the hero's level, add points and gold, ignore level and stat requirements, jump to any zone.
    Also spawn 1/5/10 random maxed uniques raised to Mythical (top upgrade tier; no separate awakened flag) or random maxed set pieces (including Mythical). Also spawn a random maxed Mythical normal item (no unique or set). */
@@ -31,9 +31,12 @@
     if (!S.spawnRarity) S.spawnRarity = spawnCfg().defaultRarity || "mythical";
     return row("Rarity", sel("spawnRarity", spawnRarities(), function (x) { return x[0]; }, function (x) { return x[1]; }));
   }
+  function kitOn() { return !!(self.ABTestKit && ABTestKit.on && ABTestKit.on()); }
   function render() {
+    if (!kitOn()) return '<p class="small">The test kit is off.</p>';
     var o = B.o, p = o.player, h = [];
     if (!p) return '<p class="small">Start a hero first.</p>';
+    if (self.ABTestKit && ABTestKit.toolsHtml) h.push(ABTestKit.toolsHtml());
     h.push('<div class="tt"><p class="small tt-note">STAGING test tools. Not in the live game.' + (S.msg ? ' <strong class="good">' + esc(S.msg) + "</strong>" : "") + "</p>");
     h.push("<section class=\"tt-card\"><h3>Spawn item</h3>");
     h.push(row("Type", sel("kind", KINDS, function (x) { return x[0]; }, function (x) { return x[1]; })));
@@ -208,8 +211,10 @@
   // v84m1: Menu > "Go to Reed Marsh (test)". Label, zone, toast and level clamp live in data/zonegfx.json stagingTest.
   function tcfg() { var Z = self.ABZoneGfx && self.ABZoneGfx.cfg && self.ABZoneGfx.cfg(); return (Z && Z.stagingTest) || null; }
   function menuButton() {
-    var T = tcfg(); if (!self.ASHBOUND_CONFIG || self.ASHBOUND_CONFIG.STAGING !== true || !T || !T.label || !B.o.player) return "";
-    return '<button class="btn" data-act="tt-zonetest">' + esc(T.label) + "</button>";
+    if (!kitOn()) return "";
+    var extra = (self.ABTestKit && ABTestKit.menuButtons) ? ABTestKit.menuButtons() : "";
+    var T = tcfg(); if (!self.ASHBOUND_CONFIG || self.ASHBOUND_CONFIG.STAGING !== true || !T || !T.label || !B.o.player) return extra;
+    return extra + '<button class="btn" data-act="tt-zonetest">' + esc(T.label) + "</button>";
   }
   function zoneTest(p) {
     var T = tcfg(), id = T && T.zone, z = id && B.zones.find(function (x) { return x.id === id; });
@@ -223,6 +228,8 @@
     say(String(T.toast || "").replace("{lo}", lo).replace("{hi}", hi));
   }
   function act(e, t) {
+    if (!kitOn()) return;
+    if (self.ABTestKit && ABTestKit.act && ABTestKit.act(e, t)) { B.refresh(); return; }
     var o = B.o, p = o.player; if (!p) return;
     if (e === "tt-zonetest") { zoneTest(p); return; }
     if (e === "tt-add" || e === "tt-equip") {

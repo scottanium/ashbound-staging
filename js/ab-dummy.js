@@ -8,6 +8,7 @@
   var hooked = false, lastSkill = "", lastSkillAt = 0, sessionT0 = 0;
   var prefs = { mode: "tink", tier: 32, level: 54, lowHealth: false, open: false };
   var meter = freshMeter();
+  var manaLog = { spent: 0, gained: 0, last: null };
   var panel = null, collapsed = { status: false, skills: false };
   var evBound = false, raf = 0, lastHtml = "", pressing = 0, pressT = 0, lastPaintMs = 0;
 
@@ -314,8 +315,20 @@
 
   function resetMeter() {
     meter = freshMeter();
+    manaLog = { spent: 0, gained: 0, last: null };
     sessionT0 = now();
     paint();
+  }
+  function trackMana() {
+    var s = state(), pl = s && s.player;
+    if (!pl) { manaLog.last = null; return; }
+    var cur = pl.mana;
+    if (cur == null) return;
+    if (manaLog.last == null) { manaLog.last = cur; return; }
+    var d = cur - manaLog.last;
+    if (d < -0.0001) manaLog.spent += -d;
+    else if (d > 0.0001) manaLog.gained += d;
+    manaLog.last = cur;
   }
 
   function setMode(mode, opts) {
@@ -561,6 +574,7 @@
     html += row(T("biggest"), big, "ab-dummy-biggest");
     html += row(T("crit"), crit + "  (" + meter.crits + "/" + meter.strikes + ")", "ab-dummy-crit");
     html += row(T("hits"), String(meter.strikes), "ab-dummy-hits");
+    html += row(T("mana", "Mana in / out"), fmt(manaLog.gained) + " / " + fmt(manaLog.spent), "ab-dummy-mana");
     html += '<div class="d-sec"><button type="button" class="d-tog" data-act="tog-status"><span>' + esc(T("debuffs")) + (sts.length ? "  " + sts.length : "") + '</span><span class="caret">' + (collapsed.status ? "▸" : "▾") + "</span></button>";
     if (!collapsed.status) {
       html += '<div class="d-list" data-list="status">';
@@ -576,7 +590,7 @@
       html += '<div class="d-list" data-list="skills">';
       if (!sk.rows.length) html += '<div class="d-empty">' + esc(T("none")) + "</div>";
       else sk.rows.forEach(function (r) {
-        html += '<div class="d-row"><span class="d-k">' + esc(r.name) + '</span><span class="d-v">' + esc(fmtPct(r.total, sk.total) + "  " + fmt(r.total)) + "</span></div>";
+        html += '<div class="d-row"><span class="d-k">' + esc(r.name) + '</span><span class="d-v">' + esc(r.hits + " " + T("skillHits", "hits") + "  " + fmt(r.total) + "  " + fmtPct(r.total, sk.total)) + "</span></div>";
       });
       html += "</div>";
     }
@@ -760,6 +774,7 @@
   }
 
   function tick() {
+    trackMana();
     var w = state() && state().world, m;
     if (w && w.kind === "town") {
       m = current(w);

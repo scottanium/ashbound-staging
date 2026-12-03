@@ -13,7 +13,21 @@
     return String(s).replace(/\{(\w+)\}/g, function (_, n) { return vars && vars[n] != null ? vars[n] : ""; });
   }
   function S() { return A && A.state(); }
-  function list() { return (A && A.zones) || D().zones || []; }
+  function kitOn() {
+    var C = root.ASHBOUND_CONFIG || {}, f = (D().forge || {}).testKit || {};
+    return C.STAGING === true && f.enabled === true;
+  }
+  function groundsId() { var g = D().testGrounds || {}; return g.id || "test_grounds"; }
+  function groundsZone() { var g = D().testGrounds || {}; return g.zone || null; }
+  function syncZoneList() {
+    var L = (A && A.zones) || D().zones; if (!L || !L.slice) return L;
+    var z = groundsZone(), id = groundsId(), i, idx = -1;
+    for (i = 0; i < L.length; i++) if (L[i] && L[i].id === id) { idx = i; break; }
+    if (kitOn() && z) { if (idx < 0) L.push(z); }
+    else if (idx >= 0) L.splice(idx, 1);
+    return L;
+  }
+  function list() { syncZoneList(); return (A && A.zones) || D().zones || []; }
   function zone(id) { return list().find(function (z) { return z.id === id; }) || null; }
   function zname(id) { var z = zone(id); return z ? z.name : String(id || ""); }
   function actTown(act) { var z = list().find(function (q) { return q.kind === "town" && q.act === act; }); return z ? z.id : "hearthveil"; }
@@ -105,6 +119,7 @@
   // ---- waypoints ----
   function wcfg() { return cfg().waypoints || {}; }
   function isWpZone(id) {
+    if (id === groundsId()) return kitOn();
     var W = wcfg(); if ((W.towns || []).indexOf(id) >= 0) return true;
     var Z = W.zones || {}; for (var k in Z) if ((Z[k] || []).indexOf(id) >= 0) return true; return false;
   }
@@ -119,15 +134,33 @@
       for (var k in reached) if (reached[k] && isWpZone(k)) pr.wps[k] = true;
       pr.wps.hearthveil = true;
     }
+    grantGrounds(pl);
     return pr.wps;
   }
-  function migrateSave(dto) { if (dto && dto.player) ensure(dto.player); return dto; }
+  function grantGrounds(pl) {
+    if (!pl) return false;
+    pl.progress = pl.progress || {};
+    if (!pl.progress.wps || typeof pl.progress.wps !== "object") {
+      /* ensure() fills wps; avoid recursion by only filling if missing when called from ensure (wps exists) */
+    }
+    if (!kitOn()) return false;
+    var id = groundsId();
+    if (!pl.progress.wps || typeof pl.progress.wps !== "object") pl.progress.wps = {};
+    pl.progress.waypoints = pl.progress.waypoints || {};
+    if (pl.progress.wps[id] && pl.progress.waypoints[id]) return false;
+    pl.progress.wps[id] = true;
+    pl.progress.waypoints[id] = true;
+    return true;
+  }
+  function migrateSave(dto) { if (dto && dto.player) { syncZoneList(); ensure(dto.player); } return dto; }
   function clearOf(w, x, y, r) {
     if (A.solid(w, x, y)) return false;
     for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if (A.solid(w, x + dx * .6, y + dy * .6)) return false;
     return !(w.props || []).some(function (p) { return p.kind !== "fence" && Math.hypot(p.x - x, p.y - y) < r; });
   }
   function townSpot(w) {
+    var g = D().testGrounds;
+    if (w && g && w.id === groundsId() && g.townSpot) return walk(w, g.townSpot[0], g.townSpot[1]);
     var o = (wcfg().townSpot || {})[w.id]; if (o) return walk(w, o[0], o[1]);
     var sp = w.spawn || { x: w.w / 2, y: w.h / 2 }, best = null;
     for (var r = 2.4; r <= 6 && !best; r += .6) for (var a = 0; a < 16 && !best; a++) {
@@ -171,7 +204,22 @@
     out.push('<div class="row abz-diff"><span class="small muted">' + E(T("difficulty")) + '</span>' + (A.difficulties || []).map(function (d) {
       return '<button class="btn slim le-btn ' + (diff === d.id ? "primary" : "") + '" data-act="difficulty" data-tier="' + E(d.id) + '">' + E(d.name) + '</button>';
     }).join("") + '</div>');
-    var acts = {}; wpZones().forEach(function (z) { (acts[z.act] = acts[z.act] || []).push(z); });
+    syncZoneList();
+    var tes = wpZones().filter(function (z) { return z.testKitOnly || z.id === groundsId(); });
+    var rest = wpZones().filter(function (z) { return tes.indexOf(z) < 0; });
+    var tesFound = tes.filter(function (z) { return m[z.id]; });
+    if (tesFound.length) {
+      var label = ((D().testGrounds || {}).text || {}).wpGroup || "Test";
+      out.push('<h3 class="abz-act">' + E(label) + '</h3><div class="abz-wp-grid">');
+      tesFound.forEach(function (z) {
+        var h = z.id === here;
+        out.push('<button class="btn le-btn abz-wp' + (h ? " primary is-here" : "") + '" data-act="travel" data-zone="' + E(z.id) + '"' + (h ? " disabled" : "") + '>' +
+          '<span class="abz-ico town"></span><span class="abz-name">' + E(z.name) + '</span>' +
+          '<span class="abz-tag">' + E(h ? T("wpHere") : T("wpGo")) + '</span></button>');
+      });
+      out.push("</div>");
+    }
+    var acts = {}; rest.forEach(function (z) { (acts[z.act] = acts[z.act] || []).push(z); });
     Object.keys(acts).sort().forEach(function (n) {
       var zs = acts[n].filter(function (z) { return m[z.id]; });
       if (!zs.length) return;
@@ -376,7 +424,7 @@
     var st = S(), w = st.world; if (!w) return null;
     if (w.kind === "rift" && e.kind === "exit") return { to: actTown(w.act || 4), side: "back", rift: true };
     if (e.kind === "entry") return { to: e.to || prevOf(w.id), side: "back" };
-    if (e.kind === "gate") return { to: nextOf(w.id), side: "fwd" };
+    if (e.kind === "gate") return { to: e.to || nextOf(w.id), side: "fwd" };
     if (e.kind === "exit" && e.bossGate) return { to: e.to || nextOf(w.id), side: "fwd", boss: true };
     if (e.kind === "exit" && !e.town) return { to: nextOf(w.id), side: "fwd" };
     return null;
@@ -436,6 +484,7 @@
     attach: attach, onWorld: onWorld, interact: interact, label: label,
     prevOf: prevOf, nextOf: nextOf, text: T, cfg: cfg,
     tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, discover: discover, found: found, isWpZone: isWpZone,
+    grantGrounds: grantGrounds, kitOn: kitOn, syncZoneList: syncZoneList, groundsId: groundsId,
     _go: go
   };
 })(typeof window !== "undefined" ? window : self);
