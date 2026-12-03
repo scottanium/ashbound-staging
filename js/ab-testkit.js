@@ -152,13 +152,20 @@
     var c = ABTree.canSpend(p, id);
     return !!(c && (c === true || c.ok === true));
   }
+  function resetTreesToPreset(p, preset) {
+    /* v88r t1119u: Quick build must drop learned skill-book / crown trees (even with 0 points) and clear p.tree.books, then start from the class (preset) slots. resetFree only zeros points and leaves the book equipped. */
+    if (!root.ABTree) return;
+    var fresh = ABTree.fresh && ABTree.fresh(p.classId);
+    if (fresh) p.tree = fresh;
+    else if (ABTree.resetFree) ABTree.resetFree(p);
+    if (p.tree) p.tree.books = {};
+    if (ABTree.derive) ABTree.derive(p);
+  }
   function spendTrees(p, preset) {
     if (!root.ABTree || !ABTree.active) return;
-    if (!ABTree.active(p)) {
-      if (ABTree.fresh) p.tree = ABTree.fresh(p.classId);
-      if (!ABTree.active(p)) return;
-    }
-    if (ABTree.resetFree) ABTree.resetFree(p);
+    if (!ABTree.active(p) && ABTree.fresh) p.tree = ABTree.fresh(p.classId);
+    if (!ABTree.active(p)) return;
+    resetTreesToPreset(p, preset);
     var trees = treePriority(p, preset), i, guard = 0, progressed;
     var cap = (preset && preset.primaryTo != null) ? preset.primaryTo : ((ABTree.ultAt && ABTree.ultAt()) || 40);
     /* fill the first tree up to primaryTo (the ultimate gate), then each later tree, then dump leftovers anywhere that will take them */
