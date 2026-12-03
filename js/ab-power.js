@@ -224,14 +224,26 @@
     for (var i = 0; i < st.length; i++) if (secs < st[i].under) return Math.max(1, st[i].tiers | 0);
     return 1;
   }
-  function riftMul(T, kind) {
+  function riftExtraMul(x, T, rank) {
+    if (!x || !(x.fromTier > 0) || (T || 1) < x.fromTier) return 1;
+    var cfg = x, by = x.byRank || null, rk = rank || "normal";
+    if (by) {
+      cfg = (rk === "boss" ? by.boss : (by[rk] || by.pack)) || null;
+      if (!cfg) return 1;
+    } else if (x.ranks && x.ranks.length && x.ranks.indexOf(rk) < 0) return 1;
+    var p = cfg.perTier != null ? cfg.perTier : x.perTier;
+    if (!p) return 1;
+    var extra = Math.pow(p, (T || 1) - x.fromTier);
+    var cap = cfg.maxMul != null ? cfg.maxMul : x.maxMul;
+    if (cap > 0) extra = Math.min(extra, cap);
+    return extra;
+  }
+  function riftMul(T, kind, rank) {
     if (!on()) return 1;
     var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp, m = g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1;
-    /* v88h: extra HP on late Ember Rift tiers (data/power.json endgame.riftHpExtra) */
-    if (kind !== "dmg") {
-      var x = eg().riftHpExtra || {}, from = x.fromTier, p = x.perTier;
-      if (from > 0 && p && (T || 1) >= from) m *= Math.pow(p, (T || 1) - from);
-    }
+    /* v88i: late HP extra is mostly on bosses; packs use a trim curve. Damage extra is all ranks (endgame.riftDmgExtra). */
+    if (kind === "dmg") m *= riftExtraMul(eg().riftDmgExtra, T, rank);
+    else m *= riftExtraMul(eg().riftHpExtra, T, rank);
     return m;
   }
   function riftMlvl(T) { var r = eg().riftMlvl || {}; return Math.min(r.max || 999, (r.base == null ? 32 : r.base) + (r.perTier == null ? 3 : r.perTier) * Math.max(1, T || 1)); }
@@ -318,5 +330,5 @@
   }
   root.ABPower = { riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);
