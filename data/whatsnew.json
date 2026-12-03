@@ -136,6 +136,16 @@
           "text": "Test Vendor can sell an item unawakened, at a chosen awaken level, or fully awakened, with a toggle to also max legal temper and tier upgrades. Quick build has a gear option: Fully awakened + maxed upgrades. Caps come from the real awaken and craft rules."
         }
       ]
+    },
+    "v88r": {
+      "title": "What's new in v88r",
+      "intro": "Quick build now starts from the class preset trees, so a leftover skill-book tree (even with no points in it) is cleared first.",
+      "items": [
+        {
+          "id": "qb_books",
+          "text": "Quick build fully resets learned skill-book and crown trees to the class preset (and clears the book record) before it spends points. A leftover unspent Codex of the Pyre no longer stays equipped."
+        }
+      ]
     }
   }
 }
