@@ -1,3 +1,4 @@
+// v88w2: cache name follows VERSION (ashbound-staging-v88w2); Scott t1157u: Test Vendor Charms lists every droppable rarity (same data/charms.json bands as drops), one row per size and rarity, including late-game Legendary.
 // v88w1: cache name follows VERSION (ashbound-staging-v88w1); Scott t1149u: Test Vendor search keeps the caret and shows every match; Spawn chip stays visible and reliably opens the panel (X closes; delayed iOS click cannot undo an open).
 // v88w: cache name follows VERSION (ashbound-staging-v88w); Scott t1135u: Test Grounds Spawn panel Clear Ground / Clear Mobs; signature mana/ward/kindled restored; Emberwake burst reaches 10% effective.
 // v88v: cache name follows VERSION (ashbound-staging-v88v); Scott t1134u: signature effects are a percent of the triggering hit, weapon hit, max life or max mana (data/power-budget.json signatureEffects.percent), ilvl-blended from 35% at ilvl 1 to full at ilvl 50. Proc damage does not trigger other procs.
