@@ -80,7 +80,13 @@
     h.push('<button class="btn primary" data-act="tt-mythic">Spawn random maxed Mythical Ashen unique</button>');
     h.push('<button class="btn primary" data-act="tt-setmax">Spawn random maxed set piece</button>');
     h.push('<button class="btn primary" data-act="tt-normyth">Spawn random maxed Mythical normal item</button>');
-    h.push('<button class="btn" data-act="tt-alluniques">Spawn every Ashen unique (Mythical)</button></section>');
+    h.push('<button class="btn" data-act="tt-alluniques">Spawn every Ashen unique (Mythical)</button>');
+    var AR = arCfg();
+    if (AR && (AR.label || AR.act)) {
+      h.push('<button class="btn" data-act="' + esc(AR.act || "tt-allwords") + '">' + esc(AR.label) + "</button>");
+      if (AR.help) h.push('<p class="small muted">' + esc(AR.help) + "</p>");
+    }
+    h.push("</section>");
     h.push('<section class="tt-card"><h3>Hero</h3>');
     h.push(row("Level (now " + p.level + (p.paragonLevel ? ", P" + p.paragonLevel : "") + ")", num("lvl", 1, B.maxLevel))); h.push('<button class="btn" data-act="tt-level">Set level now</button>');
     h.push('<div class="row"><button class="btn" data-act="tt-level50">Set level 50</button><button class="btn" data-act="tt-paragon10">+10 Paragon</button></div>');
@@ -104,6 +110,82 @@
     return h.join("");
   }
   function give(item) { return B.q(B.o.player.inventory, item) || B.q(B.o.player.stash, item); }
+  function arCfg() { var f = ((self.ASHBOUND_DATA || {}).forge || {}).testKit; return (f && f.allRunewords) || {}; }
+  function closeItemBox() { var o = B.o; if (o && o.ui) o.ui.selected = null; }
+  function wordRank(w) {
+    var cap = ((((self.ASHBOUND_DATA || {}).power || {}).runewords) || {}).normalRankCap || "fabled";
+    return (w && (w.elder || (self.ABRunes && ABRunes.isElder && ABRunes.isElder(w.id)))) ? "mythical" : cap;
+  }
+  function topWordIlvl() { var c = arCfg(); if (c.ilvl) return Math.max(1, c.ilvl | 0); var u = ubuild(); return Math.max(1, (u && u.ilvl) || 80); }
+  function bestBase(slot, need) {
+    var list = (B.bases || []).filter(function (b) { return b.slot === slot && (b.maxSockets || 0) >= need; });
+    if (!list.length) return null;
+    list.sort(function (a, b) { return (b.ilvl || 0) - (a.ilvl || 0) || (b.maxSockets || 0) - (a.maxSockets || 0) || String(a.id).localeCompare(String(b.id)); });
+    return list[0];
+  }
+  function applyWordRank(it, rank) {
+    if (!it || !rank) return it;
+    if (self.ABForge && ABForge.famApplyRank) ABForge.famApplyRank(it, rank, null, Math.random, { drop: true });
+    else { it.tier = rank; }
+    return it;
+  }
+  function makeWordItem(w, slot) {
+    if (!w || !slot) return null;
+    var need = (w.runes || []).length, b = bestBase(slot, need), il = topWordIlvl(), rank = wordRank(w), it;
+    if (!b) return null;
+    it = B.le ? B.le(il, 0, Math.random, { baseId: b.id, rarity: "rare" }) : (B._e ? B._e(b.id) : null);
+    if (!it) return null;
+    it.ilvl = Math.max(it.ilvl || 1, il, b.ilvl || 1);
+    if (B.rn) B.rn(it, need);
+    (w.runes || []).forEach(function (r) { if (B.on && B.Oe) B.on(it, B.Oe(r)); });
+    it.identified = true;
+    if (w.elder) it.elderWord = true;
+    applyWordRank(it, rank);
+    if (self.ABAwaken && ABAwaken.testMax && ABAwaken.eligible && ABAwaken.eligible(it) && B.o && B.o.player) ABAwaken.testMax(B.o.player, it);
+    return it;
+  }
+  function giveOverflow(item) {
+    var p = B.o.player, L = self.ABLeData, tabs, i, cfg, name, found;
+    if (B.q(p.inventory, item)) return "bag";
+    tabs = (L && L.ensureTabs) ? (L.tabs(p) || []) : (p.stash ? [p.stash] : []);
+    for (i = 0; i < tabs.length; i++) { if (tabs[i] && B.q(tabs[i], item)) return "stash"; }
+    cfg = arCfg().stashTab || {};
+    name = cfg.name;
+    if (!name) return null;
+    found = null;
+    for (i = 0; i < tabs.length; i++) { if (tabs[i] && tabs[i].name === name) { found = tabs[i]; break; } }
+    if (!found && L && L.addTab && L.canBuy && L.canBuy(p)) {
+      found = L.addTab(p, cfg.cat || "stash", { name: name, bought: cfg.bought === false ? false : cfg.bought });
+    }
+    if (found && B.q(found, item)) return "stash";
+    return null;
+  }
+  function spawnAllRunewords() {
+    var words = B.words || [], want = 0, bag = 0, stash = 0, skip = 0, list = [], i, w, slots, s, it, where, c, n, msg;
+    closeItemBox();
+    for (i = 0; i < words.length; i++) {
+      w = words[i];
+      slots = (w.slots && w.slots.length) ? w.slots : [];
+      for (s = 0; s < slots.length; s++) {
+        want++;
+        it = makeWordItem(w, slots[s]);
+        if (!it) { skip++; continue; }
+        where = giveOverflow(it);
+        if (where === "bag") bag++;
+        else if (where === "stash") stash++;
+        else skip++;
+        if (where) list.push({ id: w.id, name: w.name || it.name, slot: slots[s], baseId: it.baseId, base: ((baseOf(it) || {}).name) || it.baseId, ilvl: it.ilvl, rarity: it.rarity, tier: it.tier || it.rarity, runeword: it.runeword, elder: !!w.elder, awaken: it.awaken && it.awaken.stage });
+      }
+    }
+    self.ABSTG_LAST_WORDS = list;
+    c = arCfg(); n = bag + stash;
+    if (!n) msg = c.toastNone || "";
+    else if (skip) msg = String(c.toastFull || "").replace(/\{n\}/g, n).replace(/\{want\}/g, want).replace(/\{skip\}/g, skip).replace(/\{bag\}/g, bag).replace(/\{stash\}/g, stash);
+    else msg = String(c.toast || "").replace(/\{n\}/g, n).replace(/\{bag\}/g, bag).replace(/\{stash\}/g, stash).replace(/\{want\}/g, want);
+    say(msg);
+    B.se(); B.refresh();
+    return list;
+  }
   function baseOf(it) {
     var id = it && it.baseId;
     for (var i = 0; i < B.bases.length; i++) if (B.bases[i].id === id) return B.bases[i];
@@ -292,6 +374,9 @@
         else skipped++;
       }
       say(skipped ? ("Added " + added + " Mythical Ashen uniques. Pack and stash are full, " + skipped + " not placed.") : (added ? ("Added " + added + " Mythical Ashen uniques.") : "Pack and stash are full."));
+    } else if (e === "tt-allwords" || e === (arCfg().act || "tt-allwords")) {
+      spawnAllRunewords();
+      return;
     }
     B.se(); B.refresh();
   }
@@ -313,6 +398,6 @@
       ".tt .btn{min-height:44px}.tt .row{display:flex;gap:8px;flex-wrap:wrap}.tt .row .btn{flex:1 1 120px}.tt-counts .btn{flex:1 1 44px}";
     document.head.appendChild(st);
   }
-  self.ABSTG = { render: render, act: act, state: S, menuButton: menuButton, buildUnique: buildUnique, makeSet: makeSet, applySetRank: applySetRank, classWeaponList: classWeaponList, ashenList: ashenList };
+  self.ABSTG = { render: render, act: act, state: S, menuButton: menuButton, buildUnique: buildUnique, makeSet: makeSet, applySetRank: applySetRank, classWeaponList: classWeaponList, ashenList: ashenList, makeWordItem: makeWordItem, bestBase: bestBase, wordRank: wordRank, spawnAllRunewords: spawnAllRunewords, lastWords: function () { return self.ABSTG_LAST_WORDS || []; } };
   B.refresh();
 })();

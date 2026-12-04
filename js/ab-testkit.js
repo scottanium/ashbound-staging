@@ -538,13 +538,73 @@
     return rows;
   }
 
+  function wordRankOf(w) {
+    var cap = ((((root.ASHBOUND_DATA || {}).power || {}).runewords) || {}).normalRankCap || "fabled";
+    var id = (w && (w.id || w)) || "";
+    return (w && (w.elder || (root.ABRunes && ABRunes.isElder && ABRunes.isElder(id)))) ? "mythical" : cap;
+  }
+  /* v88s: list thumbs must use the rarity/rank class the spawned item really gets (unique gold, set green,
+     runeword cap rank). Only plain bases follow the Rarity dropdown. */
+  function thumbItem(r) {
+    var it = { name: r && r.name, identified: true, slot: r && r.slot }, def = (r && r.def) || {}, need, slots, bases, pick, i, b, rank;
+    if (!r) return it;
+    if (r.kind === "base") {
+      it.baseId = r.id;
+      it.rarity = V.rarity || "rare";
+      return it;
+    }
+    if (r.kind === "unique" || r.kind === "ashen" || r.kind === "classWeapon") {
+      it.baseId = def.baseId;
+      it.uniqueId = r.id;
+      it.rarity = "unique";
+      if (r.kind === "ashen" || isAshenDef(def)) it.ashen = true;
+      if (r.kind === "classWeapon" || isClassWeaponDef(def)) it.classWeapon = true;
+      return it;
+    }
+    if (r.kind === "set") {
+      it.baseId = def.baseId;
+      it.setId = def.setId;
+      it.setItemId = r.id;
+      it.rarity = "set";
+      return it;
+    }
+    if (r.kind === "runeword") {
+      it.runeword = r.id;
+      if (def.elder) it.elderWord = true;
+      rank = wordRankOf(def);
+      it.rarity = rank;
+      it.tier = rank;
+      need = (def.runes || []).length;
+      slots = def.slots || (r.slot ? [r.slot] : []);
+      bases = ((B && B.bases) || []);
+      pick = null;
+      for (i = 0; i < bases.length; i++) {
+        b = bases[i];
+        if (slots.indexOf(b.slot) >= 0 && (b.maxSockets || 0) >= need) {
+          if (!pick || (b.ilvl || 0) > (pick.ilvl || 0)) pick = b;
+        }
+      }
+      if (pick) { it.baseId = pick.id; it.slot = pick.slot || it.slot; }
+      return it;
+    }
+    if (r.kind === "charm") {
+      it.charm = true;
+      it.rarity = "magic";
+      it.baseId = r.id;
+      return it;
+    }
+    it.baseId = def.baseId || r.id;
+    it.rarity = V.rarity || "rare";
+    return it;
+  }
   function iconHtml(it) {
     if (!it) return '<span class="shop-ico"></span>';
     var inner = "";
     if (root.ASHBOUND && ASHBOUND.itemIcon) inner = ASHBOUND.itemIcon(it);
     else if (root.ABIcons && ABIcons.item) inner = ABIcons.item(it);
     else if (root.ABBench && ABBench.icoWrap && Wicon) inner = Wicon(it);
-    var cls = (root.ABCraft && ABCraft.rankCss) ? ABCraft.rankCss(it) : ("rar-" + (it.rarity || "common"));
+    var cls = (root.ABCraft && ABCraft.cssClass) ? ABCraft.cssClass(it)
+      : ((root.ABCraft && ABCraft.rankCss) ? ABCraft.rankCss(it) : ("rar-" + (it.rarity || "common")));
     if (root.abRankCss) cls = root.abRankCss(it);
     return '<span class="shop-ico ' + cls + '">' + (inner || "") + (root.ABWear && ABWear.cellHtml ? ABWear.cellHtml(it) : "") + "</span>";
   }
@@ -638,8 +698,16 @@
     } else if (row.kind === "charm") it = B.la && B.la(null, row.id, Math.random, { ilvl: il });
     else if (row.kind === "runeword" && row.def) {
       var w = row.def, bs = ((B && B.bases) || []).filter(function (b) { return (w.slots || []).indexOf(b.slot) >= 0 && (b.maxSockets || 0) >= (w.runes || []).length; });
-      var pick = bs[0];
-      if (pick) { it = B._e(pick.id); if (B.rn) B.rn(it, w.runes.length); (w.runes || []).forEach(function (r) { if (B.on && B.Oe) B.on(it, B.Oe(r)); }); }
+      var pick = bs[0], wrank;
+      if (pick) {
+        it = B._e(pick.id);
+        if (B.rn) B.rn(it, w.runes.length);
+        (w.runes || []).forEach(function (r) { if (B.on && B.Oe) B.on(it, B.Oe(r)); });
+        wrank = wordRankOf(w);
+        if (w.elder) it.elderWord = true;
+        if (root.ABForge && ABForge.famApplyRank) ABForge.famApplyRank(it, wrank, null, Math.random, { drop: true });
+        else { it.tier = wrank; }
+      }
     }
     if (it) { it.identified = true; finishVendorItem(it); }
     return it;
@@ -730,8 +798,7 @@
           /* cheap icon: reuse last-built preview only; otherwise a bare plate */
         }
         if (sample) thumb = iconHtml(sample);
-        else if (root.ASHBOUND && ASHBOUND.itemIcon && r.def) thumb = iconHtml({ baseId: (r.def && r.def.baseId) || r.id, rarity: V.rarity || "rare", name: r.name, uniqueId: r.kind === "unique" ? r.id : null });
-        else if (root.ASHBOUND && ASHBOUND.itemIcon) thumb = iconHtml({ baseId: r.id, rarity: V.rarity || "rare", name: r.name, slot: r.slot });
+        else if (root.ASHBOUND && ASHBOUND.itemIcon) thumb = iconHtml(thumbItem(r));
       } catch (err) {}
       h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '">' + thumb + '<span class="tv-name">' + esc(r.name) + '</span><span class="small muted">' + esc(r.kind + (r.slot ? " · " + r.slot : "")) + "</span></button>");
     });
