@@ -1,7 +1,7 @@
 // v82s: skill trees for every class. Shared point math lives in data/skilltrees-common.json; each class's three trees,
 // between-point bonuses and new skills live in data/skilltrees-<cls>.json (Warden: skilltrees-warden.json).
 // Points go into 3 trees. Every 5 points in a tree unlocks its next skill; the 8th (at 40) is the ultimate.
-// Points between unlocks add that tree's bonus; points 41-50 add damage only. 70 points total, never two trees at 40.
+// Points between unlocks add that tree's bonus; points 41-50 are a separate multiplier when damageBand.mode is separate (x1.4 at 50). 70 points total, never two trees at 40.
 // Class mechanics are "kits": the Warden's is in this file, the other four register from js/ab-tree-<cls>.js.
 // A class with no tree file (or the ?skilltrees=off fallback) keeps the old per-skill system. No secrets here.
 (function (root) {
@@ -59,10 +59,19 @@
   function ultAt() { const d = data(); return (d && d.ultimateAt) || 40; }
   function treeMax() { const d = data(); return (d && d.treeMax) || 50; }
   function betweenCount(pts) { const c = Math.min(pts, ultAt()), e = (data() && data().unlockEvery) || 5; return c - Math.floor(c / e); }
-  function bandPoints(pts) { const b = (data() && data().damageBand) || {}; return Math.max(0, Math.min(pts, b.to || 50) - ((b.from || 41) - 1)); }
+  function bandCfg() { return (data() && data().damageBand) || {}; }
+  function bandPoints(pts) { const b = bandCfg(); return Math.max(0, Math.min(pts, b.to || 50) - ((b.from || 41) - 1)); }
+  function bandSeparate() { return bandCfg().mode === "separate"; }
+  function bandMorePer() { const b = bandCfg(); return bandSeparate() ? (b.morePctPerPoint || 0) : (b.pctPerPoint || 0); }
+  function bandMul(pts) {
+    if (!bandSeparate()) return 1;
+    return 1 + bandPoints(pts) * (bandCfg().morePctPerPoint || 0) / 100;
+  }
+  function fmtMul(x) { return String(Math.round((x || 0) * 100) / 100); }
   function damagePct(tree, pts) {
-    const b = (data() && data().damageBand) || {};
-    return betweenCount(pts) * ((tree.between && tree.between.damagePct) || 0) + bandPoints(pts) * (b.pctPerPoint || 0);
+    const b = bandCfg();
+    const add = bandSeparate() ? 0 : bandPoints(pts) * (b.pctPerPoint || 0);
+    return betweenCount(pts) * ((tree.between && tree.between.damagePct) || 0) + add;
   }
   function areaPct(tree, pts) { return Math.floor(betweenCount(pts) / 2) * ((tree.between && tree.between.areaPctPer2) || 0); }
   function statBonus(tree, pts) {
@@ -204,6 +213,13 @@
   function postSheet(p, sheet) {
     if (!active(p) || !sheet) return sheet;
     p.skillPoints = freePoints(p);
+    sheet.treeMul = {}; sheet.treeBandMul = {};
+    for (const t of slotTrees(p)) {
+      const pts = (p.tree && p.tree.pts && p.tree.pts[t.id]) || 0;
+      const tm = treeMul(p, t);
+      sheet.treeMul[t.id] = tm.mul;
+      sheet.treeBandMul[t.id] = tm.bandMul;
+    }
     for (const k of kitsOf(p)) if (k.postSheet) k.postSheet(p, sheet);
     return sheet;
   }
@@ -225,7 +241,7 @@
   // point of that stat on the live sheet, added to the tree's damage %. Ember (Warden) spells use Energy; Brand's weapon hits already scale from Strength.
   function scalePct(t) { const sc = t && t.scaling; if (!sc || !sc.stat) return 0; const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return ((sh && sh[sc.stat]) || 0) * (sc.pctPerPoint || 0); }
   function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; return sc && sc.stat ? { stat: sc.stat, pctPerPoint: sc.pctPerPoint || 0, pct: scalePct(t), tree: t.id } : null; }
-  function treeMul(p, t) { const pts = p.tree.pts[t.id] || 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: 1 + (damagePct(t, pts) + scalePct(t) + bk) / 100, area: 1 + (areaPct(t, pts) + gearArea()) / 100 }; }
+  function treeMul(p, t) { const pts = (p && p.tree && p.tree.pts && t) ? (p.tree.pts[t.id] || 0) : 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: (1 + (damagePct(t, pts) + scalePct(t) + bk) / 100) * bandMul(pts), area: 1 + (areaPct(t, pts) + gearArea()) / 100, bandMul: bandMul(pts) }; }
   /* v87: affix Skill Area (data/items.json areaOfEffect -> sheet.area, capped by affixPools.caps) */
   function gearArea() { const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return (sh && sh.area) || 0; }
   function skillMul(p, id) { const t = treeOfSkill(p, id); return t ? treeMul(p, t) : { mul: 1, area: 1 }; }
@@ -591,9 +607,18 @@
   }
 
   // ---- UI -------------------------------------------------------------------
+
+  function bandLineVars(t, pts, bd, band) {
+    const per = bandMorePer();
+    const capPts = (bd.to || 50) - ((bd.from || 41) - 1);
+    const capMul = bandSeparate() ? (1 + capPts * per / 100) : 1;
+    const nowMul = bandSeparate() ? bandMul(pts) : 1;
+    return { per, mul: fmtMul(capMul), now: fmtMul(nowMul), pct: bandSeparate() ? 0 : band * per, tree: t.name };
+  }
   function bonusLine(t, pts) {
     const parts = [], dmg = damagePct(t, pts), sb = statBonus(t, pts), ar = areaPct(t, pts);
     parts.push("+" + dmg + "% " + esc((t.between && t.between.label) || t.name) + " damage");
+    if (bandMul(pts) > 1) parts.push("×" + fmtMul(bandMul(pts)) + " from 41–50");
     const sp = scalePct(t);
     if (t && t.scaling && t.scaling.stat && sp) {
       const lab = t.scaling.label || STAT_NAMES[t.scaling.stat] || t.scaling.stat;
@@ -838,7 +863,7 @@
       <div class="tt-tree tt-forest-wrap" data-tree="${tab}" data-dir="${U.direction || "down"}" data-layout="${U.layout || "forest"}" data-pack="${U.pack || "zigzag2"}" style="${styleVars}">
         <div class="tt-track" aria-label="${pts} of ${treeMax()}"><span class="tt-fill" style="width:${fill}%"></span>${ticks}<span class="tt-bandzone" style="left:${ultAt() / treeMax() * 100}%"></span></div>
         ${forestHtml}
-        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str("bandLine", { per: bd.pctPerPoint || 0, pct: band * (bd.pctPerPoint || 0), tree: t.name }))}</span></div>
+        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str("bandLine", bandLineVars(t, pts, bd, band)))}</span></div>
       </div>
     </div>`;
   }
@@ -916,8 +941,8 @@
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
     const sigLine = node.signature && t.sig ? str("sigLine", { name: t.sig.name, pct: t.sig.pct, max: t.sig.max || 3 }) : "";
     const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
-    const dmg = damagePct(t, pts), ar = areaPct(t, pts);
-    if (unlocked && (dmg || ar)) curLines.push(`${str("bonusTitle")}: +${dmg}% damage` + (ar ? `, +${ar}% area` : "") + (pts >= ultAt() ? " (rank and area stop at 40)" : ""));
+    const dmg = damagePct(t, pts), ar = areaPct(t, pts), bm = bandMul(pts);
+    if (unlocked && (dmg || ar || bm > 1)) curLines.push(`${str("bonusTitle")}: +${dmg}% damage` + (ar ? `, +${ar}% area` : "") + (bm > 1 ? `, ×${fmtMul(bm)} from 41–50` : "") + (pts >= ultAt() ? " (rank and area stop at 40)" : ""));
     const U = treeUi();
     const curLab = treeUiStr("currentRank", { rank: unlocked ? rank : 0 }) || ("Rank " + (unlocked ? rank : 0));
     const nextLab = unlocked
@@ -971,7 +996,7 @@
 
   Object.assign(api, {
     data, supports, active, fresh, totalPoints, spentPoints, freePoints, canSpend, spend, unspend, resetFree, derive,
-    nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, treeDef, treeOfSkill,
+    nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, bandMul, bandSeparate, treeDef, treeOfSkill,
     registerTree, replaceTree, sheetMods, postSheet, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
     migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, previewOpen, previewClose, previewState: pvState, attach, kit, kitOf, kitFor, kitsOf, ownerClass,
     // kit tools

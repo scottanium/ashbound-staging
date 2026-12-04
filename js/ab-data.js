@@ -82,6 +82,8 @@
     ["testGrounds", "data/test-grounds.json", true],
     ["testkitLoadouts", "data/testkit-loadouts.json", true],
     ["whatsnew", "data/whatsnew.json", true],
+    // v88y-station: Test Grounds one-stop build station (js/ab-teststation.js). Optional.
+    ["testStation", "data/test-station.json", true],
     // v88x: combat depth first slice: telegraphed heavies, Dodge button, enemy roles (js/ab-combat.js).
     ["combat", "data/combat.json", true],
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
@@ -196,6 +198,7 @@
     D.testGrounds = bag.testGrounds || null; // v88o
     D.testkitLoadouts = bag.testkitLoadouts || null; // v88o
     D.whatsnew = bag.whatsnew || null; // v88o
+    D.testStation = bag.testStation || null; // v88y-station
     D.combat = bag.combat || null; // v88x
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)

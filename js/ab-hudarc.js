@@ -51,6 +51,23 @@
   function safe() {
     return (window.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || { left: 0, right: 0, top: 0, bottom: 0 };
   }
+  /* v88y-hudedit: a HUD control the player placed or resized in Edit HUD (js/ab-hudedit.js marks it data-hud-moved). */
+  function hudMoved(e) {
+    if (!e) return false;
+    if (e.hasAttribute && e.hasAttribute("data-hud-moved")) return true;
+    var tl = (e.style && e.style.translate) || "", sc = (e.style && e.style.scale) || "";
+    return !!(tl && tl !== "none") || !!(sc && sc !== "none" && parseFloat(sc) !== 1);
+  }
+  function joyCustom() { return hudMoved(q("#joystick")); }
+  function placedKids(el) { return !!el && !!el.querySelector && !!el.querySelector("[data-hud-moved]"); }
+  /* true if the player placed any of the bottom-row controls (orbs, stamina, dock buttons) */
+  function bottomRowPlaced() {
+    return ["#life-orb", "#mana-orb", "#stam-bar", "#dock-left", "#dock-right"].some(function (sel) { var e = q(sel); return hudMoved(e) || placedKids(e); });
+  }
+  /* Horizontal distance that moves box a clear of box b (with gap): to the left (negative) or right (positive). */
+  function sideShift(a, b, gap) {
+    return { left: b.left - gap - a.right, right: b.right + gap - a.left };
+  }
   function hudCfg() {
     var u = (window.ASHBOUND_DATA && window.ASHBOUND_DATA.ui) || {}, h = u.hudLayout || {}, d = { enabled: true, orbBottom: 8, orbCenterGap: 10, dockAbove: 8, dockGap: 6, interactAbove: 8 };
     var o = {}; for (var k in d) o[k] = h[k] != null ? h[k] : d[k]; return o;
@@ -464,7 +481,7 @@
     right.style.bottom = bottomR + "px";
     function hudBoxes() {
       var ids = ["#joystick", "#btn-attack", "#skill-0", "#skill-1", "#skill-2", "#skill-3", "#skill-ult", "#life-orb", "#mana-orb", "#stam-bar"];
-      var out = ids.map(function (sel) { return rect(q(sel)); }).filter(Boolean);
+      var out = ids.map(function (sel) { var b = rect(q(sel)); if (b && sel === "#joystick") { try { b.isJoy = true; } catch (e) {} } return b; }).filter(Boolean);
       flaskBoxes().forEach(function (r) { if (r && r.width > 1 && r.height > 1) out.push(r); });
       return out;
     }
@@ -521,12 +538,30 @@
       if (rx + rw > rightEnd) rx = Math.max(mr.right + gap, rightEnd - rw);
       right.style.left = (rx - hud.left) + "px";
     }
+    /* v88y-hudedit: slide a dock group sideways along the bottom edge, clear of box b. Returns true if it moved. */
+    function slideDockSide(el, b) {
+      var r = rect(el); if (!r || !b) return false;
+      var sh = sideShift(r, b, gap), minX = s.left + edge, maxX = vw - s.right - edge, cands = [];
+      if (r.left + sh.left >= minX) cands.push(sh.left);
+      if (r.right + sh.right <= maxX) cands.push(sh.right);
+      cands.sort(function (a, c) { return Math.abs(a) - Math.abs(c); });
+      if (!cands.length) return false;
+      el.style.left = ((parseFloat(el.style.left) || 0) + cands[0]) + "px";
+      return true;
+    }
     function raiseJustEnough(el, keepSide) {
       var n, r, hits, raise;
       for (n = 0; n < 16; n++) {
         r = rect(el);
         if (!r) return;
         hits = hudBoxes().filter(function (b) { return hit(r, b, gap); });
+        var joyHit = joyC2 ? hits.filter(function (b) { return b.isJoy; })[0] : null;
+        if (joyHit) {
+          /* v88y-hudedit (Scott t1194u): don't lift the dock to the top to avoid a player-placed/enlarged joystick; slide sideways on the bottom edge. */
+          hits = hits.filter(function (b) { return !b.isJoy; });
+          slideDockSide(el, joyHit);
+          if (!hits.length) continue;
+        }
         if (!hits.length) return;
         raise = Math.max.apply(null, hits.map(function (b) { return vh - b.top + gap; }));
         if (raise > 0) el.style.bottom = raise + "px";
@@ -545,6 +580,7 @@
         }
       }
     }
+    var joyC2 = joyCustom();
     raiseJustEnough(left, "left");
     raiseJustEnough(right, "right");
     if (window.ABCharSheet && ABCharSheet.syncDock) ABCharSheet.syncDock();
@@ -560,7 +596,8 @@
       mo.style.left = (vw / 2 + gap / 2) + "px"; mo.style.bottom = bottom + "px";
     }
     apply();
-    function stack() { return [joy, arcBox].concat(flaskBoxes()).filter(Boolean); }
+    var joyC = joyCustom();
+    function stack() { return (joyC ? [] : [joy]).concat([arcBox], flaskBoxes()).filter(Boolean); }
     var n, lr, mr;
     for (n = 0; n < 48; n++) {
       lr = rect(lo); mr = rect(mo); if (!lr || !mr) break;
@@ -570,6 +607,27 @@
       });
       if (!raise || raise <= bottom) break;
       bottom = raise; apply();
+    }
+    /* v88y-hudedit (Scott t1194u): a joystick the player moved or enlarged never pushes the orbs up the screen.
+       The bottom row (left dock + orb pair + right dock) stays on the bottom edge and, if it overlaps that joystick,
+       slides sideways as one piece to whichever side of the joystick has room (smallest move first). */
+    var rowDx = 0;
+    if (joyC && joy && !bottomRowPlaced()) {
+      var dl = rect(q("#dock-left")), dr = rect(q("#dock-right"));
+      lr = rect(lo); mr = rect(mo);
+      var row = union([dl, lr, mr, dr].filter(Boolean));
+      if (row && ((lr && hit(lr, joy, g)) || (mr && hit(mr, joy, g)) || (dl && hit(dl, joy, g)) || (dr && hit(dr, joy, g)))) {
+        var sh = sideShift(row, joy, g);
+        var minX = s.left + 4, maxX = vw - s.right - 4, cands = [];
+        if (row.left + sh.left >= minX) cands.push(sh.left);
+        if (row.right + sh.right <= maxX) cands.push(sh.right);
+        cands.sort(function (a, b) { return Math.abs(a) - Math.abs(b); });
+        if (cands.length) {
+          rowDx = cands[0];
+          lo.style.left = (parseFloat(lo.style.left) + rowDx) + "px";
+          mo.style.left = (parseFloat(mo.style.left) + rowDx) + "px";
+        }
+      }
     }
     lr = rect(lo); mr = rect(mo);
     // stamina sits above the life orb; place it now so the dock can clear it

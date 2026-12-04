@@ -1489,6 +1489,7 @@
     if (all.v88o) order.push("v88o");
     if (all.v88p) order.push("v88p");
     if (all.v88x) order.push("v88x"); /* v88x-uniques: TTPC-120 block shows while VERSION stays v88w */
+    if (all.v88y) order.push("v88y");
     if (order.indexOf(ver()) < 0 && all[ver()]) order.push(ver());
     order.forEach(function (id) {
       block = all[id];

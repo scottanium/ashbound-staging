@@ -21,9 +21,26 @@
   function want() {
     if (!st() || st().mode !== "play") return false;
     if (st().ui && (st().ui.panel || st().ui.talk)) return false;
+    /* v88y-station polish (MASTER-LIST): also hide while any other full overlay is up (Forge bench, item box pop, loot-filter sheet). */
+    if (overlayOpen()) return false;
     /* live builds keep dummy's own readout; the Test tray is staging/testKit only */
     if (!onKit() && !inGrounds()) return false;
     return inGrounds() || dummyVisible() || (st().world && st().world.kind === "town");
+  }
+  function overlayOpen() {
+    if (!root.document) return false;
+    if (H().hideOverOverlays === false) return false;
+    var sels = H().overlaySelectors || ["#panel:not(.hidden)", "#ab-bench:not([hidden])", "#say:not(.hidden)", ".detail.item-pop", ".le-fsheet"];
+    for (var i = 0; i < sels.length; i++) {
+      var n;
+      try { n = document.querySelector(sels[i]); } catch (e) { n = null; }
+      if (!n) continue;
+      var cs = root.getComputedStyle ? getComputedStyle(n) : null;
+      if (cs && (cs.display === "none" || cs.visibility === "hidden")) continue;
+      var r = n.getBoundingClientRect();
+      if (r.width > 2 && r.height > 2) return true;
+    }
+    return false;
   }
   function insets() {
     return (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || { left: 0, right: 0, top: 0, bottom: 0 };
@@ -146,6 +163,7 @@
         h.push('<div class="tt-sec" data-tray="tools"><div class="tt-lab">Tools</div><div class="tt-tools">');
         h.push('<button type="button" class="btn" data-act="tt-open">TEST tools</button>');
         h.push('<button type="button" class="btn" data-act="tt-tv-open">Test Vendor</button>');
+        if (root.ABTestStation && ABTestStation.on && ABTestStation.on()) h.push('<button type="button" class="btn primary" data-act="tt-st-open">' + esc((ABTestStation.trayLabel && ABTestStation.trayLabel()) || "Build station") + "</button>");
         if (!inGrounds()) h.push('<button type="button" class="btn" data-act="tt-grounds">Test Grounds</button>');
         h.push("</div></div>");
       }
@@ -244,7 +262,7 @@
     ensure();
     el.classList.remove("hidden");
     el.classList.toggle("is-open", isOpen());
-    var key = [isOpen() ? 1 : 0, inGrounds() ? 1 : 0, onKit() ? 1 : 0, dummyVisible() ? 1 : 0].join("|");
+    var key = [isOpen() ? 1 : 0, inGrounds() ? 1 : 0, onKit() ? 1 : 0, dummyVisible() ? 1 : 0, (root.ABTestStation && ABTestStation.on && ABTestStation.on()) ? 1 : 0].join("|");
     if (force || lastKey !== key || !el.firstChild) {
       var y = el.scrollTop;
       lastKey = key;
