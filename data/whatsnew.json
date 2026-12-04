@@ -146,6 +146,20 @@
           "text": "Quick build fully resets learned skill-book and crown trees to the class preset (and clears the book record) before it spends points. A leftover unspent Codex of the Pyre no longer stays equipped."
         }
       ]
+    },
+    "v88s": {
+      "title": "What's new in v88s",
+      "intro": "TEST tools can spawn every runeword in its strongest legal base, and Test Vendor thumbnails now use the same rarity glow the item has in the bag.",
+      "items": [
+        {
+          "id": "all_runewords",
+          "text": "TEST tools: All runewords (best base) gives every runeword (normal and Elder) as a finished word in the highest-level base that can hold it, at item level 80, at the best legal rank (Fabled, or Mythical and max awaken for Elder). One copy per slot type the word allows. Overflow goes to the stash, or a Test tab. The item box closes; the panel stays put."
+        },
+        {
+          "id": "vendor_glow",
+          "text": "Test Vendor list thumbnails (and the preview / item box) use the rarity glow the spawned item really gets: unique gold, set green, a runeword's own rank. Only plain bases follow the Rarity dropdown, so an Ashen unique no longer glows Epic purple in the list and gold in the bag."
+        }
+      ]
     }
   }
 }

@@ -935,6 +935,17 @@
       "ilvl": 54,
       "tier": "mythical"
     },
+    "allRunewords": {
+      "about": "v88s (Scott t1124u): Menu > TEST tools button that spawns every runeword in data/content.json (normal and Elder) as a finished runeword, one per slot type the word allows, in the highest-ilvl base whose maxSockets can hold the word, at this item level (the TEST-tools ceiling; rift/drop cap is power.endgame.riftMlvl.max). Normal words use power.runewords.normalRankCap; Elder words are Mythical and, if awaken applies, are raised to their max stage (ABAwaken.testMax). Built through the same put-rune path a natural runeword uses. Overflow goes to existing stash tabs, then a stash tab named in stashTab. Staging + testKit only.",
+      "label": "All runewords (best base)",
+      "act": "tt-allwords",
+      "help": "Every runeword in its strongest legal base, at this item level, at the best legal rank (Fabled for normal words; Mythical and max awaken for Elder). Extra copies go to the stash, or a Test tab if the pack and stash are full.",
+      "ilvl": 80,
+      "stashTab": { "name": "Test", "cat": "stash", "bought": false },
+      "toast": "Added {n} runewords ({bag} in the pack, {stash} in the stash).",
+      "toastFull": "Added {n} of {want} runewords. Pack and stash are full, {skip} not placed.",
+      "toastNone": "Pack and stash are full."
+    },
     "unlockAllRifts": true,
     "unlockAllRiftsAbout": "v87h (Scott t866u): opens every Riftstone tier (js/ab-power.js riftOpenMax). Staging only: it also needs testKit.enabled and a STAGING build, so it is off on live with the test kit. Nothing in the save changes (earned unlocks and best times are kept); off = the earned unlocks again. The Mael gate on the stone still applies.",
     "feed": {
