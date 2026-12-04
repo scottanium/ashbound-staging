@@ -145,7 +145,135 @@
     return f;
   }
 
-  function scaleNums(nums, item, typ) {
+
+  /* v88v (Scott t1134u): signature magnitudes as a percent of the triggering hit, weapon hit, player life or mana.
+     Rules live in data/power-budget.json signatureEffects.percent. */
+  function pctCfg() { return sigCfg().percent || {}; }
+  function pctOn() { var c = pctCfg(); return !!(c && c.enabled !== false && c.types); }
+  function pctIlvlMul(ilvl) {
+    var c = pctCfg();
+    var lo = c.lowIlvl == null ? 1 : c.lowIlvl, hi = c.fullIlvl == null ? 50 : c.fullIlvl;
+    var lowMul = c.lowMul == null ? 0.35 : c.lowMul, l = ilvl || 1, t;
+    if (hi <= lo) t = l >= hi ? 1 : 0;
+    else t = Math.max(0, Math.min(1, (l - lo) / (hi - lo)));
+    return lowMul + (1 - lowMul) * t;
+  }
+  function roundPct(v) {
+    if (typeof v !== "number" || !isFinite(v)) return v;
+    var r = Math.round(v * 10) / 10;
+    return Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r;
+  }
+  function effectPct(item, typ, capstone) {
+    var c = pctCfg();
+    if (!pctOn() || !typ) return null;
+    var rule = (c.types || {})[typ.id];
+    if (!rule || typeof rule.pct !== "number") return null;
+    var fam = (c.familyMul || {})[sigFamily(item)]; if (fam == null) fam = 1;
+    var cap = capstone ? (c.capstoneMul == null ? 1 : c.capstoneMul) : 1;
+    var mul = fam * cap * pctIlvlMul(item && item.ilvl);
+    var pct = rule.pct * mul;
+    if (c.maxPct != null) pct = Math.min(pct, c.maxPct);
+    var lifePct = typeof rule.monsterLifePct === "number" ? rule.monsterLifePct * mul : null;
+    if (lifePct != null && c.maxPct != null) lifePct = Math.min(lifePct, c.maxPct);
+    var wardMax = typeof rule.maxPct === "number" ? rule.maxPct * mul : null;
+    if (wardMax != null && c.maxPct != null) wardMax = Math.min(wardMax, c.maxPct);
+    return { pct: pct, lifePct: lifePct, wardMaxPct: wardMax, rule: rule, mul: mul };
+  }
+  function currentState() { return root.ASHBOUND && ASHBOUND.state || null; }
+  function sheetOf(state) {
+    var st = state || currentState();
+    return (st && st.sheet) || {};
+  }
+  function avgPair(a, b) { return ((+a || 0) + (+b || 0)) / 2; }
+  function weaponHit(state) {
+    var sh = sheetOf(state), c = pctCfg();
+    var w = avgPair(sh.physMin, sh.physMax);
+    if (c.weaponIncludesElements !== false) {
+      w += avgPair(sh.fireMin, sh.fireMax) + avgPair(sh.coldMin, sh.coldMax) + avgPair(sh.lightMin, sh.lightMax) + avgPair(sh.poisonMin, sh.poisonMax);
+    }
+    return Math.max(0, w);
+  }
+  function playerLife(state) {
+    var st = state || currentState(), sh = sheetOf(st);
+    return Math.max(0, sh.life || (st && st.player && st.player.hp) || 0);
+  }
+  function playerMana(state) {
+    var st = state || currentState(), sh = sheetOf(st);
+    return Math.max(0, sh.mana || (st && st.player && st.player.mana) || 0);
+  }
+  function isProcKind(kind) {
+    return kind === "effect" || kind === "thorns" || kind === "dot" || kind === "lava" || kind === "explode";
+  }
+  function payloadKind(payload) {
+    return payload && (payload.kind || (payload.packet && payload.packet.kind));
+  }
+  function killingHit(payload, state) {
+    var t = payload && payload.target;
+    if (t && t._abLastPlayerHit > 0) return t._abLastPlayerHit;
+    if (payload && payload.amount > 0 && !isProcKind(payloadKind(payload))) return payload.amount;
+    return weaponHit(state);
+  }
+  function monsterMaxLife(target) {
+    if (!target) return 0;
+    return Math.max(0, target.maxHp || target.hpMax || target.life || 0);
+  }
+  function pctCombatAmount(nums, payload, state) {
+    if (!nums || !nums._pctMode) return null;
+    var of = nums._pctOf, pct = nums.pct || 0;
+    if (of === "life") return playerLife(state) * pct / 100;
+    if (of === "mana") return playerMana(state) * pct / 100;
+    if (of === "weapon") return weaponHit(state) * pct / 100;
+    if (of === "kill") {
+      var kh = killingHit(payload, state);
+      var fromHit = kh * pct / 100;
+      var ml = monsterMaxLife(payload && payload.target);
+      var fromLife = nums.lifePct != null ? ml * nums.lifePct / 100 : 0;
+      var amt = (nums._combine === "max") ? Math.max(fromHit, fromLife) : fromHit;
+      if (nums._capOfHit != null && kh > 0) amt = Math.min(amt, kh * nums._capOfHit / 100);
+      return Math.max(0, amt);
+    }
+    /* of hit: the triggering hit */
+    var hit = payload && payload.amount > 0 ? payload.amount : weaponHit(state);
+    return Math.max(0, hit * pct / 100);
+  }
+  function previewAmount(nums, state) {
+    if (!nums || !nums._pctMode) return null;
+    var of = nums._pctOf, pct = nums.pct || 0;
+    if (of === "life") return playerLife(state) * pct / 100;
+    if (of === "mana") return playerMana(state) * pct / 100;
+    if (of === "kill") {
+      var kh = weaponHit(state);
+      var amt = kh * pct / 100;
+      if (nums._capOfHit != null && kh > 0) amt = Math.min(amt, kh * nums._capOfHit / 100);
+      return amt;
+    }
+    return weaponHit(state) * pct / 100;
+  }
+  function applyPercentOverlay(out, item, typ, capstone) {
+    var ep = effectPct(item, typ, capstone);
+    if (!ep) return out;
+    out._pctMode = true;
+    out._pctOf = ep.rule.of || "hit";
+    out.pct = roundPct(ep.pct);
+    if (ep.lifePct != null) out.lifePct = roundPct(ep.lifePct);
+    if (ep.wardMaxPct != null) out.maxPct = roundPct(ep.wardMaxPct);
+    if (ep.rule.combine) out._combine = ep.rule.combine;
+    if (ep.rule.capOfHit != null) out._capOfHit = ep.rule.capOfHit;
+    var preview = previewAmount(out, null);
+    var n = preview == null ? 0 : Math.round(preview);
+    var of = out._pctOf;
+    if (of === "life") {
+      if (typ.id === "ward_on_hit") {
+        out.absorb = n;
+        if (ep.wardMaxPct != null) out.absorbMax = Math.round(playerLife(null) * ep.wardMaxPct / 100);
+      } else if (typ.id === "low_life_shield") out.absorb = n;
+      else out.heal = n;
+    } else if (of === "mana") out.mana = n;
+    else out.damage = n;
+    return out;
+  }
+
+  function scaleNums(nums, item, typ, capstone) {
     var out = {};
     var keys = typ && typ.scale || ["damage", "absorb", "heal", "mana", "amount", "move", "ias", "duration", "absorbMax"];
     var mul = rarityMul(item) * milestoneMul(item && item.enchantLevel) * consumeMul(item) * (root.ABPower ? ABPower.effectMul(item) : 1);
@@ -164,6 +292,7 @@
     out._mul = mul;
     out._catchUp = catchUp;
     out._type = typ && typ.id;
+    applyPercentOverlay(out, item, typ, !!capstone);
     return out;
   }
 
@@ -194,7 +323,7 @@
     if (!typ) return null;
     var nums = {};
     for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
-    return { type: typ, nums: scaleNums(nums, item, typ), spec: spec, capstone: false };
+    return { type: typ, nums: scaleNums(nums, item, typ, false), spec: spec, capstone: false };
   }
 
   function resolvedCapstone(item) {
@@ -204,13 +333,13 @@
     if (!typ) return null;
     var nums = {};
     for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
-    return { type: typ, nums: scaleNums(nums, item, typ), spec: spec, capstone: true };
+    return { type: typ, nums: scaleNums(nums, item, typ, true), spec: spec, capstone: true };
   }
 
   function formatText(typ, nums) {
-    var text = typ.text || typ.name || typ.id;
+    var text = (nums && nums._pctMode && typ && typ.textPct) ? typ.textPct : (typ.text || typ.name || typ.id);
     return String(text).replace(/\{(\w+)\}/g, function (_, k) {
-      return nums[k] != null ? nums[k] : "";
+      return nums && nums[k] != null ? nums[k] : "";
     });
   }
 
@@ -264,7 +393,7 @@
     var nums = {}; for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
     var at = Object.assign({}, item, { tier: "mythical" });
     if (!item.ashen && uniqueCardCfg().previewForged !== false) at.forgeRank = item.forgeRank || { from: item.tier || "fabled" }; /* v87f: preview = what a Forge rank-up gives */
-    return { type: typ, nums: scaleNums(nums, at, typ), spec: spec, capstone: true, locked: true };
+    return { type: typ, nums: scaleNums(nums, at, typ, true), spec: spec, capstone: true, locked: true };
   }
   function lockedCapstoneHtml(item) {
     var r = lockedCapstone(item); if (!r) return "";
@@ -425,7 +554,7 @@
       if (payload.source && payload.source !== "player") return;
       var chance = nums.chance != null ? nums.chance : 100;
       if (!payload.force && Math.random() * 100 >= chance) return;
-      var dmg = nums.damage || 0;
+      var dmg = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       var pkt = elemPacket(nums.element || "fire", dmg);
       var hits = 0;
       if (target) { applyHit(state, target, pkt); hits++; }
@@ -444,7 +573,7 @@
       if (!target) return;
       var kindIn = payload.kind || (payload.packet && payload.packet.kind);
       if (kindIn === "explode") return;
-      var dmg2 = nums.damage || 0;
+      var dmg2 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       var n2 = 0;
       near(state, target.x, target.y, nums.radius || 1.6, target).forEach(function (m) {
         var pkt = elemPacket(nums.element || "fire", dmg2);
@@ -464,7 +593,8 @@
       var need = nums.hpPct != null ? nums.hpPct : 35;
       if (pct > need && !payload.force) return;
       if (onCooldown(item, "low_life_shield", state, nums.cooldown || 12) && !payload.force) return;
-      addBuff(state, "fx-shield-" + (item.uid || item.uniqueId), typ.name, nums.duration || 6, {}, nums.absorb || 0);
+      var shieldAmt = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.absorb || 0);
+      addBuff(state, "fx-shield-" + (item.uid || item.uniqueId), typ.name, nums.duration || 6, {}, shieldAmt);
       rec = note(item, typ, nums, { absorb: nums.absorb, capstone: fx.capstone });
       flash(state, typ, player.x, player.y);
       return rec;
@@ -475,7 +605,7 @@
       item._strikes = (item._strikes || 0) + 1;
       var every = nums.every || 5;
       if (!payload.force && item._strikes % every !== 0) return;
-      var d3 = nums.damage || 0;
+      var d3 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       var chain = target ? [target] : [];
       if (nums.chains) {
         near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 2.2, target)
@@ -498,7 +628,7 @@
     if (typId === "thorns_nova") {
       if ((payload.kind || (payload.packet && payload.packet.kind)) === "dot") return;
       if (onCooldown(item, "thorns_nova", state, 0.5)) return;
-      var d4 = nums.damage || 0;
+      var d4 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       var src2 = payload.source && typeof payload.source === "object" ? payload.source : null;
       var n4 = 0;
       if (src2) { applyHit(state, src2, elemPacket(nums.element || "phys", d4)); n4++; }
@@ -514,14 +644,14 @@
 
     if (typId === "life_on_hit") {
       if (payload.source && payload.source !== "player") return;
-      var healed = healHero(state, nums.heal || 0, "hit");
+      var healed = healHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.heal || 0), "hit");
       rec = note(item, typ, nums, { healed: healed, capstone: fx.capstone });
       if (healed && hook.float && player) hook.float(state, player, "+" + Math.round(healed), "#9ddea0");
       return rec;
     }
 
     if (typId === "mana_on_kill") {
-      var got = manaHero(state, nums.mana || 0);
+      var got = manaHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.mana || 0));
       rec = note(item, typ, nums, { mana: got, capstone: fx.capstone });
       if (got && hook.float && player) hook.float(state, player, "+" + Math.round(got), "#7ea7ff");
       flash(state, typ, player ? player.x : 0, player ? player.y : 0);
@@ -541,7 +671,7 @@
     if (typId === "crit_ignite") {
       if (payload.source && payload.source !== "player") return;
       if (!payload.crit && !payload.force) return;
-      var d5 = nums.damage || 0;
+      var d5 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       if (target) applyHit(state, target, elemPacket("fire", d5));
       rec = note(item, typ, nums, { amount: d5, capstone: fx.capstone });
       flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
@@ -561,7 +691,7 @@
         return rec;
       }
       target._brands[key] = 0;
-      var d6 = nums.damage || 0;
+      var d6 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       applyHit(state, target, elemPacket(nums.element || "poison", d6));
       rec = note(item, typ, nums, { stacks: need, burst: true, amount: d6, capstone: fx.capstone });
       flash(state, typ, target.x, target.y);
@@ -582,7 +712,7 @@
       var hpPctNow = (target.hp / maxHp) * 100;
       var line = nums.hpPct != null ? nums.hpPct : 30;
       if (hpPctNow > line && !payload.force) return;
-      var d7 = nums.damage || 0;
+      var d7 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       applyHit(state, target, Object.assign(elemPacket(nums.element || "phys", d7), { tag: "execute", fx: typId }));
       rec = note(item, typ, nums, { amount: d7, capstone: fx.capstone });
       flash(state, typ, target.x, target.y);
@@ -594,8 +724,9 @@
       var id = "fx-ward-" + (item.uid || item.uniqueId);
       var have = 0;
       (player && player.buffs || []).forEach(function (b) { if (b.id === id) have = b.absorb || 0; });
-      var add = nums.absorb || 0;
+      var add = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.absorb || 0);
       var capA = nums.absorbMax != null ? nums.absorbMax : add * 3;
+      if (nums._pctMode && nums.maxPct != null) capA = playerLife(state) * nums.maxPct / 100;
       var next = Math.min(capA, have + add);
       addBuff(state, id, typ.name, nums.duration || 6, {}, next);
       rec = note(item, typ, nums, { absorb: next, capstone: fx.capstone });
@@ -609,13 +740,13 @@
       if (kindK !== "spell" || !target || !(payload.amount > 0)) return;
       var kst = root.ABTree && ABTree.sigStacks ? ABTree.sigStacks(target, "ember") : 0;
       if (!(kst > 0)) return;
-      var gotK = manaHero(state, nums.mana || 0);
+      var gotK = manaHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.mana || 0));
       rec = note(item, typ, nums, { mana: gotK, stacks: kst, capstone: fx.capstone });
       return rec;
     }
 
     if (typId === "life_on_kill") {
-      var healed2 = healHero(state, nums.heal || 0, "kill");
+      var healed2 = healHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.heal || 0), "kill");
       rec = note(item, typ, nums, { healed: healed2, capstone: fx.capstone });
       if (healed2 && hook.float && player) hook.float(state, player, "+" + Math.round(healed2), "#9ddea0");
       flash(state, typ, player ? player.x : 0, player ? player.y : 0);
@@ -656,8 +787,8 @@
      "stack" restores the old behaviour. Effect and capstone of one item count as copies too. */
   function dupCfg() { return table().duplicates || {}; }
   function fxScore(fx) {
-    var keys = dupCfg().scoreKeys || ["damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"], n = fx && fx.nums || {};
-    for (var i = 0; i < keys.length; i++) if (typeof n[keys[i]] === "number") return n[keys[i]] * (keys[i] === "damage" && typeof n.chance === "number" ? n.chance / 100 : 1);
+    var keys = dupCfg().scoreKeys || ["pct", "damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"], n = fx && fx.nums || {};
+    for (var i = 0; i < keys.length; i++) if (typeof n[keys[i]] === "number") return n[keys[i]] * ((keys[i] === "damage" || keys[i] === "pct") && typeof n.chance === "number" ? n.chance / 100 : 1);
     return 0;
   }
   /* v88k: set bonus rows can carry an effect (data/sets.json bonuses[].effect, setEffects). Each active row becomes a
@@ -703,6 +834,12 @@
     payload = payload || {};
     var state = payload.state;
     if (!state || !state.player) return [];
+    /* v88v: remember the player's own (non-proc) hit so explode-on-kill can use the killing hit. */
+    if (event === "combat:hit" && payload.source === "player" && !isProcKind(payloadKind(payload)) && payload.target && payload.amount > 0) {
+      payload.target._abLastPlayerHit = payload.amount;
+    }
+    /* v88v (Scott t1134u): proc damage cannot trigger other signature effects. */
+    if ((event === "combat:hit" || event === "combat:killed" || event === "combat:playerHurt") && isProcKind(payloadKind(payload))) return [];
     var out = [], list = activeEffects(state.player), i, got;
     for (i = 0; i < list.length; i++) {
       got = fireEffect(list[i].fx, event, payload, list[i].item);

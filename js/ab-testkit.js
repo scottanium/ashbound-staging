@@ -1347,6 +1347,29 @@
     });
     return n;
   }
+  /* v88w (Scott t1135u): Clear Ground removes every item on the ground in Test Grounds only.
+     It does not touch the bag, stash, belt, pouch, cube or worn gear. */
+  function clearGround() {
+    if (!inGrounds()) return 0;
+    var o = S(), w = o && o.world;
+    if (!w) return 0;
+    var n = (w.loots || []).length;
+    w.loots = [];
+    return n;
+  }
+  /* v88w: despawn spawned packs without a death (no loot, no XP). Leave the training dummy. */
+  function clearMobs() {
+    if (!inGrounds()) return 0;
+    var o = S(), w = o && o.world;
+    if (!w) return 0;
+    var keep = [], n = 0;
+    (w.monsters || []).forEach(function (m) {
+      if (m && m.dummy) { keep.push(m); return; }
+      if (m) { m.dead = true; m.hp = 0; n++; }
+    });
+    w.monsters = keep;
+    return n;
+  }
   function monsterOptions() {
     var list = (D().monsters || []).filter(function (m) { return m && m.id && !m.testKitOnly; });
     return list.map(function (m) { return [m.id, m.name || m.id]; });
@@ -1413,6 +1436,10 @@
       });
       h.push("</select>");
       h.push('<button type="button" class="btn" data-act="tt-ar-boss">' + esc(T("spawnBoss")) + "</button>");
+      h.push("</div>");
+      h.push('<div class="ah-row ah-clear">');
+      h.push('<button type="button" class="btn ah-clear-ground" data-act="tt-ar-clear-ground">' + esc(T("clearGround") || "Clear Ground") + "</button>");
+      h.push('<button type="button" class="btn ah-clear-mobs" data-act="tt-ar-clear-mobs">' + esc(T("clearMobs") || "Clear Mobs") + "</button>");
       h.push("</div></div>");
     }
     /* v88q: never compare live innerHTML to the source string — WebKit rewrites it every
@@ -1620,6 +1647,16 @@
     if (e === "tt-ar-open") { AState.hudOpen = true; paintArenaHud(); return true; }
     if (e === "tt-ar-close") { AState.hudOpen = false; paintArenaHud(); return true; }
     if (e === "tt-ar-kill") { var k = killAll(); kitToast("Cleared " + k + ".", "good"); return true; }
+    if (e === "tt-ar-clear-ground") {
+      var g = clearGround();
+      kitToast(T("clearedGround", { n: g }) || ("Cleared " + g + " from the ground."), "good");
+      return true;
+    }
+    if (e === "tt-ar-clear-mobs") {
+      var c = clearMobs();
+      kitToast(T("clearedMobs", { n: c }) || ("Despawned " + c + "."), "good");
+      return true;
+    }
     if (e === "tt-wn-open") { var o2 = S(); if (o2 && o2.ui) o2.ui.panel = "whatsnew"; return true; }
     if (e === "tt-wn-tick") {
       var res = wnResults(); res.ticks = res.ticks || {}; res.notes = res.notes || {};
@@ -1704,6 +1741,8 @@
         "#ab-arena-hud .tt-in{flex:1 1 90px;max-width:160px}" +
         "#ab-arena-hud .ah-tier-sel{flex:0 1 90px;max-width:110px}" +
         "#ab-arena-hud .ah-kill{flex:1 1 88px;font-weight:700}" +
+        "#ab-arena-hud .ah-clear{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}" +
+        "#ab-arena-hud .ah-clear .btn{flex:1 1 120px;font-weight:700}" +
         "body.left-hand #ab-arena-hud{left:50%;right:auto;transform:translateX(-50%)}" +
         "@supports (padding:max(0px)){.wn{padding-top:max(0px,env(safe-area-inset-top))}}";
       document.head.appendChild(st);
@@ -1723,6 +1762,8 @@
   TK.stampArena = stampArena;
   TK.playerInArena = playerInArena;
   TK.killAll = killAll;
+  TK.clearGround = clearGround;
+  TK.clearMobs = clearMobs;
   TK.spawnScale = spawnScale;
   TK.currentTier = currentTier;
   TK.snapshotText = snapshotText;
