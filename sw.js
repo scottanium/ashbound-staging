@@ -1,3 +1,4 @@
+// v88y (merged): Test Grounds one-stop Build station, points 41–50 as a separate tree multiplier (×1.4 at 50), HUD editor (Edit HUD); cache name follows VERSION (ashbound-staging-v88y).
 // v88x (merged): combat depth (telegraphed heavies, Dodge, enemy roles), HUD declutter + Test tray, 15 Quick builds, set fixes, 15 new uniques, 25 new Ashen uniques; cache name follows VERSION (ashbound-staging-v88x).
 // v88x: combat depth first slice (telegraphed heavies, Dodge button, enemy roles; js/ab-combat.js + data/combat.json).
 // v88w2: cache name follows VERSION (ashbound-staging-v88w2); Scott t1157u: Test Vendor Charms lists every droppable rarity (same data/charms.json bands as drops), one row per size and rarity, including late-game Legendary.
@@ -203,6 +204,7 @@ self.addEventListener('install', (event) => {
     './js/ab-flasks.js',
     './js/ab-invpots.js',
     './js/ab-hudarc.js',
+    './js/ab-hudedit.js',
     './js/ab-questui.js',
     './js/ab-skillbar.js',
     './js/ab-skillhead.js',
@@ -235,6 +237,8 @@ self.addEventListener('install', (event) => {
     './data/enemies-real.json',
     './js/ab-panelscroll.js',
     './js/ab-testtools.js',
+    './js/ab-teststation.js',
+    './data/test-station.json',
     './js/ab-move.js',
     './js/ab-collide.js',
     './data/collision.json',
