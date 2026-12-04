@@ -550,8 +550,15 @@
       rows.push(row);
     }
     if (cat === "charm") {
-      ((B && B.charmSizes) || [{ id: "small", word: "Small", w: 1, h: 1 }, { id: "large", word: "Large", w: 2, h: 1 }, { id: "grand", word: "Grand", w: 3, h: 1 }]).forEach(function (c) {
-        add({ kind: "charm", id: c.id, name: (c.word || c.id) + " charm", slot: "charm" });
+      var sizes = (B && B.charmSizes) || [{ id: "small", word: "Small", w: 1, h: 1 }, { id: "large", word: "Large", w: 2, h: 1 }, { id: "grand", word: "Grand", w: 3, h: 1 }];
+      /* Same rarities the drop roller uses (data/charms.json roll.rarity.bands). One row per size x rarity so late-game Legendary is a pick, not a 2% roll. */
+      var rars = (root.ABCharms && ABCharms.dropRarities) ? ABCharms.dropRarities() : ["magic"];
+      sizes.forEach(function (c) {
+        rars.forEach(function (rar) {
+          var rname = (root.ABCharms && ABCharms.rarityName) ? ABCharms.rarityName(rar) : rar;
+          var word = c.word || c.id;
+          add({ kind: "charm", id: c.id + ":" + rar, size: c.id, rarity: rar, name: rname + " " + word, tag: rname, slot: "charm" });
+        });
       });
       return rows;
     }
@@ -639,8 +646,9 @@
     }
     if (r.kind === "charm") {
       it.charm = true;
-      it.rarity = "magic";
-      it.baseId = r.id;
+      it.rarity = r.rarity || "magic";
+      it.charmSize = r.size || String(r.id || "small").split(":")[0];
+      it.baseId = it.charmSize;
       return it;
     }
     it.baseId = def.baseId || r.id;
@@ -745,7 +753,13 @@
     else if (row.kind === "set") {
       if (root.ABSTG && ABSTG.makeSet) it = ABSTG.makeSet(row.def, il, rar);
       else if (B._e && B.Ho && row.def) { it = B._e(row.def.baseId); if (it) { it.ilvl = Math.max(it.ilvl || 1, il); B.Ho(it, row.def); it.identified = true; } }
-    } else if (row.kind === "charm") it = B.la && B.la(null, row.id, Math.random, { ilvl: il });
+    } else if (row.kind === "charm") {
+      var size = row.size || String(row.id || "small").split(":")[0];
+      var ilCharm = il;
+      if (root.ABCharms && ABCharms.rarityMinIlvl && row.rarity) ilCharm = Math.max(ilCharm, capIlvl(ABCharms.rarityMinIlvl(row.rarity)));
+      it = B.la && B.la(null, size, Math.random, { ilvl: ilCharm });
+      if (it && root.ABCharms && ABCharms.roll) it = ABCharms.roll(it, ilCharm, Math.random, null, row.rarity);
+    }
     else if (row.kind === "runeword" && row.def) {
       var w = row.def, bs = ((B && B.bases) || []).filter(function (b) { return (w.slots || []).indexOf(b.slot) >= 0 && (b.maxSockets || 0) >= (w.runes || []).length; });
       var pick = bs[0], wrank;
@@ -803,7 +817,7 @@
         if (sample) thumb = iconHtml(sample);
         else if (root.ASHBOUND && ASHBOUND.itemIcon) thumb = iconHtml(thumbItem(r));
       } catch (err) {}
-      h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '">' + thumb + '<span class="tv-name">' + esc(r.name) + '</span><span class="small muted">' + esc(r.kind + (r.slot ? " · " + r.slot : "")) + "</span></button>");
+      h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '">' + thumb + '<span class="tv-name">' + esc(r.name) + '</span><span class="small muted">' + esc(r.tag || (r.kind + (r.slot ? " · " + r.slot : ""))) + "</span></button>");
     });
     if (rows.length) h.push('<p class="small muted tv-count" data-tv-count="' + rows.length + '">' + rows.length + (rows.length === 1 ? " match" : " matches") + ".</p>");
     return h.join("");

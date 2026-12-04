@@ -175,6 +175,39 @@
     for (k in ((row && row.weights) || { magic: 1 })) w[k] = row.weights[k] * (k === "magic" ? 1 : m);
     return w;
   }
+  /* Union of every rarity with a positive weight in roll.rarity.bands, in the rarity-ladder order. */
+  function dropRarities() {
+    var r = rcfg(), b = (r && r.rarity && r.rarity.bands) || [], seen = {}, out = [], k;
+    if (!r) return ["magic"];
+    b.forEach(function (row) {
+      var w = (row && row.weights) || {};
+      for (k in w) if (+w[k] > 0 && !seen[k]) { seen[k] = 1; out.push(k); }
+    });
+    if (!out.length) out = ["magic"];
+    var ladder = ((D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || []).map(function (x) { return x.id; });
+    out.sort(function (a, c) {
+      var ia = ladder.indexOf(a), ic = ladder.indexOf(c);
+      if (ia < 0) ia = 99; if (ic < 0) ic = 99;
+      return ia - ic;
+    });
+    return out;
+  }
+  function rarityMinIlvl(rar) {
+    var r = rcfg(), b = (r && r.rarity && r.rarity.bands) || [], min = null;
+    b.forEach(function (row) {
+      var w = (row && row.weights) || {};
+      if (w[rar] > 0) {
+        var lv = row.fromIlvl || 1;
+        if (min == null || lv < min) min = lv;
+      }
+    });
+    return min == null ? 1 : min;
+  }
+  function rarityName(id) {
+    var R = (D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || [], found = null;
+    R.forEach(function (x) { if (x.id === id) found = x; });
+    return found ? found.name : (id ? id.charAt(0).toUpperCase() + id.slice(1) : "Magic");
+  }
   function scaleMods(mods, mul) {
     var o = {}, k, v;
     for (k in mods) {
@@ -189,13 +222,14 @@
     by.forEach(function (p) { if (p[1] === t) lv = p[0]; });
     return lv;
   }
-  // roll(item, ilvl, rng, rank): re-rolls a fresh random charm in place (rarity, lines, tiers). Returns the item.
-  function roll(it, ilvl, rng, rank) {
+  // roll(item, ilvl, rng, rank, wantRar): re-rolls a fresh random charm in place (rarity, lines, tiers). Returns the item.
+  // rank is the monster rank (elite bonus on drop weights). wantRar, if it is a droppable rarity, is used instead of a weighted pick (Test Vendor).
+  function roll(it, ilvl, rng, rank, wantRar) {
     var r = rcfg(); if (!r || !it || !it.charm) return it;
     rng = rng || Math.random; ilvl = Math.max(1, ilvl || it.ilvl || 1);
     var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
     var pool = (D().affixes || []).slice(); if (!pool.length) return it;
-    var rar = pickW(rarityWeights(ilvl, rank), rng) || "magic";
+    var legal = dropRarities(), rar = (wantRar && legal.indexOf(wantRar) >= 0) ? wantRar : (pickW(rarityWeights(ilvl, rank), rng) || "magic");
     var L = r.lines || {}, base = ((D().charmCounts || {})[size.id]) || 1;
     var n = Math.min(base + (((L.bonus || {})[rar]) | 0), ((L.cap || {})[size.id]) || (base + 2));
     var T = r.tiers || {}, top = topTier(ilvl), ow = T.offsetWeights || [1], fo = (T.floorOffset || {})[rar];
@@ -232,6 +266,6 @@
   root.ABCharms = {
     cfg: cfg, text: T, ensure: ensure, items: items, isCharm: isCharm, lockedCells: lockedCells, cellLocked: cellLocked, blockedHit: blockedHit,
     stuckItems: stuckItems, packCharms: packCharms, tip: tip, lockedHtml: lockedHtml, hint: hint, boardHtml: boardHtml, css: css, install: install,
-    dropChance: dropChance, rarityWeights: rarityWeights, roll: roll, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
+    dropChance: dropChance, rarityWeights: rarityWeights, dropRarities: dropRarities, rarityMinIlvl: rarityMinIlvl, rarityName: rarityName, roll: roll, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
   };
 })(typeof window !== "undefined" ? window : globalThis);
