@@ -1,5 +1,5 @@
 {
-  "about": "v88u staging-only Test Grounds. Injected only when STAGING and testKit.enabled are both true. The west yard holds a labeled Forge next to the spawn, plus the stash, rift, waypoint, respec (Lye) and vendors. A path leads east through a marked gate into a walled Spawn Arena. The training dummy stands in a south yard, well away from the arena, with clear walking room so approaching it never enters the arena. The spawn panel never opens on proximity: tap the Spawn chip (visible while you are in Test Grounds) to open it, and close it with X. Tapping outside does not spawn. Spawned packs and rift bosses scale like a real rift at the chosen tier. A rift entered from the Test Grounds stone returns here on every exit. No monsters except the dummy and what you spawn. Hunger does not tick (town).",
+  "about": "v88u staging-only Test Grounds. Injected only when STAGING and testKit.enabled are both true. The west yard holds a labeled Forge next to the spawn, plus the stash, rift, waypoint, respec (Lye) and vendors. A path leads east through a marked gate into a walled Spawn Arena. The training dummy stands in a south yard, well away from the arena, with clear walking room so approaching it never enters the arena. The spawn panel never opens on proximity: tap the Spawn chip (visible while you are in Test Grounds) to open it, and close it with X. Tapping outside does not spawn. The Spawn panel has Clear Ground (removes every item on the ground here) and Clear Mobs (despawns spawned monsters, leaves the dummy, no loot). Both only work in Test Grounds. Spawned packs and rift bosses scale like a real rift at the chosen tier. A rift entered from the Test Grounds stone returns here on every exit. No monsters except the dummy and what you spawn. Hunger does not tick (town).",
   "id": "test_grounds",
   "gateTo": "hearthveil",
   "townSpot": [
@@ -170,7 +170,11 @@
     "tierZone": "Zone level · monster level {mlvl}",
     "chip": "Spawn",
     "close": "Close",
-    "closeMark": "×"
+    "closeMark": "×",
+    "clearGround": "Clear Ground",
+    "clearMobs": "Clear Mobs",
+    "clearedGround": "Cleared {n} from the ground.",
+    "clearedMobs": "Despawned {n}."
   },
   "arena": {
     "x0": 16,
@@ -248,7 +252,7 @@
     "zoneTier": "zone"
   },
   "hud": {
-    "about": "v88u (Scott t1128u): the spawn panel never auto-opens when you walk into the arena. A compact Spawn chip stays on screen while you are in Test Grounds; tap it to open the panel, tap X (or the chip again) to close it. Tapping outside the panel does not spawn. Dock and sizes live here so iPhone 17 landscape keeps the panel clear of skills, Strike, the potion belt and the Dynamic Island. Kill All stays on the chip row so it is reachable with the panel closed. openOnProximity:true restores the old auto-open.",
+    "about": "v88w (Scott t1135u): Clear Ground and Clear Mobs sit in the Spawn panel (opened by the Spawn chip, docked top-center). Clear Ground removes every item on the ground in Test Grounds and does not touch the bag or stash. Clear Mobs despawns spawned monsters and leaves the dummy; it does not drop loot. Clearing does not close the panel or force a scroll. Buttons are touch-sized (btnMin) and the panel stays clear of skills, Strike, the potion belt and the Dynamic Island. Both actions no-op outside Test Grounds. v88u: the panel never auto-opens; Kill All stays on the chip row. openOnProximity:true restores the old auto-open.",
     "openOnProximity": false,
     "chipWhileInGrounds": true,
     "killAllOnChip": true,

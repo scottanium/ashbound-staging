@@ -5,6 +5,7 @@
     "mode": "best",
     "idleText": "Not active: doesn't stack with {type} from {item}. Only the strongest one works.",
     "scoreKeys": [
+      "pct",
       "damage",
       "heal",
       "absorb",
@@ -53,7 +54,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#ff7a3a"
+      "flash": "#ff7a3a",
+      "textPct": "{chance}% chance on hit to burst for {pct}% of the hit ({damage} {element} damage) in a small ring."
     },
     {
       "id": "kill_explode",
@@ -63,7 +65,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#ffb060"
+      "flash": "#ffb060",
+      "textPct": "On kill, nearby foes take {pct}% of the killing hit or {lifePct}% of the dead foe's max life, whichever is larger ({damage} {element} damage)."
     },
     {
       "id": "low_life_shield",
@@ -73,7 +76,8 @@
       "scale": [
         "absorb"
       ],
-      "flash": "#ffe7a0"
+      "flash": "#ffe7a0",
+      "textPct": "When life falls below {hpPct}%, gain a shield equal to {pct}% of max life ({absorb}). {cooldown}s cooldown."
     },
     {
       "id": "nth_strike",
@@ -83,7 +87,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#c8e6ff"
+      "flash": "#c8e6ff",
+      "textPct": "Every {every}th hit chains {pct}% of the hit ({damage} {element} damage) to a nearby foe."
     },
     {
       "id": "freeze_attackers",
@@ -103,7 +108,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#d4a36a"
+      "flash": "#d4a36a",
+      "textPct": "When hit, deal {pct}% of your weapon hit ({damage} {element} damage) to the attacker and nearby foes."
     },
     {
       "id": "life_on_hit",
@@ -113,7 +119,8 @@
       "scale": [
         "heal"
       ],
-      "flash": "#9ddea0"
+      "flash": "#9ddea0",
+      "textPct": "Hits restore {pct}% of max life ({heal} life)."
     },
     {
       "id": "mana_on_kill",
@@ -123,7 +130,8 @@
       "scale": [
         "mana"
       ],
-      "flash": "#7ea7ff"
+      "flash": "#7ea7ff",
+      "textPct": "Kills restore {pct}% of max mana ({mana} mana)."
     },
     {
       "id": "haste_on_kill",
@@ -145,7 +153,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#ff6a3a"
+      "flash": "#ff6a3a",
+      "textPct": "Critical hits ignite the target for {pct}% of the hit ({damage} fire damage)."
     },
     {
       "id": "brand",
@@ -155,7 +164,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#8fd36a"
+      "flash": "#8fd36a",
+      "textPct": "Hits apply a brand. At {stacks} stacks the mark bursts for {pct}% of the hit ({damage} {element} damage)."
     },
     {
       "id": "frost_on_hit",
@@ -175,7 +185,8 @@
       "scale": [
         "damage"
       ],
-      "flash": "#ff8d7a"
+      "flash": "#ff8d7a",
+      "textPct": "Hits against foes below {hpPct}% life deal {pct}% of the hit ({damage} bonus {element} damage)."
     },
     {
       "id": "ward_on_hit",
@@ -186,7 +197,8 @@
         "absorb",
         "absorbMax"
       ],
-      "flash": "#ffe7c0"
+      "flash": "#ffe7c0",
+      "textPct": "Hits grant a ward equal to {pct}% of max life ({absorb}), up to {maxPct}% of max life ({absorbMax})."
     },
     {
       "id": "life_on_kill",
@@ -196,7 +208,8 @@
       "scale": [
         "heal"
       ],
-      "flash": "#ffb0a0"
+      "flash": "#ffb0a0",
+      "textPct": "Kills restore {pct}% of max life ({heal} life)."
     },
     {
       "id": "spark_coal",
@@ -219,7 +232,8 @@
         "mana"
       ],
       "flash": "#7ea7ff",
-      "kotoPolish": true
+      "kotoPolish": true,
+      "textPct": "Spell hits on Kindled foes restore {pct}% of max mana ({mana} mana). Cinder Bloom's radius is {bloomRadius}% larger."
     },
     {
       "id": "slag_rock",

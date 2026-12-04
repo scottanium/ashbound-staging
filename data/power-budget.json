@@ -9,21 +9,31 @@
     "rarityBlend": {
       "fromIlvl": 14,
       "fullIlvl": 50,
-      "exempt": ["unique", "set"],
+      "exempt": [
+        "unique",
+        "set"
+      ],
       "aboutExempt": "Uniques and set pieces keep their table rarity for the rank they dropped at: they are hand-tuned and gated by their own qlvl. v87f: a rank gained at the Forge (power.json crafting.rankUpFamily) is blended by item level like normal gear (js/ab-budget.js forgedRarity). Remove a family from this list to blend it too.",
       "about": "effectiveRarity = 1 + (rarityPower-1) x clamp((ilvl-fromIlvl)/(fullIlvl-fromIlvl), 0, 1). At ilvl 14 and below every rarity has effective 1.0 (Act 1 stays unchanged). At 50 the table in power.json is used in full (Legendary 1.8, Fabled 3.5, Mythical 7)."
     }
   },
   "systemShares": {
     "about": "Maximum extra combat power each system may add, as a fraction of that item's level-and-rarity base. Shares are additive. All systems together (except awaken) may not add more than combinedCap.",
-    "affixesSlotsImbue": 0.40,
+    "affixesSlotsImbue": 0.4,
     "hone": 0.15,
-    "enchant": 0.20,
+    "enchant": 0.2,
     "setBinding": 0.15,
-    "gems": 0.10,
+    "gems": 0.1,
     "runewords": 0.25,
-    "combinedCap": 1.00,
-    "enforce": {"hone": true, "gems": false, "runewords": false, "enchant": true, "setBinding": true, "combinedCap": true},
+    "combinedCap": 1.0,
+    "enforce": {
+      "hone": true,
+      "gems": false,
+      "runewords": false,
+      "enchant": true,
+      "setBinding": true,
+      "combinedCap": true
+    },
     "aboutEnforce": "v84w (js/ab-budget.js meter): shares are measured on a weapon's offense score (as tests/power_budget.py), taken from the item as it rolled (level-and-rarity item power on the base plus its affixes at pool values). Hone is enforced (the forge refuses a hone past the share; saves are re-capped on load, originals kept in affix.overBudget). gems and runewords are measured but not clamped yet: today's socket and Elder runeword numbers are far over 10% / 25% at level 50, so clamping them would shrink endgame gear (Tink/Scott decision, see docs/POWER-BUDGET.md). Set true to clamp them at runtime (stat bag and tooltip). enchant and setBinding are not built yet; their shares apply when they are. affixesSlotsImbue is enforced by structure (rarity slot count, imbue only to that count, item-level tier cap), not by a number.",
     "notes": {
       "affixesSlotsImbue": "Slot count follows rarity (Epic 4, Legendary 5, Mythical 6), but each affix's raw numbers are capped by the item level's tier. Imbue only fills empty slots up to that rarity cap; it does not raise the cap.",
@@ -37,12 +47,30 @@
   "awaken": {
     "about": "Awaken is the late-game multiplier on top of base, not one of the additive shares. The L50 fully awakened Mythical vs L50 Epic target (~30x) stays. What changes is that low-level items cannot reach the high stages.",
     "unlockByIlvl": [
-      [1, 0],
-      [20, 1],
-      [30, 2],
-      [40, 3],
-      [45, 4],
-      [50, 5]
+      [
+        1,
+        0
+      ],
+      [
+        20,
+        1
+      ],
+      [
+        30,
+        2
+      ],
+      [
+        40,
+        3
+      ],
+      [
+        45,
+        4
+      ],
+      [
+        50,
+        5
+      ]
     ],
     "aboutUnlock": "v84w (enforced in js/ab-budget.js): a stage opens at its item level. Below 20 an item stays Dormant (so all of Act 1, item level 14 and under). Stirring (x1.3) at 20, Watching (x1.7) at 30, Hungry (x2.3) at 40, Ravenous (x3.1) at 45, Awake (x4.3) only at 50. Also limited by maxStageByRarity in power.json (Epic 1, Legendary 2, Fabled 3, Mythical 5). An old save's earned stage is kept; the item just fights at the stage its item level allows.",
     "replaces": "v1 maxStageByIlvl [[14,0],[20,1],[30,2],[40,3],[45,4],[50,5]] read as 'at or below'; that reading gave stage 5 from item level 46, so v84w reads the same numbers as unlock levels."
@@ -51,13 +79,27 @@
     "about": "A fully juiced low-level item must not rival real high-level gear. The test crafts the best possible L10 Mythical (max affixes, hone to the ilvl tier cap, imbue to the rarity cap, plus the designed set-binding share) and fails if its offense score gets too close to a typical L50 Epic or Legendary.",
     "lowIlvl": 10,
     "lowRarity": "mythical",
-    "includeSystems": ["affixesSlotsImbue", "hone", "setBinding"],
+    "includeSystems": [
+      "affixesSlotsImbue",
+      "hone",
+      "setBinding"
+    ],
     "includeAwakenOnLow": false,
     "includeAwakenOnReference": true,
-    "epicRatioCap": 0.50,
+    "epicRatioCap": 0.5,
     "legendaryRatioCap": 0.35,
-    "referenceEpic": {"ilvl": 50, "rarity": "epic", "awakenToRarityCap": true, "maxAffixesAndHone": true},
-    "referenceLegendary": {"ilvl": 50, "rarity": "legendary", "awakenToRarityCap": true, "maxAffixesAndHone": true},
+    "referenceEpic": {
+      "ilvl": 50,
+      "rarity": "epic",
+      "awakenToRarityCap": true,
+      "maxAffixesAndHone": true
+    },
+    "referenceLegendary": {
+      "ilvl": 50,
+      "rarity": "legendary",
+      "awakenToRarityCap": true,
+      "maxAffixesAndHone": true
+    },
     "score": "offense: scaled average weapon damage, plus scaled flat elemental, plus enhanced-damage applied to that weapon damage. This is what makes a low-level item feel like it can replace a high-level one.",
     "weaponBase": "spire_blade",
     "aboutBase": "Same base at both item levels, because item power is meant to scale a given base as its item level rises. spire_blade matches the existing r18_power tests. A second diagnostic row uses the strongest native base at each item level (kiln_maul at L10, heart_mallet at L50) because the current pool has no bases above ilvl 16."
@@ -65,11 +107,105 @@
   "signatureEffects": {
     "enabled": true,
     "about": "v88t (Scott t1127u): unique, Ashen, set-bonus and runeword signature effects (damage, heal, absorb, mana) are flat packets. They already scale with item level (levelPower) and awaken stage, but their rank multiplier is unique-effects.json rarityMul (Legendary 1.35, Fabled 1.8, Mythical 2.2). Item stats use power.json rarityPower (Legendary 1.8, Fabled 3.5, Mythical 7). This catch-up closes part of that rank gap so a signature is meaningful next to endgame hits and life. Only the keys listed are multiplied. move, ias, duration and chance are not. The extra is blended by item level from blend.fromIlvl to fullIlvl, so item level 14 and under is unchanged (Act 1). familyMul scales that extra per family, because the Epic-base numbers differ: normal runewords and 2-piece sets start small, Elder words are already large. Formula: factor = 1 + (rarityPower(rank) / rarityMul(rank) - 1) x strength x itemLevelBlend x familyMul. neverNerf: a factor below 1 is raised to 1. enabled:false restores the v88s numbers.",
-    "keys": ["damage", "heal", "absorb", "absorbMax", "mana", "amount"],
+    "keys": [
+      "damage",
+      "heal",
+      "absorb",
+      "absorbMax",
+      "mana",
+      "amount"
+    ],
     "strength": 0.45,
-    "blend": {"fromIlvl": 14, "fullIlvl": 50},
+    "blend": {
+      "fromIlvl": 14,
+      "fullIlvl": 50
+    },
     "neverNerf": true,
-    "familyMul": {"unique": 1.0, "ashen": 0.7, "runeword": 1.7, "elder": 0.4, "setTwo": 3.6, "setFull": 1.0},
-    "familyAbout": "unique = non-Ashen uniques. ashen = Ashen uniques. runeword = normal runeword signatures (rank capped at Fabled). elder = Elder runeword signatures. setTwo = a set's 2-piece effect row. setFull = the full-set effect row. Sets have no awaken stage, so the 2-piece row needs the larger familyMul to be felt; a maxed unique effect still stays ahead of it."
+    "familyMul": {
+      "unique": 1.0,
+      "ashen": 0.7,
+      "runeword": 1.7,
+      "elder": 0.4,
+      "setTwo": 3.6,
+      "setFull": 1.0
+    },
+    "familyAbout": "unique = non-Ashen uniques. ashen = Ashen uniques. runeword = normal runeword signatures (rank capped at Fabled). elder = Elder runeword signatures. setTwo = a set's 2-piece effect row. setFull = the full-set effect row. Sets have no awaken stage, so the 2-piece row needs the larger familyMul to be felt; a maxed unique effect still stays ahead of it.",
+    "percent": {
+      "enabled": true,
+      "about": "v88v (Scott t1134u): signature magnitudes are a percent of a reference, not a flat packet. Damage procs (hit burst, every Nth hit, crit ignite, brand, execute) are a percent of the triggering hit. Thorns is a percent of the current weapon hit. Explode-on-kill is the larger of a percent of the killing hit and a percent of the dead foe's max life, capped at capOfHit percent of the killing hit. Shields and heals are a percent of the player's max life. Mana is a percent of max mana. The percent = type pct x familyMul x capstoneMul (capstones only) x ilvl blend. Ilvl blend is lowMul at lowIlvl and 1 at fullIlvl and above, so low-level items are clearly weaker. Rarity rank, awaken stage and the v88t flat catch-up are not applied on top: the reference (your hit, life or mana) already carries gear power. maxPct caps the resulting percent. Proc damage (kind effect, explode, thorns, dot, lava) does not trigger other signature effects. enabled:false restores the v88t flat numbers.",
+      "lowIlvl": 1,
+      "lowMul": 0.35,
+      "fullIlvl": 50,
+      "capstoneMul": 1.35,
+      "maxPct": 250,
+      "weaponIncludesElements": true,
+      "familyMul": {
+        "unique": 1.0,
+        "ashen": 1.2,
+        "runeword": 0.8,
+        "elder": 1.15,
+        "setTwo": 0.75,
+        "setFull": 1.25
+      },
+      "familyAbout": "Elder runewords and Ashen uniques sit above normal runewords. A full-set row is bigger than a 2-piece row. Capstones use capstoneMul on top.",
+      "types": {
+        "hit_burst": {
+          "of": "hit",
+          "pct": 55
+        },
+        "nth_strike": {
+          "of": "hit",
+          "pct": 80
+        },
+        "thorns_nova": {
+          "of": "weapon",
+          "pct": 40
+        },
+        "crit_ignite": {
+          "of": "hit",
+          "pct": 22
+        },
+        "brand": {
+          "of": "hit",
+          "pct": 75
+        },
+        "execute": {
+          "of": "hit",
+          "pct": 50
+        },
+        "kill_explode": {
+          "of": "kill",
+          "pct": 90,
+          "monsterLifePct": 5,
+          "combine": "max",
+          "capOfHit": 160
+        },
+        "low_life_shield": {
+          "of": "life",
+          "pct": 18
+        },
+        "ward_on_hit": {
+          "of": "life",
+          "pct": 3.6,
+          "maxPct": 10
+        },
+        "life_on_hit": {
+          "of": "life",
+          "pct": 2
+        },
+        "life_on_kill": {
+          "of": "life",
+          "pct": 6
+        },
+        "mana_on_kill": {
+          "of": "mana",
+          "pct": 22
+        },
+        "kindled_mana": {
+          "of": "mana",
+          "pct": 6.5
+        }
+      }
+    }
   }
 }

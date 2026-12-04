@@ -121,7 +121,7 @@
         },
         {
           "id": "cube_phone",
-          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button — you no longer have to hunt for To box only after opening the old bench panel."
+          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button \u2014 you no longer have to hunt for To box only after opening the old bench panel."
         },
         {
           "id": "spawn_toast",
@@ -186,6 +186,38 @@
         {
           "id": "qb_no_idle",
           "text": "Quick build and loadout presets never equip two copies of the same unique, and never two items whose signature abilities share a type, so nothing is left idle. If the first pick would conflict, the next-best unique is used instead."
+        }
+      ]
+    },
+    "v88v": {
+      "title": "What's new in v88v",
+      "intro": "Unique, Ashen, set and runeword signature effects now scale with your hits, life and mana instead of a flat number.",
+      "items": [
+        {
+          "id": "signature_percent",
+          "text": "Damage procs (burst on hit, every Nth hit, crit ignite, brand, execute) deal a percent of the hit that triggered them. Thorns deals a percent of your weapon hit. Explode-on-kill deals the larger of a percent of the killing hit and a percent of the dead foe's max life, capped so a huge foe cannot explode for many times your hit. Shields and heals are a percent of your max life. Mana restored is a percent of your max mana. The percents live in data/power-budget.json signatureEffects.percent."
+        },
+        {
+          "id": "signature_level_family",
+          "text": "Low item level signatures are clearly weaker: item level 1 is 35% of the full percent, rising to the full percent at item level 50 and above. Elder runewords and Ashen uniques are above normal runewords. Capstones and explode-on-kill are bigger than a chance burst. A chance-based burst is tuned to add about 10-25% effective damage once its chance is counted."
+        },
+        {
+          "id": "signature_tooltip_chain",
+          "text": "The item box shows both the percent and the current number at your stats. Proc damage cannot trigger other signature effects."
+        }
+      ]
+    },
+    "v88w": {
+      "title": "What's new in v88w",
+      "intro": "Test Grounds can clear the ground and despawn packs, and a few signature percents that had slipped below v88u are restored.",
+      "items": [
+        {
+          "id": "clear_ground",
+          "text": "The Spawn panel in Test Grounds has Clear Ground and Clear Mobs. Clear Ground removes every item lying on the ground here and does not touch your bag or stash. Clear Mobs despawns the packs you spawned and leaves the training dummy; it does not drop loot. Open the panel with the Spawn chip. Both only work in Test Grounds."
+        },
+        {
+          "id": "signature_mana_ward",
+          "text": "Mana on kill, kindled mana and the per-hit ward were brought back up so they are not weaker than v88u at item level 50. A normal runeword burst (Emberwake) now adds at least 10% effective damage once its chance is counted."
         }
       ]
     }

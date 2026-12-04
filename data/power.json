@@ -1356,7 +1356,7 @@
    "emberwake": {
     "name": "Ember Wake",
     "type": "hit_burst",
-    "chance": 20,
+    "chance": 25,
     "damage": 20,
     "element": "fire",
     "radius": 1.3
