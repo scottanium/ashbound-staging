@@ -793,6 +793,47 @@
     if (el && V.listTop) el.scrollTop = V.listTop;
   }
 
+  function vendorListHtml() {
+    var rows = catalog(), h = [];
+    if (!rows.length) h.push('<p class="small muted">Nothing matches.</p>');
+    rows.forEach(function (r) {
+      var thumb = '<span class="shop-ico tv-ico"></span>';
+      try {
+        var sample = (V.preview && V.pick === r.id) ? V.preview : null;
+        if (sample) thumb = iconHtml(sample);
+        else if (root.ASHBOUND && ASHBOUND.itemIcon) thumb = iconHtml(thumbItem(r));
+      } catch (err) {}
+      h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '">' + thumb + '<span class="tv-name">' + esc(r.name) + '</span><span class="small muted">' + esc(r.kind + (r.slot ? " · " + r.slot : "")) + "</span></button>");
+    });
+    if (rows.length) h.push('<p class="small muted tv-count" data-tv-count="' + rows.length + '">' + rows.length + (rows.length === 1 ? " match" : " matches") + ".</p>");
+    return h.join("");
+  }
+  function paintVendorList() {
+    var list = typeof document !== "undefined" && document.getElementById("tv-list");
+    if (!list) return false;
+    var top = list.scrollTop;
+    list.innerHTML = vendorListHtml();
+    list.scrollTop = (V.listTop || top);
+    return true;
+  }
+  function rememberSearchCaret() {
+    var el = typeof document !== "undefined" && document.getElementById("tv-search");
+    if (el && document.activeElement === el) {
+      V._keepQ = true;
+      try { V._caret = el.selectionStart; } catch (e) { V._caret = (V.q || "").length; }
+    } else V._keepQ = false;
+  }
+  function restoreSearchFocus() {
+    if (!V._keepQ) return;
+    var el = typeof document !== "undefined" && document.getElementById("tv-search");
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    try {
+      var c = V._caret == null ? (el.value || "").length : V._caret;
+      if (el.setSelectionRange) el.setSelectionRange(c, c);
+    } catch (e) {}
+  }
+
   function vendorHtml() {
     if (!on()) return '<p class="small">The test kit is off.</p>';
     var p = player();
@@ -802,13 +843,12 @@
     var cats = P().vendorCats || [], rares = (P().rarities || []).slice();
     if (!rares.some(function (x) { return x[0] === "rare"; })) rares.unshift(["rare", "Rare"]);
     if (!rares.some(function (x) { return x[0] === "magic"; })) rares.unshift(["magic", "Magic"]);
-    var rows = catalog(), shown = rows.slice(0, 40);
     var slots = ["", "weapon", "offhand", "helm", "armor", "gloves", "boots", "belt", "ring", "amulet"];
     var h = [];
     h.push('<div class="tv" data-ab-scroll-root="testvendor">');
     h.push("<h3 class=\"tv-title\">" + esc(T("vendorTitle")) + "</h3>");
     h.push('<p class="small muted">' + esc(T("price")) + ". Search, pick a category, then buy to the bag or put it on.</p>");
-    h.push('<input class="tt-in tv-search" data-tv="q" type="search" placeholder="Search name or base" value="' + esc(V.q) + '">');
+    h.push('<input id="tv-search" class="tt-in tv-search" data-tv="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search name or base" value="' + esc(V.q) + '">');
     h.push('<div class="tv-cats">');
     cats.forEach(function (c) {
       h.push('<button type="button" class="btn slim' + (V.cat === c[0] ? " primary" : "") + '" data-act="tt-tv-cat" data-cat="' + esc(c[0]) + '">' + esc(c[1]) + "</button>");
@@ -839,20 +879,7 @@
       '<option value="1"' + (V.maxUp ? " selected" : "") + ">Temper and tier maxed</option></select></label>");
     h.push("</div>");
     h.push('<div class="tv-list" id="tv-list">');
-    if (!shown.length) h.push('<p class="small muted">Nothing matches.</p>');
-    shown.forEach(function (r) {
-      var thumb = '<span class="shop-ico tv-ico"></span>';
-      try {
-        var sample = (V.preview && V.pick === r.id) ? V.preview : null;
-        if (!sample && (r.kind === "base" || r.def || r.id)) {
-          /* cheap icon: reuse last-built preview only; otherwise a bare plate */
-        }
-        if (sample) thumb = iconHtml(sample);
-        else if (root.ASHBOUND && ASHBOUND.itemIcon) thumb = iconHtml(thumbItem(r));
-      } catch (err) {}
-      h.push('<button type="button" class="tv-row' + (V.pick === r.id ? " on" : "") + '" data-act="tt-tv-pick" data-id="' + esc(r.id) + '">' + thumb + '<span class="tv-name">' + esc(r.name) + '</span><span class="small muted">' + esc(r.kind + (r.slot ? " · " + r.slot : "")) + "</span></button>");
-    });
-    if (rows.length > shown.length) h.push('<p class="small muted">Showing ' + shown.length + " of " + rows.length + ". Type to narrow the list.</p>");
+    h.push(vendorListHtml());
     h.push("</div>");
     if (V.pick) {
       h.push('<div class="row tv-buy"><button type="button" class="btn primary" data-act="tt-tv-bag">' + esc(T("buyBag")) + "</button>");
@@ -862,14 +889,14 @@
     h.push('<button type="button" class="btn" data-act="panel" data-panel="menu">Back to Menu</button>');
     h.push("</div>");
     if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(restoreListScroll);
-      requestAnimationFrame(function () { requestAnimationFrame(restoreListScroll); });
+      requestAnimationFrame(function () { restoreListScroll(); restoreSearchFocus(); });
+      requestAnimationFrame(function () { requestAnimationFrame(function () { restoreListScroll(); restoreSearchFocus(); }); });
     }
-    setTimeout(restoreListScroll, 0);
-    setTimeout(restoreListScroll, 50);
-    setTimeout(restoreListScroll, 120);
-    setTimeout(restoreListScroll, 300);
-    setTimeout(restoreListScroll, 450);
+    setTimeout(function () { restoreListScroll(); restoreSearchFocus(); }, 0);
+    setTimeout(function () { restoreListScroll(); restoreSearchFocus(); }, 50);
+    setTimeout(function () { restoreListScroll(); restoreSearchFocus(); }, 120);
+    setTimeout(function () { restoreListScroll(); restoreSearchFocus(); }, 300);
+    setTimeout(function () { restoreListScroll(); restoreSearchFocus(); }, 450);
     return h.join("");
   }
 
@@ -929,12 +956,25 @@
     }, true);
     document.addEventListener("input", function (ev) {
       var el = ev.target;
-      if (el && el.dataset && el.dataset.tv === "q") { V.q = el.value; if (B && B.refresh) B.refresh(); }
+      if (el && el.dataset && el.dataset.tv === "q") {
+        /* v88w1: never rebuild the panel (or the input) on a keystroke — that steals iOS focus and the caret. */
+        V.q = el.value;
+        V._keepQ = true;
+        try { V._caret = el.selectionStart; } catch (e) { V._caret = (V.q || "").length; }
+        if (V._qTimer) { clearTimeout(V._qTimer); V._qTimer = 0; }
+        V._qTimer = setTimeout(function () { V._qTimer = 0; paintVendorList(); }, 160);
+      }
     });
     var _rf = B && B.refresh;
     if (_rf && !B._tkListHook) {
       B._tkListHook = true;
-      B.refresh = function () { var r = _rf.apply(this, arguments); if (typeof requestAnimationFrame === "function") requestAnimationFrame(restoreListScroll); else setTimeout(restoreListScroll, 0); return r; };
+      B.refresh = function () {
+        rememberSearchCaret();
+        var r = _rf.apply(this, arguments);
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(function () { restoreListScroll(); restoreSearchFocus(); });
+        else setTimeout(function () { restoreListScroll(); restoreSearchFocus(); }, 0);
+        return r;
+      };
     }
     if (!document.getElementById("ab-tk-style")) {
       var st = document.createElement("style"); st.id = "ab-tk-style";
@@ -942,7 +982,7 @@
         ".tv-title{margin:0;font-size:16px}.tv-search{min-height:44px;width:100%;box-sizing:border-box}" +
         ".tv-cats,.tv-buy{display:flex;flex-wrap:wrap;gap:6px}.tv-cats .btn{min-height:44px;flex:1 1 110px}" +
         ".tv-filters{display:flex;flex-direction:column;gap:6px}" +
-        ".tv-list{display:flex;flex-direction:column;gap:4px;max-height:min(46vh,220px);overflow:auto;-webkit-overflow-scrolling:touch}" +
+        ".tv-list{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:140px;max-height:min(58vh,420px);overflow:auto;-webkit-overflow-scrolling:touch}" +
         ".tv-row{display:flex;justify-content:flex-start;align-items:center;gap:8px;min-height:48px;padding:4px 10px;text-align:left;background:#1c1612;color:#f0e2c4;border:1px solid var(--line-dim,#4a3a28);border-radius:8px}" +
         ".tv-row .shop-ico,.tv-row .tv-ico{width:40px;height:40px;padding:2px;box-sizing:border-box;flex:none}" +
         ".tv-row .tv-name{flex:1;min-width:0}" +
@@ -957,7 +997,7 @@
   if (on()) try { syncZones(); } catch (e) {}
 
   root.ABTestKit = {
-    on: on, syncZones: syncZones, toolsHtml: toolsHtml, vendorHtml: vendorHtml, menuButtons: menuButtons,
+    on: on, syncZones: syncZones, toolsHtml: toolsHtml, vendorHtml: vendorHtml, vendorCatalog: catalog, menuButtons: menuButtons,
     act: act, goGrounds: goGrounds, applyQuickBuild: applyQuickBuild, backupNow: backupNow,
     restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, previewItem: previewItem, state: { Q: Q, V: V }, grant: function (pl) {
       return root.ABZones && ABZones.grantGrounds ? ABZones.grantGrounds(pl || player()) : false;
@@ -1385,15 +1425,20 @@
       arenaHud = document.createElement("div");
       arenaHud.id = "ab-arena-hud";
       document.body.appendChild(arenaHud);
-      var lastHudAct = 0;
+      var lastHudAct = 0, lastHudName = "", swallowClickUntil = 0;
       function onHudAct(ev) {
         var btn = ev.target && ev.target.closest && ev.target.closest("[data-act]");
         if (!btn || !arenaHud.contains(btn)) return;
         ev.preventDefault(); ev.stopPropagation();
+        /* v88w1: iOS can fire a compatibility click well after pointerup. Swallow that click so Spawn / Clear / Kill do not run twice, and so an old close-on-chip path cannot undo an open. */
+        if (ev.type === "click" && Date.now() < swallowClickUntil) return;
+        if (ev.type === "pointerup") swallowClickUntil = Date.now() + 800;
+        var name = btn.getAttribute("data-act");
         var now = Date.now();
-        if (now - lastHudAct < 400) return; /* pointerup + click must not double-fire */
+        if (name === lastHudName && now - lastHudAct < 400) return; /* same button only — opening then tapping Spawn must still work */
         lastHudAct = now;
-        actEx(btn.getAttribute("data-act"), { id: btn.getAttribute("data-id"), n: btn.getAttribute("data-n") });
+        lastHudName = name;
+        actEx(name, { id: btn.getAttribute("data-id"), n: btn.getAttribute("data-n") });
         if (B && B.refresh) B.refresh();
       }
       arenaHud.addEventListener("pointerup", onHudAct);
@@ -1409,7 +1454,8 @@
     var sc = spawnScale(false), maxT = maxRiftTier(), cur = String(currentTier()), i;
     var h = [];
     h.push('<div class="ah-chip">');
-    h.push('<button type="button" class="btn primary ah-chip-btn" data-act="' + (open ? "tt-ar-close" : "tt-ar-open") + '" aria-expanded="' + (open ? "true" : "false") + '">' + esc(T("chip") || "Spawn") + "</button>");
+    /* v88w1: the chip only opens. A delayed iOS click after pointerup used to hit this same button after it flipped to tt-ar-close and shut the panel. Close with X. */
+    h.push('<button type="button" class="btn primary ah-chip-btn" data-act="tt-ar-open" aria-expanded="' + (open ? "true" : "false") + '">' + esc(T("chip") || "Spawn") + "</button>");
     if (H.killAllOnChip !== false) h.push('<button type="button" class="btn primary ah-kill" data-act="tt-ar-kill">' + esc(T("killAll")) + "</button>");
     h.push("</div>");
     if (open) {
@@ -1723,8 +1769,8 @@
         ".wn-tick .btn{min-height:44px;flex:1 1 80px}" +
         ".wn-note{display:block;width:100%;box-sizing:border-box;min-height:72px;margin-top:8px;padding:8px;border:1px solid var(--line-dim,#4a3a28);border-radius:8px;background:#120e0b;color:#f0e2c4;font:13px/1.35 system-ui,sans-serif}" +
         "#panel.wn-kb .wn{padding-bottom:max(96px, var(--wn-kb, 0px))}" +
-        "#ab-arena-hud{position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));left:50%;transform:translateX(-50%);right:auto;bottom:auto;z-index:" + ((hudCfg().z) || 37) + ";" +
-        "display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(" + ((hudCfg().maxWidth) || 300) + "px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));" +
+        "#ab-arena-hud{position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));left:50%;transform:translateX(-50%);right:auto;bottom:auto;z-index:" + ((hudCfg().z) || 120) + ";" +
+        "display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(" + ((hudCfg().maxWidth) || 300) + "px,calc(100vw - 24px - max(" + ((hudCfg().islandClear) || 59) + "px, env(safe-area-inset-left,0px)) - max(" + ((hudCfg().islandClear) || 59) + "px, env(safe-area-inset-right,0px))));" +
         "max-height:calc(100dvh - " + ((hudCfg().skillClear) || 120) + "px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;" +
         "padding:6px 8px;background:rgba(18,13,10,.82);border:1px solid #8d6840;border-radius:10px;" +
         "box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;-webkit-user-select:none}" +
