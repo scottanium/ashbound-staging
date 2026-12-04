@@ -229,6 +229,11 @@
     }
     w.monsters = (w.monsters || []).filter(function (m) { return !isDummy(m); });
     var want = (cfg().towns || {})[w.id];
+    /* v88u: Test Grounds dummy lives in data/test-grounds.json layout.dummy so it stays clear of the spawn arena */
+    if (w.id === "test_grounds") {
+      var L = ((data().testGrounds || {}).layout || {}), d = L.dummy;
+      if (d && d.length >= 2) want = { x: d[0], y: d[1] };
+    }
     var pos = placeAt(w, want);
     w.monsters.push(makeDummy(w, pos));
     return 1;

@@ -242,13 +242,63 @@
     if (def.classId && def.classId === cls) s += 40;
     return s;
   }
-  function bestSpecialForSlot(slot, p, ilvl) {
+  /* v88u (Scott t1133u): Quick build / loadout presets never equip the same unique twice,
+     and never two items whose signature (or a set bonus that would now turn on) share an effect type,
+     so nothing is idle. used = { ids, types, sets }. */
+  function setDefOf(def) {
+    var bag = ((D().setDefs && D().setDefs.sets) || D().sets || {}), sid = def && (def.setId || def.set);
+    if (!sid) return null;
+    if (Array.isArray(bag)) {
+      var i; for (i = 0; i < bag.length; i++) if (bag[i] && bag[i].id === sid) return bag[i];
+      return null;
+    }
+    return bag[sid] || null;
+  }
+  function defFxTypes(def) {
+    var t = [];
+    if (def && def.effect && def.effect.type) t.push(def.effect.type);
+    if (def && def.capstone && def.capstone.type) t.push(def.capstone.type);
+    return t;
+  }
+  function setBonusTypesIfAdded(def, counts) {
+    var sd = setDefOf(def), sid = def && (def.setId || def.set), out = [], next, have;
+    if (!sd || !sid) return out;
+    have = (counts && counts[sid]) || 0;
+    next = have + 1;
+    (sd.bonuses || []).forEach(function (row) {
+      if (row && row.effect && row.effect.type && next >= (row.count || 0) && have < (row.count || 0)) out.push(row.effect.type);
+    });
+    return out;
+  }
+  function conflictsUsed(def, used) {
+    if (!used) return false;
+    var id = def && (def.id || def.uniqueId || def.setItemId);
+    if (id && used.ids && used.ids[id]) return true;
+    if (def && def.uniqueId && used.ids && used.ids[def.uniqueId]) return true;
+    if (def && def.setItemId && used.ids && used.ids[def.setItemId]) return true;
+    var types = defFxTypes(def).concat(setBonusTypesIfAdded(def, used.sets || {})), i;
+    for (i = 0; i < types.length; i++) if (used.types && used.types[types[i]]) return true;
+    return false;
+  }
+  function markUsed(used, def) {
+    if (!used || !def) return used;
+    used.ids = used.ids || {}; used.types = used.types || {}; used.sets = used.sets || {};
+    if (def.id) used.ids[def.id] = 1;
+    if (def.uniqueId) used.ids[def.uniqueId] = 1;
+    if (def.setItemId) used.ids[def.setItemId] = 1;
+    defFxTypes(def).forEach(function (ty) { used.types[ty] = 1; });
+    setBonusTypesIfAdded(def, used.sets).forEach(function (ty) { used.types[ty] = 1; });
+    if (def.setId || def.set) used.sets[def.setId || def.set] = (used.sets[def.setId || def.set] || 0) + 1;
+    return used;
+  }
+  function bestSpecialForSlot(slot, p, ilvl, used) {
     var cls = p.classId || "", best = null, bestS = -1e9, i, def, list, s;
     list = uniques().concat(sets());
     for (i = 0; i < list.length; i++) {
       def = list[i];
       if (!defLegalFor(def, slot, ilvl, p.level)) continue;
       if (isClassWeaponDef(def) && def.classId && def.classId !== cls) continue;
+      if (conflictsUsed(def, used)) continue;
       s = scoreDef(def, slot, p, ilvl);
       if (s > bestS) { bestS = s; best = def; }
     }
@@ -334,15 +384,15 @@
     if (!B || !B.le) return [];
     var slots = P().slots || ["weapon", "offhand", "helm", "armor", "gloves", "boots", "belt", "ring1", "ring2", "amulet"];
     var preset = classPreset(p);
-    var out = [], used2h = false, i, slot, it, def, base, kind, report = [];
+    var out = [], used2h = false, i, slot, it, def, base, kind, report = [], usedFx = { ids: {}, types: {}, sets: {} };
     for (i = 0; i < slots.length; i++) {
       slot = slots[i];
       if (slot === "offhand" && used2h) { p.equipment.offhand = null; continue; }
       it = null; kind = "mythical";
-      def = bestSpecialForSlot(slot, p, ilvl);
+      def = bestSpecialForSlot(slot, p, ilvl, usedFx);
       if (def) {
         it = makeSpecial(def, ilvl, rarity);
-        if (it) kind = isClassWeaponDef(def) ? "classWeapon" : (isAshenDef(def) ? "ashen" : ((def.setId || def.setItemId) ? "set" : "unique"));
+        if (it) { kind = isClassWeaponDef(def) ? "classWeapon" : (isAshenDef(def) ? "ashen" : ((def.setId || def.setItemId) ? "set" : "unique")); markUsed(usedFx, def); }
       }
       if (!it) {
         base = bestBase(slot, ilvl, slot === "weapon" ? preset.weapon : null);
@@ -1159,6 +1209,16 @@
     var o = S(), p = player();
     return !!(on() && o && o.world && o.world.id === (G().id || "test_grounds") && p && inArenaRect(p.x, p.y, -0.2));
   }
+  function inGrounds() {
+    var o = S();
+    return !!(on() && o && o.world && o.world.id === (G().id || "test_grounds"));
+  }
+  function hudCfg() { return G().hud || {}; }
+  function hudOpen() {
+    var H = hudCfg();
+    if (H.openOnProximity) return playerInArena();
+    return !!AState.hudOpen;
+  }
   function clampToArena(m) {
     var A = arenaCfg(); if (!A || !m) return;
     var pad = 0.7, x0 = A.x0 + pad, x1 = A.x1 - pad, y0 = A.y0 + pad, y1 = A.y1 - pad;
@@ -1293,8 +1353,11 @@
   }
   function paintArenaHud() {
     if (typeof document === "undefined") return;
-    var show = on() && playerInArena();
-    if (!show) { if (arenaHud) arenaHud.classList.add("hidden"); return; }
+    var H = hudCfg();
+    /* v88u: chip stays up while in Test Grounds; the panel opens only from the chip, never from proximity (unless hud.openOnProximity). */
+    var showChip = inGrounds() && H.chipWhileInGrounds !== false;
+    var open = showChip && hudOpen();
+    if (!showChip) { if (arenaHud) arenaHud.classList.add("hidden"); return; }
     if (!arenaHud) {
       arenaHud = document.createElement("div");
       arenaHud.id = "ab-arena-hud";
@@ -1314,6 +1377,7 @@
       arenaHud.addEventListener("click", onHudAct);
     }
     arenaHud.classList.remove("hidden");
+    if (open) arenaHud.classList.add("is-open"); else arenaHud.classList.remove("is-open");
     var mons = monsterOptions(), A = arenaCfg() || {};
     if (!AState.monster) AState.monster = A.defaultMonster || (mons[0] && mons[0][0]) || "";
     if (!AState.boss) AState.boss = (A.riftBosses && A.riftBosses[0] && A.riftBosses[0].id) || "cinder_maw";
@@ -1321,32 +1385,39 @@
     currentTier();
     var sc = spawnScale(false), maxT = maxRiftTier(), cur = String(currentTier()), i;
     var h = [];
-    h.push('<div class="ah-tier" data-ar-tier-label="1">' + esc(sc.label) + "</div>");
-    h.push('<div class="ah-row">');
-    h.push('<label class="ah-lab">' + esc(T("riftTier") || "Rift tier") + '</label>');
-    h.push('<select class="tt-in ah-tier-sel" data-ar="tier" aria-label="' + esc(T("riftTier") || "Rift tier") + '">');
-    h.push('<option value="zone"' + (cur === "zone" ? " selected" : "") + ">" + esc(T("zoneLevel") || "Zone level") + "</option>");
-    for (i = 1; i <= maxT; i++) h.push('<option value="' + i + '"' + (cur === String(i) ? " selected" : "") + ">" + i + "</option>");
-    h.push("</select>");
-    h.push('<select class="tt-in" data-ar="monster">');
-    mons.forEach(function (p) { h.push('<option value="' + esc(p[0]) + '"' + (AState.monster === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"); });
-    h.push("</select>");
-    h.push('<select class="tt-in ah-pack" data-ar="pack">');
-    (A.packs || [1, 3, 5, 8]).forEach(function (n) { h.push('<option value="' + n + '"' + ((AState.pack | 0) === n ? " selected" : "") + ">" + n + "</option>"); });
-    h.push("</select>");
-    h.push('<button type="button" class="btn" data-act="tt-ar-spawn">' + esc(T("spawn")) + "</button>");
-    h.push("</div><div class=\"ah-row\">");
-    h.push('<select class="tt-in" data-ar="boss">');
-    (A.riftBosses || []).concat(A.campaignBosses || []).forEach(function (b) {
-      h.push('<option value="' + esc(b.id) + '"' + (AState.boss === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>");
-    });
-    h.push("</select>");
-    h.push('<button type="button" class="btn" data-act="tt-ar-boss">' + esc(T("spawnBoss")) + "</button>");
-    h.push('<button type="button" class="btn primary ah-kill" data-act="tt-ar-kill">' + esc(T("killAll")) + "</button>");
+    h.push('<div class="ah-chip">');
+    h.push('<button type="button" class="btn primary ah-chip-btn" data-act="' + (open ? "tt-ar-close" : "tt-ar-open") + '" aria-expanded="' + (open ? "true" : "false") + '">' + esc(T("chip") || "Spawn") + "</button>");
+    if (H.killAllOnChip !== false) h.push('<button type="button" class="btn primary ah-kill" data-act="tt-ar-kill">' + esc(T("killAll")) + "</button>");
     h.push("</div>");
+    if (open) {
+      h.push('<div class="ah-body">');
+      h.push('<div class="ah-head"><div class="ah-tier" data-ar-tier-label="1">' + esc(sc.label) + "</div>");
+      h.push('<button type="button" class="btn ah-x" data-act="tt-ar-close" aria-label="' + esc(T("close") || "Close") + '">' + esc(T("closeMark") || "\u00d7") + "</button></div>");
+      h.push('<div class="ah-row">');
+      h.push('<label class="ah-lab">' + esc(T("riftTier") || "Rift tier") + '</label>');
+      h.push('<select class="tt-in ah-tier-sel" data-ar="tier" aria-label="' + esc(T("riftTier") || "Rift tier") + '">');
+      h.push('<option value="zone"' + (cur === "zone" ? " selected" : "") + ">" + esc(T("zoneLevel") || "Zone level") + "</option>");
+      for (i = 1; i <= maxT; i++) h.push('<option value="' + i + '"' + (cur === String(i) ? " selected" : "") + ">" + i + "</option>");
+      h.push("</select>");
+      h.push('<select class="tt-in" data-ar="monster">');
+      mons.forEach(function (p) { h.push('<option value="' + esc(p[0]) + '"' + (AState.monster === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"); });
+      h.push("</select>");
+      h.push('<select class="tt-in ah-pack" data-ar="pack">');
+      (A.packs || [1, 3, 5, 8]).forEach(function (n) { h.push('<option value="' + n + '"' + ((AState.pack | 0) === n ? " selected" : "") + ">" + n + "</option>"); });
+      h.push("</select>");
+      h.push('<button type="button" class="btn" data-act="tt-ar-spawn">' + esc(T("spawn")) + "</button>");
+      h.push("</div><div class=\"ah-row\">");
+      h.push('<select class="tt-in" data-ar="boss">');
+      (A.riftBosses || []).concat(A.campaignBosses || []).forEach(function (b) {
+        h.push('<option value="' + esc(b.id) + '"' + (AState.boss === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>");
+      });
+      h.push("</select>");
+      h.push('<button type="button" class="btn" data-act="tt-ar-boss">' + esc(T("spawnBoss")) + "</button>");
+      h.push("</div></div>");
+    }
     /* v88q: never compare live innerHTML to the source string — WebKit rewrites it every
        paint, which tore down the buttons each frame and swallowed iOS click. Paint only when state changes. */
-    var html = h.join(""), key = [show ? 1 : 0, cur, AState.monster, AState.pack, AState.boss, sc.label || ""].join("|");
+    var html = h.join(""), key = [open ? 1 : 0, cur, AState.monster, AState.pack, AState.boss, sc.label || ""].join("|");
     if (arenaHud._key !== key || !arenaHud.firstChild) {
       arenaHud._key = key;
       arenaHud.innerHTML = html;
@@ -1546,6 +1617,8 @@
       else kitToast(boss.why || "Could not spawn that boss.", "bad");
       return true;
     }
+    if (e === "tt-ar-open") { AState.hudOpen = true; paintArenaHud(); return true; }
+    if (e === "tt-ar-close") { AState.hudOpen = false; paintArenaHud(); return true; }
     if (e === "tt-ar-kill") { var k = killAll(); kitToast("Cleared " + k + ".", "good"); return true; }
     if (e === "tt-wn-open") { var o2 = S(); if (o2 && o2.ui) o2.ui.panel = "whatsnew"; return true; }
     if (e === "tt-wn-tick") {
@@ -1613,18 +1686,25 @@
         ".wn-tick .btn{min-height:44px;flex:1 1 80px}" +
         ".wn-note{display:block;width:100%;box-sizing:border-box;min-height:72px;margin-top:8px;padding:8px;border:1px solid var(--line-dim,#4a3a28);border-radius:8px;background:#120e0b;color:#f0e2c4;font:13px/1.35 system-ui,sans-serif}" +
         "#panel.wn-kb .wn{padding-bottom:max(96px, var(--wn-kb, 0px))}" +
-        "#ab-arena-hud{position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));right:max(10px,env(safe-area-inset-right,0px),var(--safe-r,0px));bottom:auto;z-index:37;" +
-        "display:flex;flex-direction:column;gap:4px;max-width:min(280px,calc(100vw - 420px));padding:6px 8px;background:rgba(18,13,10,.82);border:1px solid #8d6840;border-radius:10px;" +
+        "#ab-arena-hud{position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));left:50%;transform:translateX(-50%);right:auto;bottom:auto;z-index:" + ((hudCfg().z) || 37) + ";" +
+        "display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(" + ((hudCfg().maxWidth) || 300) + "px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));" +
+        "max-height:calc(100dvh - " + ((hudCfg().skillClear) || 120) + "px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;" +
+        "padding:6px 8px;background:rgba(18,13,10,.82);border:1px solid #8d6840;border-radius:10px;" +
         "box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;-webkit-user-select:none}" +
         "#ab-arena-hud.hidden{display:none}" +
+        "#ab-arena-hud .ah-chip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}" +
+        "#ab-arena-hud .ah-chip-btn{font-weight:700}" +
+        "#ab-arena-hud .ah-head{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
+        "#ab-arena-hud .ah-x{flex:0 0 44px;min-width:44px;padding:0;font-size:20px;line-height:1}" +
+        "#ab-arena-hud .ah-body{display:flex;flex-direction:column;gap:4px}" +
         "#ab-arena-hud .ah-tier{font-size:12px;color:#f0c090;font-weight:700;letter-spacing:.02em}" +
         "#ab-arena-hud .ah-lab{font-size:11px;color:#c4b8a4;margin-right:2px}" +
         "#ab-arena-hud .ah-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}" +
-        "#ab-arena-hud .btn,#ab-arena-hud .tt-in{min-height:44px}" +
+        "#ab-arena-hud .btn,#ab-arena-hud .tt-in{min-height:" + ((hudCfg().btnMin) || 44) + "px}" +
         "#ab-arena-hud .tt-in{flex:1 1 90px;max-width:160px}" +
         "#ab-arena-hud .ah-tier-sel{flex:0 1 90px;max-width:110px}" +
-        "#ab-arena-hud .ah-kill{flex:1 1 120px;font-weight:700}" +
-        "body.left-hand #ab-arena-hud{right:auto;left:max(10px,env(safe-area-inset-left,0px),var(--safe-l,0px))}" +
+        "#ab-arena-hud .ah-kill{flex:1 1 88px;font-weight:700}" +
+        "body.left-hand #ab-arena-hud{left:50%;right:auto;transform:translateX(-50%)}" +
         "@supports (padding:max(0px)){.wn{padding-top:max(0px,env(safe-area-inset-top))}}";
       document.head.appendChild(st);
     }

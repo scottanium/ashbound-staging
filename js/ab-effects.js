@@ -214,14 +214,26 @@
     });
   }
 
+  function fillDupText(tpl, typ, peer) {
+    var typeName = (typ && typ.name) || (typ && typ.id) || "this effect";
+    var itemName = (peer && peer.name) || "another item";
+    return String(tpl || "").replace(/\{type\}/g, typeName).replace(/\{item\}/g, itemName).replace(/\{effect\}/g, typeName);
+  }
   function lineHtml(item, resolvedFx, cap) {
     if (!resolvedFx) return "";
     var typ = resolvedFx.type;
     var name = (resolvedFx.spec && resolvedFx.spec.name) || typ.name || typ.id;
     var body = formatText(typ, resolvedFx.nums);
-    var cls = cap ? "unique-sig capstone" : "unique-sig";
-    var idle = isIdle(item, resolvedFx) ? ' <span class="unique-sig-idle" data-fx-idle="1" style="color:#9a8f80;font-weight:400">' + esc(dupCfg().idleText || "(idle: a stronger copy is worn)") + "</span>" : "";
-    return '<div class="' + cls + '"><span class="unique-sig-name">' + esc(name) + "</span> " + esc(body) + idle + "</div>";
+    var idle = isIdle(item, resolvedFx);
+    var peer = idle ? idlePeer(item, resolvedFx) : overridesPeer(item, resolvedFx);
+    var cls = (cap ? "unique-sig capstone" : "unique-sig") + (idle ? " is-idle" : "");
+    var note = "";
+    if (idle) {
+      note = ' <span class="unique-sig-idle" data-fx-idle="1">' + esc(fillDupText(dupCfg().idleText || "Not active: doesn't stack with {type} from {item}. Only the strongest one works.", typ, peer)) + "</span>";
+    } else if (peer) {
+      note = ' <span class="unique-sig-override" data-fx-override="1">' + esc(fillDupText(dupCfg().overrideText || "Overrides {item}", typ, peer)) + "</span>";
+    }
+    return '<div class="' + cls + '"><span class="unique-sig-name">' + esc(name) + "</span> " + esc(body) + note + "</div>";
   }
 
   function esc(s) {
@@ -271,7 +283,10 @@
     var st = document.createElement("style");
     st.id = "ab-effects-style";
     st.textContent = ".unique-sig{color:" + col + ";font-weight:700;margin:3px 0 2px;line-height:1.3}.unique-sig-name{display:block;font-size:.92em}.unique-sig.capstone{text-shadow:0 0 6px " + col + "}" +
-      ".unique-sig.capstone.is-locked{color:" + (uniqueCardCfg().lockedColor || "#9b8f78") + ";text-shadow:none;font-weight:600;opacity:.92;font-size:11px;line-height:1.25;margin:2px 0}.unique-sig-lock{font-size:.86em;opacity:.9}.unique-sig-lockhint{display:block;font-size:.86em;font-weight:700;color:" + (uniqueCardCfg().hintColor || "#ffcf96") + "}.unique-sig-lockname{font-weight:700}";
+      ".unique-sig.capstone.is-locked{color:" + (uniqueCardCfg().lockedColor || "#9b8f78") + ";text-shadow:none;font-weight:600;opacity:.92;font-size:11px;line-height:1.25;margin:2px 0}.unique-sig-lock{font-size:.86em;opacity:.9}.unique-sig-lockhint{display:block;font-size:.86em;font-weight:700;color:" + (uniqueCardCfg().hintColor || "#ffcf96") + "}.unique-sig-lockname{font-weight:700}" +
+      ".unique-sig.is-idle{opacity:.55;color:#9a8f80;font-weight:500;text-shadow:none}" +
+      ".unique-sig-idle{display:block;font-weight:400;font-size:.92em;color:#c4b8a4;margin-top:2px}" +
+      ".unique-sig-override{display:block;font-weight:600;font-size:.92em;color:#e6c98a;margin-top:2px}";
     document.head.appendChild(st);
   }
 
@@ -695,14 +710,62 @@
     }
     return out;
   }
+  /* v88u (Scott t1132u): for a worn item, use the real loadout. For a bag item (compare view),
+     pretend it is worn in its slot so the card can say it would be idle or would override. */
+  function fxWorld(item) {
+    var pl = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player;
+    if (!pl || !item) return { player: pl, worn: false };
+    var eq = pl.equipment || {}, k, worn = false;
+    for (k in eq) if (eq[k] && item.uid && eq[k].uid === item.uid) worn = true;
+    if (worn) return { player: pl, worn: true };
+    var slot = item.slot === "ring" ? "ring1" : item.slot;
+    if (!slot) return { player: pl, worn: false };
+    var eq2 = {};
+    for (k in eq) eq2[k] = eq[k];
+    if (!item.uid) item.uid = "cmp-" + slot;
+    eq2[slot] = item;
+    return { player: { equipment: eq2 }, worn: false, virtual: true };
+  }
   function isIdle(item, fx) {
     if ((dupCfg().mode || "best") === "stack" || !item || !fx || !fx.type) return false;
-    var pl = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player, eq = pl && pl.equipment || {}, worn = false, k;
-    for (k in eq) if (eq[k] && eq[k].uid === item.uid) worn = true;
-    if (!worn) return false;
-    var act = activeEffects(pl);
-    for (var i = 0; i < act.length; i++) if (act[i].fx.type.id === fx.type.id) return !(act[i].item.uid === item.uid && !!act[i].fx.capstone === !!fx.capstone);
+    var world = fxWorld(item), pl = world.player;
+    if (!pl || (!world.worn && !world.virtual)) return false;
+    var act = activeEffects(pl), i, e;
+    for (i = 0; i < act.length; i++) {
+      e = act[i];
+      if (e.fx.type && e.fx.type.id === fx.type.id) return !(e.item.uid === item.uid && !!e.fx.capstone === !!fx.capstone);
+    }
     return false;
+  }
+  function idlePeer(item, fx) {
+    if (!isIdle(item, fx)) return null;
+    var world = fxWorld(item), act = activeEffects(world.player), i, e;
+    for (i = 0; i < act.length; i++) {
+      e = act[i];
+      if (e.fx.type && fx && fx.type && e.fx.type.id === fx.type.id) return e.item;
+    }
+    return null;
+  }
+  function overridesPeer(item, fx) {
+    if (!item || !fx || !fx.type || isIdle(item, fx) || (dupCfg().mode || "best") === "stack") return null;
+    var world = fxWorld(item), pl = world.player;
+    if (!pl || (!world.worn && !world.virtual)) return null;
+    var act = activeEffects(pl), i, e, winner = false;
+    for (i = 0; i < act.length; i++) {
+      e = act[i];
+      if (e.fx.type && e.fx.type.id === fx.type.id && e.item.uid === item.uid && !!e.fx.capstone === !!fx.capstone) winner = true;
+    }
+    if (!winner) return null;
+    var items = equippedUniques(pl).concat(setEffectItems(pl)), j, list, other = null;
+    for (i = 0; i < items.length; i++) {
+      if (items[i].uid === item.uid) continue;
+      list = effectsOn(items[i]);
+      for (j = 0; j < list.length; j++) {
+        if (list[j].type && list[j].type.id === fx.type.id) { other = items[i]; break; }
+      }
+      if (other) break;
+    }
+    return other;
   }
   function idleCopies(player) {
     var act = activeEffects(player), out = [];
@@ -774,7 +837,7 @@
     scaleMods: scaleMods,
     equipped: equippedUniques,
     passiveSum: passiveSum,
-    activeEffects: activeEffects, idleCopies: idleCopies, fxScore: fxScore, setEffectItems: setEffectItems,
+    activeEffects: activeEffects, idleCopies: idleCopies, isIdle: isIdle, idlePeer: idlePeer, overridesPeer: overridesPeer, fxScore: fxScore, setEffectItems: setEffectItems,
     passiveMax: passiveMax,
     fired: function () { return fired.slice(); },
     lastFired: function () { return fired.length ? fired[fired.length - 1] : null; },
