@@ -49,7 +49,7 @@
   function veil(e, d2, rank) {
     const p = e.player, pr = d2.params;
     X.addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 5, mods: { frw: pr.frw || 40 } });
-    p.iframes = Math.max(p.iframes || 0, pr.duration || 5);
+    if (!(window.ABTtpc && ABTtpc.noVanish && ABTtpc.noVanish(e))) p.iframes = Math.max(p.iframes || 0, pr.duration || 5); /* v88x: Rowmother blocks vanish-style untargetable */
     H().particles(e, p.x, p.y, "#6f7fa8", 16, "poison");
     e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.5, max: 0.5, color: "#6f7fa8" });
     T.veilCasts = (T.veilCasts || 0) + 1;
@@ -65,16 +65,16 @@
     buffs: ["twilight_veil", "garden_of_thorns"],
     behaviors: { tree_seed_scatter: seedScatter, tree_garden: garden, tree_fang_volley: fangVolley, tree_veil: veil },
     afterCast(e, def) {
-      if (def.id === "vanish") { e.player.iframes = Math.max(e.player.iframes || 0, P("vanish").iframes || 1.2); T.vanishes = (T.vanishes || 0) + 1; }
+      if (def.id === "vanish" && !(window.ABTtpc && ABTtpc.noVanish && ABTtpc.noVanish(e))) { e.player.iframes = Math.max(e.player.iframes || 0, P("vanish").iframes || 1.2); T.vanishes = (T.vanishes || 0) + 1; }
     },
     preDamage(e, m, a) {
       const p = e.player, trap = trapOf(e, a);
       if (trap) { trap._abFired = true; if (trap._abLife == null) trap._abLife = trap.life; T.trapHits = (T.trapHits || 0) + 1; }
       if (a.kind === "dot") return;
-      if (X.rankOf(e, "ambusher") > 0 && m.hp >= (m.maxHp || 1) * (P("ambusher").fullAt || 0.98)) {
+      if (X.rankOf(e, "ambusher") > 0 && m.hp >= (m.maxHp || 1) * (P("ambusher").fullAt || 0.98) && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) { /* v88x: Rowmother blocks first-strike-from-hide */
         mulAll(a, 1 + (P("ambusher").pct || 60) / 100); T.ambushes = (T.ambushes || 0) + 1;
       }
-      if (!trap && a.kind !== "thorns" && X.hasBuff(p, "twilight_veil")) {
+      if (!trap && a.kind !== "thorns" && X.hasBuff(p, "twilight_veil") && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) {
         const pr = P("twilight_veil"), r = X.rankOf(e, "twilight_veil") || 1;
         mulAll(a, pr.mult || 3);
         a.poison = (a.poison || 0) + H().poison(e, pr.poison, r);

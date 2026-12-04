@@ -55,6 +55,26 @@
     var u = (window.ASHBOUND_DATA && window.ASHBOUND_DATA.ui) || {}, h = u.hudLayout || {}, d = { enabled: true, orbBottom: 8, orbCenterGap: 10, dockAbove: 8, dockGap: 6, interactAbove: 8 };
     var o = {}; for (var k in d) o[k] = h[k] != null ? h[k] : d[k]; return o;
   }
+  function dodgeCfg() {
+    var u = (window.ASHBOUND_DATA && window.ASHBOUND_DATA.ui) || {}, a = u.arc || {}, d = a.dodgeSlot || u.dodgeSlot || {};
+    return {
+      enabled: d.enabled !== false && !!(d.size || d.dx || d.dy),
+      size: d.size != null ? +d.size : 44,
+      gap: d.gap != null ? +d.gap : 8,
+      dx: d.dx != null ? +d.dx : -58,
+      dy: d.dy != null ? +d.dy : 28
+    };
+  }
+  function dodgeBoxFromStrike(strike, left) {
+    var d = dodgeCfg();
+    if (!d.enabled || !strike || !strike.w) return null;
+    var cx = strike.cx + (left ? -d.dx : d.dx), cy = strike.cy + d.dy, r = d.size / 2;
+    var s = safe(), vw = innerWidth, vh = innerHeight;
+    cx = Math.max(s.left + r + d.gap, Math.min(vw - s.right - r - d.gap, cx));
+    cy = Math.max(s.top + r + d.gap, Math.min(vh - s.bottom - r - d.gap, cy));
+    return { left: cx - r, top: cy - r, right: cx + r, bottom: cy + r, cx: cx, cy: cy, w: d.size, h: d.size, size: d.size, gap: d.gap };
+  }
+  st.dodge = null;
   function flaskCfg() {
     var u = (window.ASHBOUND_DATA && window.ASHBOUND_DATA.ui) || {}, f = u.flasks || {};
     return {
@@ -217,6 +237,8 @@
       return ap - bp;
     });
     var blockers = (slotBoxes || []).concat([rect(q("#joystick"))]).filter(Boolean);
+    var dodge = dodgeBoxFromStrike(strike, left);
+    if (dodge) { blockers.push(dodge); st.dodge = dodge; }
     placeCluster(lifeKids, strike, blockers, left ? -F.lifeDX : F.lifeDX, F.lifeDY, F, vw, vh, s, edge, parent);
     placeCluster(manaKids, strike, blockers, left ? -F.manaDX : F.manaDX, F.manaDY, F, vw, vh, s, edge, parent, F.manaDropY);
   }
@@ -323,6 +345,7 @@
     var boxes = [];
     flaskBoxes().forEach(function (b) { boxes.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom }); });
     ["#minimap", "#btn-mute", "#topbar", "#quest-track"].forEach(function (sel) { var b = rect(q(sel)); if (b) boxes.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom }); });
+    if (st.dodge) boxes.push({ left: st.dodge.left, top: st.dodge.top, right: st.dodge.right, bottom: st.dodge.bottom });
     var dh = ((rect(q("#dock-right")) || {}).height) || 44, H = hudCfg();
     var top = vh - s.bottom - (H.orbBottom || 0) - dh;
     boxes.push(left ? { left: 0, top: top, right: vw / 2, bottom: vh } : { left: vw / 2, top: top, right: vw, bottom: vh });
@@ -362,6 +385,7 @@
     var Cr = cast.getBoundingClientRect();
     if (!A.width) return;
     var cx = A.left + A.width / 2, cy = A.top + A.height / 2, Rs = A.width / 2, S = slots[0].offsetWidth || 44, r = S / 2;
+    st.dodge = dodgeBoxFromStrike({ cx: cx, cy: cy, w: A.width }, left);
     // v84v-hud: the potions are placed first (they hang off Strike), then the arc is packed round Strike around them.
     // With an ultimate on screen the arc holds five buttons (the ultimate at the thumb-far end) instead of four.
     var ult = q("#skill-ult"), hasUlt = !!ult && ult.style.display !== "none" && getComputedStyle(ult).display !== "none";
@@ -633,6 +657,6 @@
       btn.style.left = (m.left - hr.left - gap - size) + "px"; btn.style.right = "auto";
     }
   }
-  window.ABHudArc = { layout: layout, soon: soon, ultOnArc: function () { return !!st.ultOnArc; }, origin: origin, avoid: avoid, placeMute: placeMute, stats: function () { return { runs: st.runs, last: st.last, avoid: (st.avoid || []).length }; } };
+  window.ABHudArc = { layout: layout, soon: soon, ultOnArc: function () { return !!st.ultOnArc; }, origin: origin, avoid: avoid, placeMute: placeMute, dodgeSlot: function () { return st.dodge ? { cx: st.dodge.cx, cy: st.dodge.cy, size: st.dodge.size, left: st.dodge.left, top: st.dodge.top, right: st.dodge.right, bottom: st.dodge.bottom, w: st.dodge.w, h: st.dodge.h } : null; }, stats: function () { return { runs: st.runs, last: st.last, avoid: (st.avoid || []).length, dodge: st.dodge }; } };
   if (window.ASHBOUND_DATA_READY) window.ASHBOUND_DATA_READY.then(boot, boot); else addEventListener("load", boot);
 })();

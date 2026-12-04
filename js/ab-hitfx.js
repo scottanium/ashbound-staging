@@ -108,7 +108,11 @@
   /* draws one float (damage pop). b: {text,color,big,heavy,t,max}; returns false when off (caller draws the old way) */
   function pop(ctx, b, tile, x, y) {
     if (!on()) return false;
-    var P = cfg().pops, px = Math.max(P.minPx, tile * P.tileMul) * (b.big ? P.critMul : b.heavy ? P.heavyMul : 1);
+    var P = cfg().pops, CH = (root.ASHBOUND_DATA && ASHBOUND_DATA.ui && ASHBOUND_DATA.ui.combatHud) || {}, CP = CH.pops || {};
+    if (CH.enabled !== false && CP && root.document && document.body && document.body.classList.contains("boss-up")) {
+      P = { minPx: CP.bossMinPx != null ? CP.bossMinPx : P.minPx, tileMul: CP.bossTileMul != null ? CP.bossTileMul : P.tileMul, popScale: CP.bossPopScale != null ? CP.bossPopScale : P.popScale, critMul: P.critMul, heavyMul: P.heavyMul, popSec: P.popSec, outlinePx: P.outlinePx, critOutlinePx: P.critOutlinePx, outline: P.outline, edgePx: P.edgePx, font: P.font };
+    }
+    var px = Math.max(P.minPx, tile * P.tileMul) * (b.big ? P.critMul : b.heavy ? P.heavyMul : 1);
     var age = (b.max || 1) - (b.t || 0), sc = age < P.popSec ? P.popScale - (P.popScale - 1) * (age / P.popSec) : 1;
     px = Math.round(px * sc);
     ctx.font = String(P.font).replace("{px}", px);

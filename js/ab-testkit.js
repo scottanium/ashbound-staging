@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   var C = root.ASHBOUND_CONFIG, B = root.ABSTG_BRIDGE;
-  var Q = { level: 50, paragon: 0, rarity: "legendary", mix: "none", awaken: "none", confirm: false, msg: "" };
+  var Q = { level: 50, paragon: 0, rarity: "legendary", mix: "none", awaken: "none", subclass: "", confirm: false, msg: "" };
   var V = { q: "", cat: "all", slot: "", rarity: "rare", ilvl: 20, exact: "", pick: "", msg: "", listTop: 0, awaken: "none", awakenLevel: 1, maxUp: false, preview: null };
 
   function D() { return root.ASHBOUND_DATA || {}; }
@@ -75,6 +75,43 @@
   function classPreset(p) {
     var all = P().classes || {};
     return all[(p && p.classId) || ""] || all.cinder_warden || { weapon: "salt_saber", trees: [], stats: { vitality: 1 } };
+  }
+
+  function branchList(classId) {
+    var bag = D().branches || [], out = [], i, c = classId || "";
+    for (i = 0; i < bag.length; i++) if (bag[i] && bag[i].classId === c) out.push(bag[i]);
+    return out;
+  }
+  function defaultSubclass(classId) {
+    var b = branchList(classId);
+    return (b[0] && b[0].id) || "";
+  }
+  function currentSubclass(p) {
+    var cls = (p && p.classId) || "";
+    var id = Q.subclass || "";
+    var list = branchList(cls), i;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) return id;
+    id = defaultSubclass(cls);
+    Q.subclass = id;
+    return id;
+  }
+  function branchName(classId, id) {
+    var list = branchList(classId), i;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name || id;
+    return id || "";
+  }
+  function subclassPreset(p) {
+    var base = classPreset(p), cls = (p && p.classId) || "", bid = currentSubclass(p);
+    var bag = ((P().builds || {})[cls] || {})[bid] || {};
+    var trees = bag.trees && bag.trees.length ? bag.trees : (bid ? [bid].concat(base.trees || []) : (base.trees || []));
+    return {
+      weapon: bag.weapon || base.weapon,
+      trees: trees,
+      stats: bag.stats || base.stats || { vitality: 1 },
+      primaryTo: bag.primaryTo != null ? bag.primaryTo : base.primaryTo,
+      set: bag.set || null,
+      uniques: bag.uniques || {}
+    };
   }
 
   function capIlvl(n) {
@@ -210,6 +247,147 @@
   function uniques() { return (B && B.uniques) || []; }
   function sets() { return (B && B.sets) || []; }
   function slotWant(slot) { return slot === "ring1" || slot === "ring2" ? "ring" : slot; }
+
+  function defById(id) {
+    if (!id) return null;
+    var list = uniques().concat(sets()), i;
+    for (i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+  function preferDef(id) {
+    if (!id) return null;
+    var a = String(id).indexOf("ashen_") === 0 ? defById(id) : defById("ashen_" + id);
+    var b = String(id).indexOf("ashen_") === 0 ? defById(id.slice(6)) : defById(id);
+    return a || b || null;
+  }
+  function preferDefLegal(id, slot, p, ilvl, used) {
+    if (!id) return null;
+    var names = String(id).indexOf("ashen_") === 0 ? [id, id.slice(6)] : ["ashen_" + id, id];
+    var i, def;
+    for (i = 0; i < names.length; i++) {
+      def = defById(names[i]);
+      if (!def) continue;
+      if (!defLegalFor(def, slot, ilvl, p.level)) continue;
+      if (isClassWeaponDef(def) && def.classId && def.classId !== (p.classId || "")) continue;
+      if (otherClassBlocked(def, p)) continue;
+      if (conflictsUsed(def, used)) continue;
+      return def;
+    }
+    return null;
+  }
+  function setPieceDefs(sid) {
+    if (!sid) return [];
+    return sets().filter(function (d) { return d && (d.setId === sid || d.set === sid); });
+  }
+  function setNameOf(sid) {
+    var sd = sid && (setDefOf({ setId: sid, set: sid }));
+    return (sd && sd.name) || sid || "";
+  }
+  function defSlotKind(def) {
+    if (!def) return "";
+    var b = baseById(def.baseId);
+    return (b && b.slot) || def.slot || "";
+  }
+  function eqSlotFor(kind, placed) {
+    if (kind === "ring") return !placed.ring1 ? "ring1" : (!placed.ring2 ? "ring2" : "");
+    return kind || "";
+  }
+  function skillOwnerClass(id) {
+    if (!id) return "";
+    if (root.ABAffix && ABAffix.skillInfo) {
+      var si = ABAffix.skillInfo(id);
+      if (si && si.tree && si.tree.cls) return si.tree.cls;
+    }
+    var by = D().skillTreesByClass || {}, cls, trees, t, n, i, j;
+    for (cls in by) {
+      trees = (by[cls] && by[cls].trees) || [];
+      for (i = 0; i < trees.length; i++) {
+        t = trees[i];
+        if ((t.nodes || []).some(function (x) { return x && x.skill === id; })) return cls;
+      }
+    }
+    var skills = D().skills || [];
+    for (i = 0; i < skills.length; i++) {
+      if (skills[i] && skills[i].id === id) {
+        if (skills[i].classId) return skills[i].classId;
+        if (skills[i].branch && root.ABAffix && ABAffix.treeInfo) {
+          n = ABAffix.treeInfo(skills[i].branch);
+          if (n && n.cls) return n.cls;
+        }
+        var br = (D().branches || []).find(function (x) { return x && x.id === skills[i].branch; });
+        if (br && br.classId) return br.classId;
+      }
+    }
+    return "";
+  }
+  function treeOwnerClass(id) {
+    if (!id) return "";
+    if (root.ABAffix && ABAffix.treeInfo) {
+      var tr = ABAffix.treeInfo(id);
+      if (tr && tr.cls) return tr.cls;
+    }
+    var by = D().skillTreesByClass || {}, cls, trees, i;
+    for (cls in by) {
+      trees = (by[cls] && by[cls].trees) || [];
+      for (i = 0; i < trees.length; i++) if (trees[i] && trees[i].id === id) return cls;
+    }
+    var br = (D().branches || []).find(function (x) { return x && x.id === id; });
+    return (br && br.classId) || "";
+  }
+  function defModBag(def) {
+    if (!def) return {};
+    var m = def.mods || def.fixedMods || {};
+    return m;
+  }
+  /* v88x (Scott t1147u): never pick a unique/set whose fixed or signature lines grant another class's skills or trees. allSkills is fine. */
+  function otherClassBlocked(def, p) {
+    var cls = (p && p.classId) || "", mods, skills, trees, id, own, aff, i;
+    if (!def || !cls) return false;
+    if (def.classId && def.classId !== cls) return true;
+    if (isClassWeaponDef(def) && def.classId && def.classId !== cls) return true;
+    mods = defModBag(def);
+    skills = mods.skills;
+    if (skills && typeof skills === "object" && !Array.isArray(skills)) {
+      for (id in skills) {
+        own = skillOwnerClass(id);
+        if (own && own !== cls) return true;
+      }
+    }
+    trees = mods.treeSkills;
+    if (trees && typeof trees === "object") {
+      for (id in trees) {
+        own = treeOwnerClass(id);
+        if (own && own !== cls) return true;
+      }
+    }
+    aff = def.affixes || [];
+    for (i = 0; i < aff.length; i++) if (affixOtherClass(aff[i], p)) return true;
+    return false;
+  }
+  function affixOtherClass(row, p) {
+    var cls = (p && p.classId) || "", mods, id, own, tid;
+    if (!row || !cls) return false;
+    if (row.classId && row.classId !== cls) return true;
+    tid = row.tree || row.branch || row.treeId;
+    if (tid) {
+      own = treeOwnerClass(tid);
+      if (own && own !== cls) return true;
+    }
+    mods = row.mods || {};
+    if (mods.skills && typeof mods.skills === "object" && !Array.isArray(mods.skills)) {
+      for (id in mods.skills) {
+        own = skillOwnerClass(id);
+        if (own && own !== cls) return true;
+      }
+    }
+    if (mods.treeSkills && typeof mods.treeSkills === "object") {
+      for (id in mods.treeSkills) {
+        own = treeOwnerClass(id);
+        if (own && own !== cls) return true;
+      }
+    }
+    return false;
+  }
   function defLegalFor(def, slot, ilvl, level) {
     if (!def) return false;
     var b = baseById(def.baseId);
@@ -235,11 +413,16 @@
     if (def.setId || def.setItemId) return w.set || 150;
     return w.unique || 200;
   }
-  function scoreDef(def, slot, p, ilvl) {
+  function scoreDef(def, slot, p, ilvl, used) {
     var cls = p.classId || "";
     var s = kindWeight(def, cls) + tagScore(defBlob(def), classTags(p));
+    var sid = def && (def.setId || def.set);
     s += (def.ilvl || 0) * 0.15;
     if (def.classId && def.classId === cls) s += 40;
+    if (sid && used && used.commitSet === sid) {
+      s += 80;
+      s += 70 * setBonusTypesIfAdded(def, used.sets || {}).length;
+    }
     return s;
   }
   /* v88u (Scott t1133u): Quick build / loadout presets never equip the same unique twice,
@@ -298,8 +481,11 @@
       def = list[i];
       if (!defLegalFor(def, slot, ilvl, p.level)) continue;
       if (isClassWeaponDef(def) && def.classId && def.classId !== cls) continue;
+      if (otherClassBlocked(def, p)) continue;
+      if (used && used.commitSet && (def.setId || def.set) && (def.setId || def.set) !== used.commitSet) continue;
+      if (used && !used.commitSet && (def.setId || def.set)) continue;
       if (conflictsUsed(def, used)) continue;
-      s = scoreDef(def, slot, p, ilvl);
+      s = scoreDef(def, slot, p, ilvl, used);
       if (s > bestS) { bestS = s; best = def; }
     }
     return best;
@@ -317,7 +503,7 @@
     return it;
   }
   function affixBlob(row) { return ((row && (row.id + " " + (row.name || "") + " " + JSON.stringify(row.mods || {}))) || "").toLowerCase(); }
-  function pickPriorityAffix(item, used, tags, wantPrefix) {
+  function pickPriorityAffix(item, used, tags, wantPrefix, p) {
     var pre = (root.ASHBOUND_DATA && ASHBOUND_DATA.prefixes) || [], suf = (root.ASHBOUND_DATA && ASHBOUND_DATA.suffixes) || [];
     var pools = wantPrefix ? [pre, suf] : [suf, pre], i, j, pool, row, best = null, bestS = 0, sc, isPre;
     for (i = 0; i < pools.length; i++) {
@@ -327,6 +513,7 @@
         if ((row.level || 1) > (item.ilvl || 1)) continue;
         if (used[(row.group || row.id)]) continue;
         if (!row.slots || (row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0)) continue;
+        if (affixOtherClass(row, p)) continue;
         sc = tagScore(affixBlob(row), tags) + 1;
         if (sc > bestS) { bestS = sc; best = row; isPre = (pools[i] === pre); }
       }
@@ -350,23 +537,66 @@
     row.roll = k;
     return row;
   }
+  /* v88x-sets (Scott 8:57): per-subclass priority affix ids (data/testkit-presets.json subclassAffixPriority). */
+  function subclassAffixList(p) {
+    var cfg = P().subclassAffixPriority || {};
+    if (cfg.enabled === false) return null;
+    var cls = (p && p.classId) || "", bid = currentSubclass(p);
+    var list = (cfg[cls] || {})[bid];
+    return Array.isArray(list) && list.length ? list : null;
+  }
+  function affixDefById(id) {
+    var pre = (root.ASHBOUND_DATA && ASHBOUND_DATA.prefixes) || [], suf = (root.ASHBOUND_DATA && ASHBOUND_DATA.suffixes) || [], i;
+    for (i = 0; i < pre.length; i++) if (pre[i].id === id) return { def: pre[i], prefix: true };
+    for (i = 0; i < suf.length; i++) if (suf[i].id === id) return { def: suf[i], prefix: false };
+    return null;
+  }
+  function sideOk(item, isPre, total) {
+    if (root.ABAffix && ABAffix.sideRoom) return ABAffix.sideRoom(Object.assign({}, item, { affixes: item._qbKeep || item.affixes }), isPre, total);
+    return true;
+  }
+  function pickListedAffix(item, used, list, p, total) {
+    for (var i = 0; i < list.length; i++) {
+      var hit = affixDefById(list[i]); if (!hit) continue;
+      var row = hit.def;
+      if ((row.level || 1) > (item.ilvl || 1)) continue;
+      if (used[(row.group || row.id)]) continue;
+      if (row.slots && row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0) continue;
+      if (affixOtherClass(row, p)) continue;
+      if (!sideOk(item, hit.prefix, total)) continue;
+      return hit;
+    }
+    return null;
+  }
   function optimizeAffixes(item, p) {
     if (!item) return item;
     var tags = classTags(p), cap = (root.ABPower && ABPower.affixCap) ? ABPower.affixCap(item) : (item.affixes || []).length, i, used = {}, keep = [], row, pick, isUnique;
+    var listed = subclassAffixList(p);
+    /* v88x-sets: set pieces and uniques carry rarity "set"/"unique", which has no imbue cap, so ABPower.affixCap is 0 and nothing was
+       filled. Their rolled-affix count is the Forge family goal (fixed lines + lootpick setAffixes / power.affixCount) minus fixed lines. */
+    if (!cap && listed && root.ABForge && ABForge.famLineGoal) {
+      var rk = item.tier || item.rarity || "mythical";
+      var fixedN = 0, fm = item.fixedMods || {}; for (var fk in fm) { if (fk === "skills" || fk === "treeSkills") { for (var fq in (fm[fk] || {})) fixedN++; } else fixedN++; }
+      cap = Math.max(0, (ABForge.famLineGoal(item, rk) || 0) - fixedN);
+    }
     isUnique = !!(item.uniqueId || item.setId || item.setItemId);
     item.affixes = item.affixes || [];
-    if (isUnique) {
+    if (isUnique && !listed) {
       for (i = 0; i < item.affixes.length; i++) {
         row = item.affixes[i];
+        if (affixOtherClass(row, p)) continue;
         applyHighRoll(row);
         keep.push(row);
         used[(row.group || row.id)] = 1;
       }
     }
+    /* listed subclass: the random rolled affixes on uniques / set pieces are replaced by the subclass priority list */
     /* fill remaining cap with priority affixes at a high legal roll */
     if (!isUnique) { item.affixes = []; keep = []; used = {}; }
     while (keep.length < (cap || keep.length) && keep.length < 8) {
-      pick = pickPriorityAffix(item, used, tags, keep.filter(function (a) { return a.prefix; }).length <= keep.length / 2);
+      item._qbKeep = keep;
+      pick = listed ? pickListedAffix(item, used, listed, p, cap) : null;
+      if (!pick && !listed) pick = pickPriorityAffix(item, used, tags, keep.filter(function (a) { return a.prefix; }).length <= keep.length / 2, p);
       if (!pick) break;
       used[pick.def.group || pick.def.id] = 1;
       row = { id: pick.def.id, name: pick.def.name, mods: JSON.parse(JSON.stringify(pick.def.mods || {})), prefix: pick.prefix, level: pick.def.level || 1, group: pick.def.group, tier: pick.def.tier || 1 };
@@ -374,42 +604,215 @@
       keep.push(row);
     }
     item.affixes = keep;
+    delete item._qbKeep;
     item.identified = true;
     return item;
   }
   function describeGear(it, slot, kind) {
     return { slot: slot, name: it && it.name, rarity: it && (it.rarity || it.tier), uniqueId: it && it.uniqueId, setId: it && (it.setId || it.setItemId), ashen: !!(it && (it.ashen || (it.uniqueId && String(it.uniqueId).indexOf("ashen_") === 0))), classWeapon: !!(it && (it.classWeapon || it.superUnique)), kind: kind, affixes: ((it && it.affixes) || []).map(function (a) { return a.name || a.id; }) };
   }
-  function rollGear(p, rarity, mix, ilvl) {
-    if (!B || !B.le) return [];
+  function kindOfDef(def) {
+    if (!def) return "mythical";
+    if (isClassWeaponDef(def)) return "classWeapon";
+    if (isAshenDef(def)) return "ashen";
+    if (def.setId || def.setItemId || def.set) return "set";
+    return "unique";
+  }
+  function setBonusScore(sid, count) {
+    var sd = setDefOf({ setId: sid, set: sid }), n = 0;
+    ((sd && sd.bonuses) || []).forEach(function (row) { if (row && count >= (row.count || 0)) n += 90 + (row.count === 6 ? 80 : 0); });
+    return n + count * 25;
+  }
+  function canPlaceDef(def, slot, p, ilvl, used, used2h) {
+    if (!def || !slot) return false;
+    if (slot === "offhand" && used2h) return false;
+    if (!defLegalFor(def, slot, ilvl, p.level)) return false;
+    if (isClassWeaponDef(def) && def.classId && def.classId !== (p.classId || "")) return false;
+    if (otherClassBlocked(def, p)) return false;
+    if (conflictsUsed(def, used)) return false;
+    return true;
+  }
+  function finishItem(it, p) {
+    if (!it) return it;
+    it.identified = true;
+    optimizeAffixes(it, p);
+    return it;
+  }
+  function pickBestFallbackSet(p, ilvl, used, empty, used2h) {
+    var best = null, bestS = 0, by = {}, i, sid, list, score, typesOk, types;
+    list = sets();
+    /* group pieces by set, see how many legal empty slots each set can fill */
+    list.forEach(function (d) {
+      sid = d && (d.setId || d.set);
+      if (!sid) return;
+      (by[sid] = by[sid] || []).push(d);
+    });
+    Object.keys(by).forEach(function (id) {
+      var placed = {}, n = 0, taken = {}, piece, sk, sl, legal = [];
+      /* copy which slots are still empty */
+      empty.forEach(function (s) { placed[s] = false; });
+      for (i = 0; i < by[id].length; i++) {
+        piece = by[id][i];
+        sk = defSlotKind(piece);
+        sl = sk === "ring" ? (!taken.ring1 && empty.indexOf("ring1") >= 0 ? "ring1" : (!taken.ring2 && empty.indexOf("ring2") >= 0 ? "ring2" : "")) : (empty.indexOf(sk) >= 0 ? sk : "");
+        if (!sl || taken[sl]) continue;
+        if (sl === "offhand" && used2h) continue;
+        if (!canPlaceDef(piece, sl, p, ilvl, used, used2h)) continue;
+        /* tentative conflict with set bonuses already in used is already in canPlaceDef */
+        legal.push({ def: piece, slot: sl });
+        taken[sl] = 1;
+        n++;
+      }
+      /* v88x: only commit to a set when every piece can be worn, so leftover fill never mixes a partial set into a unique loadout */
+      if (n < by[id].length) return;
+      types = [];
+      typesOk = true;
+      /* simulate bonus types at this count against used.types */
+      (function () {
+        var fake = { sets: Object.assign({}, used.sets || {}), types: used.types || {} };
+        legal.forEach(function (row) {
+          setBonusTypesIfAdded(row.def, fake.sets).forEach(function (ty) { if (fake.types[ty]) typesOk = false; types.push(ty); });
+          fake.sets[id] = (fake.sets[id] || 0) + 1;
+        });
+      })();
+      if (!typesOk) return;
+      score = setBonusScore(id, n);
+      legal.forEach(function (row) { score += scoreDef(row.def, row.slot, p, ilvl, { commitSet: id, sets: used.sets || {} }); });
+      if (score > bestS) { bestS = score; best = { setId: id, pieces: legal, score: score, count: n }; }
+    });
+    return best;
+  }
+  function planGear(p, rarity, mix, ilvl) {
     var slots = P().slots || ["weapon", "offhand", "helm", "armor", "gloves", "boots", "belt", "ring1", "ring2", "amulet"];
-    var preset = classPreset(p);
-    var out = [], used2h = false, i, slot, it, def, base, kind, report = [], usedFx = { ids: {}, types: {}, sets: {} };
+    var preset = subclassPreset(p);
+    var usedFx = { ids: {}, types: {}, sets: {}, commitSet: null };
+    var used2h = false, placed = {}, report = [], out = [], i, slot, def, it, kind, base, empty, pick, row;
+    function put(slot, def, it, kind) {
+      if (!it || !slot) return false;
+      it = finishItem(it, p);
+      if ((baseById(it.baseId) || {}).hands === 2) {
+        used2h = true;
+        if (placed.offhand) return false;
+      }
+      placed[slot] = { def: def, it: it, kind: kind };
+      markUsed(usedFx, def);
+      return true;
+    }
+    /* 1. curated set: place every legal piece so the full bonus can fire */
+    if (preset.set) {
+      usedFx.commitSet = preset.set;
+      setPieceDefs(preset.set).forEach(function (sd) {
+        var kind = defSlotKind(sd);
+        var sl = eqSlotFor(kind, Object.keys(placed).reduce(function (m, k) { m[k] = 1; return m; }, {}));
+        /* eqSlotFor with placed keys as flags */
+      });
+      setPieceDefs(preset.set).forEach(function (sd) {
+        var sk = defSlotKind(sd), sl;
+        if (sk === "ring") sl = !placed.ring1 ? "ring1" : (!placed.ring2 ? "ring2" : "");
+        else sl = sk;
+        if (!sl || placed[sl]) return;
+        if (!canPlaceDef(sd, sl, p, ilvl, usedFx, used2h)) return;
+        it = makeSpecial(sd, ilvl, rarity);
+        if (it) put(sl, sd, it, "set");
+      });
+    }
+    /* 2. curated uniques for empty slots */
+    Object.keys(preset.uniques || {}).forEach(function (sl) {
+      if (placed[sl]) return;
+      if (sl === "offhand" && used2h) return;
+      def = preferDefLegal(preset.uniques[sl], sl, p, ilvl, usedFx);
+      if (!def) return;
+      it = makeSpecial(def, ilvl, rarity);
+      if (it) put(sl, def, it, kindOfDef(def));
+    });
+    /* 3. fallback: commit to one set for leftover slots if no set was curated (or curated set missed pieces) */
+    empty = slots.filter(function (s) { return !placed[s] && !(s === "offhand" && used2h); });
+    if (empty.length && !usedFx.commitSet) {
+      pick = pickBestFallbackSet(p, ilvl, usedFx, empty, used2h);
+      if (pick && pick.pieces && pick.pieces.length) {
+        usedFx.commitSet = pick.setId;
+        pick.pieces.forEach(function (row) {
+          if (placed[row.slot]) return;
+          if (!canPlaceDef(row.def, row.slot, p, ilvl, usedFx, used2h)) return;
+          it = makeSpecial(row.def, ilvl, rarity);
+          if (it) put(row.slot, row.def, it, "set");
+        });
+      }
+    } else if (empty.length && usedFx.commitSet) {
+      setPieceDefs(usedFx.commitSet).forEach(function (sd) {
+        var sk = defSlotKind(sd), sl;
+        if (sk === "ring") sl = !placed.ring1 ? "ring1" : (!placed.ring2 ? "ring2" : "");
+        else sl = sk;
+        if (!sl || placed[sl]) return;
+        if (!canPlaceDef(sd, sl, p, ilvl, usedFx, used2h)) return;
+        it = makeSpecial(sd, ilvl, rarity);
+        if (it) put(sl, sd, it, "set");
+      });
+    }
+    /* 4. leftover slots: set-aware scorer (uniques / ashen / class weapons / leftover committed set pieces), then a rare base */
     for (i = 0; i < slots.length; i++) {
       slot = slots[i];
-      if (slot === "offhand" && used2h) { p.equipment.offhand = null; continue; }
-      it = null; kind = "mythical";
+      if (placed[slot]) continue;
+      if (slot === "offhand" && used2h) continue;
       def = bestSpecialForSlot(slot, p, ilvl, usedFx);
+      kind = "mythical";
+      it = null;
       if (def) {
         it = makeSpecial(def, ilvl, rarity);
-        if (it) { kind = isClassWeaponDef(def) ? "classWeapon" : (isAshenDef(def) ? "ashen" : ((def.setId || def.setItemId) ? "set" : "unique")); markUsed(usedFx, def); }
+        if (it) kind = kindOfDef(def);
       }
       if (!it) {
         base = bestBase(slot, ilvl, slot === "weapon" ? preset.weapon : null);
         if (!base) continue;
         it = B.le(ilvl, 0, Math.random, { baseId: base.id, rarity: rarity });
+        def = null;
         kind = "mythical";
       }
       if (!it) continue;
-      it.identified = true;
-      optimizeAffixes(it, p);
-      if ((baseById(it.baseId) || {}).hands === 2) used2h = true;
-      p.equipment[slot] = it;
-      out.push(it);
-      report.push(describeGear(it, slot, kind));
+      if (def) put(slot, def, it, kind);
+      else {
+        finishItem(it, p);
+        if ((baseById(it.baseId) || {}).hands === 2) used2h = true;
+        placed[slot] = { def: null, it: it, kind: kind };
+      }
     }
-    lastBuild = { classId: p.classId, level: p.level, rarity: rarity, items: report };
+    return { placed: placed, used2h: used2h, commitSet: usedFx.commitSet, preset: preset, slots: slots };
+  }
+  function rollGear(p, rarity, mix, ilvl) {
+    if (!B || !B.le) return [];
+    var plan = planGear(p, rarity, mix, ilvl), slots = plan.slots, out = [], report = [], i, slot, row;
+    p.equipment = p.equipment || {};
+    for (i = 0; i < slots.length; i++) p.equipment[slots[i]] = null;
+    for (i = 0; i < slots.length; i++) {
+      slot = slots[i];
+      row = plan.placed[slot];
+      if (slot === "offhand" && plan.used2h) { p.equipment.offhand = null; continue; }
+      if (!row || !row.it) continue;
+      p.equipment[slot] = row.it;
+      out.push(row.it);
+      report.push(describeGear(row.it, slot, row.kind));
+    }
+    lastBuild = { classId: p.classId, subclass: currentSubclass(p), level: p.level, rarity: rarity, setId: plan.commitSet, setName: plan.commitSet ? setNameOf(plan.commitSet) : "", items: report };
     return out;
+  }
+  function previewLoadout(p, rarity, ilvl) {
+    var preset = subclassPreset(p), cls = (p && p.classId) || "", bid = currentSubclass(p);
+    var setId = preset.set || "", names = [], slot, def, bits = [];
+    if (setId) bits.push(T("confirmSet", { name: setNameOf(setId) }));
+    Object.keys(preset.uniques || {}).forEach(function (sl) {
+      def = preferDef(preset.uniques[sl]);
+      if (def && def.name && names.indexOf(def.name) < 0) names.push(def.name);
+    });
+    if (names.length) bits.push(T(setId ? "confirmUniques" : "confirmUniquesOnly", { list: names.join(", ") }));
+    return {
+      classId: cls,
+      subclass: bid,
+      subclassName: branchName(cls, bid),
+      setId: setId,
+      setName: setId ? setNameOf(setId) : "",
+      uniques: names,
+      text: bits.length ? bits.join(", ") : "a fallback unique / set loadout for this subclass"
+    };
   }
   function fillFlasks(p) {
     if (!B || !B.be) return;
@@ -429,10 +832,11 @@
     var p = player(), o = S();
     if (!on() || !p || !B) return "The test kit is off.";
     var level = Q.level, para = Q.paragon, rarity = Q.rarity, mix = Q.mix;
+    var preset = subclassPreset(p);
     backupNow();
     setLevelAndParagon(p, level, para);
-    spendStats(p, classPreset(p));
-    spendTrees(p, classPreset(p));
+    spendStats(p, preset);
+    spendTrees(p, preset);
     p.equipment = p.equipment || {};
     var gear = rollGear(p, rarity, mix, capIlvl(p.level));
     if (Q.awaken === "full") {
@@ -458,8 +862,16 @@
     if (Q.paragon == null) Q.paragon = P().defaultParagon || 0;
     if (!Q.rarity) Q.rarity = P().defaultRarity || "legendary";
     if (!Q.mix) Q.mix = P().defaultMix || "none";
+    var branches = branchList(p.classId), bid = currentSubclass(p), prev, i;
     h.push('<section class="tt-card tk-quick"><h3>' + esc(T("quickTitle")) + "</h3>");
     h.push('<p class="small muted">' + esc(T("quickHelp")) + "</p>");
+    if (branches.length) {
+      h.push('<label class="tt-row"><span>' + esc(T("subclass")) + '</span><select class="tt-in" data-tk="subclass">');
+      for (i = 0; i < branches.length; i++) {
+        h.push('<option value="' + esc(branches[i].id) + '"' + (bid === branches[i].id ? " selected" : "") + ">" + esc(branches[i].name || branches[i].id) + "</option>");
+      }
+      h.push("</select></label>");
+    }
     h.push('<label class="tt-row"><span>Level</span><select class="tt-in" data-tk="level">' + lvls.map(function (n) {
       return '<option value="' + n + '"' + (Q.level === n ? " selected" : "") + ">" + n + "</option>";
     }).join("") + "</select></label>");
@@ -480,7 +892,9 @@
     if (!Q.confirm) {
       h.push('<button type="button" class="btn primary" data-act="tt-qb-prep">Quick build…</button>');
     } else {
+      prev = previewLoadout(p, Q.rarity, capIlvl(Q.level || p.level));
       h.push('<p class="small">' + esc(T("confirm")) + "</p>");
+      if (prev && prev.text) h.push('<p class="small">' + esc(T("confirmLoadout", { loadout: prev.text })) + (prev.subclassName ? " " + esc(prev.subclassName) + " spend." : "") + "</p>");
       h.push('<div class="row"><button type="button" class="btn" data-act="tt-qb-backup">' + esc(T("backup")) + "</button>");
       if (hasBackup()) h.push('<button type="button" class="btn" data-act="tt-qb-restore">' + esc(T("restore")) + "</button>");
       h.push("</div>");
@@ -1012,7 +1426,7 @@
 
   root.ABTestKit = {
     on: on, syncZones: syncZones, toolsHtml: toolsHtml, vendorHtml: vendorHtml, vendorCatalog: catalog, menuButtons: menuButtons,
-    act: act, goGrounds: goGrounds, applyQuickBuild: applyQuickBuild, backupNow: backupNow,
+    act: act, goGrounds: goGrounds, applyQuickBuild: applyQuickBuild, backupNow: backupNow, previewLoadout: previewLoadout,
     restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, previewItem: previewItem, state: { Q: Q, V: V }, grant: function (pl) {
       return root.ABZones && ABZones.grantGrounds ? ABZones.grantGrounds(pl || player()) : false;
     }
@@ -1074,11 +1488,12 @@
     if (all.v88n) order.push("v88n");
     if (all.v88o) order.push("v88o");
     if (all.v88p) order.push("v88p");
+    if (all.v88x) order.push("v88x"); /* v88x-uniques: TTPC-120 block shows while VERSION stays v88w */
     if (order.indexOf(ver()) < 0 && all[ver()]) order.push(ver());
     order.forEach(function (id) {
       block = all[id];
       if (!block || !block.items) return;
-      items.push({ version: id, title: block.title || id, intro: block.intro || "", items: block.items });
+      items.push({ version: id, title: block.title || id, intro: block.intro || "", lookAt: block.lookAt || [], items: block.items });
     });
     return items;
   }
@@ -1101,23 +1516,86 @@
     return r;
   }
   function wnReportText() {
-    var res = wnResults(), blocks = wnItems(), lines = [], i, j, it, key, mark, note;
+    var res = wnResults(), blocks = wnItems(), lines = [], i, j, it, key, mark, note, look, row, bit, w;
+    w = Wcfg() || {};
     lines.push("Ashbound " + ver() + (C && C.STAGING ? " (staging)" : ""));
     if (!blocks.length) lines.push("No checklist for this build.");
     for (i = 0; i < blocks.length; i++) {
       lines.push((blocks[i].title || blocks[i].version) + ":");
+      look = lookAtOf(blocks[i]);
+      if (look.length) {
+        lines.push((w.lookAtTitle || "To look at") + ":");
+        for (j = 0; j < look.length; j++) {
+          row = look[j];
+          bit = "  - " + (row.what || "");
+          if (row.where) bit += " — " + (w.lookAtWhereLab || "Where") + ": " + row.where;
+          if (row.feel) bit += " — " + (w.lookAtFeelLab || "Feel for") + ": " + row.feel;
+          lines.push(bit);
+        }
+      }
+      if ((blocks[i].items || []).length) lines.push((w.changesTitle || "Changes") + ":");
       for (j = 0; j < (blocks[i].items || []).length; j++) {
         it = blocks[i].items[j];
-        key = blocks[i].version + ":" + it.id;
-        mark = (res.ticks && res.ticks[key]) || "unticked";
-        note = (res.notes && res.notes[key]) || "";
-        lines.push("  " + (it.id || key) + ": " + String(mark).toUpperCase());
-        if (note) lines.push("    " + note.replace(/\n/g, "\n    "));
+        if (ticksOn()) {
+          key = blocks[i].version + ":" + it.id;
+          mark = (res.ticks && res.ticks[key]) || "unticked";
+          note = (res.notes && res.notes[key]) || "";
+          lines.push("  " + (it.id || key) + ": " + String(mark).toUpperCase());
+          if (note) lines.push("    " + note.replace(/\n/g, "\n    "));
+        } else {
+          lines.push("  - " + (it.text || it.id));
+        }
       }
     }
     return lines.join("\n");
   }
   function wnSeen() { var r = wnResults(); return !!(r.savedAt || r.dismissed); }
+
+  function ticksOn() {
+    var w = Wcfg();
+    return !!(w && w.ticksEnabled);
+  }
+  function lookAtOf(block) {
+    var raw = (block && block.lookAt) || [], out = [], i, x;
+    for (i = 0; i < raw.length; i++) {
+      x = raw[i];
+      if (x && (x.what || x.where || x.feel)) out.push(x);
+    }
+    return out;
+  }
+  function wnLookHtml(b) {
+    var look = lookAtOf(b);
+    if (!look.length) return "";
+    var w = Wcfg() || {};
+    var h = ['<section class="wn-look" data-wn-look="' + esc(b.version) + '">'];
+    h.push('<h4 class="wn-look-title">' + esc(w.lookAtTitle || T("wnLookAt") || "To look at") + "</h4>");
+    look.forEach(function (row) {
+      h.push('<div class="wn-look-item">');
+      if (row.what) h.push('<p class="wn-look-what">' + esc(row.what) + "</p>");
+      if (row.where) h.push('<p class="wn-look-where"><span class="wn-look-lab">' + esc(w.lookAtWhereLab || T("wnLookWhere") || "Where") + "</span> " + esc(row.where) + "</p>");
+      if (row.feel) h.push('<p class="wn-look-feel"><span class="wn-look-lab">' + esc(w.lookAtFeelLab || T("wnLookFeel") || "Feel for") + "</span> " + esc(row.feel) + "</p>");
+      h.push("</div>");
+    });
+    h.push("</section>");
+    return h.join("");
+  }
+  function wnItemHtml(b, it, res) {
+    var key = b.version + ":" + it.id;
+    var mark = (res.ticks && res.ticks[key]) || "";
+    var note = (res.notes && res.notes[key]) || "", open = mark === "fail" || !!note;
+    var h = ['<div class="wn-item" data-wn-key="' + esc(key) + '"><p>' + esc(it.text) + "</p>"];
+    if (ticksOn()) {
+      h.push('<div class="row wn-tick">');
+      h.push('<button type="button" class="btn slim' + (mark === "pass" ? " primary" : "") + '" data-act="tt-wn-tick" data-id="' + esc(key) + '" data-v="pass">Pass</button>');
+      h.push('<button type="button" class="btn slim' + (mark === "fail" ? " primary" : "") + '" data-act="tt-wn-tick" data-id="' + esc(key) + '" data-v="fail">Fail</button>');
+      if (mark === "pass" && !note) h.push('<button type="button" class="btn slim" data-act="tt-wn-note" data-id="' + esc(key) + '">Note</button>');
+      h.push("</div>");
+      if (open) h.push('<textarea class="wn-note" data-wn-note="' + esc(key) + '" rows="3" placeholder="' + esc(T("wnNoteHint") || "Note (optional)") + '">' + esc(note) + "</textarea>");
+    }
+    h.push("</div>");
+    return h.join("");
+  }
+
   function wnHtml() {
     if (!on()) return '<p class="small">The test kit is off.</p>';
     var blocks = wnItems(), res = wnResults(), h = ['<div class="wn" data-ab-scroll-root="whatsnew">'];
@@ -1125,19 +1603,18 @@
     blocks.forEach(function (b) {
       h.push('<h3 class="tv-title">' + esc(b.title) + "</h3>");
       if (b.intro) h.push('<p class="small muted">' + esc(b.intro) + "</p>");
-      b.items.forEach(function (it) {
-        var key = b.version + ":" + it.id, mark = res.ticks[key] || "";
-        var note = (res.notes && res.notes[key]) || "", open = mark === "fail" || !!note;
-        h.push('<div class="wn-item" data-wn-key="' + esc(key) + '"><p>' + esc(it.text) + "</p><div class=\"row wn-tick\">");
-        h.push('<button type="button" class="btn slim' + (mark === "pass" ? " primary" : "") + '" data-act="tt-wn-tick" data-id="' + esc(key) + '" data-v="pass">Pass</button>');
-        h.push('<button type="button" class="btn slim' + (mark === "fail" ? " primary" : "") + '" data-act="tt-wn-tick" data-id="' + esc(key) + '" data-v="fail">Fail</button>');
-        if (mark === "pass" && !note) h.push('<button type="button" class="btn slim" data-act="tt-wn-note" data-id="' + esc(key) + '">Note</button>');
-        h.push("</div>");
-        if (open) h.push('<textarea class="wn-note" data-wn-note="' + esc(key) + '" rows="3" placeholder="' + esc(T("wnNoteHint") || "Note (optional)") + '">' + esc(note) + "</textarea>");
-        h.push("</div>");
-      });
+      h.push(wnLookHtml(b));
+      if ((b.items || []).length) {
+        h.push('<h4 class="wn-changes-title">' + esc((Wcfg() || {}).changesTitle || T("wnChanges") || "Changes") + "</h4>");
+      }
+      (b.items || []).forEach(function (it) { h.push(wnItemHtml(b, it, res)); });
     });
-    h.push('<div class="row"><button type="button" class="btn primary" data-act="tt-wn-save">Save and close</button>');
+    h.push('<div class="row wn-actions">');
+    if (ticksOn()) {
+      h.push('<button type="button" class="btn primary" data-act="tt-wn-save">Save and close</button>');
+    } else {
+      h.push('<button type="button" class="btn primary" data-act="tt-wn-save">' + esc(T("wnClose") || "Close") + "</button>");
+    }
     h.push('<button type="button" class="btn" data-act="tt-wn-copy">' + esc(T("wnCopy") || "Copy report") + "</button>");
     h.push('<button type="button" class="btn" data-act="tt-wn-later">Later</button></div></div>');
     return h.join("");
@@ -1175,18 +1652,20 @@
       lines.push("gear:");
       gearLines(p).forEach(function (g) { lines.push("  " + g); });
     }
-    lines.push("what's new (" + (res.version || ver()) + "):");
-    var ticks = res.ticks || {}, keys = Object.keys(ticks);
-    if (!keys.length) lines.push("  (none ticked yet)");
-    keys.sort().forEach(function (k) {
-      lines.push("  " + k + ": " + ticks[k]);
-      if (res.notes && res.notes[k]) lines.push("    note: " + res.notes[k]);
-    });
-    Object.keys(res.notes || {}).sort().forEach(function (k) {
-      if (ticks[k]) return;
-      lines.push("  " + k + ": (no tick)");
-      lines.push("    note: " + res.notes[k]);
-    });
+    if (ticksOn()) {
+      lines.push("what's new (" + (res.version || ver()) + "):");
+      var ticks = res.ticks || {}, keys = Object.keys(ticks);
+      if (!keys.length) lines.push("  (none ticked yet)");
+      keys.sort().forEach(function (k) {
+        lines.push("  " + k + ": " + ticks[k]);
+        if (res.notes && res.notes[k]) lines.push("    note: " + res.notes[k]);
+      });
+      Object.keys(res.notes || {}).sort().forEach(function (k) {
+        if (ticks[k]) return;
+        lines.push("  " + k + ": (no tick)");
+        lines.push("    note: " + res.notes[k]);
+      });
+    }
     lines.push("console errors (last " + errs.length + "):");
     if (!errs.length) lines.push("  (none captured)");
     else errs.forEach(function (e) { lines.push("  " + e); });
@@ -1428,8 +1907,65 @@
     var list = (D().monsters || []).filter(function (m) { return m && m.id && !m.testKitOnly; });
     return list.map(function (m) { return [m.id, m.name || m.id]; });
   }
+  function spawnBodyHtml() {
+    var H = hudCfg(), A = arenaCfg() || {}, mons = monsterOptions();
+    if (!AState.monster) AState.monster = A.defaultMonster || (mons[0] && mons[0][0]) || "";
+    if (!AState.boss) AState.boss = (A.riftBosses && A.riftBosses[0] && A.riftBosses[0].id) || "cinder_maw";
+    if (!AState.pack) AState.pack = A.defaultPack || 3;
+    currentTier();
+    var sc = spawnScale(false), maxT = maxRiftTier(), cur = String(currentTier()), i;
+    var h = [];
+    h.push('<div class="ah-body">');
+    h.push('<div class="ah-head"><div class="ah-tier" data-ar-tier-label="1">' + esc(sc.label) + "</div></div>");
+    h.push('<div class="ah-row ah-clear">');
+    h.push('<button type="button" class="btn primary ah-kill" data-act="tt-ar-kill">' + esc(T("killAll")) + "</button>");
+    h.push('<button type="button" class="btn ah-clear-ground" data-act="tt-ar-clear-ground">' + esc(T("clearGround") || "Clear Ground") + "</button>");
+    h.push('<button type="button" class="btn ah-clear-mobs" data-act="tt-ar-clear-mobs">' + esc(T("clearMobs") || "Clear Mobs") + "</button>");
+    h.push("</div>");
+    h.push('<div class="ah-row">');
+    h.push('<label class="ah-lab">' + esc(T("riftTier") || "Rift tier") + '</label>');
+    h.push('<select class="tt-in ah-tier-sel" data-ar="tier" aria-label="' + esc(T("riftTier") || "Rift tier") + '">');
+    h.push('<option value="zone"' + (cur === "zone" ? " selected" : "") + ">" + esc(T("zoneLevel") || "Zone level") + "</option>");
+    for (i = 1; i <= maxT; i++) h.push('<option value="' + i + '"' + (cur === String(i) ? " selected" : "") + ">" + i + "</option>");
+    h.push("</select>");
+    h.push('<select class="tt-in" data-ar="monster">');
+    mons.forEach(function (p) { h.push('<option value="' + esc(p[0]) + '"' + (AState.monster === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"); });
+    h.push("</select>");
+    h.push('<select class="tt-in ah-pack" data-ar="pack">');
+    (A.packs || [1, 3, 5, 8]).forEach(function (n) { h.push('<option value="' + n + '"' + ((AState.pack | 0) === n ? " selected" : "") + ">" + n + "</option>"); });
+    h.push("</select>");
+    h.push('<button type="button" class="btn" data-act="tt-ar-spawn">' + esc(T("spawn")) + "</button>");
+    h.push("</div><div class=\"ah-row\">");
+    h.push('<select class="tt-in" data-ar="boss">');
+    (A.riftBosses || []).concat(A.campaignBosses || []).forEach(function (b) {
+      h.push('<option value="' + esc(b.id) + '"' + (AState.boss === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>");
+    });
+    h.push("</select>");
+    h.push('<button type="button" class="btn" data-act="tt-ar-boss">' + esc(T("spawnBoss")) + "</button>");
+    h.push("</div></div>");
+    return { html: h.join(""), key: [cur, AState.monster, AState.pack, AState.boss, sc.label || ""].join("|") };
+  }
+  function paintArenaBody(host) {
+    if (!host || typeof document === "undefined") return;
+    var rec = spawnBodyHtml(), y = host.scrollTop;
+    if (host._key !== rec.key || !host.firstChild) {
+      host._key = rec.key;
+      host.innerHTML = rec.html;
+      host.scrollTop = y;
+    }
+    if (!host._bound) {
+      host._bound = true;
+      host.addEventListener("change", function (ev) {
+        var el = ev.target; if (!el || !el.dataset || !el.dataset.ar) return;
+        var k = el.dataset.ar, v = el.value;
+        if (k === "pack") AState.pack = Number(v); else AState[k] = v;
+      });
+    }
+  }
+  function setHudOpen(v) { AState.hudOpen = !!v; }
   function paintArenaHud() {
     if (typeof document === "undefined") return;
+    if (root.ABTestTray) { root.ABTestTray.soon(); return; }
     var H = hudCfg();
     /* v88u: chip stays up while in Test Grounds; the panel opens only from the chip, never from proximity (unless hud.openOnProximity). */
     var showChip = inGrounds() && H.chipWhileInGrounds !== false;
@@ -1704,8 +2240,8 @@
       else kitToast(boss.why || "Could not spawn that boss.", "bad");
       return true;
     }
-    if (e === "tt-ar-open") { AState.hudOpen = true; paintArenaHud(); return true; }
-    if (e === "tt-ar-close") { AState.hudOpen = false; paintArenaHud(); return true; }
+    if (e === "tt-ar-open") { AState.hudOpen = true; if (root.ABTestTray && ABTestTray.setOpen) ABTestTray.setOpen(true); else paintArenaHud(); return true; }
+    if (e === "tt-ar-close") { AState.hudOpen = false; if (root.ABTestTray && ABTestTray.setOpen) ABTestTray.setOpen(false); else paintArenaHud(); return true; }
     if (e === "tt-ar-kill") { var k = killAll(); kitToast("Cleared " + k + ".", "good"); return true; }
     if (e === "tt-ar-clear-ground") {
       var g = clearGround();
@@ -1718,15 +2254,13 @@
       return true;
     }
     if (e === "tt-wn-open") { var o2 = S(); if (o2 && o2.ui) o2.ui.panel = "whatsnew"; return true; }
-    if (e === "tt-wn-tick") {
+    if (e === "tt-wn-tick" || e === "tt-wn-note") {
+      if (!ticksOn()) return true;
       var res = wnResults(); res.ticks = res.ticks || {}; res.notes = res.notes || {};
-      res.ticks[t && t.id || ""] = (t && t.v) || "pass";
+      if (e === "tt-wn-tick") res.ticks[t && t.id || ""] = (t && t.v) || "pass";
+      else if (!res.notes[t && t.id || ""]) res.notes[t && t.id || ""] = "";
       wnSave(res);
       return true;
-    }
-    if (e === "tt-wn-note") {
-      var rN = wnResults(); rN.notes = rN.notes || {}; if (!rN.notes[t && t.id || ""]) rN.notes[t && t.id || ""] = "";
-      wnSave(rN); return true;
     }
     if (e === "tt-wn-copy") {
       var report = wnReportText(); copyText(report); if (B && B.toast) B.toast(T("wnCopied") || "Report copied.", "good"); return true;
@@ -1744,6 +2278,7 @@
     document.addEventListener("input", function (ev) {
       var el = ev.target; if (el && el.id === "tt-import-box") AState.importCode = el.value;
       if (el && el.dataset && el.dataset.wnNote) {
+        if (!ticksOn()) return;
         var r = wnResults(); r.notes = r.notes || {}; r.notes[el.dataset.wnNote] = el.value; wnSave(r);
       }
     });
@@ -1782,13 +2317,20 @@
         ".wn-item{border:1px solid var(--line-dim,#4a3a28);border-radius:10px;padding:8px 10px;background:#1c1612}.wn-item p{margin:0 0 6px}" +
         ".wn-tick .btn{min-height:44px;flex:1 1 80px}" +
         ".wn-note{display:block;width:100%;box-sizing:border-box;min-height:72px;margin-top:8px;padding:8px;border:1px solid var(--line-dim,#4a3a28);border-radius:8px;background:#120e0b;color:#f0e2c4;font:13px/1.35 system-ui,sans-serif}" +
+        ".wn-look{display:flex;flex-direction:column;gap:8px;margin:0 0 6px;padding:8px 10px;border:1px solid #8d6840;border-radius:10px;background:#241910}" +
+        ".wn-look-title{margin:0 0 2px;font:700 14px/1.2 system-ui,sans-serif;color:#f0c090}" +
+        ".wn-look-item{padding:6px 0;border-top:1px solid #4a3a28}.wn-look-item:first-of-type{border-top:0;padding-top:0}" +
+        ".wn-look-what{margin:0 0 2px;font:700 13px/1.3 system-ui,sans-serif;color:#f0e2c4}" +
+        ".wn-look-where,.wn-look-feel{margin:0;font:12px/1.35 system-ui,sans-serif;color:#c4b8a4}" +
+        ".wn-look-lab{color:#f0c090;font-weight:700}" +
+        ".wn-changes-title{margin:8px 0 4px;font:700 13px/1.2 system-ui,sans-serif;color:#c4b8a4}" +
         "#panel.wn-kb .wn{padding-bottom:max(96px, var(--wn-kb, 0px))}" +
-        "#ab-arena-hud{position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));left:50%;transform:translateX(-50%);right:auto;bottom:auto;z-index:" + ((hudCfg().z) || 120) + ";" +
+        "#ab-arena-hud:not(.ab-test-tray){position:fixed;top:max(8px,env(safe-area-inset-top,0px),var(--safe-t,0px));left:50%;transform:translateX(-50%);right:auto;bottom:auto;z-index:" + ((hudCfg().z) || 120) + ";" +
         "display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(" + ((hudCfg().maxWidth) || 300) + "px,calc(100vw - 24px - max(" + ((hudCfg().islandClear) || 59) + "px, env(safe-area-inset-left,0px)) - max(" + ((hudCfg().islandClear) || 59) + "px, env(safe-area-inset-right,0px))));" +
         "max-height:calc(100dvh - " + ((hudCfg().skillClear) || 120) + "px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;" +
         "padding:6px 8px;background:rgba(18,13,10,.82);border:1px solid #8d6840;border-radius:10px;" +
         "box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;-webkit-user-select:none}" +
-        "#ab-arena-hud.hidden{display:none}" +
+        "#ab-arena-hud.hidden,#ab-arena-hud:not(.ab-test-tray).hidden{display:none}" +
         "#ab-arena-hud .ah-chip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}" +
         "#ab-arena-hud .ah-chip-btn{font-weight:700}" +
         "#ab-arena-hud .ah-head{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
@@ -1803,7 +2345,7 @@
         "#ab-arena-hud .ah-kill{flex:1 1 88px;font-weight:700}" +
         "#ab-arena-hud .ah-clear{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}" +
         "#ab-arena-hud .ah-clear .btn{flex:1 1 120px;font-weight:700}" +
-        "body.left-hand #ab-arena-hud{left:50%;right:auto;transform:translateX(-50%)}" +
+        "body.left-hand #ab-arena-hud:not(.ab-test-tray){left:50%;right:auto;transform:translateX(-50%)}" +
         "@supports (padding:max(0px)){.wn{padding-top:max(0px,env(safe-area-inset-top))}}";
       document.head.appendChild(st);
     }
@@ -1818,8 +2360,13 @@
     return s;
   };
   TK.vendorHtml = TK.vendorHtml;
-  TK.whatsnewHtml = wnHtml; TK.wnReportText = wnReportText;
+  TK.whatsnewHtml = wnHtml; TK.wnReportText = wnReportText; TK.wnTicksOn = ticksOn;
   TK.stampArena = stampArena;
+  TK.paintArenaBody = paintArenaBody;
+  TK.setHudOpen = setHudOpen;
+  TK.hudOpen = hudOpen;
+  TK.inGrounds = inGrounds;
+
   TK.playerInArena = playerInArena;
   TK.killAll = killAll;
   TK.clearGround = clearGround;

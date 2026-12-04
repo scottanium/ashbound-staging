@@ -32,6 +32,80 @@
     T.brineGained = (T.brineGained || 0) + extra;
   }
 
+
+  /* v88x-pace (Scott t1175u t1176u): Unbroken Pace only counts attack speed up to params.overCap
+     percent over params.cap (default +150 over +140), for at most overCap * dmgPerOver damage
+     (default +225%, ×3.25). Cap values live in data/skilltrees-reaver.json params, not here. */
+  function paceParams() {
+    const prm = P("perfect_tempo") || {};
+    return {
+      cap: prm.cap != null ? +prm.cap : 140,
+      overCap: prm.overCap != null ? +prm.overCap : 150,
+      dmgPerOver: prm.dmgPerOver != null ? +prm.dmgPerOver : 1.5
+    };
+  }
+  function paceFromIas(ias) {
+    const prm = paceParams();
+    const v = +ias || 0;
+    const over = Math.max(0, v - prm.cap);
+    const counted = Math.min(over, prm.overCap);
+    const waste = Math.max(0, over - prm.overCap);
+    const bonusPct = counted * prm.dmgPerOver;
+    return { ias: v, cap: prm.cap, overCap: prm.overCap, dmgPerOver: prm.dmgPerOver, over: over, counted: counted, waste: waste, bonusPct: bonusPct, mul: 1 + bonusPct / 100 };
+  }
+  function paceRound(n, d) {
+    const p = Math.pow(10, d || 0);
+    return Math.round((+n || 0) * p) / p;
+  }
+  function paceFill(tpl, st) {
+    if (!tpl) return "";
+    const map = {
+      ias: String(paceRound(st.ias, 0)),
+      cap: String(paceRound(st.cap, 0)),
+      over: String(paceRound(st.over, 0)),
+      overCap: String(paceRound(st.overCap, 0)),
+      counted: String(paceRound(st.counted, 0)),
+      waste: String(paceRound(st.waste, 0)),
+      bonus: String(paceRound(st.bonusPct, 0)),
+      mul: paceRound(st.mul, 2).toFixed(2)
+    };
+    return String(tpl).replace(/\{(\w+)\}/g, function (_, k) { return map[k] != null ? map[k] : ""; });
+  }
+  function paceLines(st) {
+    const T = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.skillTreeUi) || {}).text || {};
+    const lines = [];
+    const iasLine = paceFill(T.paceIas || "Attack speed +{ias}%.", st);
+    if (st.over > 0) {
+      lines.push(iasLine + " " + paceFill(T.paceOver || "+{over}% over the {cap}% cap.", st));
+      lines.push(paceFill(T.paceCounted || "Counted +{counted}% of +{overCap} \u2192 +{bonus}% damage (\u00d7{mul}).", st));
+      if (st.waste > 0) lines.push(paceFill(T.paceWaste || "Over cap: +{over}% ({waste}% wasted)", st));
+    } else {
+      lines.push(iasLine + " " + paceFill(T.paceNone || "Nothing over the {cap}% cap yet.", st));
+    }
+    return lines;
+  }
+  function applyPaceSheet(sheet) {
+    const st = paceFromIas((sheet && sheet.mods && sheet.mods.ias) || 0);
+    if (sheet) {
+      sheet.tempoOver = st.over;
+      sheet.tempoOverCap = st.overCap;
+      sheet.tempoCounted = st.counted;
+      sheet.tempoWaste = st.waste;
+      sheet.tempoMul = st.mul;
+      sheet.tempoDmgPer = st.dmgPerOver;
+    }
+    return st;
+  }
+  function escPace(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function paceHtml(e) {
+    const sh = (e && e.sheet) || (root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.sheet) || {};
+    const lines = paceLines(paceFromIas((sh.mods && sh.mods.ias) || 0));
+    return '<div class="tt-pace" data-pace="1">' + lines.map(function (r) { return '<p class="small">' + escPace(r) + "</p>"; }).join("") + "</div>";
+  }
+  root.ABReaver = Object.assign(root.ABReaver || {}, { paceParams: paceParams, paceFromIas: paceFromIas, paceLines: paceLines, paceHtml: paceHtml, applyPaceSheet: applyPaceSheet });
+
   function rhythmMax(e) { return X.rankOf(e, "perfect_tempo") > 0 ? (P("perfect_tempo").max || 20) : (P("rhythm").max || 10); }
   function rhythmWindow(e) { return X.rankOf(e, "perfect_tempo") > 0 ? (P("perfect_tempo").window || 4) : (P("rhythm").window || 2); }
   function setRhythm(e, n) {
@@ -95,8 +169,12 @@
       if ((p.skills && p.skills.perfect_tempo) > 0) m.ias = (m.ias || 0) + (P("perfect_tempo").ias || 20);
     },
     postSheet(p, sheet) {
-      const cap = P("perfect_tempo").cap || 140;
-      sheet.tempoOver = Math.max(0, ((sheet.mods && sheet.mods.ias) || 0) - cap);
+      if ((p.skills && p.skills.perfect_tempo) > 0) applyPaceSheet(sheet);
+      else {
+        const cap = paceParams().cap;
+        sheet.tempoOver = Math.max(0, ((sheet.mods && sheet.mods.ias) || 0) - cap);
+        sheet.tempoCounted = 0; sheet.tempoMul = 1; sheet.tempoWaste = 0; sheet.tempoOverCap = paceParams().overCap;
+      }
     },
     behaviors: { tree_salt_storm: saltStorm, tree_measure: fullMeasure, tree_bloodletting: bloodletting, tree_red_tide: redTide },
     afterCast(e, def, d2, t, rank) {
@@ -113,10 +191,13 @@
       if (a.kind !== "attack") return;
       if (wakeHits > 0 && X.now() <= wakeUntil && X.rankOf(e, "wake_edge") > 0) { wakeHits--; a.forceCrit = true; T.wakeCrits = (T.wakeCrits || 0) + 1; }
       const pt = X.rankOf(e, "perfect_tempo");
-      if (pt > 0 && e.sheet && e.sheet.tempoOver > 0) {
-        const k = 1 + e.sheet.tempoOver * (P("perfect_tempo").dmgPerOver || 1.5) / 100;
-        for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= k;
-        T.overclockHits = (T.overclockHits || 0) + 1; T.overclockMul = k;
+      if (pt > 0 && e.sheet) {
+        const st = applyPaceSheet(e.sheet);
+        if (st.counted > 0) {
+          const k = st.mul;
+          for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= k;
+          T.overclockHits = (T.overclockHits || 0) + 1; T.overclockMul = k;
+        }
       }
     },
     onHit(ev, e) {

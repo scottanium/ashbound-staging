@@ -91,6 +91,22 @@
     var pas = (T.ultNodes(p) || []).filter(function (x) { return x.owned && x.kind === "passive"; })[0];
     return pas ? { state: "passive", id: pas.skill } : { state: "locked" };
   }
+  
+  function paceUltLabel(c, u, d, sheet) {
+    var lab = c.label + (u.state === "ready" ? ": " + ((d && d.name) || u.id) : u.state === "passive" ? ": " + ((d && d.name) || "") + " (" + c.passiveToast + ")" : " (" + c.lockedToast + ")");
+    if (u.id === "perfect_tempo" && root.ABReaver && ABReaver.paceLines) {
+      var lines = ABReaver.paceLines(ABReaver.paceFromIas((sheet && sheet.mods && sheet.mods.ias) || 0));
+      lab = c.label + ": " + ((d && d.name) || u.id) + ". " + lines.join(" ");
+    }
+    return lab;
+  }
+  function applyUltPaceTip(b, c, s) {
+    var u = ultState(s.player), d = u.id && root.ABTree && root.ABTree.tools && root.ABTree.tools.skillDef(u.id);
+    var lab = paceUltLabel(c, u, d, s.sheet);
+    b.setAttribute("aria-label", lab); b.title = lab;
+    if (u.id === "perfect_tempo") b.setAttribute("data-pace", lab);
+    else b.removeAttribute("data-pace");
+  }
   function ultWhy(p) { var u = ultState(p), c = UC(); return u.state === "passive" ? c.passiveToast : c.lockedToast; }
   var ultKey = "", ultSeen = 0;
   function ultCss() {
@@ -149,10 +165,13 @@
       b.classList.toggle("is-locked", u.state !== "ready"); b.classList.toggle("is-passive", u.state === "passive"); b.classList.toggle("empty-skill", u.state !== "ready");
       var ico = u.state === "ready" && d && typeof root.ABSkillIco === "function" ? root.ABSkillIco(d) : "";
       b.innerHTML = '<span class="key">' + c.key + "</span>" + (ico || '<span class="ult-lock" aria-hidden="true">' + (u.state === "passive" ? c.passiveText : c.lockedText) + "</span>") + '<span class="ult-tag">' + c.tag + "</span>";
-      var lab = c.label + (u.state === "ready" ? ": " + ((d && d.name) || u.id) : u.state === "passive" ? ": " + ((d && d.name) || "") + " (" + c.passiveToast + ")" : " (" + c.lockedToast + ")");
+      var lab = paceUltLabel(c, u, d, s.sheet);
       b.setAttribute("aria-label", lab); b.title = lab;
+      if (u.id === "perfect_tempo") b.setAttribute("data-pace", lab);
+      else b.removeAttribute("data-pace");
       if (u.state !== "ready") b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
     }
+    if (u.id === "perfect_tempo") applyUltPaceTip(b, c, s);
     if (!api.ultPos || ++ultSeen % 45 === 0) placeUlt();
   }
   function hitBox(a, b, pad) { return a.left < b.right + pad && b.left < a.right + pad && a.top < b.bottom + pad && b.top < a.bottom + pad; }

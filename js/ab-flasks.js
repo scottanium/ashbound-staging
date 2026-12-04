@@ -54,8 +54,9 @@
     var fromPct = Math.round(pct * capOf(sheet, kind));
     var blend = h.blend || "maxFlatOrPct";
     if (blend === "pctOnly") return fromPct;
-    if (blend === "flatOnly") return flat;
-    return Math.max(flat, fromPct);
+    var base = blend === "flatOnly" ? flat : Math.max(flat, fromPct);
+    if (kind !== "mana" && root.ABTtpc && ABTtpc.flaskMul) base *= ABTtpc.flaskMul(); /* v88x: Kiln's Due / The Unspent Cut weaker flasks */
+    return base;
   }
   function fmtPct(p) {
     var n = Math.round((+p || 0) * 1000) / 10;

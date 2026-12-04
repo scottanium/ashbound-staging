@@ -10,7 +10,21 @@
   var stats = { order: "", frames: 0, labels: 0, layoutMs: 0, cacheHits: 0, leaders: 0 };
   var list = [], last = null, wcache = new Map(), lay = { key: "", rel: null }, frameN = 0, prevPos = {}, chip = null, dropped = 0, mctx = null, insAt = -1e9, ins = { left: 0, right: 0, top: 0, bottom: 0 }, avoid = [];
   function D() { return root.ASHBOUND_DATA || {}; }
-  function cfg() { var p = D().pickup; return (p && p.groundLabels) || null; }
+  function rawCfg() { var p = D().pickup; return (p && p.groundLabels) || null; }
+  function cfg() {
+    var c = rawCfg(); if (!c) return null;
+    var o = {}, k; for (k in c) o[k] = c[k];
+    var extra = ["#bossbar", "#ab-hunger", "#ab-durwarn", "#ab-arena-hud", "#toasts"];
+    function add(list, sel) { if (list.indexOf(sel) < 0) list.push(sel); }
+    o.cover = (c.cover || []).slice(); o.avoid = (c.avoid || []).slice();
+    extra.forEach(function (s) { add(o.cover, s); add(o.avoid, s); });
+    var CH = (D().ui || {}).combatHud, L = CH && CH.labels;
+    if (CH && CH.enabled !== false && L && root.document && document.body && document.body.classList.contains("boss-up")) {
+      if (L.bossMaxLabels != null) o.maxLabels = L.bossMaxLabels;
+      if (L.bossFontPx != null) o.fontPx = L.bossFontPx;
+    }
+    return o;
+  }
   function on() { var c = cfg(); return !!(c && c.enabled !== false); }
   function st() { return root.ASHBOUND && ASHBOUND.state; }
   function num(v, d) { return v == null || isNaN(+v) ? d : +v; }

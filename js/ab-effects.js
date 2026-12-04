@@ -209,6 +209,7 @@
   }
   function killingHit(payload, state) {
     var t = payload && payload.target;
+    if (t && t._abLastPlayerHitPre > 0 && (pctCfg().critProcBasis || "preCrit") === "preCrit") return t._abLastPlayerHitPre;
     if (t && t._abLastPlayerHit > 0) return t._abLastPlayerHit;
     if (payload && payload.amount > 0 && !isProcKind(payloadKind(payload))) return payload.amount;
     return weaponHit(state);
@@ -225,6 +226,7 @@
     if (of === "weapon") return weaponHit(state) * pct / 100;
     if (of === "kill") {
       var kh = killingHit(payload, state);
+      if (!(t0Pre(payload))) kh = uncritHit(kh, payload);
       var fromHit = kh * pct / 100;
       var ml = monsterMaxLife(payload && payload.target);
       var fromLife = nums.lifePct != null ? ml * nums.lifePct / 100 : 0;
@@ -234,7 +236,24 @@
     }
     /* of hit: the triggering hit */
     var hit = payload && payload.amount > 0 ? payload.amount : weaponHit(state);
+    hit = uncritHit(hit, payload);
     return Math.max(0, hit * pct / 100);
+  }
+  /* v88x-sets (Scott 8:56): a damage proc that is a percent of the triggering hit used the post-crit amount, so a crit
+     multiplied both the hit and the proc (and the set's crit_ignite only fires on crits, so it always got the crit
+     multiplier). With critProcBasis "preCrit" the proc is a percent of the same hit without its crit multiplier.
+     The crit itself is unchanged. data/power-budget.json signatureEffects.percent.critProcBasis. */
+  function t0Pre(payload) {
+    var t = payload && payload.target;
+    return !!(t && t._abLastPlayerHitPre > 0);
+  }
+  function uncritHit(hit, payload) {
+    var c = pctCfg();
+    if ((c.critProcBasis || "preCrit") !== "preCrit" || !payload || !payload.crit) return hit;
+    var m = payload.critApplied;
+    if (!(m > 1) && payload.state && payload.state.sheet) m = payload.state.sheet.critMult;
+    if (m > 1) return hit / m;
+    return hit;
   }
   function previewAmount(nums, state) {
     if (!nums || !nums._pctMode) return null;
@@ -799,8 +818,19 @@
   function setFx() { var d = data(); return (d.setDefs && d.setDefs.setEffects) || {}; }
   function setEffectItems(player) {
     var cfg = setFx(), d = data(), sets = d.setDefs && d.setDefs.sets; if (!sets || cfg.enabled === false || !player) return [];
-    var eq = player.equipment || {}, by = {}, k, it, out = [];
-    for (k in eq) { it = eq[k]; if (it && it.setId && it.identified !== false) (by[it.setId] = by[it.setId] || []).push(it); }
+    var pl = player;
+    var eq = pl.equipment || {}, by = {}, k, it, out = [], seen = {};
+    function addPiece(x) {
+      if (!x || !x.setId || x.identified === false) return;
+      var key = x.uid || x;
+      if (seen[key]) return;
+      seen[key] = 1;
+      (by[x.setId] = by[x.setId] || []).push(x);
+    }
+    for (k in eq) addPiece(eq[k]);
+    /* v88x-sets: the consume slot counts as worn, like ABCraft.wornSetItems, so a full set awakened through consume
+       keeps its full-set effect. */
+    addPiece(pl.consume);
     for (var sid in by) {
       var def = sets[sid]; if (!def) continue;
       var worn = by[sid].slice().sort(function (a, b) { return (RANKS.indexOf(rarityId(b)) - RANKS.indexOf(rarityId(a))) || ((b.ilvl || 1) - (a.ilvl || 1)); });
@@ -837,6 +867,7 @@
     /* v88v: remember the player's own (non-proc) hit so explode-on-kill can use the killing hit. */
     if (event === "combat:hit" && payload.source === "player" && !isProcKind(payloadKind(payload)) && payload.target && payload.amount > 0) {
       payload.target._abLastPlayerHit = payload.amount;
+      payload.target._abLastPlayerHitPre = uncritHit(payload.amount, payload);
     }
     /* v88v (Scott t1134u): proc damage cannot trigger other signature effects. */
     if ((event === "combat:hit" || event === "combat:killed" || event === "combat:playerHurt") && isProcKind(payloadKind(payload))) return [];

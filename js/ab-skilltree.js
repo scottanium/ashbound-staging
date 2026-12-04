@@ -838,7 +838,7 @@
       <div class="tt-tree tt-forest-wrap" data-tree="${tab}" data-dir="${U.direction || "down"}" data-layout="${U.layout || "forest"}" data-pack="${U.pack || "zigzag2"}" style="${styleVars}">
         <div class="tt-track" aria-label="${pts} of ${treeMax()}"><span class="tt-fill" style="width:${fill}%"></span>${ticks}<span class="tt-bandzone" style="left:${ultAt() / treeMax() * 100}%"></span></div>
         ${forestHtml}
-        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small">${esc(str("bandLine", { pct: band * (bd.pctPerPoint || 0), tree: t.name }))}</span></div>
+        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str("bandLine", { per: bd.pctPerPoint || 0, pct: band * (bd.pctPerPoint || 0), tree: t.name }))}</span></div>
       </div>
     </div>`;
   }
@@ -899,6 +899,14 @@
     const baseRank = unlocked ? nodeRank(node, pts) : 0;
     const rank = unlocked ? Math.max(e.sheet.ranks[id] || 0, baseRank) : 0, shown = Math.max(1, rank);
     const scaleLines = (root.ABScale && root.ABScale.lines) ? root.ABScale.lines(d, p.classId) : [];
+    /* v88x-pace: Unbroken Pace live overflow / cap / waste, compact for iPhone 17 landscape. */
+    let paceBlock = "";
+    if (d.id === "perfect_tempo" && root.ABReaver && ABReaver.paceLines) {
+      const sh = e.sheet || (root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.sheet) || {};
+      const lines = ABReaver.paceLines(ABReaver.paceFromIas((sh.mods && sh.mods.ias) || 0));
+      paceBlock = `<div class="tt-pace" data-pace="1">${lines.map((r) => `<p class="small">${esc(r)}</p>`).join("")}</div>`;
+    }
+
     const scaleSet = new Set(scaleLines);
     const curLines = rankLines(d, shown).filter((r) => !scaleSet.has(r));
     const nextRank = unlocked ? rank + 1 : 1;
@@ -939,7 +947,7 @@
     </div>
     <div class="tt-tip-wrap">
       <div class="detail-scroll tt-tip">
-      ${scaleLines.map((r) => `<p class="small ab-scale-line">${esc(r)}</p>`).join("")}
+      ${paceBlock}${scaleLines.map((r) => `<p class="small ab-scale-line">${esc(r)}</p>`).join("")}
       ${sigLine ? `<div class="small tt-sigline">${esc(sigLine)}</div>` : ""}
         <div class="tt-tip-cur"><h4>${esc(curLab)}</h4>${curLines.map((r) => `<p class="small">${esc(r)}</p>`).join("")}</div>
         <div class="tt-tip-next"><h4>${esc(nextLab)}</h4>${nextLines.map((r) => `<p class="small">${esc(r)}</p>`).join("")}</div>

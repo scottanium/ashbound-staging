@@ -9,7 +9,9 @@
   var prefs = { mode: "tink", tier: 32, level: 54, lowHealth: false, open: false };
   var meter = freshMeter();
   var manaLog = { spent: 0, gained: 0, last: null };
-  var panel = null, collapsed = { status: false, skills: false };
+  var panel = null, collapsed = { status: false, skills: false }, hosted = false;
+  function setHosted(v) { hosted = !!v; if (panel && hosted) { panel.style.position = "relative"; panel.style.top = panel.style.left = panel.style.right = panel.style.bottom = panel.style.maxHeight = ""; } }
+  function isVisible() { return visible(); }
   var evBound = false, raf = 0, lastHtml = "", pressing = 0, pressT = 0, lastPaintMs = 0;
 
   function data() { return root.ASHBOUND_DATA || {}; }
@@ -547,7 +549,11 @@
 
   function paint(force) {
     ensurePanel();
-    if (!visible()) { panel.classList.add("hidden"); lastHtml = ""; return; }
+    if (hosted) {
+      /* tray is showing the readout; keep painting into the mounted panel */
+    } else if (root.ABTestTray && ABTestTray.want && ABTestTray.want()) {
+      panel.classList.add("hidden"); lastHtml = ""; return;
+    } else if (!visible()) { panel.classList.add("hidden"); lastHtml = ""; return; }
     if (!force && pressing && nowMs() - pressT < 2500) return;
     var wasHidden = panel.classList.contains("hidden");
     panel.classList.remove("hidden");
@@ -650,7 +656,12 @@
   }
 
   function layout() {
-    if (!panel || panel.classList.contains("hidden")) return;
+    if (!panel || (panel.classList.contains("hidden") && !hosted)) return;
+    if (hosted) {
+      panel.style.top = panel.style.left = panel.style.right = panel.style.bottom = panel.style.maxHeight = "";
+      panel.style.position = "relative";
+      return;
+    }
     var gap = ((cfg().panel || {}).gap) || 8;
     var clear = ((cfg().panel || {}).skillClear) || 12;
     var ins = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || { left: 0, right: 0, top: 0, bottom: 0 };
@@ -816,6 +827,7 @@
     cfg: cfg, current: current, addToWorld: addToWorld, stats: function () { return { meter: meter, prefs: prefs, profile: activeProfile(), statuses: statuses(current()), skills: skillRows(), window: windowHits() }; },
     reset: resetMeter, setMode: setMode, setTier: setTier, setLevel: setLevel, setLowHealth: setLowHealth, setOpen: function (on) { prefs.open = !!on; paint(true); },
     prefs: function () { return prefs; }, fillHp: fillHp, lowPct: lowPct,
-    pacify: pacify, layout: layout, refresh: function () { paint(true); }, releaseAuto: releaseAuto, isDummy: isDummy, profile: activeProfile
+    pacify: pacify, layout: layout, refresh: function () { paint(true); }, paint: paint, releaseAuto: releaseAuto, isDummy: isDummy, profile: activeProfile,
+    isVisible: isVisible, ensurePanel: ensurePanel, setHosted: setHosted
   };
 })(typeof window !== "undefined" ? window : self);

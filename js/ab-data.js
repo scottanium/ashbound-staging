@@ -58,6 +58,8 @@
     ["uniquesR15", "data/uniques-r15.json", true],
     // v84v: gear for each skill tree (data/uniques-trees.json), same shape as the r15 file
     ["uniquesTrees", "data/uniques-trees.json", true],
+    // v88x: TTPC-120 batch (5 class weapons + 10 regular uniques), data/uniques-ttpc120.json; behaviour in js/ab-ttpc.js
+    ["uniquesTtpc", "data/uniques-ttpc120.json", true],
     // v84u: pickup labels, tap boxes, door guard, zone keep (js/ab-pickup.js, js/ab-zonekeep.js). Optional: missing = the old behaviour.
     ["pickup", "data/pickup.json", true],
     // v88: shared animation system (js/ab-anim.js). Optional: missing = built-in defaults.
@@ -80,6 +82,8 @@
     ["testGrounds", "data/test-grounds.json", true],
     ["testkitLoadouts", "data/testkit-loadouts.json", true],
     ["whatsnew", "data/whatsnew.json", true],
+    // v88x: combat depth first slice: telegraphed heavies, Dodge button, enemy roles (js/ab-combat.js).
+    ["combat", "data/combat.json", true],
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
@@ -192,6 +196,7 @@
     D.testGrounds = bag.testGrounds || null; // v88o
     D.testkitLoadouts = bag.testkitLoadouts || null; // v88o
     D.whatsnew = bag.whatsnew || null; // v88o
+    D.combat = bag.combat || null; // v88x
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
@@ -211,6 +216,14 @@
       for (const u of bag.uniquesTrees.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
       D.uniques = list;
       D.uniquesTrees = bag.uniquesTrees.uniques;
+    }
+    if (bag.uniquesTtpc && Array.isArray(bag.uniquesTtpc.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesTtpc.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.ttpc = bag.uniquesTtpc;
     }
     if (bag.uniquesAshen) {
       if (typeof ABAshen !== "undefined" && ABAshen.merge) ABAshen.merge(D, bag.uniquesAshen);
