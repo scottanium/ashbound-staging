@@ -37,7 +37,7 @@
       {
         "uid": "senn",
         "role": "vendor",
-        "name": "Senn · Quartermaster",
+        "name": "Senn \u00b7 Quartermaster",
         "title": "Quartermaster",
         "folk": "merchant",
         "tint": "#8a5a3a"
@@ -45,7 +45,7 @@
       {
         "uid": "voss",
         "role": "testvendor",
-        "name": "Voss · Test Vendor",
+        "name": "Voss \u00b7 Test Vendor",
         "title": "Test Vendor",
         "folk": "voss",
         "tint": "#c4a050"
@@ -53,7 +53,7 @@
       {
         "uid": "lye",
         "role": "lye",
-        "name": "Lye · Archivist",
+        "name": "Lye \u00b7 Archivist",
         "title": "Archivist",
         "folk": "elder",
         "tint": "#6a5348"
@@ -61,7 +61,7 @@
       {
         "uid": "pell",
         "role": "hire",
-        "name": "Pell · Scout-keeper",
+        "name": "Pell \u00b7 Scout-keeper",
         "title": "Scout-keeper",
         "folk": "pell",
         "tint": "#a86840"
@@ -166,11 +166,11 @@
     "forge": "Forge",
     "riftTier": "Rift tier",
     "zoneLevel": "Zone level",
-    "tierNow": "Rift {tier} · monster level {mlvl}",
-    "tierZone": "Zone level · monster level {mlvl}",
+    "tierNow": "Rift {tier} \u00b7 monster level {mlvl}",
+    "tierZone": "Zone level \u00b7 monster level {mlvl}",
     "chip": "Spawn",
     "close": "Close",
-    "closeMark": "×",
+    "closeMark": "\u00d7",
     "clearGround": "Clear Ground",
     "clearMobs": "Clear Mobs",
     "clearedGround": "Cleared {n} from the ground.",
@@ -252,7 +252,7 @@
     "zoneTier": "zone"
   },
   "hud": {
-    "about": "v88w (Scott t1135u): Clear Ground and Clear Mobs sit in the Spawn panel (opened by the Spawn chip, docked top-center). Clear Ground removes every item on the ground in Test Grounds and does not touch the bag or stash. Clear Mobs despawns spawned monsters and leaves the dummy; it does not drop loot. Clearing does not close the panel or force a scroll. Buttons are touch-sized (btnMin) and the panel stays clear of skills, Strike, the potion belt and the Dynamic Island. Both actions no-op outside Test Grounds. v88u: the panel never auto-opens; Kill All stays on the chip row. openOnProximity:true restores the old auto-open.",
+    "about": "v88w1 (Scott t1149u): Test Vendor search keeps focus and shows every match in a scrolling list. The Spawn chip stays visible in Test Grounds (top-center, z above the rest of the HUD, clear of the Dynamic Island) and only opens the panel; X closes it. A delayed iOS click cannot shut the panel after you tap Spawn. v88w (Scott t1135u): Clear Ground and Clear Mobs sit in the Spawn panel. Clear Ground removes every item on the ground in Test Grounds and does not touch the bag or stash. Clear Mobs despawns spawned monsters and leaves the dummy; it does not drop loot. Clearing does not close the panel or force a scroll. Buttons are touch-sized (btnMin) and the panel stays clear of skills, Strike, the potion belt and the Dynamic Island. Both actions no-op outside Test Grounds. v88u: the panel never auto-opens; Kill All stays on the chip row. openOnProximity:true restores the old auto-open.",
     "openOnProximity": false,
     "chipWhileInGrounds": true,
     "killAllOnChip": true,
@@ -261,7 +261,8 @@
     "skillClear": 120,
     "islandClear": 59,
     "gap": 8,
-    "z": 37,
-    "btnMin": 44
+    "z": 120,
+    "btnMin": 44,
+    "badgeClear": 18
   }
 }

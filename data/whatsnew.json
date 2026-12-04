@@ -220,6 +220,20 @@
           "text": "Mana on kill, kindled mana and the per-hit ward were brought back up so they are not weaker than v88u at item level 50. A normal runeword burst (Emberwake) now adds at least 10% effective damage once its chance is counted."
         }
       ]
+    },
+    "v88w1": {
+      "title": "What's new in v88w1",
+      "intro": "Test Vendor search and the Spawn chip in Test Grounds are fixed so you can type and spawn without fighting the UI.",
+      "items": [
+        {
+          "id": "vendor_search",
+          "text": "The Test Vendor search box stays focused while you type, and the list shows every matching item (scroll the list; it keeps its place after you buy). Pick a category to see the full set, not a short page of results."
+        },
+        {
+          "id": "spawn_chip",
+          "text": "In Test Grounds, the Spawn chip stays visible at the top center, clear of the Dynamic Island. Tap it to open the spawn panel; close it with X. Clear Ground and Clear Mobs are still in the panel."
+        }
+      ]
     }
   }
 }
