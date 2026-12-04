@@ -170,6 +170,24 @@
           "text": "Signature abilities that deal damage, restore life or mana, or grant a shield now scale closer to Item Power. Their rank boost was the smaller effect curve (Mythical x2.2) while item stats use rarity power (Mythical x7). The catch-up blends in from item level 14 to 50, so Act 1 stays the same. Speed, chill duration and proc chance are not changed. Tuned in data/power-budget.json signatureEffects."
         }
       ]
+    },
+    "v88u": {
+      "title": "What's new in v88u",
+      "intro": "The Test Grounds dummy is away from the spawn arena, and the spawn panel no longer pops up and covers your skills. Unique ability idle notes are clearer, and Quick build will not leave an ability idle.",
+      "items": [
+        {
+          "id": "dummy_arena",
+          "text": "The training dummy stands in a south yard of Test Grounds, well away from the Spawn Arena, with room to walk up and use skills. The spawn panel never opens just because you got close. Tap the Spawn chip (visible while you are in Test Grounds) to open it, and close it with X. Tapping outside does not spawn anything. On iPhone it sits at the top center, clear of your skills, Strike, potion belt and the Dynamic Island. Kill All stays on the chip so you can reach it with the panel closed."
+        },
+        {
+          "id": "idle_note",
+          "text": "If two worn items share a unique ability type, only the strongest one works. The idle line now says it is not active, names the ability and the item that is winning, and is dimmed. The winning item is marked Overrides [the other item]. The same notes show when you compare a bag item to what you are wearing."
+        },
+        {
+          "id": "qb_no_idle",
+          "text": "Quick build and loadout presets never equip two copies of the same unique, and never two items whose signature abilities share a type, so nothing is left idle. If the first pick would conflict, the next-best unique is used instead."
+        }
+      ]
     }
   }
 }
