@@ -1124,5 +1124,189 @@
    "bossTileMul": 0.42,
    "bossPopScale": 1.22
   }
+ },
+ "hudEditor": {
+  "about": "v88y HUD editor (TTPC-67, Scott t1191u / t1192u / t1194u). Menu > Edit HUD pauses the game and outlines every HUD control; drag to move, pinch or - / + to resize. Positions are the control centre as % of the safe area (inside the Dynamic Island / safe-area insets, which are a hard keep-out). Snap favours the safe-area edges and corners, then lines up with other controls, then a grid (CSS px). Controls never overlap (overlapGap). The central playfield band (fractions of the safe area) only gives a gentle warning tint. Saved per landscape side (islandLeft / islandRight / none) and hand in local device settings key 'ashbound.hudLayout' (staging-prefixed), not in the save file. idleOpacity: HUD control opacity when not touched (100 = current look). js/ab-hudedit.js.",
+  "enabled": true,
+  "storageKey": "ashbound.hudLayout",
+  "pausePanel": "hudedit",
+  "controls": [
+   {
+    "id": "strike",
+    "sel": "#btn-attack",
+    "label": "Strike",
+    "round": true
+   },
+   {
+    "id": "skill1",
+    "sel": "#skill-0",
+    "label": "Skill 1",
+    "round": true
+   },
+   {
+    "id": "skill2",
+    "sel": "#skill-1",
+    "label": "Skill 2",
+    "round": true
+   },
+   {
+    "id": "skill3",
+    "sel": "#skill-2",
+    "label": "Skill 3",
+    "round": true
+   },
+   {
+    "id": "skill4",
+    "sel": "#skill-3",
+    "label": "Skill 4",
+    "round": true
+   },
+   {
+    "id": "ult",
+    "sel": "#skill-ult",
+    "label": "Ultimate",
+    "round": true
+   },
+   {
+    "id": "dodge",
+    "sel": "#ab-dodge",
+    "label": "Dodge",
+    "round": true
+   },
+   {
+    "id": "flaskLife",
+    "sel": "#flask-life",
+    "label": "Health"
+   },
+   {
+    "id": "flaskMana",
+    "sel": "#flask-mana",
+    "label": "Mana"
+   },
+   {
+    "id": "joystick",
+    "sel": "#joystick",
+    "label": "Stick",
+    "round": true
+   },
+   {
+    "id": "minimap",
+    "sel": "#minimap",
+    "label": "Map"
+   },
+   {
+    "id": "mute",
+    "sel": "#btn-mute",
+    "label": "Mute"
+   },
+   {
+    "id": "quest",
+    "sel": "#quest-track",
+    "label": "Quest"
+   },
+   {
+    "id": "portal",
+    "sel": "#btn-portal",
+    "label": "Portal"
+   },
+   {
+    "id": "gear",
+    "sel": "#btn-panel-gear",
+    "label": "Gear"
+   },
+   {
+    "id": "stats",
+    "sel": "#btn-panel-stats",
+    "label": "Stats"
+   },
+   {
+    "id": "skills",
+    "sel": "#btn-panel-skills",
+    "label": "Skills"
+   },
+   {
+    "id": "journal",
+    "sel": "#btn-panel-journal",
+    "label": "Journal"
+   },
+   {
+    "id": "menu",
+    "sel": "#btn-panel-menu",
+    "label": "Menu"
+   },
+   {
+    "id": "lifeOrb",
+    "sel": "#life-orb",
+    "label": "Life",
+    "round": true
+   },
+   {
+    "id": "manaOrb",
+    "sel": "#mana-orb",
+    "label": "Mana orb",
+    "round": true
+   },
+   {
+    "id": "testTray",
+    "sel": "#ab-arena-hud",
+    "label": "Test"
+   }
+  ],
+  "scale": {
+   "min": 0.6,
+   "max": 1.8,
+   "step": 0.1
+  },
+  "snap": {
+   "grid": 10,
+   "dist": 7,
+   "edgeDist": 12
+  },
+  "overlapGap": 2,
+  "playfield": {
+   "x0": 0.3,
+   "x1": 0.7,
+   "y0": 0.18,
+   "y1": 0.66
+  },
+  "pinchMinPx": 24,
+  "toolbar": {
+   "hideMs": 3500,
+   "top": 4
+  },
+  "idleOpacity": {
+   "steps": [
+    100,
+    70,
+    50
+   ],
+   "default": 100,
+   "releaseMs": 900
+  },
+  "labels": {
+   "menuButton": "Edit HUD",
+   "title": "Edit HUD",
+   "smaller": "−",
+   "bigger": "+",
+   "reset": "Reset",
+   "copy": "Copy",
+   "paste": "Paste",
+   "cancel": "Cancel",
+   "save": "Save",
+   "idle": "Fade",
+   "show": "Edit HUD",
+   "saved": "HUD layout saved",
+   "cancelled": "Edit cancelled",
+   "resetDone": "Default layout (tap Save to keep)",
+   "copied": "Layout copied",
+   "copyFail": "Copy failed",
+   "pasted": "Layout pasted",
+   "pasteBad": "That is not a HUD layout code",
+   "pasteTitle": "Paste layout code",
+   "pasteOk": "Apply",
+   "centre": "Centre",
+   "more": "⋯",
+   "copyTitle": "Layout code"
+  }
  }
 }

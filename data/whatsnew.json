@@ -423,6 +423,78 @@
           "text": "11 more Ashen uniques for the short weapon kinds: 4 bows (The Drawn Breath, Lone Quarry, Untouched Prey, The Opening Shot), 4 maces (The Kiln's Measure, The Unbroken Kiln, The Empty Row, The Closing Ring), 2 swords (The Traded Cut, The Back Cut) and 1 staff (The Full Cup). Counting the 5 class weapons from the uniques branch, every weapon kind now has at least 6 Ashen uniques."
         }
       ]
+    },
+    "v88y": {
+      "title": "What's new in v88y",
+      "intro": "Test Grounds gets a one-stop Build station, points 41–50 in a skill tree are now a separate damage multiplier, and you can move and resize every HUD button in Edit HUD.",
+      "lookAt": [
+        {
+          "what": "Build station",
+          "where": "Test Grounds → Test chip → Build station.",
+          "feel": "Top row picks the class. Left: subclass, level (1/25/50), Paragon (0/50/100) and undo / clear. Middle: gear tier, roll quality, Awakened, Max temper and Full quick build. Right: bulk spawn."
+        },
+        {
+          "what": "Full quick build",
+          "where": "Build station, middle column.",
+          "feel": "One tap switches class, sets level and Paragon, spends skill points by the subclass quick build and equips its set with its QB affixes, at the tier and roll quality you picked."
+        },
+        {
+          "what": "Bulk spawn",
+          "where": "Build station, right column. Scroll down for the sets, all class weapons and all uniques.",
+          "feel": "Items land in new Test stash tabs (or the bag, via Send to). Clear test stash removes only these."
+        },
+        {
+          "what": "Undo last build",
+          "where": "Build station, bottom left.",
+          "feel": "Puts back the character from before the last Full quick build, class included."
+        },
+        {
+          "what": "Spawn/Kill All tray",
+          "where": "Open the skills window or any panel in Test Grounds.",
+          "feel": "The tray hides while the panel is open and comes back when it closes."
+        },
+        {
+          "what": "Points 41–50 band",
+          "where": "Skill tree: spend a tree to 50, or compare 40 vs 50 on the band line and Tree bonus.",
+          "feel": "Each point past 40 multiplies that tree's damage by +4% more (×1.4 at 50), on top of the existing tree bonus, not added into it."
+        },
+        {
+          "what": "HUD editor",
+          "where": "Menu > Edit HUD.",
+          "feel": "Drag any button, pinch or use - / + to resize. Edges and corners snap. The island edge is off limits; the centre only tints orange. Copy layout so you can show your layout."
+        },
+        {
+          "what": "Fade when idle",
+          "where": "Edit HUD > more (\u22ef) > Fade.",
+          "feel": "HUD buttons dim to 70% or 50% when not touched. 100% is the current look."
+        }
+      ],
+      "items": [
+        {
+          "id": "station",
+          "text": "Build station (Test Grounds, staging only): one panel to pick class, subclass, level (1/25/50) and Paragon (0/50/100), then Full quick build for that subclass at Normal or Mythical gear with poor, typical or perfect rolls, plus Awakened and Max temper toggles."
+        },
+        {
+          "id": "bulk",
+          "text": "Bulk spawn buttons: all Ashen unique weapons, all items for one slot, each complete set, all class weapons and all uniques. Send to Test stash tabs or the bag. The Awakened / Max temper / roll quality toggles apply to bulk items too."
+        },
+        {
+          "id": "undo",
+          "text": "Undo last build restores the character from before the last Full quick build, including its class. Clear test stash removes only station items. Unequip all asks for a confirm."
+        },
+        {
+          "id": "tray",
+          "text": "The Test Grounds Spawn/Kill All tray now hides while any panel, the bench or an item box is open, and comes back when it closes."
+        },
+        {
+          "id": "band_separate",
+          "text": "Points 41–50 are a separate tree multiplier: +4% more per point, ×1.4 at 50, applied on top of the tree's damage bonus instead of added into it. The band line shows the factor."
+        },
+        {
+          "id": "hud_editor",
+          "text": "Edit HUD (Menu): move and resize every HUD button, with snap guides, a hard keep-out on the Dynamic Island and screen edges, and no overlapping buttons. Save, Cancel, Reset, and Copy / Paste layout codes to share a layout. Layouts are saved per landscape side in local settings, not in the save."
+        }
+      ]
     }
   }
 }

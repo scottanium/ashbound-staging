@@ -1,0 +1,187 @@
+{
+  "about": "v88y-station (Scott t1171u / t1188u / TTPC-135): the Test Grounds one-stop build station. One panel, opened from the Test tray (Build station), staging + testKit only. Pick class, subclass, level and Paragon; one tap Full quick build (the subclass Quick build: its tree/stat spend, curated set and QB affixes) at a gear tier and roll quality; bulk spawn into Test stash tabs; reset / clear. Every label, list and number here is data.",
+  "title": "Build station",
+  "trayButton": "Build station",
+  "levels": [
+    1,
+    25,
+    50
+  ],
+  "defaultLevel": 50,
+  "paragon": [
+    0,
+    50,
+    100
+  ],
+  "defaultParagon": 0,
+  "tiers": [
+    {
+      "id": "normal",
+      "label": "Normal",
+      "rarity": "legendary",
+      "about": "Normal = Legendary rank, the Quick build default."
+    },
+    {
+      "id": "mythical",
+      "label": "Mythical",
+      "rarity": "mythical"
+    }
+  ],
+  "defaultTier": "mythical",
+  "rollQuality": [
+    {
+      "id": "poor",
+      "label": "Poor",
+      "t": 0,
+      "about": "Every ranged stat and rolled affix at the bottom of its range."
+    },
+    {
+      "id": "typical",
+      "label": "Typical",
+      "t": 0.5,
+      "about": "Middle of every range."
+    },
+    {
+      "id": "perfect",
+      "label": "Perfect",
+      "t": 1,
+      "about": "Top of every range."
+    }
+  ],
+  "defaultRoll": "typical",
+  "slots": [
+    [
+      "weapon",
+      "Weapon"
+    ],
+    [
+      "offhand",
+      "Off-hand"
+    ],
+    [
+      "helm",
+      "Helm"
+    ],
+    [
+      "armor",
+      "Body"
+    ],
+    [
+      "gloves",
+      "Gloves"
+    ],
+    [
+      "boots",
+      "Boots"
+    ],
+    [
+      "belt",
+      "Belt"
+    ],
+    [
+      "ring",
+      "Ring"
+    ],
+    [
+      "amulet",
+      "Amulet"
+    ]
+  ],
+  "slotKinds": [
+    "ashen",
+    "unique",
+    "classWeapon",
+    "set"
+  ],
+  "stashTab": {
+    "name": "Test stash",
+    "cat": "stash",
+    "bought": false
+  },
+  "bulk": [
+    {
+      "id": "ashenWeapons",
+      "label": "All Ashen unique weapons",
+      "kinds": [
+        "ashen"
+      ],
+      "slot": "weapon"
+    },
+    {
+      "id": "slot",
+      "label": "All items for one slot",
+      "kinds": [
+        "ashen",
+        "unique",
+        "classWeapon",
+        "set"
+      ],
+      "pickSlot": true
+    },
+    {
+      "id": "classWeapons",
+      "label": "All class weapons",
+      "kinds": [
+        "classWeapon"
+      ]
+    },
+    {
+      "id": "uniques",
+      "label": "All uniques",
+      "kinds": [
+        "unique"
+      ]
+    }
+  ],
+  "setsLabel": "Each complete set",
+  "text": {
+    "character": "Character",
+    "class": "Class",
+    "subclass": "Subclass",
+    "level": "Level",
+    "paragon": "Paragon",
+    "gear": "Gear",
+    "tier": "Gear tier",
+    "roll": "Roll quality",
+    "awaken": "Awakened",
+    "maxUp": "Max temper",
+    "fullBuild": "Full quick build",
+    "fullBuildHelp": "Sets class, subclass, level and Paragon, spends skill and stat points by the subclass Quick build, and equips its curated set and uniques with its QB affixes.",
+    "bulk": "Bulk spawn",
+    "bulkHelp": "Goes to Test stash tabs (created as needed). Items are tagged so Clear test stash only removes these.",
+    "dest": "Send to",
+    "destStash": "Stash",
+    "destBag": "Bag",
+    "reset": "Reset",
+    "restore": "Undo",
+    "clearTest": "Clear stash",
+    "clearWorn": "Unequip",
+    "dps": "Dummy DPS",
+    "dps5": "last 5 s",
+    "dpsAll": "session",
+    "dpsReset": "Reset DPS",
+    "noDummy": "No dummy here.",
+    "built": "{cls} · {sub} · level {level}{para} · {tier} · {roll} rolls{awk}. {set}",
+    "setPart": "Set: {name}.",
+    "spawned": "Added {n} {what} to {where}.",
+    "spawnedFull": "Added {n} of {want} {what}. No room left for {skip}.",
+    "spawnedNone": "Nothing to add for {what}.",
+    "restored": "Restored the save from before the last build.",
+    "noBackup": "No build to undo yet.",
+    "cleared": "Removed {n} station items from the Test stash.",
+    "clearedNone": "The Test stash has no station items.",
+    "unequipped": "Unequipped {n} to the bag.",
+    "unequipFull": "Unequipped {n}; the bag is full, {left} still worn.",
+    "off": "The test kit is off.",
+    "confirmUnequip": "Confirm",
+    "cancelUnequip": "Cancel"
+  },
+  "classShort": {
+    "cinder_warden": "Warden",
+    "salt_reaver": "Reaver",
+    "briar_stalker": "Stalker",
+    "reed_caller": "Caller",
+    "bell_chanter": "Chanter"
+  },
+  "undoKey": "teststation-undo"
+}

@@ -20,21 +20,23 @@
     "max": 20
   },
   "damageBand": {
-    "about": "Points 41-50: damage only (+pct per point to that tree's skills). No rank, area, stat or utility gain.",
+    "about": "Points 41-50: a separate multiplier on that tree's skills when mode is separate (mul = 1 + morePctPerPoint/100 per band point, x1.4 at 50). Not added into the tree's damagePct pool. pctPerPoint is kept for the old additive mode. No rank, area, stat or utility gain.",
     "from": 41,
     "to": 50,
-    "pctPerPoint": 6
+    "pctPerPoint": 6,
+    "mode": "separate",
+    "morePctPerPoint": 4
   },
   "strings": {
     "pointsLine": "{free} to spend · {used} / {total} used",
     "spend": "+1 {tree}",
     "undo": "Undo",
     "next": "Next: {skill} at {at} ({n} more)",
-    "allUnlocked": "All 9 unlocked. Points 41–50 add damage only.",
+    "allUnlocked": "All 9 unlocked. Points 41–50 multiply that tree's damage.",
     "maxed": "Tree full (50).",
     "noPoints": "No points to spend. One comes with each level.",
     "bandTitle": "Points 41–50",
-    "bandLine": "+{per}% {tree} damage each (now +{pct}%)",
+    "bandLine": "×{mul} {tree} damage (+{per}% more each, now ×{now})",
     "bonusTitle": "Tree bonus now",
     "ultimate": "Ultimate",
     "locked": "at {at}",
