@@ -1,3 +1,5 @@
+// v88w: cache name follows VERSION (ashbound-staging-v88w); Scott t1135u: Test Grounds Spawn panel Clear Ground / Clear Mobs; signature mana/ward/kindled restored; Emberwake burst reaches 10% effective.
+// v88v: cache name follows VERSION (ashbound-staging-v88v); Scott t1134u: signature effects are a percent of the triggering hit, weapon hit, max life or max mana (data/power-budget.json signatureEffects.percent), ilvl-blended from 35% at ilvl 1 to full at ilvl 50. Proc damage does not trigger other procs.
 importScripts('./config.js');
 const CFG = self.ASHBOUND_CONFIG || {};
 const FAMILY = CFG.STAGING ? 'ashbound-staging-' : 'ashbound-pages-';
