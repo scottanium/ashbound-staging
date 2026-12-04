@@ -61,5 +61,15 @@
     "score": "offense: scaled average weapon damage, plus scaled flat elemental, plus enhanced-damage applied to that weapon damage. This is what makes a low-level item feel like it can replace a high-level one.",
     "weaponBase": "spire_blade",
     "aboutBase": "Same base at both item levels, because item power is meant to scale a given base as its item level rises. spire_blade matches the existing r18_power tests. A second diagnostic row uses the strongest native base at each item level (kiln_maul at L10, heart_mallet at L50) because the current pool has no bases above ilvl 16."
+  },
+  "signatureEffects": {
+    "enabled": true,
+    "about": "v88t (Scott t1127u): unique, Ashen, set-bonus and runeword signature effects (damage, heal, absorb, mana) are flat packets. They already scale with item level (levelPower) and awaken stage, but their rank multiplier is unique-effects.json rarityMul (Legendary 1.35, Fabled 1.8, Mythical 2.2). Item stats use power.json rarityPower (Legendary 1.8, Fabled 3.5, Mythical 7). This catch-up closes part of that rank gap so a signature is meaningful next to endgame hits and life. Only the keys listed are multiplied. move, ias, duration and chance are not. The extra is blended by item level from blend.fromIlvl to fullIlvl, so item level 14 and under is unchanged (Act 1). familyMul scales that extra per family, because the Epic-base numbers differ: normal runewords and 2-piece sets start small, Elder words are already large. Formula: factor = 1 + (rarityPower(rank) / rarityMul(rank) - 1) x strength x itemLevelBlend x familyMul. neverNerf: a factor below 1 is raised to 1. enabled:false restores the v88s numbers.",
+    "keys": ["damage", "heal", "absorb", "absorbMax", "mana", "amount"],
+    "strength": 0.45,
+    "blend": {"fromIlvl": 14, "fullIlvl": 50},
+    "neverNerf": true,
+    "familyMul": {"unique": 1.0, "ashen": 0.7, "runeword": 1.7, "elder": 0.4, "setTwo": 3.6, "setFull": 1.0},
+    "familyAbout": "unique = non-Ashen uniques. ashen = Ashen uniques. runeword = normal runeword signatures (rank capped at Fabled). elder = Elder runeword signatures. setTwo = a set's 2-piece effect row. setFull = the full-set effect row. Sets have no awaken stage, so the 2-piece row needs the larger familyMul to be felt; a maxed unique effect still stays ahead of it."
   }
 }

@@ -121,7 +121,7 @@
         },
         {
           "id": "cube_phone",
-          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button \u2014 you no longer have to hunt for To box only after opening the old bench panel."
+          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button — you no longer have to hunt for To box only after opening the old bench panel."
         },
         {
           "id": "spawn_toast",
@@ -158,6 +158,16 @@
         {
           "id": "vendor_glow",
           "text": "Test Vendor list thumbnails (and the preview / item box) use the rarity glow the spawned item really gets: unique gold, set green, a runeword's own rank. Only plain bases follow the Rarity dropdown, so an Ashen unique no longer glows Epic purple in the list and gold in the bag."
+        }
+      ]
+    },
+    "v88t": {
+      "title": "What's new in v88t",
+      "intro": "Unique, Ashen, set and runeword signature abilities (bursts, explosions, shields, life on hit) are stronger in the endgame. Low-level items are unchanged.",
+      "items": [
+        {
+          "id": "signature_scale",
+          "text": "Signature abilities that deal damage, restore life or mana, or grant a shield now scale closer to Item Power. Their rank boost was the smaller effect curve (Mythical x2.2) while item stats use rarity power (Mythical x7). The catch-up blends in from item level 14 to 50, so Act 1 stays the same. Speed, chill duration and proc chance are not changed. Tuned in data/power-budget.json signatureEffects."
         }
       ]
     }
