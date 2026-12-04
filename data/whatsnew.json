@@ -424,6 +424,17 @@
         }
       ]
     },
+    "v88z": {
+      "title": "What's new in v88z",
+      "intro": "Unbroken Pace no longer has a damage limit. Its bonus now starts at +170% attack speed and keeps growing, more slowly the higher you go.",
+      "lookAt": [
+        {
+          "what": "Unbroken Pace",
+          "where": "Reaver → Tempo tree ultimate, and the Stats sheet 'Damage with crits' row.",
+          "feel": "No bonus below +170% attack speed. About +77% damage at +200%, +218% at +290%, +399% at +440%, +606% at +640%. The tooltip shows your attack speed, the +170% start point and your current bonus."
+        }
+      ]
+    },
     "v88y": {
       "title": "What's new in v88y",
       "intro": "Test Grounds gets a one-stop Build station, points 41–50 in a skill tree are now a separate damage multiplier, and you can move and resize every HUD button in Edit HUD.",
