@@ -33,25 +33,19 @@
   }
 
 
-  /* v88x-pace (Scott t1175u t1176u): Unbroken Pace only counts attack speed up to params.overCap
-     percent over params.cap (default +150 over +140), for at most overCap * dmgPerOver damage
-     (default +225%, ×3.25). Cap values live in data/skilltrees-reaver.json params, not here. */
+  /* v88z-pace (Scott, voice Dec 4): no upper limit. Bonus starts at params.activateAt total attack
+     speed; bonusPct = dmgScale * (ias - activateAt) ^ dmgExp. All values live in data/skilltrees-reaver.json. */
   function paceParams() {
     const prm = P("perfect_tempo") || {};
-    return {
-      cap: prm.cap != null ? +prm.cap : 140,
-      overCap: prm.overCap != null ? +prm.overCap : 150,
-      dmgPerOver: prm.dmgPerOver != null ? +prm.dmgPerOver : 1.5
-    };
+    return { cap: +prm.cap, activateAt: +prm.activateAt, dmgScale: +prm.dmgScale, dmgExp: +prm.dmgExp };
   }
   function paceFromIas(ias) {
     const prm = paceParams();
     const v = +ias || 0;
     const over = Math.max(0, v - prm.cap);
-    const counted = Math.min(over, prm.overCap);
-    const waste = Math.max(0, over - prm.overCap);
-    const bonusPct = counted * prm.dmgPerOver;
-    return { ias: v, cap: prm.cap, overCap: prm.overCap, dmgPerOver: prm.dmgPerOver, over: over, counted: counted, waste: waste, bonusPct: bonusPct, mul: 1 + bonusPct / 100 };
+    const counted = Math.max(0, v - prm.activateAt);
+    const bonusPct = counted > 0 ? prm.dmgScale * Math.pow(counted, prm.dmgExp) : 0;
+    return { ias: v, cap: prm.cap, activateAt: prm.activateAt, dmgScale: prm.dmgScale, dmgExp: prm.dmgExp, over: over, counted: counted, waste: 0, bonusPct: bonusPct, mul: 1 + bonusPct / 100 };
   }
   function paceRound(n, d) {
     const p = Math.pow(10, d || 0);
@@ -63,7 +57,7 @@
       ias: String(paceRound(st.ias, 0)),
       cap: String(paceRound(st.cap, 0)),
       over: String(paceRound(st.over, 0)),
-      overCap: String(paceRound(st.overCap, 0)),
+      at: String(paceRound(st.activateAt, 0)),
       counted: String(paceRound(st.counted, 0)),
       waste: String(paceRound(st.waste, 0)),
       bonus: String(paceRound(st.bonusPct, 0)),
@@ -75,12 +69,11 @@
     const T = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.skillTreeUi) || {}).text || {};
     const lines = [];
     const iasLine = paceFill(T.paceIas || "Attack speed +{ias}%.", st);
-    if (st.over > 0) {
-      lines.push(iasLine + " " + paceFill(T.paceOver || "+{over}% over the {cap}% cap.", st));
-      lines.push(paceFill(T.paceCounted || "Counted +{counted}% of +{overCap} \u2192 +{bonus}% damage (\u00d7{mul}).", st));
-      if (st.waste > 0) lines.push(paceFill(T.paceWaste || "Over cap: +{over}% ({waste}% wasted)", st));
+    if (st.counted > 0) {
+      lines.push(iasLine + " " + paceFill(T.paceOver || "+{counted}% past +{at}%.", st));
+      lines.push(paceFill(T.paceCounted || "+{bonus}% attack damage (\u00d7{mul}).", st));
     } else {
-      lines.push(iasLine + " " + paceFill(T.paceNone || "Nothing over the {cap}% cap yet.", st));
+      lines.push(iasLine + " " + paceFill(T.paceNone || "Bonus starts at +{at}% attack speed.", st));
     }
     return lines;
   }
@@ -88,11 +81,10 @@
     const st = paceFromIas((sheet && sheet.mods && sheet.mods.ias) || 0);
     if (sheet) {
       sheet.tempoOver = st.over;
-      sheet.tempoOverCap = st.overCap;
+      sheet.tempoActivateAt = st.activateAt;
       sheet.tempoCounted = st.counted;
       sheet.tempoWaste = st.waste;
       sheet.tempoMul = st.mul;
-      sheet.tempoDmgPer = st.dmgPerOver;
     }
     return st;
   }
@@ -173,7 +165,7 @@
       else {
         const cap = paceParams().cap;
         sheet.tempoOver = Math.max(0, ((sheet.mods && sheet.mods.ias) || 0) - cap);
-        sheet.tempoCounted = 0; sheet.tempoMul = 1; sheet.tempoWaste = 0; sheet.tempoOverCap = paceParams().overCap;
+        sheet.tempoCounted = 0; sheet.tempoMul = 1; sheet.tempoWaste = 0;
       }
     },
     behaviors: { tree_salt_storm: saltStorm, tree_measure: fullMeasure, tree_bloodletting: bloodletting, tree_red_tide: redTide },
