@@ -204,8 +204,30 @@
         "kindled_mana": {
           "of": "mana",
           "pct": 6.5
+        },
+        "delayed_echo": {
+          "of": "hit",
+          "pct": 35
+        },
+        "rowmother": {
+          "of": "hit",
+          "pct": 70
+        },
+        "splitreed": {
+          "of": "hit",
+          "pct": 60
+        },
+        "firstblow": {
+          "of": "hit",
+          "pct": 100
+        },
+        "feintboard": {
+          "of": "hit",
+          "pct": 80
         }
-      }
+      },
+      "critProcBasis": "preCrit",
+      "critProcBasisAbout": "v88x-sets (Scott 8:56): damage procs that are a percent of the triggering hit (hit burst, every Nth hit, crit ignite, brand, execute, explode-on-kill's hit part) use the triggering hit without its crit multiplier. Before, the proc was a percent of the post-crit hit, so crit chance and crit damage multiplied the proc too (a hidden double dip; crit ignite always fired on a crit). 'postCrit' restores the old behaviour. Proc damage still cannot crit itself and cannot chain."
     }
   }
 }

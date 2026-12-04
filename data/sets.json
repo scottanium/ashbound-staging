@@ -90,18 +90,19 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+10 defense, +8% fire resist",
+     "text": "+10 defense, +8% fire resist, +8% fire damage",
      "mods": {
       "defense": 10,
-      "fireResist": 8
+      "fireResist": 8,
+      "fireDamagePercent": 8
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+6% fire damage, +12 life",
+     "text": "+22% fire damage, +12 life",
      "mods": {
-      "fireDamagePercent": 6,
+      "fireDamagePercent": 22,
       "life": 12
      },
      "effect": {
@@ -315,21 +316,22 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+4–8 poison damage, +10 life",
+     "text": "+4–8 poison damage, +10 life, +6% enhanced damage",
      "mods": {
       "poisonDamage": [
        4,
        8
       ],
-      "life": 10
+      "life": 10,
+      "enhancedDamage": 6
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+6% enhanced damage, +8% attack speed",
+     "text": "+22% enhanced damage, +8% attack speed",
      "mods": {
-      "enhancedDamage": 6,
+      "enhancedDamage": 22,
       "attackSpeed": 8
      },
      "effect": {
@@ -434,19 +436,21 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+6% move speed, +10 life",
+     "text": "+6% move speed, +10 life, +6% enhanced damage",
      "mods": {
       "moveSpeed": 6,
-      "life": 10
+      "life": 10,
+      "enhancedDamage": 6
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+8% fire resist, +8% move speed",
+     "text": "+8% fire resist, +8% move speed, +18% enhanced damage",
      "mods": {
       "fireResist": 8,
-      "moveSpeed": 8
+      "moveSpeed": 8,
+      "enhancedDamage": 18
      },
      "effect": {
       "type": "hit_burst",
@@ -549,19 +553,21 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+1 mana regen, +8 mana",
+     "text": "+1 mana regen, +8 mana, +6% enhanced damage",
      "mods": {
       "manaRegen": 1,
-      "mana": 8
+      "mana": 8,
+      "enhancedDamage": 6
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+12 poison resist, +10 mana",
+     "text": "+12 poison resist, +10 mana, +16% enhanced damage",
      "mods": {
       "poisonResist": 12,
-      "mana": 10
+      "mana": 10,
+      "enhancedDamage": 16
      },
      "effect": {
       "type": "ward_on_hit",
@@ -663,19 +669,21 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+8 mana, +6 cold resist",
+     "text": "+8 mana, +6 cold resist, +8% cold damage",
      "mods": {
       "mana": 8,
-      "coldResist": 6
+      "coldResist": 6,
+      "coldDamagePercent": 8
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+1 to all skills, +10 mana",
+     "text": "+1 to all skills, +10 mana, +16% cold damage",
      "mods": {
       "allSkills": 1,
-      "mana": 10
+      "mana": 10,
+      "coldDamagePercent": 16
      },
      "effect": {
       "type": "execute",
@@ -788,10 +796,11 @@
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+12% all resist, +24 life",
+     "text": "+12% all resist, +24 life, 4% less damage taken",
      "mods": {
       "allResist": 12,
-      "life": 24
+      "life": 24,
+      "damageReduction": 4
      },
      "effect": {
       "type": "life_on_hit",
@@ -903,25 +912,27 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+4 strength, +6 fire damage",
+     "text": "+4 strength, +6 fire damage, +6% fire damage",
      "mods": {
       "strength": 4,
       "fireDamage": [
        3,
        6
-      ]
+      ],
+      "fireDamagePercent": 6
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+16 life, +8 fire damage",
+     "text": "+16 life, +8 fire damage, +10% enhanced damage",
      "mods": {
       "life": 16,
       "fireDamage": [
        4,
        8
-      ]
+      ],
+      "enhancedDamage": 10
      },
      "effect": {
       "type": "kill_explode",

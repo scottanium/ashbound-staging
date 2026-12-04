@@ -137,11 +137,19 @@
   "beltGap": 8,
   "orbGap": 10,
   "dockGap": 8,
-  "strikeScale": 1.0,
+  "strikeScale": 1.22,
   "slotSize": 46,
   "spanDeg": 90,
   "strikeInsetX": 52,
-  "strikeInsetY": 20
+  "strikeInsetY": 20,
+  "dodgeSlot": {
+   "about": "v88x: reserved empty circle near the skill cluster for the upcoming dodge button (combat-depth branch). Position is CSS px from Strike's centre, mirrored in left-hand mode. js/ab-hudarc.js keeps skills and potions off this slot and exposes ABHudArc.dodgeSlot(). Combat should place the button here. Inward and slightly down of Strike, toward the orbs, off the skill arc. v88x merge: moved up and inward (dx -82, dy -42; was -58, 28) so Dodge clears Strike and MENU by 6px+ on iPhone 17 landscape.",
+   "enabled": true,
+   "size": 44,
+   "gap": 8,
+   "dx": -82,
+   "dy": -42
+  }
  },
  "flasks": {
   "about": "v88n + v84g + invpots + v88j: one health icon and one mana icon on the HUD (charges on the icon). Pickup is Last Epoch style: potions never enter the bag. Walking over a potion (autoPickupRadius) adds it to the belt when that type has room. If the health stack is full and life is missing (missingMin), the health potion is drunk on the spot. If life is full, it stays on the ground. Mana potions go into the belt when there is room and otherwise stay on the ground; they are never auto-consumed (manaAutoConsume: false). Tap pickup uses the same rules. Saved bag potions migrate into the belt, and any surplus is removed (migrateBag). magnetRadius pulls nearby auto-potion loot. Belt caps, uniqueMin / setMin, and heal math are unchanged. Fill belt still pulls leftover pack potions if any remain before migrate.",
@@ -183,9 +191,36 @@
    "cooldownSec": 2.5,
    "blend": "maxFlatOrPct",
    "tiers": [
-    {"id": "small", "minLevel": 1, "name": "Small Flask", "lifeFlat": 48, "manaFlat": 30, "lifePct": 0.20, "manaPct": 0.20, "price": 26},
-    {"id": "flask", "minLevel": 6, "name": "Flask", "lifeFlat": 85, "manaFlat": 52, "lifePct": 0.28, "manaPct": 0.28, "price": 58},
-    {"id": "deep", "minLevel": 12, "name": "Deep Flask", "lifeFlat": 150, "manaFlat": 90, "lifePct": 0.35, "manaPct": 0.35, "price": 120}
+    {
+     "id": "small",
+     "minLevel": 1,
+     "name": "Small Flask",
+     "lifeFlat": 48,
+     "manaFlat": 30,
+     "lifePct": 0.2,
+     "manaPct": 0.2,
+     "price": 26
+    },
+    {
+     "id": "flask",
+     "minLevel": 6,
+     "name": "Flask",
+     "lifeFlat": 85,
+     "manaFlat": 52,
+     "lifePct": 0.28,
+     "manaPct": 0.28,
+     "price": 58
+    },
+    {
+     "id": "deep",
+     "minLevel": 12,
+     "name": "Deep Flask",
+     "lifeFlat": 150,
+     "manaFlat": 90,
+     "lifePct": 0.35,
+     "manaPct": 0.35,
+     "price": 120
+    }
    ],
    "card": {
     "known": "Restores {amount} {stat}. A little comes back at once, the rest over a couple of seconds.",
@@ -223,10 +258,10 @@
  },
  "runeTips": {
   "labels": {
-   "head": "Rune \u00b7 Tier {tier}",
+   "head": "Rune · Tier {tier}",
    "effect": "When socketed:",
    "usedIn": "Used in runewords:",
-   "order": "{runes} \u00b7 {slots}",
+   "order": "{runes} · {slots}",
    "none": "Not part of a runeword yet.",
    "codex": "Effects:"
   }
@@ -235,8 +270,8 @@
   "enabled": true,
   "hideInTowns": true,
   "refreshMs": 250,
-  "label": "{name} \u00b7 {n} left",
-  "clear": "{name} \u00b7 Cleared"
+  "label": "{name} · {n} left",
+  "clear": "{name} · Cleared"
  },
  "statsTab": {
   "enabled": true,
@@ -688,7 +723,7 @@
   },
   "lostTag": "Lose",
   "plus": "+",
-  "minus": "\u2212",
+  "minus": "−",
   "lowerIsBetter": [],
   "dps": {
    "about": "v88h: Compared-to-equipped DPS estimates training-dummy DPS, not mid-damage * attacks/s. Weapon-damage skills are cooldown-bound, so APS barely changes dummy DPS; mid * APS was the bug that showed a huge gain for a faster 1H that actually lost dummy DPS. Formula: mid(phys+elem) * critFactor * (skillHitMul + apsWeight * aps). Heart dmgMul is already in the sheet mid.",
@@ -714,14 +749,17 @@
   },
   "dualSlots": {
    "about": "v86b (Scott t812u): item types that fill two equipment slots. Compare-with-equipped shows one block per slot, each with its own stat deltas. An empty slot still gets a block. Layout is a two-column grid so both fit a phone in landscape.",
-   "ring": ["ring1", "ring2"]
+   "ring": [
+    "ring1",
+    "ring2"
+   ]
   },
   "slotNames": {
    "ring1": "Ring 1",
    "ring2": "Ring 2"
   },
   "dualHead": "Compared to {slot}",
-  "dualHeadNamed": "Compared to {slot} \u00b7 {name}",
+  "dualHeadNamed": "Compared to {slot} · {name}",
   "dualHeadEmpty": "Compared to {slot} ({empty})",
   "dualEmpty": "empty",
   "dualLayout": {
@@ -751,10 +789,10 @@
   "about": "v84o (TTPC-51): D2-style unique stat ranges. Ranges live per unique in its \"ranges\" (data/items.json, uniques-r15.json, uniques-ashen.json; tools/add_v84o_ranges.py made the defaults, about +-17%). New drops roll inside each range (js/ab-uroll.js); old saved items keep their values. The tooltip shows the range muted after the rolled stat and a small mark on a perfect roll.",
   "enabled": true,
   "show": true,
-  "dash": "\u2013",
+  "dash": "–",
   "pairJoin": " to ",
   "mutedColor": "#9a8f80",
-  "perfectMark": "\u2605",
+  "perfectMark": "★",
   "perfectTitle": "Perfect roll",
   "perfectColor": "#ffd27a",
   "perfectGlow": "rgba(255,190,80,.8)"
@@ -781,12 +819,12 @@
  "ashenMark": {
   "about": "v84o (TTPC-51): small ember marker for Ashen (Mythical-tier) uniques, which now have their own names instead of the \"Ashen \" prefix. Tooltip: before the name (tipPx). Bag, gear slots and tooltip icon: bottom-left corner (badgePx, badgeInset). Ground label: groundGlyph before the name. js/ab-ashenmark.js.",
   "enabled": true,
-  "title": "Ashen \u00b7 Mythical tier",
+  "title": "Ashen · Mythical tier",
   "tipPx": 9,
   "badgePx": 7,
   "badgeInset": 3,
   "haloPx": 4,
-  "groundGlyph": "\u2726",
+  "groundGlyph": "✦",
   "letter": "A",
   "letterPx": 12,
   "tint": "grayscale(.55) sepia(.35) saturate(.9) brightness(.92) contrast(1.08)",
@@ -1040,5 +1078,51 @@
  "questArrow": {
   "about": "Edge compass (the quest objective arrow). showLabel false hides the area-name and distance pill; the arrow itself, its placement, and the top-left quest tracker stay. Scott (t804u): the name of the next area is obnoxious — just the arrow.",
   "showLabel": false
+ },
+ "combatHud": {
+  "about": "v88x HUD pass (TTPC-67, Scott t1091u / t1144u): compact rift and boss chrome so the play area stays clear on iPhone 17 landscape. Values in CSS px. js/ab-combathud.js applies them. Quest progress in a rift lives on the hero strip / boss bar (N left and the timer), so the quest tracker hides in rifts. Boss bar sits in the gap between the top-left strip and the minimap, not over the centre of the play field. Affix toasts shrink and dock under the strip. Hunger and durability chips attach to that same top row. Damage pops and ground labels tighten while a boss is up.",
+  "enabled": true,
+  "hideQuestTrackInRift": true,
+  "boss": {
+   "align": "afterStrip",
+   "gap": 8,
+   "minimapGap": 8,
+   "top": 4,
+   "padX": 8,
+   "padY": 3,
+   "trackH": 6,
+   "nameSize": 11,
+   "metaSize": 9.5,
+   "radius": 7,
+   "bg": "rgba(16,10,8,0.72)",
+   "border": "1px solid rgba(255,120,60,0.38)",
+   "meta": "{n} left · {t}s"
+  },
+  "toasts": {
+   "underStrip": true,
+   "maxWidth": 210,
+   "gap": 4,
+   "font": 10,
+   "padX": 6,
+   "padY": 2,
+   "radius": 6
+  },
+  "chips": {
+   "attach": "afterBoss",
+   "gap": 6
+  },
+  "vignette": {
+   "top": 44,
+   "bottom": 64
+  },
+  "labels": {
+   "bossMaxLabels": 12,
+   "bossFontPx": 11
+  },
+  "pops": {
+   "bossMinPx": 16,
+   "bossTileMul": 0.42,
+   "bossPopScale": 1.22
+  }
  }
 }

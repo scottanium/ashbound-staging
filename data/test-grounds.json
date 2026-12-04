@@ -252,17 +252,21 @@
     "zoneTier": "zone"
   },
   "hud": {
-    "about": "v88w1 (Scott t1149u): Test Vendor search keeps focus and shows every match in a scrolling list. The Spawn chip stays visible in Test Grounds (top-center, z above the rest of the HUD, clear of the Dynamic Island) and only opens the panel; X closes it. A delayed iOS click cannot shut the panel after you tap Spawn. v88w (Scott t1135u): Clear Ground and Clear Mobs sit in the Spawn panel. Clear Ground removes every item on the ground in Test Grounds and does not touch the bag or stash. Clear Mobs despawns spawned monsters and leaves the dummy; it does not drop loot. Clearing does not close the panel or force a scroll. Buttons are touch-sized (btnMin) and the panel stays clear of skills, Strike, the potion belt and the Dynamic Island. Both actions no-op outside Test Grounds. v88u: the panel never auto-opens; Kill All stays on the chip row. openOnProximity:true restores the old auto-open.",
+    "about": "v88x (Scott t1144u / t1091u): every Test Grounds / testKit extra menu (Spawn, Clear Ground, Clear Mobs, Kill All, dummy readout, TEST tools, Test Vendor) collapses into one Test chip/tray. Closed by default; tap the chip to open, X closes it (v88w1: the chip only opens; a delayed iOS click cannot undo an open). Open/closed is remembered. The tray stays clear of skills, Strike, potions and the Dynamic Island, and keeps its scroll after an in-panel action. v88w: Clear Ground removes every item on the ground here (bag and stash untouched); Clear Mobs despawns spawned packs and leaves the dummy (no loot). Both only work in Test Grounds. openOnProximity:true restores the old auto-open.",
     "openOnProximity": false,
     "chipWhileInGrounds": true,
-    "killAllOnChip": true,
-    "dock": "top-center",
+    "killAllOnChip": false,
+    "dock": "under-strip",
     "maxWidth": 300,
     "skillClear": 120,
     "islandClear": 59,
     "gap": 8,
     "z": 120,
     "btnMin": 44,
-    "badgeClear": 18
+    "badgeClear": 18,
+    "chip": "Test",
+    "defaultOpen": false,
+    "remember": true,
+    "storageKey": "testTray"
   }
 }

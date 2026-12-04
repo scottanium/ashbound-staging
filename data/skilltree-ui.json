@@ -28,7 +28,12 @@
     "nextUnlock": "Unlocks at {at} points",
     "onBar": "Put on the action bar",
     "slot": "Bar {n}",
-    "pointsTitle": "Skill points"
+    "pointsTitle": "Skill points",
+    "paceIas": "Attack speed +{ias}%.",
+    "paceOver": "+{over}% over the {cap}% cap.",
+    "paceNone": "Nothing over the {cap}% cap yet.",
+    "paceCounted": "Counted +{counted}% of +{overCap} → +{bonus}% damage (×{mul}).",
+    "paceWaste": "Over cap: +{over}% ({waste}% wasted)"
   },
   "header": {
     "about": "v84n: each tree's header is its +1 button. Tap = +1 point in that tree (and opens it); hold = keep adding (holdDelayMs, then one every holdEveryMs). When the tree can't take a point the header only opens the tree and the chip dims (or reads maxText at 50). minH is the header height in CSS px (>=44 for touch).",

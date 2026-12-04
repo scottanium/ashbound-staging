@@ -1,5 +1,10 @@
 {
-  "about": "Staging What's new test list. Shown on first load of a staging build when testKit is on. Scott ticks pass/fail; results are kept in localStorage and included in the bug snapshot. Add a block per VERSION.",
+  "about": "Staging What's new list. Shown on first load of a staging build when testKit is on. Each version can list a 'To look at' section of changes Scott should check by hand (where to find it, what to feel for). The rest is a plain change list. Pass/fail ticks stay off unless ticksEnabled is true. Add a block per VERSION.",
+  "ticksEnabled": false,
+  "lookAtTitle": "To look at",
+  "lookAtWhereLab": "Where",
+  "lookAtFeelLab": "Feel for",
+  "changesTitle": "Changes",
   "versions": {
     "v88n": {
       "title": "What's new in v88n",
@@ -121,7 +126,7 @@
         },
         {
           "id": "cube_phone",
-          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button \u2014 you no longer have to hunt for To box only after opening the old bench panel."
+          "text": "On a pack or stash item, tap Put in the box (or Put in cube). The Forge Box tab lists what's in the box and has a visible Transmute button — you no longer have to hunt for To box only after opening the old bench panel."
         },
         {
           "id": "spawn_toast",
@@ -242,6 +247,180 @@
         {
           "id": "vendor_charms",
           "text": "In Test Vendor > Charms you get one row per size and rarity (Magic through Legendary, the same rarities late-game charms can drop). Fabled and Mythical still do not drop on charms. Buy a Legendary Slate (or any other row) and slot it like a normal charm."
+        }
+      ]
+    },
+    "v88x": {
+      "title": "What's new in v88x",
+      "intro": "Combat depth: telegraphed heavy attacks, a Dodge button and enemy roles. The HUD is less cluttered and Test Grounds extras sit in one Test chip. Quick build has 15 subclass builds. Set fixes: the 6-piece bonus works with the consume piece, and crit no longer stacks twice on hit procs. 15 new uniques (including 5 class weapons) and 25 new Ashen uniques, so every slot and every weapon kind has at least 6 Ashen.",
+      "lookAt": [
+        {
+          "what": "Dodge roll",
+          "where": "The Dodge button, up and left of Strike. Test Grounds or a rift.",
+          "feel": "A short roll in the stick direction, a moment of invulnerability, then a 1.4 s cooldown sweep."
+        },
+        {
+          "what": "Unbroken Pace cap",
+          "where": "Tempo Reaver tree: tap Unbroken Pace, or the ultimate button tip. Character sheet too.",
+          "feel": "Only +150% attack speed over the +140 cap counts (×3.25 damage). Anything past that shows as wasted."
+        },
+        {
+          "what": "Set 6-piece effects",
+          "where": "Wear a full set and put the consume piece in the consume slot, then wake it.",
+          "feel": "The 6-piece effect still fires."
+        },
+        {
+          "what": "Damage with crits",
+          "where": "Character sheet (Gear).",
+          "feel": "A crit-weighted damage line. Tempo also shows the Unbroken Pace part, already capped."
+        },
+        {
+          "what": "New class weapons and uniques",
+          "where": "TEST tools → All new uniques, or T30+ Ember Rift bosses for class weapons.",
+          "feel": "15 new uniques, including 5 class weapons, each with a Cost."
+        },
+        {
+          "what": "Ashen weapon count",
+          "where": "Ashen-only filter, or the Test Vendor.",
+          "feel": "Every slot and every weapon kind has at least 6 Ashen uniques."
+        }
+      ],
+      "items": [
+        {
+          "id": "telegraphs",
+          "text": "Telegraphed heavy attacks: bruisers (circle), casters (cone) and chargers (line) stop and paint an orange ground marker while they wind up for about 1 second. When it fills, the heavy lands only if you are still inside the marker. Walk or Dodge out to avoid it. At most 2 markers at once."
+        },
+        {
+          "id": "dodge",
+          "text": "Dodge button: tap it to roll about 2.6 tiles in the joystick direction (or the way you face) with a short moment of invulnerability. Cooldown 1.4 s, shown as a dark sweep on the button. Hidden in towns, shown in Test Grounds. Shift also dodges on a keyboard."
+        },
+        {
+          "id": "dodge_place",
+          "text": "Dodge sits up and to the left of Strike, clear of Strike, MENU and the skill buttons, and clear of the Dynamic Island."
+        },
+        {
+          "id": "roles",
+          "text": "Enemy roles: kiters strafe sideways while shooting, casters move behind the melee monsters, chargers back off and run a telegraphed line charge through you, and exploders (ash moth, kiln imp) leave a pulsing warning ring when they die and burst about 1 s later."
+        },
+        {
+          "id": "tuning",
+          "text": "Heavy hits are a percent of your max life (circle 13%, cone 11%, line 15%, explosion 10%), gentler below level 25. All numbers are in data/combat.json, and each part has its own on/off switch."
+        },
+        {
+          "id": "hud_declutter",
+          "text": "In a rift, especially with a boss, the quest tracker no longer stacks under the hero strip. The boss bar sits in the gap between the strip and the minimap, with how many are left and the timer on the bar. Affix toasts are smaller and dock under the strip. Hunger and durability chips attach to that same top row."
+        },
+        {
+          "id": "bigger_strike",
+          "text": "The Strike (generator) button is larger, still thumb-reachable, and the skill buttons rearrange around it without overlapping. Dodge now sits just up and left of Strike, clear of Strike and MENU."
+        },
+        {
+          "id": "test_tray",
+          "text": "In Test Grounds (staging), Spawn, Kill All, Clear Ground, Clear Mobs, the dummy readout, TEST tools and Test Vendor all live in one Test chip. It starts closed, remembers open or closed, and stays clear of skills, Strike, potions and the Dynamic Island. Tap the chip to open, X or tap again to close. The tray keeps its scroll after an action."
+        },
+        {
+          "id": "qb_subclasses",
+          "text": "Quick build lists all three subclasses for your class (the game's skill-tree branches). Each one spends its own tree and stats. The confirm step tells you which set and key uniques it will equip."
+        },
+        {
+          "id": "qb_sets",
+          "text": "Each subclass gets a curated loadout. When a set fits, you get all six pieces so the full set bonus fires, and the leftover slots are filled with uniques or Ashen uniques for that subclass. Quick build no longer mixes single pieces from different sets."
+        },
+        {
+          "id": "qb_class_skills",
+          "text": "Quick build will not roll or equip +skill or class-tagged lines for another class. Weapon, chest, belt and every other slot only get skill lines that belong to your class."
+        },
+        {
+          "id": "set_fixes",
+          "text": "Set fixes: the 6-piece set bonus now works when the set's consume piece is in the consume slot, and hit-based set procs no longer count your critical hit twice. The character sheet has a 'Damage with crits' row. Weak sets got stronger percent bonuses on their 5- and 6-piece bonuses, and each subclass Quick build prefers that subclass's best affixes."
+        },
+        {
+          "id": "pace_cap",
+          "text": "Unbroken Pace (Tempo Reaver): only attack speed up to +150% over the +140% cap counts, for at most +225% attack damage (×3.25). The skill's tooltip, and the ultimate button tip, show your live attack speed, how much is over the cap, the counted bonus, and any wasted overflow."
+        },
+        {
+          "id": "tt_all_new",
+          "text": "Menu > TEST tools: 'All new uniques' drops all 15 new items at item level 80, Mythical, into your bag. If the bag is full, the rest go to the stash."
+        },
+        {
+          "id": "cw_kilns_due",
+          "text": "Kiln's Due (sword, Cinder Warden): Brand, spark and challenge skills hit at pre-fix Uncooled Fang height. Cost: life tithe on those casts, flasks heal half, no cheat-deaths."
+        },
+        {
+          "id": "cw_mereheart",
+          "text": "Mereheart (bow, Reed Caller): you and your servants strike as one, each echoing the other. Cost: your life is halved."
+        },
+        {
+          "id": "cw_rowmother",
+          "text": "Rowmother (dagger, Briar Stalker): your hits plant a bite that bursts a moment later and leave biting thorns on the ground. Cost: no vanish and no first strike from hiding."
+        },
+        {
+          "id": "cw_unspent_cut",
+          "text": "The Unspent Cut (dagger, Salt Reaver): pre-fix Uncooled Fang weapon band, and your skills are 25% faster. Cost: no leech, no life on hit, no Vein overflow shield, flasks heal half."
+        },
+        {
+          "id": "cw_unrung",
+          "text": "The Unrung (staff, Bell Chanter): your notes, hymns and wards become lightning that jumps between foes and lingers. Cost: slow hymns do not slow and shield hymns give no shield."
+        },
+        {
+          "id": "cw_drops",
+          "text": "Class weapons are class-required, count as Ashen, and only drop from T30+ Ember Rift bosses: about 13.5% of those bosses' uniques convert, about 80% of them your own class. They have their own pink beam and bell sound."
+        },
+        {
+          "id": "u_echo_palms",
+          "text": "Echo Palms (Str gloves): your hits echo a moment later as physical damage."
+        },
+        {
+          "id": "u_sunderwrists",
+          "text": "Sunderwrists (Str gloves): hits shred armor; at 5 stacks it breaks for a bigger bonus."
+        },
+        {
+          "id": "u_wakers_wraps",
+          "text": "Waker's Wraps (Dex gloves): after a dash or step, your next hit cannot miss and is a heavy critical."
+        },
+        {
+          "id": "u_open_palms",
+          "text": "Open Palms (Str gloves): sword and board. Swings scale with your shield defense; every 4th swing spends some of that defense on a slam."
+        },
+        {
+          "id": "u_firstblow_targe",
+          "text": "Firstblow Targe (Str shield, Banded Targe): the first hit you take in a fight does nothing and is returned as a slam."
+        },
+        {
+          "id": "u_standing_tower",
+          "text": "The Standing Tower (Str shield): while you stand still you take less damage and hit back harder. It fades when you step."
+        },
+        {
+          "id": "u_feintboard",
+          "text": "Feintboard (Dex shield): after a dodge or step, the next hit you take is negated and you cut back."
+        },
+        {
+          "id": "u_graven_debt",
+          "text": "Graven Debt (Str shield, Graven Bulwark): banks a share of damage you take; every 5th hit dumps it as a slam. Overflow past the cap stuns you."
+        },
+        {
+          "id": "u_splitreed",
+          "text": "Splitreed (bow): your arrow splits once on impact into two weaker shots."
+        },
+        {
+          "id": "u_deferred_coil",
+          "text": "Deferred Coil (Str belt): a share of each hit you take is postponed and paid over the next few seconds."
+        },
+        {
+          "id": "tooltips",
+          "text": "Tooltips on the class weapons show 'Requires class', the 'Class weapon · Ashen · T30+ Ember Rift bosses only' tag and a red Cost line with every drawback."
+        },
+        {
+          "id": "ashen_slot_fill",
+          "text": "14 new Ashen uniques: 3 rings (Longwater Loop, Coalcheek Ring, Turnabout Band), 3 off-hands (The Answered Rim, The Borrowed Cup, The Many Hands), 2 gloves (The Spoken Grip, The Plain Hand), 2 boots (The Road Still Warm, The Unstruck Hour), 2 belts (The Flask Oath, The Borrowed Second), 1 armor (The Packed Kiln), 1 amulet (The Low Cup). Now every slot has at least 6."
+        },
+        {
+          "id": "ashen_slot_effects",
+          "text": "Each new one has one build-shaping signature, as a percent like the other v88v signatures (Ashen x1.2). They drop like every Ashen unique: monster level 45 or higher, in the late zones or any rift. They are in the Test Vendor's Ashen category, are protected from Salvage all, and take Forge line fill."
+        },
+        {
+          "id": "ashen_weapon_kinds",
+          "text": "11 more Ashen uniques for the short weapon kinds: 4 bows (The Drawn Breath, Lone Quarry, Untouched Prey, The Opening Shot), 4 maces (The Kiln's Measure, The Unbroken Kiln, The Empty Row, The Closing Ring), 2 swords (The Traded Cut, The Back Cut) and 1 staff (The Full Cup). Counting the 5 class weapons from the uniques branch, every weapon kind now has at least 6 Ashen uniques."
         }
       ]
     }

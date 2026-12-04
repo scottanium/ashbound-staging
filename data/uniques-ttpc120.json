@@ -1,0 +1,818 @@
+{
+ "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons.",
+ "rules": {
+  "enabled": true,
+  "drops": {
+   "about": "A unique rolled by a T30+ Ember Rift boss (the boss's guaranteed rift unique and any unique in its normal boss loot) converts into a class weapon with convertPct %. Of the converted rolls, ownClassPct % are the playing hero's class weapon, the rest are split evenly over the other classes. Class weapons never enter any other unique pool (they are also riftOnly).",
+   "minRiftTier": 30,
+   "convertPct": 13.5,
+   "ownClassPct": 80
+  },
+  "beam": {
+   "color": "#ff5fd2",
+   "core": "#fff0fb",
+   "heightMul": 1.9,
+   "widthPx": 12,
+   "pulseS": 1.4
+  },
+  "sound": {
+   "about": "Class weapon drop sound: a low bell-like tone with two rising overtones, unlike the plain unique chime.",
+   "id": "classweapon",
+   "tones": [
+    [
+     196,
+     0.55,
+     "triangle",
+     0.05
+    ],
+    [
+     392,
+     0.5,
+     "sine",
+     0.03,
+     0.06
+    ],
+    [
+     587,
+     0.45,
+     "sine",
+     0.022,
+     0.14
+    ],
+    [
+     784,
+     0.4,
+     "triangle",
+     0.014,
+     0.22
+    ]
+   ]
+  },
+  "classNames": {
+   "cinder_warden": "Cinder Warden",
+   "reed_caller": "Reed Caller",
+   "briar_stalker": "Briar Stalker",
+   "salt_reaver": "Salt Reaver",
+   "bell_chanter": "Bell Chanter"
+  },
+  "text": {
+   "classReq": "Requires class: {class}",
+   "classReqBad": "Only a {class} can wield this.",
+   "costHead": "Cost",
+   "effectHead": "Class weapon",
+   "allNewButton": "All new uniques",
+   "allNewHelp": "Drops all 15 TTPC-120 items (5 class weapons + 10 regular uniques) at item level 80, Mythical, into your bag. Overflow goes to the stash.",
+   "allNewToast": "Added {bag} new uniques to your bag, {stash} to the stash.",
+   "allNewToastSkip": "Added {bag} new uniques to your bag, {stash} to the stash. {skip} not placed: bag and stash are full.",
+   "cheatBlocked": "Kiln's Due: no cheat-death. You fall.",
+   "stunned": "Graven Debt overflows: stunned for {s}s."
+  },
+  "allNew": {
+   "ilvl": 80,
+   "tier": "mythical"
+  },
+  "items": {
+   "kilns_due": {
+    "skillTrees": [
+     "brand",
+     "ember"
+    ],
+    "extraSkills": [
+     "iron_call",
+     "anvil_bash"
+    ],
+    "skillMul": 2.0,
+    "skillMulAbout": "Hits from Brand-tree and Ember-tree skills (plus Iron Call and Anvil Bash) are multiplied by this, so they land at pre-fix Fang height. See MASTER-LIST for the measured numbers.",
+    "lifeTithePct": 2,
+    "flaskMul": 0.5,
+    "noCheatDeath": true,
+    "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0.",
+    "lifeTitheAbout": "Each Brand/Ember/challenge skill cast costs 2% of max life (cannot drop you below 1 life)."
+   },
+   "mereheart": {
+    "servantEchoPct": 50,
+    "playerEchoPct": 50,
+    "lifeMul": 0.5
+   },
+   "rowmother": {
+    "bitePct": 70,
+    "delaySec": 1.2,
+    "groundRadius": 1.1,
+    "groundSec": 3,
+    "groundTickPct": 15,
+    "groundEvery": 0.5,
+    "maxBites": 40,
+    "blockVanish": true,
+    "blockFirstStrike": true
+   },
+   "unspent_cut": {
+    "skillSpeedPct": 25,
+    "noLeech": true,
+    "noLifeOnHit": true,
+    "noVeinOverflow": true,
+    "flaskMul": 0.5,
+    "about": "Weapon mods use the pre-fix Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75)."
+   },
+   "unrung": {
+    "skills": [
+     "bell_note",
+     "counterpoint",
+     "peal",
+     "thunder_toll",
+     "carillon",
+     "hush",
+     "slow_hymn",
+     "quiet_room",
+     "iron_hymn",
+     "bronze_ward",
+     "draining_toll",
+     "spent_breath",
+     "grand_silence"
+    ],
+    "jumpPct": 45,
+    "jumps": 3,
+    "jumpRadius": 4,
+    "lingerSec": 3,
+    "lingerEvery": 0.6,
+    "lingerPct": 15,
+    "lingerRadius": 1.3,
+    "disableSlowHymns": [
+     "slow_hymn",
+     "quiet_room"
+    ],
+    "disableShieldHymns": [
+     "iron_hymn",
+     "bronze_ward"
+    ]
+   },
+   "echo_palms": {
+    "delaySec": 0.8
+   },
+   "sunderwrists": {
+    "perStackPct": 4,
+    "breakStacks": 5,
+    "breakBonusPct": 20,
+    "breakSec": 5
+   },
+   "wakers_wraps": {
+    "critMult": 2.2,
+    "windowSec": 4
+   },
+   "open_palms": {
+    "perDefensePct": 0.6,
+    "maxBonusPct": 60,
+    "slamEvery": 4,
+    "slamDefensePct": 150,
+    "slamRadius": 2.2,
+    "spendPct": 50,
+    "spendSec": 4
+   },
+   "firstblow_targe": {
+    "fightGapSec": 6,
+    "slamPct": 100,
+    "slamRadius": 2.4
+   },
+   "standing_tower": {
+    "stillSec": 0.6,
+    "reducePct": 30,
+    "revengeMul": 2,
+    "revengePct": 40,
+    "revengeRadius": 1.6
+   },
+   "feintboard": {
+    "windowSec": 3,
+    "cutPct": 80
+   },
+   "graven_debt": {
+    "bankPct": 40,
+    "capPctLife": 30,
+    "dumpEvery": 5,
+    "dumpPct": 100,
+    "dumpRadius": 2.4,
+    "stunSec": 1.5
+   },
+   "splitreed": {
+    "splitPct": 60,
+    "angleDeg": 22,
+    "childLifeSec": 0.7
+   },
+   "deferred_coil": {
+    "sharePct": 30,
+    "overSec": 4
+   }
+  }
+ },
+ "uniques": [
+  {
+   "id": "kilns_due",
+   "name": "Kiln's Due",
+   "baseId": "spire_blade",
+   "qlvl": 50,
+   "reqLevel": 50,
+   "classId": "cinder_warden",
+   "classWeapon": true,
+   "ashen": true,
+   "riftOnly": true,
+   "powerBudgetExempt": true,
+   "mods": {
+    "enhancedDamage": 40,
+    "fireDamage": [
+     7,
+     16
+    ],
+    "attackSpeed": 14,
+    "critChance": 5,
+    "strength": 10
+   },
+   "ranges": {
+    "enhancedDamage": [
+     34,
+     46
+    ],
+    "fireDamage": [
+     [
+      6,
+      8
+     ],
+     [
+      14,
+      18
+     ]
+    ],
+    "attackSpeed": [
+     12,
+     16
+    ]
+   },
+   "flavor": "The kiln keeps a tally. It always collects.",
+   "baseRarity": "fabled",
+   "tier": "mythical",
+   "effect": {
+    "type": "kilns_due",
+    "name": "Kiln's Due",
+    "skillMul": 2.0
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "mereheart",
+   "name": "Mereheart",
+   "baseId": "thorn_bow",
+   "qlvl": 50,
+   "reqLevel": 50,
+   "classId": "reed_caller",
+   "classWeapon": true,
+   "ashen": true,
+   "riftOnly": true,
+   "powerBudgetExempt": true,
+   "mods": {
+    "enhancedDamage": 40,
+    "coldDamage": [
+     7,
+     16
+    ],
+    "attackSpeed": 12,
+    "attackRating": 60,
+    "energy": 12
+   },
+   "ranges": {
+    "enhancedDamage": [
+     34,
+     46
+    ],
+    "coldDamage": [
+     [
+      6,
+      8
+     ],
+     [
+      14,
+      18
+     ]
+    ],
+    "attackSpeed": [
+     10,
+     14
+    ]
+   },
+   "flavor": "One heart beats in the caller and in every servant.",
+   "baseRarity": "fabled",
+   "tier": "mythical",
+   "effect": {
+    "type": "mereheart",
+    "name": "Mereheart",
+    "servantEchoPct": 50,
+    "playerEchoPct": 50
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "rowmother",
+   "name": "Rowmother",
+   "baseId": "glass_dirk",
+   "qlvl": 50,
+   "reqLevel": 50,
+   "classId": "briar_stalker",
+   "classWeapon": true,
+   "ashen": true,
+   "riftOnly": true,
+   "powerBudgetExempt": true,
+   "mods": {
+    "enhancedDamage": 40,
+    "poisonDamage": [
+     8,
+     18
+    ],
+    "attackSpeed": 14,
+    "critChance": 5,
+    "dexterity": 10
+   },
+   "ranges": {
+    "enhancedDamage": [
+     34,
+     46
+    ],
+    "poisonDamage": [
+     [
+      7,
+      9
+     ],
+     [
+      16,
+      20
+     ]
+    ],
+    "attackSpeed": [
+     12,
+     16
+    ]
+   },
+   "flavor": "Every row she planted bit back.",
+   "baseRarity": "fabled",
+   "tier": "mythical",
+   "effect": {
+    "type": "rowmother",
+    "name": "Rowmother",
+    "delaySec": 1.2
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "unspent_cut",
+   "name": "The Unspent Cut",
+   "baseId": "glass_dirk",
+   "qlvl": 50,
+   "reqLevel": 50,
+   "classId": "salt_reaver",
+   "classWeapon": true,
+   "ashen": true,
+   "riftOnly": true,
+   "powerBudgetExempt": true,
+   "mods": {
+    "enhancedDamage": 40,
+    "attackSpeed": 14,
+    "critChance": 5,
+    "dexterity": 10
+   },
+   "ranges": {
+    "enhancedDamage": [
+     34,
+     46
+    ],
+    "attackSpeed": [
+     12,
+     16
+    ]
+   },
+   "flavor": "A cut saved for the end. It takes its price in blood you cannot get back.",
+   "baseRarity": "fabled",
+   "tier": "mythical",
+   "effect": {
+    "type": "unspent_cut",
+    "name": "The Unspent Cut",
+    "skillSpeedPct": 25
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "unrung",
+   "name": "The Unrung",
+   "baseId": "cinder_staff",
+   "qlvl": 50,
+   "reqLevel": 50,
+   "classId": "bell_chanter",
+   "classWeapon": true,
+   "ashen": true,
+   "riftOnly": true,
+   "powerBudgetExempt": true,
+   "mods": {
+    "enhancedDamage": 30,
+    "lightningDamage": [
+     8,
+     20
+    ],
+    "castSpeed": 14,
+    "energy": 16,
+    "mana": 40
+   },
+   "ranges": {
+    "enhancedDamage": [
+     25,
+     35
+    ],
+    "lightningDamage": [
+     [
+      7,
+      9
+     ],
+     [
+      18,
+      22
+     ]
+    ],
+    "castSpeed": [
+     12,
+     16
+    ]
+   },
+   "flavor": "A bell that was never rung. It remembers the lightning instead.",
+   "baseRarity": "fabled",
+   "tier": "mythical",
+   "effect": {
+    "type": "unrung",
+    "name": "The Unrung",
+    "jumps": 3,
+    "lingerSec": 3
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "echo_palms",
+   "name": "Echo Palms",
+   "baseId": "mail_gauntlets",
+   "qlvl": 15,
+   "mods": {
+    "attackSpeed": 8,
+    "strength": 8,
+    "life": 16,
+    "attackRating": 30
+   },
+   "ranges": {
+    "attackSpeed": [
+     6,
+     10
+    ],
+    "strength": [
+     6,
+     10
+    ],
+    "life": [
+     13,
+     19
+    ]
+   },
+   "flavor": "Strike once. The palms remember, and strike again.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "delayed_echo",
+    "name": "Echo Palms",
+    "delaySec": 0.8
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "sunderwrists",
+   "name": "Sunderwrists",
+   "baseId": "etched_vambraces",
+   "qlvl": 25,
+   "mods": {
+    "attackSpeed": 10,
+    "strength": 10,
+    "enhancedDamage": 12,
+    "life": 20
+   },
+   "ranges": {
+    "attackSpeed": [
+     8,
+     12
+    ],
+    "strength": [
+     8,
+     12
+    ],
+    "enhancedDamage": [
+     10,
+     14
+    ]
+   },
+   "flavor": "Five blows to crack a plate. The sixth finds what is under it.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "armor_shred",
+    "name": "Sunderwrists",
+    "perStackPct": 4,
+    "breakStacks": 5,
+    "breakBonusPct": 20,
+    "breakSec": 5
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "wakers_wraps",
+   "name": "Waker's Wraps",
+   "baseId": "scale_gloves",
+   "qlvl": 25,
+   "mods": {
+    "attackSpeed": 10,
+    "dexterity": 12,
+    "critChance": 4,
+    "moveSpeed": 6
+   },
+   "ranges": {
+    "attackSpeed": [
+     8,
+     12
+    ],
+    "dexterity": [
+     10,
+     14
+    ],
+    "critChance": [
+     3,
+     5
+    ]
+   },
+   "flavor": "Wrapped for the step that wakes the blade.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "wake_step",
+    "name": "Waker's Wraps",
+    "windowSec": 4
+   },
+   "ttpc": true,
+   "kotoPolish": true,
+   "reqStr": 0,
+   "reqDex": 45,
+   "baseNote": "No Dex glove base exists; scale_gloves (ilvl 8) is used with a Dexterity requirement override (reqStr 0, reqDex 45) stamped by js/ab-ttpc.js."
+  },
+  {
+   "id": "open_palms",
+   "name": "Open Palms",
+   "baseId": "filigree_grips",
+   "qlvl": 40,
+   "mods": {
+    "strength": 14,
+    "defense": 18,
+    "life": 30,
+    "blockChance": 4
+   },
+   "ranges": {
+    "strength": [
+     12,
+     16
+    ],
+    "defense": [
+     15,
+     21
+    ],
+    "life": [
+     25,
+     35
+    ]
+   },
+   "flavor": "Open hands hold the shield. Closed hands bring it down.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "open_palms",
+    "name": "Open Palms",
+    "perDefensePct": 0.6,
+    "maxBonusPct": 60,
+    "slamEvery": 4,
+    "spendPct": 50,
+    "spendSec": 4
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "firstblow_targe",
+   "name": "Firstblow Targe",
+   "baseId": "banded_targe",
+   "qlvl": 15,
+   "mods": {
+    "defense": 26,
+    "strength": 8,
+    "life": 20,
+    "allResist": 6
+   },
+   "ranges": {
+    "defense": [
+     22,
+     30
+    ],
+    "strength": [
+     6,
+     10
+    ],
+    "life": [
+     17,
+     23
+    ]
+   },
+   "flavor": "The first blow is a gift. It is returned.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "firstblow",
+    "name": "Firstblow Targe"
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "standing_tower",
+   "name": "The Standing Tower",
+   "baseId": "tower_shield",
+   "qlvl": 25,
+   "mods": {
+    "defense": 40,
+    "strength": 10,
+    "life": 26,
+    "thorns": 8
+   },
+   "ranges": {
+    "defense": [
+     34,
+     46
+    ],
+    "strength": [
+     8,
+     12
+    ],
+    "life": [
+     22,
+     30
+    ]
+   },
+   "flavor": "Towers do not step aside. Neither does the one behind this.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "standing_tower",
+    "name": "The Standing Tower",
+    "reducePct": 30,
+    "revengePct": 40
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "feintboard",
+   "name": "Feintboard",
+   "baseId": "wicker_shield",
+   "qlvl": 20,
+   "mods": {
+    "defense": 14,
+    "dexterity": 12,
+    "moveSpeed": 5,
+    "blockChance": 6
+   },
+   "ranges": {
+    "defense": [
+     12,
+     16
+    ],
+    "dexterity": [
+     10,
+     14
+    ],
+    "blockChance": [
+     4,
+     8
+    ]
+   },
+   "flavor": "Show them the board. Cut them while they look.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "feintboard",
+    "name": "Feintboard",
+    "windowSec": 3
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "graven_debt",
+   "name": "Graven Debt",
+   "baseId": "graven_bulwark",
+   "qlvl": 40,
+   "mods": {
+    "defense": 48,
+    "strength": 14,
+    "life": 40,
+    "allResist": 10
+   },
+   "ranges": {
+    "defense": [
+     42,
+     54
+    ],
+    "strength": [
+     12,
+     16
+    ],
+    "life": [
+     34,
+     46
+    ]
+   },
+   "flavor": "Every blow is written down. Every debt is called in.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "graven_debt",
+    "name": "Graven Debt",
+    "bankPct": 40,
+    "capPctLife": 30,
+    "dumpEvery": 5,
+    "stunSec": 1.5
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "splitreed",
+   "name": "Splitreed",
+   "baseId": "thorn_bow",
+   "qlvl": 25,
+   "mods": {
+    "enhancedDamage": 22,
+    "dexterity": 8,
+    "energy": 8,
+    "attackRating": 40
+   },
+   "ranges": {
+    "enhancedDamage": [
+     18,
+     26
+    ],
+    "dexterity": [
+     6,
+     10
+    ],
+    "energy": [
+     6,
+     10
+    ]
+   },
+   "flavor": "Split a reed down the middle and you have two.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "splitreed",
+    "name": "Splitreed"
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  },
+  {
+   "id": "deferred_coil",
+   "name": "Deferred Coil",
+   "baseId": "chain_girdle",
+   "qlvl": 25,
+   "mods": {
+    "strength": 10,
+    "life": 30,
+    "vitality": 8,
+    "allResist": 8
+   },
+   "ranges": {
+    "strength": [
+     8,
+     12
+    ],
+    "life": [
+     25,
+     35
+    ],
+    "vitality": [
+     6,
+     10
+    ]
+   },
+   "flavor": "Wound tight. What it takes now, it pays back slowly.",
+   "baseRarity": "epic",
+   "effect": {
+    "type": "deferred_coil",
+    "name": "Deferred Coil",
+    "sharePct": 30,
+    "overSec": 4
+   },
+   "ttpc": true,
+   "kotoPolish": true
+  }
+ ]
+}

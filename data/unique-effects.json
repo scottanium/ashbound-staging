@@ -245,10 +245,85 @@
       "scale": [],
       "flash": "#ff6a2a",
       "kotoPolish": true
+    },
+    {
+      "id": "kilns_due",
+      "name": "Kiln's Due",
+      "text": "Brand, spark and challenge skills hit at pre-fix Uncooled Fang height (x{skillMul})."
+    },
+    {
+      "id": "mereheart",
+      "name": "Mereheart",
+      "text": "You and your servants strike as one: each of your hits calls an echo of {servantEchoPct}% through a servant, and each servant hit echoes {playerEchoPct}% of your weapon hit."
+    },
+    {
+      "id": "rowmother",
+      "name": "Rowmother",
+      "text": "Your hits plant a bite that bursts {delaySec}s later for {pct}% of the hit, and leave biting thorns on the ground."
+    },
+    {
+      "id": "unspent_cut",
+      "name": "The Unspent Cut",
+      "text": "Pre-fix Uncooled Fang weapon band. Your skills are {skillSpeedPct}% faster."
+    },
+    {
+      "id": "unrung",
+      "name": "The Unrung",
+      "text": "Your notes, hymns and wards become lightning that jumps to up to {jumps} foes and lingers for {lingerSec}s."
+    },
+    {
+      "id": "delayed_echo",
+      "name": "Echo Palms",
+      "text": "Your hits echo {delaySec}s later for {pct}% of the hit as physical damage."
+    },
+    {
+      "id": "armor_shred",
+      "name": "Sunderwrists",
+      "text": "Your hits shred the foe's armor: it takes +{perStackPct}% damage per stack. At {breakStacks} stacks the armor breaks: +{breakBonusPct}% more for {breakSec}s."
+    },
+    {
+      "id": "wake_step",
+      "name": "Waker's Wraps",
+      "text": "After a dash or step, your next hit within {windowSec}s cannot miss and is a heavy critical."
+    },
+    {
+      "id": "open_palms",
+      "name": "Open Palms",
+      "text": "Sword and board: your swings deal more the higher your shield defense (+{perDefensePct}% per point, up to +{maxBonusPct}%). Every {slamEvery}th swing spends {spendPct}% of your shield defense for {spendSec}s on a slam."
+    },
+    {
+      "id": "firstblow",
+      "name": "Firstblow Targe",
+      "text": "The first hit you take in a fight does nothing, and its force returns to the attacker as a slam for {pct}% of that hit."
+    },
+    {
+      "id": "standing_tower",
+      "name": "The Standing Tower",
+      "text": "While you stand still, you take {reducePct}% less damage and attackers take {revengePct}% of their hit back. It fades when you step."
+    },
+    {
+      "id": "feintboard",
+      "name": "Feintboard",
+      "text": "After a dodge or step, the next hit you take within {windowSec}s is negated and you cut back for {pct}% of it."
+    },
+    {
+      "id": "graven_debt",
+      "name": "Graven Debt",
+      "text": "Banks {bankPct}% of the damage you take, up to {capPctLife}% of your life. Every {dumpEvery}th hit you land dumps the bank as a slam. Overflow past the cap stuns you for {stunSec}s."
+    },
+    {
+      "id": "splitreed",
+      "name": "Splitreed",
+      "text": "Your arrow splits once on impact into two shots of {pct}% each."
+    },
+    {
+      "id": "deferred_coil",
+      "name": "Deferred Coil",
+      "text": "{sharePct}% of each hit you take is postponed and paid over the next {overSec}s."
     }
   ],
   "classWeapon": {
-    "about": "v88m: mark a unique definition with classWeapon: true (or superUnique: true) to treat it as a T30+ per-class chase weapon. The loot filter and testKit spawner key off this flag. No such items are defined in this build; do not add the weapons until Scott signs off on the TTPC-120 lineup.",
+    "about": "v88x: the TTPC-120 class weapons are built on branch v88x-uniques (Scott approved a play-test Dec 4 2026, t1143u). A unique definition is a class weapon when it has classWeapon: true plus classId. Each class weapon is also ashen: true (MASTER-LIST, Dec 3 2026). Definitions: data/uniques-ttpc120.json. Behaviour: js/ab-ttpc.js.",
     "flag": "classWeapon",
     "also": "superUnique"
   }

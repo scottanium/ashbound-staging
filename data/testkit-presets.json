@@ -1,5 +1,5 @@
 {
-  "about": "v88o test kit values. Quick build spends stats and tree points from these class presets, then rolls a full gear set through the same drop path as the world (le / uniqueDrop / makeSet) at the chosen item level and rarity. Vendor categories and price live here too. The master switch is still data/forge.json testKit.enabled (true on staging, must be false before live).",
+  "about": "v88x test kit values. Quick build offers each class's three subclasses (the game's skill-tree branches), spends stats and tree points from the subclass preset, and equips a curated loadout: a full matching set when one fits the subclass, with remaining slots filled by best-fit uniques or Ashen uniques. The scorer is only a fallback for empty slots, is set-aware (one set at a time, bonus value counted, never mixed single pieces), skips duplicate uniques and shared signature types, and never picks other-class +skill or class-tagged lines. Vendor categories and price live here too. The master switch is still data/forge.json testKit.enabled (true on staging, must be false before live).",
   "levels": [
     1,
     10,
@@ -202,7 +202,7 @@
   ],
   "text": {
     "quickTitle": "Quick build",
-    "quickHelp": "Sets level, spends every skill and stat point (secondary trees follow the class priority), and equips the strongest unique / Ashen unique / set / class weapon for each slot, with class-priority affixes rolled high inside the budget. A backup is always written first and appears under Save Slots.",
+    "quickHelp": "Pick a subclass, then confirm. Quick build spends that tree and its stats, and equips its curated set and uniques. A backup is written first and appears under Save Slots.",
     "confirm": "Overwrite this character? Level, spent points, skill bar and worn gear will change.",
     "backup": "Back up save first",
     "backed": "Backup saved. You can restore it from this card.",
@@ -238,12 +238,17 @@
     "qbBackup": "Quick build backup",
     "wnCopy": "Copy report",
     "wnCopied": "Report copied.",
-    "wnNoteHint": "Note (optional)"
+    "wnNoteHint": "Note (optional)",
+    "confirmLoadout": "This will equip {loadout}.",
+    "confirmSet": "the {name} set (all six pieces, full bonus)",
+    "confirmUniques": "plus {list}",
+    "confirmUniquesOnly": "a curated unique loadout: {list}",
+    "subclass": "Subclass"
   },
   "savePrefix": "ABSAVE1:",
   "playerSlots": 4,
   "gearRank": {
-    "about": "v88p: Quick build equips the strongest legal unique / Ashen unique / set / class weapon per slot for the class and level. Score = kind weight + tag hits from affixPriority + ilvl. Mix/rarity still apply to the fallback Mythical and to unique/set rank. Class weapons are included when defined; none ship until the TTPC-120 lineup is signed off.",
+    "about": "v88x: Quick build uses a curated per-subclass loadout (full set + uniques) when one is listed in builds. The leftover-slot scorer is set-aware: it commits to one set and counts the bonus value, never mixing single pieces of different sets. Score = kind weight + tag hits from affixPriority + ilvl + set-completion bonus. It skips other-class +skill / class-tagged lines, duplicate uniques, and overlapping signature types. Class weapons are included when defined; none ship until the TTPC-120 lineup is signed off.",
     "weights": {
       "classWeapon": 420,
       "ashen": 300,
@@ -360,6 +365,616 @@
         "defense",
         "resistall",
         "resist"
+      ]
+    }
+  },
+  "builds": {
+    "cinder_warden": {
+      "brand": {
+        "trees": [
+          "brand",
+          "ember",
+          "warden"
+        ],
+        "stats": {
+          "strength": 0.7,
+          "vitality": 0.3
+        },
+        "primaryTo": 40,
+        "weapon": "salt_saber",
+        "set": "name_oath",
+        "uniques": {
+          "gloves": "ashen_sear_cuff",
+          "belt": "ashen_senns_measure",
+          "offhand": "ashen_kiln_door",
+          "ring2": "ashen_spark_band"
+        }
+      },
+      "ember": {
+        "trees": [
+          "ember",
+          "brand",
+          "warden"
+        ],
+        "stats": {
+          "strength": 0.55,
+          "energy": 0.15,
+          "vitality": 0.3
+        },
+        "primaryTo": 40,
+        "weapon": "salt_saber",
+        "set": "ashmarch_sentinel",
+        "uniques": {
+          "weapon": "ashen_branded_saber",
+          "amulet": "ashen_unbanked_loop"
+        }
+      },
+      "warden": {
+        "trees": [
+          "warden",
+          "brand",
+          "ember"
+        ],
+        "stats": {
+          "strength": 0.45,
+          "vitality": 0.55
+        },
+        "primaryTo": 40,
+        "weapon": "salt_saber",
+        "set": "pale_watch",
+        "uniques": {
+          "weapon": "ashen_hearthbrand",
+          "amulet": "ashen_unbanked_loop"
+        }
+      }
+    },
+    "salt_reaver": {
+      "edge": {
+        "trees": [
+          "edge",
+          "tempo",
+          "vein"
+        ],
+        "stats": {
+          "dexterity": 0.7,
+          "vitality": 0.3
+        },
+        "primaryTo": 40,
+        "weapon": "glass_dirk",
+        "set": "saltglass_pair",
+        "uniques": {
+          "gloves": "ashen_widow_grip",
+          "belt": "ashen_senns_measure",
+          "offhand": "ashen_wicker_prayer"
+        }
+      },
+      "tempo": {
+        "trees": [
+          "tempo",
+          "edge",
+          "vein"
+        ],
+        "stats": {
+          "dexterity": 0.75,
+          "vitality": 0.25
+        },
+        "primaryTo": 40,
+        "weapon": "glass_dirk",
+        "set": "saltglass_pair",
+        "uniques": {
+          "gloves": "ashen_tempo_wraps",
+          "belt": "ashen_senns_measure",
+          "offhand": "ashen_wicker_prayer"
+        }
+      },
+      "vein": {
+        "trees": [
+          "vein",
+          "edge",
+          "tempo"
+        ],
+        "stats": {
+          "dexterity": 0.5,
+          "vitality": 0.5
+        },
+        "primaryTo": 40,
+        "weapon": "glass_dirk",
+        "set": null,
+        "uniques": {
+          "weapon": "ashen_short_promise",
+          "belt": "ashen_vein_belt",
+          "armor": "press_mail",
+          "gloves": "ashen_clinker_mitts",
+          "boots": "ashen_salt_march",
+          "amulet": "ashen_unbanked_loop"
+        }
+      }
+    },
+    "briar_stalker": {
+      "snare": {
+        "trees": [
+          "snare",
+          "venom",
+          "hide"
+        ],
+        "stats": {
+          "dexterity": 0.7,
+          "vitality": 0.3
+        },
+        "primaryTo": 40,
+        "weapon": "ashwood_knife",
+        "set": "briar_three",
+        "uniques": {
+          "amulet": "ashen_unbanked_loop",
+          "offhand": "ashen_wicker_prayer"
+        }
+      },
+      "venom": {
+        "trees": [
+          "venom",
+          "snare",
+          "hide"
+        ],
+        "stats": {
+          "dexterity": 0.65,
+          "energy": 0.1,
+          "vitality": 0.25
+        },
+        "primaryTo": 40,
+        "weapon": "ashwood_knife",
+        "set": "briar_three",
+        "uniques": {
+          "amulet": "ashen_unbanked_loop",
+          "offhand": "ashen_wicker_prayer"
+        }
+      },
+      "hide": {
+        "trees": [
+          "hide",
+          "snare",
+          "venom"
+        ],
+        "stats": {
+          "dexterity": 0.55,
+          "vitality": 0.45
+        },
+        "primaryTo": 40,
+        "weapon": "ashwood_knife",
+        "set": "march_pair",
+        "uniques": {
+          "weapon": "ashen_dusk_knife",
+          "offhand": "ashen_wicker_prayer"
+        }
+      }
+    },
+    "reed_caller": {
+      "call": {
+        "trees": [
+          "call",
+          "bond",
+          "tide"
+        ],
+        "stats": {
+          "energy": 0.7,
+          "vitality": 0.3
+        },
+        "primaryTo": 40,
+        "weapon": "thorn_bow",
+        "set": "orchard_lamp",
+        "uniques": {
+          "weapon": "ashen_reed_string",
+          "ring1": "ashen_keepers_loop"
+        }
+      },
+      "tide": {
+        "trees": [
+          "tide",
+          "call",
+          "bond"
+        ],
+        "stats": {
+          "energy": 0.75,
+          "vitality": 0.25
+        },
+        "primaryTo": 40,
+        "weapon": "thorn_bow",
+        "set": "orchard_lamp",
+        "uniques": {
+          "weapon": "ashen_reed_string",
+          "ring1": "ashen_keepers_loop"
+        }
+      },
+      "bond": {
+        "trees": [
+          "bond",
+          "call",
+          "tide"
+        ],
+        "stats": {
+          "energy": 0.5,
+          "vitality": 0.5
+        },
+        "primaryTo": 40,
+        "weapon": "thorn_bow",
+        "set": "orchard_lamp",
+        "uniques": {
+          "weapon": "ashen_reed_string",
+          "ring1": "ashen_keepers_loop"
+        }
+      }
+    },
+    "bell_chanter": {
+      "bell": {
+        "trees": [
+          "bell",
+          "hymn",
+          "keep"
+        ],
+        "stats": {
+          "energy": 0.75,
+          "vitality": 0.25
+        },
+        "primaryTo": 40,
+        "weapon": "cinder_staff",
+        "set": null,
+        "uniques": {
+          "weapon": "ashen_kept_bell",
+          "armor": "ashen_last_watch_plate",
+          "helm": "ashen_shadechord",
+          "amulet": "ashen_unbanked_loop",
+          "gloves": "ashen_clinker_mitts"
+        }
+      },
+      "hymn": {
+        "trees": [
+          "hymn",
+          "bell",
+          "keep"
+        ],
+        "stats": {
+          "energy": 0.55,
+          "vitality": 0.45
+        },
+        "primaryTo": 40,
+        "weapon": "cinder_staff",
+        "set": null,
+        "uniques": {
+          "weapon": "ashen_hush_staff",
+          "armor": "ashen_last_watch_plate",
+          "helm": "ashen_glass_cap",
+          "amulet": "ashen_stillbell",
+          "gloves": "ashen_clinker_mitts"
+        }
+      },
+      "keep": {
+        "trees": [
+          "keep",
+          "hymn",
+          "bell"
+        ],
+        "stats": {
+          "energy": 0.45,
+          "vitality": 0.55
+        },
+        "primaryTo": 40,
+        "weapon": "cinder_staff",
+        "set": "orchard_lamp",
+        "uniques": {
+          "weapon": "ashen_kept_bell"
+        }
+      }
+    }
+  },
+  "subclassAffixPriority": {
+    "about": "v88x-sets (Scott 8:57): per-subclass priority lists of rolled affixes for Quick build, by affix id, best first. For unique and set pieces Quick build now REPLACES the random rolled affixes with these (only ones legal for the item's slot, one per affix group), at a high legal roll. Before, it kept whatever rolled affixes the piece dropped with, so a Mythical (T7) set piece could carry five useless lines. Fixed lines, signature lines and set bonuses are untouched. A subclass missing here falls back to the class-level affixPriority tags. Prefix/suffix split (data/items.json affixPools split) is respected. When the list runs out of slot-legal affixes the piece gets fewer rolled affixes rather than junk (magic find, life regen).",
+    "enabled": true,
+    "cinder_warden": {
+      "brand": [
+        "tempered",
+        "of_the_colossus",
+        "brutal",
+        "of_deadliness",
+        "kindled",
+        "serrated",
+        "of_cinders",
+        "swift",
+        "of_speed",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "ember": [
+        "tempered",
+        "kindled",
+        "searing",
+        "of_the_colossus",
+        "brutal",
+        "of_deadliness",
+        "of_cinders",
+        "swift",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "warden": [
+        "robust",
+        "of_the_warden",
+        "bracing",
+        "of_the_sentinel",
+        "of_iron",
+        "tempered",
+        "kindled",
+        "brutal",
+        "stalwart",
+        "of_the_ox",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ]
+    },
+    "salt_reaver": {
+      "edge": [
+        "tempered",
+        "of_the_colossus",
+        "of_deadliness",
+        "brutal",
+        "of_speed",
+        "swift",
+        "serrated",
+        "of_cinders",
+        "keen",
+        "of_the_cat",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "tempo": [
+        "of_speed",
+        "swift",
+        "of_haste",
+        "tempered",
+        "of_the_colossus",
+        "of_deadliness",
+        "brutal",
+        "serrated",
+        "of_cinders",
+        "keen",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "of_the_cat",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "vein": [
+        "tempered",
+        "of_the_colossus",
+        "serrated",
+        "of_the_leech",
+        "festering",
+        "of_deadliness",
+        "brutal",
+        "of_speed",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "keen",
+        "of_the_cat",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ]
+    },
+    "briar_stalker": {
+      "snare": [
+        "tempered",
+        "of_the_colossus",
+        "virulent",
+        "noxious",
+        "of_speed",
+        "swift",
+        "of_deadliness",
+        "brutal",
+        "of_cinders",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "venom": [
+        "virulent",
+        "noxious",
+        "festering",
+        "tempered",
+        "of_the_colossus",
+        "of_speed",
+        "swift",
+        "of_deadliness",
+        "brutal",
+        "of_cinders",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_iron",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "hide": [
+        "robust",
+        "of_the_warden",
+        "bracing",
+        "of_the_sentinel",
+        "of_spikes",
+        "thorny",
+        "tempered",
+        "of_the_colossus",
+        "of_deadliness",
+        "brutal",
+        "of_speed",
+        "of_iron",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ]
+    },
+    "reed_caller": {
+      "call": [
+        "of_cinders",
+        "lucid",
+        "of_focus",
+        "bitter",
+        "rimed",
+        "brutal",
+        "of_deadliness",
+        "vivid",
+        "of_the_owl",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "tide": [
+        "of_cinders",
+        "bitter",
+        "rimed",
+        "lucid",
+        "of_focus",
+        "brutal",
+        "of_deadliness",
+        "vivid",
+        "of_the_owl",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "bond": [
+        "hallowed",
+        "of_cinders",
+        "lucid",
+        "of_focus",
+        "bitter",
+        "rimed",
+        "vivid",
+        "of_the_owl",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ]
+    },
+    "bell_chanter": {
+      "bell": [
+        "of_cinders",
+        "charged",
+        "stormy",
+        "lucid",
+        "of_focus",
+        "brutal",
+        "of_deadliness",
+        "vivid",
+        "of_the_owl",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "hymn": [
+        "of_cinders",
+        "searing",
+        "kindled",
+        "lucid",
+        "of_focus",
+        "brutal",
+        "of_deadliness",
+        "vivid",
+        "of_the_owl",
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
+      ],
+      "keep": [
+        "robust",
+        "of_the_warden",
+        "of_the_sentinel",
+        "bracing",
+        "of_cinders",
+        "lucid",
+        "of_focus",
+        "vivid",
+        "of_the_owl",
+        "charged",
+        "stormy",
+        "of_vigor",
+        "amber",
+        "pale",
+        "arc",
+        "tarred"
       ]
     }
   }

@@ -372,14 +372,15 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Attack speed is capped at +140%. Each 1% over the cap adds 1.5% damage to your attacks.",
+      "about": "Attack speed is capped at +140%. Each 1% over the cap adds 1.5% damage to your attacks, counting at most +150% over (at most +225% damage, ×3.25).",
       "notes": [],
       "params": {
         "ias": 20,
         "max": 20,
         "window": 4,
         "cap": 140,
-        "dmgPerOver": 1.5
+        "dmgPerOver": 1.5,
+        "overCap": 150
       }
     },
     {

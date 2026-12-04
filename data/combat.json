@@ -1,0 +1,157 @@
+{
+  "about": "v88x combat depth, first slice (Scott Nov 30 t767u/t768u: 'just walking and spamming abilities mindlessly'). js/ab-combat.js. Three parts, each with its own on/off: heavy = telegraphed heavy attacks with a ground marker, dodge = the Dodge button, roles = enemy roles (kiter / caster / charger / exploder). Distances in tiles, times in seconds. Damage is a percent of the player's max life so it scales with level; early levels are gentler (earlyLevel..fullLevel).",
+  "enabled": true,
+  "heavy": {
+    "about": "A monster with a heavy attack stops, shows a ground marker and winds up; when the windup ends the heavy lands only if you are still inside the marker. Melee bruisers use a circle, ranged casters a cone, chargers a line (their charge). Heavy damage replaces that monster's next normal swing, so it adds a decision, not a pile of extra damage. maxConcurrent: at most this many markers at once near you. globalGap: at least this long between two heavy windups starting.",
+    "enabled": true,
+    "maxConcurrent": 2,
+    "globalGap": 1.1,
+    "firstDelay": [
+      2.2,
+      4.0
+    ],
+    "cooldown": [
+      7.0,
+      10.0
+    ],
+    "windup": 1.0,
+    "windupEarlyMul": 1.25,
+    "earlyLevel": 5,
+    "fullLevel": 25,
+    "earlyDamageMul": 0.6,
+    "recover": 0.55,
+    "rankMul": {
+      "champion": 1.15,
+      "elite": 1.25
+    },
+    "shapes": {
+      "circle": {
+        "radius": 1.6,
+        "triggerMin": 0,
+        "triggerMax": 2.6
+      },
+      "cone": {
+        "range": 5.2,
+        "angleDeg": 46,
+        "triggerMin": 1.6,
+        "triggerMax": 5.4
+      },
+      "line": {
+        "len": 6.4,
+        "width": 1.15,
+        "triggerMin": 2.6,
+        "triggerMax": 6.2
+      }
+    },
+    "damagePctLife": {
+      "circle": 0.13,
+      "cone": 0.11,
+      "line": 0.15
+    },
+    "look": {
+      "about": "Marker colours. The fill grows from the monster outward (cone / line) or as an inner progress ring (circle) as the windup runs.",
+      "color": "#ffb040",
+      "eliteColor": "#ff7a20",
+      "fillAlpha": 0.2,
+      "fillGrowAlpha": 0.42,
+      "outlinePx": 3.5,
+      "outlineDarkPx": 6.5,
+      "dark": "rgba(20,6,2,0.75)"
+    },
+    "monsters": {
+      "about": "Which monsters get a heavy attack and which marker it uses. Monsters not listed have no heavy.",
+      "plate_husk": "circle",
+      "ember_golem": "circle",
+      "lantern_crab": "circle",
+      "silt_golem": "circle",
+      "press_beetle": "circle",
+      "root_colossus": "circle",
+      "stair_golem": "circle",
+      "kilnbound": "circle",
+      "tomb_warden": "circle",
+      "orchard_knight": "circle",
+      "shield_crab": "circle",
+      "tomb_shield": "circle",
+      "ash_priest": "cone",
+      "kiln_caller": "cone",
+      "sap_caller": "cone",
+      "archive_shade": "cone",
+      "name_wraith": "cone",
+      "cinder_wisp": "cone",
+      "cinder_charger": "line",
+      "briar_charger": "line"
+    }
+  },
+  "dodge": {
+    "about": "Dodge button: a short roll in the joystick direction (or the way you face), with brief invulnerability. cooldown starts when the roll starts. Works in combat zones, rifts and Test Grounds, not in towns.",
+    "enabled": true,
+    "cooldown": 1.4,
+    "iframes": 0.32,
+    "distance": 2.6,
+    "duration": 0.2,
+    "hideInTown": true,
+    "townExceptions": [
+      "test_grounds"
+    ],
+    "key": "Shift",
+    "label": "DODGE",
+    "button": {
+      "about": "Placement. anchor 'hudSlot' (default): use the HUD pass's reserved dodge slot, ABHudArc.dodgeSlot() (data/ui.json arc.dodgeSlot, next to Strike); if that API is missing, fall back to the joystick position below. anchor 'joystick': above the joystick, centred on it, gap px between them; dx nudges it sideways toward the screen centre. anchor 'screen': x/y are px from the left/top (mirrored for left-hand mode). size is the touch target in CSS px for the fallback (>= 44); the HUD slot brings its own size. slotDx/slotDy nudge the HUD slot position.",
+      "anchor": "hudSlot",
+      "gap": 12,
+      "dx": 0,
+      "dy": 0,
+      "size": 62,
+      "slotDx": 0,
+      "slotDy": 0
+    }
+  },
+  "roles": {
+    "about": "Enemy roles. kiter: ranged, keeps its distance and strafes sideways. caster: ranged, stays behind the nearest melee pack-mate (further from you than the melee line). charger: runs a telegraphed line charge (heavy line). exploder: bursts on death after a warning ring.",
+    "enabled": true,
+    "assign": {
+      "glass_kiter": "kiter",
+      "pale_kiter": "kiter",
+      "gale_kite": "kiter",
+      "ash_priest": "caster",
+      "kiln_caller": "caster",
+      "sap_caller": "caster",
+      "cinder_wisp": "caster",
+      "archive_shade": "caster",
+      "name_wraith": "caster",
+      "cinder_charger": "charger",
+      "briar_charger": "charger",
+      "ash_moth": "exploder",
+      "kiln_imp": "exploder"
+    },
+    "kiter": {
+      "strafeSpeed": 0.55,
+      "flipEvery": [
+        1.4,
+        2.4
+      ]
+    },
+    "caster": {
+      "behind": 2.4,
+      "searchRadius": 7.0,
+      "speed": 0.9
+    },
+    "charger": {
+      "dashSpeed": 13.0,
+      "hitPad": 0.1,
+      "backOffDist": 3.4,
+      "backOffSpeed": 1.15,
+      "backOffMax": 1.6,
+      "dashPast": 1.6,
+      "about_backoff": "A charger standing next to you (closer than the line's triggerMin) backs away until it is backOffDist tiles off, for at most backOffMax seconds, then winds up its telegraphed line charge. The dash runs past you by dashPast tiles."
+    },
+    "exploder": {
+      "warn": 0.95,
+      "radius": 1.7,
+      "damagePctLife": 0.1,
+      "earlyDamageMul": 0.6,
+      "replaceInstantEmber": true,
+      "color": "#ff5a2a"
+    }
+  }
+}

@@ -2327,5 +2327,1648 @@
       "defNextScore": 0.0,
       "defPct": null
     }
+  ],
+  "slotUniquesAbout": "v88x-ashen (Scott pt1158u: 'My goal is to have at least 6 ashen uniques in every slot. Looks like a few of them are still pretty slim like ring only having 3'). 14 new Ashen-only uniques (no campaign original, so no 'Ashen X' origin line) that bring every equip slot to 6 or more: offhand +3, ring +3, gloves +2, boots +2, belt +2, armor +1, amulet +1. Same drop gate as every Ashen unique (monster level >= dropMinLevel 45, late zones or any rift). Each has ONE build-shaping signature (effect) and no capstone. Signature strength is a percent under signatureEffects.percent (v88v), keyed by type in slotEffectPct below; registered at load by js/ab-ashen.js. Behaviour: js/ab-ashenslots.js. enabled:false leaves them out of the game.",
+  "slotUniquesEnabled": true,
+  "slotEffectTypes": [
+    {
+      "id": "long_reach",
+      "name": "Longwater",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hits on foes {farTiles} tiles away or farther deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "close_quarters",
+      "name": "Coalcheek",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hits on foes within {nearTiles} tiles deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "turn_about",
+      "name": "Turnabout",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hitting a different foe than your previous hit deals {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "answered_rim",
+      "name": "Answered Rim",
+      "trigger": "passive",
+      "scale": [],
+      "text": "After you block a hit, your next hit within {windowSec}s deals {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "mana_tithe",
+      "name": "Borrowed Cup",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Up to {pct}% of the damage you take is paid from mana instead of life, in proportion to your mana pool.",
+      "kotoPolish": true
+    },
+    {
+      "id": "many_hands",
+      "name": "Many Hands",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Each living servant within {radius} tiles reduces the damage you take by {pct}%, up to {maxPct}%.",
+      "kotoPolish": true
+    },
+    {
+      "id": "spoken_grip",
+      "name": "Spoken Grip",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Skill hits deal {pct}% more damage. Basic attacks do not.",
+      "kotoPolish": true
+    },
+    {
+      "id": "plain_hand",
+      "name": "Plain Hand",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Basic attacks deal {pct}% more damage. Skill hits do not.",
+      "kotoPolish": true
+    },
+    {
+      "id": "road_warm",
+      "name": "Road Still Warm",
+      "trigger": "passive",
+      "scale": [],
+      "text": "While you are moving, your hits deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "unstruck_hour",
+      "name": "Unstruck Hour",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Your hits deal {pct}% more damage for each {stepSec}s since you were last hit, up to {maxPct}% after {fullSec}s.",
+      "kotoPolish": true
+    },
+    {
+      "id": "flask_oath",
+      "name": "Flask Oath",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Drinking a flask: your hits deal {pct}% more damage for {duration}s.",
+      "kotoPolish": true
+    },
+    {
+      "id": "borrowed_second",
+      "name": "Borrowed Second",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Kills shorten your skill cooldowns by {pct}% of the time remaining.",
+      "kotoPolish": true
+    },
+    {
+      "id": "packed_kiln",
+      "name": "Packed Kiln",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Your hits deal {pct}% more damage for each other foe within {radius} tiles of the target, up to {maxPct}%.",
+      "kotoPolish": true
+    },
+    {
+      "id": "low_cup",
+      "name": "Low Cup",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Skill hits deal up to {pct}% more damage the lower your mana is; the full bonus at empty mana.",
+      "kotoPolish": true
+    }
+  ],
+  "slotEffectPct": {
+    "about": "v88v percent rules for the slot uniques. Final percent = pct x Ashen familyMul (1.2) x ilvl blend (0.35 at ilvl 1 -> 1 at ilvl 50). 'of': 'bonus' = extra damage on your hit, 'taken' = share of damage you take. maxPct (cap) is scaled the same way; perStep = steps to reach maxPct (unstruck_hour: steps of stepSec).",
+    "types": {
+      "long_reach": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "close_quarters": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "turn_about": {
+        "of": "bonus",
+        "pct": 12
+      },
+      "answered_rim": {
+        "of": "bonus",
+        "pct": 25
+      },
+      "mana_tithe": {
+        "of": "taken",
+        "pct": 25
+      },
+      "many_hands": {
+        "of": "taken",
+        "pct": 6,
+        "maxPct": 18
+      },
+      "spoken_grip": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "plain_hand": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "road_warm": {
+        "of": "bonus",
+        "pct": 12
+      },
+      "unstruck_hour": {
+        "of": "bonus",
+        "pct": 4,
+        "maxPct": 20
+      },
+      "flask_oath": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "borrowed_second": {
+        "of": "cooldown",
+        "pct": 20
+      },
+      "packed_kiln": {
+        "of": "bonus",
+        "pct": 6,
+        "maxPct": 18
+      },
+      "low_cup": {
+        "of": "bonus",
+        "pct": 20
+      }
+    }
+  },
+  "slotUniques": [
+    {
+      "id": "ashen_longwater_loop",
+      "name": "Longwater Loop",
+      "baseId": "copper_ring",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "mana": 34,
+        "coldDamage": [
+          6,
+          14
+        ],
+        "energy": 12,
+        "attackRating": 40
+      },
+      "ranges": {
+        "mana": [
+          28,
+          40
+        ],
+        "coldDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "energy": [
+          10,
+          14
+        ],
+        "attackRating": [
+          32,
+          48
+        ]
+      },
+      "flavor": "A loop of river glass. What stands far off looks closer through it.",
+      "forBuilds": "ranged / caster (Tide, Bell, Ember)",
+      "effect": {
+        "type": "long_reach",
+        "farTiles": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_coalcheek_ring",
+      "name": "Coalcheek Ring",
+      "baseId": "copper_ring",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "life": 40,
+        "fireDamage": [
+          6,
+          14
+        ],
+        "strength": 10,
+        "attackSpeed": 8
+      },
+      "ranges": {
+        "life": [
+          34,
+          46
+        ],
+        "fireDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "strength": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          6,
+          10
+        ]
+      },
+      "flavor": "Pressed to the cheek of a kiln until the coal left its print.",
+      "forBuilds": "melee (Brand, Edge, Hide)",
+      "effect": {
+        "type": "close_quarters",
+        "nearTiles": 1.8
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_turnabout_band",
+      "name": "Turnabout Band",
+      "baseId": "copper_ring",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "life": 34,
+        "attackSpeed": 12,
+        "dexterity": 10,
+        "critChance": 4
+      },
+      "ranges": {
+        "life": [
+          28,
+          40
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "dexterity": [
+          8,
+          12
+        ],
+        "critChance": [
+          3,
+          5
+        ]
+      },
+      "flavor": "Two faces, and neither looks where the last one did.",
+      "forBuilds": "fast melee (Tempo, Hide)",
+      "effect": {
+        "type": "turn_about"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_answered_rim",
+      "name": "The Answered Rim",
+      "baseId": "wicker_shield",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "offhand",
+      "mods": {
+        "defense": 40,
+        "life": 32,
+        "fireResist": 20,
+        "strength": 10
+      },
+      "ranges": {
+        "defense": [
+          34,
+          46
+        ],
+        "life": [
+          27,
+          37
+        ],
+        "fireResist": [
+          16,
+          24
+        ],
+        "strength": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Every blow it turns, it remembers, and asks to be paid back.",
+      "forBuilds": "shield (Warden, Keep)",
+      "effect": {
+        "type": "answered_rim",
+        "windowSec": 4
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_borrowed_cup",
+      "name": "The Borrowed Cup",
+      "baseId": "wicker_shield",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "offhand",
+      "mods": {
+        "defense": 36,
+        "mana": 50,
+        "manaRegen": 3,
+        "coldResist": 24
+      },
+      "ranges": {
+        "defense": [
+          30,
+          42
+        ],
+        "mana": [
+          42,
+          58
+        ],
+        "manaRegen": [
+          2.4,
+          3.6
+        ],
+        "coldResist": [
+          20,
+          28
+        ]
+      },
+      "flavor": "Drink from it and it drinks from you, but only what you can spare.",
+      "forBuilds": "mana-heavy shield (Keep, Tide)",
+      "effect": {
+        "type": "mana_tithe"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_many_hands",
+      "name": "The Many Hands",
+      "baseId": "wicker_shield",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "offhand",
+      "mods": {
+        "defense": 44,
+        "mana": 40,
+        "life": 30,
+        "allResist": 10
+      },
+      "ranges": {
+        "defense": [
+          37,
+          51
+        ],
+        "mana": [
+          33,
+          47
+        ],
+        "life": [
+          25,
+          35
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Scratched all over with small handprints. Not all of them are yours.",
+      "forBuilds": "summoner (Call, Bond)",
+      "effect": {
+        "type": "many_hands",
+        "radius": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_spoken_grip",
+      "name": "The Spoken Grip",
+      "baseId": "wrap_gloves",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "gloves",
+      "mods": {
+        "castSpeed": 14,
+        "mana": 32,
+        "energy": 14,
+        "fireDamagePercent": 10
+      },
+      "ranges": {
+        "castSpeed": [
+          11,
+          17
+        ],
+        "mana": [
+          26,
+          38
+        ],
+        "energy": [
+          11,
+          17
+        ],
+        "fireDamagePercent": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Stitched with the first word of every skill its owner ever cast.",
+      "forBuilds": "skill casters (Ember, Bell, Hymn)",
+      "effect": {
+        "type": "spoken_grip"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_plain_hand",
+      "name": "The Plain Hand",
+      "baseId": "scale_gloves",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "gloves",
+      "mods": {
+        "attackSpeed": 18,
+        "enhancedDamage": 16,
+        "attackRating": 45,
+        "dexterity": 8
+      },
+      "ranges": {
+        "attackSpeed": [
+          15,
+          21
+        ],
+        "enhancedDamage": [
+          13,
+          19
+        ],
+        "attackRating": [
+          36,
+          54
+        ],
+        "dexterity": [
+          6,
+          10
+        ]
+      },
+      "flavor": "No words on it. It only knows the swing.",
+      "forBuilds": "basic-attack melee (Edge, Brand)",
+      "effect": {
+        "type": "plain_hand"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_road_warm",
+      "name": "The Road Still Warm",
+      "baseId": "trail_boots",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "boots",
+      "mods": {
+        "moveSpeed": 32,
+        "attackSpeed": 8,
+        "life": 28,
+        "fireResist": 22
+      },
+      "ranges": {
+        "moveSpeed": [
+          27,
+          37
+        ],
+        "attackSpeed": [
+          6,
+          10
+        ],
+        "life": [
+          23,
+          33
+        ],
+        "fireResist": [
+          18,
+          26
+        ]
+      },
+      "flavor": "The ash on the road never quite cools under them.",
+      "forBuilds": "mobile (Tempo)",
+      "effect": {
+        "type": "road_warm"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_unstruck_hour",
+      "name": "The Unstruck Hour",
+      "baseId": "kiln_boots",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "boots",
+      "mods": {
+        "moveSpeed": 28,
+        "defense": 26,
+        "dexterity": 12,
+        "allResist": 10
+      },
+      "ranges": {
+        "moveSpeed": [
+          23,
+          33
+        ],
+        "defense": [
+          22,
+          30
+        ],
+        "dexterity": [
+          10,
+          14
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "An hour nobody struck the bell. It kept counting anyway.",
+      "forBuilds": "evasive (Hide, Snare)",
+      "effect": {
+        "type": "unstruck_hour",
+        "stepSec": 1,
+        "fullSec": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_flask_oath",
+      "name": "The Flask Oath",
+      "baseId": "rope_belt",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "belt",
+      "mods": {
+        "life": 44,
+        "vitality": 12,
+        "lifeRegen": 2.6,
+        "allResist": 10
+      },
+      "ranges": {
+        "life": [
+          37,
+          51
+        ],
+        "vitality": [
+          10,
+          14
+        ],
+        "lifeRegen": [
+          2.1,
+          3.1
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Sworn over a shared flask at the last shift.",
+      "forBuilds": "generic",
+      "effect": {
+        "type": "flask_oath",
+        "duration": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_borrowed_second",
+      "name": "The Borrowed Second",
+      "baseId": "plate_belt",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "belt",
+      "mods": {
+        "life": 38,
+        "mana": 36,
+        "manaRegen": 2.6,
+        "energy": 10
+      },
+      "ranges": {
+        "life": [
+          32,
+          44
+        ],
+        "mana": [
+          30,
+          42
+        ],
+        "manaRegen": [
+          2.1,
+          3.1
+        ],
+        "energy": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Every ending gives a little time back.",
+      "forBuilds": "cooldown skills (generic)",
+      "effect": {
+        "type": "borrowed_second"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_packed_kiln",
+      "name": "The Packed Kiln",
+      "baseId": "hide_coat",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "armor",
+      "mods": {
+        "defense": 55,
+        "life": 46,
+        "fireResist": 24,
+        "thorns": 12
+      },
+      "ranges": {
+        "defense": [
+          47,
+          63
+        ],
+        "life": [
+          39,
+          53
+        ],
+        "fireResist": [
+          20,
+          28
+        ],
+        "thorns": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Packed so tight with pots that every one cracked when the fire came.",
+      "forBuilds": "pack / area damage (generic)",
+      "effect": {
+        "type": "packed_kiln",
+        "radius": 3
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_low_cup",
+      "name": "The Low Cup",
+      "baseId": "cord_amulet",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "amulet",
+      "mods": {
+        "mana": 44,
+        "allSkills": 1,
+        "energy": 14,
+        "coldResist": 22
+      },
+      "ranges": {
+        "mana": [
+          37,
+          51
+        ],
+        "energy": [
+          11,
+          17
+        ],
+        "coldResist": [
+          18,
+          26
+        ]
+      },
+      "flavor": "The less it holds, the louder it rings.",
+      "forBuilds": "mana-spending casters (Hymn, Ember)",
+      "effect": {
+        "type": "low_cup"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    }
+  ],
+  "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",
+  "weaponUniquesEnabled": true,
+  "weaponEffectTypes": [
+    {
+      "id": "drawn_breath",
+      "name": "Drawn Breath",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Each hit in a row on the same foe deals {pct}% more damage, up to {maxPct}%. Hitting another foe starts the count again.",
+      "kotoPolish": true
+    },
+    {
+      "id": "lone_quarry",
+      "name": "Lone Quarry",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hits on a foe with no other foe within {radius} tiles deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "untouched_prey",
+      "name": "Untouched Prey",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hits on foes above {hpPct}% life deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "opening_shot",
+      "name": "Opening Shot",
+      "trigger": "passive",
+      "scale": [],
+      "text": "The first hit you land on each foe deals {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "kilns_measure",
+      "name": "Kiln's Measure",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hits on bosses deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "unbroken_kiln",
+      "name": "Unbroken Kiln",
+      "trigger": "passive",
+      "scale": [],
+      "text": "While your life is above {hpPct}%, your hits deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "empty_row",
+      "name": "Empty Row",
+      "trigger": "passive",
+      "scale": [],
+      "text": "While you have no living servants, your hits deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "closing_ring",
+      "name": "Closing Ring",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Your hits deal {pct}% more damage for each foe within {radius} tiles of you, up to {maxPct}%.",
+      "kotoPolish": true
+    },
+    {
+      "id": "traded_cut",
+      "name": "Traded Cut",
+      "trigger": "passive",
+      "scale": [],
+      "text": "For {windowSec}s after you take a hit, your hits deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "back_cut",
+      "name": "Back Cut",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Hits on a foe from behind deal {pct}% more damage.",
+      "kotoPolish": true
+    },
+    {
+      "id": "full_cup",
+      "name": "Full Cup",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Skill hits deal up to {pct}% more damage the fuller your mana is; the full bonus at full mana.",
+      "kotoPolish": true
+    }
+  ],
+  "weaponEffectPct": {
+    "about": "v88v percent rules for the weapon-kind Ashen uniques. Final percent = pct x Ashen familyMul (1.2) x ilvl blend. maxPct caps are scaled the same way.",
+    "types": {
+      "drawn_breath": {
+        "of": "bonus",
+        "pct": 5,
+        "maxPct": 20
+      },
+      "lone_quarry": {
+        "of": "bonus",
+        "pct": 18
+      },
+      "untouched_prey": {
+        "of": "bonus",
+        "pct": 18
+      },
+      "opening_shot": {
+        "of": "bonus",
+        "pct": 25
+      },
+      "kilns_measure": {
+        "of": "bonus",
+        "pct": 20
+      },
+      "unbroken_kiln": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "empty_row": {
+        "of": "bonus",
+        "pct": 15
+      },
+      "closing_ring": {
+        "of": "bonus",
+        "pct": 6,
+        "maxPct": 18
+      },
+      "traded_cut": {
+        "of": "bonus",
+        "pct": 18
+      },
+      "back_cut": {
+        "of": "bonus",
+        "pct": 18
+      },
+      "full_cup": {
+        "of": "bonus",
+        "pct": 20
+      }
+    }
+  },
+  "weaponUniques": [
+    {
+      "id": "ashen_drawn_breath",
+      "name": "The Drawn Breath",
+      "baseId": "thorn_bow",
+      "slot": "weapon",
+      "weaponKind": "bow",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 30,
+        "attackRating": 60,
+        "attackSpeed": 8,
+        "dexterity": 10
+      },
+      "ranges": {
+        "enhancedDamage": [
+          25,
+          35
+        ],
+        "attackRating": [
+          51,
+          69
+        ],
+        "attackSpeed": [
+          6,
+          10
+        ],
+        "dexterity": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Hold it, hold it. The longer the same mark stays in the string, the deeper it goes.",
+      "forBuilds": "single-target bow (Reed Caller Tide)",
+      "effect": {
+        "type": "drawn_breath"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_lone_quarry",
+      "name": "Lone Quarry",
+      "baseId": "thorn_bow",
+      "slot": "weapon",
+      "weaponKind": "bow",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 28,
+        "coldDamage": [
+          6,
+          13
+        ],
+        "attackRating": 55,
+        "critChance": 4
+      },
+      "ranges": {
+        "enhancedDamage": [
+          23,
+          33
+        ],
+        "coldDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            11,
+            15
+          ]
+        ],
+        "attackRating": [
+          46,
+          64
+        ],
+        "critChance": [
+          3,
+          5
+        ]
+      },
+      "flavor": "It was made for the one that wandered off from the herd.",
+      "forBuilds": "pick-off bow (Reed Caller)",
+      "effect": {
+        "type": "lone_quarry",
+        "radius": 3
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_untouched_prey",
+      "name": "Untouched Prey",
+      "baseId": "thorn_bow",
+      "slot": "weapon",
+      "weaponKind": "bow",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 32,
+        "attackSpeed": 10,
+        "dexterity": 9,
+        "life": 25
+      },
+      "ranges": {
+        "enhancedDamage": [
+          27,
+          37
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "dexterity": [
+          7,
+          11
+        ],
+        "life": [
+          21,
+          29
+        ]
+      },
+      "flavor": "The first wound is the one it was strung for.",
+      "forBuilds": "opening-burst bow (Reed Caller Tide)",
+      "effect": {
+        "type": "untouched_prey",
+        "hpPct": 80
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_opening_shot",
+      "name": "The Opening Shot",
+      "baseId": "thorn_bow",
+      "slot": "weapon",
+      "weaponKind": "bow",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 26,
+        "attackRating": 65,
+        "energy": 10,
+        "moveSpeed": 10
+      },
+      "ranges": {
+        "enhancedDamage": [
+          22,
+          30
+        ],
+        "attackRating": [
+          55,
+          75
+        ],
+        "energy": [
+          8,
+          12
+        ],
+        "moveSpeed": [
+          8,
+          12
+        ]
+      },
+      "flavor": "One arrow for each new face in the field.",
+      "forBuilds": "sweep-the-pack bow (Reed Caller Call)",
+      "effect": {
+        "type": "opening_shot"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_kilns_measure",
+      "name": "The Kiln's Measure",
+      "baseId": "kiln_maul",
+      "slot": "weapon",
+      "weaponKind": "mace",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 26,
+        "fireDamage": [
+          5,
+          11
+        ],
+        "strength": 8,
+        "life": 32
+      },
+      "ranges": {
+        "enhancedDamage": [
+          22,
+          30
+        ],
+        "fireDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            9,
+            13
+          ]
+        ],
+        "strength": [
+          6,
+          10
+        ],
+        "life": [
+          27,
+          37
+        ]
+      },
+      "flavor": "Made to weigh the biggest thing in the room.",
+      "forBuilds": "boss killer (Cinder Warden Brand)",
+      "effect": {
+        "type": "kilns_measure"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_unbroken_kiln",
+      "name": "The Unbroken Kiln",
+      "baseId": "kiln_maul",
+      "slot": "weapon",
+      "weaponKind": "mace",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 24,
+        "life": 45,
+        "allResist": 12,
+        "strength": 6
+      },
+      "ranges": {
+        "enhancedDamage": [
+          20,
+          28
+        ],
+        "life": [
+          38,
+          52
+        ],
+        "allResist": [
+          10,
+          14
+        ],
+        "strength": [
+          5,
+          7
+        ]
+      },
+      "flavor": "Whole walls swing harder than cracked ones.",
+      "forBuilds": "tanky bruiser (Cinder Warden)",
+      "effect": {
+        "type": "unbroken_kiln",
+        "hpPct": 80
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_empty_row",
+      "name": "The Empty Row",
+      "baseId": "kiln_maul",
+      "slot": "weapon",
+      "weaponKind": "mace",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 28,
+        "attackSpeed": 6,
+        "life": 30,
+        "fireResist": 22
+      },
+      "ranges": {
+        "enhancedDamage": [
+          23,
+          33
+        ],
+        "attackSpeed": [
+          5,
+          7
+        ],
+        "life": [
+          25,
+          35
+        ],
+        "fireResist": [
+          18,
+          26
+        ]
+      },
+      "flavor": "No one walks beside it. No one needs to.",
+      "forBuilds": "solo bruiser (Cinder Warden)",
+      "effect": {
+        "type": "empty_row"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_closing_ring",
+      "name": "The Closing Ring",
+      "baseId": "kiln_maul",
+      "slot": "weapon",
+      "weaponKind": "mace",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 22,
+        "thorns": 12,
+        "life": 36,
+        "strength": 7
+      },
+      "ranges": {
+        "enhancedDamage": [
+          18,
+          26
+        ],
+        "thorns": [
+          10,
+          14
+        ],
+        "life": [
+          30,
+          42
+        ],
+        "strength": [
+          5,
+          9
+        ]
+      },
+      "flavor": "Let them come close. The ring is where it swings best.",
+      "forBuilds": "surrounded bruiser (Cinder Warden)",
+      "effect": {
+        "type": "closing_ring",
+        "radius": 3
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_traded_cut",
+      "name": "The Traded Cut",
+      "baseId": "salt_saber",
+      "slot": "weapon",
+      "weaponKind": "sword",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 30,
+        "attackSpeed": 10,
+        "life": 28,
+        "lifeLeech": 4
+      },
+      "ranges": {
+        "enhancedDamage": [
+          25,
+          35
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "life": [
+          23,
+          33
+        ],
+        "lifeLeech": [
+          3,
+          5
+        ]
+      },
+      "flavor": "Take one, give one back, and give it harder.",
+      "forBuilds": "brawler (Salt Reaver Vein)",
+      "effect": {
+        "type": "traded_cut",
+        "windowSec": 3
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_back_cut",
+      "name": "The Back Cut",
+      "baseId": "salt_saber",
+      "slot": "weapon",
+      "weaponKind": "sword",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "enhancedDamage": 28,
+        "attackSpeed": 12,
+        "dexterity": 10,
+        "critChance": 4
+      },
+      "ranges": {
+        "enhancedDamage": [
+          23,
+          33
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "dexterity": [
+          8,
+          12
+        ],
+        "critChance": [
+          3,
+          5
+        ]
+      },
+      "flavor": "Nobody guards what they cannot see.",
+      "forBuilds": "flanking melee (Salt Reaver Edge)",
+      "effect": {
+        "type": "back_cut",
+        "arcDeg": 120
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    },
+    {
+      "id": "ashen_full_cup",
+      "name": "The Full Cup",
+      "baseId": "cinder_staff",
+      "slot": "weapon",
+      "weaponKind": "staff",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {
+        "mana": 44,
+        "castSpeed": 10,
+        "energy": 12,
+        "lightningDamage": [
+          5,
+          12
+        ]
+      },
+      "ranges": {
+        "mana": [
+          37,
+          51
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "energy": [
+          10,
+          14
+        ],
+        "lightningDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            10,
+            14
+          ]
+        ]
+      },
+      "flavor": "A full cup rings the truest note.",
+      "forBuilds": "mana-rich caster (Bell Chanter Keep)",
+      "effect": {
+        "type": "full_cup"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false
+    }
   ]
 }
