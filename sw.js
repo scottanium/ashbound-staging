@@ -1,3 +1,5 @@
+// v88x (merged): combat depth (telegraphed heavies, Dodge, enemy roles), HUD declutter + Test tray, 15 Quick builds, set fixes, 15 new uniques, 25 new Ashen uniques; cache name follows VERSION (ashbound-staging-v88x).
+// v88x: combat depth first slice (telegraphed heavies, Dodge button, enemy roles; js/ab-combat.js + data/combat.json).
 // v88w2: cache name follows VERSION (ashbound-staging-v88w2); Scott t1157u: Test Vendor Charms lists every droppable rarity (same data/charms.json bands as drops), one row per size and rarity, including late-game Legendary.
 // v88w1: cache name follows VERSION (ashbound-staging-v88w1); Scott t1149u: Test Vendor search keeps the caret and shows every match; Spawn chip stays visible and reliably opens the panel (X closes; delayed iOS click cannot undo an open).
 // v88w: cache name follows VERSION (ashbound-staging-v88w); Scott t1135u: Test Grounds Spawn panel Clear Ground / Clear Mobs; signature mana/ward/kindled restored; Emberwake burst reaches 10% effective.
@@ -204,6 +206,12 @@ self.addEventListener('install', (event) => {
     './js/ab-questui.js',
     './js/ab-skillbar.js',
     './js/ab-skillhead.js',
+    './js/ab-testtray.js',
+    './js/ab-combathud.js',
+    './js/ab-combat.js',
+    './data/combat.json',
+    './js/ab-ttpc.js',
+    './js/ab-ashenslots.js',
     './data/skillbar.json',
     './data/progress.json',
     './js/ab-progress.js',
@@ -243,6 +251,7 @@ self.addEventListener('install', (event) => {
     './data/hitfx.json',
     './data/uniques-r15.json',
     './data/uniques-trees.json',
+    './data/uniques-ttpc120.json',
     './js/ab-sustain.js',
     './js/ab-effects.js',
     './js/ab-consume.js',
