@@ -234,6 +234,16 @@
           "text": "In Test Grounds, the Spawn chip stays visible at the top center, clear of the Dynamic Island. Tap it to open the spawn panel; close it with X. Clear Ground and Clear Mobs are still in the panel."
         }
       ]
+    },
+    "v88w2": {
+      "title": "What's new in v88w2",
+      "intro": "The Test Vendor now sells every charm rarity that can drop in the late game, not just Magic.",
+      "items": [
+        {
+          "id": "vendor_charms",
+          "text": "In Test Vendor > Charms you get one row per size and rarity (Magic through Legendary, the same rarities late-game charms can drop). Fabled and Mythical still do not drop on charms. Buy a Legendary Slate (or any other row) and slot it like a normal charm."
+        }
+      ]
     }
   }
 }
