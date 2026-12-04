@@ -113,10 +113,43 @@
     return Math.round(s * 100) / 100;
   }
 
+  /* v88t (Scott t1127u): signature damage / heal / absorb / mana catch up part of the gap between the effect rank
+     multiplier (unique-effects.json rarityMul, Mythical 2.2) and the stat rank multiplier (power.json rarityPower, Mythical 7).
+     All numbers live in data/power-budget.json signatureEffects. Blended by item level so ilvl 14 and under is unchanged. */
+  function sigCfg() { var b = data().powerBudget || {}; return b.signatureEffects || {}; }
+  function sigBlend(ilvl, cfg) {
+    var bl = (cfg && cfg.blend) || {}, lo = bl.fromIlvl == null ? 14 : bl.fromIlvl, hi = bl.fullIlvl == null ? 50 : bl.fullIlvl, l = ilvl || 1;
+    if (hi <= lo) return l >= hi ? 1 : 0;
+    return Math.max(0, Math.min(1, (l - lo) / (hi - lo)));
+  }
+  function sigFamily(item) {
+    if (!item) return "unique";
+    if (item.setBonusFx) return item.setFullFx ? "setFull" : "setTwo";
+    if (item.runeword) return root.ABRunes && ABRunes.isElder && ABRunes.isElder(item.runeword) ? "elder" : "runeword";
+    if (item.ashen || (root.ABAshen && ABAshen.isAshen && ABAshen.isAshen(item))) return "ashen";
+    return "unique";
+  }
+  function signatureCatchUp(item) {
+    var cfg = sigCfg();
+    if (!cfg || cfg.enabled === false || !item) return 1;
+    var tier = root.ABPower && ABPower.tierOf ? ABPower.tierOf(item) : (item.tier || "epic");
+    var rpBag = (((root.ABPower && ABPower.cfg && ABPower.cfg()) || {}).rarityPower) || {};
+    var rp = rpBag[tier]; if (rp == null) rp = 1;
+    var rm = rarityMul(item) || 1;
+    var gap = rp / rm;
+    if (cfg.neverNerf !== false && gap < 1) gap = 1;
+    var strength = cfg.strength == null ? 1 : cfg.strength;
+    var fam = (cfg.familyMul || {})[sigFamily(item)]; if (fam == null) fam = 1;
+    var f = 1 + (gap - 1) * strength * sigBlend(item.ilvl, cfg) * fam;
+    if (cfg.neverNerf !== false) f = Math.max(1, f);
+    return f;
+  }
+
   function scaleNums(nums, item, typ) {
     var out = {};
     var keys = typ && typ.scale || ["damage", "absorb", "heal", "mana", "amount", "move", "ias", "duration", "absorbMax"];
     var mul = rarityMul(item) * milestoneMul(item && item.enchantLevel) * consumeMul(item) * (root.ABPower ? ABPower.effectMul(item) : 1);
+    var catchUp = signatureCatchUp(item), catchKeys = sigCfg().keys || ["damage", "heal", "absorb", "absorbMax", "mana", "amount"];
     /* v87h: durations scale by rank only, capped (data/unique-effects.json durationScale) */
     var ds = table().durationScale || {}, dk = ds.enabled === false ? [] : (ds.keys || ["duration"]);
     var dmul = Math.min(ds.maxMul == null ? 1.5 : ds.maxMul, rarityMul(item) * milestoneMul(item && item.enchantLevel));
@@ -126,9 +159,10 @@
       if (!Object.prototype.hasOwnProperty.call(nums, k)) continue;
       v = nums[k];
       if (keys.indexOf(k) >= 0 && dk.indexOf(k) >= 0 && typeof v === "number") { var dv = scaleVal(v, Math.max(1, dmul)); if (dmax != null) dv = Math.max(v, Math.min(dmax, dv)); out[k] = dv; continue; }
-      out[k] = keys.indexOf(k) >= 0 ? scaleVal(v, mul) : v;
+      out[k] = keys.indexOf(k) >= 0 ? scaleVal(v, mul * (catchKeys.indexOf(k) >= 0 ? catchUp : 1)) : v;
     }
     out._mul = mul;
+    out._catchUp = catchUp;
     out._type = typ && typ.id;
     return out;
   }
@@ -631,7 +665,7 @@
         if (row.fullSet && cfg.fullMul) { var sk = (typeDef(fx.type) || {}).scale || ["damage", "absorb", "heal", "mana", "amount", "move", "ias", "absorbMax"]; sk.forEach(function (x) { if (typeof fx[x] === "number") fx[x] = Math.round(fx[x] * cfg.fullMul * 100) / 100; }); }
         var nm = String((row.fullSet ? (cfg.names || {}).full : (cfg.names || {}).two) || "Set: {set}").replace("{set}", def.name || sid);
         var uidK = "setfx-" + sid + "-" + row.count, prev = _setFxCache[uidK];
-        var obj = { uid: uidK, name: nm, rarity: "set", tier: rarityId(low), ilvl: Math.min.apply(null, sub.map(function (x) { return x.ilvl || 1; })), identified: true, setBonusFx: true, setId: sid, effect: fx };
+        var obj = { uid: uidK, name: nm, rarity: "set", tier: rarityId(low), ilvl: Math.min.apply(null, sub.map(function (x) { return x.ilvl || 1; })), identified: true, setBonusFx: true, setFullFx: !!row.fullSet, setId: sid, effect: fx };
         if (prev && prev._fxCd) obj._fxCd = prev._fxCd; if (prev && prev._strikes) obj._strikes = prev._strikes;
         _setFxCache[uidK] = obj; out.push(obj);
       });
