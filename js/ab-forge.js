@@ -346,6 +346,7 @@
      forgedQ.min and forgedQ.max of a top line; never a stat the unique already has, one per affix group. */
   function famAddLines(it, n, rg, budOver) {
     if (!(n > 0)) return [];
+    if (isClassWeaponIt(it)) return []; /* v89f: a class weapon has ONLY its own fixed stat list, never random extra lines (ashenFill, Rank Up, capstoneLoad all come here) */
     it.affixes = Array.isArray(it.affixes) ? it.affixes : [];
     var r = famRank(it), fq = FAM().forgedQ || { min: 0.35, max: 0.95 };
     var fk = {}, fm = it.fixedMods || {}; for (var k in fm) fk[k] = 1;

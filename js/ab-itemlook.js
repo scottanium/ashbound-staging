@@ -67,6 +67,7 @@
     if (k === "set") return ".family-set";
     if (k === "unique") return ".family-unique";
     if (k === "ashen") return ".family-unique:has(.ember-badge)";
+    if (k === "classweapon") return ":has(.cw-badge)"; /* v89f */
     return ".rar-" + k;
   }
   /* keep rarityGlow numbers in sync so ground() and later readers use the same glow */
@@ -132,7 +133,8 @@
     var Psz = c.pulse || {};
     [[".family-unique:not(:has(.ember-badge))", Psz.sizeUnique || (G.unique && G.unique.pulseSize)],
      [".family-set", Psz.sizeSet || (G.set && G.set.pulseSize)],
-     [".family-unique:has(.ember-badge)", Psz.sizeAshen || (G.ashen && G.ashen.pulseSize)]].forEach(function (row) {
+     [".family-unique:has(.ember-badge)", Psz.sizeAshen || (G.ashen && G.ashen.pulseSize)],
+     [":has(.cw-badge)", Psz.sizeClassWeapon || (G.classweapon && G.classweapon.pulseSize)]].forEach(function (row) {
       if (!row[1]) return;
       var q = row[0], sz = row[1];
       out.push("html.ua-ready.il-ready .gitem" + q + " .ico::before,html.ua-ready.il-ready .doll-slot" + q + " .slot-ico::before,html.ua-ready.il-ready .detail-ico" + q + "::before{width:" + sz + ";height:" + sz + "}");

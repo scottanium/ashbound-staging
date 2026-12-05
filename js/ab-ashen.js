@@ -128,6 +128,7 @@
     return orig ? orig.name : "";
   }
   function originLine(it) {
+    if (root.ABClassLook && ABClassLook.isCW(it)) return ABClassLook.chipHtml(it); /* v89f: "Class Weapon · <Class>" instead of the Ashen line */
     const n = originName(it), tpl = rulesOf().originLine;
     if (!n || tpl === "" || tpl == null && false) return "";
     const txt = String(tpl == null ? "Ashen {name}" : tpl).split("{name}").join(n);

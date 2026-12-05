@@ -71,6 +71,7 @@
   function special(it) {
     var S = (cfg() || {}).special; if (!it || !S || S.enabled === false) return null;
     var K = S.kinds || {}, myth = (it.tier || it.rarity) === "mythical" || it.rarity === "mythical";
+    if (K.classWeapon && root.ABClassLook && ABClassLook.isCW(it)) return "classWeapon"; /* v89f: class weapons have their own kind */
     var uq = !!(it.uniqueId || it.rarity === "unique" || it.ashen || (root.ABCraft && ABCraft.isUnique && ABCraft.isUnique(it)));
     var se = !uq && !!(it.setId || it.rarity === "set" || (root.ABCraft && ABCraft.isSet && ABCraft.isSet(it)));
     var k = uq ? (myth && K.mythicalUnique ? "mythicalUnique" : "unique") : se ? "set" : myth ? "mythical" : null;
@@ -318,10 +319,10 @@
     var pul = lowFx() || P.enabled === false ? 1 : num(P.min, 0.55) + (num(P.max, 1) - num(P.min, 0.55)) * (0.5 + 0.5 * Math.sin(tnow * Math.PI * 2 / num(P.periodS, 1.6)));
     var beams = [];
     if (SB.enabled !== false) for (i = 0; i < E.length; i++) { e = E[i]; if (!e.sp) continue;
-      var K = S.kinds[e.sp], bw = num(SB.widthPx, 6), bh = num(SB.heightPx, 90), gr = ctx.createLinearGradient(0, e.ay, 0, e.ay - bh);
+      var K = S.kinds[e.sp], bw = num(K.beamWidthPx, num(SB.widthPx, 6)), bh = num(K.beamHeightPx, num(SB.heightPx, 90)), gr = ctx.createLinearGradient(0, e.ay, 0, e.ay - bh);
       gr.addColorStop(0, K.beam || K.border || e.fill); gr.addColorStop(1, "rgba(0,0,0,0)");
       ctx.globalAlpha = num(SB.alpha, 0.55) * (0.75 + 0.25 * pul); ctx.fillStyle = gr; ctx.fillRect(e.ax - bw / 2, e.ay - bh, bw, bh);
-      ctx.globalAlpha = num(SB.coreAlpha, 0.8) * (0.75 + 0.25 * pul); ctx.fillRect(e.ax - 1, e.ay - bh * 0.8, 2, bh * 0.8);
+      ctx.globalAlpha = num(SB.coreAlpha, 0.8) * (0.75 + 0.25 * pul); if (K.beamCore) ctx.fillStyle = K.beamCore; ctx.fillRect(e.ax - 1, e.ay - bh * 0.8, 2, bh * 0.8);
       ctx.globalAlpha = num(SB.poolAlpha, 0.35) * pul; ctx.fillStyle = K.beam || K.border || e.fill; ctx.beginPath(); ctx.ellipse(e.ax, e.ay, bw * 1.6, bw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1; beams.push(e.uid); }
     stats.beams = beams.length;
@@ -342,7 +343,9 @@
       /* glow = two wide low-alpha strokes under the border (no shadowBlur: cheap on phones) */
       if (K2) { var gpx2 = num(S.glowPx, 10) * pul; ctx.strokeStyle = K2.glow || K2.border || e.fill;
         ctx.globalAlpha = 0.16; ctx.lineWidth = gpx2; ctx.stroke(); ctx.globalAlpha = 0.28; ctx.lineWidth = gpx2 * 0.5; ctx.stroke();
-        ctx.globalAlpha = 0.7 + 0.3 * pul; ctx.lineWidth = e.bw = num(S.borderPx, 2.5); ctx.strokeStyle = K2.border || e.fill; ctx.stroke(); ctx.globalAlpha = a; stats.specialDrawn = (stats.specialDrawn || 0) + 1; }
+        ctx.globalAlpha = 0.7 + 0.3 * pul; ctx.lineWidth = e.bw = num(S.borderPx, 2.5); ctx.strokeStyle = K2.border || e.fill;
+        if (K2.borderBand && K2.borderBand.length && !lowFx()) { var sw = ((tnow / num(K2.cycleS, 2.6)) % 1) * 2 * e.w - e.w, bg = ctx.createLinearGradient(e.x + sw, e.y, e.x + sw + e.w, e.y + e.h * 0.5), nb = K2.borderBand.length; bg.addColorStop(0, K2.border); for (var bi = 0; bi < nb; bi++) bg.addColorStop((bi + 1) / (nb + 1), K2.borderBand[bi]); bg.addColorStop(1, K2.border); ctx.strokeStyle = bg; } /* v89f: a prismatic band sweeps round the border */
+        ctx.stroke(); ctx.globalAlpha = a; stats.specialDrawn = (stats.specialDrawn || 0) + 1; }
       else { ctx.globalAlpha = a * bA; ctx.lineWidth = 1; ctx.strokeStyle = e.fill; ctx.stroke(); ctx.globalAlpha = a; }
       glyph(ctx, e.k, e.x + padX + gpx / 2, e.y + e.h / 2, gpx, e.fill);
       ctx.font = fontOf(e.px); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";

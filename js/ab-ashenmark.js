@@ -37,6 +37,7 @@
   }
   function html(it, where) {
     var c = cfg();
+    if (root.ABClassLook && ABClassLook.isCW(it)) return ABClassLook.markHtml(it, where); /* v89f: class weapons have their own mark */
     if (c.enabled === false || !isAshen(it)) return "";
     css();
     var t = esc(c.title || "Ashen \u00b7 Mythical tier");
@@ -45,6 +46,7 @@
   }
   function glyph(it) {
     var c = cfg();
+    if (root.ABClassLook && ABClassLook.isCW(it)) return ABClassLook.glyph(it); /* v89f */
     return c.enabled === false || !isAshen(it) ? "" : (c.groundGlyph || "\u2726");
   }
   root.ABAshenMark = { html: html, glyph: glyph, isAshen: isAshen, cfg: cfg };

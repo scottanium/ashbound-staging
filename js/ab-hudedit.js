@@ -22,6 +22,7 @@
     pinchMinPx: 24,
     toolbar: { hideMs: 3500, top: 4 },
     idleOpacity: { steps: [100, 70, 50], default: 100 },
+    defaultLayout: null,
     labels: {}
   };
   var L = {
@@ -103,7 +104,20 @@
   }
 
   /* active layout = draft while editing, else saved for this side */
-  function activeSide() { return st.editing && st.draft ? st.draft : (savedData().sides[sideKey()] || {}); }
+  /* v89f: the default layout (data/ui.json hudEditor.defaultLayout, Scott's own export) for any side the player has not saved */
+  function defaultLay() {
+    var d = cfg().defaultLayout, out = {};
+    if (!d || d.enabled === false || !d.c) return out;
+    var SC = cfg().scale || DEF.scale;
+    for (var id in d.c) {
+      var a = d.c[id]; if (!ctlDef(id) || !Array.isArray(a) || a.length < 2) continue;
+      var x = +a[0], y = +a[1], s = a.length > 2 ? +a[2] : 1;
+      if (isFinite(x) && isFinite(y) && isFinite(s)) out[id] = { x: x, y: y, s: r3(clamp(s, SC.min || 0.6, SC.max || 1.8)) };
+    }
+    return out;
+  }
+  function sideLay(side) { var sv = savedData().sides[side]; return sv && Object.keys(sv).length ? sv : defaultLay(); }
+  function activeSide() { return st.editing && st.draft ? st.draft : sideLay(sideKey()); }
   function entry(id) { var a = activeSide(); return a && a[id] ? a[id] : null; }
 
   function toSafe(cx, cy, S) { return { x: r1((cx - S.l) / S.w * 100), y: r1((cy - S.t) / S.h * 100) }; }
@@ -136,7 +150,8 @@
   /* idle fade */
   function idleValue() {
     var I = cfg().idleOpacity || {}, v = st.editing && st.idleDraft != null ? st.idleDraft : savedData().idle;
-    return v == null ? (I.default == null ? 100 : I.default) : v;
+    if (v == null) { var dl = cfg().defaultLayout; v = dl && dl.enabled !== false && dl.idle != null ? dl.idle : I.default; }
+    return v == null ? 100 : v;
   }
   function applyIdle() {
     var v = idleValue(), on = v < 100 && !st.editing;
@@ -152,7 +167,7 @@
         var S = safeRect(), side = sideKey();
         if (st.side && st.side !== side && st.editing) { /* orientation flipped mid-edit: park this side's draft, pick up the other side's */
           st.drafts[st.side] = clone(st.draft || {});
-          st.draft = st.drafts[side] ? clone(st.drafts[side]) : clone(savedData().sides[side] || {});
+          st.draft = st.drafts[side] ? clone(st.drafts[side]) : clone(sideLay(side));
           st.sel = null; st.lastSig = "";
         }
         st.side = side;
@@ -242,7 +257,7 @@
     st.prevPanel = s.ui.panel || null;
     st.side = sideKey();
     st.drafts = {};
-    st.draft = clone(savedData().sides[st.side] || {});
+    st.draft = clone(sideLay(st.side));
     st.sel = null;
     st.editing = true;
     document.body.classList.add("hud-editing");
@@ -376,7 +391,7 @@
     if (a === "smaller" || a === "bigger") resizeSel(a === "bigger" ? 1 : -1);
     else if (a === "save") exit(true);
     else if (a === "cancel") exit(false);
-    else if (a === "reset") { st.draft = {}; st.sel = null; toast(lab("resetDone")); }
+    else if (a === "reset") { st.draft = clone(defaultLay()); st.sel = null; toast(lab("resetDone")); }
     else if (a === "copy") copyLayout();
     else if (a === "paste") openPaste();
     else if (a === "idle") cycleIdle(btn);

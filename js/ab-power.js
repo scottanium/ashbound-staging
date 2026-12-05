@@ -299,6 +299,7 @@
   /* add up to n legal affixes (level <= ilvl, slot match, one per group). Never removes existing ones. */
   function addAffixes(item, n, rng) {
     if (!item || !Array.isArray(item.affixes) || !(n > 0)) return [];
+    if (item.classWeapon) return []; /* v89f: class weapons never get random affixes */
     rng = rng || Math.random;
     var pre = D().prefixes || [], suf = D().suffixes || [], used = {}, added = [], cap = affixCap(item) || 99;
     item.affixes.forEach(function (a) { var d = pre.concat(suf).find(function (x) { return x.id === a.id; }); used[(d && d.group) || a.group || a.id] = 1; });

@@ -28,6 +28,7 @@
   /* which glow an item gets: ashen > unique > set > its rank; null = none */
   function tierOf(it) {
     if (!it) return null;
+    if (root.ABClassLook && ABClassLook.isCW(it) && tierCfg("classweapon")) return "classweapon"; /* v89f */
     if (isAshen(it) && tierCfg("ashen")) return "ashen";
     if (root.ABCraft && ABCraft.isUnique && ABCraft.isUnique(it) && tierCfg("unique")) return "unique";
     if (root.ABCraft && ABCraft.isSet && ABCraft.isSet(it) && tierCfg("set")) return "set";
@@ -166,7 +167,7 @@
     var order = (c.order || ["magic", "rare", "elite", "epic", "legendary", "fabled", "mythical", "set", "unique", "ashen"]);
     order.forEach(function (k) {
       var t = T[k]; if (!t) return;
-      var q = k === "set" ? ".family-set" : k === "unique" ? ".family-unique" : k === "ashen" ? ".family-unique:has(.ember-badge)" : ".rar-" + k;
+      var q = k === "classweapon" ? ":has(.cw-badge)" : k === "set" ? ".family-set" : k === "unique" ? ".family-unique" : k === "ashen" ? ".family-unique:has(.ember-badge)" : ".rar-" + k;
       out.push(boxes(q) + "{filter:" + shadows(t, colorOf(k)) + "}");
       if (t.pulse && P.enabled !== false && !lowFx()) {
         var cols = t.pulseColors || [colorOf(k)], pa = t.pulseAlpha || 0.45, psz = t.pulseSize || P.size || "80%";
