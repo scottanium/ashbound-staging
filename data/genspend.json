@@ -15,7 +15,7 @@
       5,
       0.25
     ],
-    "gainMul": 1.4,
+    "gainMul": 3.5,
     "gainMin": 3,
     "singleDmgMul": 1.08,
     "chainDoneDmgMul": 1.18,
@@ -60,7 +60,7 @@
         5,
         0.25
       ],
-      "gainMul": 1.4
+      "gainMul": 3.5
     },
     "gainMulBy": {},
     "_dmgMulNote": "dmgMul: number, or a rank curve {rank: mul} interpolated by the generator's rank. Curves are fitted to the v88z DPS sim (tools/genspend_compare.py) where a tree capstone makes a spammable generator scale much harder at rank 20."

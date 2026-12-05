@@ -247,7 +247,7 @@
       "twinkleS": 1.6,
       "label": "#9cf0a8",
       "tag": "Charm",
-      "format": "{tag} \u00b7 {name}",
+      "format": "{tag} · {name}",
       "mark": "star"
     },
     "markPx": 5
@@ -391,6 +391,25 @@
           "glow": "#ff3cc8",
           "beam": "#ff6ad8",
           "plate": "rgba(14,3,11,0.94)"
+        },
+        "classWeapon": {
+          "about": "v89f (Scott pt1240u): class weapons. White name on a near-black violet plate, a silver border with a prismatic band (borderBand colours, cycleS) sweeping round it, and a taller, wider white beam than any other drop (beamWidthPx, beamHeightPx). Picked by js/ab-groundlabels.js special() through ABClassLook.",
+          "text": "#ffffff",
+          "border": "#e9e6ff",
+          "borderBand": [
+            "#ff5d73",
+            "#ffcf4a",
+            "#5dffb0",
+            "#4dc3ff",
+            "#b97dff"
+          ],
+          "glow": "#b7a8ff",
+          "beam": "#e9e6ff",
+          "beamCore": "#ffffff",
+          "plate": "rgba(12,10,24,0.95)",
+          "cycleS": 2.6,
+          "beamWidthPx": 10,
+          "beamHeightPx": 140
         }
       }
     }

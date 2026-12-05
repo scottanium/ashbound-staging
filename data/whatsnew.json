@@ -344,7 +344,7 @@
         },
         {
           "id": "cw_kilns_due",
-          "text": "Kiln's Due (sword, Cinder Warden): Brand, spark and challenge skills hit at pre-fix Uncooled Fang height. Cost: life tithe on those casts, flasks heal half, no cheat-deaths."
+          "text": "Kiln's Due (sword, Cinder Warden): your Brand and Ember skills, Iron Call and Anvil Bash deal double damage. Cost: each of those casts costs some of your life, flasks heal half, and cheat-death effects like Last Coal can't save you."
         },
         {
           "id": "cw_mereheart",
@@ -356,7 +356,7 @@
         },
         {
           "id": "cw_unspent_cut",
-          "text": "The Unspent Cut (dagger, Salt Reaver): pre-fix Uncooled Fang weapon band, and your skills are 25% faster. Cost: no leech, no life on hit, no Vein overflow shield, flasks heal half."
+          "text": "The Unspent Cut (dagger, Salt Reaver): your skills recharge 25% faster. Cost: no leech, no life on hit, no Vein overflow shield, flasks heal half."
         },
         {
           "id": "cw_unrung",
@@ -545,7 +545,7 @@
     },
     "v89c": {
       "title": "What's new in v89c",
-      "intro": "The boss health bar sits higher, longer and thinner; Dodge stays on screen; the mana potion slot is gone; Kiln's Due no longer tithes generators.",
+      "intro": "The boss health bar sits higher, longer and thinner; Dodge stays on screen; the mana potion slot is gone; Kiln's Due no longer costs life on generators.",
       "items": [
         {
           "id": "hud-pots",
@@ -553,7 +553,7 @@
         },
         {
           "id": "kilns-due",
-          "text": "Kiln's Due no longer takes 2% life on generators, so Warden life regeneration works on the basic attack again. Spenders still pay the tithe; flasks still heal half; Last Coal is still blocked."
+          "text": "Kiln's Due no longer takes 2% life on generators, so Warden life regeneration works on the basic attack again. Skill casts still cost the 2% of your life; flasks still heal half; Last Coal is still blocked."
         }
       ]
     },
@@ -574,7 +574,7 @@
         {
           "what": "Healing is never cut",
           "where": "Wear a class weapon and use a flask, leech or regen.",
-          "feel": "Flasks, leech, life on hit, life regeneration and Focus gain work as normal. Kiln's Due still has its spender life tithe and no cheat-death."
+          "feel": "Flasks, leech, life on hit, life regeneration and Focus gain work as normal. Kiln's Due still costs 2% of your life per skill cast and still blocks cheat-death effects."
         }
       ],
       "items": [
@@ -584,7 +584,7 @@
         },
         {
           "id": "class-uniques-costs",
-          "text": "Kiln's Due: flasks heal half is gone; instead 30% less defense and -20 fire resistance (the 2% life tithe on spenders and no cheat-death stay). Mereheart: life halved is gone; instead -20 to all resistances and 10% slower movement. Rowmother: 20% less defense (no vanish and no first strike from hiding stay). The Unspent Cut: no leech / no life on hit / no Vein shield / flasks half are gone; instead 20% less defense and 12% slower movement. The Unrung: slow hymns still do not slow; shield hymns give their shield again; instead 20% less defense and -10 to all resistances."
+          "text": "Kiln's Due: flasks heal half is gone; instead 30% less defense and -20 fire resistance (the 2% life cost per skill cast and no cheat-death stay). Mereheart: life halved is gone; instead -20 to all resistances and 10% slower movement. Rowmother: 20% less defense (no vanish and no first strike from hiding stay). The Unspent Cut: no leech / no life on hit / no Vein shield / flasks half are gone; instead 20% less defense and 12% slower movement. The Unrung: slow hymns still do not slow; shield hymns give their shield again; instead 20% less defense and -10 to all resistances."
         }
       ]
     },
@@ -616,11 +616,73 @@
       "items": [
         {
           "id": "class-uniques-damage-trade",
-          "text": "Kiln's Due, Mereheart, Rowmother, The Unspent Cut and The Unrung: the old lower-defense / lower-resistance / slower-movement Costs are gone. Each now has 'you take 25% more damage' paired with 'you deal 25% more damage' (data/uniques-ttpc120.json rules.items[id].penalty and .bonus). The Kiln's Due 2% spender life tithe and no cheat-death, Rowmother's no vanish and no first strike from hiding, and The Unrung's slow hymns stay."
+          "text": "Kiln's Due, Mereheart, Rowmother, The Unspent Cut and The Unrung: the old lower-defense / lower-resistance / slower-movement Costs are gone. Each now has 'you take 25% more damage' paired with 'you deal 25% more damage' (data/uniques-ttpc120.json rules.items[id].penalty and .bonus). The Kiln's Due 2% life cost per skill cast and no cheat-death, Rowmother's no vanish and no first strike from hiding, and The Unrung's slow hymns stay."
         },
         {
           "id": "class-uniques-margin",
           "text": "powerTrim on each class weapon was lowered to make room for the damage bonus: even the worst roll, with the 25% bonus counted, still beats the best Ashen weapon by at least 20% at item levels 50, 54, 65 and 80."
+        }
+      ]
+    },
+    "v89f": {
+      "title": "What's new in v89f",
+      "intro": "Class weapons look different from everything else, carry only their own stats, and have full awaken art. Basic attacks build Focus faster and the buttons have a new default layout.",
+      "lookAt": [
+        {
+          "what": "Class weapon look",
+          "where": "TEST tools, All new uniques. Look at the bag, the stash, an equipped slot and the item card.",
+          "feel": "A white name with a 'Class Weapon · <Class>' tag, a diamond mark in the corner of the tile and a slowly turning rainbow ring. It looks nothing like Ashen (no ember mark) or any other rarity."
+        },
+        {
+          "what": "Class weapon on the ground",
+          "where": "Drop one with TEST tools, or kill a T30+ Ember Rift boss.",
+          "feel": "A tall white beam and a dark label with a silver edge and a diamond. You can tell it from any other drop across the screen."
+        },
+        {
+          "what": "Class weapon stats",
+          "where": "Open any class weapon card.",
+          "feel": "Only its own fixed stat list, no random extra lines (no cold damage on Kiln's Due). Only the numbers vary between drops."
+        },
+        {
+          "what": "Awaken art",
+          "where": "TEST tools, All new uniques, then Max awaken on a class weapon (Bench tab). Look at the tile and the card at each stage.",
+          "feel": "The weapon at rest first, then an eye, veins, a mouth, horns, and at stage 5 a full monster that looks wilder than any other item."
+        },
+        {
+          "what": "Focus from basic attacks",
+          "where": "Fight the training dummy with your basic attack.",
+          "feel": "Focus fills about two and a half times faster than before."
+        },
+        {
+          "what": "New button layout",
+          "where": "Edit HUD, then Reset (or a fresh save with no saved layout).",
+          "feel": "Your own layout from the Copy layout export. If you saved your own layout, it stays as you left it."
+        }
+      ],
+      "items": [
+        {
+          "id": "class-weapon-look",
+          "text": "Class weapons have their own look: white name, 'Class Weapon · <Class>' tag, a diamond mark and a turning rainbow ring on every tile, a white beam and a diamond label on the ground. It switches off with Particles: Low and reduced motion."
+        },
+        {
+          "id": "class-weapon-text",
+          "text": "Class weapon effects and Costs are in plain words: Kiln's Due now says 'deal double damage', and the Cost lines no longer use internal names."
+        },
+        {
+          "id": "class-weapon-fixed",
+          "text": "Class weapons carry only their own fixed stats. Random extra lines from Ashen fill, Rank Up and the test kit are gone, and saved class weapons are cleaned on load. Mereheart's Attack Rating became +40 Minion Life, with power rebalanced."
+        },
+        {
+          "id": "class-weapon-awaken-art",
+          "text": "All five class weapons have six stages of awaken art (30 pictures)."
+        },
+        {
+          "id": "focus-gain",
+          "text": "Basic attacks build Focus 2.5x faster."
+        },
+        {
+          "id": "hud-default",
+          "text": "New default button layout."
         }
       ]
     }

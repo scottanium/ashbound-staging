@@ -638,6 +638,46 @@
    "3": "assets/awaken/ashen_kilntooth-awake-3.png",
    "4": "assets/awaken/ashen_kilntooth-awake-4.png",
    "5": "assets/awaken/ashen_kilntooth-awake-5.png"
+  },
+  "kilns_due": {
+   "0": "assets/awaken/kilns_due-awake-0.png",
+   "1": "assets/awaken/kilns_due-awake-1.png",
+   "2": "assets/awaken/kilns_due-awake-2.png",
+   "3": "assets/awaken/kilns_due-awake-3.png",
+   "4": "assets/awaken/kilns_due-awake-4.png",
+   "5": "assets/awaken/kilns_due-awake-5.png"
+  },
+  "mereheart": {
+   "0": "assets/awaken/mereheart-awake-0.png",
+   "1": "assets/awaken/mereheart-awake-1.png",
+   "2": "assets/awaken/mereheart-awake-2.png",
+   "3": "assets/awaken/mereheart-awake-3.png",
+   "4": "assets/awaken/mereheart-awake-4.png",
+   "5": "assets/awaken/mereheart-awake-5.png"
+  },
+  "rowmother": {
+   "0": "assets/awaken/rowmother-awake-0.png",
+   "1": "assets/awaken/rowmother-awake-1.png",
+   "2": "assets/awaken/rowmother-awake-2.png",
+   "3": "assets/awaken/rowmother-awake-3.png",
+   "4": "assets/awaken/rowmother-awake-4.png",
+   "5": "assets/awaken/rowmother-awake-5.png"
+  },
+  "unspent_cut": {
+   "0": "assets/awaken/unspent_cut-awake-0.png",
+   "1": "assets/awaken/unspent_cut-awake-1.png",
+   "2": "assets/awaken/unspent_cut-awake-2.png",
+   "3": "assets/awaken/unspent_cut-awake-3.png",
+   "4": "assets/awaken/unspent_cut-awake-4.png",
+   "5": "assets/awaken/unspent_cut-awake-5.png"
+  },
+  "unrung": {
+   "0": "assets/awaken/unrung-awake-0.png",
+   "1": "assets/awaken/unrung-awake-1.png",
+   "2": "assets/awaken/unrung-awake-2.png",
+   "3": "assets/awaken/unrung-awake-3.png",
+   "4": "assets/awaken/unrung-awake-4.png",
+   "5": "assets/awaken/unrung-awake-5.png"
   }
  },
  "ashenUseOriginal": true,

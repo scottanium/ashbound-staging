@@ -849,7 +849,8 @@
    "mythical",
    "set",
    "unique",
-   "ashen"
+   "ashen",
+   "classweapon"
   ],
   "tiers": {
    "magic": {
@@ -961,6 +962,29 @@
     "edgeAlpha": 0,
     "edgeGlowPx": 0,
     "pulseSize": "80%"
+   },
+   "classweapon": {
+    "about": "v89f (Scott pt1240u): class weapons. Glow colours (white-lavender: every hue is taken by another tier) and the turning prismatic ring (fx: classring, drawn by js/ab-classlook.js from data/uniques-ttpc120.json rules.look). Priority: classweapon > ashen > unique.",
+    "px": 7,
+    "alpha": 1,
+    "ring": 1.5,
+    "color": "#f4f1ff",
+    "inner": "#ffffff",
+    "innerPx": 1,
+    "pulse": true,
+    "pulseColors": [
+     "#ffffff",
+     "#b7a8ff"
+    ],
+    "pulseAlpha": 0.55,
+    "periodS": 2.4,
+    "groundBoost": 1.25,
+    "fx": [
+     "classring"
+    ],
+    "edgeAlpha": 0,
+    "edgeGlowPx": 0,
+    "pulseSize": "84%"
    }
   },
   "pulse": {
@@ -1129,6 +1153,133 @@
   }
  },
  "hudEditor": {
+  "defaultLayout": {
+  "about": "v89f (Scott t1243u): the DEFAULT HUD layout, from Scott's own Copy-layout export of 2026-12-05 (ABHUD1 code: centres as % of the safe area, scale per control, vp = viewport it was made on, safe = [left, right, top, bottom] insets it was made with, idle = HUD fade %). Used for every orientation and hand that has no saved layout of its own, and by Edit HUD > Reset. A layout the player saved keeps winning for the sides they saved. enabled false = the old CSS positions. js/ab-hudedit.js.",
+  "enabled": true,
+  "vp": [
+   874,
+   402
+  ],
+  "safe": [
+   62,
+   62,
+   20,
+   20
+  ],
+  "idle": 100,
+  "c": {
+   "strike": [
+    84.3,
+    89.5,
+    0.803
+   ],
+   "skill1": [
+    87,
+    74.6,
+    0.852
+   ],
+   "skill2": [
+    81.5,
+    74.6,
+    0.853
+   ],
+   "skill3": [
+    77.3,
+    83.3,
+    0.849
+   ],
+   "skill4": [
+    77.3,
+    94.6,
+    0.845
+   ],
+   "ult": [
+    92.9,
+    78.5,
+    1
+   ],
+   "dodge": [
+    71.5,
+    78.8,
+    1
+   ],
+   "flaskLife": [
+    92.9,
+    93.9,
+    1
+   ],
+   "joystick": [
+    14.7,
+    85.5,
+    0.79
+   ],
+   "minimap": [
+    92.8,
+    12.2,
+    1
+   ],
+   "mute": [
+    82.4,
+    8.8,
+    1
+   ],
+   "bossbar": [
+    50,
+    3.3,
+    1
+   ],
+   "quest": [
+    11.2,
+    17.6,
+    0.8
+   ],
+   "portal": [
+    25.3,
+    95.1,
+    0.8
+   ],
+   "gear": [
+    30.7,
+    95.1,
+    0.8
+   ],
+   "stats": [
+    36,
+    95.1,
+    0.8
+   ],
+   "skills": [
+    62.7,
+    95.1,
+    0.8
+   ],
+   "journal": [
+    68,
+    95.1,
+    0.8
+   ],
+   "menu": [
+    57.3,
+    95.1,
+    0.8
+   ],
+   "lifeOrb": [
+    42.7,
+    92.5,
+    0.8
+   ],
+   "manaOrb": [
+    50.2,
+    92.5,
+    0.8
+   ],
+   "testTray": [
+    5,
+    30.4,
+    1
+   ]
+  }
+ },
   "about": "v88y HUD editor (TTPC-67, Scott t1191u / t1192u / t1194u). Menu > Edit HUD pauses the game and outlines every HUD control; drag to move, pinch or - / + to resize. Positions are the control centre as % of the safe area (inside the Dynamic Island / safe-area insets, which are a hard keep-out). Snap favours the safe-area edges and corners, then lines up with other controls, then a grid (CSS px). Controls never overlap (overlapGap). The central playfield band (fractions of the safe area) only gives a gentle warning tint. Saved per landscape side (islandLeft / islandRight / none) and hand in local device settings key 'ashbound.hudLayout' (staging-prefixed), not in the save file. idleOpacity: HUD control opacity when not touched (100 = current look). js/ab-hudedit.js.",
   "enabled": true,
   "storageKey": "ashbound.hudLayout",

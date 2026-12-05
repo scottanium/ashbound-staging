@@ -22,7 +22,8 @@
     "set": 0.3,
     "unique": 0.32,
     "ashen": 0.36,
-    "currency": 0.18
+    "currency": 0.18,
+    "classweapon": 0.5
   },
   "tint": {
     "common": 0,
@@ -36,7 +37,8 @@
     "set": 0.04,
     "unique": 0.04,
     "ashen": 0.05,
-    "currency": 0.02
+    "currency": 0.02,
+    "classweapon": 0.03
   },
   "art": {
     "contrast": 1.28,
@@ -106,6 +108,26 @@
       "periodS": 2.2,
       "groundBoost": 1.2,
       "pulseSize": "80%"
+    },
+    "classweapon": {
+      "px": 14,
+      "alpha": 1,
+      "ring": 2,
+      "color": "#f4f1ff",
+      "inner": "#ffffff",
+      "innerPx": 1.4,
+      "pulse": true,
+      "pulseColors": [
+        "#ffffff",
+        "#b7a8ff"
+      ],
+      "pulseAlpha": 0.6,
+      "periodS": 2.4,
+      "groundBoost": 1.25,
+      "pulseSize": "84%",
+      "fx": [
+        "classring"
+      ]
     }
   },
   "ground": {
@@ -130,7 +152,8 @@
     "mythical",
     "set",
     "unique",
-    "ashen"
+    "ashen",
+    "classweapon"
   ],
   "pulse": {
     "size": "58%",
@@ -138,6 +161,7 @@
     "max": 0.7,
     "sizeUnique": "78%",
     "sizeSet": "74%",
-    "sizeAshen": "80%"
+    "sizeAshen": "80%",
+    "sizeClassWeapon": "84%"
   }
 }

@@ -9,10 +9,10 @@
    "ownClassPct": 80
   },
   "beam": {
-   "color": "#ff5fd2",
-   "core": "#fff0fb",
-   "heightMul": 1.9,
-   "widthPx": 12,
+   "color": "#e9e6ff",
+   "core": "#ffffff",
+   "heightMul": 2.4,
+   "widthPx": 14,
    "pulseS": 1.4
   },
   "sound": {
@@ -64,9 +64,15 @@
    "allNewHelp": "Drops all 15 TTPC-120 items (5 class weapons + 10 regular uniques) at item level 80, Mythical, into your bag. Overflow goes to the stash.",
    "allNewToast": "Added {bag} new uniques to your bag, {stash} to the stash.",
    "allNewToastSkip": "Added {bag} new uniques to your bag, {stash} to the stash. {skip} not placed: bag and stash are full.",
-   "cheatBlocked": "Kiln's Due: no cheat-death. You fall.",
+   "mulWords": {
+   "2": "double damage",
+   "3": "triple damage",
+   "4": "quadruple damage"
+  },
+  "mulFormat": "{n}x damage",
+  "cheatBlocked": "Kiln's Due: Last Coal and other cheat-death effects can't save you. You fall.",
    "stunned": "Graven Debt overflows: stunned for {s}s.",
-   "classTag": "Class weapon · Ashen and above · T30+ Ember Rift bosses only",
+   "classTag": "Drops only from T30+ Ember Rift bosses",
    "penaltyDamageTaken": "You take {n}% more damage.",
    "bonusDamageDealt": "You deal {n}% more damage.",
    "bonusHead": "Bonus"
@@ -86,18 +92,18 @@
      "anvil_bash"
     ],
     "skillMul": 2.0,
-    "skillMulAbout": "Hits from Brand-tree and Ember-tree skills (plus Iron Call and Anvil Bash) are multiplied by this, so they land at pre-fix Fang height. See MASTER-LIST for the measured numbers.",
+    "skillMulAbout": "Hits from Brand-tree and Ember-tree skills (plus Iron Call and Anvil Bash) are multiplied by this, so they hit for this multiple. See MASTER-LIST for the measured numbers.",
     "lifeTithePct": 2,
     "lifeTitheSkipGenerators": true,
     "noCheatDeath": true,
-    "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage; in return you deal 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor).",
+    "about": "Weapon mods use the Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage; in return you deal 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor).",
     "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
     "penalty": {
      "damageTakenPct": 25
     },
     "costLines": [
-     "Life tithe: each Brand, spark or challenge spender costs 2% of your max life. Generators do not.",
-     "No cheat-deaths."
+     "Each time you cast one of those skills (not your basic attack), you lose {lifeTithePct}% of your max life. It can't drop you below 1 life.",
+     "Cheat-death effects like Last Coal can't save you."
     ],
     "bonus": {
      "damageDealtPct": 25
@@ -129,7 +135,7 @@
      "damageTakenPct": 25
     },
     "costLines": [
-     "No vanish (Out of Sight, Into the Dusk untargetable) and no first strike from hiding (The First Blow)."
+     "Out of Sight and Into the Dusk no longer make you untargetable. The First Blow no longer strikes from hiding."
     ],
     "bonus": {
      "damageDealtPct": 25
@@ -138,7 +144,7 @@
    },
    "unspent_cut": {
     "skillSpeedPct": 25,
-    "about": "Weapon mods use the pre-fix Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage; in return you deal 25% more damage. Leech, life on hit and regen are never cut.",
+    "about": "Weapon mods use the Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage; in return you deal 25% more damage. Leech, life on hit and regen are never cut.",
     "penalty": {
      "damageTakenPct": 25
     },
@@ -178,7 +184,7 @@
      "damageTakenPct": 25
     },
     "costLines": [
-     "Slow hymns do not slow (Slow Hymn, Quiet Room)."
+     "Slow Hymn and Quiet Room no longer slow foes."
     ],
     "bonus": {
      "damageDealtPct": 25
@@ -241,6 +247,19 @@
     "overSec": 4
    }
   },
+  "look": {
+   "about": "v89f (Scott pt1240u): the class-weapon look, drawn by js/ab-classlook.js. Still Ashen inside; only the presentation differs from Ashen uniques. Every colour family is already used by a tier (Legendary red, Ashen orange, Mythical pink, Unique blue-gold, Set green...), so the signature is a prismatic ring that turns round the item box (no other tier animates a ring or uses white), with a white-core diamond badge, a white name and a 'Class Weapon' chip. Every colour, speed, size and word is here. Box glow colours: data/ui.json rarityGlow.tiers.classweapon and data/itemlook.json glow.classweapon. Ground label and beam: data/pickup.json groundLabels.special.kinds.classWeapon. Ground pillar from the drop type: rules.beam. LOW_FX and reduced motion stop the ring turning.",
+   "enabled": true,
+   "tag": "Class Weapon \u00b7 {class}",
+   "title": "Class Weapon \u00b7 {class}",
+   "groundGlyph": "\u25c6",
+   "colors": {"core": "#ffffff", "silver": "#e9e6ff", "deep": "#12101e", "name": "#ffffff", "halo": "#b7a8ff", "spectrum": ["#ff5d73", "#ffcf4a", "#5dffb0", "#4dc3ff", "#b97dff"]},
+   "ring": {"widthPx": 2.5, "periodS": 5, "sizePct": 480, "animate": true},
+   "badge": {"px": 8, "tipPx": 8, "inset": 4, "haloPx": 4},
+   "chip": {"fontEm": 0.88},
+   "card": {"frame": true, "glowPx": 16, "glowAlpha": 0.4, "nameGlowPx": 6}
+  },
+  "fixedStatsOnly": {"about": "v89f (Scott): a class weapon carries ONLY the stat list in its mods/ranges below (values roll inside the ranges). No random affixes from drops, the test kit, vendor, Forge Rank Up, Ashen fill or awaken; copies from older saves lose any random affix on load. Mereheart swapped Attack Rating 60 for +40 Minion Life (Caller class fit). powerTrim re-tuned so each weapon's median power stays within about 2.5% of v89e."},
   "margin": {
    "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do. v89e: every class weapon Cost is now 'you take X% more damage' paired with 'you deal X% more damage' (rules.items[id].penalty.damageTakenPct and .bonus.damageDealtPct, 25 / 25 to start), so no Cost lowers a sheet stat that skills scale from (armor, resists, move speed). The margin test multiplies the weapon's DPS by 1 + damageDealtPct/100 because the bonus is part of the item's power; powerTrim was lowered so the worst roll WITH that multiplier still clears classUniqueMarginPct.",
    "classUniqueMarginPct": 20,
@@ -342,7 +361,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.04
+   "powerTrim": 0.95
   },
   {
    "id": "mereheart",
@@ -362,7 +381,7 @@
      16
     ],
     "attackSpeed": 12,
-    "attackRating": 60,
+    "minionLife": 40,
     "energy": 12
    },
    "ranges": {
@@ -396,7 +415,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.66
+   "powerTrim": 1.67
   },
   {
    "id": "rowmother",
@@ -449,7 +468,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.22
+   "powerTrim": 1.12
   },
   {
    "id": "unspent_cut",
@@ -488,7 +507,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.46
+   "powerTrim": 1.394
   },
   {
    "id": "unrung",
@@ -542,7 +561,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.32
+   "powerTrim": 1.24
   },
   {
    "id": "echo_palms",

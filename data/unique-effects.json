@@ -249,27 +249,27 @@
     {
       "id": "kilns_due",
       "name": "Kiln's Due",
-      "text": "Brand, spark and challenge skills hit at pre-fix Uncooled Fang height (x{skillMul})."
+      "text": "Your Brand and Ember skills, Iron Call and Anvil Bash deal {skillMulText}."
     },
     {
       "id": "mereheart",
       "name": "Mereheart",
-      "text": "You and your servants strike as one: each of your hits calls an echo of {servantEchoPct}% through a servant, and each servant hit echoes {playerEchoPct}% of your weapon hit."
+      "text": "When you hit a foe, each servant you have strikes it too, for {servantEchoPct}% of your hit. When a servant hits, you strike too, for {playerEchoPct}% of your weapon hit."
     },
     {
       "id": "rowmother",
       "name": "Rowmother",
-      "text": "Your hits plant a bite that bursts {delaySec}s later for {pct}% of the hit, and leave biting thorns on the ground."
+      "text": "Your hits leave a bite on the foe. It bursts {delaySec}s later for {pct}% of the hit. Your hits also leave thorns on the ground that keep biting for {groundSec}s."
     },
     {
       "id": "unspent_cut",
       "name": "The Unspent Cut",
-      "text": "Pre-fix Uncooled Fang weapon band. Your skills are {skillSpeedPct}% faster."
+      "text": "Your skills recharge {skillSpeedPct}% faster."
     },
     {
       "id": "unrung",
       "name": "The Unrung",
-      "text": "Your notes, hymns and wards become lightning that jumps to up to {jumps} foes and lingers for {lingerSec}s."
+      "text": "Your notes, hymns and wards also call lightning. It hits up to {jumps} foes, jumping from one to the next, and leaves lightning on the ground for {lingerSec}s."
     },
     {
       "id": "delayed_echo",
