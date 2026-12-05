@@ -25,7 +25,7 @@
   var DASH = { sear_step: 1, glass_step: 1, salt_feint: 1, vanish: 1 };
 
   var dbg = { hits: 0, err: null };
-  var stats = { echoes: 0, bites: 0, shreds: 0, breaks: 0, wakes: 0, slams: 0, firstblows: 0, revenges: 0, feints: 0, dumps: 0, stuns: 0, deferred: 0, splits: 0, servantEchoes: 0, lightning: 0, converted: 0, tithes: 0, cheatBlocked: 0, castBlocked: 0 };
+  var stats = { echoes: 0, bites: 0, shreds: 0, breaks: 0, wakes: 0, slams: 0, firstblows: 0, revenges: 0, feints: 0, dumps: 0, stuns: 0, deferred: 0, splits: 0, servantEchoes: 0, lightning: 0, converted: 0, tithes: 0, cheatBlocked: 0, castBlocked: 0, dealtBoosts: 0, takenExtra: 0 };
   var S = {
     pending: [],      // delayed effects {t, fn}
     pools: [],        // rowmother ground {x,y,r,t,tick,every,dmg}
@@ -294,6 +294,9 @@
     var p = e.player, w = W(p), proc = !!PROC[a.kind] || !!a.ttpc;
     var sid = skillOf(a);
 
+    // Class weapon bonus (v89e): the paired 'you deal X% more damage'. Our own derived procs (a.ttpc) already come from a boosted hit.
+    if (!a.ttpc) { var dp = dealtPctOf(p); if (dp > 0) { mulAll(a, 1 + dp / 100); stats.dealtBoosts++; } }
+
     // Kiln's Due: Brand / spark / challenge skill hits at pre-fix Fang height
     if (w.kilns_due && sid && !proc) {
       if (skillList("kilns_due").indexOf(sid) >= 0) mulAll(a, T("kilns_due").skillMul || 2);
@@ -465,6 +468,14 @@
       var life2 = (e.sheet && e.sheet.life) || Infinity;
       p.hp = Math.min(life2, p.hp + refund);
     }
+
+    // Class weapon Cost (v89e): you take X% more damage. The extra comes off life right here, before the death check that follows
+    // the playerHurt event, on the part of the hit that was not negated above. It lowers no sheet stat and no heal.
+    var tk = takenPctOf(p);
+    if (tk > 0) {
+      var extra = Math.max(0, amt - refund) * tk / 100;
+      if (extra > 0) { p.hp -= extra; stats.takenExtra += extra; }
+    }
   }
   function isStill() { return S.still >= (T("standing_tower").stillSec || 0.6); }
 
@@ -544,25 +555,25 @@
     stats.splits++;
   }
 
-  // ---- sheet: class weapon Cost (lower defense / resists / move speed) -------------------
-  // v89d (Scott's rule): a class weapon Cost never lowers healing or resource gain. Only these sheet fields are touched:
-  // defense, res.*, moveSpeed (data: rules.items[id].penalty). Resists are clamped by the damage core at -30.
-  function applyPenalty(p, sheet) {
-    var ids = CW;
-    for (var i = 0; i < ids.length; i++) {
-      if (!has(p, ids[i])) continue;
-      var pen = T(ids[i]).penalty; if (!pen) continue;
-      if (pen.defensePct && sheet.defense != null) sheet.defense = Math.max(0, sheet.defense * (1 + pen.defensePct / 100));
-      if (pen.moveSpeedPct && sheet.moveSpeed != null) sheet.moveSpeed = Math.max(0.5, sheet.moveSpeed * (1 + pen.moveSpeedPct / 100));
-      var res = pen.res || {};
-      if (sheet.res) for (var k in res) if (sheet.res[k] != null) sheet.res[k] = sheet.res[k] + res[k];
-    }
+  // ---- class weapon Cost / bonus: damage taken and damage dealt -------------------------------------
+  // v89e (Scott): a class weapon Cost never lowers a sheet stat that skills scale from (defense, resists, move speed) and never lowers
+  // healing or resource generation. The stat penalties of v89d are gone; the Cost is "you take X% more damage" paired with
+  // "you deal X% more damage". Data: rules.items[id].penalty.damageTakenPct and rules.items[id].bonus.damageDealtPct.
+  // Nothing here touches e.sheet, so armor-scaling skills (Iron Reply, Unbroken Bastion) keep every point of armor.
+  function takenPctOf(p) {
+    var t = 0;
+    for (var i = 0; i < CW.length; i++) if (has(p, CW[i])) t += +((T(CW[i]).penalty || {}).damageTakenPct) || 0;
+    return t;
+  }
+  function dealtPctOf(p) {
+    var t = 0;
+    for (var i = 0; i < CW.length; i++) if (has(p, CW[i])) t += +((T(CW[i]).bonus || {}).damageDealtPct) || 0;
+    return t;
   }
   function penaltyOf(id) { return T(id).penalty || null; }
+  function bonusOf(id) { return T(id).bonus || null; }
   function postSheet(p, sheet) {
     if (!on() || !p || !sheet) return sheet;
-    if (has(p, "mereheart") && T("mereheart").lifeMul != null) sheet.life = Math.max(1, Math.round(sheet.life * T("mereheart").lifeMul)); /* v89d: off (no lifeMul in data) */
-    applyPenalty(p, sheet);
     return sheet;
   }
 
@@ -649,6 +660,8 @@
       h += '<div class="ttpc-class" data-ttpc-class="1">' + esc(String(TX().classReq || "Requires class: {class}").replace("{class}", names[d.classId] || d.classId)) + "</div>";
       h += '<div class="ttpc-tag" data-ttpc-tag="1">' + esc(TX().classTag || "Class weapon \u00b7 Ashen and above \u00b7 T30+ Ember Rift bosses only") + "</div>";
     }
+    var bl = bonusLines(id);
+    if (bl.length) h += '<div class="ttpc-bonus" data-ttpc-bonus="1"><span class="ttpc-cost-head">' + esc(TX().bonusHead || "Bonus") + ":</span> " + esc(bl.join(" ")) + "</div>";
     var costs = costLines(id);
     if (costs && costs.length) {
       h += '<div class="ttpc-cost" data-ttpc-cost="1"><span class="ttpc-cost-head">' + esc(TX().costHead || "Cost") + ":</span> " + esc(costs.join(" ")) + "</div>";
@@ -663,15 +676,17 @@
     graven_debt: ["When the bank overflows its cap, you are stunned for 1.5s."],
     deferred_coil: ["The postponed damage is still paid, over the next 4s."]
   };
+  function fmtTx(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ""; }); }
   function penaltyLines(id) {
-    var c = T(id), pen = c.penalty, tx = TX(), out = [];
+    var pen = T(id).penalty, tx = TX(), out = [];
     if (!pen) return out;
-    var f = function (t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ""; }); };
-    if (pen.defensePct) out.push(f(tx.penaltyDefense || "Defense {n}%.", { n: pen.defensePct }));
-    var res = pen.res || {}, keys = Object.keys(res), names = tx.resNames || {};
-    if (keys.length > 1 && keys.every(function (k) { return res[k] === res[keys[0]]; }) && keys.length >= 4) out.push(f(tx.penaltyResAll || "All resistances {n}.", { n: res[keys[0]] }));
-    else keys.forEach(function (k) { out.push(f(tx.penaltyRes || "{name} resistance {n}.", { name: names[k] || k, n: res[k] })); });
-    if (pen.moveSpeedPct) out.push(f(tx.penaltyMove || "Move speed {n}%.", { n: pen.moveSpeedPct }));
+    if (pen.damageTakenPct) out.push(fmtTx(tx.penaltyDamageTaken || "You take {n}% more damage.", { n: pen.damageTakenPct }));
+    return out;
+  }
+  function bonusLines(id) {
+    var b = T(id).bonus, tx = TX(), out = [];
+    if (!b) return out;
+    if (b.damageDealtPct) out.push(fmtTx(tx.bonusDamageDealt || "You deal {n}% more damage.", { n: b.damageDealtPct }));
     return out;
   }
   function costLines(id) {
@@ -699,7 +714,7 @@
   function ensureStyle() {
     if (!root.document || document.getElementById("ab-ttpc-style")) return;
     var st = document.createElement("style"); st.id = "ab-ttpc-style";
-    st.textContent = ".ttpc-class{color:#ff9adf;font-weight:700;margin:2px 0}.ttpc-tag{color:#ffb6e8;font-size:.9em;opacity:.9}.ttpc-cost{color:#ff8a7a;margin:3px 0 2px;line-height:1.3}.ttpc-cost-head{font-weight:700}";
+    st.textContent = ".ttpc-class{color:#ff9adf;font-weight:700;margin:2px 0}.ttpc-tag{color:#ffb6e8;font-size:.9em;opacity:.9}.ttpc-cost{color:#ff8a7a;margin:3px 0 2px;line-height:1.3}.ttpc-cost-head{font-weight:700}.ttpc-bonus{color:#9be08f;margin:3px 0 2px;line-height:1.3}";
     document.head.appendChild(st);
   }
 
@@ -789,7 +804,7 @@
     ALL: ALL, CLASS_WEAPONS: CW, REGULARS: REG,
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
     dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon, onProjectileHit: onProjectileHit,
-    noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, costLines: costLines, penaltyOf: penaltyOf, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
+    noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,
     // test hook: record non-tree casts (called by skillSpeed detection)
     onCast: onCast
