@@ -570,6 +570,7 @@
   }
   function optimizeAffixes(item, p) {
     if (!item) return item;
+    if (item.classWeapon) { item.affixes = []; item.identified = true; return item; } /* v89f: class weapons keep only their fixed stat list */
     var tags = classTags(p), cap = (root.ABPower && ABPower.affixCap) ? ABPower.affixCap(item) : (item.affixes || []).length, i, used = {}, keep = [], row, pick, isUnique;
     var listed = subclassAffixList(p);
     /* v88x-sets: set pieces and uniques carry rarity "set"/"unique", which has no imbue cap, so ABPower.affixCap is 0 and nothing was

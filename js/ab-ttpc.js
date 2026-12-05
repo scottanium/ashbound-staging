@@ -645,6 +645,10 @@
   function fillVars(text, item) {
     var id = item.uniqueId, c = T(id);
     return String(text).replace(/\{(\w+)\}/g, function (_, k) {
+      if (k === "skillMulText") { /* v89f: plain wording from the multiplier (2 = double damage); data rules.text.mulWords / mulFormat */
+        var mul = c.skillMul, tx0 = TX(), words = tx0.mulWords || {}, key = String(mul);
+        return words[key] || fmtTx(tx0.mulFormat || "{n}x damage", { n: fmtNum(mul) });
+      }
       if (k === "pct") {
         var type = { rowmother: "rowmother", echo_palms: "delayed_echo", splitreed: "splitreed", firstblow_targe: "firstblow", feintboard: "feintboard" }[id];
         return type ? fmtNum(pctOf(item, type, c.bitePct || c.splitPct || 50)) : "";
@@ -691,7 +695,7 @@
   }
   function costLines(id) {
     var c = T(id);
-    if (c.costLines || c.penalty) return (c.costLines || []).concat(penaltyLines(id));
+    if (c.costLines || c.penalty) return (c.costLines || []).map(function (l) { return fmtTx(l, c); }).concat(penaltyLines(id));
     return COSTS[id];
   }
 
@@ -701,7 +705,20 @@
     ABEffects.__ttpc = true;
     var orig = ABEffects.tooltipHtml;
     ABEffects.tooltipHtml = function (item) {
-      var a = orig.apply(this, arguments) || "";
+      /* v89f: the base card fills {vars} only from the effect spec; lend it the rules numbers and the plain-words multiplier for this call only */
+      var lent = [], spec = null;
+      try {
+        if (item && item.uniqueId && ALL.indexOf(item.uniqueId) >= 0) {
+          spec = item.effect || (defOf(item.uniqueId) || {}).effect || null;
+          var rc = T(item.uniqueId);
+          if (spec && rc) {
+            Object.keys(rc).forEach(function (k) { if ((typeof rc[k] === "number") && spec[k] == null) { spec[k] = rc[k]; lent.push(k); } });
+            if (rc.skillMul != null && spec.skillMulText == null) { spec.skillMulText = fillVars("{skillMulText}", item); lent.push("skillMulText"); }
+          }
+        }
+      } catch (err0) { /* card still renders */ }
+      var a;
+      try { a = orig.apply(this, arguments) || ""; } finally { if (spec) lent.forEach(function (k) { delete spec[k]; }); }
       try {
         if (item && item.uniqueId && ALL.indexOf(item.uniqueId) >= 0) {
           a = a.replace(/>([^<]*\{\w+\}[^<]*)</g, function (m0, body) { return ">" + fillVars(body, item) + "<"; });
