@@ -1,3 +1,4 @@
+// v89f: class weapons get their own look (white + turning rainbow ring, 'Class Weapon · <Class>' tag, diamond mark, white ground beam), fixed stats only, plain-English text, full 6-stage awaken art for all five; basic attacks build Focus 2.5x faster; new default HUD layout. Cache name follows VERSION (ashbound-staging-v89f).
 // v89e: class weapon Costs no longer lower defense, resistances or move speed. Every class weapon now has 'you take 25% more damage' paired with 'you deal 25% more damage' (data/uniques-ttpc120.json rules.items[id].penalty / .bonus), with powerTrim retuned so the worst roll including the bonus still beats the best Ashen weapon by 20%. Cache name follows VERSION (ashbound-staging-v89e).
 // v89d: class weapons (the five TTPC-120 class uniques) have a Mythical floor and beat the best Ashen weapon by at least 20% even on their worst roll (data/uniques-ttpc120.json powerTrim, rules.margin); their Costs no longer cut healing or Focus (lower defense, resistances and move speed instead). Cache name follows VERSION (ashbound-staging-v89d).
 // v89b: Dodge is a named action (data/actions.json "dodge", ShiftLeft/ShiftRight); the Dodge button and Shift both fire it so later PC bindings can map the same name. Test Vendor item card shows Buy again (Equip-only was a no-op). Cache name follows VERSION (ashbound-staging-v89b).
@@ -270,6 +271,7 @@ self.addEventListener('install', (event) => {
     './js/ab-consume.js',
     './js/ab-compare.js',
     './js/ab-uroll.js',
+    './js/ab-classlook.js',
     './js/ab-ashenmark.js',
     './js/ab-rarityglow.js',
     './js/ab-invfull.js',
