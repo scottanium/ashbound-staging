@@ -1,12 +1,13 @@
 {
-  "_note": "v89a: input-agnostic named actions. Touch buttons, keys (and later mouse/gamepad) all fire these names; game logic only knows the names. Keys are KeyboardEvent.code values. Add 'mouse' or 'pad' maps later without touching combat code.",
+  "_note": "v89a/v89b: input-agnostic named actions. Touch buttons, keys (and later mouse/gamepad) all fire these names; game logic only knows the names. Keys are KeyboardEvent.code values. Add 'mouse' or 'pad' maps later without touching combat code. v89b adds 'dodge' (the Dodge button and Shift) so PC mapping can bind it the same way as generator/spenders.",
   "actions": {
     "generator": { "hold": true },
     "spender1": { "slot": 0 },
     "spender2": { "slot": 1 },
     "spender3": { "slot": 2 },
     "spender4": { "slot": 3 },
-    "spender5": { "slot": 4, "alias": "ultimate" }
+    "spender5": { "slot": 4, "alias": "ultimate" },
+    "dodge": { "tap": true }
   },
   "keys": {
     "Space": "generator",
@@ -15,6 +16,8 @@
     "Digit2": "spender2",
     "Digit3": "spender3",
     "Digit4": "spender4",
-    "Digit5": "spender5"
+    "Digit5": "spender5",
+    "ShiftLeft": "dodge",
+    "ShiftRight": "dodge"
   }
 }
