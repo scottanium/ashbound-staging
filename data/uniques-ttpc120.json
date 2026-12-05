@@ -1,5 +1,5 @@
 {
- "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons.",
+ "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, Mythical floor, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons. v89d (Scott t1213u + his rules): class weapons are the strongest items in the game. Every class weapon has a Mythical floor and must beat the best Ashen weapon by classUniqueMarginPct even on its worst roll vs that Ashen's best roll (rules.margin; tests/r89d_class_uniques.py). The lever is powerTrim on each class weapon (js/ab-power.js budget). Drawbacks never touch healing or resource gain (rules.drawbackRule); they are tithes, costs, lost defense/resists, move speed, no cheat-death and skill restrictions.",
  "rules": {
   "enabled": true,
   "drops": {
@@ -65,7 +65,18 @@
    "allNewToast": "Added {bag} new uniques to your bag, {stash} to the stash.",
    "allNewToastSkip": "Added {bag} new uniques to your bag, {stash} to the stash. {skip} not placed: bag and stash are full.",
    "cheatBlocked": "Kiln's Due: no cheat-death. You fall.",
-   "stunned": "Graven Debt overflows: stunned for {s}s."
+   "stunned": "Graven Debt overflows: stunned for {s}s.",
+   "classTag": "Class weapon · Ashen and above · T30+ Ember Rift bosses only",
+   "penaltyDefense": "Defense {n}%.",
+   "penaltyRes": "{name} resistance {n}.",
+   "penaltyResAll": "All resistances {n}.",
+   "penaltyMove": "Move speed {n}%.",
+   "resNames": {
+    "fire": "Fire",
+    "cold": "Cold",
+    "lightning": "Lightning",
+    "poison": "Poison"
+   }
   },
   "allNew": {
    "ilvl": 80,
@@ -85,15 +96,34 @@
     "skillMulAbout": "Hits from Brand-tree and Ember-tree skills (plus Iron Call and Anvil Bash) are multiplied by this, so they land at pre-fix Fang height. See MASTER-LIST for the measured numbers.",
     "lifeTithePct": 2,
     "lifeTitheSkipGenerators": true,
-    "flaskMul": 0.5,
     "noCheatDeath": true,
-    "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0.",
-    "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack."
+    "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, 30% less defense, -20 fire resistance (v89d: flasks heal half was removed; healing is never cut).",
+    "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
+    "penalty": {
+     "defensePct": -30,
+     "res": {
+      "fire": -20
+     }
+    },
+    "costLines": [
+     "Life tithe: each Brand, spark or challenge spender costs 2% of your max life. Generators do not.",
+     "No cheat-deaths."
+    ]
    },
    "mereheart": {
     "servantEchoPct": 50,
     "playerEchoPct": 50,
-    "lifeMul": 0.5
+    "penalty": {
+     "res": {
+      "fire": -20,
+      "cold": -20,
+      "lightning": -20,
+      "poison": -20
+     },
+     "moveSpeedPct": -10
+    },
+    "costLines": [],
+    "about": "Your hit calls a 50% echo through a servant; a servant hit echoes 50% of your weapon hit. Cost (v89d, was 'life halved'): all resistances -20 and move speed -10%."
    },
    "rowmother": {
     "bitePct": 70,
@@ -104,15 +134,22 @@
     "groundEvery": 0.5,
     "maxBites": 40,
     "blockVanish": true,
-    "blockFirstStrike": true
+    "blockFirstStrike": true,
+    "penalty": {
+     "defensePct": -20
+    },
+    "costLines": [
+     "No vanish (Out of Sight, Into the Dusk untargetable) and no first strike from hiding (The First Blow)."
+    ]
    },
    "unspent_cut": {
     "skillSpeedPct": 25,
-    "noLeech": true,
-    "noLifeOnHit": true,
-    "noVeinOverflow": true,
-    "flaskMul": 0.5,
-    "about": "Weapon mods use the pre-fix Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75)."
+    "about": "Weapon mods use the pre-fix Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89d, was no leech / no life on hit / no Vein shield / flasks heal half): 20% less defense and 12% slower movement. Leech, life on hit and flasks are never cut.",
+    "penalty": {
+     "defensePct": -20,
+     "moveSpeedPct": -12
+    },
+    "costLines": []
    },
    "unrung": {
     "skills": [
@@ -141,9 +178,17 @@
      "slow_hymn",
      "quiet_room"
     ],
-    "disableShieldHymns": [
-     "iron_hymn",
-     "bronze_ward"
+    "penalty": {
+     "defensePct": -20,
+     "res": {
+      "fire": -10,
+      "cold": -10,
+      "lightning": -10,
+      "poison": -10
+     }
+    },
+    "costLines": [
+     "Slow hymns do not slow (Slow Hymn, Quiet Room)."
     ]
    },
    "echo_palms": {
@@ -201,6 +246,33 @@
     "sharePct": 30,
     "overSec": 4
    }
+  },
+  "margin": {
+   "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do.",
+   "classUniqueMarginPct": 20,
+   "classUniqueCeilingMul": 3.5,
+   "testIlvls": [
+    50,
+    54,
+    65,
+    80
+   ]
+  },
+  "drawbackRule": {
+   "about": "Scott's rule (Dec 5 2026): a class weapon Cost must never lower healing or resource gain: no weaker flasks, life regen, leech, life on hit, Focus/mana gain or regen, generator gain, and no blocked or paused regen. Allowed: higher costs (life tithe on spenders), longer cooldowns, taking more damage (lower resists / defense), move speed, no cheat-death, self-damage, conditional or build restrictions. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce this.",
+   "forbiddenKeys": [
+    "flaskMul",
+    "noLeech",
+    "noLifeOnHit",
+    "noVeinOverflow",
+    "lifeMul",
+    "regenMul",
+    "manaRegenMul",
+    "lifeRegenMul",
+    "genGainMul",
+    "focusGainMul",
+    "disableShieldHymns"
+   ]
   }
  },
  "uniques": [
@@ -246,7 +318,7 @@
     ]
    },
    "flavor": "The kiln keeps a tally. It always collects.",
-   "baseRarity": "fabled",
+   "baseRarity": "mythical",
    "tier": "mythical",
    "effect": {
     "type": "kilns_due",
@@ -254,7 +326,8 @@
     "skillMul": 2.0
    },
    "ttpc": true,
-   "kotoPolish": true
+   "kotoPolish": true,
+   "powerTrim": 1.15
   },
   {
    "id": "mereheart",
@@ -298,7 +371,7 @@
     ]
    },
    "flavor": "One heart beats in the caller and in every servant.",
-   "baseRarity": "fabled",
+   "baseRarity": "mythical",
    "tier": "mythical",
    "effect": {
     "type": "mereheart",
@@ -307,7 +380,8 @@
     "playerEchoPct": 50
    },
    "ttpc": true,
-   "kotoPolish": true
+   "kotoPolish": true,
+   "powerTrim": 1.9
   },
   {
    "id": "rowmother",
@@ -351,7 +425,7 @@
     ]
    },
    "flavor": "Every row she planted bit back.",
-   "baseRarity": "fabled",
+   "baseRarity": "mythical",
    "tier": "mythical",
    "effect": {
     "type": "rowmother",
@@ -359,7 +433,8 @@
     "delaySec": 1.2
    },
    "ttpc": true,
-   "kotoPolish": true
+   "kotoPolish": true,
+   "powerTrim": 1.4
   },
   {
    "id": "unspent_cut",
@@ -389,7 +464,7 @@
     ]
    },
    "flavor": "A cut saved for the end. It takes its price in blood you cannot get back.",
-   "baseRarity": "fabled",
+   "baseRarity": "mythical",
    "tier": "mythical",
    "effect": {
     "type": "unspent_cut",
@@ -397,7 +472,8 @@
     "skillSpeedPct": 25
    },
    "ttpc": true,
-   "kotoPolish": true
+   "kotoPolish": true,
+   "powerTrim": 1.65
   },
   {
    "id": "unrung",
@@ -441,7 +517,7 @@
     ]
    },
    "flavor": "A bell that was never rung. It remembers the lightning instead.",
-   "baseRarity": "fabled",
+   "baseRarity": "mythical",
    "tier": "mythical",
    "effect": {
     "type": "unrung",
@@ -450,7 +526,8 @@
     "lingerSec": 3
    },
    "ttpc": true,
-   "kotoPolish": true
+   "kotoPolish": true,
+   "powerTrim": 1.45
   },
   {
    "id": "echo_palms",

@@ -556,6 +556,37 @@
           "text": "Kiln's Due no longer takes 2% life on generators, so Warden life regeneration works on the basic attack again. Spenders still pay the tithe; flasks still heal half; Last Coal is still blocked."
         }
       ]
+    },
+    "v89d": {
+      "title": "What's new in v89d",
+      "intro": "Class weapons are now clearly the strongest weapons in the game. Their Costs changed: nothing cuts your healing or Focus any more.",
+      "lookAt": [
+        {
+          "what": "Class weapon card",
+          "where": "TEST tools, All new uniques (or a T30+ Ember Rift boss). Open any class weapon.",
+          "feel": "The card says Floor: Mythical and 'Class weapon · Ashen and above'. The red Cost line lists only things like lower defense, lower resistances and slower movement."
+        },
+        {
+          "what": "Power",
+          "where": "Equip a class weapon, then open the compare card against your best Ashen weapon.",
+          "feel": "The class weapon should beat the best Ashen weapon by a clear margin (at least 20%) even on a bad roll. That is the reward for taking the Cost."
+        },
+        {
+          "what": "Healing is never cut",
+          "where": "Wear a class weapon and use a flask, leech or regen.",
+          "feel": "Flasks, leech, life on hit, life regeneration and Focus gain work as normal. Kiln's Due still has its spender life tithe and no cheat-death."
+        }
+      ],
+      "items": [
+        {
+          "id": "class-uniques-tier",
+          "text": "All five class weapons have a Mythical floor (Ashen and above) and a damage margin of at least 20% over the best Ashen weapon at the same item level, even on their worst roll. The numbers are in data/uniques-ttpc120.json (powerTrim on each class weapon; rules.margin)."
+        },
+        {
+          "id": "class-uniques-costs",
+          "text": "Kiln's Due: flasks heal half is gone; instead 30% less defense and -20 fire resistance (the 2% life tithe on spenders and no cheat-death stay). Mereheart: life halved is gone; instead -20 to all resistances and 10% slower movement. Rowmother: 20% less defense (no vanish and no first strike from hiding stay). The Unspent Cut: no leech / no life on hit / no Vein shield / flasks half are gone; instead 20% less defense and 12% slower movement. The Unrung: slow hymns still do not slow; shield hymns give their shield again; instead 20% less defense and -10 to all resistances."
+        }
+      ]
     }
   }
 }
