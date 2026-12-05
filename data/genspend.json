@@ -1,0 +1,155 @@
+{
+  "about": "v89a generator / spender combat loop (Scott Dec 3-4 2026, docs/MASTER-LIST.md 'Mana / skill roles' + LAUNCH BLOCKER). js/ab-genspend.js reads this file. Option B: the blue orb is now a resource (shown as resource.name) that generators build and spenders spend. The first skill of every combat tree (its 1-point signature skill) is that tree's generator; it is cast by the big button, never from the four small slots or the ult button. support trees keep Strike. The player picks which generators are in the chain (and their order) in the Skills window; each press of the big button casts the next one (A, B, C, back to A). The internal store is still player.mana / sheet.mana so every mana affix, unique and tree effect keeps working against the same pool size (nothing bricks, no save change; SAVE_VERSION stays 9). Set enabled false to get the v88z mana system back exactly.",
+  "enabled": true,
+  "resource": {
+    "about": "regenMul scales the old passive mana regen (gear, Energy, tree stats still count, just slower). leech / per-kill / tree mana gains are unchanged. gainRange: a generator only builds the resource while a foe (or the training dummy) is within this many tiles, so swinging at air in town does nothing.",
+    "regenMul": 0.3,
+    "gainRange": 8,
+    "orbClass": "res-genspend"
+  },
+  "generator": {
+    "about": "cadence: weapon generators (usesWeapon) cast at your attack speed (ABFeel.attackPeriod, same as Strike); spell generators every spellPeriod s, shortened by cast speed with the same formula as skill cooldowns. gain per cast = gain [base, perRank] at the generator's rank x gainMul (x gainMulBy[id] if set), the same for every generator so no tree is starved by a cheap old mana cost. single: a one-generator chain hits a little harder (singleDmgMul). chainDone: the last link of a 2-3 generator chain hits harder and builds more (chainDoneDmgMul / chainDoneGainMul). chainResetSec: after this long without a generator cast the chain starts again at A. dmgMul: per-generator damage scale (calibrated against the v88z DPS sim so each class's total damage stays within ~10%).",
+    "spellPeriod": 0.62,
+    "minPeriod": 0.22,
+    "gain": [
+      5,
+      0.25
+    ],
+    "gainMul": 1.4,
+    "gainMin": 3,
+    "singleDmgMul": 1.08,
+    "chainDoneDmgMul": 1.18,
+    "chainDoneGainMul": 1.5,
+    "chainMax": 3,
+    "chainResetSec": 2.5,
+    "chaseRange": 7.5,
+    "dmgMul": {
+      "ash_strike": {
+        "10": 1.25,
+        "17": 0.95,
+        "20": 0.86
+      },
+      "cinder_spark": 0.9,
+      "iron_call": 0.37,
+      "reed_bolt": 1.02,
+      "binding_shard": 1.03,
+      "bell_note": 1.09,
+      "draining_toll": 1.05,
+      "salt_cut": 0.81,
+      "red_line": {
+        "10": 0.43,
+        "17": 0.25,
+        "20": 0.1
+      },
+      "open_vein": 0.93,
+      "thorn_snare": 1.0,
+      "needle": {
+        "10": 1.75,
+        "17": 1.5,
+        "20": 0.45
+      },
+      "mark_quarry": {
+        "10": 3.3,
+        "17": 3.1,
+        "20": 2.1
+      }
+    },
+    "strike": {
+      "about": "Plain Strike (no generator learned, or only support trees) builds gain = [base, perRank] x gainMul at the rank of your highest tree, so a support-only build is never stuck.",
+      "gain": [
+        5,
+        0.25
+      ],
+      "gainMul": 1.4
+    },
+    "gainMulBy": {},
+    "_dmgMulNote": "dmgMul: number, or a rank curve {rank: mul} interpolated by the generator's rank. Curves are fitted to the v88z DPS sim (tools/genspend_compare.py) where a tree capstone makes a spammable generator scale much harder at rank 20."
+  },
+  "trees": {
+    "about": "Per tree: support true = no generator (that tree's first skill stays a normal spender on the bar and the big button stays Strike unless another tree gives a generator). generator: override which skill is the tree's generator (default: the node at 1 point).",
+    "call": {
+      "support": true
+    },
+    "hymn": {
+      "support": true
+    }
+  },
+  "spender": {
+    "about": "Every active that is not a generator is a spender. cost = old mana cost at rank x costMul x the skill's own costMul. cooldown replaces the skill's base cooldown (cast speed and cooldown reduction still apply). impact multiplies that skill's damage per cast (shown in its tooltip), so a longer cooldown is not a damage loss.",
+    "costMul": 2.6,
+    "skills": {
+      "about": "v89a cooldown retune: every damage spender that could be pressed back to back (under 3 s) now has at least a 3 s cooldown; impact (damage per cast) and costMul rise with it so its damage per second is about the same but each press matters. Generators (first skill of each combat tree) have no cooldown of their own: the big button paces them.",
+      "kiln_hook": {
+        "cooldown": 3.0,
+        "impact": 2.0,
+        "costMul": 1.6,
+        "was": 1.4
+      },
+      "glass_step": {
+        "cooldown": 3.0,
+        "impact": 1.2,
+        "costMul": 1.25,
+        "was": 2.4
+      },
+      "counterpoint": {
+        "cooldown": 3.0,
+        "impact": 1.3,
+        "costMul": 1.2,
+        "was": 2.2
+      },
+      "spit": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "costMul": 1.2,
+        "was": 1.3
+      },
+      "fang_volley": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "costMul": 1.1,
+        "was": 1.5
+      },
+      "salt_feint": {
+        "cooldown": 3.0,
+        "impact": 1.8,
+        "costMul": 1.85,
+        "was": 1.6
+      }
+    }
+  },
+  "potion": {
+    "about": "manaMode: 'refill' (default) = the blue potion becomes an instant resource refill (refillPct of max) with a long cooldown (cooldownSec), still one charge per drink; 'legacy' = the v88z mana potion (heal over 2 s, 2.5 s cooldown); 'off' = the blue potion button hides, cannot be drunk, and new blue potions drop as health potions instead.",
+    "manaMode": "refill",
+    "refillPct": 0.6,
+    "cooldownSec": 20
+  },
+  "fusion": {
+    "about": "Generator Fusion (later chase mechanic, not built in v89a). Data hook only: pairs of generator ids that fuse into one stronger generator once a fusion upgrade is owned.",
+    "enabled": false,
+    "pairs": []
+  },
+  "text": {
+    "about": "Placeholder player text (Koto will rewrite; see docs/TEXT-FOR-KOTO-v89a.md).",
+    "resource": "Focus",
+    "notEnough": "Not enough Focus.",
+    "genTag": "generator",
+    "spenderTag": "spender",
+    "genGain": "+{n} Focus",
+    "cost": "{n} Focus",
+    "impact": "Spender impact ×{x}",
+    "chainTitle": "Strike chain",
+    "chainHint": "Generators go on the big button. Tap one to add it to the chain or take it off.",
+    "chainAdd": "Add to Strike chain",
+    "chainRemove": "Take off Strike chain",
+    "chainFull": "The chain holds {n} generators.",
+    "chainSingle": "One generator: +{pct}% damage per hit.",
+    "chainDone": "Last link of the chain: +{pct}% damage and +{gain}% Focus.",
+    "chainEmpty": "Strike",
+    "barRefuse": "Generators go on the big button, not the small slots.",
+    "genLine": "Generator: the big button casts it. Each hit builds {n} Focus.",
+    "supportLine": "Support tree: no generator. The big button stays Strike.",
+    "potionReady": "Focus refilled.",
+    "potionCd": "The Focus potion is not ready ({s}s).",
+    "potionTitle": "Focus potion: refills {pct}% Focus. {s}s cooldown."
+  }
+}

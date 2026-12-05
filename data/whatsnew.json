@@ -476,7 +476,7 @@
         },
         {
           "what": "Fade when idle",
-          "where": "Edit HUD > more (\u22ef) > Fade.",
+          "where": "Edit HUD > more (⋯) > Fade.",
           "feel": "HUD buttons dim to 70% or 50% when not touched. 100% is the current look."
         }
       ],
@@ -504,6 +504,32 @@
         {
           "id": "hud_editor",
           "text": "Edit HUD (Menu): move and resize every HUD button, with snap guides, a hard keep-out on the Dynamic Island and screen edges, and no overlapping buttons. Save, Cancel, Reset, and Copy / Paste layout codes to share a layout. Layouts are saved per landscape side in local settings, not in the save."
+        }
+      ]
+    },
+    "v89a": {
+      "title": "What's new in v89a",
+      "intro": "Generators and spenders. The big button now casts your generator chain and builds Focus (the blue orb). The small skill buttons spend Focus. Placeholder wording until Koto's pass.",
+      "lookAt": [
+        {
+          "what": "Strike chain",
+          "where": "Skills window: tap a tree's first skill, then Add to Strike chain. The chain shows in the Skills header.",
+          "feel": "Pick up to 3 generators. Each press of the big button casts the next one (A, B, C, back to A). One generator alone hits a bit harder; the last link of a full chain hits harder and builds more Focus."
+        },
+        {
+          "what": "Big button",
+          "where": "Any fight. The big button shows the next generator's icon and small chain dots.",
+          "feel": "Holding it keeps cycling the chain at your attack speed (or cast speed for spell generators). With no generator learned, or only a support tree (Caller Call, Chanter Hymn), it stays Strike and still builds Focus."
+        },
+        {
+          "what": "Spenders and Focus",
+          "where": "The four small skill buttons and the ultimate.",
+          "feel": "They cost more Focus than the old mana cost and some cooldowns are longer (Kiln Hook, Glass Step, Counterpoint, Spit, Fang Volley, Salt Feint) so spamming them back to back no longer beats building first. Passive regen is slower; generators are the main way to refill."
+        },
+        {
+          "what": "Focus potion",
+          "where": "Belt potion slot (mana potions).",
+          "feel": "Instant 60% Focus refill on a 20 s cooldown. Old mana potions in saves work as Focus potions."
         }
       ]
     }
