@@ -1,0 +1,398 @@
+/* Ashbound v89a: generator / spender combat loop (launch blocker, Scott Dec 3-4 2026). Settings: data/genspend.json.
+   - The first skill of every combat tree (the 1-point signature node) is that tree's generator. Support trees
+     (genspend.trees.<id>.support) have none.
+   - The big button (#btn-attack) casts generators. The player picks which generators are in the chain, in order
+     (player.genChain, chosen in the Skills window). Each press / auto-repeat casts the next link: A, B, C, A ...
+     No generator learned (or only support trees) = the big button is plain Strike, exactly as before.
+   - Generators cost nothing and build the resource (player.mana; shown with the resource name). Spenders (every other
+     active, the ultimate included) cost it. Spender cooldowns / costs / impact come from genspend.spender.skills.
+   - The internal pool is still player.mana / sheet.mana, so mana affixes, uniques and tree effects keep working
+     against the same pool size. Passive regen is scaled down (resource.regenMul). No save change (SAVE_VERSION 9);
+     a saved bar that holds a generator is cleaned on load (fillBar), player.genChain is optional.
+   - Mana potions: genspend.potion.manaMode (refill | legacy | off).
+   index.html hooks: Bt (cost), Ys (cooldown), Qs (cast: not-enough text, generator gain), Ol (big button),
+   Re (postSheet), be (potion kind), plus ABTree.wrapCast (castMul), ABSkillBar.fill (spenders only), ABFlasks.use. */
+(function (root) {
+  "use strict";
+  var H = null;                 // hooks from index.html (attach)
+  var chainIdx = 0, lastGenAt = -1e9, cur = null, clock = 0;
+  var api = { gains: 0, casts: 0, lastGen: null, lastLink: null, log: [] };
+
+  function D() { return (root.ASHBOUND_DATA && root.ASHBOUND_DATA.genspend) || null; }
+  function on() { var d = D(); return !!(d && d.enabled !== false); }
+  function G() { return (D() && D().generator) || {}; }
+  function S() { return (D() && D().spender) || {}; }
+  function P() { return (D() && D().potion) || {}; }
+  function R() { return (D() && D().resource) || {}; }
+  function num(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function txt(k, vars) {
+    var s = ((D() && D().text) || {})[k]; if (s == null) s = k;
+    for (var n in (vars || {})) s = s.split("{" + n + "}").join(String(vars[n]));
+    return s;
+  }
+  function state() { return root.ASHBOUND && root.ASHBOUND.state; }
+  function skillDef(id) { var s = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.skills) || []; for (var i = 0; i < s.length; i++) if (s[i] && s[i].id === id) return s[i]; return null; }
+  function trees() { return root.ABTree || null; }
+  function classTrees(p) {
+    var T = trees(); if (!p || !T || !T.active || !T.active(p)) return [];
+    var all = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.skillTreesByClass) || {}, out = [];
+    var slots = (p.tree && p.tree.slots) || [];
+    for (var i = 0; i < slots.length; i++) {
+      var t = null;
+      for (var c in all) { var f = ((all[c] && all[c].trees) || []).find(function (x) { return x.id === slots[i]; }); if (f) { t = f; break; } }
+      if (t) out.push(t);
+    }
+    return out;
+  }
+  function treeCfg(id) { var t = D() && D().trees; return (t && t[id]) || {}; }
+  function genOfTree(t) {
+    if (!t) return null;
+    var c = treeCfg(t.id);
+    if (c.support) return null;
+    if (c.generator) return c.generator;
+    var n = (t.nodes || []).find(function (x) { return x.at === 1; }) || (t.nodes || [])[0];
+    var d = n && skillDef(n.skill);
+    return d && d.type === "active" ? n.skill : null;
+  }
+  // every generator id any class has (so bar / tooltip code can ask without a player)
+  var allGenCache = null, allGenKey = null;
+  function allGens() {
+    var all = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.skillTreesByClass) || {};
+    if (allGenCache && allGenKey === all) return allGenCache;
+    var set = {};
+    for (var c in all) for (var t of ((all[c] && all[c].trees) || [])) { var g = genOfTree(t); if (g) set[g] = t.id; }
+    allGenCache = set; allGenKey = all; return set;
+  }
+  function isGen(id) { return on() && !!id && !!allGens()[id]; }
+  function rankOf(p, id) {
+    var st = state(), sh = st && st.player === p ? st.sheet : null;
+    var r = sh && sh.ranks ? sh.ranks[id] : null;
+    if (r == null) r = (p && p.skills && p.skills[id]) || 0;
+    return r || 0;
+  }
+  // learned generators of this hero, in tree order
+  function owned(p) {
+    var out = [];
+    for (var t of classTrees(p)) { var g = genOfTree(t); if (g && ((p.skills && p.skills[g]) || 0) > 0) out.push(g); }
+    return out;
+  }
+  function chainMax() { return Math.max(1, Math.floor(num(G().chainMax, 3))); }
+  // The chain the big button runs. player.genChain = the player's picks in order (saved; optional). Without picks (or
+  // when none of the picks are learned), the generator of the tree with the most points is used on its own.
+  function chain(p) {
+    if (!on() || !p) return [];
+    var own = owned(p); if (!own.length) return [];
+    var picks = Array.isArray(p.genChain) ? p.genChain.filter(function (id, i, a) { return own.indexOf(id) >= 0 && a.indexOf(id) === i; }) : [];
+    if (picks.length) return picks.slice(0, chainMax());
+    var best = null, bestPts = -1;
+    for (var t of classTrees(p)) { var g = genOfTree(t); if (!g || own.indexOf(g) < 0) continue; var pts = (p.tree.pts[t.id] || 0); if (pts > bestPts) { best = g; bestPts = pts; } }
+    return best ? [best] : [];
+  }
+  function picked(p) { return !!(p && Array.isArray(p.genChain) && p.genChain.length); }
+  // tap in the Skills window: add a generator to the end of the chain, or take it off
+  function toggle(p, id) {
+    if (!on() || !p || !isGen(id)) return { ok: false, reason: "bad" };
+    if (owned(p).indexOf(id) < 0) return { ok: false, reason: "locked" };
+    var c = picked(p) ? chain(p).slice() : chain(p).slice();
+    var i = c.indexOf(id);
+    if (i >= 0) { if (c.length === 1) return { ok: false, reason: "last", toast: txt("chainSingle", { pct: Math.round((num(G().singleDmgMul, 1) - 1) * 100) }) }; c.splice(i, 1); }
+    else { if (c.length >= chainMax()) return { ok: false, reason: "full", toast: txt("chainFull", { n: chainMax() }) }; c.push(id); }
+    p.genChain = c; chainIdx = 0;
+    return { ok: true, chain: c.slice(), added: i < 0 };
+  }
+  function setChain(p, ids) { if (!p) return []; p.genChain = (ids || []).slice(0, chainMax()); chainIdx = 0; return chain(p); }
+  function next(p) {
+    var c = chain(p); if (!c.length) return null;
+    if (clock - lastGenAt > num(G().chainResetSec, 2.5)) chainIdx = 0;
+    if (chainIdx >= c.length) chainIdx = 0;
+    return { id: c[chainIdx], idx: chainIdx, len: c.length, chain: c };
+  }
+
+  // ---- costs / cooldowns -------------------------------------------------------------------------------------------
+  function spCfg(id) { var s = S().skills || {}; return s[id] || {}; }
+  function cost(def, rank, legacy) {
+    if (!on() || !def) return legacy;
+    if (isGen(def.id)) return 0;
+    var k = num(S().costMul, 1) * num(spCfg(def.id).costMul, 1);
+    var c = spCfg(def.id).cost;
+    if (Array.isArray(c)) legacy = Math.round((c[0] + Math.max(0, (rank || 1) - 1) * (c[1] || 0)) * 10) / 10;
+    return Math.round(legacy * k * 10) / 10;
+  }
+  function baseCd(def) {
+    if (!def) return 0.4;
+    if (on()) { var c = spCfg(def.id).cooldown; if (c != null) return +c; }
+    return def.cooldown || 0.4;
+  }
+  function impact(id) { return on() && !isGen(id) ? num(spCfg(id).impact, 1) : 1; }
+  // per-cast damage multiplier (ABTree.wrapCast): generator scale + single / chain-complete bonus, or spender impact
+  function castMul(e, def) {
+    if (!on() || !def) return 1;
+    if (!isGen(def.id)) return impact(def.id);
+    var g = G(), m = baseMul(e && e.player, def.id);
+    var link = cur && cur.id === def.id ? cur : null;
+    var len = link ? link.len : chain(e && e.player).length;
+    if (len <= 1) m *= num(g.singleDmgMul, 1);
+    else if (link && link.idx === len - 1) m *= num(g.chainDoneDmgMul, 1);
+    return m;
+  }
+  // generator base damage scale: a number, or a rank curve {"10":a,"17":b,"20":c} (piecewise linear by the
+  // generator's rank, flat past the ends). Curves let a generator that a tree capstone supercharges stay in budget.
+  function baseMul(p, id) {
+    var v = (G().dmgMul || {})[id];
+    if (v == null) return 1;
+    if (typeof v !== "object") return num(v, 1);
+    var r = rankOf(p, id) || 1, ks = Object.keys(v).map(Number).filter(isFinite).sort(function (a, b) { return a - b; });
+    if (!ks.length) return 1;
+    if (r <= ks[0]) return num(v[ks[0]], 1);
+    for (var i = 1; i < ks.length; i++) if (r <= ks[i]) {
+      var a = ks[i - 1], b = ks[i], t = (r - a) / (b - a);
+      return num(v[a], 1) + (num(v[b], 1) - num(v[a], 1)) * t;
+    }
+    return num(v[ks[ks.length - 1]], 1);
+  }
+  function castMulOf(e, def, lk) { var save = cur; cur = lk; try { return castMul(e, def); } finally { cur = save; } }
+  function legacyCost(def, rank) { return def && def.mana ? Math.round((def.mana[0] + Math.max(0, rank - 1) * def.mana[1]) * 10) / 10 : 0; }
+  // gain per generator cast = gain [base, perRank] at the generator's rank x gainMul x that generator's own gainMul
+  function gainOfRank(def, rank) {
+    var g = G(), gv = g.gain || [5, 0.25], r = Math.max(1, rank || 1);
+    var n = (gv[0] + (r - 1) * (gv[1] || 0)) * num(g.gainMul, 2) * num((g.gainMulBy || {})[def.id], 1);
+    return Math.round(Math.max(num(g.gainMin, 0), n) * 10) / 10;
+  }
+  function gainOf(p, id, link) {
+    var def = skillDef(id); if (!def) return 0;
+    var g = G(), n = gainOfRank(def, rankOf(p, id));
+    if (link && link.len > 1 && link.idx === link.len - 1) n *= num(g.chainDoneGainMul, 1);
+    return Math.round(n * 10) / 10;
+  }
+  function foeNear(e) {
+    var p = e.player, r = num(R().gainRange, 8);
+    return ((e.world && e.world.monsters) || []).some(function (m) { return m && !m.dead && !m.friendly && Math.hypot(m.x - p.x, m.y - p.y) <= r + (m.radius || 0.3); });
+  }
+  function gain(e, id, link) {
+    if (!on() || !e || !e.player || !e.sheet) return 0;
+    if (!foeNear(e)) return 0;
+    var p = e.player, n = gainOf(p, id, link), before = p.mana || 0;
+    p.mana = Math.min(e.sheet.mana || 0, before + n);
+    var got = p.mana - before; api.gains += got; return got;
+  }
+  // Qs (a generator cast another way: tests, hotkeys) still builds the resource
+  function afterCast(e, def) { if (on() && def && isGen(def.id) && !cur) gain(e, def.id, null); }
+
+  // ---- big button ---------------------------------------------------------------------------------------------------
+  function period(e, def) {
+    var g = G();
+    var t = def.usesWeapon ? (root.ABFeel && ABFeel.attackPeriod ? ABFeel.attackPeriod(e.sheet.aps) : 1 / (e.sheet.aps || 1))
+      : num(g.spellPeriod, 0.62) * (100 / (100 + (e.sheet.fcr || 0) * 0.45));
+    return Math.max(num(g.minPeriod, 0.2), t);
+  }
+  function reachOf(e, def) {
+    var pr = def.params || {};
+    if (def.behavior === "melee" || def.behavior === "dash") return (pr.range || 1.3) + (def.behavior === "dash" ? (Array.isArray(pr.distance) ? pr.distance[0] : (pr.distance || 0)) : 0);
+    if (def.behavior === "projectile") return pr.range || 7;
+    if (pr.radius != null) return Array.isArray(pr.radius) ? pr.radius[0] : pr.radius;
+    return pr.range || 3;
+  }
+  // called from Ol() once the attack timer is ready. Returns true when the big button is a generator button (handled).
+  function strikeStep(e) {
+    if (!on() || !H || !e || !e.player || !e.sheet) return false;
+    var p = e.player, lk = next(p); if (!lk) return false;
+    var def = H.skill(lk.id); if (!def) return false;
+    var rank = (e.sheet.ranks && e.sheet.ranks[lk.id]) || 0; if (rank <= 0) return false;
+    var reach = reachOf(e, def), melee = def.behavior === "melee";
+    var mons = (e.world && e.world.monsters) || [];
+    var inReach = mons.some(function (m) { return !m.dead && !m.friendly && Math.hypot(m.x - p.x, m.y - p.y) <= reach + (m.radius || 0.3) && (!H.los || H.los(e.world, p, m)); });
+    if (!inReach && melee) {
+      var far = H.near ? H.near(num(G().chaseRange, 7.5)) : null;
+      if (far) { p.targetId = far.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: far.x, y: far.y, monsterUid: far.uid }); p.attackTimer = 0.18; e.input.attackLatch = false; return true; }
+    }
+    if (!(e.input.attack || e.input.attackLatch) && !inReach) { // tapped foe out of reach: keep walking, do not swing at air
+      p.attackTimer = 0.12; return true;
+    }
+    if (H.aim) H.aim(e, def);
+    cur = lk;
+    try { H.cast(e, def, rank); } finally { cur = null; }
+    if (inReach) gainAfter(e, lk); 
+    api.casts++; api.lastGen = lk.id; api.lastLink = { idx: lk.idx, len: lk.len };
+    api.log.push({ id: lk.id, idx: lk.idx, len: lk.len, mul: +castMulOf(e, def, lk).toFixed(3) }); if (api.log.length > 40) api.log.shift();
+    lastGenAt = clock; chainIdx = (lk.idx + 1) % lk.len;
+    p.attackTimer = period(e, def);
+    e.input.attackLatch = false;
+    if (p.progress && p.progress.seen) { p.progress.seen.steps = p.progress.seen.steps || {}; p.progress.seen.steps.strike = true; }
+    var el = def.params && (def.params.light ? "holy" : def.params.poison ? "poison" : def.params.cold ? "cold" : def.params.fire ? "fire" : "phys");
+    e.sfx && e.sfx.push(el || "phys");
+    e.ui && (e.ui.rev += 1);
+    return true;
+  }
+  // plain Strike (no generator learned, or only support trees): builds a little resource so a support-only build is
+  // never stuck. strike.gain = [base, perRank] at the rank of your highest tree (round(min(pts,40)/2), like skill ranks).
+  function strikeGainOf(p) {
+    var st = G().strike || {}, gv = st.gain || [5, 0.25], hi = 0;
+    if (p && p.tree && p.tree.pts) for (var k in p.tree.pts) hi = Math.max(hi, p.tree.pts[k] || 0);
+    var rank = Math.max(1, Math.min(20, Math.round(Math.min(hi, 40) / 2)));
+    return Math.round((gv[0] + (rank - 1) * (gv[1] || 0)) * num(st.gainMul, num(G().gainMul, 2)) * 10) / 10;
+  }
+  function strikeHit(e) {
+    if (!on() || !e || !e.player || !e.sheet || chain(e.player).length) return 0;
+    if (!foeNear(e)) return 0;
+    var p = e.player, before = p.mana || 0;
+    p.mana = Math.min(e.sheet.mana || 0, before + strikeGainOf(p));
+    api.gains += p.mana - before; return p.mana - before;
+  }
+  function gainAfter(e, lk) { var save = cur; cur = lk; try { gain(e, lk.id, lk); } finally { cur = save; } }
+  function tick(dt) { clock += dt || 0; }
+
+  // ---- sheet / bar / potions ----------------------------------------------------------------------------------------
+  function postSheet(p, sheet) {
+    if (!on() || !sheet) return sheet;
+    sheet.manaRegenRaw = sheet.manaRegen;
+    sheet.manaRegen = (sheet.manaRegen || 0) * num(R().regenMul, 1);
+    sheet.genspend = true;
+    return sheet;
+  }
+  function barOk(id) { return !isGen(id); }
+  function cleanBar(p) {
+    if (!on() || !p) return false;
+    var ch = false;
+    if (Array.isArray(p.bar)) for (var i = 0; i < p.bar.length; i++) if (p.bar[i] && isGen(p.bar[i])) { p.bar[i] = null; ch = true; }
+    if (Array.isArray(p.barMemory)) for (var j = 0; j < p.barMemory.length; j++) if (p.barMemory[j] && isGen(p.barMemory[j])) p.barMemory[j] = null;
+    return ch;
+  }
+  function potMode() { return on() ? (P().manaMode || "refill") : "legacy"; }
+  function potionKind(kind) { return kind === "mana" && potMode() === "off" ? "life" : kind; }
+  // ABFlasks.use for the blue potion; returns null to fall back to the legacy heal
+  function potionUse(player, sheet, it, n, b, idx) {
+    var m = potMode();
+    if (m === "legacy") return null;
+    if (m === "off") return { ok: false, reason: "off" };
+    var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
+    if (cd.mana > 0) return { ok: false, reason: "cooldown", left: cd.mana };
+    var amt = Math.round((sheet.mana || 0) * num(P().refillPct, 0.6));
+    var before = player.mana || 0;
+    player.mana = Math.min(sheet.mana || 0, before + amt);
+    if (player.flaskHot) player.flaskHot.mana = { left: 0, perSec: 0, overSec: 0 };
+    cd.mana = num(P().cooldownSec, 20);
+    it.charges = n - 1; if (it.charges <= 0) b[idx] = null;
+    return { ok: true, kind: "mana", amount: Math.round(player.mana - before), instant: Math.round(player.mana - before), over: 0, overSec: 0, refill: true };
+  }
+
+  // ---- text ---------------------------------------------------------------------------------------------------------
+  function resName() { return txt("resource"); }
+  function headTag(def, rank, p) {
+    if (!on() || !def || def.type !== "active") return null;
+    if (isGen(def.id)) return txt("genTag") + " \u00b7 " + txt("genGain", { n: fmt(gainOf(p, def.id, null) || gainOfRank(def, rank)) });
+    return txt("spenderTag") + " \u00b7 " + txt("cost", { n: fmt(cost(def, rank, legacyCost(def, rank))) });
+  }
+  function fmt(n) { n = +n || 0; return String(Math.round(n * 10) / 10); }
+  function lines(def, rank, p) {
+    if (!on() || !def || def.type !== "active") return [];
+    var out = [];
+    if (isGen(def.id)) {
+      out.push(txt("genLine", { n: fmt(gainOfRank(def, rank)) }));
+      out.push(txt("chainSingle", { pct: Math.round((num(G().singleDmgMul, 1) - 1) * 100) }));
+      out.push(txt("chainDone", { pct: Math.round((num(G().chainDoneDmgMul, 1) - 1) * 100), gain: Math.round((num(G().chainDoneGainMul, 1) - 1) * 100) }));
+    } else {
+      var im = impact(def.id); if (Math.abs(im - 1) > 0.001) out.push(txt("impact", { x: fmt(im) }));
+    }
+    return out;
+  }
+
+
+  // ---- UI: big button, orb tint, Skills window chain controls -------------------------------------------------------
+  var CSS_ID = "ab-genspend-css", atkOrig = null, atkKey = null;
+  function U() { return (D() && D().ui) || {}; }
+  function css() {
+    if (typeof document === "undefined" || document.getElementById(CSS_ID)) return;
+    var u = U(), st = document.createElement("style"); st.id = CSS_ID;
+    var tint = u.orbFilter || "hue-rotate(190deg) saturate(1.25) brightness(1.08)";
+    st.textContent =
+      "#mana-orb.res-genspend,.flask.mana.res-genspend,#overhead-bars.res-genspend .oh-mp{filter:" + tint + "}" +
+      "#btn-attack.gen-on{display:flex;align-items:center;justify-content:center;padding:0;overflow:visible}" +
+      "#btn-attack.gen-on .gen-ico{display:block;width:" + (u.iconPct || 58) + "%;height:" + (u.iconPct || 58) + "%;pointer-events:none}" +
+      "#btn-attack.gen-on .gen-ico .skill-ico,#btn-attack.gen-on .gen-ico img,#btn-attack.gen-on .gen-ico svg{width:100% !important;height:100% !important;margin:0 !important}" +
+      "#btn-attack .gen-pips{position:absolute;left:50%;bottom:" + (u.pipBottom != null ? u.pipBottom : 6) + "px;transform:translateX(-50%);display:flex;gap:3px;pointer-events:none}" +
+      "#btn-attack .gen-pips i{display:block;width:" + (u.pip || 6) + "px;height:" + (u.pip || 6) + "px;border-radius:50%;background:rgba(255,230,190,.35);box-shadow:0 0 0 1px rgba(0,0,0,.6)}" +
+      "#btn-attack .gen-pips i.on{background:#ffd27a;box-shadow:0 0 4px #ffb347,0 0 0 1px rgba(0,0,0,.6)}" +
+      "#skills-chain{display:inline-flex;align-items:center;gap:2px;height:36px;min-width:44px;padding:0 6px;margin-left:6px;flex:0 0 auto;border-radius:18px;touch-action:none}" +
+      "#skills-chain .sc-ico{display:inline-block;width:20px;height:20px}" +
+      "#skills-chain .sc-ico .skill-ico,#skills-chain .sc-ico img,#skills-chain .sc-ico svg{width:20px !important;height:20px !important;margin:0 !important}" +
+      "#skills-chain .sc-arrow{opacity:.6;font-size:10px}" +
+      "#skills-chain .sc-lab{font-size:11px;font-weight:700}" +
+      "#skills-chain.is-on{box-shadow:inset 0 0 0 2px rgba(255,196,96,.95)}" +
+      "#detail .gs-chain-row{display:flex;gap:6px;align-items:center;margin:4px 0 2px}" +
+      "#detail .gs-chain-row .btn{min-height:36px;padding:0 10px;font-size:12px}";
+    document.head.appendChild(st);
+  }
+  function ico(def) { var f = root.ABSkillIco; try { return f && def ? f(def) : ""; } catch (err) { return ""; } }
+  function paint(T, p, sheet) {
+    if (typeof document === "undefined") return;
+    var doc = T && T.querySelector ? T : document;
+    var mo = doc.querySelector("#mana-orb"), fl = doc.querySelector("#flask-mana"), oh = doc.querySelector("#overhead-bars");
+    var live = on();
+    if (live) css();
+    var cls = (R().orbClass || "res-genspend");
+    if (mo) { mo.classList.toggle(cls, live); if (live && mo.title !== resName()) mo.title = resName(); }
+    if (oh) oh.classList.toggle(cls, live);
+    if (fl) { fl.classList.toggle(cls, live && potMode() === "refill"); }
+    var atk = doc.querySelector("#btn-attack"); if (!atk) return;
+    if (atkOrig == null) atkOrig = atk.innerHTML;
+    var c = live ? chain(p) : [];
+    if (!c.length) {
+      if (atkKey !== "strike") { atk.innerHTML = atkOrig; atk.classList.remove("gen-on"); atk.removeAttribute("data-gen"); atkKey = "strike"; }
+      return;
+    }
+    var idx = (clock - lastGenAt > num(G().chainResetSec, 2.5)) ? 0 : (chainIdx % c.length);
+    var key = c.join(",") + "|" + idx;
+    if (atkKey === key) return;
+    atkKey = key;
+    var def = skillDef(c[idx]);
+    var pips = c.length > 1 ? '<span class="gen-pips">' + c.map(function (_, i) { return "<i" + (i === idx ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" : "";
+    atk.innerHTML = '<span class="gen-ico">' + ico(def) + "</span>" + pips;
+    atk.classList.add("gen-on");
+    atk.setAttribute("data-gen", c[idx]);
+    atk.setAttribute("aria-label", (def && def.name) || "Strike");
+  }
+  function chainHtml(e) {
+    if (!on() || !e || !e.player) return "";
+    css();
+    var p = e.player, c = chain(p), own = owned(p), sel = e.ui && e.ui.skillId;
+    if (!own.length) return "";
+    var inner = c.map(function (id, i) { return (i ? '<span class="sc-arrow">\u203a</span>' : "") + '<span class="sc-ico">' + ico(skillDef(id)) + "</span>"; }).join("");
+    var lab = txt("chainTitle") + ": " + c.map(function (id) { var d = skillDef(id); return (d && d.name) || id; }).join(" \u203a ");
+    return '<button type="button" class="btn" id="skills-chain" data-act="gen-chain"' + (sel && isGen(sel) ? ' data-skill="' + sel + '"' : "") +
+      ' aria-label="' + lab.replace(/"/g, "&quot;") + '" title="' + lab.replace(/"/g, "&quot;") + '"' + (sel && c.indexOf(sel) >= 0 ? ' data-in="1"' : "") + ">" + inner + "</button>";
+  }
+  function detailHtml(e, def, unlocked) {
+    if (!on() || !e || !def) return "";
+    if (!isGen(def.id)) return "";
+    var p = e.player, c = chain(p), inC = c.indexOf(def.id) >= 0 && picked(p) ? true : c.indexOf(def.id) >= 0;
+    var lab = inC ? txt("chainRemove") : txt("chainAdd");
+    var pos = inC ? " (" + (c.indexOf(def.id) + 1) + "/" + c.length + ")" : "";
+    return '<div class="gs-chain-row"><button type="button" class="btn' + (inC ? "" : " primary") + '" data-act="gen-chain" data-skill="' + def.id + '" data-gen-toggle="1"' + (unlocked ? "" : " disabled") + ">" + lab + "</button>" +
+      '<span class="small muted">' + txt("chainTitle") + pos + "</span></div>";
+  }
+  // act "gen-chain" (Skills window): toggle the given / selected generator in the chain
+  function chainAct(e, t) {
+    var p = e && e.player; if (!p) return { touch: false };
+    var id = (t && t.skill) || (e.ui && e.ui.skillId);
+    if (!id || !isGen(id)) { e.toasts && e.toasts.push({ text: txt("chainHint"), t: 2.4 }); if (e.ui) e.ui.rev++; return { save: false }; }
+    var r = toggle(p, id);
+    var d = skillDef(id), nm = (d && d.name) || id;
+    if (!r.ok) { e.toasts && e.toasts.push({ text: r.toast || (r.reason === "locked" ? "Learn it first." : txt("chainHint")), t: 2.2, kind: "bad" }); if (e.ui) e.ui.rev++; return { save: false }; }
+    var c = r.chain.map(function (x) { var dd = skillDef(x); return (dd && dd.name) || x; }).join(" \u203a ");
+    e.toasts && e.toasts.push({ text: txt("chainTitle") + ": " + c, t: 2.2, kind: "good" });
+    atkKey = null; if (e.ui) e.ui.rev++;
+    return { save: true };
+  }
+
+  function attach(h) { H = h || null; }
+  Object.assign(api, {
+    on: on, attach: attach, data: D, txt: txt, resName: resName,
+    isGen: isGen, allGens: allGens, genOfTree: genOfTree, owned: owned, chain: chain, picked: picked, toggle: toggle, setChain: setChain, next: next,
+    cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
+    strikeStep: strikeStep, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, barOk: barOk, cleanBar: cleanBar,
+    potMode: potMode, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
+    _reset: function () { chainIdx = 0; lastGenAt = -1e9; },
+    get chainIdx() { return chainIdx; }
+  });
+  root.ABGen = api;
+})(typeof window !== "undefined" ? window : self);

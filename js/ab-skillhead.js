@@ -118,7 +118,8 @@
     if (!e || !e.player || HB().enabled === false) return "";
     var p = e.player, sel = e.ui && e.ui.skillId, eq = e.ui && e.ui.equipSlot;
     var slots = [0, 1, 2, 3].map(function (i) { return slotHtml(p, i, sel, eq); }).join("");
-    return '<div id="skills-bar" class="skills-bar" role="list" aria-label="' + esc(HB().label) + '">' + slots + "</div>";
+    var gch = root.ABGen && root.ABGen.chainHtml ? root.ABGen.chainHtml(e) : ""; // v89a: Strike chain pill (generators)
+    return '<div id="skills-bar" class="skills-bar" role="list" aria-label="' + esc(HB().label) + '">' + slots + gch + "</div>";
   }
 
   function refresh() {
@@ -150,6 +151,7 @@
       var msg = (((D().ult || {}).barRefuse) || "Ultimates go on their own button (5), not slots 1-4.");
       return { toast: msg, kind: "bad" };
     }
+    if (root.ABGen && root.ABGen.isGen && root.ABGen.isGen(skill)) return { toast: root.ABGen.txt("barRefuse"), kind: "bad" }; // v89a
     var d = skillOf(skill);
     if (!d || d.type !== "active") return { toast: "Only active skills can go on the bar.", kind: "bad" };
     if (!((p.skills || {})[skill] > 0)) return { toast: "Learn it first.", kind: "bad" };
@@ -165,6 +167,10 @@
   function applyDrop(src, dest) {
     var A = root.ASHBOUND, p = A && A.state && A.state.player, r = null;
     if (!p || !src) return false;
+    if (dest === -2) { // v89a: a generator dropped on the chain pill toggles it in the chain
+      if (src.skill && root.ABGen && root.ABGen.chainAct) { var st = A.state, rr = root.ABGen.chainAct(st, { skill: src.skill }); if (rr && rr.save) refresh(); return !!(rr && rr.save); }
+      return false;
+    }
     if (dest >= 0) {
       if (src.kind === "slot") {
         if (src.slot === dest) return false;
@@ -226,6 +232,7 @@
 
   function slotAt(x, y) {
     var el = document.elementFromPoint(x, y);
+    if (el && el.closest && el.closest("#skills-chain")) return -2; // v89a: dropped on the Strike chain pill
     var s = el && el.closest && el.closest("#skills-bar .bar-slot");
     return s ? +s.getAttribute("data-slot") : -1;
   }

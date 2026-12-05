@@ -235,6 +235,7 @@
     var idx = slotOf(kind), it = b[idx], n = countOf(it);
     if (!it || n < 1) return { ok: false };
     var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
+    if (kind === "mana" && root.ABGen && root.ABGen.potionUse) { var gr = root.ABGen.potionUse(player, sheet, it, n, b, idx); if (gr) return gr; } // v89a: Focus refill / off
     if (cd[kind] > 0) return { ok: false, reason: "cooldown", left: cd[kind] };
     var h = healCfg();
     var amt = healTotal(it, sheet, kind);

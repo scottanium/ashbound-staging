@@ -306,7 +306,7 @@
     const p = e.player;
     if (!H || !active(p) || !def) return false;
     const t = treeOfSkill(p, def.id); if (!t) return false;
-    const { mul, area } = treeMul(p, t), k = kitFor(p, t);
+    const tm = treeMul(p, t), mul = tm.mul * (root.ABGen && root.ABGen.castMul ? root.ABGen.castMul(e, def) : 1), area = tm.area, k = kitFor(p, t); // v89a: generator / spender per-cast scale
     const extra = k && k.castExtra ? k.castExtra(e, def, t) : null;
     const d2 = scaled(def, mul, area * (def.id === "cinder_bloom" ? bloomAreaMul(p) : 1), extra);
     withSkill(def.id, () => {
@@ -934,10 +934,13 @@
 
     const scaleSet = new Set(scaleLines);
     const curLines = rankLines(d, shown).filter((r) => !scaleSet.has(r));
+    if (root.ABGen && root.ABGen.lines) for (const gl of root.ABGen.lines(d, shown, p)) curLines.unshift(gl); // v89a
     const nextRank = unlocked ? rank + 1 : 1;
     const nextLines = rankLines(d, Math.max(1, nextRank)).filter((r) => !scaleSet.has(r));
-    const mana = d.type === "active" && H && H.mana ? ` \u00b7 mana ${H.mana(d, shown)}` : "";
-    const cd = d.type === "active" && d.cooldown ? ` \u00b7 ${d.cooldown}s` : "";
+    const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null; // v89a: generator / spender + Focus
+    const mana = gTag ? ` \u00b7 ${gTag}` : d.type === "active" && H && H.mana ? ` \u00b7 mana ${H.mana(d, shown)}` : "";
+    const cdv = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown;
+    const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
     const sigLine = node.signature && t.sig ? str("sigLine", { name: t.sig.name, pct: t.sig.pct, max: t.sig.max || 3 }) : "";
     const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
@@ -969,6 +972,7 @@
       <strong>${esc(d.name)}${node.ultimate ? ` <span class="tt-ult">${esc(str("ultimate"))}</span>` : ""}</strong>
       <div class="small muted tt-head-meta">${root.ABScale && root.ABScale.tagHtml ? root.ABScale.tagHtml(d) : ""}<span class="tt-head-type">${esc(d.type)}${mana}${cd}</span></div>
       <div class="small ${unlocked ? "good" : "muted"}">${esc(head)}</div>
+      ${root.ABGen && root.ABGen.detailHtml ? root.ABGen.detailHtml(e, d, unlocked) : ""}
     </div>
     <div class="tt-tip-wrap">
       <div class="detail-scroll tt-tip">

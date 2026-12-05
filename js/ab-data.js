@@ -86,6 +86,10 @@
     ["testStation", "data/test-station.json", true],
     // v88x: combat depth first slice: telegraphed heavies, Dodge button, enemy roles (js/ab-combat.js).
     ["combat", "data/combat.json", true],
+    // v89a: generator / spender combat loop (js/ab-genspend.js).
+    ["genspend", "data/genspend.json", true],
+    // v89a: named input actions (js/ab-actions.js) so touch and later PC bindings share one path.
+    ["actions", "data/actions.json", true],
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
@@ -200,6 +204,8 @@
     D.whatsnew = bag.whatsnew || null; // v88o
     D.testStation = bag.testStation || null; // v88y-station
     D.combat = bag.combat || null; // v88x
+    D.genspend = bag.genspend || null; // v89a
+    D.actions = bag.actions || null; // v89a
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
