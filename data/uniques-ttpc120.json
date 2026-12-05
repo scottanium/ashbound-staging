@@ -84,10 +84,11 @@
     "skillMul": 2.0,
     "skillMulAbout": "Hits from Brand-tree and Ember-tree skills (plus Iron Call and Anvil Bash) are multiplied by this, so they land at pre-fix Fang height. See MASTER-LIST for the measured numbers.",
     "lifeTithePct": 2,
+    "lifeTitheSkipGenerators": true,
     "flaskMul": 0.5,
     "noCheatDeath": true,
     "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0.",
-    "lifeTitheAbout": "Each Brand/Ember/challenge skill cast costs 2% of max life (cannot drop you below 1 life)."
+    "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack."
    },
    "mereheart": {
     "servantEchoPct": 50,

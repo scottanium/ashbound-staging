@@ -102,8 +102,8 @@
    "stick": 60
   },
   "phoneLandscape": {
-   "bossTopSafe": 28,
-   "bossTopSafeAbout": "v88f (Scott): phone landscape boss name bar top edge in px below the safe top (was 78). Sits beside the top-left bars (x 67-277 on iPhone 17 landscape), left of the minimap, clear of the Dynamic Island (left or right edge in landscape) and under the 20px hunger chip.",
+   "bossTopSafe": 2,
+   "bossTopSafeAbout": "v89c (Scott): phone landscape boss name bar top edge in px below the safe top. Kept in sync with combatHud.boss.top. The bar is top-centred in the gap between the corner HUD, width combatHud.boss.widthPct of the viewport (clamped so it never overlaps the strip, mute, minimap or Dynamic Island).",
    "query": "(max-height: 430px) and (min-aspect-ratio: 1/1)",
    "base": 15,
    "btnH": 46,
@@ -152,7 +152,7 @@
   }
  },
  "flasks": {
-  "about": "v88n + v84g + invpots + v88j: one health icon and one mana icon on the HUD (charges on the icon). Pickup is Last Epoch style: potions never enter the bag. Walking over a potion (autoPickupRadius) adds it to the belt when that type has room. If the health stack is full and life is missing (missingMin), the health potion is drunk on the spot. If life is full, it stays on the ground. Mana potions go into the belt when there is room and otherwise stay on the ground; they are never auto-consumed (manaAutoConsume: false). Tap pickup uses the same rules. Saved bag potions migrate into the belt, and any surplus is removed (migrateBag). magnetRadius pulls nearby auto-potion loot. Belt caps, uniqueMin / setMin, and heal math are unchanged. Fill belt still pulls leftover pack potions if any remain before migrate.",
+  "about": "v89c: when genspend.potion.manaMode is off, the mana/Focus potion slot is hidden and health uses the freed space next to Strike. v88n + v84g + invpots + v88j: one health icon and one mana icon on the HUD (charges on the icon). Pickup is Last Epoch style: potions never enter the bag. Walking over a potion (autoPickupRadius) adds it to the belt when that type has room. If the health stack is full and life is missing (missingMin), the health potion is drunk on the spot. If life is full, it stays on the ground. Mana potions go into the belt when there is room and otherwise stay on the ground; they are never auto-consumed (manaAutoConsume: false). Tap pickup uses the same rules. Saved bag potions migrate into the belt, and any surplus is removed (migrateBag). magnetRadius pulls nearby auto-potion loot. Belt caps, uniqueMin / setMin, and heal math are unchanged. Fill belt still pulls leftover pack potions if any remain before migrate.",
   "enabled": true,
   "size": 44,
   "gap": 8,
@@ -1080,18 +1080,21 @@
   "showLabel": false
  },
  "combatHud": {
-  "about": "v88x HUD pass (TTPC-67, Scott t1091u / t1144u): compact rift and boss chrome so the play area stays clear on iPhone 17 landscape. Values in CSS px. js/ab-combathud.js applies them. Quest progress in a rift lives on the hero strip / boss bar (N left and the timer), so the quest tracker hides in rifts. Boss bar sits in the gap between the top-left strip and the minimap, not over the centre of the play field. Affix toasts shrink and dock under the strip. Hunger and durability chips attach to that same top row. Damage pops and ground labels tighten while a boss is up.",
+  "about": "v89c (Scott): boss bar is top-centred, longer and thinner (widthPct / top / height in combatHud.boss). Still compact rift chrome so the play area stays clear on iPhone 17 landscape. Values in CSS px. js/ab-combathud.js applies them. Quest progress in a rift lives on the hero strip / boss bar (N left and the timer), so the quest tracker hides in rifts. The bar sits as high as possible, centred in the gap between the top-left strip and the minimap/mute, clear of the Dynamic Island, and is listed in the HUD editor so it can be moved and scaled. Affix toasts shrink and dock under the strip. Hunger and durability chips attach to that same top row. Damage pops and ground labels tighten while a boss is up.",
   "enabled": true,
   "hideQuestTrackInRift": true,
   "boss": {
-   "align": "afterStrip",
+   "about": "v89c: top = px below the safe top (as high as possible). widthPct is a fraction of the viewport width, clamped to the gap between the top-left strip and the mute/minimap so it never overlaps them or the Dynamic Island. height is the bar's CSS height in px (about half the old combat-slim bar). trackH / nameSize / padY size the fill and the name, which sits on the first row with the rift meta. align centreGap = horizontally centred in that gap. Edit HUD can move and scale #bossbar.",
+   "align": "centreGap",
    "gap": 8,
    "minimapGap": 8,
-   "top": 4,
+   "top": 2,
+   "widthPct": 0.60,
+   "height": 20,
    "padX": 8,
-   "padY": 3,
-   "trackH": 6,
-   "nameSize": 11,
+   "padY": 2,
+   "trackH": 4,
+   "nameSize": 10,
    "metaSize": 9.5,
    "radius": 7,
    "bg": "rgba(16,10,8,0.72)",
@@ -1179,11 +1182,6 @@
     "label": "Health"
    },
    {
-    "id": "flaskMana",
-    "sel": "#flask-mana",
-    "label": "Mana"
-   },
-   {
     "id": "joystick",
     "sel": "#joystick",
     "label": "Stick",
@@ -1198,6 +1196,11 @@
     "id": "mute",
     "sel": "#btn-mute",
     "label": "Mute"
+   },
+   {
+    "id": "bossbar",
+    "sel": "#bossbar",
+    "label": "Boss"
    },
    {
     "id": "quest",

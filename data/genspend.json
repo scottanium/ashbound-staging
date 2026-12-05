@@ -118,8 +118,8 @@
     }
   },
   "potion": {
-    "about": "manaMode: 'refill' (default) = the blue potion becomes an instant resource refill (refillPct of max) with a long cooldown (cooldownSec), still one charge per drink; 'legacy' = the v88z mana potion (heal over 2 s, 2.5 s cooldown); 'off' = the blue potion button hides, cannot be drunk, and new blue potions drop as health potions instead.",
-    "manaMode": "refill",
+    "about": "manaMode: 'off' (v89c, Scott) = the mana/Focus potion slot is removed from the HUD and belt; mana potions do not drop and do not appear at town stalls or the Test Vendor; on load, any mana potions still in the belt, bag or stash convert to their gold sell value (SAVE_VERSION stays 9). Leave this flag in the data so the slot can come back: 'refill' = instant Focus refill (refillPct of max, cooldownSec), one charge per drink; 'legacy' = the v88z mana potion (heal over 2 s, 2.5 s cooldown).",
+    "manaMode": "off",
     "refillPct": 0.6,
     "cooldownSec": 20
   },
@@ -136,7 +136,7 @@
     "spenderTag": "spender",
     "genGain": "+{n} Focus",
     "cost": "{n} Focus",
-    "impact": "Spender impact ×{x}",
+    "impact": "Spender impact \u00d7{x}",
     "chainTitle": "Strike chain",
     "chainHint": "Generators go on the big button. Tap one to add it to the chain or take it off.",
     "chainAdd": "Add to Strike chain",

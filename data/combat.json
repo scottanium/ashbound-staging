@@ -83,13 +83,13 @@
     }
   },
   "dodge": {
-    "about": "Dodge button: a short roll in the joystick direction (or the way you face), with brief invulnerability. cooldown starts when the roll starts. Works in combat zones, rifts and Test Grounds, not in towns.",
+    "about": "Dodge button: a short roll in the joystick direction (or the way you face), with brief invulnerability. cooldown starts when the roll starts. Always visible in play (v89c, Scott). hideInTown no longer hides the button; in a town (except townExceptions) it uses idleOpacity but stays visible and is harmless (the roll does not fire). Visible before combat in wild zones and Test Grounds as well as during a fight. js/ab-combat.js.",
     "enabled": true,
     "cooldown": 1.4,
     "iframes": 0.32,
     "distance": 2.6,
     "duration": 0.2,
-    "hideInTown": true,
+    "hideInTown": false,
     "townExceptions": [
       "test_grounds"
     ],
@@ -104,7 +104,8 @@
       "size": 62,
       "slotDx": 0,
       "slotDy": 0
-    }
+    },
+    "idleOpacity": 0.55
   },
   "roles": {
     "about": "Enemy roles. kiter: ranged, keeps its distance and strafes sideways. caster: ranged, stays behind the nearest melee pack-mate (further from you than the melee line). charger: runs a telegraphed line charge (heavy line). exploder: bursts on death after a warning ring.",
