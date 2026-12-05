@@ -1,3 +1,4 @@
+// v89b: Dodge is a named action (data/actions.json "dodge", ShiftLeft/ShiftRight); the Dodge button and Shift both fire it so later PC bindings can map the same name. Test Vendor item card shows Buy again (Equip-only was a no-op). Cache name follows VERSION (ashbound-staging-v89b).
 // v89a: generator/spender combat loop (js/ab-genspend.js, data/genspend.json): big button = generator chain, bubbles = spenders, Focus resource, named input actions (js/ab-actions.js, data/actions.json); cache name follows VERSION (ashbound-staging-v89a).
 // v88z (merged): Unbroken Pace has no damage limit; bonus starts at +170% attack speed, bonus% = 6 × (ias − 170)^0.75 (data/skilltrees-reaver.json); cache name follows VERSION (ashbound-staging-v88z).
 // v88y (merged): Test Grounds one-stop Build station, points 41–50 as a separate tree multiplier (×1.4 at 50), HUD editor (Edit HUD); cache name follows VERSION (ashbound-staging-v88y).
