@@ -153,6 +153,8 @@
     if (typeof root.ABInvPots !== "undefined" && root.ABInvPots.migrateSave) {
       root.ABInvPots.migrateSave(e);
     }
+    // v89c: cash leftover mana/Focus potions to gold sell value before belt/bag migration (manaMode off).
+    if (typeof root.ABFlasks !== "undefined" && root.ABFlasks.cashMana) root.ABFlasks.cashMana(t, e.world);
     if (typeof root.ABFlasks !== "undefined" && root.ABFlasks.migrate) root.ABFlasks.migrate(t);
     // v88n: potions never live in the bag; fill the belt from saved pack potions, discard leftover charges.
     if (typeof root.ABFlasks !== "undefined" && root.ABFlasks.vacuumBag) root.ABFlasks.vacuumBag(t);

@@ -824,7 +824,8 @@
       /* keep existing belt layout; replace empties or first life/mana */
     }
     p.belt[0] = life || p.belt[0];
-    p.belt[2] = mana || p.belt[2];
+    if (mana) p.belt[2] = mana;
+    else p.belt[2] = null;
   }
 
   var lastBuild = null;

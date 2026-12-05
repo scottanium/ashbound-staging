@@ -7,7 +7,8 @@
    and stay on the ground when the mana stack is full). Saved bag potions migrate into the belt; surplus is discarded.
    Values live in data/ui.json flasks (autoPickup, autoPickupRadius, magnetRadius, healthDrinkWhenMissing,
    manaAutoConsume, missingMin, migrateBag, bagNever). Vendor buy and Fill belt still go through add() / fill().
-   v88j: use() heals max(flat, pct of max life/mana) from data/ui.json flasks.heal; a small instant share, the rest over overSec; cooldownSec per type. */
+   v88j: use() heals max(flat, pct of max life/mana) from data/ui.json flasks.heal; a small instant share, the rest over overSec; cooldownSec per type.
+   v89c: when genspend.potion.manaMode is off, the mana slot is hidden, mana potions are cashed for their sell value on load, and they no longer drop. */
 (function (root) {
   "use strict";
   var LIFE = 0, SKIP = 1, MANA0 = 2, MANA1 = 3;
@@ -18,6 +19,58 @@
     return u.flasks || {};
   }
   function healCfg() { return fcfg().heal || {}; }
+  function manaPotsOn() { return !(root.ABGen && ABGen.manaPotsOn) || ABGen.manaPotsOn(); }
+  function isManaPot(it) { return !!(it && it.rarity === "potion" && it.kind === "mana"); }
+  function sellGold(it) {
+    var price = (it && it.price != null) ? +it.price : 20;
+    if (!(price > 0)) price = 20;
+    var unit = (typeof root.ma === "function") ? root.ma(it) : Math.max(1, Math.floor(price * 0.35));
+    if (!(unit > 0)) unit = 1;
+    var n = countOf(it);
+    if (n < 1) n = 1;
+    return unit * n;
+  }
+  function cashList(list, into) {
+    if (!list || !list.length) return 0;
+    var gold = 0, i, it, keep = [];
+    for (i = 0; i < list.length; i++) {
+      it = list[i];
+      if (isManaPot(it)) { gold += sellGold(it); }
+      else keep.push(it);
+    }
+    if (keep.length === list.length) return 0;
+    list.length = 0;
+    for (i = 0; i < keep.length; i++) list.push(keep[i]);
+    return gold;
+  }
+  function cashMana(player, world) {
+    if (manaPotsOn() || !player) return { gold: 0, count: 0 };
+    var before = player.gold || 0, gold = 0, i, it, b;
+    b = ensure(player);
+    for (i = 0; i < b.length; i++) {
+      it = b[i];
+      if (isManaPot(it)) { gold += sellGold(it); b[i] = null; }
+    }
+    if (player.inventory && player.inventory.items) gold += cashList(player.inventory.items);
+    if (player.stash && player.stash.items) gold += cashList(player.stash.items);
+    if (player.stashTabs && Array.isArray(player.stashTabs.tabs)) {
+      player.stashTabs.tabs.forEach(function (tab) {
+        if (tab && tab.items && tab !== player.stash) gold += cashList(tab.items);
+      });
+    }
+    if (player.cube && player.cube.items) gold += cashList(player.cube.items);
+    if (world && Array.isArray(world.loots)) {
+      var keep = [];
+      for (i = 0; i < world.loots.length; i++) {
+        it = world.loots[i] && world.loots[i].item;
+        if (isManaPot(it)) gold += sellGold(it);
+        else keep.push(world.loots[i]);
+      }
+      world.loots = keep;
+    }
+    if (gold) player.gold = (player.gold || 0) + gold;
+    return { gold: gold, count: gold ? 1 : 0, total: player.gold || 0, before: before };
+  }
   function tiers() {
     return (healCfg().tiers || []).slice().sort(function (a, b) { return (a.minLevel || 1) - (b.minLevel || 1); });
   }
@@ -187,6 +240,7 @@
   }
   function migrate(player) {
     if (!player) return player;
+    if (!manaPotsOn()) cashMana(player);
     var b = ensure(player);
     var lifeItems = [], manaItems = [], extras = [];
     for (var i = 0; i < b.length; i++) {
@@ -212,6 +266,7 @@
   function add(player, potion) {
     if (!player || !potion || potion.rarity !== "potion") return false;
     if (potion.kind !== "life" && potion.kind !== "mana") return false;
+    if (potion.kind === "mana" && !manaPotsOn()) return false;
     migrate(player);
     var b = ensure(player), idx = slotOf(potion.kind);
     var free = room(player, potion);
@@ -275,7 +330,7 @@
       }
       return a;
     }
-    ["life", "mana"].forEach(function (kind) {
+    (manaPotsOn() ? ["life", "mana"] : ["life"]).forEach(function (kind) {
       while (count(player, kind) < max(player)) {
         var pot = pull(kind);
         if (!pot) break;
@@ -295,8 +350,8 @@
   function fresh(make) {
     var pot = make("life", 1);
     pot.charges = cfg().lifeCharges;
-    var mana = make("mana", 1);
-    mana.charges = 1;
+    var mana = manaPotsOn() ? make("mana", 1) : null;
+    if (mana) mana.charges = 1;
     return [pot, null, mana, null];
   }
   function dummy(kind) {
@@ -324,15 +379,30 @@
     var lifeBtn = rootEl.querySelector("#flask-life") || rootEl.querySelector("#belt-left .flask");
     if (lifeBtn) paintStack(lifeBtn, player.belt[LIFE], count(player, "life"), "life", icon, title, cap, player);
     var manaBtns = rootEl.querySelectorAll("#belt-right button.flask:not(#flask-life)");
-    if (manaBtns[0]) {
-      if (!manaBtns[0].id) manaBtns[0].id = "flask-mana";
-      paintStack(manaBtns[0], player.belt[MANA0], count(player, "mana"), "mana", icon, title, cap, player);
-    }
-    for (var i = 1; i < manaBtns.length; i++) {
-      manaBtns[i].className = "flask hidden";
-      manaBtns[i].innerHTML = "";
-      manaBtns[i].title = "";
-      manaBtns[i].setAttribute("data-index", String(MANA1));
+    var hideMana = !manaPotsOn();
+    if (document.body) document.body.classList.toggle("mana-pots-off", hideMana);
+    if (hideMana) {
+      for (var i = 0; i < manaBtns.length; i++) {
+        if (!manaBtns[i].id && i === 0) manaBtns[i].id = "flask-mana";
+        manaBtns[i].className = "flask hidden mana";
+        manaBtns[i].innerHTML = "";
+        manaBtns[i].title = "";
+        manaBtns[i].style.display = "none";
+        manaBtns[i].setAttribute("data-index", String(i === 0 ? MANA0 : MANA1));
+      }
+    } else {
+      if (manaBtns[0]) {
+        if (!manaBtns[0].id) manaBtns[0].id = "flask-mana";
+        manaBtns[0].style.display = "";
+        paintStack(manaBtns[0], player.belt[MANA0], count(player, "mana"), "mana", icon, title, cap, player);
+      }
+      for (var j = 1; j < manaBtns.length; j++) {
+        manaBtns[j].className = "flask hidden";
+        manaBtns[j].innerHTML = "";
+        manaBtns[j].title = "";
+        manaBtns[j].style.display = "";
+        manaBtns[j].setAttribute("data-index", String(MANA1));
+      }
     }
   }
 
@@ -381,6 +451,11 @@
   }
   function takeLoot(player, sheet, it) {
     if (!isPot(it)) return { ok: false };
+    if (isManaPot(it) && !manaPotsOn()) {
+      var g = sellGold(it);
+      player.gold = (player.gold || 0) + g;
+      return { ok: true, how: "gold", gold: g, toast: "Sold for " + g + " gold." };
+    }
     migrate(player);
     if (room(player, it) > 0 && add(player, it)) return { ok: true, how: "belt" };
     if (it.kind === "life" && fcfg().healthDrinkWhenMissing !== false && missingAmt(player, sheet, "life")) {
@@ -404,6 +479,11 @@
     for (i = 0; i < rest.length; i++) inv.push(rest[i]);
     for (i = 0; i < pots.length; i++) {
       it = pots[i];
+      if (isManaPot(it) && !manaPotsOn()) {
+        player.gold = (player.gold || 0) + sellGold(it);
+        dropped += 1;
+        continue;
+      }
       if (room(player, it) > 0 && add(player, it)) moved += 1;
       else dropped += 1;
     }
@@ -412,6 +492,7 @@
 
   root.ABFlasks = {
     max: max, capForBelt: capForBelt, count: count, room: room, migrate: migrate, add: add, use: use, fill: fill,
+    cashMana: cashMana, sellGold: sellGold, manaPotsOn: manaPotsOn,
     isPot: isPot, autoRadius: autoRadius, magnetRadius: magnetRadius, missingAmt: missingAmt,
     shouldAutoPick: shouldAutoPick, takeLoot: takeLoot, vacuumBag: vacuumBag, applyDrink: applyDrink,
     fresh: fresh, paint: paint, LIFE: LIFE, MANA: [MANA0], MANA_SLOT: MANA0,

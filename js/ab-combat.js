@@ -339,7 +339,8 @@
       "#ab-dodge .abd-lbl{position:absolute;left:0;right:0;bottom:9%;text-align:center;font:800 9px/1 Georgia,serif;letter-spacing:.06em;text-shadow:0 1px 2px #000}",
       "#ab-dodge .abd-cd{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(0,0,0,.62) 0deg,transparent 0deg)}",
       "#ab-dodge.is-cd{filter:saturate(.5) brightness(.8)}",
-      "#ab-dodge.is-roll{box-shadow:0 0 16px rgba(150,214,255,.9),inset 0 0 0 2px rgba(255,255,255,.25)}"
+      "#ab-dodge.is-roll{box-shadow:0 0 16px rgba(150,214,255,.9),inset 0 0 0 2px rgba(255,255,255,.25)}",
+      "#ab-dodge.is-idle{filter:saturate(.7) brightness(.9)}"
     ].join("");
     document.head.appendChild(css);
     hud.appendChild(btn);
@@ -352,11 +353,16 @@
   function placeButton() {
     var st = state(), D = dodgeCfg();
     var b = ensureButton(); if (!b) return;
+    /* v89c: stay visible in play, including towns and before combat. Dim in town; still tappable but the roll stays off. */
     var show = !!(D && st && st.mode === "play" && dodgeAllowedForShow(st));
     var hud = document.getElementById("hud");
     if (hud && hud.classList.contains("hidden")) show = false;
     b.style.display = show ? "flex" : "none";
     if (!show) return;
+    var idle = (D.idleOpacity != null) ? D.idleOpacity : 0.55;
+    var dim = !!(st.world && isTown(st.world));
+    b.style.opacity = dim ? String(idle) : "";
+    b.classList.toggle("is-idle", dim);
     var B = D.button || {}, size = B.size || 62;
     var lh = document.body.classList.contains("left-hand");
     /* HUD pass (r60-hud) reserves a dodge slot next to Strike and exposes ABHudArc.dodgeSlot().
@@ -401,9 +407,10 @@
   }
   function dodgeAllowedForShow(st) {
     var D = dodgeCfg(); if (!D) return false;
-    var w = st.world; if (!w) return false;
-    if (st.ui && st.ui.panel) return false;
-    return !isTown(w);
+    if (!st || !st.world) return false;
+    /* v89c: visible in town (dimmed) and before combat. hideInTown only hides when the flag is turned back on. */
+    if (D.hideInTown && isTown(st.world)) return false;
+    return true;
   }
   function onKey(e) {
     /* v89b: when the named-action map owns this key (ShiftLeft/ShiftRight -> 'dodge'),

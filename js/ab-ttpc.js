@@ -209,10 +209,14 @@
       if (w.wakers_wraps) S.stepT = T("wakers_wraps").windowSec || 4;
       if (w.feintboard) S.feintT = T("feintboard").windowSec || 3;
     }
-    // Kiln's Due life tithe: each Brand / spark / challenge cast costs a share of max life (never below 1).
+    // Kiln's Due life tithe: each Brand / spark / challenge spender costs a share of max life (never below 1).
+    // Generators are skipped when lifeTitheSkipGenerators is set (default true): v89a made those the basic attack, and
+    // tithing every generator swing made life regeneration worthless and bricked Warden (Scott t1210u).
     if (w.kilns_due) {
       var list = skillList("kilns_due");
-      if (list.indexOf(skillId) >= 0) {
+      var skipGen = T("kilns_due").lifeTitheSkipGenerators !== false;
+      var isGen = skipGen && root.ABGen && ABGen.isGen && ABGen.isGen(skillId);
+      if (list.indexOf(skillId) >= 0 && !isGen) {
         var pct = T("kilns_due").lifeTithePct || 0, life = (e.sheet && e.sheet.life) || p.hp;
         var cost = life * pct / 100;
         if (cost > 0 && p.hp > 1) { p.hp = Math.max(1, p.hp - cost); stats.tithes++; floats(e, p.x, p.y, "-" + Math.round(cost), "#d86a5a"); }
@@ -637,7 +641,7 @@
     return h;
   }
   var COSTS = {
-    kilns_due: ["Life tithe: each Brand, spark or challenge skill costs 2% of your max life.", "Flasks heal half.", "No cheat-deaths."],
+    kilns_due: ["Life tithe: each Brand, spark or challenge spender costs 2% of your max life. Generators do not.", "Flasks heal half.", "No cheat-deaths."],
     mereheart: ["Your life is halved."],
     rowmother: ["No vanish (Out of Sight, Into the Dusk untargetable) and no first strike from hiding (The First Blow)."],
     unspent_cut: ["No leech.", "No life on hit.", "No Vein overflow shield (Brine Shell).", "Flasks heal half."],

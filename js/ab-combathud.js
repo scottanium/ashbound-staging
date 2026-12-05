@@ -31,11 +31,14 @@
       "#quest-track.ab-combat-hide{display:none!important}",
       "body.combat-slim #hud::after{height:" + (V.top != null ? V.top : 44) + "px}",
       "body.combat-slim #hud::before{height:" + (V.bottom != null ? V.bottom : 64) + "px}",
-      "body.combat-slim #bossbar{left:auto;transform:none;width:auto;background:" + (B.bg || "rgba(16,10,8,0.72)") + ";border:" + (B.border || "1px solid rgba(255,120,60,0.38)") + ";border-radius:" + (B.radius != null ? B.radius : 7) + "px;padding:" + (B.padY != null ? B.padY : 3) + "px " + (B.padX != null ? B.padX : 8) + "px;box-shadow:none;border-image:none}",
-      "body.combat-slim #boss-name{font-size:" + (B.nameSize != null ? B.nameSize : 11) + "px;letter-spacing:.04em;line-height:1.2}",
-      "body.combat-slim #bossbar .track{height:" + (B.trackH != null ? B.trackH : 6) + "px;margin-top:2px}",
-      "#boss-meta{display:none;font-size:" + (B.metaSize != null ? B.metaSize : 9.5) + "px;color:rgba(236,222,200,0.8);letter-spacing:.02em;white-space:nowrap;margin-top:1px}",
-      "body.combat-slim #bossbar:not(.hidden) #boss-meta{display:block}",
+      "body.combat-slim #bossbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;box-sizing:border-box;left:auto;transform:none;width:auto;" +
+        (B.height != null ? "height:" + B.height + "px;" : "") +
+        "background:" + (B.bg || "rgba(16,10,8,0.72)") + ";border:" + (B.border || "1px solid rgba(255,120,60,0.38)") + ";border-radius:" + (B.radius != null ? B.radius : 7) + "px;padding:" + (B.padY != null ? B.padY : 2) + "px " + (B.padX != null ? B.padX : 8) + "px;box-shadow:none;border-image:none}",
+      "body.combat-slim #boss-name{flex:1 1 auto;font-size:" + (B.nameSize != null ? B.nameSize : 10) + "px;letter-spacing:.04em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "body.combat-slim #bossbar .track{flex:1 1 100%;width:100%;height:" + (B.trackH != null ? B.trackH : 4) + "px;margin-top:2px}",
+      "#boss-meta{display:none;font-size:" + (B.metaSize != null ? B.metaSize : 9.5) + "px;color:rgba(236,222,200,0.8);letter-spacing:.02em;white-space:nowrap;margin-top:0}",
+      "body.combat-slim #bossbar:not(.hidden) #boss-meta{display:block;flex:0 0 auto}",
+      "body.boss-up #staging-badge{visibility:hidden!important}",
       "body.combat-slim #toasts{transform:none}",
       "body.combat-slim .toast{font-size:" + (T.font != null ? T.font : 10) + "px;padding:" + (T.padY != null ? T.padY : 2) + "px " + (T.padX != null ? T.padX : 6) + "px;border-radius:" + (T.radius != null ? T.radius : 6) + "px;line-height:1.25}",
       "#ab-rift-clock{font-size:" + (B.metaSize != null ? B.metaSize : 9.5) + "px;color:rgba(205,185,155,0.75);margin-left:6px;white-space:nowrap}",
@@ -101,9 +104,10 @@
       else qt.classList.remove("ab-combat-hide");
     }
     var topbar = q("#topbar"), map = q("#minimap"), mute = q("#btn-mute"), bossbar = q("#bossbar");
-    var gap = (C.boss && C.boss.gap != null) ? C.boss.gap : 8;
-    var mapGap = (C.boss && C.boss.minimapGap != null) ? C.boss.minimapGap : 8;
-    var topY = (C.boss && C.boss.top != null) ? C.boss.top : 4;
+    var B = C.boss || {};
+    var gap = B.gap != null ? B.gap : 8;
+    var mapGap = B.minimapGap != null ? B.minimapGap : 8;
+    var topY = B.top != null ? B.top : 2;
     var stripRight = vis(topbar) ? topbar.getBoundingClientRect().right : (ins.left + (S.left || 8) + (S.width || 210));
     var stripBottom = vis(topbar) ? topbar.getBoundingClientRect().bottom : (ins.top + topY + 40);
     var questBottom = vis(qt) ? qt.getBoundingClientRect().bottom : stripBottom;
@@ -111,21 +115,35 @@
     var rightLimit = innerWidth - ins.right - mapGap;
     if (vis(mute)) rightLimit = Math.min(rightLimit, mute.getBoundingClientRect().left - mapGap);
     else if (vis(map)) rightLimit = Math.min(rightLimit, map.getBoundingClientRect().left - mapGap);
+    if (leftEdge < ins.left + gap) leftEdge = ins.left + gap;
+    if (rightLimit > innerWidth - ins.right - mapGap) rightLimit = innerWidth - ins.right - mapGap;
     if (bossbar) {
       ensureMeta();
       if (vis(bossbar) || (boss && bossbar)) {
         var bTop = ins.top + topY;
-        bossbar.style.left = Math.round(leftEdge) + "px";
-        bossbar.style.right = Math.round(Math.max(0, innerWidth - rightLimit)) + "px";
-        bossbar.style.width = "auto";
-        bossbar.style.transform = "none";
-        bossbar.style.top = Math.round(bTop) + "px";
+        if (bossbar.getAttribute("data-hud-moved")) {
+          /* HUD editor owns position and scale; only keep the meta text in sync. */
+        } else {
+          var gapW = Math.max(0, rightLimit - leftEdge);
+          var wantW = innerWidth * (B.widthPct != null ? B.widthPct : 0.6);
+          var bw = Math.min(wantW, gapW);
+          var left = (leftEdge + rightLimit) / 2 - bw / 2;
+          if (left < leftEdge) left = leftEdge;
+          if (left + bw > rightLimit) left = rightLimit - bw;
+          bossbar.style.left = Math.round(left) + "px";
+          bossbar.style.right = "auto";
+          bossbar.style.width = Math.round(bw) + "px";
+          bossbar.style.transform = "none";
+          bossbar.style.top = Math.round(bTop) + "px";
+        }
         if (metaEl) {
           var w = world();
           metaEl.textContent = w && w.kind === "rift" ? fmtMeta(w) : "";
         }
       } else {
-        bossbar.style.left = bossbar.style.right = bossbar.style.width = bossbar.style.transform = bossbar.style.top = "";
+        if (!bossbar.getAttribute("data-hud-moved")) {
+          bossbar.style.left = bossbar.style.right = bossbar.style.width = bossbar.style.transform = bossbar.style.top = "";
+        }
         if (metaEl) metaEl.textContent = "";
       }
     }

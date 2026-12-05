@@ -9,7 +9,7 @@
    - The internal pool is still player.mana / sheet.mana, so mana affixes, uniques and tree effects keep working
      against the same pool size. Passive regen is scaled down (resource.regenMul). No save change (SAVE_VERSION 9);
      a saved bar that holds a generator is cleaned on load (fillBar), player.genChain is optional.
-   - Mana potions: genspend.potion.manaMode (refill | legacy | off).
+   - Mana potions: genspend.potion.manaMode (off | refill | legacy). v89c default is off: the slot is hidden, potions do not drop or appear at vendors, and leftover pots convert to gold on load.
    index.html hooks: Bt (cost), Ys (cooldown), Qs (cast: not-enough text, generator gain), Ol (big button),
    Re (postSheet), be (potion kind), plus ABTree.wrapCast (castMul), ABSkillBar.fill (spenders only), ABFlasks.use. */
 (function (root) {
@@ -258,7 +258,9 @@
     return ch;
   }
   function potMode() { return on() ? (P().manaMode || "refill") : "legacy"; }
-  function potionKind(kind) { return kind === "mana" && potMode() === "off" ? "life" : kind; }
+  function manaPotsOn() { return potMode() !== "off"; }
+  /* v89c: 'off' does not rewrite mana pots as health. Callers must skip a null kind (no drop, no vendor row). */
+  function potionKind(kind) { return kind === "mana" && potMode() === "off" ? null : kind; }
   // ABFlasks.use for the blue potion; returns null to fall back to the legacy heal
   function potionUse(player, sheet, it, n, b, idx) {
     var m = potMode();
@@ -390,7 +392,7 @@
     isGen: isGen, allGens: allGens, genOfTree: genOfTree, owned: owned, chain: chain, picked: picked, toggle: toggle, setChain: setChain, next: next,
     cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
     strikeStep: strikeStep, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, barOk: barOk, cleanBar: cleanBar,
-    potMode: potMode, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
+    potMode: potMode, manaPotsOn: manaPotsOn, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
     _reset: function () { chainIdx = 0; lastGenAt = -1e9; },
     get chainIdx() { return chainIdx; }
   });

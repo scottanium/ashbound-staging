@@ -190,6 +190,7 @@
       "body.hud-editing.panel-open #belt-left,body.hud-editing.panel-open #belt-right{opacity:1!important}",
       "body.hud-editing #hud{pointer-events:none}",
       "body.hud-editing #ab-dodge{display:flex!important}",
+      "body.hud-editing #bossbar,body.hud-editing #bossbar.hidden{display:flex!important}",
       "body.hud-editing.panel-open #cast #skill-ult{visibility:visible!important}",
       "body.hud-editing #ab-arena-hud.ab-test-tray.hidden{display:flex!important}",
       "body.hud-editing #tutor,body.hud-editing #point-hint,body.hud-editing #hint,body.hud-editing #toasts{visibility:hidden!important}",
@@ -245,6 +246,13 @@
     st.sel = null;
     st.editing = true;
     document.body.classList.add("hud-editing");
+    var bb = document.getElementById("bossbar");
+    if (bb && (bb.classList.contains("hidden") || getComputedStyle(bb).display === "none")) {
+      bb.setAttribute("data-hudedit-preview", "1");
+      bb.classList.remove("hidden");
+      var nm = document.getElementById("boss-name");
+      if (nm && !nm.textContent) nm.textContent = "Boss";
+    }
     keepPaused();
     buildLayer();
     buildBar();
@@ -266,6 +274,16 @@
     st.idleDraft = null;
     st.editing = false; st.draft = null; st.sel = null; st.drag = null; st.pinch = null; st.ptrs = {};
     document.body.classList.remove("hud-editing");
+    var bb2 = document.getElementById("bossbar");
+    if (bb2 && bb2.getAttribute("data-hudedit-preview")) {
+      bb2.removeAttribute("data-hudedit-preview");
+      var live = document.body.classList.contains("boss-up");
+      if (!live) {
+        bb2.classList.add("hidden");
+        var nm2 = document.getElementById("boss-name");
+        if (nm2 && nm2.textContent === "Boss") nm2.textContent = "";
+      }
+    }
     ["ab-hudedit-layer", "ab-hudedit-bar", "ab-hudedit-show", "ab-hudedit-paste"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
     var s = state();
     if (s && s.ui) { s.ui.panel = st.prevPanel || null; s.ui.rev = (s.ui.rev || 0) + 1; }

@@ -253,11 +253,22 @@
       var ap = a.id === "flask-life" ? 1 : 0, bp = b.id === "flask-life" ? 1 : 0;
       return ap - bp;
     });
+    var manaOff = !!(window.ABFlasks && ABFlasks.manaPotsOn && !ABFlasks.manaPotsOn());
+    if (manaOff) {
+      /* v89c: mana slot is gone; health takes the primary flask seat next to Strike, and other HUD can use the freed space. */
+      var lifeOnly = manaKids.filter(function (el) { return el.id === "flask-life"; });
+      manaKids = [];
+      if (!lifeKids.length) lifeKids = lifeOnly;
+    }
     var blockers = (slotBoxes || []).concat([rect(q("#joystick"))]).filter(Boolean);
     var dodge = dodgeBoxFromStrike(strike, left);
     if (dodge) { blockers.push(dodge); st.dodge = dodge; }
-    placeCluster(lifeKids, strike, blockers, left ? -F.lifeDX : F.lifeDX, F.lifeDY, F, vw, vh, s, edge, parent);
-    placeCluster(manaKids, strike, blockers, left ? -F.manaDX : F.manaDX, F.manaDY, F, vw, vh, s, edge, parent, F.manaDropY);
+    if (manaOff && lifeKids.length) {
+      placeCluster(lifeKids, strike, blockers, left ? -F.manaDX : F.manaDX, F.manaDY, F, vw, vh, s, edge, parent);
+    } else {
+      placeCluster(lifeKids, strike, blockers, left ? -F.lifeDX : F.lifeDX, F.lifeDY, F, vw, vh, s, edge, parent);
+      placeCluster(manaKids, strike, blockers, left ? -F.manaDX : F.manaDX, F.manaDY, F, vw, vh, s, edge, parent, F.manaDropY);
+    }
   }
   function withFlaskInsets(c) {
     var F = flaskCfg();
