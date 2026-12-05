@@ -522,7 +522,7 @@
       }
     }
     // Unspent Cut: no Vein overflow shield
-    if (has(p, "unspent_cut") && T("unspent_cut").noVeinOverflow !== false) {
+    if (has(p, "unspent_cut") && T("unspent_cut").noVeinOverflow === true) {
       for (var bj = (p.buffs || []).length - 1; bj >= 0; bj--) if (p.buffs[bj].id === "brine_shield") p.buffs.splice(bj, 1);
     }
   }
@@ -544,10 +544,25 @@
     stats.splits++;
   }
 
-  // ---- sheet: Mereheart life halved ------------------------------------------------
+  // ---- sheet: class weapon Cost (lower defense / resists / move speed) -------------------
+  // v89d (Scott's rule): a class weapon Cost never lowers healing or resource gain. Only these sheet fields are touched:
+  // defense, res.*, moveSpeed (data: rules.items[id].penalty). Resists are clamped by the damage core at -30.
+  function applyPenalty(p, sheet) {
+    var ids = CW;
+    for (var i = 0; i < ids.length; i++) {
+      if (!has(p, ids[i])) continue;
+      var pen = T(ids[i]).penalty; if (!pen) continue;
+      if (pen.defensePct && sheet.defense != null) sheet.defense = Math.max(0, sheet.defense * (1 + pen.defensePct / 100));
+      if (pen.moveSpeedPct && sheet.moveSpeed != null) sheet.moveSpeed = Math.max(0.5, sheet.moveSpeed * (1 + pen.moveSpeedPct / 100));
+      var res = pen.res || {};
+      if (sheet.res) for (var k in res) if (sheet.res[k] != null) sheet.res[k] = sheet.res[k] + res[k];
+    }
+  }
+  function penaltyOf(id) { return T(id).penalty || null; }
   function postSheet(p, sheet) {
     if (!on() || !p || !sheet) return sheet;
-    if (has(p, "mereheart")) sheet.life = Math.max(1, Math.round(sheet.life * (T("mereheart").lifeMul == null ? 0.5 : T("mereheart").lifeMul)));
+    if (has(p, "mereheart") && T("mereheart").lifeMul != null) sheet.life = Math.max(1, Math.round(sheet.life * T("mereheart").lifeMul)); /* v89d: off (no lifeMul in data) */
+    applyPenalty(p, sheet);
     return sheet;
   }
 
@@ -567,8 +582,8 @@
       var p = st && st.player, kind = opts && opts.kind;
       if (on() && p && has(p, "unspent_cut")) {
         var c = T("unspent_cut");
-        if (kind === "leech" && c.noLeech !== false) return 0;
-        if (kind === "hit" && c.noLifeOnHit !== false) return 0;
+        if (kind === "leech" && c.noLeech === true) return 0; /* v89d: off unless data says so; class weapon Costs never cut healing */
+        if (kind === "hit" && c.noLifeOnHit === true) return 0;
       }
       return orig.apply(this, arguments);
     };
@@ -632,25 +647,39 @@
     if (d.classWeapon && d.classId) {
       var names = R().classNames || {};
       h += '<div class="ttpc-class" data-ttpc-class="1">' + esc(String(TX().classReq || "Requires class: {class}").replace("{class}", names[d.classId] || d.classId)) + "</div>";
-      h += '<div class="ttpc-tag" data-ttpc-tag="1">Class weapon \u00b7 Ashen \u00b7 T30+ Ember Rift bosses only</div>';
+      h += '<div class="ttpc-tag" data-ttpc-tag="1">' + esc(TX().classTag || "Class weapon \u00b7 Ashen and above \u00b7 T30+ Ember Rift bosses only") + "</div>";
     }
-    var costs = COSTS[id];
+    var costs = costLines(id);
     if (costs && costs.length) {
       h += '<div class="ttpc-cost" data-ttpc-cost="1"><span class="ttpc-cost-head">' + esc(TX().costHead || "Cost") + ":</span> " + esc(costs.join(" ")) + "</div>";
     }
     return h;
   }
+  /* v89d: Cost lines come from data (rules.items[id].costLines) plus the numbers in rules.items[id].penalty, so the card always matches the tuning.
+     Old built-in lines stay only for the regular uniques that have a Cost line. */
   var COSTS = {
-    kilns_due: ["Life tithe: each Brand, spark or challenge spender costs 2% of your max life. Generators do not.", "Flasks heal half.", "No cheat-deaths."],
-    mereheart: ["Your life is halved."],
-    rowmother: ["No vanish (Out of Sight, Into the Dusk untargetable) and no first strike from hiding (The First Blow)."],
-    unspent_cut: ["No leech.", "No life on hit.", "No Vein overflow shield (Brine Shell).", "Flasks heal half."],
-    unrung: ["Slow hymns do not slow (Slow Hymn, Quiet Room).", "Shield hymns give no shield (Iron Hymn, Bronze Ward)."],
     open_palms: ["Every 4th swing spends half your shield defense for 4s."],
     standing_tower: ["Only while you stand still; it fades when you step."],
     graven_debt: ["When the bank overflows its cap, you are stunned for 1.5s."],
     deferred_coil: ["The postponed damage is still paid, over the next 4s."]
   };
+  function penaltyLines(id) {
+    var c = T(id), pen = c.penalty, tx = TX(), out = [];
+    if (!pen) return out;
+    var f = function (t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ""; }); };
+    if (pen.defensePct) out.push(f(tx.penaltyDefense || "Defense {n}%.", { n: pen.defensePct }));
+    var res = pen.res || {}, keys = Object.keys(res), names = tx.resNames || {};
+    if (keys.length > 1 && keys.every(function (k) { return res[k] === res[keys[0]]; }) && keys.length >= 4) out.push(f(tx.penaltyResAll || "All resistances {n}.", { n: res[keys[0]] }));
+    else keys.forEach(function (k) { out.push(f(tx.penaltyRes || "{name} resistance {n}.", { name: names[k] || k, n: res[k] })); });
+    if (pen.moveSpeedPct) out.push(f(tx.penaltyMove || "Move speed {n}%.", { n: pen.moveSpeedPct }));
+    return out;
+  }
+  function costLines(id) {
+    var c = T(id);
+    if (c.costLines || c.penalty) return (c.costLines || []).concat(penaltyLines(id));
+    return COSTS[id];
+  }
+
 
   function wrapTooltip() {
     if (!root.ABEffects || !ABEffects.tooltipHtml || ABEffects.__ttpc) return;
@@ -760,7 +789,7 @@
     ALL: ALL, CLASS_WEAPONS: CW, REGULARS: REG,
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
     dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon, onProjectileHit: onProjectileHit,
-    noVanish: noVanish, noHideStrike: noHideStrike, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
+    noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, costLines: costLines, penaltyOf: penaltyOf, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,
     // test hook: record non-tree casts (called by skillSpeed detection)
     onCast: onCast
