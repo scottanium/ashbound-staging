@@ -67,16 +67,9 @@
    "cheatBlocked": "Kiln's Due: no cheat-death. You fall.",
    "stunned": "Graven Debt overflows: stunned for {s}s.",
    "classTag": "Class weapon · Ashen and above · T30+ Ember Rift bosses only",
-   "penaltyDefense": "Defense {n}%.",
-   "penaltyRes": "{name} resistance {n}.",
-   "penaltyResAll": "All resistances {n}.",
-   "penaltyMove": "Move speed {n}%.",
-   "resNames": {
-    "fire": "Fire",
-    "cold": "Cold",
-    "lightning": "Lightning",
-    "poison": "Poison"
-   }
+   "penaltyDamageTaken": "You take {n}% more damage.",
+   "bonusDamageDealt": "You deal {n}% more damage.",
+   "bonusHead": "Bonus"
   },
   "allNew": {
    "ilvl": 80,
@@ -97,33 +90,30 @@
     "lifeTithePct": 2,
     "lifeTitheSkipGenerators": true,
     "noCheatDeath": true,
-    "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, 30% less defense, -20 fire resistance (v89d: flasks heal half was removed; healing is never cut).",
+    "about": "Weapon mods use the pre-fix Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage; in return you deal 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor).",
     "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
     "penalty": {
-     "defensePct": -30,
-     "res": {
-      "fire": -20
-     }
+     "damageTakenPct": 25
     },
     "costLines": [
      "Life tithe: each Brand, spark or challenge spender costs 2% of your max life. Generators do not.",
      "No cheat-deaths."
-    ]
+    ],
+    "bonus": {
+     "damageDealtPct": 25
+    }
    },
    "mereheart": {
     "servantEchoPct": 50,
     "playerEchoPct": 50,
     "penalty": {
-     "res": {
-      "fire": -20,
-      "cold": -20,
-      "lightning": -20,
-      "poison": -20
-     },
-     "moveSpeedPct": -10
+     "damageTakenPct": 25
     },
     "costLines": [],
-    "about": "Your hit calls a 50% echo through a servant; a servant hit echoes 50% of your weapon hit. Cost (v89d, was 'life halved'): all resistances -20 and move speed -10%."
+    "about": "Your hit calls a 50% echo through a servant; a servant hit echoes 50% of your weapon hit. Cost (v89e, was all resists -20 and move speed -10%): you take 25% more damage; in return you deal 25% more damage. Resists and move speed are untouched.",
+    "bonus": {
+     "damageDealtPct": 25
+    }
    },
    "rowmother": {
     "bitePct": 70,
@@ -136,20 +126,26 @@
     "blockVanish": true,
     "blockFirstStrike": true,
     "penalty": {
-     "defensePct": -20
+     "damageTakenPct": 25
     },
     "costLines": [
      "No vanish (Out of Sight, Into the Dusk untargetable) and no first strike from hiding (The First Blow)."
-    ]
+    ],
+    "bonus": {
+     "damageDealtPct": 25
+    },
+    "about": "Cost (v89e, was 20% less defense): you take 25% more damage; in return you deal 25% more damage. Still no vanish and no first strike from hiding."
    },
    "unspent_cut": {
     "skillSpeedPct": 25,
-    "about": "Weapon mods use the pre-fix Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89d, was no leech / no life on hit / no Vein shield / flasks heal half): 20% less defense and 12% slower movement. Leech, life on hit and flasks are never cut.",
+    "about": "Weapon mods use the pre-fix Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage; in return you deal 25% more damage. Leech, life on hit and regen are never cut.",
     "penalty": {
-     "defensePct": -20,
-     "moveSpeedPct": -12
+     "damageTakenPct": 25
     },
-    "costLines": []
+    "costLines": [],
+    "bonus": {
+     "damageDealtPct": 25
+    }
    },
    "unrung": {
     "skills": [
@@ -179,17 +175,15 @@
      "quiet_room"
     ],
     "penalty": {
-     "defensePct": -20,
-     "res": {
-      "fire": -10,
-      "cold": -10,
-      "lightning": -10,
-      "poison": -10
-     }
+     "damageTakenPct": 25
     },
     "costLines": [
      "Slow hymns do not slow (Slow Hymn, Quiet Room)."
-    ]
+    ],
+    "bonus": {
+     "damageDealtPct": 25
+    },
+    "about": "Cost (v89e, was 20% less defense and -10 all resists): you take 25% more damage; in return you deal 25% more damage. Slow hymns still do not slow."
    },
    "echo_palms": {
     "delaySec": 0.8
@@ -248,7 +242,7 @@
    }
   },
   "margin": {
-   "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do.",
+   "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do. v89e: every class weapon Cost is now 'you take X% more damage' paired with 'you deal X% more damage' (rules.items[id].penalty.damageTakenPct and .bonus.damageDealtPct, 25 / 25 to start), so no Cost lowers a sheet stat that skills scale from (armor, resists, move speed). The margin test multiplies the weapon's DPS by 1 + damageDealtPct/100 because the bonus is part of the item's power; powerTrim was lowered so the worst roll WITH that multiplier still clears classUniqueMarginPct.",
    "classUniqueMarginPct": 20,
    "classUniqueCeilingMul": 3.5,
    "testIlvls": [
@@ -259,9 +253,8 @@
    ]
   },
   "drawbackRule": {
-   "about": "Scott's rule (Dec 5 2026): a class weapon Cost must never lower healing or resource gain: no weaker flasks, life regen, leech, life on hit, Focus/mana gain or regen, generator gain, and no blocked or paused regen. Allowed: higher costs (life tithe on spenders), longer cooldowns, taking more damage (lower resists / defense), move speed, no cheat-death, self-damage, conditional or build restrictions. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce this.",
+   "about": "Scott's rule (Dec 5 2026, refined in four steps). PROTECTED, never cut by a class weapon Cost: the character's own life gain (life regen, leech, life on hit and on kill, heals from skills, passives and tree nodes) and resource generation (generator gain, regen, on-hit and on-kill gain, paused regen). NOT protected: potions and flasks (a Cost may weaken or remove them; none does today). ALLOWED: higher costs (life tithe on spenders), longer cooldowns, taking more damage, no cheat-death, self-damage, conditional or build restrictions, and a smaller or partly reserved MAX resource pool (penalty.maxManaPct negative, penalty.reserveManaPct positive; the test requires the effective pool to stay >= resourcePool.minPoolOverTopSpender x the most expensive spender cost for that class). v89e: Costs must not lower any sheet stat that skills scale from (defense, resists, move speed), so the stat penalty keys are forbidden and damage taken replaces them. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce all of this.",
    "forbiddenKeys": [
-    "flaskMul",
     "noLeech",
     "noLifeOnHit",
     "noVeinOverflow",
@@ -272,7 +265,29 @@
     "genGainMul",
     "focusGainMul",
     "disableShieldHymns"
-   ]
+   ],
+   "forbiddenStatPenaltyKeys": [
+    "defensePct",
+    "moveSpeedPct",
+    "res"
+   ],
+   "allowedPenaltyKeys": [
+    "damageTakenPct",
+    "maxManaPct",
+    "reserveManaPct"
+   ],
+   "allowedBonusKeys": [
+    "damageDealtPct"
+   ],
+   "resourcePool": {
+    "about": "Max resource may be reduced or partly reserved (never generation). Effective pool = worn max mana/Focus x (1 + maxManaPct/100) x (1 - reserveManaPct/100). It must stay at least minPoolOverTopSpender times the cost of the class's most expensive spender at max rank after cost multipliers (data/genspend.json spender costMul). No class weapon uses this yet (v89e); the rule and test allow it.",
+    "minPoolOverTopSpender": 1.5,
+    "keys": {
+     "max": "maxManaPct",
+     "reserve": "reserveManaPct"
+    }
+   },
+   "potions": "Potions and flasks are not protected: flaskMul may be below 1 or 0 in a Cost. None of the five class weapons does that today."
   }
  },
  "uniques": [
@@ -327,7 +342,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.15
+   "powerTrim": 1.04
   },
   {
    "id": "mereheart",
@@ -381,7 +396,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.9
+   "powerTrim": 1.66
   },
   {
    "id": "rowmother",
@@ -434,7 +449,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.4
+   "powerTrim": 1.22
   },
   {
    "id": "unspent_cut",
@@ -473,7 +488,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.65
+   "powerTrim": 1.46
   },
   {
    "id": "unrung",
@@ -527,7 +542,7 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.45
+   "powerTrim": 1.32
   },
   {
    "id": "echo_palms",

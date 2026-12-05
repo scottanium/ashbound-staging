@@ -587,6 +587,42 @@
           "text": "Kiln's Due: flasks heal half is gone; instead 30% less defense and -20 fire resistance (the 2% life tithe on spenders and no cheat-death stay). Mereheart: life halved is gone; instead -20 to all resistances and 10% slower movement. Rowmother: 20% less defense (no vanish and no first strike from hiding stay). The Unspent Cut: no leech / no life on hit / no Vein shield / flasks half are gone; instead 20% less defense and 12% slower movement. The Unrung: slow hymns still do not slow; shield hymns give their shield again; instead 20% less defense and -10 to all resistances."
         }
       ]
+    },
+    "v89e": {
+      "title": "What's new in v89e",
+      "intro": "Class weapon Costs no longer lower your defense, resistances or move speed. Instead you take 25% more damage and deal 25% more damage.",
+      "lookAt": [
+        {
+          "what": "Class weapon card",
+          "where": "TEST tools, All new uniques (or a T30+ Ember Rift boss). Open any class weapon.",
+          "feel": "A red Cost line says 'You take 25% more damage.' and a green Bonus line says 'You deal 25% more damage.' No Cost line mentions defense, resistances or move speed."
+        },
+        {
+          "what": "Taking more damage",
+          "where": "Wear a class weapon and let a monster hit you.",
+          "feel": "Every hit and every burn tick takes a quarter more life than it did without the weapon. Your armor, resistances and move speed are exactly as before."
+        },
+        {
+          "what": "Dealing more damage",
+          "where": "Wear a class weapon and hit a training dummy.",
+          "feel": "Your hits and skills do a quarter more damage. The compare card still shows the weapon's own damage, so the bonus comes on top of that number."
+        },
+        {
+          "what": "Warden armor skills",
+          "where": "Cinder Warden with Kiln's Due, Spiteplate and The Wall That Burns.",
+          "feel": "Your armor is not cut any more, so Spiteplate's reply and The Wall That Burns' armor damage stay at full strength."
+        }
+      ],
+      "items": [
+        {
+          "id": "class-uniques-damage-trade",
+          "text": "Kiln's Due, Mereheart, Rowmother, The Unspent Cut and The Unrung: the old lower-defense / lower-resistance / slower-movement Costs are gone. Each now has 'you take 25% more damage' paired with 'you deal 25% more damage' (data/uniques-ttpc120.json rules.items[id].penalty and .bonus). The Kiln's Due 2% spender life tithe and no cheat-death, Rowmother's no vanish and no first strike from hiding, and The Unrung's slow hymns stay."
+        },
+        {
+          "id": "class-uniques-margin",
+          "text": "powerTrim on each class weapon was lowered to make room for the damage bonus: even the worst roll, with the 25% bonus counted, still beats the best Ashen weapon by at least 20% at item levels 50, 54, 65 and 80."
+        }
+      ]
     }
   }
 }
