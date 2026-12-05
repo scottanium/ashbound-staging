@@ -345,7 +345,7 @@
     hud.appendChild(btn);
     btnCdEl = btn.querySelector(".abd-cd");
     btn.querySelector(".abd-lbl").textContent = (dodgeCfg() || {}).label || "DODGE";
-    var fire = function (e) { e.preventDefault(); e.stopPropagation(); tryDodge(); };
+    var fire = function (e) { e.preventDefault(); e.stopPropagation(); if (root.ABActions && ABActions.fire("dodge", true, "touch")) return; tryDodge(); };
     btn.addEventListener("pointerdown", fire);
     return btn;
   }
@@ -406,6 +406,9 @@
     return !isTown(w);
   }
   function onKey(e) {
+    /* v89b: when the named-action map owns this key (ShiftLeft/ShiftRight -> 'dodge'),
+       the central ABActions dispatcher in index.html fires it; do not also tryDodge here. */
+    if (root.ABActions && ABActions.keyAction && ABActions.keyAction(e.code)) return;
     var D = dodgeCfg(); if (!D || !D.key) return;
     if (e.key === D.key || e.code === "ShiftLeft" && D.key === "Shift") {
       var t = e.target; if (t && /input|textarea/i.test(t.tagName || "")) return;
