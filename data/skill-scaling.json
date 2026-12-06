@@ -85,7 +85,7 @@
     "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
   },
   "hit": {
-    "about": "v90g (TTPC-151): the headline on a skill popup. Hits for ~lo-hi is the real average-roll hit after every multiplier on your current sheet (before crits and enemy resists), from the same math the skill uses. The kind line says which scaling the skill follows. Numbers use compact units (k = thousand, M = million).",
+    "about": "v90g (TTPC-151): the headline on a skill popup. Hits for ~lo-hi is the real average-roll hit after every multiplier on your current sheet (before crits and enemy resists), from the same math the skill uses. The kind line says which scaling the skill follows. Numbers use compact units (k = thousand, M = million). v90h: the Fire / Cold / Shock / Poison chip shows the real element after every multiplier on your current sheet (the fire part of the same estimator as Hits for), not the skill's base number. {lo}–{hi} uses the same compact units.",
     "headline": "Hits for ~{lo}–{hi}",
     "headlineOne": "Hits for ~{lo}",
     "weapon": "Weapon skill: {pct}% of your weapon hit, weapon fire included",
@@ -102,6 +102,15 @@
     "units": {
       "k": 1000,
       "M": 1000000
+    },
+    "elemChip": "{lo}–{hi}",
+    "elemChipOne": "{lo}",
+    "elemKeys": {
+      "Fire": "fire",
+      "Cold": "cold",
+      "Poison": "poison",
+      "Shock": "light",
+      "Lightning": "light"
     }
   }
 }

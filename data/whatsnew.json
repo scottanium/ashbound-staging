@@ -1098,6 +1098,23 @@
           "text": "Skill ranks from gear are whole numbers (Rank 21, not 21.2) and Focus per hit shows whole numbers from 10 up."
         }
       ]
+    },
+    "v90h": {
+      "title": "What's new in v90h",
+      "intro": "The Fire (and Cold, Shock, Poison) number on a skill window is now the real damage after all your bonuses, not the skill's tiny base number.",
+      "lookAt": [
+        {
+          "what": "Fire chip on a skill window",
+          "where": "Skills panel: tap Searing Brand or Cinder Spark.",
+          "feel": "The Fire chip shows a number in the same range as 'Hits for', not 23-31. The next-rank arrow on that chip is the real change too. The window still fits with no scrolling."
+        }
+      ],
+      "items": [
+        {
+          "id": "elemchip",
+          "text": "Fire, Cold, Shock and Poison chips show the actual element after every multiplier on your current sheet. The Hits for headline and the Weapon damage chip stay as they were."
+        }
+      ]
     }
   }
 }
