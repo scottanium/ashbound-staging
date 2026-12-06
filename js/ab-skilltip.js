@@ -49,6 +49,37 @@
   function tmpl(l) { return String(l).replace(/\d+(\.\d+)?/g, "#"); }
   function focusNum(tag) { var m = /([\d.]+)\s*Focus/.exec(tag || ""); return m ? m[1] : null; }
 
+  // ---- v90g: hit headline + scaling kind (strings in data/skill-scaling.json "hit") ---------------------------------------------
+  function HS() { return (D().skillScaling || {}).hit || {}; }
+  function H(k, v) { return fill(HS()[k], v); }
+  function compact(x) {
+    x = Math.max(0, Number(x) || 0); var u = HS().units || { k: 1000, M: 1000000 };
+    if (x >= u.M) return (x / u.M >= 100 ? Math.round(x / u.M) : Math.round(x / u.M * 10) / 10) + "M";
+    if (x >= u.k) return (x / u.k >= 100 ? Math.round(x / u.k) : Math.round(x / u.k * 10) / 10) + "k";
+    return String(Math.round(x));
+  }
+  // ctx for body(): { lo, hi, kind } or null. Uses ABHitEst (index.html), the same Ni / La math the skill casts with.
+  function hitCtx(e, d, rank) {
+    var est = root.ABHitEst;
+    if (!est || !d || d.type !== "active" || !(d.usesWeapon || d.damageKind === "spell")) return null;
+    var r; try { r = est.skill(e, d, Math.max(1, rank || 1)); } catch (x) { return null; }
+    if (!r || !(r[1] > 0)) return null;
+    var pr = d.params || {}, T = (D().tune || {}), o = { lo: compact(r[0]), hi: compact(r[1]), kind: "" };
+    if (d.usesWeapon) {
+      var pm = pr.physMult ? pr.physMult[0] + Math.max(0, rank - 1) * (pr.physMult[1] || 0) : 1;
+      o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * 100) });
+    } else {
+      var el = pr.fire ? "fire" : pr.cold ? "cold" : pr.light ? "light" : pr.poison ? "poison" : "";
+      o.kind = el ? H("spell", { elem: (HS().elems || {})[el] || el }) : H("spellNone");
+    }
+    return o;
+  }
+  function hitHtml(h) {
+    if (!h) return "";
+    var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
+    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
+  }
+
   // ---- skill detail body -----------------------------------------------------------------------------------------------
   // ctx: d, p, unlocked, rank, shown, nextRank (0 = none), nextIn (points), curLines, nextLines (rankLines, scale lines removed),
   //      genLines, scaleLines, sigLine, ultLine, paceBlock, gTag, gTagNext, cd, cdNext, node, tree, pts, isGen
@@ -108,6 +139,7 @@
     return '<p class="sk-rank ' + (ctx.unlocked ? "is-on" : "is-locked") + '">' + esc(rankLine) + "</p>" +
       (ctx.paceBlock || "") +
       (desc ? '<p class="sk-desc">' + esc(desc) + "</p>" : "") +
+      hitHtml(ctx.hit) +
       (chips ? '<div class="sk-chips">' + chips + "</div>" : "") +
       (ctx.sigLine ? '<p class="sk-sig">' + esc(ctx.sigLine) + "</p>" : "") +
       (notesHtml ? '<div class="sk-notes">' + notesHtml + "</div>" : "") + up + ult;
@@ -138,6 +170,7 @@
     o.push(q + " .sk-rank{margin:0 0 3px;font-size:" + np + "px;line-height:1.2;font-weight:700}");
     o.push(q + " .sk-rank.is-on{color:#8fe3a0}" + q + " .sk-rank.is-locked{color:#c9b98f}");
     o.push(q + " .sk-desc{margin:0 0 4px;font-size:" + dp + "px;line-height:var(--sk-lh,1.25);color:var(--text,#e8dccb)}");
+    o.push(q + " .sk-hit{margin:0 0 4px;line-height:1.2}" + q + " .sk-hit b{display:block;font-size:" + num(ty.hitPx, 14) + "px;color:#ffd98a;font-weight:800}" + q + " .sk-hit span{display:block;font-size:" + num(ty.kindPx, 10.5) + "px;color:#b9d6a8}");
     o.push(q + " .sk-chips{display:flex;flex-wrap:wrap;gap:var(--sk-gap,4px) 5px;margin:0 0 4px}");
     o.push(q + " .sk-chip{display:inline-flex;align-items:baseline;gap:4px;padding:2px 6px;border:1px solid rgba(232,168,92,.28);border-radius:5px;background:rgba(0,0,0,.28);max-width:100%;font-size:" + dp + "px}");
     o.push(q + " .sk-chip i{font-style:normal;font-size:" + lp + "px;color:var(--muted,#b3a58f);letter-spacing:.02em}");
@@ -307,6 +340,6 @@
     var el = document.createElement("style"); el.id = CSS_ID + "-tree"; el.textContent = o.join("\n"); document.head.appendChild(el);
   }
 
-  Object.assign(api, { enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList });
+  Object.assign(api, { hitCtx: hitCtx, compact: compact, enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList });
   root.ABSkillTip = api;
 })(typeof window !== "undefined" ? window : this);

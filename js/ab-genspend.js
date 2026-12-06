@@ -284,7 +284,7 @@
     if (isGen(def.id)) return txt("genTag") + " \u00b7 " + txt("genGain", { n: fmt(gainOf(p, def.id, null) || gainOfRank(def, rank)) });
     return txt("spenderTag") + " \u00b7 " + txt("cost", { n: fmt(cost(def, rank, legacyCost(def, rank))) });
   }
-  function fmt(n) { n = +n || 0; return String(Math.round(n * 10) / 10); }
+  function fmt(n) { n = +n || 0; return String(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10); } // v90g: whole numbers from 10 up (Focus +35, not +35.2)
   function lines(def, rank, p) {
     if (!on() || !def || def.type !== "active") return [];
     var out = [];
