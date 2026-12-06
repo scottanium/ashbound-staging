@@ -6,6 +6,33 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90j2": {
+      "title": "What's new in v90j2",
+      "intro": "Two effects that still looked like the old flat pixel art are repainted: the Ash Ward barrier and the flame ring that bursts off you when you swing Searing Brand.",
+      "lookAt": [
+        {
+          "what": "Ash Ward barrier",
+          "where": "Cinder Warden: cast Ash Ward.",
+          "feel": "A see-through glowing ember dome sits around you instead of the white double circle. It dims as the shield is used up and flickers when nearly gone. You can still see your hero through it."
+        },
+        {
+          "what": "Swing flame ring",
+          "where": "Cinder Warden: tap the main attack, even with nothing near you.",
+          "feel": "A small painted ring of fire flashes at your feet with the swing, instead of the flat orange ring. It is a compact, quick flash."
+        },
+        {
+          "what": "Skill-ready ring",
+          "where": "Stand near 3+ enemies with Cinder Bloom ready.",
+          "feel": "The thin ring at your feet is now a soft painted gold rune circle."
+        }
+      ],
+      "items": [
+        {
+          "id": "wardpaint",
+          "text": "Painted Ash Ward dome, painted fire flash under the Searing Brand swing, painted skill-ready ring. Low FX keeps the dome without the shimmer. Add ?fxart=0 to the address to see the old versions."
+        }
+      ]
+    },
     "v90j": {
       "title": "What's new in v90j",
       "intro": "Four Cinder Warden fire skills now use painted fire effects instead of the old flat shapes. This is a sample: if you like the look, every class gets the same treatment.",

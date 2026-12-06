@@ -1,12 +1,12 @@
 {
- "version": "r75-v90j-fx",
- "about": "TTPC-153 painted skill FX (sample: Cinder Warden Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain). Sizes are world units x the shape's r unless rel:false; t = [start,end] share of the shape's life; plane ground = lies on the floor (iso), screen = upright billboard; blend lighter (glow) or over (solid). Rebuild the atlas with tools/r75_fx_atlas.py; it only rewrites atlas + sprites.",
+ "version": "r78-v90j2-fx",
+ "about": "TTPC-153 painted skill FX (sample: Cinder Warden Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain). Sizes are world units x the shape's r unless rel:false; t = [start,end] share of the shape's life; plane ground = lies on the floor (iso), screen = upright billboard; blend lighter (glow) or over (solid). Rebuild the atlas with tools/r75_fx_atlas.py; it only rewrites atlas + sprites. v90j2: 'blast' (painted fire shockwave ring, replaces the flat procedural ring under the Searing Brand swing) and 'dome' (painted protective shimmer); 'auras' lists buff ids whose hero aura is drawn from a painted sprite instead of code strokes (drawn by ABSkillFx drawAuras, honors ?fxart=0 and low FX).",
  "enabled": true,
  "atlas": {
   "src": "assets/fx/ember-fx.webp",
   "w": 512,
-  "h": 568,
-  "bytes": 130890
+  "h": 832,
+  "bytes": 177074
  },
  "sprites": {
   "bloom": [
@@ -21,87 +21,99 @@
    192,
    192
   ],
-  "scorch": [
+  "blast": [
    0,
+   194,
+   192,
+   192
+  ],
+  "scorch": [
+   194,
    194,
    176,
    176
   ],
+  "dome": [
+   0,
+   388,
+   208,
+   160
+  ],
   "slash": [
-   178,
-   194,
+   0,
+   550,
    320,
    150
   ],
   "shock": [
-   0,
-   372,
+   322,
+   550,
    128,
    128
   ],
   "fireball": [
-   130,
-   372,
+   0,
+   702,
    176,
    84
   ],
   "flame0": [
-   308,
-   372,
+   178,
+   702,
    44,
    72
   ],
   "flame1": [
-   354,
-   372,
+   224,
+   702,
    44,
    72
   ],
   "flame2": [
-   400,
-   372,
+   270,
+   702,
    44,
    72
   ],
   "flame3": [
-   446,
-   372,
+   316,
+   702,
    44,
    72
   ],
   "flare": [
-   0,
-   502,
+   362,
+   702,
    64,
    64
   ],
   "smoke0": [
-   66,
-   502,
+   428,
+   702,
    64,
    44
   ],
   "smoke1": [
-   132,
-   502,
+   0,
+   788,
    64,
    44
   ],
   "smoke2": [
-   198,
-   502,
+   66,
+   788,
    64,
    44
   ],
   "smoke3": [
-   264,
-   502,
+   132,
+   788,
    64,
    44
   ],
   "streak": [
-   330,
-   502,
+   198,
+   788,
    128,
    28
   ]
@@ -170,25 +182,25 @@
       "fancy": true
      },
      {
-      "sprite": "shock",
+      "sprite": "blast",
       "plane": "ground",
       "size": [
        1.5,
        1.5
       ],
       "grow": [
-       0.4,
-       1.1
+       0.3,
+       1.05
       ],
-      "growT": 0.6,
+      "growT": 0.55,
       "face": false,
       "t": [
-       0.1,
-       1
+       0.06,
+       0.7
       ],
       "fadeIn": 0.05,
-      "fadeOut": 0.3,
-      "alpha": 0.35,
+      "fadeOut": 0.25,
+      "alpha": 0.55,
       "fancy": true
      }
     ]
@@ -651,5 +663,35 @@
    "glowAlpha": 0.45,
    "emitKind": "art_flame"
   }
+ },
+ "auras": {
+  "ash_ward": {
+   "about": "Ash Ward: translucent cracked-ember dome in front of the hero; brightness follows the remaining absorb",
+   "sprite": "dome",
+   "size": [
+    1.75,
+    1.35
+   ],
+   "cy": 0.58,
+   "alpha": 0.62,
+   "minFrac": 0.45,
+   "breathe": 0.025,
+   "breatheRate": 2.4,
+   "shimmer": {
+    "alpha": 0.28,
+    "scale": 0.93,
+    "dy": 0.05,
+    "rate": 3.1
+   },
+   "lowFlickerBelow": 0.25
+  }
+ },
+ "ready": {
+  "about": "hero 'use it now' ring (skill ready cue): painted rune circle on the floor instead of a thin stroked circle",
+  "sprite": "rune",
+  "size": 1.55,
+  "flashGrow": 0.5,
+  "alpha": 0.5,
+  "spin": 0.25
  }
 }
