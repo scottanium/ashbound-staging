@@ -38,6 +38,7 @@
     for (var k in DEF) o[k] = b[k] != null ? b[k] : DEF[k];
     ["showFloor", "showFixedStats", "keepShowWord", "keepTip", "rowMinH", "rowGap", "rowFont", "rowPadX", "keepW", "singleRow", "fitContent", "effectWrap", "noScroll"].forEach(function (k) { if (b[k] != null) o[k] = b[k]; });
     if (b.type) o.type = b.type;
+    if (b.fit) o.fit = b.fit;
     return o;
   }
 
@@ -77,6 +78,92 @@
       Pfx + "[data-le-fit='4'] .unique-sig-name," + Pfx + "[data-le-fit='5'] .unique-sig-name{font-size:" + Math.max(13, Nm-1) + "px !important}"
     ].join("\n");
   }
+
+  /* v90c: view-only fit. Density levels trim spacing and redundant tags only; typography sizes stay in itemBox.type.
+     Every number comes from data/ui.json itemBox.fit (levels 1 and 4). */
+  function fitCss(c) {
+    var f = c.fit || {}, L = f.levels || {}, L1 = L["1"] || {}, L4 = L["4"] || {};
+    var Pfx = "html.ua-ready :is(#panel,body) .detail.item-pop";
+    var up = function (n) { var a = [], i; for (i = n; i <= 5; i++) a.push("[data-ib-d='" + i + "']"); return ":is(" + a.join(",") + ")"; };
+    var o = [];
+    /* always: the pinned requirements line and Awaken bubbles share one row when the card is wide enough */
+    o.push(Pfx + " .ib-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px}");
+    o.push(Pfx + " .ib-foot > *{margin:0 !important;float:none}");
+    o.push(Pfx + " .ib-foot .aw-card-line{display:inline-flex !important;margin:0 !important}");
+    if (f.inlineCompare === "hide") {
+      o.push(Pfx + " .detail-scroll > .compare," + Pfx + " .detail-scroll > .compare-dual[data-slots='1']{display:none !important}");
+      o.push(Pfx + " .detail-scroll > .ib-dpsline{display:block;text-align:center;font-size:" + (f.dpsPx || 10.5) + "px;line-height:1.2;margin:0 0 1px;color:#6fdc7a}");
+      o.push(Pfx + " .detail-scroll > .ib-dpsline.bad{color:#ff6a5a}");
+      o.push(Pfx + " .detail-scroll > .ib-dpsline .ib-dpslab{color:#8a7a64;font-weight:400}");
+      o.push(Pfx + " .detail-scroll > .ib-dpsline b{font-weight:700}");
+    }
+    if (f.equippedPlaque === "overlay" || f.equippedPlaque === "slim") {
+      o.push(Pfx + " .item-pop-worn{display:block !important;margin:0 !important;padding:0 14px !important;border:0 !important;border-image:none !important;font-size:9px !important;line-height:12px !important;letter-spacing:.22em;text-align:center;color:#d9b86a;text-transform:uppercase}");
+    }
+    /* overflow-x hidden made these three their own scrollers (a 2px wobble); clip instead so nothing in a card scrolls but .detail-scroll */
+    o.push(Pfx + " .unique-sig," + Pfx + " .ttpc-cost," + Pfx + " .ttpc-bonus{overflow:clip !important;overflow-clip-margin:3px}");
+    if (f.hideDodgeWhileOpen) o.push("body.item-pop-open #ab-dodge{visibility:hidden !important;pointer-events:none !important}");
+    /* set items: the set block (name, piece list, bonuses) was the first thing in the scroll and pushed the real stats below the fold.
+       It now sits under the affixes, the piece names run as one wrapped line, and the bonuses are info-size lines. */
+    var SP = f.setPx || {};
+    o.push(Pfx + " .detail-scroll .item-set{display:block;margin:3px 0 0;padding:3px 4px 0;border-top:1px solid rgba(154,116,72,.35);text-align:left}");
+    o.push(Pfx + " .detail-scroll .item-set .item-set-name{display:block;font-size:" + (SP.name || 11.5) + "px;font-weight:700;line-height:1.2;margin:0 0 1px}");
+    o.push(Pfx + " .detail-scroll .item-set .item-set-piece{display:inline;font-size:" + (SP.piece || 9.5) + "px !important;line-height:1.25;margin:0}");
+    o.push(Pfx + " .detail-scroll .item-set .item-set-piece + .item-set-piece::before{content:'\\00b7';margin:0 4px;opacity:.7}");
+    o.push(Pfx + " .detail-scroll .item-set .item-set-bonus{display:block;font-size:" + (SP.bonus || 10.5) + "px !important;line-height:1.2;margin:0}");
+    /* level 1: tighter spacing */
+    var s1 = up(1);
+    o.push(Pfx + s1 + " .detail-scroll .affix{min-height:" + (L1.affixMinH || 0) + "px !important;line-height:" + (L1.lineHeight || 1.2) + " !important}");
+    o.push(Pfx + s1 + " .detail-scroll .le-base{line-height:" + (L1.lineHeight || 1.2) + " !important}");
+    o.push(Pfx + s1 + " .unique-sig," + Pfx + s1 + " .unique-sig.capstone{margin:" + (L1.sigMargin || "3px 0 2px") + " !important;line-height:" + (L1.lineHeight || 1.2) + " !important}");
+    o.push(Pfx + s1 + " .unique-sig .unique-sig-name{margin:" + (L1.sigNameMargin || "0") + " !important}");
+    o.push(Pfx + s1 + " .ttpc-cost," + Pfx + s1 + " .ttpc-bonus," + Pfx + s1 + " .ttpc-tag{margin:" + (L1.costMargin || "1px 0") + " !important}");
+    o.push(Pfx + s1 + " .detail-scroll{padding-left:" + (L1.scrollPadX != null ? L1.scrollPadX : 2) + "px !important;padding-right:" + (L1.scrollPadX != null ? L1.scrollPadX : 2) + "px !important}");
+    o.push(Pfx + s1 + " .detail-head{padding-bottom:" + (L1.headPadBottom || 0) + "px !important;margin-bottom:0 !important;min-height:" + (L1.headMinH || 50) + "px !important}");
+    o.push(Pfx + s1 + " .detail-actions{padding-top:" + (L1.actionsPadTop != null ? L1.actionsPadTop : 1) + "px !important}");
+    o.push(Pfx + s1 + " .ib-foot{padding:" + (L1.footPad || "1px 8px") + " !important}");
+    /* level 2: no flavor, no drops-from line */
+    o.push(Pfx + up(2) + " .le-flavor," + Pfx + up(2) + " .ttpc-tag{display:none !important}");
+    /* inactive text (locked capstone, 'Not active' and 'Overrides' notes) is reference, not an effect you have: it steps down to 11px / 10px */
+    var L2 = L["2"] || {};
+    o.push(Pfx + up(2) + " .unique-sig.is-locked," + Pfx + up(2) + " .unique-sig.is-locked :is(.unique-sig-lock,.unique-sig-lockname,.unique-sig-lockhint){font-size:" + (L2.lockedPx || 11) + "px !important;line-height:1.2 !important}");
+    o.push(Pfx + up(2) + " .unique-sig-idle," + Pfx + up(2) + " .unique-sig-override{font-size:" + (L2.notePx || 10) + "px !important;line-height:1.2 !important;margin-top:1px !important}");
+    /* level 3: slim Item level row, ring pair blocks hidden */
+    var s3 = up(3);
+    o.push(Pfx + s3 + " .detail-head .le-ilvl .le-headpips{display:none !important}");
+    o.push(Pfx + s3 + " .detail-head .le-ilvl .btn{min-height:20px !important;padding:0 6px !important}");
+    o.push(Pfx + s3 + " .detail-head{min-height:0 !important}");
+    o.push(Pfx + s3 + " .detail-head > .small.muted:not(.le-kind){display:none !important}");
+    o.push(Pfx + s3 + " .detail-scroll > .compare-dual{display:none !important}");
+    /* wide cards: the kind line and the Item level row share one row (set by fitPass from itemBox.fit.headMergeW) */
+    o.push(Pfx + "[data-ib-merge] .detail-head{grid-template-columns:44px minmax(0,1fr) auto !important;grid-template-areas:'ico name name' 'ico kind ilvl' !important;padding-right:2px !important;min-height:0 !important}");
+    o.push(Pfx + "[data-ib-merge] .detail-head .detail-name{grid-area:name !important;padding-right:46px}");
+    o.push(Pfx + "[data-ib-merge] .detail-head .le-kind{grid-area:kind !important;grid-column:2 !important;align-self:center}");
+    o.push(Pfx + "[data-ib-merge] .detail-head .le-ilvl{grid-area:ilvl !important;grid-column:3 !important;justify-content:flex-end;flex-wrap:nowrap;padding-right:40px}");
+    o.push(Pfx + "[data-ib-merge] .detail-head .le-ilvl .le-headpips{display:none !important}");
+    /* level 4: stats and effects at 12px (never smaller), minimum line gaps */
+    var s4 = up(4);
+    o.push(Pfx + s4 + " .detail-scroll .item-set .item-set-piece{display:none !important}");
+    o.push(Pfx + s4 + " .cmp-lost-tag{padding:0 3px !important;font-size:9px !important;line-height:11px !important;margin-right:4px !important}");
+    o.push(Pfx + s4 + " .detail-scroll .le-base{font-size:" + (L4.statPx || 12) + "px !important;line-height:" + (L4.lineHeight || 1.12) + " !important}");
+    o.push(Pfx + s4 + " .detail-scroll .affix{font-size:" + (L4.affixPx || 12) + "px !important;line-height:" + (L4.lineHeight || 1.12) + " !important}");
+    o.push(Pfx + s4 + " .unique-sig," + Pfx + s4 + " .unique-sig.capstone{font-size:" + (L4.sigPx || 12) + "px !important;line-height:" + (L4.lineHeight || 1.12) + " !important}");
+    o.push(Pfx + s4 + " .unique-sig .unique-sig-name{font-size:" + (L4.sigNamePx || 13) + "px !important}");
+    o.push(Pfx + s4 + " .ttpc-cost," + Pfx + s4 + " .ttpc-bonus," + Pfx + s4 + " .le-req," + Pfx + s4 + " .wr-req{line-height:" + (L4.infoLineHeight || 1.1) + " !important}");
+    /* level 5: last resort, still no scroll: inactive text 10px / 9.5px, minimum line gaps, DPS line dropped */
+    var s5 = up(5), L5 = L["5"] || {};
+    o.push(Pfx + s5 + " .unique-sig.is-locked," + Pfx + s5 + " .unique-sig.is-locked :is(.unique-sig-lock,.unique-sig-lockname,.unique-sig-lockhint){font-size:" + (L5.lockedPx || 10) + "px !important;line-height:1.15 !important}");
+    o.push(Pfx + s5 + " .unique-sig-idle," + Pfx + s5 + " .unique-sig-override{font-size:" + (L5.notePx || 9.5) + "px !important;line-height:1.1 !important;margin-top:0 !important}");
+    o.push(Pfx + s5 + " .detail-scroll .affix," + Pfx + s5 + " .detail-scroll .le-base{line-height:" + (L5.lineHeight || 1.06) + " !important}");
+    o.push(Pfx + s5 + " .detail-scroll > .ib-dpsline{display:none !important}");
+    /* the 'Lose' lines (stats only the equipped item has) run two to a row */
+    o.push(Pfx + s5 + " .detail-scroll .affix.cmp-lost[data-ib-short]{display:inline-flex !important;width:49.5% !important;box-sizing:border-box;vertical-align:top}");
+    /* last resort: a lost affix that is too long for half a row is hidden; the equipped card beside it lists it. */
+    o.push(Pfx + s5 + " .detail-scroll .affix.cmp-lost:not([data-ib-short]){display:none !important}");
+    o.push(Pfx + s5 + " .item-set .item-set-bonus{font-size:" + (L5.setBonusPx || 9.5) + "px !important;line-height:1.1 !important}");
+    o.push(Pfx + s5 + " .item-set .item-set-name{font-size:" + (L5.setNamePx || 10.5) + "px !important}");
+    return o.join("\n");
+  }
   function applyVars() {
     var c = cfg();
     var s = document.getElementById("ab-itembox-style");
@@ -106,6 +193,7 @@
       /* v89g: compact the head and stack reqs on one row so stats + Cost + effect fit on 844x390 without a scroll */
       ".detail.item-pop .detail-head{padding-bottom:2px;margin-bottom:2px;}",
       typeCss(c),
+      fitCss(c),
       ".detail.item-pop .item-consume-tip{margin:0 0 2px;padding:1px 6px;font-size:10px;line-height:1.15;}",
       ".detail.item-pop[data-ib-tight] .le-flavor{display:none;}",
       ".detail.item-pop[data-ib-tight] .ttpc-cost,.detail.item-pop[data-ib-tight] .ttpc-bonus{margin:1px 0;line-height:1.12;}",
@@ -666,6 +754,166 @@
     if (cmp) stripConsumeTip(cmp);
   }
 
+
+  /* ---- v90c fit pass -------------------------------------------------------------------------
+     View-only windows must not scroll (Scott t1262u/t1263u). After place() has put the cards
+     down, fitPass re-sizes them: it tries density level 0..maxLevel and, at each level, the
+     narrowest width at which the card's whole content plus the pinned button row fits the
+     screen height. A single card may grow up to fit.singleMaxW. A card + equipped card pair
+     splits the free width. All numbers: data/ui.json itemBox.fit. */
+  var FIT_ATTRS = ["data-le-fit", "data-le-wide", "data-ib-tight", "data-ib-d", "data-ib-merge"];
+  function fitCfg() { return cfg().fit || {}; }
+  function fitActive() {
+    var f = fitCfg();
+    return f.enabled !== false && (root.innerWidth || 0) > (root.innerHeight || 0);
+  }
+  function natH(el, w, d) {
+    el.setAttribute("data-ib-d", String(d));
+    if (d >= 1 && w >= (fitCfg().headMergeW || 420)) el.setAttribute("data-ib-merge", "1"); else el.removeAttribute("data-ib-merge");
+    el.style.width = w + "px"; el.style.maxWidth = w + "px";
+    el.style.height = "auto"; el.style.maxHeight = "none"; el.style.minHeight = "0px";
+    var sc = el.querySelector(".detail-scroll");
+    if (sc) { sc.style.setProperty("flex", "0 0 auto", "important"); sc.style.height = "auto"; sc.style.maxHeight = "none"; }
+    return el.getBoundingClientRect().height;
+  }
+  function minWidth(el, d, lo, hi, ceil, step) {
+    if (hi < lo) hi = lo;
+    if (natH(el, lo, d) <= ceil + 0.5) return lo;
+    if (natH(el, hi, d) > ceil + 0.5) return 0;
+    while (hi - lo > step) {
+      var mid = Math.floor((lo + hi) / 2);
+      if (natH(el, mid, d) <= ceil + 0.5) hi = mid; else lo = mid;
+    }
+    return hi;
+  }
+  function settleCard(el, w, d, ceil) {
+    var h = natH(el, w, d), sc = el.querySelector(".detail-scroll");
+    if (h > ceil) h = ceil;
+    el.style.width = w + "px"; el.style.maxWidth = w + "px";
+    el.style.height = h + "px"; el.style.maxHeight = h + "px";
+    if (sc) {
+      sc.style.removeProperty("flex"); sc.style.height = ""; sc.style.maxHeight = "";
+      var short = sc.scrollHeight - sc.clientHeight;
+      if (short > 0.4 && h < ceil) {
+        h = Math.min(ceil, h + Math.ceil(short) + 1);
+        el.style.height = h + "px"; el.style.maxHeight = h + "px";
+      }
+    }
+    el.setAttribute("data-ib-fit", String(d));
+    return el.getBoundingClientRect();
+  }
+  /* v90c: the DPS change was only in the (hidden) inline compare block; it becomes one small line under the head. */
+  function moveDps(el) {
+    if (!el || el.id !== "detail") return;
+    var sc = el.querySelector(".detail-scroll");
+    var dps = sc && sc.querySelector(".compare .compare-head .le-delta");
+    if (!sc || !dps || sc.querySelector(".ib-dpsline") || !el.ownerDocument.getElementById("detail-compare")) return;
+    var t = (dps.textContent || "").replace(/\s+/g, " ").trim();
+    if (!t) return;
+    var ln = el.ownerDocument.createElement("div");
+    ln.className = "ib-dpsline " + (/bad|down/.test(dps.className) ? "bad" : "good");
+    ln.innerHTML = '<span class="ib-dpslab">' + ((cfg().fit || {}).dpsLabel || "vs equipped") + "</span> <b>" + t.replace(/[&<>]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]; }) + "</b>";
+    sc.insertBefore(ln, sc.firstChild);
+  }
+  function markLost(el) {
+    var n = el ? el.querySelectorAll(".detail-scroll .affix.cmp-lost") : [], i, t, lim = ((fitCfg().levels || {})["5"] || {}).shortLostChars || 24;
+    for (i = 0; i < n.length; i++) {
+      t = (n[i].textContent || "").replace(/\s+/g, " ").replace(/^\s*lose\s*/i, "");
+      if (t.length <= lim) n[i].setAttribute("data-ib-short", "1"); else n[i].removeAttribute("data-ib-short");
+    }
+  }
+  function moveSet(el) {
+    var sc = el && el.querySelector(".detail-scroll"), set = sc && sc.querySelector(":scope > .item-set");
+    if (!set) return;
+    var base = sc.querySelector(":scope > .le-base");
+    if (!base || !(set.compareDocumentPosition(base) & 4)) return; /* already after the stats */
+    var after = null, n = sc.firstElementChild;
+    while (n) {
+      if (n === set) { n = n.nextElementSibling; continue; }
+      if (n.classList.contains("le-flavor") || n.classList.contains("compare") || n.classList.contains("compare-dual") || n.classList.contains("ttpc-tag")) break;
+      after = n; n = n.nextElementSibling;
+    }
+    if (after) after.parentNode.insertBefore(set, after.nextSibling);
+  }
+  var fitMemo = null;
+  function memoSave(a, b) { fitMemo.styles = [a, b].filter(Boolean).map(function (e) { return [e, e.getAttribute("style") || ""]; }); }
+  function fitPass(box, cmp, G) {
+    if (!fitActive()) return false;
+    var f = fitCfg(), maxL = Math.max(0, f.maxLevel | 0 || 4), step = f.widthStep || 4;
+    var ceil = Math.max(120, G.maxY - G.minY), pad = G.pad;
+    [box, cmp].forEach(function (el) { if (el) { moveDps(el); moveSet(el); markLost(el); } });
+    /* place() runs twice per render (now and next frame) and on resize: if this very card (and peer) is already fitted for the same content and room, keep it. */
+    var gk = [root.innerWidth, root.innerHeight, G.minX, G.maxX, G.minY, G.maxY, Math.round(G.ar.left), Math.round(G.ar.top), Math.round(G.ar.right), Math.round(G.ar.bottom), box.innerHTML.length, cmp ? cmp.innerHTML.length : -1].join("|");
+    if (fitMemo && fitMemo.box === box && fitMemo.cmp === (cmp || null) && fitMemo.key === gk && box.hasAttribute("data-ib-fit") && (!cmp || cmp.hasAttribute("data-ib-fit"))) {
+      /* the earlier pair placement in place() has moved the cards again; put them back where the fit put them */
+      fitMemo.styles.forEach(function (q) { q[0].setAttribute("style", q[1]); });
+      return true;
+    }
+    [box, cmp].forEach(function (el) { if (el) FIT_ATTRS.forEach(function (a) { el.removeAttribute(a); }); });
+    fitMemo = { box: box, cmp: cmp || null, key: gk, styles: [] };
+    var d, w, wm, wc, pick;
+    if (!cmp) {
+      var avail = G.availW - G.swMain;
+      var lo = Math.min(f.singleMinW || 340, avail), hi = Math.min(f.singleMaxW || 460, avail);
+      for (d = 0; d <= maxL && !pick; d++) { w = minWidth(box, d, lo, hi, ceil, step); if (w) pick = { d: d, w: w }; }
+      if (!pick) pick = { d: maxL, w: hi };
+      var br = settleCard(box, pick.w, pick.d, ceil);
+      root.__ibFit = { single: pick, h: br.height, ceil: ceil, avail: avail };
+      var ar = G.ar, needW = br.width + G.swMain, left, top;
+      if (ar.right + pad + needW <= G.maxX) { left = ar.right + pad; top = ar.top; }
+      else if (ar.left - pad - needW >= G.minX) { left = ar.left - pad - needW; top = ar.top; }
+      else if (ar.bottom + pad + br.height <= G.maxY) { left = ar.left; top = ar.bottom + pad; }
+      else if (ar.top - pad - br.height >= G.minY) { left = ar.left; top = ar.top - pad - br.height; }
+      else { left = G.minX + (G.availW - needW) / 2; top = G.minY + Math.max(0, G.availH - br.height) / 2; }
+      left = clamp(left, G.minX, Math.max(G.minX, G.maxX - needW));
+      top = clamp(top, G.minY, Math.max(G.minY, G.maxY - br.height));
+      setStripSide(box, "right");
+      setPos(box, left, top); memoSave(box, null);
+      return true;
+    }
+    /* pair: [main][strip] gap [equipped][strip] */
+    var gap = f.pairGap != null ? f.pairGap : pad;
+    var total = G.availW - G.swMain - G.swCmp - gap;
+    var mLo = f.pairMinMainW || 300, cLo = f.pairMinCmpW || 250;
+    var mHi = Math.min(f.pairMaxMainW || 460, total - cLo), cHi = Math.min(f.pairMaxCmpW || 420, total - mLo);
+    var mw = [], cw = [];
+    var best = null, dm, dc;
+    /* levels are tried lazily: a combination using a level above d scores at least d + 1, so stop as soon as the best found cannot be beaten */
+    for (d = 0; d <= maxL; d++) {
+      mw[d] = minWidth(box, d, mLo, mHi, ceil, step); cw[d] = minWidth(cmp, d, cLo, cHi, ceil, step);
+      for (dm = 0; dm <= d; dm++) for (dc = 0; dc <= d; dc++) {
+        if (!mw[dm] || !cw[dc] || mw[dm] + cw[dc] > total) continue;
+        var sc0 = dm * 1.0 + dc * 1.0 + (dm > dc ? 0.01 : 0);
+        if (!best || sc0 < best.score) best = { dm: dm, dc: dc, score: sc0 };
+      }
+      if (best && best.score <= d + 1) break;
+    }
+    root.__ibFit = { G: G, ceil: ceil, mw: mw, cw: cw, total: total, mLo: mLo, cLo: cLo, mHi: mHi, cHi: cHi };
+    if (best) {
+      var extra = total - mw[best.dm] - cw[best.dc], share = f.pairMainShare != null ? f.pairMainShare : 0.55;
+      wm = Math.min(f.pairMaxMainW || 460, mw[best.dm] + Math.round(extra * share));
+      wc = Math.min(f.pairMaxCmpW || 420, cw[best.dc] + Math.round(total - mw[best.dm] - cw[best.dc] - (wm - mw[best.dm])));
+      dm = best.dm; dc = best.dc;
+    } else {
+      dm = dc = maxL; wm = Math.max(mLo, Math.round(total * 0.55)); wc = Math.max(cLo, total - wm);
+    }
+    var rb = settleCard(box, wm, dm, ceil), rc = settleCard(cmp, wc, dc, ceil);
+    root.__ibFit.pick = { best: best, dm: dm, dc: dc, wm: wm, wc: wc, hb: rb.height, hc: rc.height };
+    var groupW = rb.width + G.swMain + gap + rc.width + G.swCmp;
+    var ar2 = G.ar, gl;
+    if (groupW >= G.availW * 0.92) gl = G.minX + (G.availW - groupW) / 2;
+    else if (ar2.right + pad + groupW <= G.maxX) gl = ar2.right + pad;
+    else if (ar2.left - pad - groupW >= G.minX) gl = ar2.left - pad - groupW;
+    else gl = G.minX + (G.availW - groupW) / 2;
+    gl = clamp(gl, G.minX, Math.max(G.minX, G.maxX - groupW));
+    var tall = Math.max(rb.height, rc.height);
+    var top2 = clamp(G.ar.top, G.minY, Math.max(G.minY, G.maxY - tall));
+    setStripSide(box, "right"); setStripSide(cmp, "right");
+    var pBx = gl, pBy = clamp(top2, G.minY, Math.max(G.minY, G.maxY - rb.height)), pCx = gl + rb.width + G.swMain + gap, pCy = clamp(top2, G.minY, Math.max(G.minY, G.maxY - rc.height));
+    setPos(box, pBx, pBy); setPos(cmp, pCx, pCy); memoSave(box, cmp);
+    return true;
+  }
+
   function place() {
     applyVars();
     var c = cfg();
@@ -704,6 +952,15 @@
         if (cs.display === "none" || cs.visibility === "hidden" || cs.pointerEvents === "none") continue;
         r = el.getBoundingClientRect();
         if (r.width < 16 || r.height < 16) continue;
+        /* v90c: a HUD control the open panel covers (the corner mute button sits under the panel) is not visible, so cards need not dodge it. */
+        if (fitActive() && root.document.elementsFromPoint) {
+          var stack = root.document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2), top0 = null, k0;
+          for (k0 = 0; k0 < stack.length; k0++) {
+            if (stack[k0].id === "item-pop-back" || (stack[k0].closest && stack[k0].closest(".detail.item-pop"))) continue;
+            top0 = stack[k0]; break;
+          }
+          if (top0 && top0 !== el && !el.contains(top0) && !top0.contains(el)) continue;
+        }
         if (r.right < minX || r.left > maxX || r.bottom < minY || r.top > maxY) continue;
         var midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
         var portrait = vh > vw;
@@ -910,6 +1167,8 @@
         box.querySelector(".item-side-strip.strip-right") ? swMain : 0);
     }
 
+    /* v90c: the fit pass owns the final size and position of every card (landscape); portrait keeps the v89g placement. */
+    if (fitPass(box, cmp, { minX: minX, maxX: maxX, minY: minY, maxY: maxY, availW: availW, availH: availH, ar: ar, swMain: swMain, swCmp: swCmp, pad: c.pad })) return;
     /* le-ui (v85): a skin may tighten the card so nothing scrolls (js/ab-leui.js fitCard) */
     if (root.ABItemBox && typeof root.ABItemBox.afterPlace === "function") root.ABItemBox.afterPlace(box, cmp);
   }
@@ -923,6 +1182,14 @@
     var t = ev.target;
     if (!t || !t.closest) return;
     var box = t.closest(".detail.item-pop");
+    /* v90c: the equipped card's Unequip / To Stash / Drop act on the worn item, not on the bag item that is selected beside it
+       (before this the toast said "Select something you are wearing" and nothing moved). */
+    if (box && box.id === "detail-compare") {
+      var ca = t.closest("[data-act=unequip],[data-act=drop][data-drop-ok]");
+      var wu = ca && (box.querySelector("[data-uid]") || {}).getAttribute && box.querySelector("[data-uid]").getAttribute("data-uid");
+      var st = root.ASHBOUND && root.ASHBOUND.state;
+      if (wu && st && st.ui) st.ui.selected = { uid: wu, from: "equip" };
+    }
     if (t.closest("[data-drop-cancel]")) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -950,7 +1217,7 @@
     schedule();
   }
 
-  root.ABItemBox = { place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn };
+  root.ABItemBox = { fitActive: fitActive, place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn };
   root.addEventListener("resize", schedule);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
