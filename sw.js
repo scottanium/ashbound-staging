@@ -1,3 +1,4 @@
+// v90a: graphics pass (no balance changes): Ember Rift painted art set (obsidian/ember floor with breathing seams, rock walls, shard + pillar props, crimson haze; data/zonegfx.json sets.rift, assets/zonegfx/rift/), monster deaths burn out (js/ab-deathfx.js, data/deathfx.json precached), ground marks where your hits land (js/ab-impactfx.js, data/impactfx.json precached), hit flash keeps the sprite's colours (data/hitfx.json flash). Cache name follows VERSION (ashbound-staging-v90a).
 // v89g: item box is one compact row (Keep is the lock only), unique effect wraps fully, the card sizes so stats and the effect don't scroll on a landscape phone when they fit; floor / fixed-stats / Class Weapon tags are hidden; Ashmarks are off for now (saved binds stay). Cache name follows VERSION (ashbound-staging-v89g).
 // v89e: class weapon Costs no longer lower defense, resistances or move speed. Every class weapon now has 'you take 25% more damage' paired with 'you deal 25% more damage' (data/uniques-ttpc120.json rules.items[id].penalty / .bonus), with powerTrim retuned so the worst roll including the bonus still beats the best Ashen weapon by 20%. Cache name follows VERSION (ashbound-staging-v89e).
 // v89d: class weapons (the five TTPC-120 class uniques) have a Mythical floor and beat the best Ashen weapon by at least 20% even on their worst roll (data/uniques-ttpc120.json powerTrim, rules.margin); their Costs no longer cut healing or Focus (lower defense, resistances and move speed instead). Cache name follows VERSION (ashbound-staging-v89d).
@@ -198,6 +199,8 @@ self.addEventListener('install', (event) => {
     './js/ab-feel.js',
     './js/ab-anim.js',
     './js/ab-hitfx.js',
+    './js/ab-deathfx.js',
+    './js/ab-impactfx.js',
     './js/ab-itemtip.js',
     './js/ab-itembox.js',
     './js/ab-reskin.js',
@@ -263,6 +266,8 @@ self.addEventListener('install', (event) => {
     './data/pickup.json',
     './data/anim.json',
     './data/hitfx.json',
+    './data/deathfx.json',
+    './data/impactfx.json',
     './data/uniques-r15.json',
     './data/uniques-trees.json',
     './data/uniques-ttpc120.json',
