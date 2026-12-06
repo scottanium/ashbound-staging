@@ -706,6 +706,69 @@
       "pipPx": 12,
       "pipGap": 4,
       "stageWordPx": 12
+    },
+    "fit": {
+      "about": "v90c (Scott t1262u/t1263u, follow-ups to v89g): item boxes are view-only and must fit 844x390 with no scroll. js/ab-itembox.js fitPass re-lays the card (or the card + equipped card) after every placement: it picks the smallest density level and the narrowest width at which affixes, unique effect, Bonus, Cost, requirements, Awaken bubbles and the pinned button row all fit, widening the card up to singleMaxW (single) or splitting the free width (pair). Typography sizes stay in itemBox.type (info 9.5px; stats/effects bigger and bolder); levels only trim spacing, redundant tags and the head. tests/r90c_itembox.py is the probe.",
+      "enabled": true,
+      "hideDodgeWhileOpen": true,
+      "hideDodgeAbout": "While an item box is open the Dodge button is not usable (a tap outside closes the box), and carving the cards around it squeezed the equipped card to 200px. It is hidden while a box is open so the pair can use the width.",
+      "inlineCompare": "hide",
+      "inlineCompareAbout": "The inline 'Compared to equipped' block under the effect was below the fold on every compared card. Stat lines already carry their own green/red differences and the equipped card sits beside; the DPS change moves up next to Item level. Ring pairs (two slot blocks) keep theirs until dualHideLevel.",
+      "dualHideLevel": 3,
+      "singleMinW": 340,
+      "singleMaxW": 460,
+      "pairGap": 8,
+      "pairMinMainW": 300,
+      "pairMinCmpW": 250,
+      "pairMaxMainW": 500,
+      "pairMaxCmpW": 420,
+      "pairMainShare": 0.55,
+      "widthStep": 4,
+      "maxLevel": 5,
+      "equippedPlaque": "overlay",
+      "levels": {
+        "about": "Cumulative. 1 = tighter spacing. 2 = no flavor line, no drops-from line, inactive text (locked capstone, Not active / Overrides notes) at lockedPx / notePx. 3 = slim Item level row (the rank pip repeats the kind line), no sub-title line, ring pair compare blocks hidden. 4 = stats and effects 12px (never below), set piece list hidden, smaller 'Lose' tag. 5 = last resort: inactive text 10px / 9.5px, minimum line gaps, DPS line dropped, short 'Lose' lines two to a row, set bonus lines 9.5px. Info lines stay 9.5px. Cards at least headMergeW wide (level 1+) put the kind line and the Item level row on one row.",
+        "1": {
+          "affixMinH": 0,
+          "lineHeight": 1.2,
+          "sigMargin": "3px 0 2px",
+          "sigNameMargin": "0",
+          "costMargin": "1px 0",
+          "scrollPadX": 2,
+          "headPadBottom": 0,
+          "headMinH": 50,
+          "actionsPadTop": 1,
+          "footPad": "1px 8px"
+        },
+        "4": {
+          "statPx": 12,
+          "affixPx": 12,
+          "sigPx": 12,
+          "sigNamePx": 13,
+          "lineHeight": 1.12,
+          "infoLineHeight": 1.1
+        },
+        "2": {
+          "lockedPx": 11,
+          "notePx": 10
+        },
+        "5": {
+          "lockedPx": 10,
+          "notePx": 9.5,
+          "lineHeight": 1.06,
+          "setBonusPx": 9.5,
+          "setNamePx": 10.5,
+          "shortLostChars": 24
+        }
+      },
+      "headMergeW": 420,
+      "dpsLabel": "vs equipped",
+      "dpsPx": 10.5,
+      "setPx": {
+        "name": 11.5,
+        "piece": 9.5,
+        "bonus": 10.5
+      }
     }
   },
   "dockIcons": {

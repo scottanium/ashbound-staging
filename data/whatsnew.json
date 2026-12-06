@@ -6,6 +6,45 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90c": {
+      "title": "What's new in v90c",
+      "intro": "Item boxes now fit the phone screen with no scrolling. Nothing about damage, drops or balance changed.",
+      "lookAt": [
+        {
+          "what": "Item boxes",
+          "where": "Open any item in your pack, stash or on the gear screen, including a stage 5 Ashen unique like Kiln's Due.",
+          "feel": "The whole box is on screen at once: stats, the unique effect, Bonus, Cost, requirements, the Awaken bubbles and the button row. Nothing to scroll."
+        },
+        {
+          "what": "Compare with equipped",
+          "where": "Open a weapon or armor while you wear another piece for that slot.",
+          "feel": "The two boxes sit side by side and both fit the screen. The Unequip, To Stash and Drop buttons on the worn item's box now act on the worn item."
+        },
+        {
+          "what": "Dodge button",
+          "where": "Open any item box.",
+          "feel": "Dodge hides while an item box is open so it can't sit on top of it, and returns when you close the box."
+        }
+      ],
+      "items": [
+        {
+          "id": "itembox-fit",
+          "text": "Item boxes size themselves so everything fits without scrolling at phone size. Stats and unique effects stay big and bold; the small grey text (drops from, cost, requirements, flavor) is what gives way when space is tight."
+        },
+        {
+          "id": "itembox-compare",
+          "text": "Compare view: the \"Compared to equipped\" block is replaced by one line with the damage change, and the two boxes share the screen width so neither is cramped."
+        },
+        {
+          "id": "itembox-worn-buttons",
+          "text": "Unequip, To Stash and Drop on the worn item's box in the compare view now work on the worn item. Before, they said \"Select something you are wearing\" and did nothing."
+        },
+        {
+          "id": "itembox-lose",
+          "text": "When the screen is very tight, long \"Lose\" lines for stats you'd lose by swapping are left out. The worn item's box beside it still lists every stat it has."
+        }
+      ]
+    },
     "v90b": {
       "title": "What's new in v90b",
       "intro": "Another graphics pass. Nothing about damage, drops, timing or balance changed.",
