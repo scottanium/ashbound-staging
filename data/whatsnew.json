@@ -6,6 +6,37 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v89g": {
+      "title": "What's new in v89g",
+      "intro": "The item box is tighter and easier to read. Ashmarks are off for now.",
+      "lookAt": [
+        {
+          "what": "Item box buttons",
+          "where": "Open any item in your bag, stash, an equipped slot, a charm, or at a vendor.",
+          "feel": "Keep, Equip, To Stash and Drop sit in one row at the bottom. Keep is just the lock (no word). The lock still protects the item from salvage and sell."
+        },
+        {
+          "what": "Stats and unique effect",
+          "where": "Open a unique or class weapon, including Kiln's Due.",
+          "feel": "Affixes and the full unique effect (and Cost / Bonus) show without being cut off. The card covers only as much of the screen as it needs."
+        },
+        {
+          "what": "Ashmarks off",
+          "where": "The Forge, and any unique you had bound.",
+          "feel": "Ashmarks are off for now. Anything you bound is saved and will return if they come back. You will not see an Ashmarks line or the Ashmark Stone."
+        }
+      ],
+      "items": [
+        {
+          "id": "itembox-row",
+          "text": "Item boxes put Keep (lock only), Equip, To Stash and Drop in one row. Unique effect text wraps fully. Floor, fixed-stats and Class Weapon tags are hidden; class weapons still have their ring, white name, diamond badge and a single Requires class line (red if it is not your class)."
+        },
+        {
+          "id": "ashmarks-off",
+          "text": "Ashmarks are off for now. Anything you bound is saved and will return if they come back."
+        }
+      ]
+    },
     "v88n": {
       "title": "What's new in v88n",
       "intro": "Bag clearing and potions. Tick pass or fail after you try each one.",

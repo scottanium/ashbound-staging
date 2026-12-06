@@ -248,8 +248,9 @@
    }
   },
   "look": {
-   "about": "v89f (Scott pt1240u): the class-weapon look, drawn by js/ab-classlook.js. Still Ashen inside; only the presentation differs from Ashen uniques. Every colour family is already used by a tier (Legendary red, Ashen orange, Mythical pink, Unique blue-gold, Set green...), so the signature is a prismatic ring that turns round the item box (no other tier animates a ring or uses white), with a white-core diamond badge, a white name and a 'Class Weapon' chip. Every colour, speed, size and word is here. Box glow colours: data/ui.json rarityGlow.tiers.classweapon and data/itemlook.json glow.classweapon. Ground label and beam: data/pickup.json groundLabels.special.kinds.classWeapon. Ground pillar from the drop type: rules.beam. LOW_FX and reduced motion stop the ring turning.",
+   "about": "v89f (Scott pt1240u): the class-weapon look, drawn by js/ab-classlook.js. Still Ashen inside; only the presentation differs from Ashen uniques. Every colour family is already used by a tier (Legendary red, Ashen orange, Mythical pink, Unique blue-gold, Set green...), so the signature is a prismatic ring that turns round the item box (no other tier animates a ring or uses white), with a white-core diamond badge, a white name and a 'Class Weapon' chip. Every colour, speed, size and word is here. Box glow colours: data/ui.json rarityGlow.tiers.classweapon and data/itemlook.json glow.classweapon. Ground label and beam: data/pickup.json groundLabels.special.kinds.classWeapon. Ground pillar from the drop type: rules.beam. LOW_FX and reduced motion stop the ring turning. v89g (Scott t1261u): showChip is false, so the card no longer shows the 'Class Weapon · <Class>' tag; the ring, white name, diamond badge and beam stay, and a single 'Requires class: <Class>' line remains (red when the current character is the wrong class).",
    "enabled": true,
+   "showChip": false,
    "tag": "Class Weapon \u00b7 {class}",
    "title": "Class Weapon \u00b7 {class}",
    "groundGlyph": "\u25c6",

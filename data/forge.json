@@ -704,7 +704,9 @@
     "awakened": true
   },
   "ashmarks": {
-    "about": "Bind one affix from a normal bag item (the donor, destroyed) into an empty Ashmark on a unique or set piece. The bound affix keeps its tier and numbers (scaled by the host's Item Power like any affix). Cost: ichorPerTwoTiers Ichor Shards per 2 tiers (rounded up) + goldPerTier x tier.",
+    "about": "Bind one affix from a normal bag item (the donor, destroyed) into an empty Ashmark on a unique or set piece. The bound affix keeps its tier and numbers (scaled by the host's Item Power like any affix). Cost: ichorPerTwoTiers Ichor Shards per 2 tiers (rounded up) + goldPerTier x tier. v89g (Scott t1255u/t1256u): enabled false shelves the whole system until after launch (it can nearly double item stats). Code and save data stay; bound affixes stay on the item but do not count toward the sheet or item power until this is true again.",
+    "enabled": false,
+    "enabledAbout": "When false: no item rolls Ashmarks (drops, test kit, vendor, cube); the Ashmark Stone station and the forge tab are hidden; the forge learn tip does not fire; Ashmark lines are hidden on cards; already-bound affixes stay in the save but do not contribute stats or power. Flipping this back to true restores them.",
     "ichorPerTwoTiers": 1,
     "goldPerTier": 500,
     "xp": 6
@@ -784,12 +786,13 @@
     "testTierToast": "Test: crafting level {level}, forge tier {tier} ({name}).",
     "testTierReset": "Test: forge back to tier 1.",
     "plinthLabel": "{name} (unbuilt)",
-    "testChip": "Test \u25c2",
-    "testChipOpen": "Test \u25b8",
+    "testChip": "Test ◂",
+    "testChipOpen": "Test ▸",
     "testReset": "Reset",
     "testTierMax": "Already at {name} (tier {tier}). Use Reset to go back.",
     "testFeed": "Feed gear",
-    "testFeedToast": "Fed: {fed}. Restored: {rest}."
+    "testFeedToast": "Fed: {fed}. Restored: {rest}.",
+    "amOff": "Ashmarks are off for now."
   },
   "tiers": {
     "about": "Forge tiers (forge-notes/DESIGN-tiers.md). The yard's tier comes from the crafting level (ABForge.craftLevel); thresholds sit on the crafting-level gates in data/power.json. hall = hall art per tier (drawn at a fixed width w so it always matches its BUILDING footprint). look = which station art each tier uses (base = the plain sprite, fine = <st>_fine, grand = <st>_grand); stations.<st>.minLevel can hold a look back until that crafting level. learn = crafts that show a plinth until found (stay found: player.forge.learned). decor items appear from tier 'from' and use the grand art from grandFrom. A plinth still opens its tab.",
@@ -941,7 +944,11 @@
       "act": "tt-allwords",
       "help": "Every runeword in its strongest legal base, at this item level, at the best legal rank (Fabled for normal words; Mythical and max awaken for Elder). Extra copies go to the stash, or a Test tab if the pack and stash are full.",
       "ilvl": 80,
-      "stashTab": { "name": "Test", "cat": "stash", "bought": false },
+      "stashTab": {
+        "name": "Test",
+        "cat": "stash",
+        "bought": false
+      },
       "toast": "Added {n} runewords ({bag} in the pack, {stash} in the stash).",
       "toastFull": "Added {n} of {want} runewords. Pack and stash are full, {skip} not placed.",
       "toastNone": "Pack and stash are full."
@@ -983,7 +990,7 @@
       ]
     },
     "spawn": {
-      "about": "v88m: TEST tools Type Unique / Ashen unique / Set item / Class weapon plus a Rarity picker (Epic\u2013Mythical). A set spawned as Mythical is built like a natural Mythical set drop (famApplyRank, drop:true). Class weapons are unique defs with classWeapon or superUnique; the list is empty until those items land. enabled on the test kit is still the master switch: keep it true on staging, false before any live build.",
+      "about": "v88m: TEST tools Type Unique / Ashen unique / Set item / Class weapon plus a Rarity picker (Epic–Mythical). A set spawned as Mythical is built like a natural Mythical set drop (famApplyRank, drop:true). Class weapons are unique defs with classWeapon or superUnique; the list is empty until those items land. enabled on the test kit is still the master switch: keep it true on staging, false before any live build.",
       "rarities": [
         "epic",
         "legendary",

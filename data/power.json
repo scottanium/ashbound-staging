@@ -381,7 +381,13 @@
      "defense": 20,
      "life": 18
     }
-   }
+   },
+   "items": {
+    "mereheart": {
+     "minionLife": 12
+    }
+   },
+   "itemsAbout": "v89g: per-uniqueId Stage 2 theme, used before the slot/element bag. Class weapons get a line that fits the class. Mereheart is Minion Life sized like one rolled line, not the phys Attack Rating + life bag (and not cold damage, even though the weapon has a cold line)."
   },
   "themeNames": {
    "fire": "Ember",
@@ -473,6 +479,11 @@
    "ready": "Stage {stage} ready — finish at the Bench",
    "readyBench": "Stage {stage} ready — tap Awaken",
    "full": "Fully awake for its rank",
+   "cardLine": "{n} Ichor to Stage {stage}",
+   "cardReady": "ready at the Bench",
+   "cardFull": "",
+   "cardIlvl": "needs item level {ilvl}",
+   "cardAbout": "v89g (Scott, after stage-5 shot): item cards keep a bigger bubble row with the stage word only and a small muted Ichor line. Per-stage reward lines are never listed on the card (they already show in the stats / signature); the full breakdown stays on the Bench.",
    "stages": "Stages",
    "toast": "{item}: Stage {stage} ready. Finish it at the Bench.",
    "chip": "{item}: Stage {stage} ready · Bench",
