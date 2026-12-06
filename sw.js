@@ -1,3 +1,4 @@
+// v90i: sound toggle moved from the HUD into the Menu; skills panel edge to edge; tree window full screen with rank / short effect / Hits for per node.
 // v90h: Fire / Cold / Shock / Poison chips on skill popups show actual damage after multipliers (ABHitEst.parts), not the skill's base number.
 // v90g: weapon skills use full gear fire x weapon percent (tune weaponSkillFlatMul), skill popup 'Hits for' headline + weapon-skill/spell label, Weapon damage chip, whole skill ranks.
 // v90f: merge of v90d (class weapon capstones, item box Ranges toggle) and v90e (skill and stat popups fit the phone screen, tree detail window). Both notes follow.
