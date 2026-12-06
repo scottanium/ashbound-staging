@@ -145,6 +145,28 @@
     return h.join("");
   }
 
+  // v90e: body of the stat help box (view-only, must fit with no scrolling): plain-English text, the live total with its
+  // base / gear / bonus split, and the numbers each point gives (the attribute cards hide those on short screens).
+  function helpHtml(o, key) {
+    var h = (data().statHelp || {})[key]; if (!h) return null;
+    var c = labels(), T = c.text || {}, e = o.player, a = (c.attributes || []).filter(function (x) { return x.id === key; })[0];
+    var out = ['<div class="stat-help-head"><strong>' + esc(h.title)];
+    var br = a && api.brk ? api.brk(a.id) : null;
+    if (br) out.push(' <span class="sh-total">' + br.total + "</span>");
+    out.push('</strong><button type="button" class="btn icon-x" id="stat-help-close" data-act="deselect" aria-label="Close help">\xD7</button></div>');
+    out.push('<p class="sh-text">' + esc(h.text) + "</p>");
+    if (br) {
+      out.push('<div class="small muted sh-break">' + esc(T.base || "Base") + " " + br.base + " \xB7 " + esc(T.gear || "Gear") + " " + (br.gear >= 0 ? "+" : "") + br.gear + " \xB7 " + esc(T.bonus || "Bonus") + " " + (br.bonus >= 0 ? "+" : "") + br.bonus + "</div>");
+      var rows = (a.perPoint || []).concat(mainBonusRows(a.id, o));
+      var pp = api.perPoint ? api.perPoint(a.id, rows) : [];
+      if (pp.length) {
+        out.push('<div class="small muted sh-each">' + esc(T.perPoint || "Each point gives:") + "</div>");
+        pp.forEach(function (x) { out.push('<div class="small pp"><strong>' + esc(x.text) + "</strong> " + esc(x.label) + "</div>"); });
+      }
+    }
+    return out.join("");
+  }
+
   function groupCard(g, t, t2, T) {
     var rows = [], r, mo, i, v, txt, name;
     for (i = 0; i < (g.rows || []).length; i++) {
@@ -251,5 +273,5 @@
     else btn.removeAttribute("tabindex");
   }
 
-  root.ABCharSheet = { attach: attach, panelHtml: panelHtml, bind: bind, enabled: enabled, syncDock: syncDock, layout: layout, labels: labels, _api: function () { return api; } }; // v86: _api for tests (r48_stattext)
+  root.ABCharSheet = { attach: attach, panelHtml: panelHtml, helpHtml: helpHtml, bind: bind, enabled: enabled, syncDock: syncDock, layout: layout, labels: labels, _api: function () { return api; } }; // v86: _api for tests (r48_stattext)
 })(window);

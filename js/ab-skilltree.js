@@ -515,7 +515,7 @@
       e.toasts.push({ text: str("notice"), t: 6, kind: "good" });
       e.pendingSave = true;
     }
-    if (e.ui && e.ui.panel !== "skills" && e.ui.treeUndo && e.ui.treeUndo.length) e.ui.treeUndo = [];
+    if (e.ui && e.ui.panel !== "skills" && e.ui.treeUndo && e.ui.treeUndo.length) e.ui.treeUndo = []; if (e.ui && e.ui.panel !== "skills" && e.ui.treeDetail) e.ui.treeDetail = null;
     if (!active(p) || !H) return;
     // Level can only drop through staging Test Tools; if more points are spent than the hero has, refund the tree.
     if (spentPoints(p) > totalPoints(p)) { resetFree(p); H.recalc(); e.toasts.push({ text: "Tree points refunded (level went down).", t: 2.5, kind: "good" }); }
@@ -574,7 +574,31 @@
   function migrateSave(dto) { if (dto && dto.player && !migratePlayer(dto.player)) normalizePicks(dto.player); return dto; }
 
   // ---- actions ------------------------------------------------------------
+  function treeDetailCfg() { return (treeUi().treeDetail) || ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.skillTreeUi) || {}).treeDetail || {}; }
+  function treeDetailOn() { const c = treeDetailCfg(), tip = root.ABSkillTip; return c.enabled !== false && !!(tip && tip.enabled && tip.enabled() && tip.tdEnabled()); }
+  // v90e: tree detail window state = e.ui.treeDetail { on, skill }. Closes when another skill is selected.
+  function treeWinAct(name, t, e) {
+    const p = e.player;
+    if (name === "tree-detail") {
+      const tr = (t && t.tree) || e.ui.treeTab; if (!treeDef(tr)) return { touch: false };
+      const open = e.ui.treeDetail && e.ui.treeDetail.on && e.ui.treeTab === tr;
+      if (open) { e.ui.treeDetail = null; return { save: false }; }
+      e.ui.treeTab = tr; const cur = treeOfSkill(p, e.ui.skillId);
+      if (!cur || cur.id !== tr) e.ui.skillId = treeDef(tr).nodes[0].skill;
+      e.ui.treeDetail = { on: true, skill: e.ui.skillId }; return { save: false };
+    }
+    if (name === "tree-detail-close") { e.ui.treeDetail = null; return { save: false }; }
+    if (name === "tree-detail-pick") { const id = t && t.skill; if (id && treeOfSkill(p, id)) { e.ui.skillId = id; e.ui.treeTab = treeOfSkill(p, id).id; } e.ui.treeDetail = null; return { save: false }; }
+    return null;
+  }
   function act(name, t, e) {
+    const p = e.player; if (!active(p)) return { touch: false };
+    if (name === "tree-detail" || name === "tree-detail-close" || name === "tree-detail-pick") { if (pvState(e)) return { save: false }; return treeWinAct(name, t, e); }
+    const r = act0(name, t, e);
+    const td = e.ui.treeDetail; if (td && td.on && (name === "tree-spend" || name === "tree-undo" || name === "tree-tab")) td.skill = e.ui.skillId;
+    return r;
+  }
+  function act0(name, t, e) {
     const p = e.player; if (!active(p)) return { touch: false };
     if (pvState(e) || name === "tree-preview-close") { // v87b: preview is read-only
       if (name === "tree-preview-close") { previewClose(e); return { save: false }; }
@@ -752,6 +776,7 @@
     }
     boards.forEach((b) => paintBoard(b, U));
     syncTipFade(rootNode);
+    if (root.ABSkillTip && root.ABSkillTip.after) root.ABSkillTip.after(rootNode); // v90e: fit pass for the skill pane / stat help
   }
 
   // v84n: the tree header is the main +1 control. Tap adds a point (when the tree can take one), hold repeats (see bindHold).
@@ -794,10 +819,10 @@
     ev.preventDefault(); ev.stopPropagation(); previewClose(e); if (root.ASHBOUND.refresh) root.ASHBOUND.refresh();
   }, true);
   function hdrHtml(p, x, xp, tab, ult, U) {
-    const hd = U.header || {}, cs = p.__preview ? { ok: false, reason: pvStr("treePreviewNote", null, "Read-only preview.") } : canSpend(p, x.id), can = cs.ok && hd.spendOnTap !== false, full = xp >= treeMax();
+    const hd = U.header || {}, nameTap = !p.__preview && treeDetailOn() && (treeDetailCfg().nameTap !== false), cs = p.__preview ? { ok: false, reason: pvStr("treePreviewNote", null, "Read-only preview.") } : canSpend(p, x.id), can = cs.ok && hd.spendOnTap !== false, full = xp >= treeMax();
     const chip = full ? (hd.maxText || "MAX") : (hd.plusText || "+1");
     const lab = x.name + " " + xp + ". " + (can ? str("spend", { tree: x.name }) : (cs.reason || ""));
-    return `<button type="button" class="tt-tab tt-hdr ${can ? "can-spend" : "no-spend"} ${x.id === tab ? "is-on" : ""} ${ult ? "has-ult" : ""}" data-act="${can ? "tree-spend" : "tree-tab"}" data-tree="${x.id}" data-hdr="1"${can && hd.hold !== false ? ' data-hold="1"' : ""} aria-pressed="${x.id === tab}" aria-label="${esc(lab)}" style="min-height:${Math.max(44, hd.minH || 44)}px"><span class="tt-hname">${esc(x.name)}</span> <b class="tt-hpts">${xp}</b><span class="tt-hplus ${can ? "is-can" : "is-not"}" aria-hidden="true">${esc(chip)}</span></button>`;
+    return `<button type="button" class="tt-tab tt-hdr ${can ? "can-spend" : "no-spend"} ${x.id === tab ? "is-on" : ""} ${ult ? "has-ult" : ""}" data-act="${can ? "tree-spend" : "tree-tab"}" data-tree="${x.id}" data-hdr="1"${can && hd.hold !== false ? ' data-hold="1"' : ""} aria-pressed="${x.id === tab}" aria-label="${esc(lab)}" style="min-height:${Math.max(44, hd.minH || 44)}px"><span class="tt-hname"${nameTap ? ` data-act="tree-detail" data-tree="${x.id}" data-hname="1"` : ""}>${esc(x.name)}</span> <b class="tt-hpts">${xp}</b><span class="tt-hplus ${can ? "is-can" : "is-not"}" aria-hidden="true">${esc(chip)}</span></button>`;
   }
   // Hold a header to keep adding points. A finished hold swallows the click that follows it.
   let holdT = 0, holdIv = 0, holdFired = 0;
@@ -806,6 +831,7 @@
     if (api.holdBound || typeof document === "undefined") return; api.holdBound = true;
     document.addEventListener("pointerdown", function (ev) {
       const b = ev.target && ev.target.closest && ev.target.closest('.tt-hdr[data-hold="1"]'); if (!b) return;
+      if (ev.target.closest('[data-hname="1"]')) return; // v90e: the tree name opens the tree detail window; only the +1 chip / points repeat
       const hd = treeUi().header || {}, tree = b.dataset.tree; holdStop(); holdFired = 0;
       holdT = setTimeout(function () {
         holdIv = setInterval(function () {
@@ -863,7 +889,7 @@
       <div class="tt-tree tt-forest-wrap" data-tree="${tab}" data-dir="${U.direction || "down"}" data-layout="${U.layout || "forest"}" data-pack="${U.pack || "zigzag2"}" style="${styleVars}">
         <div class="tt-track" aria-label="${pts} of ${treeMax()}"><span class="tt-fill" style="width:${fill}%"></span>${ticks}<span class="tt-bandzone" style="left:${ultAt() / treeMax() * 100}%"></span></div>
         ${forestHtml}
-        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str("bandLine", bandLineVars(t, pts, bd, band)))}</span></div>
+        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"${!e.__pv && treeDetailOn() && treeDetailCfg().bandTap !== false ? ` data-act="tree-detail" data-tree="${tab}" role="button"` : ""}><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str("bandLine", bandLineVars(t, pts, bd, band)))}</span></div>
       </div>
     </div>`;
   }
@@ -916,10 +942,11 @@
     return `<button class="btn bar-slot${on ? " is-on" : ""}${cd ? " has-skill" : ""}${tgt ? " is-target" : ""}" data-act="assign" data-skill="${d.id}" data-slot="${r}" aria-pressed="${on}" aria-label="${esc(lab)}" title="${esc(lab)}" ${unlocked ? "" : "disabled"}><b class="bs-n">${r + 1}</b>${ico}</button>`;
   }
   function detailHtml(e) {
-    if (!e.__pv) { const V = pvView(e); if (V) { const h = detailHtml(V), a = h.indexOf('<div class="tt-head tt-toolbar">'), b = h.indexOf('<div class="detail-head">'); return a >= 0 && b > a ? h.slice(0, a) + pvBanner(V.__pv) + h.slice(b + '<div class="detail-head">'.length) : h; } }
+    if (!e.__pv) { const V = pvView(e); if (V) { const h = detailHtml(V), a = h.indexOf('<div class="tt-head tt-toolbar">'), hm = /<div class="detail-head[^"]*">/.exec(h), b = hm ? hm.index : -1; return a >= 0 && b > a ? h.slice(0, a) + pvBanner(V.__pv).replace('<div class="detail-head">', hm[0]) + h.slice(b + hm[0].length) : h; } }
     const p = e.player, id = e.ui.skillId, d = skillDef(id), t = treeOfSkill(p, id); strCls = p.classId;
     if (!d || !t) return "";
     const node = t.nodes.find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
+    if (e.ui.treeDetail && (!e.ui.treeDetail.on || e.ui.treeDetail.skill !== id)) e.ui.treeDetail = null; // v90e: selecting another skill closes the tree window
     const unlocked = pts >= node.at;
     const baseRank = unlocked ? nodeRank(node, pts) : 0;
     const rank = unlocked ? Math.max(e.sheet.ranks[id] || 0, baseRank) : 0, shown = Math.max(1, rank);
@@ -934,31 +961,24 @@
 
     const scaleSet = new Set(scaleLines);
     const curLines = rankLines(d, shown).filter((r) => !scaleSet.has(r));
-    if (root.ABGen && root.ABGen.lines) for (const gl of root.ABGen.lines(d, shown, p)) curLines.unshift(gl); // v89a
+    const genLines = (root.ABGen && root.ABGen.lines) ? root.ABGen.lines(d, shown, p) : []; // v89a
     const nextRank = unlocked ? rank + 1 : 1;
     const nextLines = rankLines(d, Math.max(1, nextRank)).filter((r) => !scaleSet.has(r));
     const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null; // v89a: generator / spender + Focus
-    const mana = gTag ? ` \u00b7 ${gTag}` : d.type === "active" && H && H.mana ? ` \u00b7 mana ${H.mana(d, shown)}` : "";
-    const cdv = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown;
-    const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
-    const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
+    const gTagNext = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, Math.max(1, nextRank), p) : null;
+    const cdOf = (r) => { const v = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; return d.type === "active" && v ? v : null; };
     const sigLine = node.signature && t.sig ? str("sigLine", { name: t.sig.name, pct: t.sig.pct, max: t.sig.max || 3 }) : "";
     const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
-    const dmg = damagePct(t, pts), ar = areaPct(t, pts), bm = bandMul(pts);
-    if (unlocked && (dmg || ar || bm > 1)) curLines.push(`${str("bonusTitle")}: +${dmg}% damage` + (ar ? `, +${ar}% area` : "") + (bm > 1 ? `, ×${fmtMul(bm)} from 41–50` : "") + (pts >= ultAt() ? " (rank and area stop at 40)" : ""));
-    const U = treeUi();
-    const curLab = treeUiStr("currentRank", { rank: unlocked ? rank : 0 }) || ("Rank " + (unlocked ? rank : 0));
-    const nextLab = unlocked
-      ? (treeUiStr("nextRank", { rank: nextRank }) || ("Next rank " + nextRank))
-      : (treeUiStr("nextUnlock", { at: node.at }) || str("detailLocked", { at: node.at, tree: t.name }));
+    // v90e: points until the next rank (rank = round(points / 2), capped at 40 points and the skill's max rank)
+    let nextIn = 0, hasNext = false;
+    if (unlocked) { for (let q = pts + 1; q <= ultAt(); q++) { if (nodeRank(node, q) > baseRank) { nextIn = q - pts; hasNext = true; break; } } }
     const onBar = treeUiStr("onBar") || "Put on the action bar";
     const slotLab = (n) => treeUiStr("slot", { n: n + 1 }) || ("Bar " + (n + 1));
     const free = freePoints(p), cs = canSpend(p, t.id), undo = (e.ui.treeUndo || []).length > 0;
     const nx = nextNode(t, pts);
     const nextTxt = pts >= treeMax() ? str("maxed") : nx ? str("next", { skill: esc((skillDef(nx.skill) || {}).name || nx.skill), at: nx.at, n: nx.at - pts }) : str("allUnlocked");
     const ptsLabel = treeUiStr("pointsTitle") || "Skill points";
-    return `<div class="detail" id="detail">
-    <div class="tt-head tt-toolbar">
+    const toolbar = `<div class="tt-head tt-toolbar">
       <p class="tt-points" id="tt-points"><b>${free}</b> <span class="tt-points-lab">${esc(ptsLabel)}</span> ${esc(str("pointsLine", { free: "", used: spentPoints(p), total: totalPoints(p) }).replace(/^\s+/, ""))}</p>
       <div class="tt-spend">
         <button type="button" class="btn primary tt-plus" data-act="tree-spend" data-tree="${t.id}" ${cs.ok ? "" : "disabled"}>${esc(str("spend", { tree: t.name }))}</button>
@@ -966,7 +986,48 @@
         <button type="button" class="btn hold-respec" data-act="respec-arm" aria-label="Hold to respec"><span class="tt-respec-full">Hold to respec</span><span class="tt-respec-short">Respec</span></button>
       </div>
       ${e.ui.equipSlot != null ? `<span class="small tt-next tt-equiphint">${esc(equipHint(e.ui.equipSlot))}</span>` : `<span class="small tt-next">${cs.ok || pts >= treeMax() ? nextTxt : esc(cs.reason)}</span>`}
+    </div>`;
+    const tip = root.ABSkillTip;
+    if (tip && tip.enabled() && tip.tdEnabled() && e.ui.treeDetail && e.ui.treeDetail.on && !e.__pv) { // v90e: tree detail window
+      tip.treeCss();
+      const bd = bandCfg();
+      return `<div class="detail sk-treewin" id="detail">${toolbar}${tip.treeHtml(e, { tree: t, pts, max: treeMax(), ultAt: ultAt(), band: bd, bandPer: bandMorePer(), skillDef, skillIco, bonusLine, fmtMul })}</div>`;
+    }
+    if (!tip || !tip.enabled()) return legacyDetail(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines, nextLines, toolbar);
+    const kindWord = gTag ? String(gTag).split(" \u00b7 ")[0] : d.type;
+    const bodyHtml = tip.body({ d, p, unlocked, rank, shown, nextRank: unlocked && hasNext ? rank + 1 : 0, nextIn, needMore: unlocked ? 0 : node.at - pts, curLines, nextLines,
+      genLines, genLinesNext: (root.ABGen && root.ABGen.lines && unlocked && hasNext) ? root.ABGen.lines(d, rank + 1, p) : [], scaleLines, sigLine, ultLine, paceBlock, gTag, gTagNext, cd: cdOf(), cdNext: cdOf(), node, tree: t, pts, isGen: !!(root.ABGen && root.ABGen.isGen && root.ABGen.isGen(d.id)) });
+    return `<div class="detail sk-detail" id="detail">
+    ${toolbar}
+    <div class="detail-head sk-head">
+      <span class="tt-dico" data-skill="${d.id}" data-drag="skill">${skillIco(d)}</span>
+      <strong>${esc(d.name)}${node.ultimate ? ` <span class="tt-ult">${esc(str("ultimate"))}</span>` : ""}</strong>
+      <div class="small muted tt-head-meta">${root.ABScale && root.ABScale.tagHtml ? root.ABScale.tagHtml(d) : ""}<span class="tt-head-type">${esc(kindWord)}</span></div>
+      ${root.ABGen && root.ABGen.detailHtml ? tip.chainHtml(root.ABGen.detailHtml(e, d, unlocked)) : ""}
     </div>
+    <div class="tt-tip-wrap">
+      <div class="detail-scroll tt-tip sk-tip">${bodyHtml}</div>
+    </div>
+  </div>`;
+  }
+  // The pre-v90e pane, kept behind data/skilltree-ui.json tip.enabled = false.
+  function legacyDetail(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines0, nextLines, toolbar) {
+    const p = e.player, curLines = curLines0.slice();
+    if (root.ABGen && root.ABGen.lines) for (const gl of root.ABGen.lines(d, shown, p)) curLines.unshift(gl);
+    const nextRank = unlocked ? rank + 1 : 1;
+    const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null;
+    const mana = gTag ? ` \u00b7 ${gTag}` : d.type === "active" && H && H.mana ? ` \u00b7 mana ${H.mana(d, shown)}` : "";
+    const cdv = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown;
+    const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
+    const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
+    const sigLine = node.signature && t.sig ? str("sigLine", { name: t.sig.name, pct: t.sig.pct, max: t.sig.max || 3 }) : "";
+    const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
+    const dmg = damagePct(t, pts), ar = areaPct(t, pts), bm = bandMul(pts);
+    if (unlocked && (dmg || ar || bm > 1)) curLines.push(`${str("bonusTitle")}: +${dmg}% damage` + (ar ? `, +${ar}% area` : "") + (bm > 1 ? `, \u00d7${fmtMul(bm)} from 41\u201350` : "") + (pts >= ultAt() ? " (rank and area stop at 40)" : ""));
+    const curLab = treeUiStr("currentRank", { rank: unlocked ? rank : 0 }) || ("Rank " + (unlocked ? rank : 0));
+    const nextLab = unlocked ? (treeUiStr("nextRank", { rank: nextRank }) || ("Next rank " + nextRank)) : (treeUiStr("nextUnlock", { at: node.at }) || str("detailLocked", { at: node.at, tree: t.name }));
+    return `<div class="detail" id="detail">
+    ${toolbar}
     <div class="detail-head">
       <span class="tt-dico" data-skill="${d.id}" data-drag="skill">${skillIco(d)}</span>
       <strong>${esc(d.name)}${node.ultimate ? ` <span class="tt-ult">${esc(str("ultimate"))}</span>` : ""}</strong>
@@ -1008,6 +1069,7 @@
       angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },
     _pools: pools, _pending: pending, _kits: kits
   });
+  Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul }); // v90e: used by js/ab-skilltip.js
   root.ABTree = api;
 
   // ---- Cinder Warden kit (v81t behavior, unchanged) --------------------------

@@ -1,0 +1,312 @@
+// v90e (TTPC-136): skill detail pane, stat help and tree detail window for the Skills / Character panels.
+//
+// Scott's rule (t1262u / t1263u): a window you open only to LOOK at info must fit the phone screen with no scrolling.
+// Only working windows (skill tree, stat points, crafting, stash) may scroll.
+//  * body()      builds the skill detail body: one description, number chips (cost, cooldown, damage ...) that show the
+//                next-rank change right on the number, short notes, and only the lines of the next rank that change.
+//  * after()     runs after every panel render (ABTree.layoutBoard calls it): picks the smallest density level at which
+//                the skill pane (or the stat help box) fits with no scroll. Levels trim spacing, redundant tags and notes;
+//                they never drop the description, the numbers, the rank line or the spend buttons.
+//  * treeHtml()  the tree detail window: 9 nodes in a column with the per-point tree bonus between them, the 41-50 band
+//                and the totals. Working-adjacent, so it may scroll; ABPanelScroll keeps its position.
+// All numbers and texts live in data/skilltree-ui.json ("tip", "treeDetail"). tests/r90e_tooltips.py is the probe.
+(function (root) {
+  "use strict";
+  var api = {}, CSS_ID = "ab-skilltip-css", CSS_KEY = "";
+
+  function D() { return root.ASHBOUND_DATA || {}; }
+  function UI() { return D().skillTreeUi || {}; }
+  function C() { return UI().tip || {}; }
+  function TD() { return UI().treeDetail || {}; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fill(s, v) { s = String(s || ""); Object.keys(v || {}).forEach(function (k) { s = s.split("{" + k + "}").join(String(v[k])); }); return s; }
+  function T(k, v) { return fill((C().text || {})[k], v); }
+  function TT(k, v) { return fill((TD().text || {})[k], v); }
+  function enabled() { return C().enabled !== false; }
+  function tdEnabled() { return TD().enabled !== false; }
+  function num(x, d) { x = Number(x); return isFinite(x) ? x : d; }
+  function rnd(x) { return Math.round(x * 10) / 10; }
+
+  // ---- line classification ------------------------------------------------------------------------------------------
+  var STAT_RE = /^([A-Za-z][A-Za-z' ]{1,24}?)\s+(\u00d7?[+\-]?\d[\d.,]*(?:\s?[\u2013\-]\s?\d[\d.,]*)?(?:%|s)?(?:\s[a-z]+)?)$/;
+  var dropRes = null, dropKey = "";
+  function dropper() {
+    var a = C().dropLines || [], key = a.join("|");
+    if (dropRes && dropKey === key) return dropRes;
+    dropKey = key; dropRes = a.map(function (s) { try { return new RegExp(s); } catch (e) { return null; } }).filter(Boolean); return dropRes;
+  }
+  function dropped(l) { var r = dropper(); for (var i = 0; i < r.length; i++) if (r[i].test(l)) return true; return false; }
+  function labelOf(l) { var m = (C().labels || {})[l]; return m || l; }
+  function parseLines(lines) {
+    var stats = [], prose = [];
+    (lines || []).forEach(function (raw) {
+      var l = String(raw == null ? "" : raw).trim(); if (!l || dropped(l)) return;
+      var m = l.length <= 34 && !/[.:]$/.test(l) ? STAT_RE.exec(l) : null;
+      if (m) stats.push({ k: m[1], label: labelOf(m[1]), val: m[2] }); else prose.push(l);
+    });
+    return { stats: stats, prose: prose };
+  }
+  function tmpl(l) { return String(l).replace(/\d+(\.\d+)?/g, "#"); }
+  function focusNum(tag) { var m = /([\d.]+)\s*Focus/.exec(tag || ""); return m ? m[1] : null; }
+
+  // ---- skill detail body -----------------------------------------------------------------------------------------------
+  // ctx: d, p, unlocked, rank, shown, nextRank (0 = none), nextIn (points), curLines, nextLines (rankLines, scale lines removed),
+  //      genLines, scaleLines, sigLine, ultLine, paceBlock, gTag, gTagNext, cd, cdNext, node, tree, pts, isGen
+  function chipList(side, ctx) {
+    var out = [], ps = parseLines(side.lines);
+    var f = focusNum(side.gTag);
+    if (f != null) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") });
+    var hasCd = false;
+    ps.stats.forEach(function (s) {
+      if (f != null && s.k === "Mana") return;                 // Focus replaces the old mana line
+      if (s.k === "Mana" && ctx.isGen && /^0(\.0+)?$/.test(s.val)) return; // "Mana 0" says nothing
+      if (s.k === "Cooldown") hasCd = true;
+      out.push({ k: s.k, label: s.label, val: s.val });
+    });
+    if (!hasCd && side.cd) out.splice(f != null ? 1 : 0, 0, { k: "Cooldown", label: T("cooldownLabel"), val: side.cd + "s" });
+    return { chips: out, prose: ps.prose };
+  }
+  function order(chips) {
+    var rank = { Focus: 0, Mana: 0, Cooldown: 1, "Weapon damage": 2 };
+    return chips.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
+      var ra = rank[a.c.k] == null ? 9 : rank[a.c.k], rb = rank[b.c.k] == null ? 9 : rank[b.c.k]; return ra - rb || a.i - b.i; }).map(function (x) { return x.c; });
+  }
+  function body(ctx) {
+    var cur = chipList({ lines: ctx.curLines, gTag: ctx.gTag, cd: ctx.cd }, ctx);
+    var nxt = ctx.nextRank ? chipList({ lines: ctx.nextLines, gTag: ctx.gTagNext, cd: ctx.cdNext }, ctx) : null;
+    var arrow = T("arrow");
+    // notes: description first, then numbered notes (tier 2), then notes without numbers (tier 3)
+    var prose = cur.prose.slice(), desc = prose.shift() || "";
+    var notes = prose.concat((ctx.scaleLines || []).filter(function (x) { return !dropped(x); }));
+    var seen = {}; notes = notes.filter(function (l) { if (seen[l]) return false; seen[l] = 1; return true; });
+    var chain = [], gp = parseLines(ctx.genLines);
+    gp.stats.forEach(function (st) { if (!cur.chips.some(function (c) { return c.k === st.k; })) { cur.chips.push({ k: st.k, label: st.label, val: st.val }); if (nxt) { var gn = parseLines(ctx.genLinesNext).stats.filter(function (x) { return x.k === st.k; })[0]; if (gn) nxt.chips.push({ k: gn.k, label: gn.label, val: gn.val }); } } });
+    gp.prose.forEach(function (l) { if (!seen[l]) { seen[l] = 1; chain.push(l); } });
+    var chips = order(cur.chips).map(function (c) {
+      var n = nxt && nxt.chips.filter(function (x) { return x.k === c.k; })[0];
+      var delta = n && n.val !== c.val ? '<em class="sk-d">' + esc(arrow + " " + n.val) + "</em>" : "";
+      return '<span class="sk-chip' + (delta ? " has-d" : "") + '" data-k="' + esc(c.k) + '"><i>' + esc(c.label) + "</i><b>" + esc(c.val) + "</b>" + delta + "</span>";
+    }).join("");
+    var scaleSet = {}; (ctx.scaleLines || []).forEach(function (l) { scaleSet[l] = 1; });
+    var chainSet = {}; chain.forEach(function (l) { chainSet[l] = 1; });
+    var notesHtml = chain.concat(notes).map(function (l) { var tier = /\d/.test(l) ? 2 : 3, hp = chainSet[l] ? 1 : scaleSet[l] ? 3 : 2; return '<p class="sk-note t' + tier + '" data-hp="' + hp + '">' + esc(l) + "</p>"; }).join("");
+    // next rank: only the prose lines that change
+    var up = "";
+    if (nxt) {
+      var curT = {}; cur.prose.forEach(function (l) { curT[l] = 1; });
+      var chg = nxt.prose.filter(function (l) { return !curT[l]; });
+      if (chg.length) up = '<div class="sk-up"><h4>' + esc(T("rankUp", { next: ctx.nextRank })) + "</h4>" + chg.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") + "</div>";
+    }
+    var rankLine;
+    if (!ctx.unlocked) rankLine = T("locked", { at: ctx.node.at, tree: ctx.tree.name, points: ctx.node.at === 1 ? T("points") : T("pointsPlural") });
+    else {
+      rankLine = T("rankNow", { rank: ctx.rank });
+      if (ctx.nextRank) rankLine += " \u00b7 " + (ctx.nextIn > 0 ? T("rankNext", { next: ctx.nextRank, n: ctx.nextIn, points: ctx.nextIn === 1 ? T("points") : T("pointsPlural") }) : T("rankNextGear", { next: ctx.nextRank }));
+      else rankLine += " \u00b7 " + T("rankMax");
+    }
+    var ult = ctx.ultLine ? '<p class="sk-ult">' + esc(ctx.ultLine) + "</p>" : "";
+    return '<p class="sk-rank ' + (ctx.unlocked ? "is-on" : "is-locked") + '">' + esc(rankLine) + "</p>" +
+      (ctx.paceBlock || "") +
+      (desc ? '<p class="sk-desc">' + esc(desc) + "</p>" : "") +
+      (chips ? '<div class="sk-chips">' + chips + "</div>" : "") +
+      (ctx.sigLine ? '<p class="sk-sig">' + esc(ctx.sigLine) + "</p>" : "") +
+      (notesHtml ? '<div class="sk-notes">' + notesHtml + "</div>" : "") + up + ult;
+  }
+
+  // The Add-to-chain row from js/ab-genspend.js, folded into a compact button at the right of the head (same data-act, full text kept in aria-label).
+  function chainHtml(html) {
+    if (!html) return "";
+    var m = /<button([^>]*)>([^<]*)<\/button>/.exec(html); if (!m) return html;
+    var attrs = m[1], inChain = !/\bprimary\b/.test(attrs), full = m[2];
+    attrs = attrs.replace(/class="[^"]*"/, 'class="btn sk-chain' + (inChain ? "" : " primary") + '"');
+    return '<button' + attrs + ' aria-label="' + esc(full) + '" title="' + esc(full) + '">' + esc(T(inChain ? "chainInShort" : "chainAddShort")) + "</button>";
+  }
+
+  // ---- CSS (numbers from data/skilltree-ui.json tip) ---------------------------------------------------------
+  function css() {
+    if (typeof document === "undefined" || !document.head) return;
+    var c = C(), ty = c.type || {}, lv = c.levels || {}, key = JSON.stringify([ty, lv, c.hideDodgeWhilePanel]);
+    var cur = document.getElementById(CSS_ID);
+    if (cur && CSS_KEY === key) return;
+    CSS_KEY = key;
+    var q = "#panel #detail.sk-detail", o = [];
+    o.push(q + " [data-sk-hid]{display:none !important}");
+    var dp = num(ty.descPx, 12), lp = num(ty.chipLabelPx, 9.5), vp = num(ty.chipValuePx, 13), np = num(ty.notePx, 11), xp = num(ty.deltaPx, 11.5);
+    o.push(q + " .tt-tip-wrap{flex:1 1 0;min-height:0}");
+    o.push(q + " .tt-tip-fade{display:none !important}");
+    o.push(q + " .sk-tip{display:block;gap:0;padding:0 2px 0 0;overflow-x:hidden}");
+    o.push(q + " .sk-rank{margin:0 0 3px;font-size:" + np + "px;line-height:1.2;font-weight:700}");
+    o.push(q + " .sk-rank.is-on{color:#8fe3a0}" + q + " .sk-rank.is-locked{color:#c9b98f}");
+    o.push(q + " .sk-desc{margin:0 0 4px;font-size:" + dp + "px;line-height:var(--sk-lh,1.25);color:var(--text,#e8dccb)}");
+    o.push(q + " .sk-chips{display:flex;flex-wrap:wrap;gap:var(--sk-gap,4px) 5px;margin:0 0 4px}");
+    o.push(q + " .sk-chip{display:inline-flex;align-items:baseline;gap:4px;padding:2px 6px;border:1px solid rgba(232,168,92,.28);border-radius:5px;background:rgba(0,0,0,.28);max-width:100%;font-size:" + dp + "px}");
+    o.push(q + " .sk-chip i{font-style:normal;font-size:" + lp + "px;color:var(--muted,#b3a58f);letter-spacing:.02em}");
+    o.push(q + " .sk-chip b{font-size:" + vp + "px;color:#ffe3b0;font-weight:800}");
+    o.push(q + " .sk-chip .sk-d{font-style:normal;font-size:" + xp + "px;color:#8fe3a0;font-weight:700}");
+    o.push(q + " .sk-sig{margin:0 0 3px;font-size:" + np + "px;line-height:1.2;color:#e8c36a}");
+    o.push(q + " .sk-note{margin:0 0 3px !important;font-size:" + np + "px !important;line-height:var(--sk-lh,1.22) !important;color:var(--text-dim,#cdbfa9)}");
+    o.push(q + " .sk-up{margin:3px 0 0;padding-top:3px;border-top:1px solid rgba(232,168,92,.2)}");
+    o.push(q + " .sk-up h4{margin:0 0 1px !important;font-size:" + np + "px !important;color:#7dff9a}");
+    o.push(q + " .sk-up p{margin:0 0 2px;font-size:" + np + "px;line-height:1.2;color:#cfeccf}");
+    o.push(q + " .sk-ult{margin:3px 0 0;font-size:" + np + "px;line-height:1.2;color:#ffd27a}");
+    o.push(q + " .sk-tip .tt-pace{margin:0 0 4px}");
+    // head: icon left, name + meta right, chain row full width
+    o.push(q + " .sk-head{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-auto-rows:auto;column-gap:6px;row-gap:var(--sk-hgap,2px);align-items:center;margin:0 0 3px;padding:0;min-height:0}");
+    o.push(q + " .sk-head .tt-dico{grid-row:1/3;grid-column:1;margin:0;width:40px;height:40px}");
+    o.push(q + " .sk-head > .sk-chain{grid-column:3;grid-row:1/3;align-self:center;min-width:58px;min-height:44px;padding:2px 6px;font-size:11px;line-height:1.1;white-space:normal}");
+    o.push(q + " .sk-head > strong{grid-column:2;grid-row:1;font-size:15px;line-height:1.15;margin:0;min-width:0}");
+    o.push(q + " .sk-head .tt-head-meta{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0;line-height:1.15}");
+    if (c.hideDodgeWhilePanel !== false) o.push("body.panel-open:has(.tt-wrap) #ab-dodge,body.panel-open:has(#detail.stat-help) #ab-dodge{visibility:hidden !important;pointer-events:none !important}");
+    Object.keys(lv).forEach(function (k) {
+      var n = +k, L = lv[k]; if (!isFinite(n) || !L || typeof L !== "object") return;
+      var s = q + '[data-sk-d]';
+      var gte = []; for (var i = n; i <= 9; i++) gte.push(q + '[data-sk-d="' + i + '"]');
+      var sel = function (x) { return gte.map(function (g) { return g + " " + x; }).join(","); };
+      var self = gte.join(",");
+      if (L.gap != null) o.push(self + "{--sk-gap:" + L.gap + "px;--sk-lh:" + (L.lineHeight || 1.2) + ";--sk-hgap:" + (L.headGap == null ? 1 : L.headGap) + "px}");
+      if (L.hideTier) o.push(sel(".sk-note.t" + L.hideTier) + "," + sel(".sk-scale-gone") + "{display:none !important}");
+      if (L.hideTag) o.push(sel(".sk-head .ab-scale-tag") + "{display:none !important}");
+      if (L.hideSig) o.push(sel(".sk-sig") + "{display:none !important}");
+      if (L.hideHint) o.push(sel(".tt-toolbar .tt-next") + "{display:none !important}");
+      if (L.fontPx) o.push(sel(".sk-desc") + "," + sel(".sk-note") + "," + sel(".sk-up p") + "," + sel(".sk-rank") + "{font-size:" + L.fontPx + "px !important}");
+      if (L.chipPx) o.push(sel(".sk-chip") + "{padding:1px 5px}" + sel(".sk-chip b") + "{font-size:" + L.chipPx + "px}");
+    });
+    var el = cur || document.createElement("style"); el.id = CSS_ID; el.textContent = o.join("\n");
+    if (!cur) document.head.appendChild(el);
+  }
+
+  // ---- fit pass ---------------------------------------------------------------------------------------------------------
+  function overflow(det) {
+    var sc = det.querySelector(".detail-scroll");
+    var a = sc ? sc.scrollHeight - sc.clientHeight : 0, b = det.scrollHeight - det.clientHeight;
+    return Math.max(a, b);
+  }
+  function fitSkill(det) {
+    var max = num(C().maxLevel, 4), lv;
+    det.removeAttribute("data-sk-hidden");
+    [].forEach.call(det.querySelectorAll("[data-sk-hid]"), function (el) { el.removeAttribute("data-sk-hid"); });
+    for (lv = 0; lv <= max; lv++) {
+      if (lv) det.setAttribute("data-sk-d", String(lv)); else det.removeAttribute("data-sk-d");
+      if (overflow(det) <= 1) { det.setAttribute("data-sk-fit", "1"); return lv; }
+    }
+    if (C().progressive !== false) {
+      var notes = [].slice.call(det.querySelectorAll(".sk-note.t2")).map(function (el, i) { return { el: el, i: i, hp: +el.getAttribute("data-hp") || 2 }; })
+        .sort(function (a, b) { return a.hp - b.hp || b.i - a.i; });
+      var hid = 0;
+      for (var k = 0; k < notes.length; k++) {
+        if (getComputedStyle(notes[k].el).display === "none") continue;
+        notes[k].el.setAttribute("data-sk-hid", "1"); hid++;
+        if (overflow(det) <= 1) { det.setAttribute("data-sk-fit", "1"); det.setAttribute("data-sk-hidden", String(hid)); return max; }
+      }
+    }
+    det.setAttribute("data-sk-fit", "0"); return max;
+  }
+  function fitPlain(det) {
+    var lv; for (lv = 0; lv <= 2; lv++) {
+      if (lv) det.setAttribute("data-sk-d", String(lv)); else det.removeAttribute("data-sk-d");
+      if (overflow(det) <= 1) { det.setAttribute("data-sk-fit", "1"); return lv; }
+    }
+    det.setAttribute("data-sk-fit", "0"); return 2;
+  }
+  function statHelp(det) {
+    var A = root.ASHBOUND, o = A && A.state, key = o && o.ui && o.ui.explain;
+    if (!key || !root.ABCharSheet || !root.ABCharSheet.helpHtml) { fitPlain(det); return; }
+    var sc = det.querySelector(".detail-scroll");
+    if (sc && !det.hasAttribute("data-sh-done")) {
+      var h = root.ABCharSheet.helpHtml(o, key);
+      if (h) { sc.innerHTML = h; det.setAttribute("data-sh-done", "1"); }
+    }
+    fitPlain(det);
+  }
+  function after(rootNode) {
+    if (!enabled() || typeof document === "undefined") return;
+    var r = rootNode && rootNode.querySelector ? rootNode : document;
+    css();
+    var det = r.querySelector("#detail.sk-detail");
+    if (det) { fitSkill(det); return; }
+    var sh = r.querySelector("#detail.stat-help");
+    if (sh) { sh.classList.add("sk-statpop"); statHelp(sh); }
+  }
+
+  // ---- tree detail window ---------------------------------------------------------------------------------------------
+  function T0() { return root.ABTree; }
+  function treeHtml(e, ctx) {
+    var tr = T0(), p = e.player, t = ctx.tree, pts = ctx.pts, max = ctx.max;
+    var between = t.between || {}, dmgPer = num(between.damagePct, 0), areaPer2 = num(between.areaPctPer2, 0), st = between.stats || {};
+    var bd = ctx.band || {}, bFrom = bd.from || 41, bTo = bd.to || 50, ult = ctx.ultAt;
+    var sep = tr.bandSeparate && tr.bandSeparate();
+    function plainOf(x) { return tr.betweenCount(x); }
+    function partsFor(n) {          // n plain points -> "+12% damage, +6 Str, +18 attack"
+      var a = [];
+      if (dmgPer) a.push("+" + rnd(n * dmgPer) + "% " + (between.label || t.name) + " " + TT("damage"));
+      Object.keys(st).forEach(function (k) { a.push(tr.statText(k, st[k] * n)); });
+      return a.join(", ");
+    }
+    function eachParts() {
+      var a = [];
+      if (dmgPer) a.push(TT("eachDamage", { n: rnd(dmgPer) }));
+      Object.keys(st).forEach(function (k) { a.push(tr.statText(k, st[k])); });
+      return a.join(", ") + (areaPer2 ? "; " + TT("eachArea", { n: rnd(areaPer2) }) : "");
+    }
+    var rows = [], nodes = t.nodes;
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i], d = ctx.skillDef(n.skill) || { name: n.skill, id: n.skill };
+      var unlocked = pts >= n.at, rank = unlocked ? (e.sheet.ranks[n.skill] || tr.nodeRank(n, pts)) : 0;
+      var state = unlocked ? TT("nodeRank", { rank: rank }) : TT("nodeLocked");
+      rows.push('<button type="button" class="stw-node ' + (unlocked ? "st-on" : "st-off") + (n.ultimate ? " is-ult" : "") + '" data-act="tree-detail-pick" data-skill="' + esc(n.skill) + '" data-tree="' + esc(t.id) + '" aria-label="' + esc(d.name + ", " + TT("node", { at: n.at }) + ", " + state) + '">' +
+        '<span class="stw-ico">' + ctx.skillIco(d) + "</span>" +
+        '<span class="stw-txt"><b>' + esc(d.name) + (n.ultimate ? ' <em class="tt-ult">ULT</em>' : "") + "</b><span>" + esc(TT("node", { at: n.at })) + " \u00b7 " + esc(state) + "</span></span></button>");
+      var nx = nodes[i + 1];
+      if (nx) {
+        var a = n.at, b = nx.at, lo = i === 0 && a === 1 ? 0 : a, first = lo === 0 ? 1 : a + 1; // point 1 is a plain point as well as the first unlock
+        var plain = plainOf(b - 1) - plainOf(lo), have = Math.max(0, Math.min(plainOf(Math.min(pts, b - 1)) - plainOf(lo), plain));
+        if (pts <= lo) have = 0;
+        if (plain > 0) {
+          rows.push('<div class="stw-between ' + (have >= plain ? "is-full" : have > 0 ? "is-part" : "") + '">' +
+            '<p class="stw-bh">' + esc(TT("between", { a: first, b: b - 1, n: plain })) + " \u00b7 " + esc(TT("have", { have: have, n: plain })) + "</p>" +
+            '<p class="stw-be">' + esc(TT("each")) + ": " + esc(eachParts()) + "</p>" +
+            '<p class="stw-bt">' + esc(TT("total", { n: plain, parts: partsFor(plain) })) + "</p></div>");
+        }
+      }
+    }
+    // band 41-50
+    var bn = bTo - bFrom + 1, bHave = Math.max(0, Math.min(pts, bTo) - (bFrom - 1)), per = ctx.bandPer;
+    var bandRow;
+    if (sep) {
+      var cap = 1 + bn * per / 100, nowM = tr.bandMul(pts);
+      bandRow = '<p class="stw-be">' + esc(TT("bandEach", { per: rnd(per), tree: t.name })) + "</p><p class=\"stw-bt\">" + esc(TT("bandNow", { have: bHave, n: bn, now: ctx.fmtMul(nowM), cap: ctx.fmtMul(cap), b: bTo })) + "</p>";
+    } else {
+      bandRow = '<p class="stw-be">' + esc(TT("bandEachAdd", { per: rnd(per), tree: t.name })) + "</p><p class=\"stw-bt\">" + esc(TT("bandNowAdd", { have: bHave, n: bn, pct: rnd(bHave * per) })) + "</p>";
+    }
+    rows.push('<div class="stw-band ' + (bHave > 0 ? "is-part" : "") + '"><p class="stw-bh">' + esc(TT("bandHead", { a: bFrom, b: bTo })) + "</p>" + bandRow + '<p class="stw-note">' + esc(TT("stopNote", { at: ult })) + "</p></div>");
+    var fullDmg = tr.damagePct(t, max), fullArea = tr.areaPct(t, max), fullMul = tr.bandMul(max);
+    var nowLine = ctx.bonusLine(t, pts);
+    var fullLine = "+" + fullDmg + "% " + TT("damage") + (fullArea ? ", +" + fullArea + "% " + TT("area") : "") + (fullMul > 1 ? ", \u00d7" + ctx.fmtMul(fullMul) : "");
+    return '<div class="stw-head"><div class="stw-title"><strong>' + esc(TT("title", { tree: t.name })) + '</strong> <span class="small muted">' + esc(TT("points", { pts: pts, max: max })) + "</span></div>" +
+      '<button type="button" class="btn stw-close" data-act="tree-detail-close" aria-label="' + esc(TT("close")) + '">\u00d7</button></div>' +
+      '<div class="tt-tip-wrap"><div class="detail-scroll stw-list" data-stw="1">' +
+      '<div class="stw-sum"><p><span class="muted">' + esc(TT("now")) + ":</span> " + nowLine + '</p><p><span class="muted">' + esc(TT("full")) + ":</span> " + esc(fullLine) + "</p></div>" + rows.join("") + "</div></div>";
+  }
+  function treeCss() {
+    if (typeof document === "undefined" || !document.head || document.getElementById(CSS_ID + "-tree")) return;
+    var px = num(TD().iconPx, 34), q = "#panel #detail.sk-treewin", o = [];
+    o.push(q + " .stw-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 2px}");
+    o.push(q + " .stw-title strong{font-size:16px}");
+    o.push(q + " .stw-close{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font-size:22px}");
+    o.push(q + " .stw-sum{font-size:11px;line-height:1.25;margin:0 0 3px}" + q + " .stw-sum p{margin:0 0 1px}");
+    o.push(q + " .tt-tip-wrap{flex:1 1 0;min-height:0}" + q + " .tt-tip-fade{display:none !important}");
+    o.push(q + " .stw-list{display:block;padding:0 3px 8px 0;overflow-y:auto}");
+    o.push(q + " .stw-node{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:3px 6px;margin:0;text-align:left;border:1px solid rgba(232,168,92,.3);border-radius:6px;background:rgba(0,0,0,.3);color:inherit;font:inherit}");
+    o.push(q + " .stw-node.st-off{opacity:.62}" + q + " .stw-node.is-ult{border-color:#d7a64a}");
+    o.push(q + " .stw-ico{flex:none;width:" + px + "px;height:" + px + "px;display:block}" + q + " .stw-ico .skill-ico,"+ q + " .stw-ico img{width:" + px + "px !important;height:" + px + "px !important}");
+    o.push(q + " .stw-txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}" + q + " .stw-txt b{font-size:13px}" + q + " .stw-txt span{font-size:10.5px;color:var(--muted,#b3a58f)}");
+    o.push(q + " .stw-between,"+ q + " .stw-band{margin:2px 0 2px 16px;padding:2px 0 3px 8px;border-left:3px solid rgba(232,168,92,.25)}");
+    o.push(q + " .stw-between.is-part,"+ q + " .stw-band.is-part{border-left-color:#e8a85c}" + q + " .stw-between.is-full{border-left-color:#8fe3a0}");
+    o.push(q + " .stw-between p,"+ q + " .stw-band p{margin:0;font-size:11px;line-height:1.25}");
+    o.push(q + " .stw-bh{font-weight:700;color:#ffe3b0}" + q + " .stw-be{color:#cdbfa9}" + q + " .stw-bt{color:#8fe3a0}" + q + " .stw-note{color:var(--muted,#b3a58f);font-size:10px !important}");
+    var el = document.createElement("style"); el.id = CSS_ID + "-tree"; el.textContent = o.join("\n"); document.head.appendChild(el);
+  }
+
+  Object.assign(api, { enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList });
+  root.ABSkillTip = api;
+})(typeof window !== "undefined" ? window : this);
