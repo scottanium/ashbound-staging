@@ -117,8 +117,9 @@
     if (!R || !ent || !on()) return R;
     var c = cfg(), S = st(ent), pl = isPlayer(ent), mode = R.mode, X = c.states;
     stats.poses++;
-    var out = { mode: mode, frame: R.frame, face: R.face, fx: R.fx, st: null, phase: null, loop: false, seq: null, xf: null, prev: null, trail: null };
-    var fl = ent.flash || 0; if (fl > S.flash + 0.005) S.hitAt = C; S.flash = fl;
+    var out = { cls: ent.classId || null, mode: mode, frame: R.frame, face: R.face, fx: R.fx, st: null, phase: null, loop: false, seq: null, xf: null, prev: null, trail: null };
+    var fl = ent.flash || 0; if (fl > S.flash + 0.005) { S.hitAt = C; var gp0 = game(), pp0 = gp0 && gp0.player; if (pp0 && !pl) { S.hx = ent.x - pp0.x; S.hy = ent.y - pp0.y; } }
+    S.flash = fl;
     var speed = (mot && mot.speed) || 0, name, phase = null, loop = false, seq = null, xf = null;
     var a = pl ? S.atk : null, ael = a ? C - a.t0 : 0;
     if (a && ael > a.w + a.s + a.r) { S.atk = a = null; }
@@ -144,6 +145,7 @@
         name = "recover"; var kr = (ael - a.w - a.s) / Math.max(1e-4, a.r), e2 = (1 - easeOut(kr, X.recover.ease)) * 0.65;
         phase = 0.999;
         xf = { lunge: X.attack.lunge * e2, lean: X.attack.lean * e2, sq: -X.attack.stretch * e2 };
+        if (X.attack.follow) { var sf = Math.sin(Math.min(1, kr) * Math.PI); xf.lean -= X.attack.follow * sf; xf.sq += X.attack.follow * 0.5 * sf; xf.lunge += (X.attack.followLunge || 0) * sf; }
         if (a.trail && kr < 0.5) out.trail = { k: 1 + kr, ang: ent.facing || 0 };
       }
     } else if (mode === "strike") {
@@ -155,6 +157,7 @@
       name = sw > 0 ? (kp < 0.55 ? "attack" : "recover") : "attack";
       var e3 = 1 - easeOut(kp, X.attack.ease) * 0.8;
       xf = { lunge: X.attack.lunge * e3, lean: X.attack.lean * e3, sq: -X.attack.stretch * e3 };
+      if (X.attack.follow && kp > 0.55) { var fk3 = (kp - 0.55) / 0.45; xf.lean -= X.attack.follow * Math.sin(Math.min(1, fk3) * Math.PI); xf.sq += X.attack.follow * 0.5 * Math.sin(Math.min(1, fk3) * Math.PI); }
     } else if (mode === "hit") {
       name = "hit"; phase = 0;
     } else if (mode === "walk" || mode === "run") {
@@ -194,6 +197,11 @@
       xf.lunge = (xf.lunge || 0) - X.hit.recoil * amp;
       xf.lean = (xf.lean || 0) - X.hit.tilt * amp;
       xf.sq = (xf.sq || 0) + X.hit.squash * wob * amp;
+      /* v90b: the body also jerks away from whoever hit it (screen-space), sharper on crits (hitK), visual only */
+      if (X.hit.away && !pl && (S.hx || S.hy)) {
+        var ax = S.hx - S.hy, ay = (S.hx + S.hy) * 0.5, al = Math.hypot(ax, ay) || 1, kk = X.hit.away * amp * (1 - hk * 0.4);
+        xf.kx = ax / al * kk; xf.ky = ay / al * kk; xf.sq += (X.hit.pop || 0) * Math.sin(Math.min(1, hk * 3) * Math.PI) * amp;
+      }
     }
     /* transitions */
     if (S.name && name !== S.name) {
@@ -235,7 +243,7 @@
   function xform(P, px, ang) {
     var x = P && P.xf; if (!x) return null;
     var cs = Math.cos(ang || 0), sn = Math.sin(ang || 0), side = cs >= 0 ? 1 : -1;
-    var L = (x.lunge || 0) * px, dx = cs * L, dy = sn * L * 0.5 + ((x.bob || 0) - (x.lift || 0)) * px;
+    var L = (x.lunge || 0) * px, dx = cs * L + (x.kx || 0) * px, dy = sn * L * 0.5 + ((x.bob || 0) - (x.lift || 0) + (x.ky || 0)) * px;
     var rot = (x.lean || 0) * side, q = x.sq || 0;
     if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05 && Math.abs(rot) < 0.002 && Math.abs(q) < 0.002) return null;
     return { dx: dx, dy: dy, rot: rot, sx: 1 + q, sy: 1 - q };
@@ -260,28 +268,39 @@
     i = P.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1);
     return P.seq && P.seq.length === n ? P.seq[i] : i;
   }
+  function lowFx() {
+    var C0 = root.ASHBOUND_CONFIG || {}; if (C0.LOW_FX) return true;
+    var s0 = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.settings;
+    return !!(s0 && (s0.gfx === "low" || s0.particles === "low" || s0.particles === "off"));
+  }
   function trail(ctx, P, px, ang) {
     var T = P && P.trail; if (!T) return;
     var c = cfg(), M = c.melee.trail || {}; if (M.on === false) return;
     var life = M.life || 0.6, k = T.k; if (k > 1 + life) return;
-    var arc = M.arc || 2.3, R = (M.radius || 0.95) * px, wd = (M.width || 0.16) * px, n = M.steps || 14;
+    var arc = M.arc || 2.3, R = (M.radius || 0.95) * px, wd = (M.width || 0.16) * px, low = lowFx(), n = low ? (M.lowSteps || 6) : (M.steps || 14);
     var head = Math.min(1, k), tail = k <= 1 ? Math.max(0, k - 0.55) : Math.min(1, 0.45 + (k - 1) / life * 0.55);
     var a0 = -arc / 2, fade = k > 1 ? 1 - (k - 1) / life : 1; if (fade <= 0) return;
     var side = Math.cos(ang || 0) >= 0 ? 1 : -1;
+    var CC = (M.byClass && P.cls && M.byClass[P.cls]) || null, colA = (CC && CC.color) || M.color || "255,244,214", colG = (CC && CC.glow) || M.glow || "255,180,90";
+    var taper = M.taper != null ? M.taper : 0, lift = M.lift != null ? M.lift : 0.45;
     ctx.save();
-    ctx.translate(0, -px * 0.45);
-    ctx.globalCompositeOperation = "lighter";
-    for (var pass = 0; pass < 2; pass++) {
-      ctx.beginPath();
-      var w0 = pass ? wd * 0.45 : wd;
-      for (var j = 0; j <= n; j++) {
-        var u = tail + (head - tail) * j / n, an = (ang || 0) + side * (a0 + arc * u);
-        var x = Math.cos(an) * R, y = Math.sin(an) * R * 0.55;
-        j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    ctx.translate(0, -px * lift);
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    var passes = low ? 1 : 2;
+    for (var pass = 0; pass < passes; pass++) {
+      var w0 = pass ? wd * 0.45 : wd, col = pass ? colA : colG, al0 = (M.alpha || 0.85) * fade * (pass ? 1 : 0.45);
+      if (!taper) {
+        ctx.beginPath();
+        for (var j = 0; j <= n; j++) { var u = tail + (head - tail) * j / n, an = (ang || 0) + side * (a0 + arc * u); var x = Math.cos(an) * R, y = Math.sin(an) * R * 0.55; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.lineWidth = w0; ctx.strokeStyle = "rgba(" + col + "," + al0.toFixed(3) + ")"; ctx.stroke();
+      } else {
+        var px0 = 0, py0 = 0;
+        for (var j2 = 0; j2 <= n; j2++) {
+          var u2 = tail + (head - tail) * j2 / n, an2 = (ang || 0) + side * (a0 + arc * u2), x2 = Math.cos(an2) * R, y2 = Math.sin(an2) * R * 0.55;
+          if (j2) { var f = j2 / n; ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(x2, y2); ctx.lineWidth = w0 * (taper + (1 - taper) * f) * (1 + (M.headBoost || 0) * f * f); ctx.strokeStyle = "rgba(" + col + "," + (al0 * (0.15 + 0.85 * f)).toFixed(3) + ")"; ctx.stroke(); }
+          px0 = x2; py0 = y2;
+        }
       }
-      ctx.lineCap = "round"; ctx.lineWidth = w0;
-      ctx.strokeStyle = "rgba(" + (pass ? M.color || "255,244,214" : M.glow || "255,180,90") + "," + ((M.alpha || 0.85) * fade * (pass ? 1 : 0.45)).toFixed(3) + ")";
-      ctx.stroke();
     }
     ctx.restore();
     stats.trails++;

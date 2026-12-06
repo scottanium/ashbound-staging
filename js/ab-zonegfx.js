@@ -449,7 +449,7 @@
       var pp = w.pulPat || (w.pulPat = e.createPattern(img[PU.img], "repeat")), LY = PU.layers || [[PU.scale || .25, 0, 0, 0]];
       isoM(e, d, s, g, n, ISO, 1); e.globalCompositeOperation = PU.op || "lighter"; e.fillStyle = pp;
       for (var li = 0; li < LY.length; li++) {
-        var Ly = LY[li], kp = (Ly[0] || .25) / img[PU.img].width, ph = 0.5 + 0.5 * Math.sin(time * (PU.speed || 1.2) + (Ly[3] || 0));
+        var Ly = LY[li], kp = (Ly[0] || .25) / img[PU.img].width, ph = 0.5 + 0.5 * Math.sin(time * (PU.speed || 1.2) * (Ly[4] || 1) + (Ly[3] || 0));
         if (pp.setTransform) pp.setTransform(new DOMMatrix([kp, 0, 0, kp, Ly[1] || 0, Ly[2] || 0]));
         e.globalAlpha = (PU.min || 0) + ((PU.max || .5) - (PU.min || 0)) * ph; e.fillRect(0, 0, d.w, d.h);
       }
