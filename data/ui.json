@@ -687,6 +687,8 @@
     "effectWrap": true,
     "noScroll": true,
     "noScrollAbout": "v89g standing rule (Scott t1263u): item boxes (all variants) are view-only and must be no-scroll. Other view-only popups (skill tooltips, buff/affix info, stat help) are audited by tests/r89g_noscroll.py and logged under TTPC-136; they are not fixed in v89g.",
+    "center": true,
+    "centerAbout": "v90d (Scott 11:41 AM ET Dec 6 2026): every text line in an item box (main card and the equipped card beside it) is centered: name, rank/type, item level, requirements, stats, affixes with their compare numbers and LOSE rows, unique effect, capstone, Cost, set block, Awaken lines. Buttons unchanged. false = the old left-aligned stats (js/ab-itembox.js centerCss). Follow-up: affix T1/T2/T4 tags sit right after the centered text (they used to pin right and leave the text left-aligned); Cost, effect, flavor, set and runeword blocks use a 90% centered measure so a long paragraph still reads as centered.",
     "type": {
       "about": "v89g (Scott t1270u / t1271u / after stage-5 shot): typography for every item-card variant on 844x390. Info lines (drops, Cost, requirements/class, flavor, Ichor) shrink to 9.5px; stats, affixes and unique/capstone text grow. Bonus is left as-is (next build). Cards do not list per-stage reward lines. The action row stays pinned; content fits or the content area may scroll as a last resort.",
       "infoPx": 9.5,
@@ -769,7 +771,19 @@
         "piece": 9.5,
         "bonus": 10.5
       }
-    }
+    },
+    "showRangesDefault": true,
+    "showRangesAbout": "v90d (Scott 12:10 PM ET Dec 6): a header button next to Close shows or hides the grey roll ranges (the '(46–62)' / '(2217–2955 to 5172–6650)' text) on every item box, including the equipped compare card. The choice is kept on this device (localStorage, staging-prefixed); it is not part of the character save or SAVE_VERSION. Default is on (current behaviour).",
+    "rangesKey": "ashbound.itemBoxRanges",
+    "rangesMarkOn": "[]",
+    "rangesMarkOff": "[ ]",
+    "rangesAriaOn": "Hide roll ranges",
+    "rangesAriaOff": "Show roll ranges",
+    "rangesTipOn": "Hide roll ranges",
+    "rangesTipOff": "Show roll ranges",
+    "rangesBtnW": 44,
+    "rangesBtnRight": 40,
+    "rangesHeadPad": 90
   },
   "dockIcons": {
     "about": "v84g compact play dock (icon + short label). Sizes in CSS px. enabled turns the icon layout on; a later settings screen can expose these as user-editable HUD values. js/ab-ui.js and the dock markup in index.html read this.",
@@ -826,6 +840,8 @@
     "lostTag": "Lose",
     "plus": "+",
     "minus": "−",
+    "rangeDelta": "({lo} to {hi})",
+    "rangeDeltaAbout": "v90d: a min–max compare delta (damage, elemental damage) used to read '−2951–−5902', which looks broken. This template keeps the sign on both ends and the word 'to', in parentheses, e.g. '(−2951 to −5902)'. js/ab-compare.js rangeText.",
     "lowerIsBetter": [],
     "dps": {
       "about": "v88h: Compared-to-equipped DPS estimates training-dummy DPS, not mid-damage * attacks/s. Weapon-damage skills are cooldown-bound, so APS barely changes dummy DPS; mid * APS was the bug that showed a huge gain for a faster 1H that actually lost dummy DPS. Formula: mid(phys+elem) * critFactor * (skillHitMul + apsWeight * aps). Heart dmgMul is already in the sheet mid.",

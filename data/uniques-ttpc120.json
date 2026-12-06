@@ -1,5 +1,5 @@
 {
- "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, Mythical floor, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons. v89d (Scott t1213u + his rules): class weapons are the strongest items in the game. Every class weapon has a Mythical floor and must beat the best Ashen weapon by classUniqueMarginPct even on its worst roll vs that Ashen's best roll (rules.margin; tests/r89d_class_uniques.py). The lever is powerTrim on each class weapon (js/ab-power.js budget). Drawbacks never touch healing or resource gain (rules.drawbackRule); they are tithes, costs, lost defense/resists, move speed, no cheat-death and skill restrictions.",
+ "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, Mythical floor, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons. v89d (Scott t1213u + his rules): class weapons are the strongest items in the game. Every class weapon has a Mythical floor and must beat the best Ashen weapon by classUniqueMarginPct even on its worst roll vs that Ashen's best roll (rules.margin; tests/r89d_class_uniques.py). The lever is powerTrim on each class weapon (js/ab-power.js budget). Drawbacks never touch healing or resource gain (rules.drawbackRule); they are tithes, costs, lost defense/resists, move speed, no cheat-death and skill restrictions. v90d (TTPC-148, Scott t1265u-t1271u): Ashen uniques have an effect plus a capstone, so each class weapon now has a fixed named capstone from its own class kit (sustain / utility / control, not raw damage), shown like an Ashen capstone. The old 'Bonus: you deal 25% more damage' line is removed; the Cost keeps 'you take 25% more damage'. powerTrim was raised so the worst roll still clears the margin without the bonus.",
  "rules": {
   "enabled": true,
   "drops": {
@@ -65,17 +65,16 @@
    "allNewToast": "Added {bag} new uniques to your bag, {stash} to the stash.",
    "allNewToastSkip": "Added {bag} new uniques to your bag, {stash} to the stash. {skip} not placed: bag and stash are full.",
    "mulWords": {
-   "2": "double damage",
-   "3": "triple damage",
-   "4": "quadruple damage"
-  },
-  "mulFormat": "{n}x damage",
-  "cheatBlocked": "Kiln's Due: Last Coal and other cheat-death effects can't save you. You fall.",
+    "2": "double damage",
+    "3": "triple damage",
+    "4": "quadruple damage"
+   },
+   "mulFormat": "{n}x damage",
+   "cheatBlocked": "Kiln's Due: Last Coal and other cheat-death effects can't save you. You fall.",
    "stunned": "Graven Debt overflows: stunned for {s}s.",
    "classTag": "Drops only from T30+ Ember Rift bosses",
    "penaltyDamageTaken": "You take {n}% more damage.",
-   "bonusDamageDealt": "You deal {n}% more damage.",
-   "bonusHead": "Bonus"
+   "wardUp": "Banked Coal: ward up"
   },
   "allNew": {
    "ilvl": 80,
@@ -96,7 +95,7 @@
     "lifeTithePct": 2,
     "lifeTitheSkipGenerators": true,
     "noCheatDeath": true,
-    "about": "Weapon mods use the Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage; in return you deal 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor).",
+    "about": "Weapon mods use the Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor). v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
     "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
     "penalty": {
      "damageTakenPct": 25
@@ -104,10 +103,7 @@
     "costLines": [
      "Each time you cast one of those skills (not your basic attack), you lose {lifeTithePct}% of your max life. It can't drop you below 1 life.",
      "Cheat-death effects like Last Coal can't save you."
-    ],
-    "bonus": {
-     "damageDealtPct": 25
-    }
+    ]
    },
    "mereheart": {
     "servantEchoPct": 50,
@@ -116,10 +112,7 @@
      "damageTakenPct": 25
     },
     "costLines": [],
-    "about": "Your hit calls a 50% echo through a servant; a servant hit echoes 50% of your weapon hit. Cost (v89e, was all resists -20 and move speed -10%): you take 25% more damage; in return you deal 25% more damage. Resists and move speed are untouched.",
-    "bonus": {
-     "damageDealtPct": 25
-    }
+    "about": "Your hit calls a 50% echo through a servant; a servant hit echoes 50% of your weapon hit. Cost (v89e, was all resists -20 and move speed -10%): you take 25% more damage. Resists and move speed are untouched. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones)."
    },
    "rowmother": {
     "bitePct": 70,
@@ -137,21 +130,15 @@
     "costLines": [
      "Out of Sight and Into the Dusk no longer make you untargetable. The First Blow no longer strikes from hiding."
     ],
-    "bonus": {
-     "damageDealtPct": 25
-    },
-    "about": "Cost (v89e, was 20% less defense): you take 25% more damage; in return you deal 25% more damage. Still no vanish and no first strike from hiding."
+    "about": "Cost (v89e, was 20% less defense): you take 25% more damage. Still no vanish and no first strike from hiding. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones)."
    },
    "unspent_cut": {
     "skillSpeedPct": 25,
-    "about": "Weapon mods use the Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage; in return you deal 25% more damage. Leech, life on hit and regen are never cut.",
+    "about": "Weapon mods use the Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage. Leech, life on hit and regen are never cut. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
     "penalty": {
      "damageTakenPct": 25
     },
-    "costLines": [],
-    "bonus": {
-     "damageDealtPct": 25
-    }
+    "costLines": []
    },
    "unrung": {
     "skills": [
@@ -186,10 +173,7 @@
     "costLines": [
      "Slow Hymn and Quiet Room no longer slow foes."
     ],
-    "bonus": {
-     "damageDealtPct": 25
-    },
-    "about": "Cost (v89e, was 20% less defense and -10 all resists): you take 25% more damage; in return you deal 25% more damage. Slow hymns still do not slow."
+    "about": "Cost (v89e, was 20% less defense and -10 all resists): you take 25% more damage. Slow hymns still do not slow. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones)."
    },
    "echo_palms": {
     "delaySec": 0.8
@@ -251,18 +235,50 @@
    "about": "v89f (Scott pt1240u): the class-weapon look, drawn by js/ab-classlook.js. Still Ashen inside; only the presentation differs from Ashen uniques. Every colour family is already used by a tier (Legendary red, Ashen orange, Mythical pink, Unique blue-gold, Set green...), so the signature is a prismatic ring that turns round the item box (no other tier animates a ring or uses white), with a white-core diamond badge, a white name and a 'Class Weapon' chip. Every colour, speed, size and word is here. Box glow colours: data/ui.json rarityGlow.tiers.classweapon and data/itemlook.json glow.classweapon. Ground label and beam: data/pickup.json groundLabels.special.kinds.classWeapon. Ground pillar from the drop type: rules.beam. LOW_FX and reduced motion stop the ring turning. v89g (Scott t1261u): showChip is false, so the card no longer shows the 'Class Weapon · <Class>' tag; the ring, white name, diamond badge and beam stay, and a single 'Requires class: <Class>' line remains (red when the current character is the wrong class).",
    "enabled": true,
    "showChip": false,
-   "tag": "Class Weapon \u00b7 {class}",
-   "title": "Class Weapon \u00b7 {class}",
-   "groundGlyph": "\u25c6",
-   "colors": {"core": "#ffffff", "silver": "#e9e6ff", "deep": "#12101e", "name": "#ffffff", "halo": "#b7a8ff", "spectrum": ["#ff5d73", "#ffcf4a", "#5dffb0", "#4dc3ff", "#b97dff"]},
-   "ring": {"widthPx": 2.5, "periodS": 5, "sizePct": 480, "animate": true},
-   "badge": {"px": 8, "tipPx": 8, "inset": 4, "haloPx": 4},
-   "chip": {"fontEm": 0.88},
-   "card": {"frame": true, "glowPx": 16, "glowAlpha": 0.4, "nameGlowPx": 6}
+   "tag": "Class Weapon · {class}",
+   "title": "Class Weapon · {class}",
+   "groundGlyph": "◆",
+   "colors": {
+    "core": "#ffffff",
+    "silver": "#e9e6ff",
+    "deep": "#12101e",
+    "name": "#ffffff",
+    "halo": "#b7a8ff",
+    "spectrum": [
+     "#ff5d73",
+     "#ffcf4a",
+     "#5dffb0",
+     "#4dc3ff",
+     "#b97dff"
+    ]
+   },
+   "ring": {
+    "widthPx": 2.5,
+    "periodS": 5,
+    "sizePct": 480,
+    "animate": true
+   },
+   "badge": {
+    "px": 8,
+    "tipPx": 8,
+    "inset": 4,
+    "haloPx": 4
+   },
+   "chip": {
+    "fontEm": 0.88
+   },
+   "card": {
+    "frame": true,
+    "glowPx": 16,
+    "glowAlpha": 0.4,
+    "nameGlowPx": 6
+   }
   },
-  "fixedStatsOnly": {"about": "v89f (Scott): a class weapon carries ONLY the stat list in its mods/ranges below (values roll inside the ranges). No random affixes from drops, the test kit, vendor, Forge Rank Up, Ashen fill or awaken; copies from older saves lose any random affix on load. Mereheart swapped Attack Rating 60 for +40 Minion Life (Caller class fit). powerTrim re-tuned so each weapon's median power stays within about 2.5% of v89e."},
+  "fixedStatsOnly": {
+   "about": "v89f (Scott): a class weapon carries ONLY the stat list in its mods/ranges below (values roll inside the ranges). No random affixes from drops, the test kit, vendor, Forge Rank Up, Ashen fill or awaken; copies from older saves lose any random affix on load. Mereheart swapped Attack Rating 60 for +40 Minion Life (Caller class fit). powerTrim re-tuned so each weapon's median power stays within about 2.5% of v89e. v90d: powerTrim raised (old value kept as powerTrimV90c for reference) so the worst roll is about 27% over the best Ashen roll on raw weapon DPS, now that the 25% dealt bonus is gone."
+  },
   "margin": {
-   "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do. v89e: every class weapon Cost is now 'you take X% more damage' paired with 'you deal X% more damage' (rules.items[id].penalty.damageTakenPct and .bonus.damageDealtPct, 25 / 25 to start), so no Cost lowers a sheet stat that skills scale from (armor, resists, move speed). The margin test multiplies the weapon's DPS by 1 + damageDealtPct/100 because the bonus is part of the item's power; powerTrim was lowered so the worst roll WITH that multiplier still clears classUniqueMarginPct.",
+   "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do. v89e: every class weapon Cost is now 'you take X% more damage' paired with 'you deal X% more damage' (rules.items[id].penalty.damageTakenPct and .bonus.damageDealtPct, 25 / 25 to start), so no Cost lowers a sheet stat that skills scale from (armor, resists, move speed). The margin test multiplies the weapon's DPS by 1 + damageDealtPct/100 because the bonus is part of the item's power; powerTrim was lowered so the worst roll WITH that multiplier still clears classUniqueMarginPct. v90d (TTPC-148): the bonus is gone, so the test no longer multiplies by 1 + damageDealtPct/100; powerTrim on each class weapon was raised so the worst roll clears classUniqueMarginPct on raw weapon DPS. The capstones (sustain / utility / control) are not counted as DPS.",
    "classUniqueMarginPct": 20,
    "classUniqueCeilingMul": 3.5,
    "testIlvls": [
@@ -273,7 +289,7 @@
    ]
   },
   "drawbackRule": {
-   "about": "Scott's rule (Dec 5 2026, refined in four steps). PROTECTED, never cut by a class weapon Cost: the character's own life gain (life regen, leech, life on hit and on kill, heals from skills, passives and tree nodes) and resource generation (generator gain, regen, on-hit and on-kill gain, paused regen). NOT protected: potions and flasks (a Cost may weaken or remove them; none does today). ALLOWED: higher costs (life tithe on spenders), longer cooldowns, taking more damage, no cheat-death, self-damage, conditional or build restrictions, and a smaller or partly reserved MAX resource pool (penalty.maxManaPct negative, penalty.reserveManaPct positive; the test requires the effective pool to stay >= resourcePool.minPoolOverTopSpender x the most expensive spender cost for that class). v89e: Costs must not lower any sheet stat that skills scale from (defense, resists, move speed), so the stat penalty keys are forbidden and damage taken replaces them. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce all of this.",
+   "about": "Scott's rule (Dec 5 2026, refined in four steps). PROTECTED, never cut by a class weapon Cost: the character's own life gain (life regen, leech, life on hit and on kill, heals from skills, passives and tree nodes) and resource generation (generator gain, regen, on-hit and on-kill gain, paused regen). NOT protected: potions and flasks (a Cost may weaken or remove them; none does today). ALLOWED: higher costs (life tithe on spenders), longer cooldowns, taking more damage, no cheat-death, self-damage, conditional or build restrictions, and a smaller or partly reserved MAX resource pool (penalty.maxManaPct negative, penalty.reserveManaPct positive; the test requires the effective pool to stay >= resourcePool.minPoolOverTopSpender x the most expensive spender cost for that class). v89e: Costs must not lower any sheet stat that skills scale from (defense, resists, move speed), so the stat penalty keys are forbidden and damage taken replaces them. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce all of this. v90d: there is no paired damage bonus any more (allowedBonusKeys is kept for the rule, no class weapon uses it); the upside next to the Cost is the capstone.",
    "forbiddenKeys": [
     "noLeech",
     "noLifeOnHit",
@@ -362,7 +378,16 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 0.95
+   "powerTrim": 1.07,
+   "capstone": {
+    "type": "cw_banked_coal",
+    "name": "Banked Coal",
+    "lowLifePct": 30,
+    "wardPct": 20,
+    "wardSec": 4,
+    "cdSec": 20
+   },
+   "powerTrimV90c": 0.95
   },
   {
    "id": "mereheart",
@@ -416,7 +441,14 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.67
+   "powerTrim": 1.96,
+   "capstone": {
+    "type": "cw_mere_keeps",
+    "name": "The Mere Keeps",
+    "healPct": 8,
+    "servantHealPct": 30
+   },
+   "powerTrimV90c": 1.67
   },
   {
    "id": "rowmother",
@@ -469,7 +501,14 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.12
+   "powerTrim": 1.25,
+   "capstone": {
+    "type": "cw_bramble_hold",
+    "name": "Bramble Hold",
+    "snareSec": 2,
+    "lessDmgPct": 25
+   },
+   "powerTrimV90c": 1.12
   },
   {
    "id": "unspent_cut",
@@ -508,7 +547,14 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.394
+   "powerTrim": 1.51,
+   "capstone": {
+    "type": "cw_close_vein",
+    "name": "Close the Vein",
+    "healPct": 3,
+    "cdCutSec": 0.5
+   },
+   "powerTrimV90c": 1.394
   },
   {
    "id": "unrung",
@@ -562,7 +608,13 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.24
+   "powerTrim": 1.41,
+   "capstone": {
+    "type": "cw_kept_hum",
+    "name": "The Kept Hum",
+    "manaPct": 1
+   },
+   "powerTrimV90c": 1.24
   },
   {
    "id": "echo_palms",

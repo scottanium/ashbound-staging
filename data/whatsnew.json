@@ -6,6 +6,70 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90d": {
+      "title": "What's new in v90d",
+      "intro": "Each class weapon now has a second named ability, like the Ashen uniques. The old \"You deal 25% more damage\" Bonus line is gone. Item box text is now centered. A header button next to Close shows or hides the grey roll ranges.",
+      "lookAt": [
+        {
+          "what": "Class weapon cards",
+          "where": "Test kit: Class weapon (or All new uniques), open each of the five class weapons.",
+          "feel": "Under the main ability there is a second glowing ability with its own name. No Bonus line. The Cost still says you take 25% more damage. The whole box still fits without scrolling."
+        },
+        {
+          "what": "Banked Coal (Kiln's Due, Cinder Warden)",
+          "where": "Fight in a rift and let your life drop low.",
+          "feel": "Dropping under 30% life gives you an orange ring and a ward that soaks the next 20% of your life for 4s. Once every 20s."
+        },
+        {
+          "what": "The Mere Keeps (Mereheart, Reed Caller)",
+          "where": "Let a servant die in a fight.",
+          "feel": "You heal 8% of your life and your other servants heal 30%."
+        },
+        {
+          "what": "Bramble Hold (Rowmother, Briar Stalker)",
+          "where": "Hit a foe and watch the bite go off.",
+          "feel": "The bitten foe slows down for 2s and hits you 25% softer while snared."
+        },
+        {
+          "what": "Close the Vein (The Unspent Cut, Salt Reaver)",
+          "where": "Kill things with skills on cooldown.",
+          "feel": "Each kill heals 3% of your life and takes half a second off your skill cooldowns."
+        },
+        {
+          "what": "The Kept Hum (The Unrung, Bell Chanter)",
+          "where": "Cast notes, hymns or wards near foes.",
+          "feel": "Each foe the lightning hits gives back 1% of your mana."
+        },
+        {
+          "what": "Centered item boxes",
+          "where": "Open any item, and one that compares against what you wear.",
+          "feel": "Every line is centered: name, type, stats, the green and red compare numbers, LOSE rows, effects and requirements, on both boxes. Buttons are the same. Still no scrolling."
+        },
+        {
+          "what": "Roll range toggle",
+          "where": "Open any unique. The small [] button sits next to the X in the box header.",
+          "feel": "Tap it and the grey range text after each stat hides on this box and on the equipped box beside it. Tap again and the ranges come back. The choice stays after you reload."
+        }
+      ],
+      "items": [
+        {
+          "id": "cw-capstones",
+          "text": "Class weapons got a capstone ability from their own class kit, leaning on staying alive and control rather than more damage."
+        },
+        {
+          "id": "cw-bonus-gone",
+          "text": "The \"You deal 25% more damage\" Bonus is removed. To keep class weapons clearly the strongest weapons, their base damage went up so even the worst roll beats the best Ashen weapon by over 20%. Overall damage is a few percent lower than before; the capstone is the trade."
+        },
+        {
+          "id": "itembox-center",
+          "text": "All item box text is centered, on your item and on the equipped item beside it."
+        },
+        {
+          "id": "itembox-ranges",
+          "text": "Item boxes have a header button (next to Close) that shows or hides the grey stat roll ranges. The choice is saved on this device and starts on."
+        }
+      ]
+    },
     "v90c": {
       "title": "What's new in v90c",
       "intro": "Item boxes now fit the phone screen with no scrolling. Nothing about damage, drops or balance changed.",

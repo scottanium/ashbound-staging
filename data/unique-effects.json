@@ -272,6 +272,36 @@
       "text": "Your notes, hymns and wards also call lightning. It hits up to {jumps} foes, jumping from one to the next, and leaves lightning on the ground for {lingerSec}s."
     },
     {
+      "id": "cw_banked_coal",
+      "name": "Banked Coal",
+      "trigger": "classCapstone",
+      "text": "When a hit drops you below {lowLifePct}% life, a ward soaks the next {wardPct}% of your max life for {wardSec}s. Once every {cdSec}s."
+    },
+    {
+      "id": "cw_mere_keeps",
+      "name": "The Mere Keeps",
+      "trigger": "classCapstone",
+      "text": "When a servant falls, you heal {healPct}% of max life and your other servants heal {servantHealPct}%."
+    },
+    {
+      "id": "cw_bramble_hold",
+      "name": "Bramble Hold",
+      "trigger": "classCapstone",
+      "text": "When a bite bursts, the foe is snared for {snareSec}s: slowed, and it deals {lessDmgPct}% less damage to you."
+    },
+    {
+      "id": "cw_close_vein",
+      "name": "Close the Vein",
+      "trigger": "classCapstone",
+      "text": "Kills heal {healPct}% of max life and take {cdCutSec}s off your skill cooldowns."
+    },
+    {
+      "id": "cw_kept_hum",
+      "name": "The Kept Hum",
+      "trigger": "classCapstone",
+      "text": "Each foe your lightning hits restores {manaPct}% of max mana."
+    },
+    {
       "id": "delayed_echo",
       "name": "Echo Palms",
       "text": "Your hits echo {delaySec}s later for {pct}% of the hit as physical damage."
@@ -325,6 +355,7 @@
   "classWeapon": {
     "about": "v88x: the TTPC-120 class weapons are built on branch v88x-uniques (Scott approved a play-test Dec 4 2026, t1143u). A unique definition is a class weapon when it has classWeapon: true plus classId. Each class weapon is also ashen: true (MASTER-LIST, Dec 3 2026). Definitions: data/uniques-ttpc120.json. Behaviour: js/ab-ttpc.js.",
     "flag": "classWeapon",
-    "also": "superUnique"
+    "also": "superUnique",
+    "capstones": "v90d (TTPC-148): class weapon capstones use types cw_* with trigger 'classCapstone' (never a real bus event, so ABEffects shows them but never fires them). The mechanics live in js/ab-ttpc.js; numbers are on each class weapon's capstone in data/uniques-ttpc120.json."
   }
 }
