@@ -1,0 +1,655 @@
+{
+ "version": "r75-v90j-fx",
+ "about": "TTPC-153 painted skill FX (sample: Cinder Warden Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain). Sizes are world units x the shape's r unless rel:false; t = [start,end] share of the shape's life; plane ground = lies on the floor (iso), screen = upright billboard; blend lighter (glow) or over (solid). Rebuild the atlas with tools/r75_fx_atlas.py; it only rewrites atlas + sprites.",
+ "enabled": true,
+ "atlas": {
+  "src": "assets/fx/ember-fx.webp",
+  "w": 512,
+  "h": 568,
+  "bytes": 130890
+ },
+ "sprites": {
+  "bloom": [
+   0,
+   0,
+   192,
+   192
+  ],
+  "rune": [
+   194,
+   0,
+   192,
+   192
+  ],
+  "scorch": [
+   0,
+   194,
+   176,
+   176
+  ],
+  "slash": [
+   178,
+   194,
+   320,
+   150
+  ],
+  "shock": [
+   0,
+   372,
+   128,
+   128
+  ],
+  "fireball": [
+   130,
+   372,
+   176,
+   84
+  ],
+  "flame0": [
+   308,
+   372,
+   44,
+   72
+  ],
+  "flame1": [
+   354,
+   372,
+   44,
+   72
+  ],
+  "flame2": [
+   400,
+   372,
+   44,
+   72
+  ],
+  "flame3": [
+   446,
+   372,
+   44,
+   72
+  ],
+  "flare": [
+   0,
+   502,
+   64,
+   64
+  ],
+  "smoke0": [
+   66,
+   502,
+   64,
+   44
+  ],
+  "smoke1": [
+   132,
+   502,
+   64,
+   44
+  ],
+  "smoke2": [
+   198,
+   502,
+   64,
+   44
+  ],
+  "smoke3": [
+   264,
+   502,
+   64,
+   44
+  ],
+  "streak": [
+   330,
+   502,
+   128,
+   28
+  ]
+ },
+ "variants": {
+  "flame": [
+   "flame0",
+   "flame1",
+   "flame2",
+   "flame3"
+  ],
+  "smoke": [
+   "smoke0",
+   "smoke1",
+   "smoke2",
+   "smoke3"
+  ]
+ },
+ "skills": {
+  "ash_strike": {
+   "replace": {
+    "slash": [
+     {
+      "sprite": "slash",
+      "plane": "screen",
+      "orient": "face",
+      "z": 0.85,
+      "squash": 0.7,
+      "size": [
+       2.2,
+       1.5
+      ],
+      "off": [
+       0.22,
+       0
+      ],
+      "imgRot": 1.5708,
+      "reveal": "sweep",
+      "flip": true,
+      "fadeIn": 0.04,
+      "fadeOut": 0.35,
+      "ghosts": 2,
+      "ghostLag": 0.07,
+      "ghostFade": 0.4,
+      "arc": 3.1,
+      "keepTail": true
+     },
+     {
+      "sprite": "flare",
+      "plane": "screen",
+      "orient": "face",
+      "z": 0.85,
+      "size": [
+       1.3,
+       1.3
+      ],
+      "off": [
+       0.8,
+       0
+      ],
+      "t": [
+       0,
+       0.55
+      ],
+      "alpha": 0.45,
+      "fancy": true
+     },
+     {
+      "sprite": "shock",
+      "plane": "ground",
+      "size": [
+       1.5,
+       1.5
+      ],
+      "grow": [
+       0.4,
+       1.1
+      ],
+      "growT": 0.6,
+      "face": false,
+      "t": [
+       0.1,
+       1
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.3,
+      "alpha": 0.35,
+      "fancy": true
+     }
+    ]
+   },
+   "kinds": {
+    "spark": "art_spark",
+    "ember": "art_mote"
+   },
+   "impact": [
+    {
+     "k": "art",
+     "r": 0.6,
+     "dur": 0.28,
+     "layers": [
+      {
+       "sprite": "shock",
+       "size": [
+        2,
+        2
+       ],
+       "grow": [
+        0.3,
+        1.25
+       ],
+       "face": false,
+       "fadeIn": 0.02,
+       "fadeOut": 0.25,
+       "alpha": 0.8
+      },
+      {
+       "sprite": "flame",
+       "plane": "screen",
+       "z": 0.35,
+       "size": [
+        0.9,
+        1.45
+       ],
+       "grow": [
+        0.6,
+        1.1
+       ],
+       "t": [
+        0,
+        0.85
+       ],
+       "alpha": 0.9
+      }
+     ]
+    }
+   ]
+  },
+  "cinder_spark": {
+   "noMuzzle": true,
+   "proj": {
+    "sprite": "fireball",
+    "size": [
+     7,
+     3.35
+    ],
+    "anchor": 0.74,
+    "trail": "flare",
+    "trailSize": 2.6,
+    "trailAlpha": 0.55,
+    "glow": "flare",
+    "glowSize": 4.2,
+    "glowAlpha": 0.6
+   },
+   "add": [
+    {
+     "k": "art",
+     "at": "ahead",
+     "dist": 0.6,
+     "r": 0.55,
+     "dur": 0.34,
+     "layers": [
+      {
+       "sprite": "rune",
+       "size": [
+        1.7,
+        1.7
+       ],
+       "grow": [
+        0.5,
+        1
+       ],
+       "growT": 0.4,
+       "spin": 3,
+       "alpha": 0.9,
+       "fadeOut": 0.45
+      },
+      {
+       "sprite": "flare",
+       "plane": "screen",
+       "z": 0.6,
+       "size": [
+        1.6,
+        1.6
+       ],
+       "t": [
+        0,
+        0.5
+       ],
+       "alpha": 0.65,
+       "fancy": true
+      }
+     ]
+    }
+   ],
+   "kinds": {
+    "spark": "art_spark",
+    "ember": "art_mote"
+   },
+   "impact": [
+    {
+     "k": "art",
+     "r": 0.75,
+     "dur": 0.42,
+     "layers": [
+      {
+       "sprite": "bloom",
+       "size": [
+        1.7,
+        1.7
+       ],
+       "grow": [
+        0.3,
+        1.1
+       ],
+       "growT": 0.5,
+       "spin": 1.6,
+       "face": false,
+       "fadeOut": 0.4
+      },
+      {
+       "sprite": "shock",
+       "size": [
+        2.2,
+        2.2
+       ],
+       "grow": [
+        0.2,
+        1.2
+       ],
+       "growT": 0.6,
+       "face": false,
+       "fadeIn": 0.02,
+       "fadeOut": 0.3,
+       "alpha": 0.7
+      },
+      {
+       "sprite": "flame",
+       "plane": "screen",
+       "z": 0.25,
+       "size": [
+        1,
+        1.7
+       ],
+       "grow": [
+        0.5,
+        1.15
+       ],
+       "t": [
+        0,
+        0.75
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "cinder_bloom": {
+   "add": [
+    {
+     "k": "art",
+     "r": 2.6,
+     "dur": 0.75,
+     "layers": [
+      {
+       "sprite": "rune",
+       "size": [
+        1.9,
+        1.9
+       ],
+       "grow": [
+        0.55,
+        1
+       ],
+       "growT": 0.35,
+       "spin": 1.1,
+       "face": false,
+       "alpha": 0.85,
+       "fadeIn": 0.12,
+       "fadeOut": 0.6
+      }
+     ]
+    },
+    {
+     "k": "art",
+     "r": 2.4,
+     "dur": 1.2,
+     "delay": 0.22,
+     "layers": [],
+     "emit": {
+      "n": 8,
+      "kind": "art_smoke",
+      "speed": [
+       0.3,
+       0.9
+      ],
+      "up": [
+       0.3,
+       0.9
+      ],
+      "life": [
+       0.8,
+       1.3
+      ],
+      "size": [
+       4,
+       7
+      ],
+      "colors": [
+       "edge"
+      ],
+      "gravity": 0,
+      "lit": false,
+      "ring": [
+       0.6,
+       2
+      ]
+     }
+    }
+   ],
+   "replace": {
+    "nova": [
+     {
+      "sprite": "bloom",
+      "size": [
+       2.15,
+       2.15
+      ],
+      "grow": [
+       0.25,
+       1
+      ],
+      "growT": 0.55,
+      "spin": 0.9,
+      "face": false,
+      "fadeIn": 0.04,
+      "fadeOut": 0.45,
+      "alpha": 0.9
+     },
+     {
+      "sprite": "shock",
+      "size": [
+       2.4,
+       2.4
+      ],
+      "grow": [
+       0.2,
+       1.15
+      ],
+      "growT": 0.6,
+      "face": false,
+      "fadeIn": 0.02,
+      "fadeOut": 0.3,
+      "alpha": 0.75
+     },
+     {
+      "sprite": "flare",
+      "plane": "screen",
+      "z": 0.3,
+      "size": [
+       2.4,
+       2.4
+      ],
+      "t": [
+       0,
+       0.5
+      ],
+      "alpha": 0.28,
+      "fancy": true
+     }
+    ],
+    "scorch": [
+     {
+      "sprite": "scorch",
+      "blend": "over",
+      "size": [
+       2.05,
+       2.05
+      ],
+      "face": false,
+      "fadeIn": 0.05,
+      "fadeOut": 0.4,
+      "alpha": 0.85
+     }
+    ]
+   },
+   "kinds": {
+    "ember": "art_flame",
+    "spark": "art_spark"
+   }
+  },
+  "slag_rain": {
+   "replace": {
+    "meteor": [
+     {
+      "sprite": "fireball",
+      "plane": "screen",
+      "motion": "fall",
+      "fallT": 0.4,
+      "t": [
+       0,
+       0.4
+      ],
+      "rel": false,
+      "size": [
+       2.7,
+       1.3
+      ],
+      "blend": "over",
+      "fadeIn": 0.05,
+      "fadeOut": 0.97
+     },
+     {
+      "sprite": "flare",
+      "plane": "screen",
+      "motion": "fall",
+      "fallT": 0.4,
+      "t": [
+       0,
+       0.4
+      ],
+      "rel": false,
+      "size": [
+       2.2,
+       2.2
+      ],
+      "alpha": 0.7,
+      "fadeIn": 0.05,
+      "fadeOut": 0.97,
+      "fancy": true
+     },
+     {
+      "sprite": "flare",
+      "plane": "screen",
+      "t": [
+       0.4,
+       1
+      ],
+      "size": [
+       1.5,
+       1.5
+      ],
+      "alpha": 0.8,
+      "fadeIn": 0.02,
+      "fadeOut": 0.2
+     }
+    ],
+    "nova": [
+     {
+      "sprite": "bloom",
+      "size": [
+       2.1,
+       2.1
+      ],
+      "grow": [
+       0.3,
+       1
+      ],
+      "growT": 0.5,
+      "spin": -1.1,
+      "face": false,
+      "fadeIn": 0.03,
+      "fadeOut": 0.45
+     },
+     {
+      "sprite": "shock",
+      "size": [
+       2.5,
+       2.5
+      ],
+      "grow": [
+       0.2,
+       1.2
+      ],
+      "growT": 0.6,
+      "face": false,
+      "fadeIn": 0.02,
+      "fadeOut": 0.3,
+      "alpha": 0.8
+     }
+    ]
+   },
+   "add": [
+    {
+     "k": "art",
+     "at": "aim",
+     "r": 1.6,
+     "dur": 1.6,
+     "delay": 0.24,
+     "layers": [
+      {
+       "sprite": "scorch",
+       "blend": "over",
+       "size": [
+        2,
+        2
+       ],
+       "face": false,
+       "fadeIn": 0.04,
+       "fadeOut": 0.55,
+       "alpha": 0.9
+      }
+     ],
+     "emit": {
+      "n": 6,
+      "kind": "art_smoke",
+      "speed": [
+       0.2,
+       0.6
+      ],
+      "up": [
+       0.4,
+       1
+      ],
+      "life": [
+       0.7,
+       1.2
+      ],
+      "size": [
+       4,
+       7
+      ],
+      "colors": [
+       "edge"
+      ],
+      "gravity": 0,
+      "lit": false,
+      "ring": [
+       0.2,
+       1
+      ]
+     }
+    }
+   ],
+   "kinds": {
+    "ember": "art_flame",
+    "spark": "art_spark"
+   }
+  }
+ },
+ "pools": {
+  "slag": {
+   "sprite": "scorch",
+   "glow": "flare",
+   "scale": 1.08,
+   "alpha": 0.92,
+   "glowAlpha": 0.45,
+   "emitKind": "art_flame"
+  }
+ }
+}

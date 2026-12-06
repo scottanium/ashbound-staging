@@ -6,6 +6,38 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90j": {
+      "title": "What's new in v90j",
+      "intro": "Four Cinder Warden fire skills now use painted fire effects instead of the old flat shapes. This is a sample: if you like the look, every class gets the same treatment.",
+      "lookAt": [
+        {
+          "what": "Searing Brand",
+          "where": "Cinder Warden: use Searing Brand on a pack.",
+          "feel": "A painted flame crescent sweeps around you with a short motion blur trail, and each hit flashes a flame and a soft ring."
+        },
+        {
+          "what": "Cinder Spark",
+          "where": "Cinder Warden: throw Cinder Spark.",
+          "feel": "A rune circle flashes at your hand, a burning coal with a flame tail flies out, and it bursts into a small fire bloom."
+        },
+        {
+          "what": "Cinder Bloom",
+          "where": "Cinder Warden: cast Cinder Bloom in a crowd.",
+          "feel": "A rune circle spins up under you, then a big fire flower opens with a shockwave, ash smoke, and a cracked, glowing scorch mark."
+        },
+        {
+          "what": "Slag Rain",
+          "where": "Cinder Warden: cast Slag Rain.",
+          "feel": "A burning rock falls in, bursts into fire, and leaves a glowing cracked pool. Watch for any stutter on your phone."
+        }
+      ],
+      "items": [
+        {
+          "id": "fxpaint",
+          "text": "Painted fire effects for Searing Brand, Cinder Spark, Cinder Bloom and Slag Rain (sprites, soft flames, smoke and glow instead of square chips). Low FX still trims them."
+        }
+      ]
+    },
     "v90d": {
       "title": "What's new in v90d",
       "intro": "Each class weapon now has a second named ability, like the Ashen uniques. The old \"You deal 25% more damage\" Bonus line is gone. Item box text is now centered. A header button next to Close shows or hides the grey roll ranges.",
