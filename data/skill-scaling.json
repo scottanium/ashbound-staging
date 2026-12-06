@@ -83,5 +83,25 @@
     "energySpell": "Spells scale from Energy. Energy also raises mana, crit and spell damage.",
     "energyMana": "Energy raises mana. It does not raise your attacks or spells.",
     "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
+  },
+  "hit": {
+    "about": "v90g (TTPC-151): the headline on a skill popup. Hits for ~lo-hi is the real average-roll hit after every multiplier on your current sheet (before crits and enemy resists), from the same math the skill uses. The kind line says which scaling the skill follows. Numbers use compact units (k = thousand, M = million).",
+    "headline": "Hits for ~{lo}–{hi}",
+    "headlineOne": "Hits for ~{lo}",
+    "weapon": "Weapon skill: {pct}% of your weapon hit, weapon fire included",
+    "weaponNoFire": "Weapon skill: {pct}% of your weapon hit",
+    "spell": "Spell: own damage + part of gear {elem}",
+    "spellNone": "Spell: own damage, scales with spell damage",
+    "elems": {
+      "fire": "fire",
+      "cold": "cold",
+      "light": "lightning",
+      "poison": "poison"
+    },
+    "damageChip": "Weapon damage",
+    "units": {
+      "k": 1000,
+      "M": 1000000
+    }
   }
 }

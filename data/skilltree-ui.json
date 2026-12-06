@@ -72,7 +72,7 @@
     },
     "labels": {
       "Mana": "Cost",
-      "Weapon damage": "Damage",
+      "Weapon damage": "Weapon damage",
       "Spender impact": "Impact"
     },
     "dropLines": [
@@ -106,7 +106,7 @@
       "chipLabelPx": 9.5,
       "chipValuePx": 13,
       "notePx": 11,
-      "deltaPx": 11.5
+      "deltaPx": 11.5, "hitPx": 14, "kindPx": 10.5
     },
     "progressive": true
   },

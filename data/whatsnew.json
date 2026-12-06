@@ -1064,6 +1064,40 @@
           "text": "Tapping a tree's name now opens the tree detail window instead of adding a point. Add points with the +1 chip, the number, or the +1 button above the skill. To go back to adding by tapping the name, set treeDetail.nameTap to false in data/skilltree-ui.json."
         }
       ]
+    },
+    "v90g": {
+      "title": "What's new in v90g",
+      "intro": "Weapon skills now use the fire on your weapon and gear, and skill windows show the real hit.",
+      "lookAt": [
+        {
+          "what": "Skill window headline",
+          "where": "Skills panel: tap any damage skill (Searing Brand, Cinder Spark ...).",
+          "feel": "A bold 'Hits for ~X-Y' line shows the real average hit after all your bonuses, and a small line says whether the skill is a weapon skill or a spell. The window still fits with no scrolling."
+        },
+        {
+          "what": "Weapon fire on weapon skills",
+          "where": "Fight with a fire weapon (Kiln's Due) and Searing Brand, Sear Step, Pyre Arc or Kiln Hook.",
+          "feel": "Your weapon's fire now counts on weapon skills, scaled by the skill's weapon percent. Fire weapons hit a little harder (about +10 to +25%); weapons without fire hit about the same as before."
+        }
+      ],
+      "items": [
+        {
+          "id": "weaponfire",
+          "text": "Weapon skills roll your gear's full flat fire (like your basic attack) times the skill's weapon percent, trimmed by weaponSkillFlatMul 0.45 in data/tune.json. Spells keep their own rule: own damage plus a capped part of gear fire."
+        },
+        {
+          "id": "hitline",
+          "text": "Skill windows show 'Hits for ~X-Y' (average roll, before crits and enemy resists) and name the scaling: weapon skill or spell."
+        },
+        {
+          "id": "chiplabel",
+          "text": "The Damage chip now reads 'Weapon damage'."
+        },
+        {
+          "id": "wholeranks",
+          "text": "Skill ranks from gear are whole numbers (Rank 21, not 21.2) and Focus per hit shows whole numbers from 10 up."
+        }
+      ]
     }
   }
 }
