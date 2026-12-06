@@ -43,5 +43,103 @@
     "minH": 44,
     "plusText": "+1",
     "maxText": "MAX"
+  },
+  "tip": {
+    "about": "v90e (Scott t1262u/t1263u, TTPC-136): the skill detail pane is a view-only window and must fit 844x390 with NO scrolling. js/ab-skilltip.js builds the body (description, number chips with the next-rank change, notes) and a fit pass (ABSkillTip.after) picks the smallest density level at which the whole pane fits. Levels only trim spacing, redundant tags and notes; the description, the cost / cooldown / damage numbers, the rank change and the spend buttons are never dropped. tests/r90e_tooltips.py is the probe.",
+    "enabled": true,
+    "maxLevel": 4,
+    "hideDodgeWhilePanel": true,
+    "text": {
+      "rankNow": "Rank {rank}",
+      "rankNext": "Rank {next} in {n} more {points}",
+      "rankNextGear": "Rank {next} needs more points or gear",
+      "rankMax": "Max rank",
+      "locked": "Locked · unlocks at {at} {points} in {tree}",
+      "lockedNeed": "{n} more",
+      "rankUp": "At rank {next}",
+      "costLabel": "Cost",
+      "focusLabel": "Focus",
+      "focusGen": "+{n}/hit",
+      "cooldownLabel": "Cooldown",
+      "damageLabel": "Damage",
+      "arrow": "→",
+      "points": "point",
+      "pointsPlural": "points",
+      "ultLine": "Ultimate: has its own button (5).",
+      "ultPassive": "Passive ultimate: always on, no button.",
+      "chainAddShort": "+ Chain",
+      "chainInShort": "In chain"
+    },
+    "labels": {
+      "Mana": "Cost",
+      "Weapon damage": "Damage",
+      "Spender impact": "Impact"
+    },
+    "dropLines": [
+      "^Tree bonus now",
+      "^Generator: the big button",
+      "^Rank \\d+$",
+      "^Next rank"
+    ],
+    "levels": {
+      "about": "Cumulative. 1 = tighter spacing and line gaps. 2 = notes without numbers (cross-references, flavor) are hidden. 3 = the attribute tag, the signature repeat and the toolbar hint line are hidden. 4 = text 10.5px. After level 4, if the pane still does not fit, numbered notes are hidden one at a time (chain lines first, then notes from the bottom, scaling lines last) until it does; the description, the number chips, the rank line and the buttons are never hidden.",
+      "1": {
+        "gap": 2,
+        "lineHeight": 1.15,
+        "headGap": 1
+      },
+      "2": {
+        "hideTier": 3
+      },
+      "3": {
+        "hideTag": true,
+        "hideSig": true,
+        "hideHint": true
+      },
+      "4": {
+        "fontPx": 10.5,
+        "chipPx": 12
+      }
+    },
+    "type": {
+      "descPx": 12,
+      "chipLabelPx": 9.5,
+      "chipValuePx": 13,
+      "notePx": 11,
+      "deltaPx": 11.5
+    },
+    "progressive": true
+  },
+  "treeDetail": {
+    "about": "v90e (TTPC-136, earlier decision): tapping a tree's name (or the Points 41-50 strip) opens this window in the skill pane: the tree's 9 nodes in one column, with the per-point bonus between nodes in plain numbers, the 41-50 damage band and the current totals. It is a working-adjacent window (the spend buttons stay on top) so it may scroll; the scroll position is kept when you spend a point.",
+    "enabled": true,
+    "nameTap": true,
+    "bandTap": true,
+    "iconPx": 34,
+    "text": {
+      "title": "{tree}",
+      "points": "{pts} / {max} points",
+      "close": "Close",
+      "now": "Now",
+      "full": "At 50",
+      "node": "Unlocks at {at}",
+      "nodeRank": "Rank {rank}",
+      "nodeLocked": "Locked",
+      "between": "Points {a}–{b}",
+      "each": "Each",
+      "eachDamage": "+{n}% damage",
+      "eachArea": "+{n}% area per 2 points",
+      "total": "All {n}: {parts}",
+      "have": "you have {have} of {n}",
+      "bandHead": "Points {a}–{b}",
+      "bandEach": "Each point: +{per}% more {tree} damage, multiplied on top",
+      "bandEachAdd": "Each point: +{per}% {tree} damage",
+      "bandNow": "{have} of {n} spent: ×{now} now, ×{cap} at {b}",
+      "bandNowAdd": "{have} of {n} spent: +{pct}% now",
+      "nodePointNote": "The unlock point itself adds no plain bonus.",
+      "stopNote": "Rank and area stop at {at} points; the band keeps adding damage.",
+      "damage": "damage",
+      "area": "area"
+    }
   }
 }

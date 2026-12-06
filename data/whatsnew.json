@@ -902,6 +902,168 @@
           "text": "New default button layout."
         }
       ]
+    },
+    "v90e": {
+      "title": "What's new in v90e",
+      "intro": "Skill and stat detail windows are rewritten so they fit the phone screen with no scrolling, and each tree now has its own detail window. Nothing about damage, drops or balance changed.",
+      "lookAt": [
+        {
+          "what": "Skill details",
+          "where": "Open Skills and tap any skill tile, in any tree, locked or learned.",
+          "feel": "The whole description fits on screen: the rank and when the next rank arrives, a short description, number chips for Cost, Cooldown and Damage with the next-rank change in green right on the number (like 207% then arrow 212%), and short notes. Nothing to scroll."
+        },
+        {
+          "what": "Add to chain",
+          "where": "Tap a generator skill (Searing Brand, Cinder Spark and the other first skills).",
+          "feel": "The Chain button is now a small button beside the skill name instead of a full-width bar, so it no longer pushes the text off the screen."
+        },
+        {
+          "what": "Stat help",
+          "where": "Open the Character screen and tap Strength, Dexterity, Vitality or Energy with no stat points to spend.",
+          "feel": "The box shows your total, the Base / Gear / Bonus split and the exact numbers each point gives, all on screen at once."
+        },
+        {
+          "what": "Tree detail window",
+          "where": "In Skills, tap a tree's name (Brand, Ember...) or the Points 41-50 strip at the bottom.",
+          "feel": "A window with that tree's 9 nodes in a column. Between the nodes it lists what each point gives in plain numbers, then the 41-50 damage band and your totals now and at 50. Scroll it if you like; it keeps its place when you add a point. Tap the X or any skill to go back. The +1 chip and the number still add points."
+        },
+        {
+          "what": "Dodge button",
+          "where": "Open Skills or Character.",
+          "feel": "Dodge hides while these windows are open so it can't sit on top of the text."
+        }
+      ],
+      "items": [
+        {
+          "id": "skilltip-fit",
+          "text": "The skill detail pane picks the tightest layout that fits at phone size. It drops spacing and low-value notes first (cross-references and flavor), then the attribute tag, and last of all the chain explanation lines. The description, the number chips, the rank line and the buttons are never cut."
+        },
+        {
+          "id": "skilltip-ranks",
+          "text": "The old Rank N and Next rank N+1 lists (which repeated the whole description twice) are gone. The rank line says how many more points reach the next rank, and only the numbers and lines that change at that rank are shown."
+        },
+        {
+          "id": "skilltip-treebonus",
+          "text": "The 'Tree bonus now' line is gone from every skill; the tree detail window and the 41-50 strip show it."
+        },
+        {
+          "id": "statpop-numbers",
+          "text": "Stat help now shows the live total and the numbers per point instead of only the one-line explanation."
+        },
+        {
+          "id": "treewin",
+          "text": "Tapping a tree's name now opens the tree detail window instead of adding a point. Add points with the +1 chip, the number, or the +1 button above the skill. To go back to adding by tapping the name, set treeDetail.nameTap to false in data/skilltree-ui.json."
+        }
+      ]
+    },
+    "v90f": {
+      "title": "What's new in v90f",
+      "intro": "Two updates in one: class weapons got their own named capstone ability (the old 25% damage Bonus line is gone), item box text is centered with a Ranges button, and skill and stat windows now fit the phone screen with no scrolling plus a detail window for each tree.",
+      "lookAt": [
+        {
+          "what": "Class weapon cards",
+          "where": "Test kit: Class weapon (or All new uniques), open each of the five class weapons.",
+          "feel": "Under the main ability there is a second glowing ability with its own name. No Bonus line. The Cost still says you take 25% more damage. The whole box still fits without scrolling."
+        },
+        {
+          "what": "Banked Coal (Kiln's Due, Cinder Warden)",
+          "where": "Fight in a rift and let your life drop low.",
+          "feel": "Dropping under 30% life gives you an orange ring and a ward that soaks the next 20% of your life for 4s. Once every 20s."
+        },
+        {
+          "what": "The Mere Keeps (Mereheart, Reed Caller)",
+          "where": "Let a servant die in a fight.",
+          "feel": "You heal 8% of your life and your other servants heal 30%."
+        },
+        {
+          "what": "Bramble Hold (Rowmother, Briar Stalker)",
+          "where": "Hit a foe and watch the bite go off.",
+          "feel": "The bitten foe slows down for 2s and hits you 25% softer while snared."
+        },
+        {
+          "what": "Close the Vein (The Unspent Cut, Salt Reaver)",
+          "where": "Kill things with skills on cooldown.",
+          "feel": "Each kill heals 3% of your life and takes half a second off your skill cooldowns."
+        },
+        {
+          "what": "The Kept Hum (The Unrung, Bell Chanter)",
+          "where": "Cast notes, hymns or wards near foes.",
+          "feel": "Each foe the lightning hits gives back 1% of your mana."
+        },
+        {
+          "what": "Centered item boxes",
+          "where": "Open any item, and one that compares against what you wear.",
+          "feel": "Every line is centered: name, type, stats, the green and red compare numbers, LOSE rows, effects and requirements, on both boxes. Buttons are the same. Still no scrolling."
+        },
+        {
+          "what": "Roll range toggle",
+          "where": "Open any unique. The small [] button sits next to the X in the box header.",
+          "feel": "Tap it and the grey range text after each stat hides on this box and on the equipped box beside it. Tap again and the ranges come back. The choice stays after you reload."
+        },
+        {
+          "what": "Skill details",
+          "where": "Open Skills and tap any skill tile, in any tree, locked or learned.",
+          "feel": "The whole description fits on screen: the rank and when the next rank arrives, a short description, number chips for Cost, Cooldown and Damage with the next-rank change in green right on the number (like 207% then arrow 212%), and short notes. Nothing to scroll."
+        },
+        {
+          "what": "Add to chain",
+          "where": "Tap a generator skill (Searing Brand, Cinder Spark and the other first skills).",
+          "feel": "The Chain button is now a small button beside the skill name instead of a full-width bar, so it no longer pushes the text off the screen."
+        },
+        {
+          "what": "Stat help",
+          "where": "Open the Character screen and tap Strength, Dexterity, Vitality or Energy with no stat points to spend.",
+          "feel": "The box shows your total, the Base / Gear / Bonus split and the exact numbers each point gives, all on screen at once."
+        },
+        {
+          "what": "Tree detail window",
+          "where": "In Skills, tap a tree's name (Brand, Ember...) or the Points 41-50 strip at the bottom.",
+          "feel": "A window with that tree's 9 nodes in a column. Between the nodes it lists what each point gives in plain numbers, then the 41-50 damage band and your totals now and at 50. Scroll it if you like; it keeps its place when you add a point. Tap the X or any skill to go back. The +1 chip and the number still add points."
+        },
+        {
+          "what": "Dodge button",
+          "where": "Open Skills or Character.",
+          "feel": "Dodge hides while these windows are open so it can't sit on top of the text."
+        }
+      ],
+      "items": [
+        {
+          "id": "cw-capstones",
+          "text": "Class weapons got a capstone ability from their own class kit, leaning on staying alive and control rather than more damage."
+        },
+        {
+          "id": "cw-bonus-gone",
+          "text": "The \"You deal 25% more damage\" Bonus is removed. To keep class weapons clearly the strongest weapons, their base damage went up so even the worst roll beats the best Ashen weapon by over 20%. Overall damage is a few percent lower than before; the capstone is the trade."
+        },
+        {
+          "id": "itembox-center",
+          "text": "All item box text is centered, on your item and on the equipped item beside it."
+        },
+        {
+          "id": "itembox-ranges",
+          "text": "Item boxes have a header button (next to Close) that shows or hides the grey stat roll ranges. The choice is saved on this device and starts on."
+        },
+        {
+          "id": "skilltip-fit",
+          "text": "The skill detail pane picks the tightest layout that fits at phone size. It drops spacing and low-value notes first (cross-references and flavor), then the attribute tag, and last of all the chain explanation lines. The description, the number chips, the rank line and the buttons are never cut."
+        },
+        {
+          "id": "skilltip-ranks",
+          "text": "The old Rank N and Next rank N+1 lists (which repeated the whole description twice) are gone. The rank line says how many more points reach the next rank, and only the numbers and lines that change at that rank are shown."
+        },
+        {
+          "id": "skilltip-treebonus",
+          "text": "The 'Tree bonus now' line is gone from every skill; the tree detail window and the 41-50 strip show it."
+        },
+        {
+          "id": "statpop-numbers",
+          "text": "Stat help now shows the live total and the numbers per point instead of only the one-line explanation."
+        },
+        {
+          "id": "treewin",
+          "text": "Tapping a tree's name now opens the tree detail window instead of adding a point. Add points with the +1 chip, the number, or the +1 button above the skill. To go back to adding by tapping the name, set treeDetail.nameTap to false in data/skilltree-ui.json."
+        }
+      ]
     }
   }
 }
