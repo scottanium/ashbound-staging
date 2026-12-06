@@ -286,7 +286,7 @@
   function after(rootNode) {
     if (!enabled() || typeof document === "undefined") return;
     var r = rootNode && rootNode.querySelector ? rootNode : document;
-    css();
+    css(); fullCss();
     var det = r.querySelector("#detail.sk-detail");
     if (det) { fitSkill(det); return; }
     var sh = r.querySelector("#detail.stat-help");
@@ -295,6 +295,11 @@
 
   // ---- tree detail window ---------------------------------------------------------------------------------------------
   function T0() { return root.ABTree; }
+  function shortAbout(t) {          // first sentence, trimmed (data: treeDetail.aboutMax)
+    t = String(t || "").replace(/\s+/g, " ").trim(); if (!t) return "";
+    var m = /^(.+?[.!?])(\s|$)/.exec(t), r = m ? m[1] : t, mx = num(TD().aboutMax, 120);
+    return r.length > mx ? r.slice(0, mx - 1).replace(/\s+\S*$/, "") + "\u2026" : r;
+  }
   function treeHtml(e, ctx) {
     var tr = T0(), p = e.player, t = ctx.tree, pts = ctx.pts, max = ctx.max;
     var between = t.between || {}, dmgPer = num(between.damagePct, 0), areaPer2 = num(between.areaPctPer2, 0), st = between.stats || {};
@@ -318,9 +323,15 @@
       var n = nodes[i], d = ctx.skillDef(n.skill) || { name: n.skill, id: n.skill };
       var unlocked = pts >= n.at, rank = unlocked ? (e.sheet.ranks[n.skill] || tr.nodeRank(n, pts)) : 0;
       var state = unlocked ? TT("nodeRank", { rank: rank }) : TT("nodeLocked");
+      var nxIn = 0; if (unlocked) { for (var qq = pts + 1; qq <= ult; qq++) { if (tr.nodeRank(n, qq) > tr.nodeRank(n, pts)) { nxIn = qq - pts; break; } } }
+      var meta = TT("node", { at: n.at }) + " \u00b7 " + state + (unlocked && nxIn ? " \u00b7 " + TT("nextRankIn", { n: nxIn }) : "") + (!unlocked ? " \u00b7 " + TT("needMore", { n: n.at - pts }) : "");
+      var hc = unlocked && ctx.hit ? ctx.hit(e, d, rank) : null;
+      var hitTxt = hc ? (hc.lo === hc.hi ? H("headlineOne", { lo: hc.lo }) : H("headline", { lo: hc.lo, hi: hc.hi })) : "";
+      var about = shortAbout(d.about);
       rows.push('<button type="button" class="stw-node ' + (unlocked ? "st-on" : "st-off") + (n.ultimate ? " is-ult" : "") + '" data-act="tree-detail-pick" data-skill="' + esc(n.skill) + '" data-tree="' + esc(t.id) + '" aria-label="' + esc(d.name + ", " + TT("node", { at: n.at }) + ", " + state) + '">' +
         '<span class="stw-ico">' + ctx.skillIco(d) + "</span>" +
-        '<span class="stw-txt"><b>' + esc(d.name) + (n.ultimate ? ' <em class="tt-ult">ULT</em>' : "") + "</b><span>" + esc(TT("node", { at: n.at })) + " \u00b7 " + esc(state) + "</span></span></button>");
+        '<span class="stw-txt"><b>' + esc(d.name) + (n.ultimate ? ' <em class="tt-ult">ULT</em>' : "") + "</b><span class=\"stw-meta\">" + esc(meta) + "</span>" +
+        (about ? '<span class="stw-about">' + esc(about) + "</span>" : "") + (hitTxt ? '<span class="stw-hit">' + esc(hitTxt) + "</span>" : "") + "</span></button>");
       var nx = nodes[i + 1];
       if (nx) {
         var a = n.at, b = nx.at, lo = i === 0 && a === 1 ? 0 : a, first = lo === 0 ? 1 : a + 1; // point 1 is a plain point as well as the first unlock
@@ -347,14 +358,38 @@
     var fullDmg = tr.damagePct(t, max), fullArea = tr.areaPct(t, max), fullMul = tr.bandMul(max);
     var nowLine = ctx.bonusLine(t, pts);
     var fullLine = "+" + fullDmg + "% " + TT("damage") + (fullArea ? ", +" + fullArea + "% " + TT("area") : "") + (fullMul > 1 ? ", \u00d7" + ctx.fmtMul(fullMul) : "");
-    return '<div class="stw-head"><div class="stw-title"><strong>' + esc(TT("title", { tree: t.name })) + '</strong> <span class="small muted">' + esc(TT("points", { pts: pts, max: max })) + "</span></div>" +
-      '<button type="button" class="btn stw-close" data-act="tree-detail-close" aria-label="' + esc(TT("close")) + '">\u00d7</button></div>' +
-      '<div class="tt-tip-wrap"><div class="detail-scroll stw-list" data-stw="1">' +
-      '<div class="stw-sum"><p><span class="muted">' + esc(TT("now")) + ":</span> " + nowLine + '</p><p><span class="muted">' + esc(TT("full")) + ":</span> " + esc(fullLine) + "</p></div>" + rows.join("") + "</div></div>";
+    return '<div class="stw-rail"><div class="stw-head"><div class="stw-title"><strong>' + esc(TT("title", { tree: t.name })) + '</strong> <span class="small muted">' + esc(TT("points", { pts: pts, max: max })) + "</span></div>" +
+      '<button type="button" class="btn stw-close" data-act="tree-detail-close" aria-label="' + esc(TT("close")) + '">\u00d7</button></div>' + (ctx.toolbar || "") +
+      '<div class="stw-sum"><p><span class="muted">' + esc(TT("now")) + ":</span> " + nowLine + '</p><p><span class="muted">' + esc(TT("full")) + ":</span> " + esc(fullLine) + "</p></div></div>" +
+      '<div class="tt-tip-wrap stw-main"><div class="detail-scroll stw-list" data-stw="1">' + rows.join("") + "</div></div>";
+  }
+  function fullCss() {   // v90i: the skills panel runs edge to edge inside the safe area (data/skilltree-ui.json "fullscreen")
+    if (typeof document === "undefined" || !document.head || document.getElementById(CSS_ID + "-full")) return;
+    var F = (UI().fullscreen) || {}; if (F.enabled === false) return;
+    var P = F.panelPad || [3, 4, 3, 4], q = "#panel:has(.tt-wrap)", o = [];
+    o.push(q + "{inset:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l) !important;padding:" + P.map(function (v) { return num(v, 3) + "px"; }).join(" ") + " !important;gap:" + num(F.gap, 2) + "px !important}");
+    if (F.headH) o.push(q + " .panel-head{min-height:0}" + q + " .panel-head h2{font-size:" + num(F.titlePx, 18) + "px}");
+    var el = document.createElement("style"); el.id = CSS_ID + "-full"; el.textContent = o.join("\n"); document.head.appendChild(el);
   }
   function treeCss() {
     if (typeof document === "undefined" || !document.head || document.getElementById(CSS_ID + "-tree")) return;
     var px = num(TD().iconPx, 34), q = "#panel #detail.sk-treewin", o = [];
+    var FS = TD().fullscreen || {};
+    if (FS.enabled !== false) {   // v90i (Scott): the tree window covers the whole panel (edge to edge inside the safe area): left rail = spend buttons + totals, right = the scrolling node list
+      var pd = num(FS.pad, 5), rail = num(FS.railPx, 232);
+      o.push(q + "{position:absolute !important;grid-area:auto !important;inset:0 !important;z-index:30;display:grid !important;grid-template-columns:" + rail + "px minmax(0,1fr);gap:" + num(FS.gap, 6) + "px;padding:" + pd + "px !important;margin:0 !important;max-height:none !important;box-sizing:border-box;background:" + (FS.bg || "#120c09") + " !important;overflow:hidden}");
+      o.push(q + " .stw-rail{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0;overflow:hidden}");
+      o.push(q + " .stw-main{min-width:0;min-height:0;display:flex;flex-direction:column}");
+      o.push(q + " .stw-rail .tt-toolbar{display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;gap:3px;margin:0 !important;min-height:0 !important}");
+      o.push(q + " .stw-rail .tt-points{font-size:12px}" + q + " .stw-rail .tt-points b{font-size:22px}");
+      o.push(q + " .stw-rail .tt-spend{display:grid;grid-template-columns:1fr 1fr;gap:4px}");
+      o.push(q + " .stw-rail .tt-plus{grid-column:1/3;min-width:0}" + q + " .stw-rail .tt-undo,"+ q + " .stw-rail .hold-respec{min-width:0;min-height:40px}");
+      o.push(q + " .stw-rail .tt-next{flex:none;font-size:10.5px}");
+      o.push(q + " .stw-rail .stw-sum{font-size:11px;margin-top:auto}");
+      o.push(q + " .stw-node{align-items:flex-start}" + q + " .stw-txt{flex:1 1 auto}");
+      o.push(q + " .stw-meta{font-size:10.5px}" + q + " .stw-about{font-size:11px !important;color:var(--text,#e8dccb) !important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}");
+      o.push(q + " .stw-hit{font-size:11.5px !important;color:#ffd98a !important;font-weight:800}");
+    }
     o.push(q + " .stw-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 2px}");
     o.push(q + " .stw-title strong{font-size:16px}");
     o.push(q + " .stw-close{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font-size:22px}");

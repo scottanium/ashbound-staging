@@ -991,7 +991,7 @@
     if (tip && tip.enabled() && tip.tdEnabled() && e.ui.treeDetail && e.ui.treeDetail.on && !e.__pv) { // v90e: tree detail window
       tip.treeCss();
       const bd = bandCfg();
-      return `<div class="detail sk-treewin" id="detail">${toolbar}${tip.treeHtml(e, { tree: t, pts, max: treeMax(), ultAt: ultAt(), band: bd, bandPer: bandMorePer(), skillDef, skillIco, bonusLine, fmtMul })}</div>`;
+      return `<div class="detail sk-treewin" id="detail">${tip.treeHtml(e, { tree: t, pts, max: treeMax(), ultAt: ultAt(), band: bd, bandPer: bandMorePer(), skillDef, skillIco, bonusLine, fmtMul, toolbar, hit: tip.hitCtx })}</div>`;
     }
     if (!tip || !tip.enabled()) return legacyDetail(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines, nextLines, toolbar);
     const kindWord = gTag ? String(gTag).split(" \u00b7 ")[0] : d.type;
