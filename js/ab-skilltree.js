@@ -1146,7 +1146,13 @@
       if (!bloom || r <= 0 || !t) return;
       const { mul, area } = treeMul(p, t);
       const d2 = scaled(bloom, mul, area * radiusMul * bloomAreaMul(p));
-      withMul(mul, () => H.nova(e, d2, r));
+      /* v90j3: free bloom (Drowned Furnace / Last Ember) used to call H.nova only, which draws Fi's flat orange ring
+         and skips ABSkillFx. Pass _fxScale so the painted Cinder Bloom art is used at freeBloomRadiusMul (1.5). */
+      d2._fxScale = radiusMul;
+      const F = (typeof window !== "undefined") && window.ABSkillFx;
+      const k0 = F && F.pre && F.pre(e, d2);
+      try { withMul(mul, () => H.nova(e, d2, r)); }
+      finally { if (k0 && F && F.post) F.post(e, d2, r, k0); }
       api.freeBlooms = (api.freeBlooms || 0) + 1;
       if (why === "heart") api.heartBlooms = (api.heartBlooms || 0) + 1;
     }

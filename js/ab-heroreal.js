@@ -58,6 +58,7 @@
     return !!C.STAGING;
   }
   w.abRealOn = enabled;
+  w.abRealHeightTiles = function () { return (enabled() && root && +root.heightTiles) || 0; };
   w.abRealSet = function (on) { try { localStorage.setItem("ashbound.real", on ? "1" : "0"); } catch (e) {} };
   w.abRealLast = null;
   /* True while realism is on for the current type (Warden) so ab3Get/Dn do not fall through to HD/old mid-load. */

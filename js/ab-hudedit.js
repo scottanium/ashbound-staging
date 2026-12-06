@@ -205,6 +205,7 @@
       "body.hud-editing.panel-open #belt-left,body.hud-editing.panel-open #belt-right{opacity:1!important}",
       "body.hud-editing #hud{pointer-events:none}",
       "body.hud-editing #ab-dodge{display:flex!important}",
+      "body.hud-editing.panel-open #ab-dodge{visibility:visible!important;pointer-events:auto!important;display:flex!important}",
       "body.hud-editing #bossbar,body.hud-editing #bossbar.hidden{display:flex!important}",
       "body.hud-editing.panel-open #cast #skill-ult{visibility:visible!important}",
       "body.hud-editing #ab-arena-hud.ab-test-tray.hidden{display:flex!important}",

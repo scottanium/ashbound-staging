@@ -75,13 +75,13 @@
   }
   function css() {
     if (!root.document || document.getElementById(CSS_ID)) return;
-    var z = H().z || 37, maxW = H().maxWidth || 300, skill = H().skillClear || 120, btn = H().btnMin || 44;
+    var z = H().z || 37, maxW = H().maxWidth || 260, skill = H().skillClear || 120, btn = H().btnMin || 44;
     var s = document.createElement("style");
     s.id = CSS_ID;
     s.textContent = [
-      "#ab-arena-hud.ab-test-tray{position:fixed;z-index:" + z + ";display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(" + maxW + "px,calc(100vw - 24px - var(--safe-l,0px) - var(--safe-r,0px)));max-height:calc(100dvh - " + skill + "px - var(--safe-t,0px) - var(--safe-b,0px));overflow:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none}",
+      "#ab-arena-hud.ab-test-tray{position:fixed;z-index:" + z + ";display:flex;flex-direction:column;gap:4px;width:max-content;max-width:min(var(--tt-max-w," + maxW + "px),calc(100vw - 24px - var(--safe-l,0px) - var(--safe-r,0px)));max-height:calc(100dvh - " + skill + "px - var(--safe-t,0px) - var(--safe-b,0px));overflow:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none}",
       "#ab-arena-hud.ab-test-tray.hidden{display:none}",
-      "#ab-arena-hud.ab-test-tray.is-open{padding:6px 8px;background:rgba(18,13,10,.86);border:1px solid #8d6840;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.45)}",
+      "#ab-arena-hud.ab-test-tray.is-open{padding:6px 8px;background:rgba(18,13,10,.72);border:1px solid rgba(141,104,64,.85);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.4);backdrop-filter:blur(4px)}",
       "#ab-arena-hud.ab-test-tray .tt-chip-row{display:flex;gap:6px;align-items:center}",
       "#ab-arena-hud.ab-test-tray .tt-chip{min-height:" + btn + "px;min-width:" + btn + "px;font-weight:700;padding:0 12px}",
       "#ab-arena-hud.ab-test-tray .tt-x{flex:0 0 " + btn + "px;min-width:" + btn + "px;padding:0;font-size:20px;line-height:1}",
@@ -157,8 +157,9 @@
     h.push("</div>");
     if (open) {
       h.push('<div class="tt-body">');
-      if (onKit() && inGrounds()) h.push('<div class="tt-sec" data-tray="spawn"><div class="tt-lab">Spawn</div><div class="tt-spawn-host"></div></div>');
+      /* v90j3: dummy readout first so DPS stays on screen while the tray is open (spawn/tools can scroll). */
       if (dummyVisible() || (st() && st().world && st().world.kind === "town")) h.push('<div class="tt-sec" data-tray="dummy"><div class="tt-lab">Dummy</div><div class="tt-dummy-host"></div></div>');
+      if (onKit() && inGrounds()) h.push('<div class="tt-sec" data-tray="spawn"><div class="tt-lab">Spawn</div><div class="tt-spawn-host"></div></div>');
       if (onKit()) {
         h.push('<div class="tt-sec" data-tray="tools"><div class="tt-lab">Tools</div><div class="tt-tools">');
         h.push('<button type="button" class="btn" data-act="tt-open">TEST tools</button>');
@@ -214,27 +215,43 @@
     var top = Math.max(ins.top + gap, bottomOf("topbar"), bottomOf("quest-track"), bottomOf("bossbar")) + gap;
     /* closed chip sits under the left-thumb hint so it does not cover the text */
     if (!open) top = Math.max(top, bottomOf("hint") + gap);
-    var left = ins.left + gap;
+    /* v90j3: dock the open tray to a screen edge (left under the Test chip, or right if that covers
+       less of the playfield). Never shift toward the center over the hero — the old "right of joystick"
+       rule put a 300px panel over mid-screen on 844x390. */
+    var leftEdge = ins.left + gap;
     if (topbar) {
       var tr = topbar.getBoundingClientRect();
-      if (tr.width > 2) left = tr.left;
+      if (tr.width > 2) leftEdge = tr.left;
     }
-    if (open) {
-      /* open tray sits to the right of the joystick/hint so it can be taller without covering them */
-      var jr = boxOf("joystick"), hr = boxOf("hint");
-      if (jr) left = Math.max(left, jr.right + gap);
-      if (hr) left = Math.max(left, hr.right + gap);
+    var maxW = H().maxWidth || 260;
+    var rightEdge = innerWidth - ins.right - gap;
+    var dock = (H().dock || "left");
+    if (dock === "under-strip") dock = "left";
+    if (dock === "auto" || (open && dock === "left")) {
+      var mid0 = innerWidth * 0.35, mid1 = innerWidth * 0.65;
+      var leftOverlap = Math.max(0, Math.min(leftEdge + maxW, mid1) - Math.max(leftEdge, mid0));
+      var rightLeft = rightEdge - maxW;
+      var rightOverlap = Math.max(0, Math.min(rightEdge, mid1) - Math.max(rightLeft, mid0));
+      if (dock === "auto") dock = (rightOverlap < leftOverlap) ? "right" : "left";
     }
-    el.style.left = Math.round(left) + "px";
-    el.style.right = "auto";
+    if (!open) dock = "left"; /* closed chip stays under the top-left Test / topbar */
+    el.classList.toggle("is-dock-right", open && dock === "right");
+    el.style.setProperty("--tt-max-w", (H().maxWidth || 260) + "px");
     el.style.top = Math.round(top) + "px";
     el.style.bottom = "auto";
     el.style.transform = "none";
-    var box = el.getBoundingClientRect();
-    if (box.left < ins.left) el.style.left = ins.left + gap + "px";
-    if (box.right > innerWidth - ins.right) {
+    if (open && dock === "right") {
       el.style.left = "auto";
-      el.style.right = ins.right + gap + "px";
+      el.style.right = Math.round(ins.right + gap) + "px";
+    } else {
+      el.style.right = "auto";
+      el.style.left = Math.round(leftEdge) + "px";
+    }
+    var box = el.getBoundingClientRect();
+    if (dock !== "right" && box.left < ins.left) el.style.left = ins.left + gap + "px";
+    if (dock !== "right" && box.right > innerWidth - ins.right) {
+      /* only clamp toward the same edge; do not jump the open tray into the middle */
+      el.style.left = Math.max(ins.left + gap, innerWidth - ins.right - gap - box.width) + "px";
     }
     var maxB = innerHeight - Math.max(ins.bottom, gap) - 8;
     ["life-orb", "mana-orb", "stam-bar", "dock", "btn-panel-skills", "btn-attack", "skill-0", "skill-1"].forEach(function (id) {
@@ -243,9 +260,9 @@
         maxB = Math.min(maxB, r.top - gap);
       }
     });
-    if (!open && joy) {
+    if ((!open || dock !== "right") && joy) {
       var j2 = joy.getBoundingClientRect();
-      if (j2.width > 8 && j2.top < maxB) maxB = Math.min(maxB, j2.top - gap);
+      if (j2.width > 8 && j2.top < maxB && j2.left < (el.getBoundingClientRect().right + 8)) maxB = Math.min(maxB, j2.top - gap);
     }
     var cap = Math.max(44, maxB - el.getBoundingClientRect().top);
     el.style.maxHeight = Math.round(cap) + "px";

@@ -87,7 +87,7 @@
      shapes, same "at" rules as skill-fx.json), "impact" (art shapes at each hit), "kinds" (particle kind remap to painted
      particles), "proj" (painted projectile). Until the atlas loads, or with ?fxart=0, the old code shapes draw as before.
      Low FX (level 1) keeps the main sprites but drops afterimages and layers marked "fancy"; particles keep the same pool/cap. */
-  var A = null, AIMG = null, AOK = false, artStats = { layers: 0, sprites: 0 };
+  var A = null, AIMG = null, AOK = false, artStats = { layers: 0, sprites: 0 }, lastAuraBox = null;
   function loadArt() {
     try {
       if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
@@ -176,7 +176,19 @@
     var al = (AU.alpha == null ? 0.6 : AU.alpha) * (mf + (1 - mf) * frac) * (0.88 + 0.12 * pulse);
     if (AU.lowFlickerBelow && frac < AU.lowFlickerBelow) al *= 0.7 + 0.3 * Math.sin(now * 17);
     var br = level() === 2 && AU.breathe ? 1 + Math.sin(now * (AU.breatheRate || 2.4)) * AU.breathe : 1;
-    var wd = S * AU.size[0] * br, ht = S * AU.size[1] * br, cx = base.x, cy = base.y - S * (AU.cy == null ? 0.58 : AU.cy) - LIFT * 0.5;
+    var wd, ht, cx = base.x, cy, footIn, tiles = null;
+    if (AU.fromHero) {
+      /* v90j3: size from the real hero's foot-to-crown (heightTiles), plus a little margin, feet inside the base */
+      tiles = (w.abRealHeightTiles && w.abRealHeightTiles()) || AU.heroTiles || 1.33;
+      ht = S * tiles * (AU.heightMul == null ? 1.22 : AU.heightMul) * br;
+      wd = S * tiles * (AU.widthMul == null ? 1.28 : AU.widthMul) * br;
+      footIn = S * (AU.footPad == null ? 0.12 : AU.footPad);
+      cy = base.y - ht / 2 + footIn - LIFT * 0.5;
+    } else {
+      wd = S * AU.size[0] * br; ht = S * AU.size[1] * br;
+      cy = base.y - S * (AU.cy == null ? 0.58 : AU.cy) - LIFT * 0.5;
+    }
+    lastAuraBox = { id: b.id, x: cx - wd / 2, y: cy - ht / 2, w: wd, h: ht, tiles: tiles, S: S, head: tiles ? base.y - LIFT * 0.5 - tiles * S : null, feet: tiles ? base.y - LIFT * 0.5 : null };
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, al);
     ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], cx - wd / 2, cy - ht / 2, wd, ht);
     var sh = AU.shimmer;
@@ -295,9 +307,10 @@
     var f = { k: "", x: 0, y: 0, x2: 0, y2: 0, ang: 0, r: 1, t0: 0, dur: 0.4, p: null, o: null, seed: Math.random() * 1000, done: false, fol: false };
     FX.push(f); return f;
   }
+  var FXSCALE = 1;
   function addShape(sh, x, y, ang, p, extra) {
     var f = alloc();
-    f.k = sh.k; f.x = x; f.y = y; f.ang = ang + (sh.rot || 0); f.r = sh.r == null ? 1 : sh.r; f.dur = sh.dur || 0.4; f.t0 = now + (sh.delay || 0);
+    f.k = sh.k; f.x = x; f.y = y; f.ang = ang + (sh.rot || 0); f.r = (sh.r == null ? 1 : sh.r) * (FXSCALE || 1); f.dur = sh.dur || 0.4; f.t0 = now + (sh.delay || 0);
     f.p = sh.pal ? pal(sh.pal) : p; f.o = sh; f.fol = !!sh.follow; f.x2 = extra && extra.x2 != null ? extra.x2 : x; f.y2 = extra && extra.y2 != null ? extra.y2 : y;
     f.emitted = false; f.id = CUR;
     return f;
@@ -501,6 +514,8 @@
     try {
       var def = skillDef(sk.id); if (!def) return;
       stats.casts++; CUR = sk.id;
+      var fxSc = (sk && sk._fxScale) || 1; /* v90j3: free Cinder Bloom (Drowned Furnace) is 1.5x */
+      var prevSc = FXSCALE; FXSCALE = fxSc;
       var pl = e.player, p = pal(def.pal), face = pl.facing || 0;
       var np = e.projectiles || [];
       for (var i = k.n; i < np.length; i++) { var b = np[i]; if (b && b.owner === "player" && !b.fx) { b.fx = sk.id; b._tr = []; if (b.damage) b.damage.fx = sk.id; } }
@@ -523,7 +538,7 @@
       if (def.proj && def.proj.muzzle !== false && !(AS0 && AS0.noMuzzle)) addShape({ k: "flash", r: def.proj.muzzle || 0.45, dur: 0.18 }, pl.x + Math.cos(face) * 0.5, pl.y + Math.sin(face) * 0.5, face, p);
       if (def.castEmit) emit(def.castEmit, pl.x, pl.y, 0.6, face, p, 1, sk.id);
     } catch (err) { errs++; if (w.console) console.warn("skillfx post", err); }
-    CUR = null;
+    FXSCALE = 1; CUR = null;
   }
   function setPose(pl, name, face) {
     var ps = D.poses && D.poses[name || "strike"]; if (!ps) return;
@@ -869,6 +884,8 @@
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
     stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites }; },
     hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
+    hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
+    auraBox: function () { return lastAuraBox; },
     artReady: function () { return AOK; }, artData: function () { return A; },
     _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
   };
