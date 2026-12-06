@@ -1115,6 +1115,37 @@
           "text": "Fire, Cold, Shock and Poison chips show the actual element after every multiplier on your current sheet. The Hits for headline and the Weapon damage chip stay as they were."
         }
       ]
+    },
+    "v90i": {
+      "title": "What's new in v90i",
+      "intro": "The sound button left the screen and lives in the Menu. The skills panel and the tree window now use the whole screen.",
+      "lookAt": [
+        {
+          "what": "Sound toggle",
+          "where": "Menu: right next to Resume. The speaker button by the minimap is gone.",
+          "feel": "One tap flips Sound on or off, and it stays that way next time you open the game."
+        },
+        {
+          "what": "Skills panel",
+          "where": "Open Skills.",
+          "feel": "The panel runs edge to edge with less padding, and the header has room to breathe."
+        },
+        {
+          "what": "Tree window",
+          "where": "Skills: tap a tree's name (Brand, Ember, Warden).",
+          "feel": "It fills the whole screen. Spend, Undo and Respec stay on the left, and the nine skills scroll on the right with rank, points to the next rank, a one-line effect and what each hits for."
+        }
+      ],
+      "items": [
+        {
+          "id": "soundmenu",
+          "text": "Sound toggle moved from the HUD to the top of the Menu (same saved setting)."
+        },
+        {
+          "id": "treefull",
+          "text": "Skills panel edge to edge; tree window full screen with per-skill rank, next-rank points, short effect and Hits for."
+        }
+      ]
     }
   }
 }

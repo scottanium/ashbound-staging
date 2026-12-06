@@ -628,9 +628,15 @@
     "minBtn": 36
   },
   "muteBtn": {
-    "about": "v72 HUD mute button (speaker icon). Size in CSS px; sits beside the minimap, away from orbs and skills. Toggles all game audio and is saved with the other device settings (abStore / staging prefix).",
+    "about": "v90i (Scott): the sound toggle left the HUD to free room (the skills panel header especially). It lives at the top of the Menu next to Resume, and in Settings on the title screen. Same saved setting as before (settings.muted). size/gap are only used if the HUD button is ever put back. menu = the label words of the toggle row.",
+    "hud": false,
     "size": 48,
     "gap": 8,
+    "menu": {
+      "label": "Sound",
+      "on": "on",
+      "off": "off"
+    },
     "labels": {
       "mute": "Mute",
       "unmute": "Unmute"
@@ -1342,11 +1348,6 @@
           12.2,
           1
         ],
-        "mute": [
-          82.4,
-          8.8,
-          1
-        ],
         "bossbar": [
           50,
           3.3,
@@ -1466,11 +1467,6 @@
         "id": "minimap",
         "sel": "#minimap",
         "label": "Map"
-      },
-      {
-        "id": "mute",
-        "sel": "#btn-mute",
-        "label": "Mute"
       },
       {
         "id": "bossbar",

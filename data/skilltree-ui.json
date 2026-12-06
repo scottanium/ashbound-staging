@@ -110,13 +110,32 @@
     },
     "progressive": true
   },
+  "fullscreen": {
+    "about": "v90i (Scott): the skills panel runs edge to edge inside the safe area (notch side respected through --safe-*), with tighter padding. panelPad = top,right,bottom,left px inside the frame; gap = px between the header and body. headH/titlePx tighten the SKILLS header.",
+    "enabled": true,
+    "panelPad": [3, 4, 3, 4],
+    "gap": 2,
+    "headH": true,
+    "titlePx": 18
+  },
   "treeDetail": {
+    "fullscreen": {
+      "about": "v90i (Scott): the tree window covers the whole panel. Left rail (railPx wide) = tree name, points, spend / undo / respec and the Now / At 50 totals. Right = the scrolling list: each node with its rank, points to next rank, a one-line effect and the Hits for estimate; per-point bonuses sit between nodes. pad/gap in px; bg = window colour.",
+      "enabled": true,
+      "railPx": 232,
+      "pad": 5,
+      "gap": 6,
+      "bg": "#120c09"
+    },
+    "aboutMax": 120,
     "about": "v90e (TTPC-136, earlier decision): tapping a tree's name (or the Points 41-50 strip) opens this window in the skill pane: the tree's 9 nodes in one column, with the per-point bonus between nodes in plain numbers, the 41-50 damage band and the current totals. It is a working-adjacent window (the spend buttons stay on top) so it may scroll; the scroll position is kept when you spend a point.",
     "enabled": true,
     "nameTap": true,
     "bandTap": true,
     "iconPx": 34,
     "text": {
+      "nextRankIn": "next rank in {n}",
+      "needMore": "{n} more points",
       "title": "{tree}",
       "points": "{pts} / {max} points",
       "close": "Close",
