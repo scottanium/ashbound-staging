@@ -167,6 +167,27 @@
     if (rc) { var wd = R * (AP.size ? AP.size[0] : 6), ht = R * (AP.size ? AP.size[1] : 3); ctx.save(); ctx.globalCompositeOperation = AP.blend === "lighter" ? "lighter" : "source-over"; ctx.translate(sx, sy); ctx.rotate(ang); ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd * (AP.anchor || 0.78), -ht / 2, wd, ht); ctx.restore(); }
     artStats.sprites += 2;
   }
+  /* v90j2: painted hero aura (Ash Ward dome). data/skill-fx-art.json "auras"[buffId]; returns false to fall back to the code-drawn shell.
+     Sits in front of the hero, mostly transparent in the middle, glows at the rim; brightness follows the remaining absorb; level 1 (low fx) skips the shimmer layer. */
+  function artAuraDraw(ctx, b, base, pulse) {
+    var AU = AOK && A.auras ? A.auras[b.id] : null; if (!AU || level() < 1) return false;
+    var rc = sprRect(AU.sprite, 0); if (!rc) return false;
+    var frac = b.absorbMax ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : 1, mf = AU.minFrac == null ? 0.5 : AU.minFrac;
+    var al = (AU.alpha == null ? 0.6 : AU.alpha) * (mf + (1 - mf) * frac) * (0.88 + 0.12 * pulse);
+    if (AU.lowFlickerBelow && frac < AU.lowFlickerBelow) al *= 0.7 + 0.3 * Math.sin(now * 17);
+    var br = level() === 2 && AU.breathe ? 1 + Math.sin(now * (AU.breatheRate || 2.4)) * AU.breathe : 1;
+    var wd = S * AU.size[0] * br, ht = S * AU.size[1] * br, cx = base.x, cy = base.y - S * (AU.cy == null ? 0.58 : AU.cy) - LIFT * 0.5;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, al);
+    ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], cx - wd / 2, cy - ht / 2, wd, ht);
+    var sh = AU.shimmer;
+    if (sh && level() === 2) {
+      var sy = Math.sin(now * (sh.rate || 3)), sc = sh.scale || 0.93;
+      ctx.globalAlpha = Math.min(1, al * (sh.alpha || 0.3) * (0.6 + 0.4 * sy * sy));
+      ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], cx - wd * sc / 2, cy - ht * sc / 2 + sy * S * (sh.dy || 0.04), wd * sc, ht * sc);
+    }
+    ctx.restore(); artStats.sprites++; return true;
+  }
+
   /* painted particles: soft sprites instead of square chips */
   function drawArtParticle(ctx, q, sx, sy, al, sz) {
     var k = q.k, rc, life = 1 - q.t / q.m;
@@ -563,6 +584,7 @@
         }
         continue;
       }
+      if (k === "shell" && artAuraDraw(ctx, b, base, pulse)) continue;
       if (k === "shell") {
         var rs = S * (a.r || 0.75); ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * pulse; ctx.fillStyle = col(p, "edge"); ctx.beginPath(); ctx.ellipse(base.x, base.y - S * 0.55, rs, rs * 1.05, 0, 0, TAU); ctx.fill();
         ctx.globalAlpha = 0.65; ctx.strokeStyle = col(p, "main"); ctx.lineWidth = Math.max(1.5, S * 0.04); ctx.stroke();
@@ -678,8 +700,14 @@
   function drawReadyHero(ctx) {
     if (!readyColor) { readyFlash = 0; return; }
     var pl = ST.player, b = scr(pl.x, pl.y, 0), pulse = 0.6 + Math.sin(now * 5) * 0.25;
+    var AR = AOK && level() > 0 && A.ready, arc_ = AR ? sprRect(AR.sprite, 0) : null;
+    if (arc_) { /* v90j2: painted rune circle on the floor (data/skill-fx-art.json "ready") */
+      var rs_ = AR.size * (1 + readyFlash * (AR.flashGrow || 0.5));
+      gBegin(ctx, pl.x, pl.y, 0); ctx.rotate(now * (AR.spin || 0)); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, AR.alpha * (0.6 + 0.8 * pulse) + readyFlash);
+      ctx.drawImage(AIMG, arc_[0], arc_[1], arc_[2], arc_[3], -rs_ / 2, -rs_ / 2, rs_, rs_); ctx.restore(); artStats.sprites++;
+    } else {
     gBegin(ctx, pl.x, pl.y, 0); ctx.globalAlpha = 0.55 * pulse + readyFlash; ctx.strokeStyle = readyColor.main; ctx.lineWidth = 0.07;
-    ctx.beginPath(); ctx.arc(0, 0, 0.62 + readyFlash * 0.6, 0, TAU); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, 0.62 + readyFlash * 0.6, 0, TAU); ctx.stroke(); ctx.restore(); }
     drawGlow(ctx, b.x, b.y - S * 0.55, S * (0.9 + readyFlash), readyColor.glow, 0.35 * pulse + readyFlash);
     readyFlash = Math.max(0, readyFlash - dt * 1.2);
   }
@@ -840,6 +868,7 @@
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
     stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites }; },
+    hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
     artReady: function () { return AOK; }, artData: function () { return A; },
     _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
   };
