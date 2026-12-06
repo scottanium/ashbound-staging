@@ -1,0 +1,52 @@
+{
+  "about": "v90a ground marks where your hits land (js/ab-impactfx.js). Draw-only, no gameplay. One mark per struck target at most every minGap seconds (game time), at most max marks alive, each fades over life seconds. Only your own hits (source player), never damage-over-time ticks. Per element: base = dark stain colour/alpha, rim = glowing edge colour/alpha (fades faster, over rimLife of life), r = radius in tiles (crit x critMul), cracks = number of short cracks drawn out from the centre. Low graphics / LOW_FX: lowMax marks, no rim glow.",
+  "enabled": true,
+  "minGap": 0.3,
+  "max": 28,
+  "lowMax": 10,
+  "life": 2.2,
+  "rimLife": 0.35,
+  "critMul": 1.35,
+  "elements": {
+    "fire": {
+      "base": "#140804",
+      "baseAlpha": 0.42,
+      "rim": "#ff7a2a",
+      "rimAlpha": 0.7,
+      "r": 0.57,
+      "cracks": 5
+    },
+    "cold": {
+      "base": "#c8e6ff",
+      "baseAlpha": 0.22,
+      "rim": "#9fd8ff",
+      "rimAlpha": 0.65,
+      "r": 0.59,
+      "cracks": 6
+    },
+    "poison": {
+      "base": "#1a3a10",
+      "baseAlpha": 0.38,
+      "rim": "#8be04a",
+      "rimAlpha": 0.5,
+      "r": 0.54,
+      "cracks": 0
+    },
+    "holy": {
+      "base": "#3a3018",
+      "baseAlpha": 0.25,
+      "rim": "#ffe9a8",
+      "rimAlpha": 0.7,
+      "r": 0.54,
+      "cracks": 4
+    },
+    "phys": {
+      "base": "#0c0806",
+      "baseAlpha": 0.3,
+      "rim": "#e8d2b0",
+      "rimAlpha": 0.35,
+      "r": 0.43,
+      "cracks": 4
+    }
+  }
+}

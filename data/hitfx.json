@@ -16,11 +16,18 @@
     "minGap": 0.3
   },
   "flash": {
-    "about": "White flash on the struck target: dur seconds (heavy/crit: heavyDur), alpha at the start, fading to a quarter of it as the flash runs out.",
+    "about": "Hit flash on the struck target: dur seconds (heavy/crit: heavyDur), alpha at the start, fading to a quarter of it as the flash runs out. v90a: op 'lighter' adds warm light over the sprite so its detail still reads (was a flat white silhouette, 'source-over'); noCorpse: a dead body never flashes; fbMul scales the old fixed flash on non-atlas sprites (was 0.78 / 0.28). ringStroke / ringFill / ringAlpha: the impact ring drawn over a struck monster's chest (was #fff8ee / 0.34 white fill / 0.85, which washed the body out). keepColor: the struck monster keeps its own colours under the flash (false = the old recolour to #fff6ee, which turned real-art enemies into white cut-outs).",
     "dur": 0.12,
     "heavyDur": 0.16,
-    "alpha": 0.62,
-    "color": "#ffffff"
+    "alpha": 0.32,
+    "color": "#ffd2a8",
+    "op": "lighter",
+    "noCorpse": true,
+    "fbMul": 0.7,
+    "ringStroke": "#ffe0c0",
+    "ringFill": "rgba(255,170,110,0.10)",
+    "ringAlpha": 0.7,
+    "keepColor": true
   },
   "flinch": {
     "about": "How hard the target jerks back (js/ab-anim.js hit state). k = min..max from damage / max life x scale; bosses x bossMul, elites x eliteMul.",

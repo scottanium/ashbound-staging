@@ -536,6 +536,10 @@
   "fields": {
    "style": "rock",
    "face": "salt"
+  },
+  "rift": {
+   "style": "rock",
+   "face": "cave"
   }
  },
  "low": {

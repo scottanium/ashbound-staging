@@ -1,0 +1,49 @@
+{
+  "about": "v90a monster deaths (js/ab-deathfx.js). Draw-only: nothing here changes when a monster dies, what it drops or how long the body stays (the game still removes it at 0.9 s and fades it over 0.85 s). Times in seconds of death time (deathT). char: the body darkens to burnt black (colour, alpha reached by the end, start/full times). rim: a quick ember glow on the killing blow (lighter blend). embers: sparks and ash that lift off the body and drift up (n per body, n on Low graphics; size px; rise = tiles per second; spread = body width in tiles; colours picked per spark). scorch: a dark ground mark under the body. Low graphics / LOW_FX: lowEmbers sparks, no rim. embers.hot: colours from this index on are grey ash (drawn normally, not glowing).",
+  "enabled": true,
+  "char": {
+    "color": "#160a07",
+    "alpha": 0.72,
+    "from": 0.06,
+    "full": 0.45
+  },
+  "rim": {
+    "color": "#ff7a30",
+    "alpha": 0.7,
+    "dur": 0.28
+  },
+  "embers": {
+    "n": 16,
+    "lowN": 6,
+    "size": [
+      1.4,
+      3.2
+    ],
+    "rise": [
+      0.7,
+      1.6
+    ],
+    "spread": 0.55,
+    "height": 0.85,
+    "sway": 0.12,
+    "colors": [
+      "#ff8a3c",
+      "#ffb860",
+      "#ff5a24",
+      "#8a7a74",
+      "#6a5c58"
+    ],
+    "glow": 0.55,
+    "hot": 3
+  },
+  "scorch": {
+    "color": "#0a0504",
+    "alpha": 0.34,
+    "w": 0.62,
+    "h": 0.26
+  },
+  "boss": {
+    "embersMul": 2.2,
+    "sizeMul": 1.5
+  }
+}

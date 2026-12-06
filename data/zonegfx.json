@@ -25,7 +25,8 @@
   "ashgate": "ashtown",
   "stair_of_names": "names",
   "ember_tombs": "tombs",
-  "first_kiln": "firstk"
+  "first_kiln": "firstk",
+  "rift": "rift"
  },
  "palettes": {},
  "low": {
@@ -14329,6 +14330,670 @@
     "sprites": {},
     "strips": {}
    }
+  },
+  "rift": {
+   "act": 4,
+   "label": "Ember Rift (endgame rifts, all tiers): fused charcoal obsidian plates split by thin crimson-orange ember seams with a violet heat tint, ash drifting, a dim crimson-violet haze. Replaces the old flat grey cube look (v90a). Indoors, no clock.",
+   "gen": {
+    "_doc": "v90a: nothing generated for the rift; detail, ripple and the ash/soot/stones/bones decals are borrowed from firstk via use{} (so the loader, sw.js and verify only ask for files that exist)."
+   },
+   "bake": {
+    "texel": 48,
+    "tiltTexel": 56,
+    "smooth": true,
+    "texScale": 0.5,
+    "warp": 0.38,
+    "blend": 0.32,
+    "macro": 0.16,
+    "materials": [
+     "brick",
+     "slag",
+     "mud",
+     "path",
+     "stone",
+     "waterbed"
+    ],
+    "rules": {
+     "floor": [
+      "brick",
+      "slag"
+     ],
+     "floorSplit": 0.58,
+     "road": "path",
+     "path": "path",
+     "tree": "slag",
+     "rock": "slag",
+     "water": "waterbed",
+     "wall": "mud",
+     "exit": "brick",
+     "bank": "slag",
+     "bankDist": 1
+    },
+    "height": {
+     "brick": 0.02,
+     "slag": 0.05,
+     "path": 0.02,
+     "stone": 0.1,
+     "mud": -0.04,
+     "waterbed": -0.2
+    },
+    "relief": 0.55,
+    "lightDir": [
+     -1,
+     -1
+    ],
+    "water": {
+     "deep": "#ff5a20",
+     "shallow": "#a02a10",
+     "edgeWet": 0.3,
+     "shore": "#12060a",
+     "shoreAlpha": 0.6,
+     "depth": 0.25
+    },
+    "decals": [
+     {
+      "img": "ash",
+      "on": [
+       "brick",
+       "slag"
+      ],
+      "chance": 0.06,
+      "scale": [
+       1.0,
+       1.8
+      ]
+     },
+     {
+      "img": "soot",
+      "on": [
+       "brick"
+      ],
+      "chance": 0.025,
+      "scale": [
+       1.0,
+       1.9
+      ]
+     },
+     {
+      "img": "stones",
+      "on": [
+       "brick",
+       "slag"
+      ],
+      "chance": 0.06,
+      "scale": [
+       0.7,
+       1.1
+      ]
+     },
+     {
+      "img": "bones",
+      "on": [
+       "slag",
+       "brick"
+      ],
+      "chance": 0.01,
+      "scale": [
+       0.8,
+       1.0
+      ]
+     }
+    ],
+    "shadows": {
+     "dir": [
+      0.55,
+      0.42
+     ],
+     "tree": [
+      1.05,
+      0.6,
+      0.48
+     ],
+     "rock": [
+      0.55,
+      0.38,
+      0.4
+     ],
+     "wall": 0.25,
+     "blur": 0.35
+    },
+    "ao": {
+     "wall": 0.16,
+     "tree": 0.25
+    },
+    "texTiles": 3,
+    "tone": {
+     "_doc": "v84m2 per-material tone at bake time: contrast = overlay of the texture on itself (0..1), lift = screen colour at liftAlpha. Makes the path a bit lighter and higher-contrast than the ground so the route reads at a glance.",
+     "path": {
+      "contrast": 0.3,
+      "lift": "#d8b8c8",
+      "liftAlpha": 0.12
+     }
+    },
+    "waterNotLava": false
+   },
+   "live": {
+    "void": "#06030a",
+    "detail": {
+     "img": "detail",
+     "alpha": 0.2,
+     "scale": 0.55,
+     "op": "overlay"
+    },
+    "water": {
+     "img": "ripple",
+     "alpha": 0.35,
+     "scale": 0.6,
+     "speed": [
+      0.02,
+      0.008
+     ],
+     "speed2": [
+      -0.012,
+      0.015
+     ],
+     "reflect": "#ffb050",
+     "reflectAlpha": 0.25,
+     "glints": 30,
+     "glintCol": "#ffe0a0",
+     "every": 2
+    },
+    "foliage": {
+     "sprites": [
+      "shard",
+      "slagheap",
+      "brickpile",
+      "slagheap"
+     ],
+     "max": 26,
+     "nearWater": 0.0,
+     "nearTree": 0.0,
+     "open": 0.012,
+     "scale": [
+      0.75,
+      1.1
+     ],
+     "keepOffPath": true,
+     "keepDoor": 2.4,
+     "sway": {
+      "amp": 0.0,
+      "speed": 0.0,
+      "gust": 0.0,
+      "gustSpeed": 0.0,
+      "wave": 0.0
+     },
+     "h": {
+      "grave": 0.62,
+      "slagheap": 0.55,
+      "brickpile": 0.5,
+      "vent": 1.7,
+      "shard": 0.7
+     },
+     "fringe": {
+      "sprites": [
+       "shard",
+       "slagheap",
+       "brickpile"
+      ],
+      "trees": [
+       "vent"
+      ],
+      "treeChance": 0.03,
+      "scale": [
+       0.85,
+       1.15
+      ],
+      "inset": 0.12,
+      "top": 0.0,
+      "topTrees": 0.0,
+      "chance": 0.22
+     },
+     "path": {
+      "_doc": "v84m2 path readability: plants, reeds and wall-fringe thickets never stand on a road tile or within margin (tiles) of one; on tiles within nearDist of a road only nearMul of the usual plants are kept (0.62 = about 38% fewer); props:true applies the same to the game's own grid plants (small ones, plus the tall kinds in propKinds, e.g. reed clumps); trees and rocks on their solid tiles are kept.",
+      "margin": 0.35,
+      "nearDist": 1,
+      "nearMul": 0.62,
+      "props": true,
+      "propKinds": [
+       "reed"
+      ]
+     }
+    },
+    "treeSway": {
+     "amp": 0.0,
+     "speed": 0.0
+    },
+    "lanterns": {
+     "img": "brazier",
+     "count": 7,
+     "minGap": 8,
+     "nearPath": false,
+     "light": 1.5,
+     "flicker": 0.14,
+     "color": "#ff5a40",
+     "scale": 0.6,
+     "nearWall": true
+    },
+    "banners": {
+     "count": 2,
+     "colors": [
+      "#4a1a12",
+      "#2a1a14"
+     ],
+     "pole": "#2a1810",
+     "w": 0.42,
+     "h": 0.75,
+     "poleH": 1.9,
+     "wave": 2.2
+    },
+    "motes": {
+     "fireflies": 40,
+     "fireflyCol": "#ff6a3a",
+     "dust": 44,
+     "dustCol": "#b8a6b4",
+     "spread": 9
+    },
+    "fog": {
+     "col": "#0e0614",
+     "top": 0.42,
+     "topAlpha": 0.3,
+     "mist": 3,
+     "mistAlpha": 0.09,
+     "mistCol": "#8a3a62",
+     "drift": [
+      0.04,
+      0.025
+     ]
+    },
+    "grade": {
+     "shadow": "#1c0a24",
+     "shadowAlpha": 0.32,
+     "highlight": "#ffc8a0",
+     "highlightAlpha": 0.12,
+     "op": "soft-light"
+    },
+    "light": {
+     "dark": 0.2,
+     "darkCol": [
+      10,
+      4,
+      14
+     ],
+     "heroFill": [
+      255,
+      200,
+      180
+     ],
+     "heroFillAlpha": 0.2,
+     "heroR": 6.0
+    },
+    "swap": {
+     "rock": {
+      "imgs": [
+       "pillar",
+       "shard",
+       "slagheap"
+      ],
+      "h": 1.2,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.12
+     },
+     "brazier": {
+      "imgs": [
+       "vent"
+      ],
+      "h": 1.5,
+      "vary": 0.2,
+      "sway": false,
+      "dy": 0.12
+     },
+     "boulder_kiln": {
+      "imgs": [
+       "vent"
+      ],
+      "h": 1.9,
+      "vary": 0.1,
+      "sway": false,
+      "dy": 0.12
+     },
+     "grave": {
+      "imgs": [
+       "pillar",
+       "brickpile"
+      ],
+      "h": 0.95,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.1
+     },
+     "boulder_pale": {
+      "imgs": [
+       "pillar",
+       "shard"
+      ],
+      "h": 1.5,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.12
+     },
+     "cairn": {
+      "imgs": [
+       "shard"
+      ],
+      "h": 1.3,
+      "vary": 0.3,
+      "sway": false,
+      "dy": 0.1
+     },
+     "cairn2": {
+      "imgs": [
+       "pillar"
+      ],
+      "h": 1.4,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.1
+     },
+     "reed": {
+      "imgs": [
+       "shard"
+      ],
+      "h": 0.7,
+      "vary": 0.3,
+      "sway": false,
+      "dy": 0.08
+     },
+     "bone2": {
+      "imgs": [
+       "brickpile",
+       "slagheap"
+      ],
+      "h": 0.5,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.08
+     },
+     "bone": {
+      "imgs": [
+       "brickpile",
+       "slagheap"
+      ],
+      "h": 0.45,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.08
+     },
+     "post": {
+      "imgs": [
+       "shard"
+      ],
+      "h": 1.0,
+      "vary": 0.25,
+      "sway": false,
+      "dy": 0.1
+     }
+    },
+    "walls": {
+     "top": "banktop",
+     "side": "bankside",
+     "topTiles": 1,
+     "edge": 0.08,
+     "sideShade": [
+      0.2,
+      0.36
+     ],
+     "ground": "bankside",
+     "groundShade": 0.3,
+     "outerFaces": false,
+     "outerRing": 1,
+     "_outerDoc": "outerFaces false: the outer ring's wall faces that point off the map (south face of the last row, east face of the last column) are not drawn and the backdrop canopy is painted over the outer ring's ground (outerRing tiles), so no dark band runs past the map edge."
+    },
+    "occlude": {
+     "alpha": 0.42,
+     "top": 0.95,
+     "w": 0.38
+    },
+    "props": {
+     "shrine": {
+      "img": "shrine",
+      "h": 1.75,
+      "lbl": "#ffd7a8",
+      "glow": [
+       -0.06,
+       1.0,
+       0.42,
+       "#ff8a3c",
+       0.15,
+       0.32
+      ],
+      "light": 1.2,
+      "shadow": [
+       0.9,
+       0.5,
+       0.4
+      ],
+      "labelAt": 0.95
+     },
+     "crate": {
+      "img": "crate",
+      "h": 0.74,
+      "ay": 0.9,
+      "shadow": [
+       0.5,
+       0.7,
+       0.35
+      ],
+      "occlude": false
+     },
+     "relic": {
+      "img": "pedestal",
+      "h": 0.72,
+      "gem": [
+       0.95,
+       0.13,
+       "#ffd7a8",
+       "#ff8a3c"
+      ],
+      "light": 1.2,
+      "glow": [
+       0,
+       0.95,
+       0.35,
+       "#ff8a3c",
+       0.1,
+       0.4
+      ],
+      "lbl": "#ffd7a8",
+      "labelAt": 1.6,
+      "shadow": [
+       0.5,
+       0.45,
+       0.35
+      ]
+     },
+     "marker": {
+      "img": "marker",
+      "h": 1.45,
+      "lbl": "#f0d56a",
+      "lblWarn": "#ffb067",
+      "glow": [
+       -0.17,
+       0.72,
+       0.3,
+       "#ffb45a",
+       0.08,
+       0.5
+      ],
+      "shadow": [
+       0.8,
+       0.3,
+       0.35
+      ]
+     },
+     "exit": {
+      "img": "arch",
+      "h": 2.5,
+      "ay": 0.93,
+      "glow": [
+       0,
+       0.9,
+       0.7,
+       "#e07a32",
+       0.12,
+       0.35
+      ],
+      "light": 2.2,
+      "shadow": [
+       1.2,
+       1.0,
+       0.4
+      ]
+     },
+     "waypoint": {
+      "img": "waypoint",
+      "h": 1.0,
+      "ay": 0.62,
+      "occlude": false
+     },
+     "cursed": {
+      "img": "cursed",
+      "h": 0.8,
+      "ay": 0.9,
+      "lbl": "#ff9a8a",
+      "glow": [
+       0,
+       0.45,
+       0.3,
+       "#ff3a1a",
+       0.18,
+       0.35
+      ],
+      "shadow": [
+       0.55,
+       0.7,
+       0.35
+      ],
+      "occlude": false
+     }
+    },
+    "backdrop": {
+     "img": "backdrop",
+     "tiles": 5,
+     "alpha": 0.75,
+     "col": "#040202",
+     "margin": 40
+    },
+    "exposure": {
+     "col": "#808080",
+     "alpha": 0.0,
+     "op": "overlay"
+    },
+    "pulse": {
+     "_doc": "v90a: breathing ember seams. img = glow mask (tools/gen_rift_seams.py), drawn 'lighter' over the floor; layers = [tiles per image repeat, offset x, offset y (tiles), phase]; alpha runs min..max at speed (rad/s of game time). Off on Low graphics.",
+     "img": "seams",
+     "op": "lighter",
+     "min": 0.08,
+     "max": 0.55,
+     "speed": 1.3,
+     "layers": [
+      [
+       5,
+       0,
+       0,
+       0
+      ],
+      [
+       7.5,
+       2.3,
+       1.1,
+       2.4
+      ]
+     ]
+    }
+   },
+   "use": {
+    "shrine": "act1/shrine.webp",
+    "crate": "act1/crate.webp",
+    "arch": "act1/arch.webp",
+    "marker": "act1/marker.webp",
+    "pedestal": "act1/pedestal.webp",
+    "waypoint": "act1/waypoint.webp",
+    "brazier": "act1/brazier.webp",
+    "banner": "act1/banner.webp",
+    "cursed": "act1/cursed.webp",
+    "path": "kiln/path.webp",
+    "waterbed": "kiln/waterbed.webp",
+    "mud": "kiln/mud.webp",
+    "backdrop": "kiln/backdrop.webp",
+    "slagheap": "kiln/slagheap.webp",
+    "brickpile": "kiln/brickpile.webp",
+    "vent": "kiln/vent.webp",
+    "banktop": "tombs/banktop.webp",
+    "grave": "tombs/grave.webp",
+    "bankside": "tombs/bankside.webp",
+    "detail": "firstk/detail.webp",
+    "ripple": "firstk/ripple.webp",
+    "ash": "firstk/ash.png",
+    "soot": "firstk/soot.png",
+    "stones": "firstk/stones.png",
+    "bones": "firstk/bones.png",
+    "seams": "rift/seams.webp"
+   },
+   "tod": {
+    "presets": {
+     "day": {},
+     "dusk": {},
+     "dawn": {}
+    },
+    "_doc": "indoors: the clock does not change the look (night = base)"
+   },
+   "import": {
+    "_replace": 1,
+    "about": "src dir zonegfx-notes/rift-gen-src/rift (generated tex_floor.jpg); the rest borrowed from firstk / kiln / tombs / act1 via use{}",
+    "textures": {
+     "brick": {
+      "src": "tex_floor.jpg",
+      "size": 512,
+      "sat": 1.15,
+      "gain": 1.6
+     },
+     "slag": {
+      "src": "tex_floor.jpg",
+      "size": 512,
+      "sat": 1.0,
+      "gain": 1.25,
+      "gamma": 1.1,
+      "tint": [
+       150,
+       120,
+       190
+      ],
+      "tintAmt": 0.18
+     },
+     "stone": {
+      "src": "tex_floor.jpg",
+      "size": 256,
+      "sat": 0.6,
+      "gain": 0.85
+     }
+    },
+    "sprites": {
+     "shard": {
+      "src": "spr_shard.jpg",
+      "h": 320,
+      "sat": 0.95,
+      "gain": 1.0
+     },
+     "pillar": {
+      "src": "spr_pillar.jpg",
+      "h": 320,
+      "sat": 0.9,
+      "gain": 1.05
+     }
+    },
+    "strips": {}
+   }
   }
  },
  "tod": {
@@ -14612,7 +15277,7 @@
   "_doc": "STAGING ONLY (config STAGING: true; js/ab-testtools.js is never loaded on live). Menu button that takes the current hero straight into a zone through the normal zone-travel path (arrive at the zone start, door back to the previous town, waypoint found by walking to it, game saved). clamp: while that zone is built, monster level is capped at hero level + above (range span levels wide, never above the zone's own levels); leaving and coming back later builds the zone at its real levels.",
   "label": "Go to Reed Marsh (test)",
   "zone": "reed_marsh",
-  "toast": "Test jump: Reed Marsh, monsters level {lo}\u2013{hi}.",
+  "toast": "Test jump: Reed Marsh, monsters level {lo}–{hi}.",
   "clamp": {
    "enabled": true,
    "above": 1,

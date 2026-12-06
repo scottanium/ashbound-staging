@@ -6,6 +6,54 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90a": {
+      "title": "What's new in v90a",
+      "intro": "A graphics pass. Nothing about damage, drops or balance changed.",
+      "lookAt": [
+        {
+          "what": "Ember Rift look",
+          "where": "Open the Riftstone and enter any rift tier.",
+          "feel": "The floor is dark obsidian with glowing ember cracks that slowly breathe, walls are rough rock, and the old white cubes and stacks are now black crystal shards and broken pillars, with a crimson haze and drifting embers."
+        },
+        {
+          "what": "Monster deaths",
+          "where": "Kill anything, anywhere.",
+          "feel": "The body flares orange on the killing blow, chars to black, and breaks into rising embers and ash, leaving a scorch mark. No more white bodies lying on the ground."
+        },
+        {
+          "what": "Hit flash",
+          "where": "Hit any monster.",
+          "feel": "A quick warm flash that keeps the monster's own colours, instead of turning it into a flat white cut-out."
+        },
+        {
+          "what": "Ground marks",
+          "where": "Fight anything with skills or attacks.",
+          "feel": "Where your hits land, the ground scorches (fire), frosts (cold), stains (poison) or cracks (physical), then fades after about 2 seconds."
+        }
+      ],
+      "items": [
+        {
+          "id": "rift-art",
+          "text": "Ember Rifts use a new painted art set instead of the grey cube look."
+        },
+        {
+          "id": "death-burn",
+          "text": "Monster deaths burn out with embers and ash; corpses no longer stay white from the last hit."
+        },
+        {
+          "id": "hit-flash",
+          "text": "Hit flash is warm light over the sprite, and the impact ring is softer."
+        },
+        {
+          "id": "impact-marks",
+          "text": "Your hits leave short-lived ground marks by element."
+        },
+        {
+          "id": "lowfx",
+          "text": "Low graphics turns off the breathing rift cracks and trims the death sparks."
+        }
+      ]
+    },
     "v89g": {
       "title": "What's new in v89g",
       "intro": "The item box is tighter and easier to read. Ashmarks are off for now.",
