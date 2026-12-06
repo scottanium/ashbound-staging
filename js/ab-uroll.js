@@ -59,7 +59,10 @@
   /* muted range (+ perfect mark) for one printed stat line of a unique; "" when the stat has no range */
   function mark(item, key) {
     var c = cfg();
-    if (c.enabled === false || c.show === false || !key) return "";
+    if (c.enabled === false || !key) return "";
+    /* v90d: item box Ranges button (ABItemBox.rangesOn) overrides uniqueRanges.show; default stays on. */
+    if (root.ABItemBox && ABItemBox.rangesOn) { if (!ABItemBox.rangesOn()) return ""; }
+    else if (c.show === false) return "";
     css();
     var def = defOf(item), r = def && def.ranges && def.ranges[key];
     if (!r) return "";

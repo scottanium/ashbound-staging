@@ -150,10 +150,14 @@
       // compact card (Scott 26 Nov): every line of the item visible at once on phone landscape, no inner scroll.
       // Small art card, base lines joined on one row, plain affix rows, quiet T# badges; fit levels (le-fit 1-3) tighten further only when needed.
       C + "{padding:6px 8px 6px !important}",
-      C + " .detail-head{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:'ico name' 'ico kind' 'ico extra' 'ico ilvl';column-gap:8px;row-gap:0;align-items:center;min-height:58px;padding:3px 46px 3px 2px;margin:0 0 3px;border-bottom:1px solid color-mix(in srgb,var(--rk) 30%,transparent);background:none;box-shadow:none}",
+      C + " .detail-head{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:'ico name' 'ico kind' 'ico extra' 'ico ilvl';column-gap:8px;row-gap:0;align-items:center;min-height:58px;padding:3px 90px 3px 2px;margin:0 0 3px;border-bottom:1px solid color-mix(in srgb,var(--rk) 30%,transparent);background:none;box-shadow:none}",
       C + " .detail-head > *{grid-column:2;min-width:0;margin:0}",
       C + " .detail-head .detail-x{position:absolute;top:-2px;right:-4px;width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important;padding:0;font-size:0 !important;border:0 !important;border-radius:0;background:" + v("slot_well") + " center/30px 30px no-repeat !important;box-shadow:none !important}",
       C + " .detail-head .detail-x::after{content:'';position:absolute;inset:15px;background:" + v("g_close") + " center/contain no-repeat}",
+      /* v90d: Ranges toggle sits in the same well as Close, just to its left; 44px tap target. */
+      C + " .detail-head .ib-ranges{position:absolute;top:-2px;right:40px;z-index:3;width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important;padding:0;margin:0;border:0 !important;border-radius:0;background:" + v("slot_well") + " center/30px 30px no-repeat !important;box-shadow:none !important;font-size:13px !important;line-height:44px !important;font-weight:700;color:#efe4cc;letter-spacing:0;text-align:center}",
+      C + " .detail-head .ib-ranges:not(.is-on){color:#8a7d6c}",
+      C + " .detail-head .detail-x{z-index:3}",
       C + " .detail-name{grid-area:name;display:block;font-family:var(--ua-title);font-size:15px;font-weight:700;letter-spacing:.02em;line-height:1.1;color:var(--rk);text-shadow:0 1px 0 #000,0 0 8px color-mix(in srgb,var(--rk) 30%,transparent);overflow-wrap:anywhere}",
       C + " .detail-name strong{font-weight:700}",
       C + " .detail-name .detail-ico{position:absolute;left:2px;top:3px;width:44px !important;height:56px !important;min-width:0;margin:0;padding:3px;display:flex;align-items:center;justify-content:center;border-radius:2px}",

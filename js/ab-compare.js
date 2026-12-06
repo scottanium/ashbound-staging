@@ -91,6 +91,11 @@
     return '<span class="cmp-d ' + (good ? "up" : "down") + '" data-cmp="' + k + '" data-delta="' + Math.round(d * 100) / 100 + '">' + text + "</span>";
   }
   function fmt(d) { var c = cfg(); return (d > 0 ? (c.plus || "+") : (c.minus || "\u2212")) + num(d); }
+  /* v90d: a min-max delta used to read "\u22122951\u2013\u22125902". Template compare.rangeDelta keeps both signs and the word "to". */
+  function rangeText(d0, d1) {
+    var tpl = cfg().rangeDelta || "({lo} to {hi})";
+    return String(tpl).split("{lo}").join(fmt(d0)).split("{hi}").join(fmt(d1));
+  }
   /* delta for one printed stat line; each stat shows once (its first line) */
   function mark(c, k) {
     if (!c || !k || c.shown[k]) return "";
@@ -99,7 +104,7 @@
     if (Array.isArray(a) || Array.isArray(b)) {
       var A = Array.isArray(a) ? a : [0, 0], B = Array.isArray(b) ? b : [0, 0], d0 = A[0] - B[0], d1 = A[1] - B[1];
       if (Math.abs(d0) < 0.05 && Math.abs(d1) < 0.05) return "";
-      return span(c, k, (d0 + d1) / 2, (d0 === d1 ? fmt(d0) : fmt(d0) + "\u2013" + fmt(d1).replace(/^\+/, "")));
+      return span(c, k, (d0 + d1) / 2, (d0 === d1 ? fmt(d0) : rangeText(d0, d1)));
     }
     var d = (a || 0) - (b || 0);
     return span(c, k, d, fmt(d));

@@ -25,7 +25,8 @@
   var DASH = { sear_step: 1, glass_step: 1, salt_feint: 1, vanish: 1 };
 
   var dbg = { hits: 0, err: null };
-  var stats = { echoes: 0, bites: 0, shreds: 0, breaks: 0, wakes: 0, slams: 0, firstblows: 0, revenges: 0, feints: 0, dumps: 0, stuns: 0, deferred: 0, splits: 0, servantEchoes: 0, lightning: 0, converted: 0, tithes: 0, cheatBlocked: 0, castBlocked: 0, dealtBoosts: 0, takenExtra: 0 };
+  var stats = { echoes: 0, bites: 0, shreds: 0, breaks: 0, wakes: 0, slams: 0, firstblows: 0, revenges: 0, feints: 0, dumps: 0, stuns: 0, deferred: 0, splits: 0, servantEchoes: 0, lightning: 0, converted: 0, tithes: 0, cheatBlocked: 0, castBlocked: 0, dealtBoosts: 0, takenExtra: 0,
+    /* v90d capstones */ coalWards: 0, coalSoaked: 0, mereKeeps: 0, snares: 0, snareSaved: 0, veinCloses: 0, humMana: 0 };
   var S = {
     pending: [],      // delayed effects {t, fn}
     pools: [],        // rowmother ground {x,y,r,t,tick,every,dmg}
@@ -43,7 +44,10 @@
     bank: 0,
     stunT: 0,
     palmsSpentT: 0,
-    wakeConsumed: false
+    wakeConsumed: false,
+    wardAmt: 0,       // v90d Banked Coal ward left
+    wardT: 0,
+    coalCd: 0
   };
 
   function D() { return root.ASHBOUND_DATA || {}; }
@@ -75,6 +79,24 @@
     return worn(p);
   }
   function has(p, id) { return !!W(p)[id]; }
+
+  // ---- v90d (TTPC-148): class weapon capstones -------------------------------------------------
+  // Each class weapon carries a fixed named capstone (uniques[].capstone in data/uniques-ttpc120.json; card text from the
+  // cw_* types in data/unique-effects.json, which ABEffects shows like an Ashen capstone but never fires). The mechanics are here:
+  //   Banked Coal (Kiln's Due)      onHurt: below lowLifePct life -> a ward soaks wardPct of max life for wardSec, cdSec cooldown
+  //   The Mere Keeps (Mereheart)    combat:friendlyHit that drops a servant: you heal healPct of max life, other servants servantHealPct
+  //   Bramble Hold (Rowmother)      a bite bursting snares the foe for snareSec: slowed, and it deals lessDmgPct less damage to you
+  //   Close the Vein (Unspent Cut)  combat:killed: heal healPct of max life, cdCutSec off every skill cooldown
+  //   The Kept Hum (The Unrung)     each foe the Unrung lightning hits restores manaPct of max mana
+  function capOf(id) { var d = defOf(id); return (d && d.capstone) || null; }
+  function cwCap(p, id) { var w = W(p)[id]; if (!w || R().capstones === false) return null; var c = capOf(id); return c && (w.tier === "mythical" || !w.tier) ? c : null; }
+  function maxLife(e) { return (e && e.sheet && e.sheet.life) || (e && e.player && e.player.hp) || 0; }
+  function heal(e, amt, color) {
+    var p = e.player, L = maxLife(e); if (!(amt > 0) || !p || p.hp <= 0) return 0;
+    var got = Math.max(0, Math.min(L, p.hp + amt) - p.hp); p.hp += got;
+    if (got >= 1) floats(e, p.x, p.y, "+" + Math.round(got), color || "#9ddea0");
+    return got;
+  }
 
   // ---- percent scaling (v88v blend) ------------------------------------------
   function pctRule(type) {
@@ -242,6 +264,8 @@
       hitSet[cur.uid] = 1;
       deal(e, cur, procPacket("light", base, "unrung"));
       ring(e, cur.x, cur.y, 0.8, "#c8d8ff");
+      var kh = cwCap(p, "unrung"); /* v90d The Kept Hum */
+      if (kh) { var mm = (e.sheet && e.sheet.mana) || 0, add = mm * (kh.manaPct || 1) / 100, before = p.mana || 0; p.mana = Math.min(mm, before + add); stats.humMana += p.mana - before; }
       stats.lightning++;
       // linger
       S.pools.push({ x: cur.x, y: cur.y, r: c.lingerRadius || 1.3, t: c.lingerSec || 3, tick: 0.05, every: c.lingerEvery || 0.6, dmg: base * (c.lingerPct || 15) / 100 * ((c.lingerEvery || 0.6) / 1), el: "light", color: "#a8c4ff", tag: "unrung" });
@@ -433,6 +457,13 @@
       stats.feints++;
     }
 
+    // v90d Bramble Hold (Rowmother capstone): a snared foe deals less damage to you
+    var bhc = cwCap(p, "rowmother");
+    if (bhc && src && src._cwSnareT > 0) {
+      var cut = Math.max(0, amt - refund) * (bhc.lessDmgPct || 25) / 100;
+      if (cut > 0) { refund += cut; stats.snareSaved += cut; }
+    }
+
     // The Standing Tower: standing still
     if (w.standing_tower && isStill()) {
       var sc = T("standing_tower");
@@ -476,8 +507,45 @@
       var extra = Math.max(0, amt - refund) * tk / 100;
       if (extra > 0) { p.hp -= extra; stats.takenExtra += extra; }
     }
+
+    // v90d Banked Coal (Kiln's Due capstone): an active ward soaks what got through; dropping low raises a new ward.
+    var bc = cwCap(p, "kilns_due");
+    if (bc && p.hp > 0) {
+      var L = maxLife(e), net = Math.max(0, amt - refund) * (1 + tk / 100);
+      if (S.wardAmt > 0 && S.wardT > 0 && net > 0) {
+        var soak = Math.min(S.wardAmt, net, Math.max(0, L - p.hp));
+        if (soak > 0) { p.hp += soak; S.wardAmt -= soak; stats.coalSoaked += soak; }
+      }
+      if (S.coalCd <= 0 && p.hp < L * (bc.lowLifePct || 30) / 100) {
+        S.wardAmt = L * (bc.wardPct || 20) / 100; S.wardT = bc.wardSec || 4; S.coalCd = bc.cdSec || 20;
+        stats.coalWards++;
+        ring(e, p.x, p.y, 1.4, "#ffb060");
+        floats(e, p.x, p.y, TX().wardUp || "Banked Coal", "#ffb060");
+      }
+    }
   }
   function isStill() { return S.still >= (T("standing_tower").stillSec || 0.6); }
+
+  // v90d The Mere Keeps (Mereheart capstone): the hit that drops a servant (not the hireling) heals you and the other servants.
+  function onFriendHit(ev) {
+    var e = ev.state, t = ev.target; if (!on() || !e || !e.player || !t || t.hireling || t._cwFell || t.hp > 0) return;
+    var mk = cwCap(e.player, "mereheart"); if (!mk) return;
+    t._cwFell = true;
+    heal(e, maxLife(e) * (mk.healPct || 8) / 100, "#9ad8ff");
+    var fs = (e.world && e.world.friends) || [];
+    for (var i = 0; i < fs.length; i++) { var f = fs[i]; if (f === t || f.dead || f.hp <= 0) continue; var mx = f.maxHp || f.hp; f.hp = Math.min(mx, f.hp + mx * (mk.servantHealPct || 30) / 100); }
+    ring(e, e.player.x, e.player.y, 1.2, "#9ad8ff");
+    stats.mereKeeps++;
+  }
+  // v90d Close the Vein (Unspent Cut capstone): kills heal and shave every skill cooldown.
+  function onKilled(ev) {
+    var e = ev.state, t = ev.target; if (!on() || !e || !e.player || !t || t.friendly) return;
+    var cv = cwCap(e.player, "unspent_cut"); if (!cv) return;
+    heal(e, maxLife(e) * (cv.healPct || 3) / 100, "#e07070");
+    var cd = e.player.cooldowns || {}, cut = cv.cdCutSec || 0.5;
+    for (var k in cd) if (cd[k] > 0) cd[k] = Math.max(0, cd[k] - cut);
+    stats.veinCloses++;
+  }
 
   // ---- tick ---------------------------------------------------------------------
   function tick(e, dt) {
@@ -492,7 +560,10 @@
     if (S.feintT > 0) S.feintT -= dt;
     if (S.stunT > 0) S.stunT -= dt;
     if (S.palmsSpentT > 0) S.palmsSpentT -= dt;
+    if (S.coalCd > 0) S.coalCd -= dt;
+    if (S.wardT > 0) { S.wardT -= dt; if (S.wardT <= 0) S.wardAmt = 0; }
     for (var m of (e.world && e.world.monsters) || []) {
+      if (m._cwSnareT > 0) m._cwSnareT -= dt;
       if (m._ttpcShredT > 0) { m._ttpcShredT -= dt; if (m._ttpcShredT <= 0) m._ttpcShred = 0; }
       if (m._ttpcBreakT > 0) m._ttpcBreakT -= dt;
     }
@@ -501,7 +572,9 @@
     // rowmother bites
     for (i = S.bites.length - 1; i >= 0; i--) {
       var b = S.bites[i]; b.t -= dt;
-      if (b.t <= 0) { S.bites.splice(i, 1); if (b.target && !b.target.dead) { deal(e, b.target, procPacket("phys", b.dmg, "rowmother")) /* poison would become a DoT in D(); the bite is one burst */; ring(e, b.target.x, b.target.y, 0.8, "#9dce6a"); stats.bites++; } }
+      if (b.t <= 0) { S.bites.splice(i, 1); if (b.target && !b.target.dead) { deal(e, b.target, procPacket("phys", b.dmg, "rowmother")) /* poison would become a DoT in D(); the bite is one burst */; ring(e, b.target.x, b.target.y, 0.8, "#9dce6a"); stats.bites++;
+          var bh = cwCap(p, "rowmother"); /* v90d Bramble Hold */
+          if (bh && !b.target.dead) { var sn = bh.snareSec || 2; b.target._cwSnareT = sn; b.target.slowT = Math.max(b.target.slowT || 0, sn); stats.snares++; } } }
     }
     // ground pools (rowmother thorns, unrung linger)
     for (i = S.pools.length - 1; i >= 0; i--) {
@@ -806,6 +879,8 @@
     bindBus.done = true;
     ABBus.on("combat:hit", function (ev) { try { onHit(ev); } catch (err) { console.warn("ABTtpc hit", err); } });
     ABBus.on("combat:playerHurt", function (ev) { try { onHurt(ev); } catch (err) { console.warn("ABTtpc hurt", err); } });
+    ABBus.on("combat:friendlyHit", function (ev) { try { onFriendHit(ev); } catch (err) { console.warn("ABTtpc friend", err); } });
+    ABBus.on("combat:killed", function (ev) { try { onKilled(ev); } catch (err) { console.warn("ABTtpc killed", err); } });
   }
   function install() {
     wrapTree(); wrapSustain(); wrapBeam(); wrapTooltip(); wrapTestTools(); bindBus(); ensureStyle();

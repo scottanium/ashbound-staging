@@ -36,10 +36,80 @@
     var b = u.itemBox || {};
     var o = {};
     for (var k in DEF) o[k] = b[k] != null ? b[k] : DEF[k];
-    ["showFloor", "showFixedStats", "keepShowWord", "keepTip", "rowMinH", "rowGap", "rowFont", "rowPadX", "keepW", "singleRow", "fitContent", "effectWrap", "noScroll"].forEach(function (k) { if (b[k] != null) o[k] = b[k]; });
+    ["center", "showFloor", "showFixedStats", "keepShowWord", "keepTip", "rowMinH", "rowGap", "rowFont", "rowPadX", "keepW", "singleRow", "fitContent", "effectWrap", "noScroll", "showRangesDefault", "rangesKey", "rangesMarkOn", "rangesMarkOff", "rangesAriaOn", "rangesAriaOff", "rangesTipOn", "rangesTipOff", "rangesBtnW", "rangesBtnRight", "rangesHeadPad"].forEach(function (k) { if (b[k] != null) o[k] = b[k]; });
     if (b.type) o.type = b.type;
     if (b.fit) o.fit = b.fit;
     return o;
+  }
+
+  /* v90d (Scott 12:10 PM ET Dec 6): show/hide grey unique roll ranges. Stored in localStorage
+     (staging-prefixed), never in the character save or SAVE_VERSION. Default is on. */
+  function store() {
+    var C = root.ASHBOUND_CONFIG || {};
+    try {
+      if (!root.localStorage) return null;
+      if (!C.STAGING) return localStorage;
+      var P = C.STORAGE_PREFIX || "ashbound-staging:";
+      return { getItem: function (k) { return localStorage.getItem(P + k); }, setItem: function (k, v) { localStorage.setItem(P + k, v); } };
+    } catch (e) { return null; }
+  }
+  var _ranges = null;
+  function rangesOn() {
+    if (_ranges != null) return _ranges;
+    var c = cfg(), s = store(), v = null;
+    try { if (s) v = s.getItem(c.rangesKey || "ashbound.itemBoxRanges"); } catch (e) {}
+    if (v === "0" || v === "false" || v === "off") _ranges = false;
+    else if (v === "1" || v === "true" || v === "on") _ranges = true;
+    else _ranges = c.showRangesDefault !== false;
+    return _ranges;
+  }
+  function setRanges(on) {
+    _ranges = !!on;
+    var c = cfg(), s = store();
+    try { if (s) s.setItem(c.rangesKey || "ashbound.itemBoxRanges", _ranges ? "1" : "0"); } catch (e) {}
+    return _ranges;
+  }
+  function captureCardScroll() {
+    var o = {};
+    ["detail", "detail-compare"].forEach(function (id) {
+      var el = document.getElementById(id), sc = el && el.querySelector(".detail-scroll");
+      if (sc) o[id] = sc.scrollTop;
+    });
+    return o;
+  }
+  function restoreCardScroll(o) {
+    function go() {
+      Object.keys(o || {}).forEach(function (id) {
+        var el = document.getElementById(id), sc = el && el.querySelector(".detail-scroll");
+        if (sc) sc.scrollTop = o[id];
+      });
+    }
+    go();
+    if (root.requestAnimationFrame) root.requestAnimationFrame(function () { go(); root.requestAnimationFrame(go); });
+  }
+  function redrawBoxes() {
+    var st = root.ASHBOUND && root.ASHBOUND.state;
+    if (st && st.ui) st.ui.rev = (st.ui.rev || 0) + 1;
+    if (root.ASHBOUND && typeof ASHBOUND.refresh === "function") ASHBOUND.refresh();
+    else schedule();
+  }
+  function addRangesBtn(box) {
+    if (!box) return;
+    var ur = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.ui) || {}).uniqueRanges || {};
+    if (ur.enabled === false) return;
+    var head = box.querySelector(".detail-head");
+    var x = head && head.querySelector(".detail-x");
+    if (!head || !x || head.querySelector(".ib-ranges")) return;
+    var c = cfg(), on = rangesOn();
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn slim ib-ranges" + (on ? " is-on" : "");
+    b.setAttribute("data-act", "ib-ranges");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.setAttribute("aria-label", on ? (c.rangesAriaOn || "Hide roll ranges") : (c.rangesAriaOff || "Show roll ranges"));
+    b.title = on ? (c.rangesTipOn || "Hide roll ranges") : (c.rangesTipOff || "Show roll ranges");
+    b.textContent = on ? (c.rangesMarkOn || "[]") : (c.rangesMarkOff || "[ ]");
+    x.parentNode.insertBefore(b, x);
   }
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
@@ -76,6 +146,31 @@
       Pfx + "[data-le-fit='4'] .detail-scroll .affix," + Pfx + "[data-le-fit='5'] .detail-scroll .affix{font-size:" + Math.max(12, A-1) + "px !important}",
       Pfx + "[data-le-fit='4'] .unique-sig," + Pfx + "[data-le-fit='5'] .unique-sig{font-size:" + Math.max(12, Sp-1) + "px !important}",
       Pfx + "[data-le-fit='4'] .unique-sig-name," + Pfx + "[data-le-fit='5'] .unique-sig-name{font-size:" + Math.max(13, Nm-1) + "px !important}"
+    ].join("\n");
+  }
+
+  /* v90d (Scott 11:41 AM ET Dec 6): every line of text in an item box is centered, on the main card and the equipped card beside it:
+     name, rank / type, item level row, requirements, base stats, affix lines (with their range and green / red compare numbers, and
+     the LOSE rows), unique effect and capstone, Cost, set block, Awaken lines, compare rows. Buttons are not touched.
+     Turned off by data/ui.json itemBox.center false. Appended after every other item box rule so it wins the cascade. */
+  function centerCss(c) {
+    if (c.center === false) return "";
+    var P = "html.ua-ready :is(#panel,body) .detail.item-pop";
+    return [
+      P + " .detail-head .detail-name," + P + " .detail-head .detail-name strong," + P + " .detail-head .le-kind," + P + " .item-pop-worn{text-align:center !important}",
+      P + " .detail-head .le-ilvl{justify-content:center !important;text-align:center !important}",
+      P + " .detail-scroll," + P + " .detail-scroll .le-base," + P + " .detail-scroll .le-flavor," + P + " .unique-sig," + P + " .ttpc-tag," + P + " .ttpc-cost," + P + " .ttpc-bonus," + P + " .ib-dpsline{text-align:center !important}",
+      P + " .detail-scroll .affix{justify-content:center !important;text-align:center !important;padding-left:0 !important;padding-right:0 !important}",
+      P + " .detail-scroll .affix::before{position:static !important;display:inline-block;flex:0 0 auto;align-self:center;margin:0 5px 0 0 !important}",
+      /* tchip used margin-left:auto, which shoved the affix text to the left and pinned T1/T2/T4 on the right */
+      P + " .detail-scroll .affix .tchip," + P + " .detail-scroll .affix .affix-meta{margin-left:0 !important;margin-right:0 !important;order:0 !important}",
+      /* Cost/effect/flavor/set/runeword: inherit center, and keep a little side inset so a full-width paragraph still reads as centered */
+      P + " .detail-scroll .ttpc-cost," + P + " .detail-scroll .ttpc-bonus," + P + " .detail-scroll .ttpc-tag," + P + " .detail-scroll .le-flavor," + P + " .detail-scroll .unique-sig," + P + " .detail-scroll .item-set," + P + " .detail-scroll .runeword," + P + " .detail-scroll .le-rune," + P + " .detail-scroll .rw-sig{text-align:center !important;margin-left:auto !important;margin-right:auto !important;max-width:90%;padding-left:8px;padding-right:8px;box-sizing:border-box}",
+      P + " .detail-scroll .item-set," + P + " .detail-scroll .item-set *{text-align:center !important}",
+      P + " .detail-scroll .compare-head{justify-content:center !important;text-align:center !important}",
+      P + " .detail-scroll .compare .le-delta," + P + " .detail-scroll .compare-dual .le-delta{display:flex !important;justify-content:center !important;gap:6px;text-align:center !important}",
+      P + " .detail-scroll .compare .le-delta-name," + P + " .detail-scroll .compare .le-delta-val{text-align:center !important}",
+      P + " .aw-card-line .aw-l," + P + " .ib-foot," + P + " .le-req," + P + " .wr-req-line{text-align:center !important}"
     ].join("\n");
   }
 
@@ -137,9 +232,9 @@
     o.push(Pfx + s3 + " .detail-scroll > .compare-dual{display:none !important}");
     /* wide cards: the kind line and the Item level row share one row (set by fitPass from itemBox.fit.headMergeW) */
     o.push(Pfx + "[data-ib-merge] .detail-head{grid-template-columns:44px minmax(0,1fr) auto !important;grid-template-areas:'ico name name' 'ico kind ilvl' !important;padding-right:2px !important;min-height:0 !important}");
-    o.push(Pfx + "[data-ib-merge] .detail-head .detail-name{grid-area:name !important;padding-right:46px}");
+    o.push(Pfx + "[data-ib-merge] .detail-head .detail-name{grid-area:name !important;padding-right:" + (cfg().rangesHeadPad || 90) + "px}");
     o.push(Pfx + "[data-ib-merge] .detail-head .le-kind{grid-area:kind !important;grid-column:2 !important;align-self:center}");
-    o.push(Pfx + "[data-ib-merge] .detail-head .le-ilvl{grid-area:ilvl !important;grid-column:3 !important;justify-content:flex-end;flex-wrap:nowrap;padding-right:40px}");
+    o.push(Pfx + "[data-ib-merge] .detail-head .le-ilvl{grid-area:ilvl !important;grid-column:3 !important;justify-content:flex-end;flex-wrap:nowrap;padding-right:" + Math.max(40, (cfg().rangesHeadPad || 90) - 2) + "px}");
     o.push(Pfx + "[data-ib-merge] .detail-head .le-ilvl .le-headpips{display:none !important}");
     /* level 4: stats and effects at 12px (never smaller), minimum line gaps */
     var s4 = up(4);
@@ -191,7 +286,8 @@
       /* v89g: unique effect, Cost and Bonus always wrap inside the card (never clip at the right edge) */
       ".detail.item-pop .unique-sig,.detail.item-pop .ttpc-cost,.detail.item-pop .ttpc-bonus{white-space:normal !important;overflow-x:hidden !important;overflow-y:visible !important;text-overflow:unset !important;-webkit-line-clamp:unset !important;line-clamp:unset !important;display:block;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;}",
       /* v89g: compact the head and stack reqs on one row so stats + Cost + effect fit on 844x390 without a scroll */
-      ".detail.item-pop .detail-head{padding-bottom:2px;margin-bottom:2px;}",
+      ".detail.item-pop .detail-head{padding-bottom:2px;margin-bottom:2px;padding-right:" + (c.rangesHeadPad || 90) + "px !important}",
+      ".detail.item-pop .detail-head .ib-ranges{right:" + (c.rangesBtnRight || 40) + "px;width:" + (c.rangesBtnW || 44) + "px !important;min-width:" + (c.rangesBtnW || 44) + "px !important;height:" + (c.rangesBtnW || 44) + "px !important;min-height:" + (c.rangesBtnW || 44) + "px !important;line-height:" + (c.rangesBtnW || 44) + "px !important}",
       typeCss(c),
       fitCss(c),
       ".detail.item-pop .item-consume-tip{margin:0 0 2px;padding:1px 6px;font-size:10px;line-height:1.15;}",
@@ -217,7 +313,7 @@
     ].join("\n");
     var ts = document.getElementById("ab-itembox-type");
     if (!ts) { ts = document.createElement("style"); ts.id = "ab-itembox-type"; }
-    ts.textContent = typeCss(c);
+    ts.textContent = typeCss(c) + "\n" + centerCss(c);
     document.head.appendChild(ts);
   }
 
@@ -372,6 +468,7 @@
     if (!box || !box.classList.contains("item-pop")) return;
     if (box.getAttribute("data-ab-decorated") === "1") return;
     box.setAttribute("data-ab-decorated", "1");
+    addRangesBtn(box);
     var actions = box.querySelector(".detail-actions");
     var row = actions && actions.querySelector(".row");
     var scroll = box.querySelector(".detail-scroll");
@@ -1182,6 +1279,16 @@
     var t = ev.target;
     if (!t || !t.closest) return;
     var box = t.closest(".detail.item-pop");
+    if (t.closest("[data-act=ib-ranges]")) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+      var kept = captureCardScroll();
+      setRanges(!rangesOn());
+      redrawBoxes();
+      restoreCardScroll(kept);
+      return;
+    }
     /* v90c: the equipped card's Unequip / To Stash / Drop act on the worn item, not on the bag item that is selected beside it
        (before this the toast said "Select something you are wearing" and nothing moved). */
     if (box && box.id === "detail-compare") {
@@ -1217,7 +1324,7 @@
     schedule();
   }
 
-  root.ABItemBox = { fitActive: fitActive, place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn };
+  root.ABItemBox = { fitActive: fitActive, place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn, rangesOn: rangesOn, setRanges: setRanges };
   root.addEventListener("resize", schedule);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

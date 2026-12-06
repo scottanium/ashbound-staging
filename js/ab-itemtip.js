@@ -26,7 +26,7 @@
         "#ab-item-tip.is-touch{pointer-events:auto;}",
         "#ab-item-tip .tip-close{display:none;position:absolute;top:6px;right:6px;width:36px;height:36px;min-height:36px;border-radius:10px;}",
         "#ab-item-tip.is-touch .tip-close{display:grid;place-items:center;}",
-        "#ab-item-tip .detail-x,[data-act=item-details]{display:none;}",
+        "#ab-item-tip .detail-x,#ab-item-tip .ib-ranges,[data-act=item-details]{display:none;}",
         "#ab-item-tip .detail-head{padding-right:28px;}",
         "#ab-item-tip .detail-name{font-size:1.08em;}",
         "#ab-item-tip .tip-body{min-width:0;}",
