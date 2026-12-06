@@ -6,6 +6,41 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90b": {
+      "title": "What's new in v90b",
+      "intro": "Another graphics pass. Nothing about damage, drops, timing or balance changed.",
+      "lookAt": [
+        {
+          "what": "Your swing",
+          "where": "Basic-attack anything with a melee class.",
+          "feel": "A deeper wind-up, a harder lunge on the strike and a small follow-through, with a tapered weapon arc in your class colour (Warden orange, Reaver steel blue, Stalker green, Caller teal, Chanter gold)."
+        },
+        {
+          "what": "Monster hits",
+          "where": "Hit any monster, then crit one.",
+          "feel": "The monster jerks away from you with a small squash-and-recoil, harder on crits. It is only how it is drawn; it does not move or push on the map."
+        },
+        {
+          "what": "Act 1 ground",
+          "where": "Walk Cinderwood and the Salt Causeway.",
+          "feel": "Embers glow and fade under the ash in Cinderwood; salt crystals glint and twinkle on the Causeway."
+        }
+      ],
+      "items": [
+        {
+          "id": "swing-feel",
+          "text": "Melee swings: deeper wind-up, harder strike lunge, follow-through, class-coloured tapered arc. Hit timing is unchanged."
+        },
+        {
+          "id": "hit-react",
+          "text": "Monsters recoil away from the hit (harder on crits). Drawing only."
+        },
+        {
+          "id": "act1-glow",
+          "text": "Cinderwood embers and Salt Causeway glints on the ground (off on Low graphics)."
+        }
+      ]
+    },
     "v90a": {
       "title": "What's new in v90a",
       "intro": "A graphics pass. Nothing about damage, drops or balance changed.",

@@ -1552,6 +1552,37 @@
      "col": "#808080",
      "alpha": 0.0,
      "op": "overlay"
+    },
+    "pulse": {
+     "_doc": "v90b: scattered embers glowing under the ash (tools/gen_act1_glow.py -> assets/zonegfx/wood/embers.webp). Layers = [tiles per image repeat, offset x, offset y, phase, speed multiplier]. Off on Low graphics.",
+     "img": "embers",
+     "op": "lighter",
+     "min": 0.0,
+     "max": 0.42,
+     "speed": 0.9,
+     "layers": [
+      [
+       6,
+       0,
+       0,
+       0,
+       1.0
+      ],
+      [
+       8,
+       3.1,
+       1.7,
+       2.1,
+       1.35
+      ],
+      [
+       5,
+       1.2,
+       4.4,
+       4.2,
+       0.7
+      ]
+     ]
     }
    },
    "import": {
@@ -1679,7 +1710,8 @@
     "waypoint": "act1/waypoint.webp",
     "brazier": "act1/brazier.webp",
     "banner": "act1/banner.webp",
-    "cursed": "act1/cursed.webp"
+    "cursed": "act1/cursed.webp",
+    "embers": "wood/embers.webp"
    },
    "tod": {
     "presets": {
@@ -2356,6 +2388,37 @@
      "col": "#808080",
      "alpha": 0.0,
      "op": "overlay"
+    },
+    "pulse": {
+     "_doc": "v90b: salt crystals glinting (tools/gen_act1_glow.py -> assets/zonegfx/salt/glints.webp). Layers = [tiles per image repeat, offset x, offset y, phase, speed multiplier]. Off on Low graphics.",
+     "img": "glints",
+     "op": "lighter",
+     "min": 0.0,
+     "max": 0.5,
+     "speed": 1.1,
+     "layers": [
+      [
+       6,
+       0,
+       0,
+       0,
+       1.0
+      ],
+      [
+       7,
+       2.7,
+       1.3,
+       1.9,
+       1.7
+      ],
+      [
+       4.5,
+       1.1,
+       3.6,
+       4.0,
+       0.8
+      ]
+     ]
     }
    },
    "import": {
@@ -2476,7 +2539,8 @@
     "waypoint": "act1/waypoint.webp",
     "brazier": "act1/brazier.webp",
     "banner": "act1/banner.webp",
-    "cursed": "act1/cursed.webp"
+    "cursed": "act1/cursed.webp",
+    "glints": "salt/glints.webp"
    },
    "tod": {
     "presets": {

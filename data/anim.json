@@ -82,24 +82,28 @@
     },
     "windup": {
       "ease": 1.9,
-      "leanBack": 0.14,
-      "pull": 0.07,
-      "squash": 0.05
+      "leanBack": 0.2,
+      "pull": 0.1,
+      "squash": 0.075
     },
     "attack": {
-      "lunge": 0.16,
-      "lean": 0.12,
-      "stretch": 0.06,
-      "ease": 2.2
+      "lunge": 0.21,
+      "lean": 0.16,
+      "stretch": 0.085,
+      "ease": 2.2,
+      "follow": 0.07,
+      "followLunge": 0.05
     },
     "recover": {
       "ease": 1.6
     },
     "hit": {
-      "dur": 0.22,
-      "recoil": 0.12,
-      "tilt": 0.16,
-      "squash": 0.08
+      "dur": 0.24,
+      "recoil": 0.18,
+      "tilt": 0.24,
+      "squash": 0.1,
+      "away": 0.2,
+      "pop": 0.06
     },
     "death": {
       "dur": 0.57
@@ -131,12 +135,37 @@
       "on": true,
       "arc": 2.3,
       "radius": 0.95,
-      "width": 0.16,
+      "width": 0.2,
       "steps": 14,
       "color": "255,244,214",
       "glow": "255,180,90",
       "alpha": 0.85,
-      "life": 0.6
+      "life": 0.6,
+      "taper": 0.12,
+      "headBoost": 0.5,
+      "lowSteps": 6,
+      "byClass": {
+        "cinder_warden": {
+          "color": "255,226,170",
+          "glow": "255,120,40"
+        },
+        "salt_reaver": {
+          "color": "235,240,255",
+          "glow": "150,180,255"
+        },
+        "briar_stalker": {
+          "color": "225,255,205",
+          "glow": "110,200,90"
+        },
+        "reed_caller": {
+          "color": "215,255,245",
+          "glow": "80,200,190"
+        },
+        "bell_chanter": {
+          "color": "255,240,190",
+          "glow": "230,180,70"
+        }
+      }
     }
   },
   "ranged": {
