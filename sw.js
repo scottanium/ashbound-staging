@@ -1,3 +1,4 @@
+// v90j: painted fire effects (sample) for Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain: js/ab-skillfx.js draws sprite layers from data/skill-fx-art.json + assets/fx/ember-fx.webp (precached).
 // v90i: sound toggle moved from the HUD into the Menu; skills panel edge to edge; tree window full screen with rank / short effect / Hits for per node.
 // v90h: Fire / Cold / Shock / Poison chips on skill popups show actual damage after multipliers (ABHitEst.parts), not the skill's base number.
 // v90g: weapon skills use full gear fire x weapon percent (tune weaponSkillFlatMul), skill popup 'Hits for' headline + weapon-skill/spell label, Weapon damage chip, whole skill ranks.
@@ -344,6 +345,8 @@ self.addEventListener('install', (event) => {
     './js/ab-skillart.js',
     './data/skill-fx.json',
     './js/ab-skillfx.js',
+    './data/skill-fx-art.json',
+    './assets/fx/ember-fx.webp',
     // v84m zone graphics (painted Reed Marsh set, time of day) + FPS readout
     './js/ab-zonegfx.js',
     './js/ab-towngfx.js',
