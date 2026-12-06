@@ -133,7 +133,13 @@
     if (m.poisonDamage || (item.effect && item.effect.element === "poison")) return "poison";
     return "phys";
   }
-  function themeMods(item) { var t = C().themeAffix || {}, bag = item.slot === "weapon" ? t.weapon : t["default"]; return (bag || {})[theme(item)] || null; }
+  function themeMods(item) {
+    var t = C().themeAffix || {}, id = item && item.uniqueId;
+    /* v89g: per-item override first so a class weapon can have a Stage 2 line that fits its class. */
+    if (id && t.items && t.items[id]) return t.items[id];
+    var bag = item && item.slot === "weapon" ? t.weapon : t["default"];
+    return (bag || {})[theme(item)] || null;
+  }
   function bestAffix(item) {
     var best = null, bt = -1; (item.affixes || []).forEach(function (a) { var t = a.tier || 1; if (t > bt) { bt = t; best = a; } });
     if (!best && item.fixedMods) return { mods: item.fixedMods, unique: true };
@@ -264,6 +270,7 @@
       "#ab-hunger .hl{font-size:9px;color:#e9a07a;letter-spacing:.05em;text-transform:uppercase}",
       "#ab-hunger .hg{display:inline-block;width:34px;height:6px;border-radius:3px;background:#3a1f18;overflow:hidden}#ab-hunger .hg b{display:block;height:100%;background:#e0603c}",
       "#ab-hunger .hg.st{outline:1px solid #ff4a3d;animation:abHg 0.6s infinite alternate}@keyframes abHg{to{opacity:.4}}",
+      ".aw-card-line{display:block;float:none;margin:2px 0 0;padding:0;border:0;background:none;font-size:11px;font-weight:400;line-height:1.25;color:#8f806a;text-align:center}",
       ".aw-block{margin:5px 0 3px;padding:5px 7px;border:1px solid #6b3a26;border-radius:8px;background:rgba(80,30,18,.25)}",
       ".aw-block.dorm{margin:2px 0;padding:0 2px;border:0;background:none}.aw-block.dorm .aw-h{font-size:12px}[data-le-fit='4'] .aw-block.dorm,[data-le-fit='5'] .aw-block.dorm{margin:0;padding:0}[data-le-fit='4'] .aw-block.dorm *,[data-le-fit='5'] .aw-block.dorm *{font-size:10px;line-height:1.1}[data-le-fit='5'] .aw-block.dorm{float:right;margin-left:6px}.aw-block .aw-h{font-weight:700;color:#ff9a6a}.aw-block .aw-pips{letter-spacing:2px;color:#ff7a4a}.aw-block .aw-l{font-size:11px;color:#d8c8ae}",
       ".aw-segs{display:flex;gap:3px;margin:3px 0}.aw-segs i{flex:1;height:6px;border-radius:3px;background:#3a2c20;overflow:hidden;display:block}.aw-segs i b{display:block;height:100%;background:#8a5a2a}.aw-segs i.full b{background:#d9772e}.aw-segs i.rdy{outline:1px solid #ffd27a}.aw-segs i.rdy b{background:#ffd27a}.aw-l.aw-rdy{color:#ffd27a;font-weight:700}",
@@ -342,9 +349,40 @@
         if (pth) base = '<img class="item-ico art aw-art ' + esc(cls || "") + '" data-art="' + esc((ABUiArt.itemArtId && ABUiArt.itemArtId(item)) || "") + '" data-aw-stage="' + st + '" alt="" draggable="false" src="' + esc(pth) +
           '" onerror="var n=this.nextElementSibling;if(n){n.hidden=false;n.outerHTML=n.innerHTML}this.remove()"><span class="aw-fallback" hidden>' + base + "</span>";
         return base + badge(item); }; }
-    if (root.ABEffects && !ABEffects.__aw) { var t0 = ABEffects.tooltipHtml; ABEffects.__aw = true;
-      ABEffects.tooltipHtml = function (item) { var a = t0 ? t0.apply(this, arguments) : ""; return (a || "") + block(item); }; }
   }
+  function pipRow(item) {
+    var m = maxStage(item), s = stage(item), h = held(item), out = "", i;
+    for (i = 1; i <= m; i++) {
+      var cls = i <= h ? "on" : (i <= s ? "half" : "off");
+      out += '<i class="aw-pip ' + cls + '" aria-hidden="true"></i>';
+    }
+    return '<span class="aw-pips" aria-label="Awaken ' + h + ' of ' + m + '">' + out + "</span>";
+  }
+  /* v89g (Scott, after stage-5 shot): card shows only the pip row, the stage word, and a small muted Ichor line.
+     Per-stage reward text stays on the Bench. Awakened effects already appear in the stats / signature. */
+  function cardLine(item) {
+    if (!on() || !eligible(item)) return "";
+    css();
+    var a = ensure(item), s = a.stage || 0, m = maxStage(item), names = C().stageNames || [];
+    var word = names[held(item)] || names[s] || "";
+    var tok = { stage: String(s + 1), max: String(m), n: "", ilvl: "" };
+    var detail = "";
+    if (s >= m) detail = ctext("cardFull", { stage: String(s), max: String(m) }, "");
+    else if (ready(item)) detail = ctext("cardReady", tok, "ready at the Bench");
+    else if (ilvlBlocks(item, s + 1) && root.ABBudget && ABBudget.ilvlForStage) {
+      tok.ilvl = String(ABBudget.ilvlForStage(s + 1));
+      detail = ctext("cardIlvl", tok, "needs item level " + tok.ilvl);
+    } else {
+      tok.n = fmt(Math.max(0, Math.ceil(need(s + 1) - (a.ichor || 0))));
+      detail = ctext("cardLine", tok, tok.n + " Ichor to Stage " + tok.stage);
+    }
+    var o = '<div class="aw-card-line" data-aw-card="1"><div class="aw-h">' + esc(word) + " " + pipRow(item) + "</div>";
+    if (detail) o += '<div class="aw-ichor">' + esc(detail) + "</div>";
+    return o + "</div>";
+  }
+  /* Do not append the full awaken block to the unique-effect tooltip. */
+  if (root.ABEffects && !ABEffects.__aw) { var t0 = ABEffects.tooltipHtml; ABEffects.__aw = true;
+    ABEffects.tooltipHtml = function (item) { return t0 ? t0.apply(this, arguments) : ""; }; }
   /* ---------- Bench tab ---------- */
   function icon(it) {
     try { if (root.ABIcons && ABIcons.ready && ABIcons.ready()) { var h = ABIcons.html(it, root.ABCraft && ABCraft.displayId ? ABCraft.displayId(it) : it.tier); if (h) return h; } } catch (e) {}
@@ -527,7 +565,7 @@
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { wrapArt(); wrapCanvas(); });
-  root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax,
+  root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
     canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };

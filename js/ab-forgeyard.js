@@ -38,6 +38,7 @@
     (tc.solid || []).forEach(function (q) { var i = q[0], j = q[1]; if (i > 0 && j > 0 && i < w.w - 1 && j < w.h - 1 && w.tiles[j * w.w + i] === 0) w.tiles[j * w.w + i] = 7; });
     tc.props.forEach(function (q) {
       var d = st(q.st);
+      if ((q.st === "markstone" || d.tab === "ashmarks" || d.learn === "ashmarks") && ((F() || {}).ashmarks || {}).enabled === false) return;
       w.props.push({ uid: "forge_" + q.st, kind: "forge", st: q.st, name: d.name || q.st, title: d.title || "", tab: d.tab || null, talk: !!d.talk, x: q.x, y: q.y, radius: q.st === "hall" ? .5 : .3 });
     });
     // tier decor (banners, braziers): kind "decor" (never the action target, never blocks); drawn only from its tier (see draw)
@@ -59,7 +60,7 @@
   var LEARN = {
     runewords: function (p, l) { return l.some(function (it) { return it.runeId || it.runeword || (Array.isArray(it.sockets) && it.sockets.some(function (x) { return x && (x.runeId || x.rune || typeof x === "string"); })); }); },
     awaken: function (p, l) { return l.some(function (it) { var a = it.awaken; if (!a) return false; if ((a.stage || 0) >= 1) return true; try { return root.ABAwaken && ABAwaken.need && (a.ichor || 0) >= ABAwaken.need(1); } catch (e) { return false; } }); },
-    ashmarks: function (p, l) { return l.some(function (it) { return (it.ashPot || 0) > 0 || (Array.isArray(it.ashBound) && it.ashBound.length); }); }
+    ashmarks: function (p, l) { if (!(((F() || {}).ashmarks || {}).enabled !== false)) return false; return l.some(function (it) { return (it.ashPot || 0) > 0 || (Array.isArray(it.ashBound) && it.ashBound.length); }); }
   };
   // crafts found so far (stay found: player.forge.learned)
   function learned(p) {

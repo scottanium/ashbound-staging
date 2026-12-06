@@ -9,7 +9,16 @@
   var DEF = {
     pad: 8,
     maxW: 340,
-    maxH: 380,
+    maxH: 300,
+    rowMinH: 40,
+    rowGap: 4,
+    rowFont: 13,
+    rowPadX: 6,
+    keepW: 44,
+    singleRow: true,
+    fitContent: true,
+    effectWrap: true,
+    keepTip: "Keep: protects from salvage/sell",
     compareMaxW: 320,
     compareEven: false,
     minW: 200,
@@ -27,11 +36,47 @@
     var b = u.itemBox || {};
     var o = {};
     for (var k in DEF) o[k] = b[k] != null ? b[k] : DEF[k];
+    ["showFloor", "showFixedStats", "keepShowWord", "keepTip", "rowMinH", "rowGap", "rowFont", "rowPadX", "keepW", "singleRow", "fitContent", "effectWrap", "noScroll"].forEach(function (k) { if (b[k] != null) o[k] = b[k]; });
+    if (b.type) o.type = b.type;
     return o;
   }
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 
+  function typeCss(c) {
+    var t = c.type || {}, I = t.infoPx || 9.5, Iw = t.infoWeight || 400, Ic = t.infoColor || "#8a7a64";
+    var S = t.statPx || 13, Sw = t.statWeight || 700, Sc = t.statColor || "#f3ead6";
+    var A = t.affixPx || 13, Aw = t.affixWeight || 700, Ac = t.affixColor || "#cdd6ff";
+    var Nm = t.sigNamePx || 14, Nw = t.sigNameWeight || 800, Sp = t.sigPx || 13, Sv = t.sigWeight || 700;
+    var Lp = t.stageLinePx || 11, Pp = t.pipPx || 12, Pg = t.pipGap || 4, Wp = t.stageWordPx || 12;
+    /* v89g t1270u/t1271u/t1273u: shrink info (drops/cost/reqs/flavor); enlarge stats, affixes, unique/capstone.
+       Bonus is left as-is. Sized against a stage-5 card with every stage line showing. */
+    var Pfx = "html.ua-ready :is(#panel,body) .detail.item-pop";
+    return [
+      Pfx + " .detail-scroll .le-base{font-size:" + S + "px !important;font-weight:" + Sw + " !important;color:" + Sc + " !important;line-height:1.3 !important}",
+      Pfx + " .detail-scroll .affix{font-size:" + A + "px !important;font-weight:" + Aw + " !important;color:" + Ac + " !important;line-height:1.3 !important;min-height:" + (A + 6) + "px}",
+      Pfx + " .unique-sig," + Pfx + " .unique-sig.capstone{font-size:" + Sp + "px !important;font-weight:" + Sv + " !important;line-height:1.35 !important;margin:6px 0 3px}",
+      Pfx + " .unique-sig .unique-sig-name{display:block;font-size:" + Nm + "px !important;font-weight:" + Nw + " !important;letter-spacing:.01em;line-height:1.2 !important;margin:0 0 2px}",
+      Pfx + " .le-flavor," + Pfx + " .ttpc-tag," + Pfx + " .ttpc-cost," + Pfx + " .aw-card-line .aw-ichor{font-size:" + I + "px !important;font-weight:" + Iw + " !important;line-height:1.2 !important;color:" + Ic + " !important}",
+      Pfx + " .le-req," + Pfx + " .wr-req-line," + Pfx + " .wr-req," + Pfx + " .wr-class{font-size:" + I + "px !important;font-weight:" + Iw + ";line-height:1.2 !important}",
+      ".detail.item-pop .le-req,.detail.item-pop .wr-req-line{display:block;margin:3px 0 0;text-align:center}",
+      ".detail.item-pop .le-flavor{margin:3px 6px 0;font-style:italic}",
+      ".detail.item-pop .ttpc-tag{display:block;margin:2px 0;opacity:.9}",
+      ".detail.item-pop .ttpc-cost{margin:2px 0;line-height:1.2}",
+      ".detail.item-pop .aw-card-line{display:block;float:none;margin:2px 0 0;padding:0;border:0;background:none;text-align:center}",
+      ".detail.item-pop .aw-card-line .aw-h{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:" + Wp + "px;font-weight:700;color:#ff9a6a;line-height:1}",
+      ".detail.item-pop .aw-card-line .aw-pips{display:inline-flex;align-items:center;gap:" + Pg + "px}",
+      ".detail.item-pop .aw-card-line .aw-pip{display:block;width:" + Pp + "px;height:" + Pp + "px;border-radius:50%;box-sizing:border-box;border:2px solid #8a5a2a;background:#2a1c12}",
+      ".detail.item-pop .aw-card-line .aw-pip.on{background:#ffb35a;border-color:#ffd27a;box-shadow:0 0 5px rgba(255,179,90,.7)}",
+      ".detail.item-pop .aw-card-line .aw-pip.half{background:linear-gradient(90deg,#ffb35a 50%,#2a1c12 50%);border-color:#d9772e}",
+      ".detail.item-pop .aw-card-line .aw-ichor{display:block;margin-top:1px;text-align:center}",
+      ".detail.item-pop .aw-card-line .aw-l{display:block;margin:2px 0 0;font-size:" + Lp + "px;font-weight:400;line-height:1.25;color:#c8b89a;text-align:left}",
+      Pfx + "[data-le-fit='4'] .detail-scroll .le-base," + Pfx + "[data-le-fit='5'] .detail-scroll .le-base{font-size:" + Math.max(12, S-1) + "px !important}",
+      Pfx + "[data-le-fit='4'] .detail-scroll .affix," + Pfx + "[data-le-fit='5'] .detail-scroll .affix{font-size:" + Math.max(12, A-1) + "px !important}",
+      Pfx + "[data-le-fit='4'] .unique-sig," + Pfx + "[data-le-fit='5'] .unique-sig{font-size:" + Math.max(12, Sp-1) + "px !important}",
+      Pfx + "[data-le-fit='4'] .unique-sig-name," + Pfx + "[data-le-fit='5'] .unique-sig-name{font-size:" + Math.max(13, Nm-1) + "px !important}"
+    ].join("\n");
+  }
   function applyVars() {
     var c = cfg();
     var s = document.getElementById("ab-itembox-style");
@@ -41,23 +86,32 @@
       document.head.appendChild(s);
     }
     s.textContent = [
-      ":root{--ib-pad:" + c.pad + "px;--ib-icon:" + c.icon + "px;--ib-icon-gap:" + c.iconGap + "px;--ib-strip-gap:" + c.stripGap + "px;--ib-equip-h:" + c.equipH + "px;--ib-z:" + c.z + ";--ib-tip-z:" + c.tipZ + ";}",
+      ":root{--ib-pad:" + c.pad + "px;--ib-icon:" + c.icon + "px;--ib-icon-gap:" + c.iconGap + "px;--ib-strip-gap:" + c.stripGap + "px;--ib-equip-h:" + (c.rowMinH || c.equipH) + "px;--ib-row-gap:" + (c.rowGap || 4) + "px;--ib-row-fs:" + (c.rowFont || 13) + "px;--ib-row-pad:" + (c.rowPadX || 6) + "px;--ib-keep-w:" + (c.keepW || 44) + "px;--ib-z:" + c.z + ";--ib-tip-z:" + c.tipZ + ";}",
       "#item-pop-back{z-index:calc(var(--ib-z) - 1);}",
-      "#panel .detail.item-pop,.detail.item-pop{z-index:var(--ib-z);overflow:visible !important;max-width:min(" + c.maxW + "px, calc(100vw - 16px - var(--safe-l,0px) - var(--safe-r,0px)));max-height:min(74vh, " + c.maxH + "px);}",
+      "#panel .detail.item-pop,.detail.item-pop{z-index:var(--ib-z);display:flex;flex-direction:column;overflow-x:visible !important;overflow-y:hidden !important;max-width:min(" + c.maxW + "px, calc(100vw - 16px - var(--safe-l,0px) - var(--safe-r,0px)));max-height:calc(100vh - 2 * var(--ib-pad, 8px));}",
       ".detail.item-pop-compare{z-index:calc(var(--ib-z) + 1);}",
       "body.item-pop-open #hud #toasts,body.item-pop-open #hud #hint{display:none !important;visibility:hidden;pointer-events:none;}",
-      ".detail.item-pop .detail-actions{flex:0 0 auto;background:transparent;padding-top:8px;border-top:1px solid rgba(154,116,72,0.45);}",
-      ".detail.item-pop .detail-actions .row{display:flex;flex-wrap:wrap;gap:6px;margin:0;}",
-      ".detail.item-pop .detail-actions .btn[data-act=equip],.detail.item-pop .detail-actions .btn[data-act=buy],.detail.item-pop .detail-actions .btn[data-act=tt-tv-bag],.detail.item-pop .detail-actions .btn[data-act=tt-tv-equip],.detail.item-pop .detail-actions .btn[data-charm-move],.detail.item-pop .detail-actions .btn[data-card-primary]{flex:1 1 100%;min-height:var(--ib-equip-h);font-size:16px;font-weight:700;}",
+      ".detail.item-pop .detail-head{flex:0 0 auto}",
+      ".detail.item-pop .ib-foot{flex:0 0 auto;flex-shrink:0;padding:2px 8px 2px;text-align:center;background:#1a1410;position:relative;z-index:2}",
+      ".detail.item-pop .detail-actions{flex:0 0 auto;flex-shrink:0;background:#1a1410;padding-top:2px;border-top:1px solid rgba(154,116,72,0.45);position:relative;z-index:3}",
+      ".detail.item-pop .detail-actions .row{display:flex;flex-wrap:nowrap;align-items:stretch;gap:var(--ib-row-gap);margin:0;}",
       ".detail.item-pop .detail-actions.is-empty{display:none;}",
-      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=equip],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=buy],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=tt-tv-bag],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-act=tt-tv-equip],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-charm-move],:is(#panel,body) .detail.item-pop .detail-actions .row > .btn[data-card-primary]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;}",
-      ":is(#panel,body) .detail.item-pop .detail-actions .btn.item-drop-inline{flex:0 0 auto;min-width:88px;min-height:var(--ib-equip-h);display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:15px;padding:0 14px;}",
-      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn.item-drop-inline:only-child{flex:1 1 100%;}",
-      ".detail.item-pop .detail-actions .btn.item-drop-inline svg{width:18px;height:18px;flex:0 0 auto;fill:currentColor;}",
-      /* v87e: with To Stash / To Bag in the row the main action (Equip / Slot charm) keeps one line and >= 120px; To Stash / Drop take the squeeze */
-      ":is(#panel,body) .detail.item-pop .detail-actions .row:has(.item-xfer-inline) > .btn:not(.item-drop-inline){flex:1 0 auto;min-width:120px;white-space:nowrap;padding-left:10px;padding-right:10px;}",
-      ":is(#panel,body) .detail.item-pop .detail-actions .row:has(.item-xfer-inline) > .btn.item-drop-inline{min-width:0;padding:0 10px;flex:0 1 auto;white-space:nowrap;}",
-      ".detail.item-pop .detail-scroll{flex:1 1 auto;min-height:0;overflow:auto;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn{flex:1 1 0;min-width:0;min-height:var(--ib-equip-h);display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:var(--ib-row-fs);font-weight:700;padding:0 var(--ib-row-pad);white-space:normal;line-height:1.15;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row > .btn.item-drop-inline{flex:1 1 0;min-width:0;padding:0 var(--ib-row-pad);}",
+      ".detail.item-pop .detail-actions .btn.item-drop-inline svg{width:14px;height:14px;flex:0 0 auto;fill:currentColor;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row > .keep-lock{flex:0 0 var(--ib-keep-w);width:var(--ib-keep-w);min-width:var(--ib-keep-w);min-height:var(--ib-equip-h);margin:0;padding:0 4px;justify-content:center;gap:3px;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row > .keep-lock input{width:18px;height:18px;}",
+      /* v89g: unique effect, Cost and Bonus always wrap inside the card (never clip at the right edge) */
+      ".detail.item-pop .unique-sig,.detail.item-pop .ttpc-cost,.detail.item-pop .ttpc-bonus{white-space:normal !important;overflow-x:hidden !important;overflow-y:visible !important;text-overflow:unset !important;-webkit-line-clamp:unset !important;line-clamp:unset !important;display:block;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;}",
+      /* v89g: compact the head and stack reqs on one row so stats + Cost + effect fit on 844x390 without a scroll */
+      ".detail.item-pop .detail-head{padding-bottom:2px;margin-bottom:2px;}",
+      typeCss(c),
+      ".detail.item-pop .item-consume-tip{margin:0 0 2px;padding:1px 6px;font-size:10px;line-height:1.15;}",
+      ".detail.item-pop[data-ib-tight] .le-flavor{display:none;}",
+      ".detail.item-pop[data-ib-tight] .ttpc-cost,.detail.item-pop[data-ib-tight] .ttpc-bonus{margin:1px 0;line-height:1.12;}",
+      ".detail.item-pop[data-ib-tight] .detail-actions{padding-top:2px;}",
+      "html.ua-ready :is(#panel,body) .detail.item-pop .detail-scroll{flex:1 1 auto;min-height:0;min-width:0;overflow-x:hidden !important;overflow-y:auto !important;contain:paint;isolation:isolate;clip-path:inset(0);z-index:0}",
+      "html.ua-ready :is(#panel,body) .detail.item-pop .ib-foot{z-index:4}",
       ".item-side-strip{position:absolute;top:40px;display:flex;flex-direction:column;gap:var(--ib-icon-gap);z-index:8;pointer-events:auto;}",
       ".item-side-strip.strip-right{left:100%;right:auto;margin-left:var(--ib-strip-gap);margin-right:0;}",
       ".item-side-strip.strip-left{right:100%;left:auto;margin-right:var(--ib-strip-gap);margin-left:0;}",
@@ -73,6 +127,10 @@
       ".item-drop-confirm .btn{flex:1 1 40%;min-height:40px;}",
       ".item-flag.consume-hint{color:var(--ember-2,#e39a45);line-height:1.35;white-space:normal;margin:4px 0 6px;padding:5px 7px;border:1px solid rgba(224,177,90,0.45);border-radius:8px;background:rgba(20,14,10,0.6);}"
     ].join("\n");
+    var ts = document.getElementById("ab-itembox-type");
+    if (!ts) { ts = document.createElement("style"); ts.id = "ab-itembox-type"; }
+    ts.textContent = typeCss(c);
+    document.head.appendChild(ts);
   }
 
   function ICO(d) {
@@ -202,6 +260,26 @@
     conf.classList.add("on");
   }
 
+  function pinFooter(box) {
+    if (!box) return;
+    var scroll = box.querySelector(".detail-scroll");
+    if (!scroll) return;
+    var actions = box.querySelector(".detail-actions");
+    var foot = box.querySelector(".ib-foot");
+    if (!foot) {
+      foot = document.createElement("div");
+      foot.className = "ib-foot";
+      if (actions && actions.parentNode === box) box.insertBefore(foot, actions);
+      else box.appendChild(foot);
+    }
+    /* Flavor stays in the scroll so the unique effect keeps viewport height; reqs and pips stay pinned. */
+    var sels = [".le-req", ".wr-req-line", ".aw-card-line", "[data-aw-card]"], i, el;
+    for (i = 0; i < sels.length; i++) {
+      el = scroll.querySelector(sels[i]);
+      if (el && el.parentNode !== foot) foot.appendChild(el);
+    }
+    if (!foot.childNodes.length && foot.parentNode) foot.parentNode.removeChild(foot);
+  }
   function decorate(box) {
     if (!box || !box.classList.contains("item-pop")) return;
     if (box.getAttribute("data-ab-decorated") === "1") return;
@@ -216,11 +294,10 @@
 
     // v84k: Drop sits inside the card, next to Equip, as a normal iron button. Beside the card it could end up
     // under the compare card or the Island on iPhone 17 landscape.
-    var dropBtn = null, xferBtn = null, bagBtn = null;
-    /* v87d (Scott: the move-to-stash button must be clearer): wherever the stash can be used (town / Stash tab), "To Stash" (bag or worn) / "To Bag"
-       (stash side) is a full-size labelled button with an arrow, beside Equip / Drop. Labels: data/ui.json itemBox.toStash / toBag. */
+    var dropBtn = null, xferBtn = null, bagBtn = null, uneqBtn = null;
+    var oneRow = cfg().singleRow !== false;
+    /* v87d / v89g: To Stash / To Bag / Unequip sit in the same bottom row as Keep, Equip and Drop (all variants, including the equipped compare card). */
     function xferKind(btn) {
-      if (box.id === "detail-compare") return null;
       var a = btn.getAttribute("data-act"), t = dropTarget();
       if (a === "to-stash" || (a === "unequip" && btn.getAttribute("data-dest") === "stash")) return "toStash";
       if (a === "to-pack" && t && t.where === "stash") return "toBag";
@@ -242,8 +319,11 @@
         return;
       }
       if (!xferBtn && xferKind(btn)) { xferBtn = btn; return; }
-      /* v88f (Scott): an equipped card also gets a full-size 'To Bag' button in the bottom row beside Drop (data/ui.json itemBox.toBagWorn); the top Unequip icon stays */
-      if (!bagBtn && box.id !== "detail-compare" && btn.getAttribute("data-act") === "unequip" && btn.getAttribute("data-dest") !== "stash" && bagCfg().enabled !== false) { bagBtn = btn.cloneNode(true); }
+      /* v89g: Unequip joins Keep / To Stash / Drop in the bottom row; skip the To Bag clone (same action). */
+      if (btn.getAttribute("data-act") === "unequip" && btn.getAttribute("data-dest") !== "stash") {
+        if (oneRow) { if (!uneqBtn) uneqBtn = btn; else btn.remove(); return; }
+        if (!bagBtn && box.id !== "detail-compare" && bagCfg().enabled !== false) bagBtn = btn.cloneNode(true);
+      }
       restyleIcon(btn);
       strip.appendChild(btn);
     }
@@ -279,7 +359,18 @@
       if (dropBtn && dropBtn.parentNode === row) row.insertBefore(xferBtn, dropBtn); else row.appendChild(xferBtn);
       actions.classList.remove("is-empty");
     }
-    if (bagBtn) {
+    if (uneqBtn) {
+      if (!row) {
+        if (!actions) { actions = document.createElement("div"); actions.className = "detail-actions"; box.appendChild(actions); }
+        row = document.createElement("div"); row.className = "row"; actions.appendChild(row);
+      }
+      uneqBtn.classList.add("btn", "item-drop-inline"); uneqBtn.classList.remove("slim", "primary", "item-icon-btn", "equip-btn");
+      uneqBtn.innerHTML = '<span class="item-drop-lab">Unequip</span>';
+      uneqBtn.setAttribute("aria-label", "Unequip");
+      row.appendChild(uneqBtn);
+      actions.classList.remove("is-empty");
+    }
+    if (bagBtn && !oneRow) {
       if (!row) {
         if (!actions) { actions = document.createElement("div"); actions.className = "detail-actions"; box.appendChild(actions); }
         row = document.createElement("div"); row.className = "row"; actions.appendChild(row);
@@ -292,7 +383,18 @@
       if (dropBtn && dropBtn.parentNode === row) row.insertBefore(bagBtn, dropBtn); else row.appendChild(bagBtn);
       actions.classList.remove("is-empty");
     }
-    if (actions && row && !row.querySelector("button")) actions.classList.add("is-empty");
+    if (row && oneRow) {
+      var keep = row.querySelector(".keep-lock");
+      var pri = row.querySelector(".btn[data-act=equip], .btn[data-act=buy], .btn[data-act=tt-tv-bag], .btn[data-act=tt-tv-equip], .btn[data-charm-move], .btn[data-card-primary]");
+      var bits = [];
+      if (keep) bits.push(keep);
+      if (pri) bits.push(pri);
+      if (uneqBtn) bits.push(uneqBtn);
+      if (xferBtn) bits.push(xferBtn);
+      if (dropBtn) bits.push(dropBtn);
+      bits.forEach(function (el) { if (el && el.parentNode === row) row.appendChild(el); });
+    }
+    if (actions && row && !row.querySelector("button") && !row.querySelector(".keep-lock")) actions.classList.add("is-empty");
 
     if (!atVendor && !box.querySelector(".item-drop-confirm")) {
       var conf = document.createElement("div");
@@ -322,17 +424,175 @@
     strip.classList.toggle("strip-right", side !== "left");
   }
 
-  function sizeBox(el, vw, vh, width, maxH) {
+  /* v89g (Scott t1258u): size the card to affixes + unique effect + Cost/Bonus + action row first (no cutoff), then shrink toward maxH so it covers less of 844x390. The compare block may scroll. */
+  function addBoxChrome(el, h) {
+    var view = el.ownerDocument.defaultView;
+    var worn = el.querySelector(".item-pop-worn");
+    var head = el.querySelector(".detail-head");
+    var tip = el.querySelector("#item-consume-tip, .item-consume-tip");
+    var foot = el.querySelector(".ib-foot");
+    var actions = el.querySelector(".detail-actions");
+    if (worn && worn.offsetParent !== null) {
+      var wcs = view.getComputedStyle(worn);
+      h += worn.offsetHeight + (parseFloat(wcs.marginTop) || 0) + (parseFloat(wcs.marginBottom) || 0);
+    }
+    if (head) h += head.offsetHeight;
+    if (tip && tip.offsetParent !== null) {
+      var tcs = view.getComputedStyle(tip);
+      h += tip.offsetHeight + (parseFloat(tcs.marginTop) || 0) + (parseFloat(tcs.marginBottom) || 0);
+    }
+    if (foot && foot.offsetParent !== null) {
+      var fcs = view.getComputedStyle(foot);
+      h += foot.offsetHeight + (parseFloat(fcs.marginTop) || 0) + (parseFloat(fcs.marginBottom) || 0);
+    }
+    if (actions && actions.offsetParent !== null) h += actions.offsetHeight;
+    var cs = view.getComputedStyle(el);
+    h += (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0) + 2;
+    return h;
+  }
+  function scrollKidsH(scroll, stopAtCompare) {
+    if (!scroll) return 0;
+    var first = null, last = null, node = scroll.firstChild, view = scroll.ownerDocument.defaultView;
+    while (node) {
+      if (node.nodeType === 1) {
+        if (stopAtCompare && isCompare(node)) break;
+        if (node.offsetHeight > 0) { if (!first) first = node; last = node; }
+      }
+      node = node.nextSibling;
+    }
+    if (!first) return 0;
+    /* Bounding range, not a sum of offsetHeights: .le-req is display:inline, so
+       three req lines share rows and a sum overcounts by a whole row or more. */
+    var a = first.getBoundingClientRect(), b = last.getBoundingClientRect();
+    var tcs = view.getComputedStyle(first), bcs = view.getComputedStyle(last);
+    return Math.max(0, b.bottom - a.top) + (parseFloat(tcs.marginTop) || 0) + (parseFloat(bcs.marginBottom) || 0);
+  }
+  /* Affixes + unique effect + flavor + reqs + chrome; stops before an inline compare block. */
+  function priorityNeed(el) {
+    return addBoxChrome(el, scrollKidsH(el.querySelector(".detail-scroll"), true));
+  }
+  /* Whole card including the inline compare, used to shrink to content in landscape. */
+  function contentNeed(el) {
+    return addBoxChrome(el, scrollKidsH(el.querySelector(".detail-scroll"), false));
+  }
+  function isCompare(el) { return !!(el && el.classList && (el.classList.contains("compare") || el.classList.contains("compare-dual") || /(^|\s)compare/.test(el.className || ""))); }
+  function ownOverflow(el) {
+    var scroll = el.querySelector(".detail-scroll");
+    if (!scroll) return false;
+    var bottom = scroll.getBoundingClientRect().bottom;
+    var node = scroll.firstChild;
+    while (node) {
+      if (node.nodeType === 1) {
+        if (isCompare(node)) break;
+        var r = node.getBoundingClientRect();
+        if (r.height > 1 && r.bottom > bottom + 2) return true;
+      }
+      node = node.nextSibling;
+    }
+    return false;
+  }
+  function tighten(el) {
+    var lvl = +(el.getAttribute("data-le-fit") || 0);
+    while (ownOverflow(el) && lvl < 5) {
+      lvl += 1;
+      el.setAttribute("data-le-fit", String(lvl));
+      if (lvl >= 3) el.setAttribute("data-le-wide", "420");
+    }
+    if (ownOverflow(el)) el.setAttribute("data-ib-tight", "1");
+    return lvl;
+  }
+  function sizeBox(el, vw, vh, width, maxH, hardCap) {
     var c = cfg();
+    var screen = Math.min(vh - ((c.noScroll !== false) ? c.pad : 2 * c.pad), vh);
+    /* hardCap: portrait stack cap from place() must not be exceeded. Growing the bag card
+       to the viewport (or to include the inline compare) used to cover Drop under the
+       equipped compare card (r11 phonePortrait drop confirm). */
+    var cap = Math.min(screen, maxH || c.maxH);
+    /* Honor a caller height cap (HUD-carved availH, stacked compare) so the box cannot grow over HUD. */
+    var ceiling = Math.min(screen, maxH || screen);
     el.style.position = "fixed";
     el.style.zIndex = el.id === "detail-compare" ? String(c.z + 1) : String(c.z);
     el.style.right = "auto";
     el.style.bottom = "auto";
     el.style.margin = "0";
-    el.style.maxHeight = Math.min(vh - 2 * c.pad, maxH || c.maxH) + "px";
+    el.style.minHeight = "0px";
+    el.style.height = "auto";
+    el.style.maxHeight = "none";
     el.style.width = Math.min(width || c.maxW, vw - 2 * c.pad) + "px";
     el.style.left = "0px";
     el.style.top = "0px";
+    var scrollEl = el.querySelector(".detail-scroll");
+    if (scrollEl) {
+      scrollEl.style.setProperty("flex", "0 0 auto", "important");
+      scrollEl.style.height = "auto";
+      scrollEl.style.maxHeight = "none";
+    }
+    el.offsetHeight;
+    var need = priorityNeed(el);
+    var natural = contentNeed(el);
+    if (scrollEl) {
+      scrollEl.style.removeProperty("flex");
+      scrollEl.style.height = "";
+      scrollEl.style.maxHeight = "";
+    }
+    var h = cap;
+    if (c.fitContent !== false) {
+      if (hardCap) {
+        /* Size to affixes + effect so the stacked compare card keeps leftover height. */
+        h = Math.min(ceiling, need);
+      } else {
+        var soft = (el.querySelector(".detail-scroll .compare, .detail-scroll .compare-dual, .detail-scroll [class*=compare]") || (c.noScroll !== false && natural > cap)) ? ceiling : cap;
+        h = Math.min(ceiling, Math.max(need, Math.min(natural, soft)));
+      }
+    }
+    el.style.maxHeight = h + "px";
+    el.style.height = (c.fitContent !== false) ? h + "px" : "";
+    if (c.noScroll !== false) {
+      tighten(el);
+      if (ownOverflow(el)) {
+        var sc = el.querySelector(".detail-scroll");
+        var short = sc ? Math.max(0, sc.scrollHeight - sc.clientHeight) : 0;
+        var growTo = Math.min(ceiling, el.getBoundingClientRect().height + short + 4);
+        el.style.maxHeight = growTo + "px";
+        el.style.height = growTo + "px";
+        tighten(el);
+      }
+    }
+    /* Shrink-wrap when the whole card (actions included) fits. If it does not,
+       keep the action row pinned and let only .detail-scroll use the leftover. */
+    if (c.fitContent !== false) {
+      var scrollFit = el.querySelector(".detail-scroll");
+      var act = el.querySelector(".detail-actions");
+      if (act) { act.style.flex = "0 0 auto"; act.style.flexShrink = "0"; }
+      var fitH = hardCap ? priorityNeed(el) : contentNeed(el);
+      /* Always keep the scroll as the flex leftover so the action row cannot be
+         pushed out of the box (flex 0 0 auto made Drop overflow and sit under
+         the stacked compare card, so a Drop tap closed the box instead). */
+      if (scrollFit) {
+        scrollFit.style.setProperty("flex", "1 1 auto");
+        scrollFit.style.minHeight = "0px";
+        scrollFit.style.setProperty("overflow-x", "hidden", "important");
+        scrollFit.style.setProperty("overflow-y", "auto", "important");
+      }
+      var boxH = (fitH <= ceiling + 0.5 && !ownOverflow(el)) ? fitH : ceiling;
+      el.style.maxHeight = boxH + "px";
+      el.style.height = boxH + "px";
+      /* Make sure the pinned footer and every action button sit fully inside the box
+         (Drop was overflowing the bag card and landing under the stacked compare card). */
+      var boxR = el.getBoundingClientRect(), needBot = boxR.bottom, pin, i, pins;
+      pin = el.querySelector(".ib-foot");
+      if (pin) needBot = Math.max(needBot, pin.getBoundingClientRect().bottom);
+      pins = el.querySelectorAll(".detail-actions, .detail-actions .btn, .detail-actions .keep-lock");
+      for (i = 0; i < pins.length; i++) {
+        if (pins[i].offsetParent === null) continue;
+        needBot = Math.max(needBot, pins[i].getBoundingClientRect().bottom);
+      }
+      if (needBot > boxR.bottom + 0.5) {
+        var grown = Math.min(ceiling, boxR.height + (needBot - boxR.bottom) + 4);
+        el.style.maxHeight = grown + "px";
+        el.style.height = grown + "px";
+      }
+    }
     return el.getBoundingClientRect();
   }
 
@@ -385,37 +645,25 @@
     if (root.document.getElementById("ab-itembox-tip-style")) return;
     var st = root.document.createElement("style");
     st.id = "ab-itembox-tip-style";
-    st.textContent = ".item-consume-tip{flex:0 0 auto;margin:0 0 8px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-dim,#8d6840);background:rgba(40,28,18,0.95);color:var(--ember-2,#e0b15a);font-size:12px;line-height:1.35;}";
+    st.textContent = ".item-consume-tip{flex:0 0 auto;margin:0 0 2px;padding:1px 6px;border-radius:6px;border:1px solid var(--line-dim,#8d6840);background:rgba(40,28,18,0.95);color:var(--ember-2,#e0b15a);font-size:10px;line-height:1.15;} .detail.item-pop[data-le-fit=\"4\"] .item-consume-tip,.detail.item-pop[data-le-fit=\"5\"] .item-consume-tip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:2.4em;} .detail.item-pop[data-le-fit=\"5\"] .item-consume-tip{-webkit-line-clamp:1;max-height:1.35em;}";
     (root.document.head || root.document.documentElement).appendChild(st);
   }
 
+  function stripConsumeTip(box) {
+    if (!box) return;
+    var nodes = box.querySelectorAll(".item-flag.consume-hint, #item-consume-tip, .item-consume-tip"), i;
+    for (i = 0; i < nodes.length; i++) if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+  }
   function syncConsumeTip(box, open) {
+    /* v89g (Scott, after stage-5 shot): never show the Heart-Cinder consume banner on
+       the item card. Swallow the first-unique toast so it does not cover the HUD;
+       the hint stays on the consume slot / Bench where consume actually happens. */
     var taken = takeConsumeToast();
     if (taken) heldHint = taken;
-    if (!open) {
-      heldHint = null;
-      return;
-    }
-    if (!box) return;
-    var existing = box.querySelector(".item-flag.consume-hint, #item-consume-tip, .item-consume-tip");
-    if (existing && !heldHint) {
-      var txt = (existing.textContent || "").trim();
-      if (txt) heldHint = txt;
-    }
-    if (!heldHint) return;
-    styleTipOnce();
-    var el = box.querySelector("#item-consume-tip") || existing;
-    if (!el) {
-      el = root.document.createElement("div");
-      el.setAttribute("role", "note");
-      var head = box.querySelector(".detail-head");
-      if (head && head.parentNode === box) box.insertBefore(el, head.nextSibling);
-      else box.insertBefore(el, box.firstChild);
-    }
-    el.id = "item-consume-tip";
-    el.classList.add("item-consume-tip");
-    if (existing && existing.classList.contains("consume-hint")) el.classList.add("item-flag", "consume-hint");
-    el.textContent = heldHint;
+    if (!open) heldHint = null;
+    stripConsumeTip(box);
+    var cmp = root.document.getElementById("detail-compare");
+    if (cmp) stripConsumeTip(cmp);
   }
 
   function place() {
@@ -430,6 +678,8 @@
     if (!open) return;
     decorate(box);
     if (cmp) decorate(cmp);
+    pinFooter(box);
+    if (cmp) pinFooter(cmp);
 
     var vw = root.innerWidth || 0, vh = root.innerHeight || 0;
     var safe = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || { left: 0, right: 0, top: 0, bottom: 0 };
@@ -438,6 +688,44 @@
     var maxX = vw - (safe.right || 0) - c.pad;
     var minY = (safe.top || 0) + c.pad;
     var maxY = vh - (safe.bottom || 0) - c.pad;
+    (function carveHud() {
+      var pad = Math.max(6, c.pad || 8);
+      var nodes = [], ids = ["ab-dodge", "btn-menu", "btn-mute"], i, el, r, cs, hud, q;
+      for (i = 0; i < ids.length; i++) { el = root.document.getElementById(ids[i]); if (el) nodes.push(el); }
+      hud = root.document.getElementById("hud");
+      if (hud) {
+        q = hud.querySelectorAll("button, .btn, [data-slot], .skill-slot, .flask, .flask-col");
+        for (i = 0; i < q.length; i++) nodes.push(q[i]);
+      }
+      for (i = 0; i < nodes.length; i++) {
+        el = nodes[i];
+        if (!el.getClientRects || !el.getClientRects().length) continue;
+        cs = root.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || cs.pointerEvents === "none") continue;
+        r = el.getBoundingClientRect();
+        if (r.width < 16 || r.height < 16) continue;
+        if (r.right < minX || r.left > maxX || r.bottom < minY || r.top > maxY) continue;
+        var midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+        var portrait = vh > vw;
+        /* Portrait: cut top/bottom HUD first so the card can sit beside a floor item.
+           Landscape: cut left/right first so a tall card stays clear of Dodge/mute. */
+        if (portrait && r.top >= midY && r.top - pad - minY >= 240) maxY = Math.min(maxY, r.top - pad);
+        else if (portrait && r.bottom <= midY && maxY - (r.bottom + pad) >= 240) minY = Math.max(minY, r.bottom + pad);
+        else if (r.left >= midX && r.left - pad - minX >= 280) maxX = Math.min(maxX, r.left - pad);
+        else if (r.right <= midX && maxX - (r.right + pad) >= 280) minX = Math.max(minX, r.right + pad);
+        else if (r.top >= midY && r.top - pad - minY >= 180) maxY = Math.min(maxY, r.top - pad);
+        else if (r.bottom <= midY && maxY - (r.bottom + pad) >= 180) minY = Math.max(minY, r.bottom + pad);
+        else {
+          var leftCut = r.right + pad - minX, rightCut = maxX - (r.left - pad);
+          var topCut = r.bottom + pad - minY, botCut = maxY - (r.top - pad);
+          var best = Math.min(leftCut, rightCut, topCut, botCut);
+          if (best === rightCut && r.left - pad - minX >= 200) maxX = Math.min(maxX, r.left - pad);
+          else if (best === leftCut && maxX - (r.right + pad) >= 200) minX = Math.max(minX, r.right + pad);
+          else if (best === botCut && r.top - pad - minY >= 160) maxY = Math.min(maxY, r.top - pad);
+          else if (best === topCut && maxY - (r.bottom + pad) >= 160) minY = Math.max(minY, r.bottom + pad);
+        }
+      }
+    })();
     var availW = Math.max(0, maxX - minX);
     var availH = Math.max(0, maxY - minY);
     var A = root.ASHBOUND, uid = A && A.state && A.state.ui && A.state.ui.selected && A.state.ui.selected.uid;
@@ -453,9 +741,10 @@
     if (mainW + swMain > availW) mainW = Math.max(c.minW, availW - swMain);
     if (cmpW + swCmp > availW) cmpW = Math.max(c.minW, availW - swCmp);
     if (cmp && mainW + c.pad + cmpW + swMain + swCmp > availW) {
-      var each = Math.floor((availW - c.pad - swMain - swCmp) / 2);
-      mainW = Math.max(c.minW, each);
-      cmpW = Math.max(c.minW, each);
+      /* Keep typography width on the selected card; shrink the equipped compare down to minW. */
+      var reserved = c.pad + swMain + swCmp;
+      mainW = Math.min(c.maxW, Math.max(c.minW, availW - reserved - c.minW));
+      cmpW = Math.max(c.minW, availW - reserved - mainW);
     }
     /* le-ui fit level 3+: a crowded main card gets wider, but never so wide that
        its side strip (Drop / Stash / …) is covered by the compare card or the Island. */
@@ -472,9 +761,9 @@
     /* v84n (TTPC-49): the equipped card gets an even share so its full stats show (data/ui.json itemBox.compareEven). */
     if (cmp && c.compareEven) {
       var half = Math.floor((availW - c.pad - swMain - swCmp) / 2);
-      if (half >= c.minW) { mainW = Math.min(half, Math.max(c.maxW, wide || 0)); cmpW = Math.min(half, c.compareMaxW); }
+      if (half >= Math.min(c.maxW, 300)) { mainW = Math.min(half, Math.max(c.maxW, wide || 0)); cmpW = Math.min(half, c.compareMaxW); }
     }
-    var br = sizeBox(box, vw, vh, mainW, maxH);
+    var br = sizeBox(box, vw, vh, mainW, availH);
     var left, top;
     var needW = br.width + swMain;
     if (ar.right + c.pad + needW <= maxX) { left = ar.right + c.pad; top = ar.top; }
@@ -486,7 +775,7 @@
     top = clamp(top, minY, Math.max(minY, maxY - br.height));
 
     if (cmp) {
-      var cr = sizeBox(cmp, vw, vh, cmpW, maxH);
+      var cr = sizeBox(cmp, vw, vh, cmpW, availH);
       var groupW = br.width + swMain + c.pad + cr.width + swCmp;
       var cmpLeft, cmpTop, sideBySide = groupW <= availW + 0.5;
       if (sideBySide) {
@@ -520,11 +809,30 @@
       } else {
         setStripSide(box, (left + br.width + swMain <= maxX + 0.5) ? "right" : "left");
         setStripSide(cmp, (left + cr.width + swCmp <= maxX + 0.5) ? "right" : "left");
-        var stackH = br.height + c.pad + cr.height;
-        if (stackH > availH) {
-          maxH = Math.max(c.stackMin, Math.floor((availH - c.pad) / 2));
-          br = sizeBox(box, vw, vh, mainW, maxH);
-          cr = sizeBox(cmp, vw, vh, cmpW, maxH);
+        /* Give the bag card as much height as it needs for affixes + effect (up to
+           availH - stackMin - pad) so those lines stay unclipped and Drop stays
+           above the compare card. A 50/50 split was too short for uniques with a
+           capstone, and growing the bag card to the full viewport covered Drop. */
+        var mainMax = Math.max(c.stackMin, Math.floor(availH - c.stackMin - c.pad));
+        br = sizeBox(box, vw, vh, mainW, mainMax, true);
+        var cmpMax = Math.max(c.stackMin, Math.floor(availH - br.height - c.pad));
+        cr = sizeBox(cmp, vw, vh, cmpW, cmpMax, true);
+        if (br.height + c.pad + cr.height > availH + 0.5) {
+          cmpMax = Math.max(c.stackMin, Math.floor(availH - br.height - c.pad));
+          cr = sizeBox(cmp, vw, vh, cmpW, cmpMax, true);
+          if (br.height + c.pad + cr.height > availH + 0.5) {
+            mainMax = Math.max(c.stackMin, Math.floor(availH - cr.height - c.pad));
+            br = sizeBox(box, vw, vh, mainW, mainMax, true);
+          }
+        }
+        if (ownOverflow(cmp) && !ownOverflow(box)) {
+          var scCmp = cmp.querySelector(".detail-scroll");
+          var short = scCmp ? Math.max(0, scCmp.scrollHeight - scCmp.clientHeight) : 0;
+          var steal = Math.min(short + 4, Math.max(0, Math.floor(br.height - c.stackMin)));
+          if (steal > 0) {
+            br = sizeBox(box, vw, vh, mainW, br.height - steal, true);
+            cr = sizeBox(cmp, vw, vh, cmpW, Math.max(c.stackMin, Math.floor(availH - br.height - c.pad)), true);
+          }
         }
         var mainNeed = br.width + swMain;
         left = clamp(left, minX + (box.querySelector(".item-side-strip.strip-left") ? swMain : 0),

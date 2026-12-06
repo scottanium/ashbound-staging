@@ -660,8 +660,7 @@
     if (!on() || !item || !item.uniqueId || ALL.indexOf(item.uniqueId) < 0) return "";
     var id = item.uniqueId, d = defOf(id) || {}, h = "";
     if (d.classWeapon && d.classId) {
-      var names = R().classNames || {};
-      h += '<div class="ttpc-class" data-ttpc-class="1">' + esc(String(TX().classReq || "Requires class: {class}").replace("{class}", names[d.classId] || d.classId)) + "</div>";
+      /* v89g t1266u: the class name lives on the small requirements line, not a separate Requires class block. */
       h += '<div class="ttpc-tag" data-ttpc-tag="1">' + esc(TX().classTag || "Class weapon \u00b7 Ashen and above \u00b7 T30+ Ember Rift bosses only") + "</div>";
     }
     var bl = bonusLines(id);
@@ -731,7 +730,7 @@
   function ensureStyle() {
     if (!root.document || document.getElementById("ab-ttpc-style")) return;
     var st = document.createElement("style"); st.id = "ab-ttpc-style";
-    st.textContent = ".ttpc-class{color:#ff9adf;font-weight:700;margin:2px 0}.ttpc-tag{color:#ffb6e8;font-size:.9em;opacity:.9}.ttpc-cost{color:#ff8a7a;margin:3px 0 2px;line-height:1.3}.ttpc-cost-head{font-weight:700}.ttpc-bonus{color:#9be08f;margin:3px 0 2px;line-height:1.3}";
+    st.textContent = ".ttpc-class{display:block;width:100%;box-sizing:border-box;color:#bfae92;font-weight:400;font-size:11px;line-height:1.25;letter-spacing:normal;white-space:nowrap;margin:2px 0}.ttpc-class.is-miss,.ttpc-class[data-ttpc-class-miss]{color:#ff3b3b}.ttpc-tag{display:block;color:#ffb6e8;font-size:.9em;opacity:.9}.ttpc-cost{display:block;color:#ff8a7a;margin:3px 0 2px;line-height:1.3}.ttpc-cost-head{font-weight:700}.ttpc-bonus{display:block;color:#9be08f;margin:3px 0 2px;line-height:1.3}";
     document.head.appendChild(st);
   }
 

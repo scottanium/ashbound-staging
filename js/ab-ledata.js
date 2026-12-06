@@ -5,6 +5,8 @@
   "use strict";
   var FALLBACK_TIERS = [[1, 1], [3, 2], [5, 3], [7, 4], [9, 5], [30, 6], [45, 7]]; // v84w: same as data/items.json affixTiers.byLevel (T6 at 30, T7 at 45)
   function D() { return root.ASHBOUND_DATA || {}; }
+  /* v89g (Scott t1255u/t1256u): one flag, data/forge.json ashmarks.enabled, shelves the whole Ashmark system */
+  function ashOn() { var a = (D().forge || {}).ashmarks; return !!(a && a.enabled !== false); }
   function tierTable() { var t = D().affixTiers; return t && Array.isArray(t.byLevel) && t.byLevel.length ? t.byLevel : FALLBACK_TIERS; }
   function tierForLevel(level) {
     var l = Math.max(1, Number(level) || 1), t = 1;
@@ -49,6 +51,11 @@
     var fam = it.rarity === "unique" || it.rarity === "set", h = hash((it.uid || "") + "|" + it.baseId + "|" + (it.ilvl || 1));
     if (fam) {
       delete it.temper; delete it.temperMax;
+      if (!ashOn()) {
+        /* off: do not roll, do not clear existing ashPot / ashBound (save data stays) */
+        if (it.ashPot == null) it.ashPot = 0;
+        return it;
+      }
       if (it.ashPot == null) {
         var w = (D().ashmarks && D().ashmarks.weights) || [50, 30, 14, 5, 1], sum = w.reduce(function (a, b) { return a + b; }, 0), r = h % sum, n = 0;
         while (n < w.length - 1 && r >= w[n]) { r -= w[n]; n++; }
@@ -101,7 +108,8 @@
     }
     /* v87 (Scott t798u): uniques have fixed, hand-built stats; say so and count the unique effect as a line (data/items.json affixPools.uniqueCard) */
     var uc = (D().affixPools || {}).uniqueCard || {};
-    if ((it.rarity === "unique" || it.uniqueId) && !it.setId && uc.enabled !== false) {
+    var ib = ((D().ui) || {}).itemBox || {};
+    if ((it.rarity === "unique" || it.uniqueId) && !it.setId && uc.enabled !== false && ib.showFixedStats !== false) {
       var fm = it.fixedMods || {}, ns = 0;
       for (var mk in fm) { if (mk === "skills" || mk === "treeSkills") { for (var sk in (fm[mk] || {})) ns++; } else ns++; }
       var nf = root.ABEffects && ABEffects.resolved && ABEffects.resolved(it) ? 1 : 0;
@@ -111,7 +119,7 @@
         : fmt(nf ? (uc.count || "{n} lines ({s} stats + {f} effect)") : (uc.countNoFx || "{n} lines"), { n: ns + nf, s: ns, f: nf });
       bits.unshift('<span class="le-affcap le-uniqfixed" data-unique-fixed="1"><b>' + esc(uc.label || "Unique: fixed stats") + "</b> \u00b7 " + esc(ul) + "</span>");
     }
-    if (it.ashPot > 0) bits.push('<span class="le-ash" title="' + esc(a.help || "") + '" data-ash="' + it.ashPot + '">' + esc(a.name || "Ashmarks") + ' <i class="le-am" style="--n:' + it.ashPot + '"></i></span>');
+    if (ashOn() && it.ashPot > 0) bits.push('<span class="le-ash" title="' + esc(a.help || "") + '" data-ash="' + it.ashPot + '">' + esc(a.name || "Ashmarks") + ' <i class="le-am" style="--n:' + it.ashPot + '"></i></span>');
     return bits.join(" ");
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -282,7 +290,7 @@
     }
     return true;
   }
-  root.ABLeData = { tierForLevel: tierForLevel, tierOf: tierOf, fixItem: fixItem, eachItem: eachItem, migrateSave: migrateSave, migrateShared: migrateShared, chipHtml: chipHtml,
+  root.ABLeData = { ashOn: ashOn, tierForLevel: tierForLevel, tierOf: tierOf, fixItem: fixItem, eachItem: eachItem, migrateSave: migrateSave, migrateShared: migrateShared, chipHtml: chipHtml,
     stashCfg: scfg, ensureTabs: ensureTabs, tabs: tabs, activeTab: activeTab, setActive: setActive, addTab: addTab, tabPrice: tabPrice, canBuy: canBuy, snapshotStash: snapshotStash,
     parseQuery: parseQuery, matchItem: matchItem, searchCounts: searchCounts, ruleEmpty: ruleEmpty, ruleMatch: ruleMatch, routeTab: routeTab, sortKey: sortKey, sortGrid: sortGrid, stampItem: stampItem, forgeHtml: forgeHtml, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);

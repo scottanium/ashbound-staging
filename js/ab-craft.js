@@ -108,6 +108,8 @@
   }
 
   function floorLabel(item) {
+    var ib = ((root.ASHBOUND_DATA || {}).ui || {}).itemBox || {};
+    if (ib.showFloor === false) return "";
     if (!isUnique(item) && !isSet(item)) return "";
     const floor = baseRarityFor(item);
     const def = rarityDef(floor);

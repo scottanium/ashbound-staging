@@ -20,7 +20,11 @@
   function tabCfg(t) { var f = fcfg(); return (f && f.tabs && f.tabs[t.id]) || null; }
   function ord(t) { var c = tabCfg(t); return c && c.order != null ? c.order : (t.order || 0); }
   function lab(t) { var c = tabCfg(t); return (c && c.label) || t.label; }
-  function sorted() { return tabs.slice().sort(function (a, b) { return ord(a) - ord(b); }); }
+  function tabHidden(t) {
+    if (t && t.id === "ashmarks" && ((D().forge || {}).ashmarks || {}).enabled === false) return true;
+    var c = tabCfg(t); return !!(c && c.enabled === false);
+  }
+  function sorted() { return tabs.filter(function (t) { return !tabHidden(t); }).sort(function (a, b) { return ord(a) - ord(b); }); }
   function icon(t) { var c = tabCfg(t), f = fcfg(); if (!c || !c.icon || !f) return ""; return '<i class="bti" aria-hidden="true" style="background-image:url(' + esc(((f.art || {}).dir || "assets/forge") + "/icon_" + c.icon + ".webp") + ')"></i>'; }
   function S() { return root.ASHBOUND && ASHBOUND.state; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }

@@ -260,7 +260,7 @@
   // then lift it clear of the bottom safe inset (home bar). Desktop (zoomed panels) only gets the fit levels.
   function fitCard(box, cmp) {
     if (!root.document.documentElement.classList.contains("ua-ready")) return;
-    var again = false, safe0 = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || {}, room = (root.innerHeight || 0) - (safe0.top || 0) - (safe0.bottom || 0) - 16;
+    var again = false, safe0 = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || {}, room = (root.innerHeight || 0) - (safe0.top || 0) - (safe0.bottom || 0) - 8;
     /* v84n (TTPC-49): remembered fit level per item + card + screen, applied in one step (was up to 5 re-layouts per open) */
     var S0 = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.ui, sel = S0 && S0.selected, fkey = function (el) {
       return (sel && sel.uid || "") + "|" + el.id + "|" + (cmp ? 1 : 0) + "|" + (root.innerWidth || 0) + "x" + (root.innerHeight || 0) + "|" + (S0 && S0.itemDetails ? 1 : 0);
@@ -274,10 +274,12 @@
     if (jumped && root.ABItemBox && ABItemBox.layout) { ABItemBox.layout(); return; }
     [box, cmp].forEach(function (el) {
       if (!el) return;
-      var mh = parseFloat(el.style.maxHeight) || 0; if (room > 120 && (!mh || mh > room)) el.style.maxHeight = room + "px";
+      var mh = parseFloat(el.style.maxHeight) || 0; if (room > 120 && !mh) el.style.maxHeight = room + "px";
       var sc = el.querySelector(".detail-scroll"); if (!sc) return;
       var lvl = +(el.getAttribute("data-le-fit") || 0);
-      if (sc.scrollHeight > sc.clientHeight + 1 && lvl < 5) {
+      var ownH = 0, n = sc.firstChild;
+      while (n) { if (n.nodeType === 1) { if (n.classList && (n.classList.contains("compare") || n.classList.contains("compare-dual") || /(^|\s)compare/.test(n.className||""))) break; ownH += n.offsetHeight; } n = n.nextSibling; }
+      if ((ownH > sc.clientHeight + 1 || sc.scrollHeight > sc.clientHeight + 1 && !sc.querySelector(".compare")) && lvl < 5) {
         el.setAttribute("data-le-fit", String(lvl + 1)); again = true;
         if (lvl + 1 >= 3 && el.id === "detail") el.setAttribute("data-le-wide", String(cfg().cardWide || 420));
       }

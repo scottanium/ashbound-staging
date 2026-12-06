@@ -1,7 +1,7 @@
 /* v89f (Scott pt1240u): the five class weapons (Kiln's Due, Mereheart, Rowmother, The Unspent Cut, The Unrung) have their own look,
    so they read as a different thing from Ashen uniques. They are still Ashen inside (Mythical floor, power rules); only how they LOOK changes.
    What you see: a white-core diamond badge in the corner of every item box (bag, stash, gear slots, charms, forge), a slowly turning
-   prismatic ring around that box, a white name with a "Class Weapon · <Class>" chip on the card, a white / silver card frame, and on
+   prismatic ring around that box, a white name (no "Class Weapon · <Class>" chip; the card keeps a single Requires class line), a white / silver card frame, and on
    the ground a dark label with a silver border and a prismatic band sweeping round it, plus a tall white beam. Every colour family
    is already taken by another tier, so white + the turning prismatic ring is what no other tier has.
    Cost: the ring is one CSS element per box turning with transform only (no layout, no per-frame JS); the ground label border is one
@@ -41,6 +41,7 @@
   /* the chip under the name on the item card */
   function chipHtml(it) {
     if (!isCW(it)) return "";
+    if (look().showChip === false) return ""; /* v89g (Scott t1261u): drop the Class Weapon · Class tag; Requires class stays on the card */
     css();
     return '<div class="cw-chip" data-cw-chip="1"><span class="cw-chip-dia" aria-hidden="true"></span>' + esc(fill(look().tag || "Class Weapon \u00b7 {class}", it)) + "</div>";
   }

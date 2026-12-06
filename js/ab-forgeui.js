@@ -113,9 +113,12 @@
   }
   /* ---------- Ashmarks ---------- */
   function amCfg() { return (F() || {}).ashmarks || {}; }
+  function ashOn() { return amCfg().enabled !== false; }
+
   function bound(it) { return Array.isArray(it && it.ashBound) ? it.ashBound : []; }
   function freeMarks(it) { return Math.max(0, (it && it.ashPot || 0) - bound(it).length); }
   function hosts(p) {
+    if (!ashOn()) return [];
     var out = [], seen = {}, eq = p.equipment || {};
     Object.keys(eq).forEach(function (k) { var it = eq[k]; if (it && isUniqOrSet(it) && (it.ashPot || 0) > 0) { out.push({ it: it, worn: true }); seen[it.uid] = 1; } });
     (p.inventory.items || []).forEach(function (it) { if (isUniqOrSet(it) && (it.ashPot || 0) > 0 && !seen[it.uid]) out.push({ it: it, worn: false }); });
@@ -127,6 +130,7 @@
   }
   function amCost(a) { var c = amCfg(), t = Math.max(1, a.tier || 1), o = {}; o.ichor_shard = Math.ceil(t / 2) * (c.ichorPerTwoTiers == null ? 1 : c.ichorPerTwoTiers); o.gold = t * (c.goldPerTier == null ? 500 : c.goldPerTier); return o; }
   function canBind(p, host, donor, i) {
+    if (!ashOn()) return { ok: false, reason: T("amOff", "Ashmarks are off for now.") };
     if (!host || !isUniqOrSet(host)) return { ok: false, reason: T("amHost", "Pick a unique or set piece.") };
     if (!freeMarks(host)) return { ok: false, reason: T("amFull", "No empty Ashmark left.") };
     if (!donor || !(root.ABForge && ABForge.isNormal(donor))) return { ok: false, reason: T("amDonor", "Only normal gear can give an affix.") };
@@ -193,7 +197,7 @@
       var ob = ABAwaken.bagExtra;
       ABAwaken.bagExtra = function (e, t, Z, V) {
         ob.apply(this, arguments);
-        if (!e || !Array.isArray(e.ashBound) || !e.ashBound.length) return;
+        if (!ashOn() || !e || !Array.isArray(e.ashBound) || !e.ashBound.length) return;
         e.ashBound.forEach(function (b) {
           var mods = (root.ABFeel && ABFeel.affixMods ? ABFeel.affixMods(b, e.slot) : null) || b.mods;
           V(t, Z(root.ABPower ? ABPower.scaleMods(e, mods) : mods));
@@ -204,7 +208,7 @@
       var of = ABLeData.forgeHtml;
       ABLeData.forgeHtml = function (it) {
         var h = of.apply(this, arguments);
-        if (!it || !Array.isArray(it.ashBound) || !it.ashBound.length) return h;
+        if (!ashOn() || !it || !Array.isArray(it.ashBound) || !it.ashBound.length) return h;
         return h + it.ashBound.map(function (b) { return '<span class="le-ashb" data-ash-bound="' + esc(b.id) + '">\u2726 ' + esc(modText(it, b.mods)) + "</span>"; }).join("");
       };
     }
