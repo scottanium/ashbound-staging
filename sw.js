@@ -1,3 +1,4 @@
+// v90j2: painted Ash Ward dome (replaces the crisp white ward circle), painted fire blast under the Searing Brand swing, painted 'use it now' ring: js/ab-skillfx.js + data/skill-fx-art.json + assets/fx/ember-fx.webp (re-baked atlas, index.html hides its crisp ward ring when the dome is up).
 // v90j: painted fire effects (sample) for Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain: js/ab-skillfx.js draws sprite layers from data/skill-fx-art.json + assets/fx/ember-fx.webp (precached).
 // v90i: sound toggle moved from the HUD into the Menu; skills panel edge to edge; tree window full screen with rank / short effect / Hits for per node.
 // v90h: Fire / Cold / Shock / Poison chips on skill popups show actual damage after multipliers (ABHitEst.parts), not the skill's base number.
