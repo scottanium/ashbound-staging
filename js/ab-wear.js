@@ -39,7 +39,11 @@
       /* the lock: shackle (::before) + body (::after) */
       ".wr-x>b::before{content:'';position:absolute;left:28%;top:10%;width:44%;height:42%;box-sizing:border-box;border:1.4px solid " + (L.color || "#ff5a4a") + ";border-bottom:0;border-radius:40% 40% 0 0}" +
       ".wr-x>b::after{content:'';position:absolute;left:18%;top:44%;width:64%;height:44%;border-radius:1.5px;background:" + (L.color || "#ff5a4a") + "}" +
-      ".detail .wr-req{margin-top:2px}.detail .wr-req.bad,.detail-scroll .le-req.wr-req.bad{color:" + (C.bad || "#ff5c4a") + "!important;font-weight:700}";
+      ".detail .wr-req,.detail-scroll .le-req.wr-req{display:block;margin-top:3px;margin-right:0;text-align:center;font-size:9.5px;font-weight:400;line-height:1.2;color:" + (C.ok || "#8a7a64") + "}" +
+      ".detail .wr-req .bad,.detail-scroll .le-req.wr-req .bad{color:" + (C.bad || "#ff5c4a") + ";font-weight:700}" +
+      ".detail .wr-req .wr-class{font-size:9.5px !important;font-weight:400}" +
+      ".detail .wr-req .wr-class.ok{color:" + (C.classOk || "#6fdc7a") + " !important}" +
+      ".detail .wr-req .wr-class.miss{color:" + (C.classMiss || "#ff3b3b") + " !important}";
     (document.head || document.documentElement).appendChild(el);
   }
   /* overlay for an item cell; "" when wearable */
@@ -50,12 +54,39 @@
     return '<i class="wr-x" aria-label="' + esc(T.lockLabel || "") + '" title="' + esc(why(it)) + '"><b></b></i>';
   }
   /* card requirement lines (replaces the single v85 "Requires level ..." line) */
-  function cardReq(it) {
-    var r = reqs(it); if (!r.length) return "";
-    css(); stats.cards++;
-    return r.map(function (x) { return '<div class="small le-req wr-req ' + (x.ok ? "" : "bad") + '" data-wr="' + x.kind + '">' + esc(x.text) + "</div>"; }).join("");
+  function classNames() {
+    var d = D(), rules = (d.ttpc && d.ttpc.rules) || {};
+    return rules.classNames || {};
   }
-  /* ground label marker: a small red lock-dot left of the label rect r={x,y,w,h} */
+  /* class-weapon name for the compact requirements line; null when the item is not a class weapon */
+  function classBit(it, s) {
+    s = s || st();
+    if (!it || !it.classWeapon) return null;
+    var cid = it.classId;
+    if (!cid && it.uniqueId) {
+      var list = ((D().ttpc || {}).uniques) || D().uniques || [];
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === it.uniqueId) { cid = list[i].classId; break; }
+    }
+    if (!cid) return null;
+    var mine = (s && s.player && s.player.classId) || "";
+    return { id: cid, name: classNames()[cid] || cid, ok: !mine || mine === cid };
+  }
+  function cardReq(it) {
+    var r = reqs(it), cls = classBit(it);
+    if (!r.length && !cls) return "";
+    css(); stats.cards++;
+    var T = cfg().text || {}, parts = r.map(function (x) {
+      var label = x.kind === "level" ? fill(T.level || "Requires Level {n}", x.need)
+        : x.kind === "strength" ? fill(T.strShort || "{n} Str", x.need)
+        : fill(T.dexShort || "{n} Dex", x.need);
+      return '<span data-wr="' + x.kind + '"' + (x.ok ? "" : ' class="bad"') + ">" + esc(label) + "</span>";
+    });
+    if (cls) {
+      parts.push('<span data-wr="class" class="wr-class ' + (cls.ok ? "ok" : "miss") + (cls.ok ? "" : " is-miss") + '" data-ttpc-class-seg="1">' + esc(cls.name) + "</span>");
+    }
+    return '<div class="small le-req wr-req wr-req-line">' + parts.join(esc(T.join || " \u00b7 ")) + "</div>";
+  }
+    /* ground label marker: a small red lock-dot left of the label rect r={x,y,w,h} */
   function groundMark(ctx, it, r) {
     if (!ctx || !r || !it || !it.slot || !blocked(it)) return false;
     var g = cfg().ground || {}, px = g.px || 4, x = r.x - (g.gapPx || 3) - px, y = r.y + r.h / 2;
