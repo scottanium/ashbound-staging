@@ -995,7 +995,7 @@
     }
     if (!tip || !tip.enabled()) return legacyDetail(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines, nextLines, toolbar);
     const kindWord = gTag ? String(gTag).split(" \u00b7 ")[0] : d.type;
-    const bodyHtml = tip.body({ d, p, unlocked, rank, shown, nextRank: unlocked && hasNext ? rank + 1 : 0, nextIn, needMore: unlocked ? 0 : node.at - pts, curLines, nextLines,
+    const bodyHtml = tip.body({ e, d, p, unlocked, rank, shown, nextRank: unlocked && hasNext ? rank + 1 : 0, nextIn, needMore: unlocked ? 0 : node.at - pts, curLines, nextLines,
       hit: unlocked && tip.hitCtx ? tip.hitCtx(e, d, shown) : null, genLines, genLinesNext: (root.ABGen && root.ABGen.lines && unlocked && hasNext) ? root.ABGen.lines(d, rank + 1, p) : [], scaleLines, sigLine, ultLine, paceBlock, gTag, gTagNext, cd: cdOf(), cdNext: cdOf(), node, tree: t, pts, isGen: !!(root.ABGen && root.ABGen.isGen && root.ABGen.isGen(d.id)) });
     return `<div class="detail sk-detail" id="detail">
     ${toolbar}

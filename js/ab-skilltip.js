@@ -79,6 +79,34 @@
     var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
     return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
   }
+  function rangeVal(lo, hi) {
+    var a = compact(lo), b = compact(hi);
+    return a === b ? H("elemChipOne", { lo: a }) : H("elemChip", { lo: a, hi: b });
+  }
+  // Rewrite Fire / Cold / Shock / Poison chips to the real element after every multiplier (ABHitEst.parts).
+  // other is the paired rank's raw range, used so a next-rank arrow still shows when compact strings would collide.
+  function elemVal(parts, key, other) {
+    var r = parts && parts[key]; if (!r || !(r[1] > 0)) return null;
+    var v = rangeVal(r[0], r[1]);
+    if (other && other[1] > 0 && v === rangeVal(other[0], other[1]) && (r[0] !== other[0] || r[1] !== other[1])) {
+      v = H("elemChip", { lo: String(Math.round(r[0])), hi: String(Math.round(r[1])) });
+    }
+    return v;
+  }
+  function applyElemChips(chips, parts, otherParts) {
+    var map = HS().elemKeys || { Fire: "fire", Cold: "cold", Poison: "poison", Shock: "light", Lightning: "light" };
+    (chips || []).forEach(function (c) {
+      var k = map[c.k]; if (!k) return;
+      var v = elemVal(parts, k, otherParts && otherParts[k]);
+      if (v) c.val = v;
+    });
+    return chips;
+  }
+  function partsOf(e, d, rank) {
+    var est = root.ABHitEst;
+    if (!est || !est.parts || !e || !d) return null;
+    try { return est.parts(e, d, Math.max(1, rank || 1)); } catch (x) { return null; }
+  }
 
   // ---- skill detail body -----------------------------------------------------------------------------------------------
   // ctx: d, p, unlocked, rank, shown, nextRank (0 = none), nextIn (points), curLines, nextLines (rankLines, scale lines removed),
@@ -105,6 +133,10 @@
   function body(ctx) {
     var cur = chipList({ lines: ctx.curLines, gTag: ctx.gTag, cd: ctx.cd }, ctx);
     var nxt = ctx.nextRank ? chipList({ lines: ctx.nextLines, gTag: ctx.gTagNext, cd: ctx.cdNext }, ctx) : null;
+    if (ctx.unlocked) {
+      var pe = partsOf(ctx.e, ctx.d, ctx.shown), pn = nxt ? partsOf(ctx.e, ctx.d, ctx.nextRank) : null;
+      applyElemChips(cur.chips, pe, pn); if (nxt) applyElemChips(nxt.chips, pn, pe);
+    }
     var arrow = T("arrow");
     // notes: description first, then numbered notes (tier 2), then notes without numbers (tier 3)
     var prose = cur.prose.slice(), desc = prose.shift() || "";
@@ -340,6 +372,6 @@
     var el = document.createElement("style"); el.id = CSS_ID + "-tree"; el.textContent = o.join("\n"); document.head.appendChild(el);
   }
 
-  Object.assign(api, { hitCtx: hitCtx, compact: compact, enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList });
+  Object.assign(api, { hitCtx: hitCtx, compact: compact, partsOf: partsOf, applyElemChips: applyElemChips, enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList });
   root.ABSkillTip = api;
 })(typeof window !== "undefined" ? window : this);
