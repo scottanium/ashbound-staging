@@ -117,7 +117,7 @@
     var s = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.settings; return !!(s && (s.gfx === "low"));
   }
   function setOf(d) {
-    if (!CFG || Q === "0" || CFG.enabled === false || !d || d.kind === "rift") return null;
+    if (!CFG || Q === "0" || CFG.enabled === false || !d || (d.kind === "rift" && !(CFG.zones || {}).rift)) return null; // v90a: rifts are painted when zones{} names "rift"
     if (d.kind === "town" && !(CFG.zones || {})[d.id]) return null; // v84r: a town is painted only when zones{} names it (opt-in, e.g. hearthveil); never via the palette fallback
     var id = (CFG.zones || {})[d.id] || (CFG.palettes || {})[d.palette]; var st = id && sets[id];
     return st && st.ready ? st : null;
@@ -443,6 +443,17 @@
       isoM(e, d, s, g, n, ISO, 1); var k = (DT.scale || .5) / img[DT.img].width;
       if (pat.setTransform) pat.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
       e.globalCompositeOperation = DT.op || "overlay"; e.globalAlpha = DT.alpha || .2; e.fillStyle = pat; e.fillRect(0, 0, d.w, d.h);
+    }
+    var PU = live(st, "pulse"); // v90a: breathing ember seams (Ember Rift): 'lighter' layers of a glow mask, each on its own slow phase; off on Low graphics
+    if (PU && img[PU.img] && !lowFx() && P(st, "pulse") !== false) {
+      var pp = w.pulPat || (w.pulPat = e.createPattern(img[PU.img], "repeat")), LY = PU.layers || [[PU.scale || .25, 0, 0, 0]];
+      isoM(e, d, s, g, n, ISO, 1); e.globalCompositeOperation = PU.op || "lighter"; e.fillStyle = pp;
+      for (var li = 0; li < LY.length; li++) {
+        var Ly = LY[li], kp = (Ly[0] || .25) / img[PU.img].width, ph = 0.5 + 0.5 * Math.sin(time * (PU.speed || 1.2) + (Ly[3] || 0));
+        if (pp.setTransform) pp.setTransform(new DOMMatrix([kp, 0, 0, kp, Ly[1] || 0, Ly[2] || 0]));
+        e.globalAlpha = (PU.min || 0) + ((PU.max || .5) - (PU.min || 0)) * ph; e.fillRect(0, 0, d.w, d.h);
+      }
+      e.globalAlpha = 1;
     }
     var WA = live(st, "water");
     if (WA && w.wmask && img[WA.img]) {

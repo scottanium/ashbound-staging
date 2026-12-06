@@ -66,6 +66,10 @@
     ["anim", "data/anim.json", true],
     // v88: hit feedback (js/ab-hitfx.js). Optional: missing = built-in defaults.
     ["hitfx", "data/hitfx.json", true],
+    // v90a: monster death look (js/ab-deathfx.js). Optional.
+    ["deathfx", "data/deathfx.json", true],
+    // v90a: ground marks where hits land (js/ab-impactfx.js). Optional.
+    ["impactfx", "data/impactfx.json", true],
     // v88b: build share codes (js/ab-buildcode.js). Optional: missing = built-in text.
     ["buildCode", "data/buildcode.json", true],
     // v88c: in-town training dummy (js/ab-dummy.js). Optional: missing = no dummy.
@@ -197,6 +201,8 @@
     D.pickup = bag.pickup || null;
     D.anim = bag.anim || null; // v88: data/anim.json (js/ab-anim.js)
     D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
+    D.deathfx = bag.deathfx || null; // v90a: data/deathfx.json (js/ab-deathfx.js)
+    D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
     D.buildCode = bag.buildCode || null; // v88b: data/buildcode.json (js/ab-buildcode.js)
     D.testkitPresets = bag.testkitPresets || null; // v88o
     D.testGrounds = bag.testGrounds || null; // v88o

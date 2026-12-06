@@ -104,6 +104,22 @@
     var F = cfg().flash, mx = (ent && ent.flashMax) || F.heavyDur || 0.2, f = (ent && ent.flash) || 0;
     return { color: F.color || "#ffffff", alpha: on() ? clamp(F.alpha * (0.25 + 0.75 * f / Math.max(0.01, mx)), 0, 1) : 0.55 };
   }
+  /* v90a: draw the hit flash over a sprite. flash.op "lighter" adds warm light on top so the sprite's own detail still shows
+     (the old source-over wash painted a flat white silhouette). Corpses never flash (the killing blow's flash used to freeze
+     on the body for the whole death). Returns true when it drew (or chose not to draw). */
+  function washDraw(ctx, img, x, y, w, h, ent, fbAlpha) {
+    var F = cfg().flash || {};
+    if (ent && ent.dead && F.noCorpse !== false) return true;
+    var a = ent ? wash(ent).alpha : (F.fbAlpha != null ? F.fbAlpha : fbAlpha);
+    if (!ent && F.fbMul != null) a = fbAlpha * F.fbMul;
+    if (!(a > 0)) return true;
+    var op0 = ctx.globalCompositeOperation, a0 = ctx.globalAlpha;
+    if (F.op) ctx.globalCompositeOperation = F.op;
+    ctx.globalAlpha = Math.min(1, a0 * a);
+    ctx.drawImage(root.ABHitFxTint ? root.ABHitFxTint(img, F.color || "#ffffff") : img, x, y, w, h);
+    ctx.globalCompositeOperation = op0; ctx.globalAlpha = a0;
+    return true;
+  }
   function insets() { try { return root.ABSafeArea && ABSafeArea.insets ? ABSafeArea.insets() : { left: 0, right: 0 }; } catch (e) { return { left: 0, right: 0 }; } }
   /* draws one float (damage pop). b: {text,color,big,heavy,t,max}; returns false when off (caller draws the old way) */
   function pop(ctx, b, tile, x, y) {
@@ -132,7 +148,7 @@
     return { x: cx, y: cy, w: w, px: px, left: cx - w / 2, right: cx + w / 2 };
   }
   root.ABHitFx = {
-    cfg: cfg, on: on, heavy: isHeavy, struck: struck, stop: stop, killStop: killStop, shake: shake, knock: knock, kbStart: kbStart, kbStep: kbStep, wash: wash, pop: pop,
+    cfg: cfg, on: on, heavy: isHeavy, struck: struck, stop: stop, killStop: killStop, shake: shake, knock: knock, kbStart: kbStart, kbStep: kbStep, wash: wash, washDraw: washDraw, pop: pop,
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; return o; },
     reload: function () { CK = null; CV = null; lastStop = -9; return cfg(); }, resetGap: function () { lastStop = -9; }
   };
