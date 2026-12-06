@@ -81,16 +81,122 @@
     ctx.drawImage(glowSprite(color), sx - rad, sy - rad, rad * 2, rad * 2); ctx.restore();
   }
 
+  /* ---------- r75 (TTPC-153) painted FX art ----------
+     data/skill-fx-art.json lists skills whose code-drawn shapes/particles are swapped for soft-alpha painted sprites from one
+     small webp atlas (assets/fx/ember-fx.webp). Per skill: "replace" (shape kind -> sprite layers), "add" (extra art-only
+     shapes, same "at" rules as skill-fx.json), "impact" (art shapes at each hit), "kinds" (particle kind remap to painted
+     particles), "proj" (painted projectile). Until the atlas loads, or with ?fxart=0, the old code shapes draw as before.
+     Low FX (level 1) keeps the main sprites but drops afterimages and layers marked "fancy"; particles keep the same pool/cap. */
+  var A = null, AIMG = null, AOK = false, artStats = { layers: 0, sprites: 0 };
+  function loadArt() {
+    try {
+      if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
+      fetch("data/skill-fx-art.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+        if (!d || d.enabled === false || !d.atlas || !d.sprites) return;
+        A = d; var im = new Image(); im.decoding = "async"; im.onload = function () { AOK = true; }; im.src = d.atlas.src; AIMG = im;
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  loadArt();
+  function artSkill(id) { return AOK && id && A.skills ? A.skills[id] || null : null; }
+  function sprRect(name, seed) {
+    var S_ = A.sprites, r = S_[name]; if (r) return r;
+    var v = A.variants && A.variants[name]; if (v && v.length) return S_[v[Math.abs(Math.floor(seed || 0)) % v.length]] || null;
+    return null;
+  }
+  function artEnv(p, L) {
+    var t0 = L.t ? L.t[0] : 0, t1 = L.t ? L.t[1] : 1; if (p < t0 || p > t1) return null;
+    var q = (p - t0) / Math.max(1e-3, t1 - t0), fi = L.fadeIn == null ? 0.1 : L.fadeIn, fo = L.fadeOut == null ? 0.55 : L.fadeOut;
+    var a = q < fi ? q / fi : q > fo ? Math.max(0, 1 - (q - fo) / Math.max(1e-3, 1 - fo)) : 1;
+    return { q: q, a: a * (L.alpha == null ? 1 : L.alpha) };
+  }
+  function sweepClip(ctx, f, p, R, L) {
+    var o = f.o, arc = (L && L.arc) || o.arc || 1.2, sw = o.sweep || 1, a0 = -arc / 2 * sw, head = a0 + arc * sw * ease(p / 0.42), tail = L && L.keepTail ? a0 : a0 + arc * sw * ease((p - 0.2) / 0.6);
+    var lo = Math.min(head, tail) - 0.08, hi = Math.max(head, tail) + 0.08;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, lo, hi); ctx.closePath(); ctx.clip();
+  }
+  function artLayer(ctx, f, L, p, aMul) {
+    var e = artEnv(p, L); if (!e || e.a <= 0.01) return;
+    var rc = sprRect(L.sprite, f.seed + (L.seedOff || 0)); if (!rc) return;
+    var u = L.rel === false ? 1 : f.r, sz = L.size || [1, 1], g = L.grow ? L.grow[0] + (L.grow[1] - L.grow[0]) * ease(e.q / (L.growT || 1)) : 1;
+    var wd = sz[0] * u * g, ht = sz[1] * u * g, age = Math.max(0, now - f.t0);
+    ctx.save(); ctx.globalCompositeOperation = L.blend === "over" ? "source-over" : "lighter"; ctx.globalAlpha = Math.min(1, e.a * (aMul == null ? 1 : aMul));
+    if ((L.plane || "ground") === "ground") {
+      gBegin(ctx, f.x, f.y, (L.z || 0) * S); ctx.rotate((L.face === false ? 0 : f.ang) + (L.rot || 0) + (L.spin || 0) * age);
+      if (L.reveal === "sweep") sweepClip(ctx, f, p, u * 3, L);
+      if (L.off) ctx.translate(L.off[0] * u, L.off[1] * u);
+      if (L.imgRot) ctx.rotate(L.imgRot);
+      if (L.flip && (f.o.sweep || 1) < 0) ctx.scale(-1, 1);
+      ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd / 2, -ht / 2, wd, ht);
+      ctx.restore(); /* gBegin's own save */
+    } else {
+      var pt;
+      if (L.motion === "fall") {
+        var fa = Math.min(1, p / (L.fallT || 0.4)), a = scr(f.x - (1 - fa) * 1.2, f.y - (1 - fa) * 0.6, (1 - fa) * 6), b = scr(f.x, f.y, 0);
+        pt = a; ctx.translate(pt.x, pt.y - LIFT); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) + (L.rot || 0));
+      } else if (L.orient === "face") {
+        /* upright crescent turned toward the swing: rotate in screen space, squash a little so it sits in the iso view */
+        var sq = L.squash || 0.62, ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = ca * B.ex + sa * B.fx, dy = ca * B.ey + sa * B.fy;
+        pt = scr(f.x, f.y, L.z || 0); ctx.translate(pt.x, pt.y - LIFT * 0.35); ctx.scale(1, sq); ctx.rotate(Math.atan2(dy / sq, dx) + (L.rot || 0));
+        if (L.reveal === "sweep") sweepClip(ctx, f, p, u * 3 * S, L);
+        if (L.off) ctx.translate(L.off[0] * u * S, L.off[1] * u * S);
+        if (L.imgRot) ctx.rotate(L.imgRot);
+        if (L.flip && (f.o.sweep || 1) < 0) ctx.scale(-1, 1);
+      } else { pt = scr(f.x, f.y, L.z || 0); ctx.translate(pt.x, pt.y - LIFT * 0.35); ctx.rotate((L.rot || 0) + (L.spin || 0) * age); }
+      ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd * S / 2, -ht * S / 2, wd * S, ht * S);
+    }
+    ctx.restore(); artStats.sprites++;
+  }
+  /* draws the art layers of one shape for this pass ("g" ground, "a" air); afterimages trail behind at lower alpha */
+  function drawArt(ctx, f, layers, p, pass) {
+    var L2 = level();
+    for (var i = 0; i < layers.length; i++) {
+      var L = layers[i]; if ((L.pass || ((L.plane || "ground") === "screen" ? "a" : "g")) !== pass) continue;
+      if (L.fancy && L2 < 2) continue;
+      artStats.layers++;
+      if (L.ghosts && L2 === 2) for (var gI = L.ghosts; gI >= 1; gI--) { var gp = p - gI * (L.ghostLag || 0.08); if (gp > 0) artLayer(ctx, f, L, gp, Math.pow(L.ghostFade || 0.45, gI)); }
+      artLayer(ctx, f, L, p, 1);
+    }
+  }
+  function drawArtProj(ctx, AP, b, sx, sy, ang, tr, R) {
+    var rc = sprRect(AP.sprite, 0), tc = sprRect(AP.trail || "flare", 0), gc = sprRect(AP.glow || "flare", 0);
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    if (tc && tr.length >= 4) for (var j = 0; j < tr.length - 2; j += 2) { var a = j / tr.length, ts = R * (AP.trailSize || 2.4) * (0.35 + a * 0.65); ctx.globalAlpha = a * (AP.trailAlpha || 0.55); ctx.drawImage(AIMG, tc[0], tc[1], tc[2], tc[3], tr[j] - ts, tr[j + 1] - ts, ts * 2, ts * 2); }
+    if (gc) { var gs = R * (AP.glowSize || 4.5) * (0.92 + Math.sin(now * 23 + b.x) * 0.08); ctx.globalAlpha = AP.glowAlpha || 0.6; ctx.drawImage(AIMG, gc[0], gc[1], gc[2], gc[3], sx - gs, sy - gs, gs * 2, gs * 2); }
+    ctx.restore();
+    if (rc) { var wd = R * (AP.size ? AP.size[0] : 6), ht = R * (AP.size ? AP.size[1] : 3); ctx.save(); ctx.globalCompositeOperation = AP.blend === "lighter" ? "lighter" : "source-over"; ctx.translate(sx, sy); ctx.rotate(ang); ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd * (AP.anchor || 0.78), -ht / 2, wd, ht); ctx.restore(); }
+    artStats.sprites += 2;
+  }
+  /* painted particles: soft sprites instead of square chips */
+  function drawArtParticle(ctx, q, sx, sy, al, sz) {
+    var k = q.k, rc, life = 1 - q.t / q.m;
+    if (k === "art_flame") {
+      rc = sprRect("flame", q.si); if (!rc) return; var h = sz * 5.2 * (1.1 - life * 0.6), wv = h * 0.62;
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = al; ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], sx - wv / 2, sy - h * 0.8, wv, h);
+    } else if (k === "art_smoke") {
+      rc = sprRect("smoke", q.si); if (!rc) return; var sw2 = sz * (5 + life * 7), sh2 = sw2 * 0.7;
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = al * 0.5; ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], sx - sw2 / 2, sy - sh2 / 2, sw2, sh2);
+    } else if (k === "art_spark") {
+      rc = sprRect("streak", 0); if (!rc) return; var vx = q.vx * S * 0.05, vy = q.vy * S * 0.03 - q.vz * S * 0.04, ln = Math.max(sz * 3, Math.hypot(vx, vy) * 1.6), th = Math.max(2, sz * 1.1);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = al; ctx.translate(sx, sy); ctx.rotate(Math.atan2(vy, vx)); ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -ln, -th / 2, ln, th); ctx.restore();
+    } else {
+      rc = sprRect("flare", 0); if (!rc) return; var ms = sz * 3.4;
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = al; ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], sx - ms / 2, sy - ms / 2, ms, ms);
+    }
+    ctx.globalCompositeOperation = "source-over"; artStats.sprites++;
+  }
+
   /* ---------- particles (fixed pool) ---------- */
   function ensurePool() {
     var cap = caps().particles;
     if (cap === PCAP) return;
     PCAP = cap; P.length = 0;
-    for (var i = 0; i < cap; i++) P.push({ a: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, m: 1, sz: 2, c: "#fff", k: "spark", gr: 0, dr: 0, lit: false, rot: 0 });
+    for (var i = 0; i < cap; i++) P.push({ a: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, m: 1, sz: 2, c: "#fff", k: "spark", gr: 0, dr: 0, lit: false, rot: 0, si: 0 });
     PI_ = 0;
   }
-  function emit(spec, x, y, z, ang, p, mul) {
+  function emit(spec, x, y, z, ang, p, mul, eid) {
     if (!spec || !PCAP) return;
+    var kind = spec.kind || "spark", AK = artSkill(eid || CUR); if (AK && AK.kinds && AK.kinds[kind]) kind = AK.kinds[kind];
     var n = Math.round(rr(spec.n, 6) * (mul || 1) * (level() === 1 ? 0.4 : 1));
     var spread = spec.spread == null ? TAU : spec.spread;
     for (var i = 0; i < n; i++) {
@@ -102,7 +208,7 @@
       q.vx = Math.cos(a) * sp; q.vy = Math.sin(a) * sp; q.vz = rr(spec.up, 0);
       q.m = q.t = rr(spec.life, 0.5); q.sz = rr(spec.size, 2.5);
       var cs = spec.colors || ["main"]; q.c = col(p, cs[(Math.random() * cs.length) | 0]);
-      q.k = spec.kind || "spark"; q.gr = spec.gravity == null ? 0 : spec.gravity; q.dr = spec.drag == null ? 1.5 : spec.drag;
+      q.k = kind; q.si = (Math.random() * 4) | 0; q.gr = spec.gravity == null ? 0 : spec.gravity; q.dr = spec.drag == null ? 1.5 : spec.drag;
       q.lit = spec.lit !== false; q.rot = Math.random() * TAU;
       stats.spawned++;
     }
@@ -122,6 +228,7 @@
       var q = P[i]; if (!q.a) continue;
       var o = G(q.x, q.y), sx = o.x, sy = o.y - LIFT * 0.35 - q.z * S * 0.8, al = Math.max(0, Math.min(1, q.t / q.m * 1.4)), sz = q.sz;
       ctx.globalAlpha = al;
+      if (q.k.charCodeAt(0) === 97 && q.k.indexOf("art_") === 0) { if (AOK) drawArtParticle(ctx, q, sx, sy, al, sz); continue; }
       if (q.k === "ember" || q.k === "mote") {
         if (lit && q.lit) drawGlow(ctx, sx, sy, sz * 3.2, q.c, al * 0.7);
         ctx.fillStyle = q.c; ctx.fillRect(sx - sz / 2, sy - sz / 2, sz, sz);
@@ -191,9 +298,12 @@
     if (f.fol && hero) { f.x = hero.x; f.y = hero.y; }
     if (!f.emitted) {
       f.emitted = true;
-      if (o.emit) emit(o.emit, o.emitAt === "end" ? f.x2 : f.x, o.emitAt === "end" ? f.y2 : f.y, o.emitZ || 0.3, f.ang, pl);
+      if (o.emit) emit(o.emit, o.emitAt === "end" ? f.x2 : f.x, o.emitAt === "end" ? f.y2 : f.y, o.emitZ || 0.3, f.ang, pl, 1, f.id);
       if (o.shake && st.settings && st.settings.shake !== false) st.shake = Math.min(6, (st.shake || 0) + o.shake * (level() === 2 ? 1 : 0.6));
     }
+    if (f.k === "art") { if (AOK && o.layers) drawArt(ctx, f, o.layers, p, layer); return; }
+    var AS = artSkill(f.id), AL = AS && AS.replace && AS.replace[f.k];
+    if (AL) { drawArt(ctx, f, AL, p, layer); if (!(AS.keep && AS.keep[f.k])) return; }
     var isG = !!GROUND[f.k];
     if ((layer === "g") !== isG) return;
     var fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3, k = f.k, r = f.r;
@@ -375,7 +485,7 @@
       for (var i = k.n; i < np.length; i++) { var b = np[i]; if (b && b.owner === "player" && !b.fx) { b.fx = sk.id; b._tr = []; if (b.damage) b.damage.fx = sk.id; } }
       setPose(pl, def.pose, face);
       var aim = null;
-      var shapes = def.shapes || [];
+      var shapes = def.shapes || [], AS0 = artSkill(sk.id); if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
       for (var j = 0; j < shapes.length; j++) {
         var sh = shapes[j], at = sh.at || "hero", x = pl.x, y = pl.y, ex = null;
         if (at === "aim") { aim = aim || aimPoint(e, def, k); x = aim.x; y = aim.y; }
@@ -389,8 +499,8 @@
         var f = addShape(sh, x, y, face, p, ex);
         if (f && sh.k === "link" && sh.to === "traps") f._traps = k.traps;
       }
-      if (def.proj && def.proj.muzzle !== false) addShape({ k: "flash", r: def.proj.muzzle || 0.45, dur: 0.18 }, pl.x + Math.cos(face) * 0.5, pl.y + Math.sin(face) * 0.5, face, p);
-      if (def.castEmit) emit(def.castEmit, pl.x, pl.y, 0.6, face, p);
+      if (def.proj && def.proj.muzzle !== false && !(AS0 && AS0.noMuzzle)) addShape({ k: "flash", r: def.proj.muzzle || 0.45, dur: 0.18 }, pl.x + Math.cos(face) * 0.5, pl.y + Math.sin(face) * 0.5, face, p);
+      if (def.castEmit) emit(def.castEmit, pl.x, pl.y, 0.6, face, p, 1, sk.id);
     } catch (err) { errs++; if (w.console) console.warn("skillfx post", err); }
     CUR = null;
   }
@@ -423,8 +533,10 @@
     if (hitBudget <= 0) return; hitBudget--;
     stats.impacts++;
     var t = ev.target, im = def.impact, p = pal(im.pal || def.pal);
-    emit(im.emit || { n: 6, kind: "spark", speed: [2, 5], life: [0.2, 0.4] }, t.x, t.y, 0.5, 0, p, ev.crit ? 1.5 : 1);
-    if (im.ring && level() > 0) addShape({ k: "nova", r: im.ring, dur: 0.22, grow: 0.5, lw: 0.06 }, t.x, t.y, 0, p);
+    emit(im.emit || { n: 6, kind: "spark", speed: [2, 5], life: [0.2, 0.4] }, t.x, t.y, 0.5, 0, p, ev.crit ? 1.5 : 1, id);
+    var AI = artSkill(id);
+    if (AI && AI.impact) { var c0 = CUR; CUR = id; for (var ai = 0; ai < AI.impact.length; ai++) if (level() > 0 || !AI.impact[ai].fancy) addShape(AI.impact[ai], t.x, t.y, Math.random() * TAU, p); CUR = c0; }
+    else if (im.ring && level() > 0) addShape({ k: "nova", r: im.ring, dur: 0.22, grow: 0.5, lw: 0.06 }, t.x, t.y, 0, p);
     if (im.shake && ev.amount >= (im.shakeMin || 0) && ST && ST.settings && ST.settings.shake !== false) ST.shake = Math.min(6, (ST.shake || 0) + im.shake);
     if (im.flash) t.flash = Math.max(t.flash || 0, im.flash);
   }
@@ -632,6 +744,8 @@
       var def = skillDef(b.fx), pr = def && def.proj; if (!pr) { pr = { head: "orb" }; }
       var p = pal(def ? def.pal : "steel"), sp = G(b.x, b.y), sx = sp.x, sy = sp.y - LIFT, ang = Math.atan2((b.vx || 0) * B.ey + (b.vy || 0) * B.fy, (b.vx || 0) * B.ex + (b.vy || 0) * B.fx);
       var tr = b._tr || (b._tr = []); tr.push(sx, sy); if (tr.length > (level() === 2 ? 16 : 8)) tr.splice(0, 2);
+      var APj = artSkill(b.fx), AP = APj && APj.proj;
+      if (AP) { drawArtProj(ctx, AP, b, sx, sy, ang, tr, Math.max(3, S * (pr.r || 0.12))); if (pr.drip && level() === 2 && Math.random() < 0.35) emit(pr.drip, b.x, b.y, 0.5, 0, p, 1, b.fx); continue; }
       if (tr.length >= 4) {
         ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = col(p, pr.trail || "main");
         for (var j = 2; j < tr.length; j += 2) { var a = j / tr.length; ctx.globalAlpha = a * 0.8; ctx.lineWidth = Math.max(1, S * (pr.tw || 0.1) * a); ctx.beginPath(); ctx.moveTo(tr[j - 2], tr[j - 1] + (pr.wave ? Math.sin(now * 30 + j) * S * 0.06 : 0)); ctx.lineTo(tr[j], tr[j + 1]); ctx.stroke(); }
@@ -650,7 +764,7 @@
       else if (h === "bolt") { ctx.moveTo(-R * 2, 0); ctx.lineTo(-R * 0.6, -R * 0.6); ctx.lineTo(R * 0.2, R * 0.4); ctx.lineTo(R * 2.2, 0); ctx.lineWidth = Math.max(2, S * 0.05); ctx.strokeStyle = p.core; ctx.stroke(); }
       else { ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.stroke(); }
       ctx.restore();
-      if (pr.drip && level() === 2 && Math.random() < 0.35) emit(pr.drip, b.x, b.y, 0.5, 0, p);
+      if (pr.drip && level() === 2 && Math.random() < 0.35) emit(pr.drip, b.x, b.y, 0.5, 0, p, 1, b.fx);
     }
   }
 
@@ -660,6 +774,16 @@
     for (var i = 0; i < ps.length; i++) {
       var q = ps[i], d = D.pools[q.tag] || D.pools[q.el]; if (!d) continue;
       var p = pal(d.pal), life = Math.max(0, Math.min(1, q.t / 0.6)), pulse = 0.8 + Math.sin(now * (d.rate || 6) + i) * 0.2;
+      var APo = AOK && A.pools && (A.pools[q.tag] || A.pools[q.el]);
+      if (APo) { /* r75: painted pool (cracked char + molten glow) */
+        var sd = (q.x * 7.3 + q.y * 3.1) % 6.28, rcS = sprRect(APo.sprite || "scorch", 0), rcG = sprRect(APo.glow || "flare", 0), R2 = q.r * (APo.scale || 1.05);
+        gBegin(ctx, q.x, q.y, 0); ctx.rotate(sd);
+        if (rcG) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (APo.glowAlpha || 0.4) * life * pulse; ctx.drawImage(AIMG, rcG[0], rcG[1], rcG[2], rcG[3], -R2 * 1.25, -R2 * 1.25, R2 * 2.5, R2 * 2.5); ctx.globalCompositeOperation = "source-over"; }
+        if (rcS) { ctx.globalAlpha = (APo.alpha || 0.9) * life; ctx.drawImage(AIMG, rcS[0], rcS[1], rcS[2], rcS[3], -R2, -R2, R2 * 2, R2 * 2); }
+        ctx.restore(); artStats.sprites += 2;
+        if (d.emit && Math.random() < dt * (d.emitRate || 8)) { var ek = APo.emitKind ? { kind: APo.emitKind } : null, es = ek ? Object.assign({}, d.emit, ek) : d.emit; emit(es, q.x + rnd(-0.6, 0.6) * q.r, q.y + rnd(-0.6, 0.6) * q.r, 0, 0, p); }
+        continue;
+      }
       gBegin(ctx, q.x, q.y, 0);
       ctx.globalAlpha = 0.42 * life * pulse; ctx.fillStyle = col(p, "edge"); ctx.beginPath(); ctx.arc(0, 0, q.r, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.5 * life; ctx.fillStyle = col(p, "main"); ctx.beginPath(); ctx.arc(0, 0, q.r * 0.62, 0, TAU); ctx.fill();
@@ -715,7 +839,8 @@
     def: skillDef, data: function () { return D; },
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
-    stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3) }; },
+    stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites }; },
+    artReady: function () { return AOK; }, artData: function () { return A; },
     _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
   };
 })(window);
