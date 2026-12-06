@@ -1,6 +1,6 @@
 {
- "version": "r78-v90j2-fx",
- "about": "TTPC-153 painted skill FX (sample: Cinder Warden Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain). Sizes are world units x the shape's r unless rel:false; t = [start,end] share of the shape's life; plane ground = lies on the floor (iso), screen = upright billboard; blend lighter (glow) or over (solid). Rebuild the atlas with tools/r75_fx_atlas.py; it only rewrites atlas + sprites. v90j2: 'blast' (painted fire shockwave ring, replaces the flat procedural ring under the Searing Brand swing) and 'dome' (painted protective shimmer); 'auras' lists buff ids whose hero aura is drawn from a painted sprite instead of code strokes (drawn by ABSkillFx drawAuras, honors ?fxart=0 and low FX).",
+ "version": "r79-v90j3-fx",
+ "about": "TTPC-153 painted skill FX (sample: Cinder Warden Searing Brand, Cinder Spark, Cinder Bloom, Slag Rain). Sizes are world units x the shape's r unless rel:false; t = [start,end] share of the shape's life; plane ground = lies on the floor (iso), screen = upright billboard; blend lighter (glow) or over (solid). Rebuild the atlas with tools/r75_fx_atlas.py; it only rewrites atlas + sprites. v90j2: 'blast' (painted fire shockwave ring, replaces the flat procedural ring under the Searing Brand swing) and 'dome' (painted protective shimmer); 'auras' lists buff ids whose hero aura is drawn from a painted sprite instead of code strokes (drawn by ABSkillFx drawAuras, honors ?fxart=0 and low FX). v90j3: auras.ash_ward.fromHero sizes the dome from heightTiles so it covers the whole character; free Cinder Bloom (Drowned Furnace) uses the painted bloom at _fxScale (freeBloomRadiusMul); hidesNovaRing skips Fi's flat orange ring.",
  "enabled": true,
  "atlas": {
   "src": "assets/fx/ember-fx.webp",
@@ -666,14 +666,14 @@
  },
  "auras": {
   "ash_ward": {
-   "about": "Ash Ward: translucent cracked-ember dome in front of the hero; brightness follows the remaining absorb",
+   "about": "Ash Ward: translucent cracked-ember dome sized from the real hero's foot-to-crown (fromHero), plus a little margin, feet inside the base; brightness follows remaining absorb",
    "sprite": "dome",
    "size": [
     1.75,
     1.35
    ],
    "cy": 0.58,
-   "alpha": 0.62,
+   "alpha": 0.52,
    "minFrac": 0.45,
    "breathe": 0.025,
    "breatheRate": 2.4,
@@ -683,7 +683,12 @@
     "dy": 0.05,
     "rate": 3.1
    },
-   "lowFlickerBelow": 0.25
+   "lowFlickerBelow": 0.25,
+   "fromHero": true,
+   "heroTiles": 1.33,
+   "heightMul": 1.28,
+   "widthMul": 1.32,
+   "footPad": 0.14
   }
  },
  "ready": {

@@ -6,6 +6,50 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90j3": {
+      "title": "What's new in v90j3",
+      "intro": "The Ash Ward dome now covers your whole hero, the free Cinder Bloom from Drowned Furnace uses the painted fire flower, Dodge no longer sits on top of open menus, and the staging Test window docks to the side so you can watch a fight.",
+      "lookAt": [
+        {
+          "what": "Ash Ward size",
+          "where": "Cinder Warden: cast Ash Ward. You should see the real Warden, not the old bubble body.",
+          "feel": "The ember dome is big enough to cover your whole character, including the head and weapon, with a little margin. Your feet sit inside the base of the dome. The middle stays see-through."
+        },
+        {
+          "what": "Drowned Furnace free bloom",
+          "where": "Cinder Warden with Drowned Furnace: spam Cinder Spark (or another Ember skill), even at nothing. Every 3rd cast should bloom.",
+          "feel": "A painted fire flower and rune circle burst off you, larger than a normal Cinder Bloom (about 1.5x). It should not be the old thin orange ring."
+        },
+        {
+          "what": "Dodge on menus",
+          "where": "Open Gear, Stats, Skills, Journal, Menu, stash, vendor, forge, or the map.",
+          "feel": "The Dodge button is gone and cannot be tapped. It stays visible only in the HUD editor so you can still place it."
+        },
+        {
+          "what": "Test window",
+          "where": "Test Grounds: tap the orange Test chip (top left) while a dummy is out.",
+          "feel": "The Test panel hugs the left edge under the chip, stays compact and a bit see-through, and does not cover you or the dummy. Dummy DPS stays at the top of the open panel. Scroll position is kept after you tap something inside."
+        }
+      ],
+      "items": [
+        {
+          "id": "wardsize",
+          "text": "Ash Ward's painted dome is sized from your hero's height so it covers the whole character (head, weapon, and feet inside the base). Other heroes pick up the same fit."
+        },
+        {
+          "id": "freebloom",
+          "text": "Drowned Furnace's free Cinder Bloom (every 3rd Ember-tree skill, even with nothing nearby) now uses the painted bloom art, scaled up. The old flat ring is the fallback if art is off."
+        },
+        {
+          "id": "dodgehide",
+          "text": "Dodge hides (and ignores taps) whenever a full menu is open. The HUD editor still shows it so you can place it."
+        },
+        {
+          "id": "testdock",
+          "text": "The staging Test window docks to the left edge as a compact see-through panel, with dummy DPS at the top, so it no longer covers the fight."
+        }
+      ]
+    },
     "v90j2": {
       "title": "What's new in v90j2",
       "intro": "Two effects that still looked like the old flat pixel art are repainted: the Ash Ward barrier and the flame ring that bursts off you when you swing Searing Brand.",

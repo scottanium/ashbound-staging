@@ -256,8 +256,8 @@
     "openOnProximity": false,
     "chipWhileInGrounds": true,
     "killAllOnChip": false,
-    "dock": "under-strip",
-    "maxWidth": 300,
+    "dock": "left",
+    "maxWidth": 260,
     "skillClear": 120,
     "islandClear": 59,
     "gap": 8,
@@ -267,6 +267,7 @@
     "chip": "Test",
     "defaultOpen": false,
     "remember": true,
-    "storageKey": "testTray"
+    "storageKey": "testTray",
+    "dockAbout": "v90j3: the open Test tray hugs the left edge under the Test chip (or the right edge if data hud.dock is right/auto and that covers less of the mid-screen playfield). It no longer shifts right of the joystick, which covered the hero on 844x390. Dummy readout stays at the top of the open tray. Scroll position is kept."
   }
 }
