@@ -135,6 +135,7 @@
     var e = (moveSpeed || 0) * m.runMul;
     if (player && player.slowT > 0) e *= m.slowMul;
     if (player && player.channel) e *= m.channelMul;
+    if (player && typeof ABAnim !== "undefined" && ABAnim.commitMul) e *= ABAnim.commitMul(player);   /* v90k attack commit slow */
     return e;
   }
   function speeds(state) {
@@ -159,8 +160,14 @@
   function gaitFromSpeed(ent, speed) {
     if (ent && ent.gait) return ent.gait;
     var m = move();
-    if (!(speed > (m.idleSpeed || 0.25))) return "idle";
-    return speed > (m.runAnimSpeed || 3.4) ? "run" : "walk";
+    /* v90k: Schmitt-trigger gait switch (data/anim.json locomotion.gait): once walking or running the body keeps that gait until the
+       speed falls clearly below the threshold that started it, so a speed hovering at a threshold does not flicker idle/walk/run. */
+    var D = root.ASHBOUND_DATA, G = D && D.anim && D.anim.locomotion && D.anim.locomotion.gait, prev = ent && ent._gaitM;
+    var idle = (m.idleSpeed || 0.25) * (G && prev && prev !== "idle" ? 1 - (G.idleHyst || 0) : 1);
+    var run = (m.runAnimSpeed || 3.4) * (G && prev === "run" ? 1 - (G.runHyst || 0) : 1);
+    var out = !(speed > idle) ? "idle" : speed > run ? "run" : "walk";
+    if (G && ent && typeof ent === "object") ent._gaitM = out;
+    return out;
   }
 
   root.ABFeel = {

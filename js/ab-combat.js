@@ -300,6 +300,7 @@
     var d = dodgeDir(st);
     dodge.active = true; dodge.t = 0; dodge.dx = d.x; dodge.dy = d.y; dodge.moved = 0;
     dodge.cd = D.cooldown || 1.4;
+    if (root.ABAnim && ABAnim.commitCancel) ABAnim.commitCancel(st.player);   /* v90k: a dodge cancels the attack-commit slow */
     st.player.iframes = Math.max(st.player.iframes || 0, D.iframes || 0.32);
     st.player.walkTo = null;
     stats.dodges++;

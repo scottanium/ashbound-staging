@@ -174,16 +174,57 @@
     }
   }
 
-  function abSeparate(e, p) {
+  // v90k (TTPC-154) monster velocity easing. Monsters used to start, stop and turn within one frame, and the crowd separation below
+  // shoved them out of each other in one frame too, so a pack pressed against the hero (or each other) vibrated: chase step in, shove
+  // out, every frame. easeBegin stamps each monster's position before the AI runs; after the AI step and the monster-to-monster
+  // separation, easeEnd turns the net move of the frame into a velocity and limits how fast that velocity may change
+  // (data/anim.json locomotion.mob accel / decel, tiles per second squared). Big scripted moves (leaps, charges, teleports) pass
+  // through untouched. The player-contact rule (TTPC-27) runs AFTER the easing and stays hard.
+  function easeCfg() {
+    let D = root.ASHBOUND_DATA, c = D && D.anim && D.anim.locomotion && D.anim.locomotion.mob;
+    return c && c.on !== false ? c : null;
+  }
+  function abEaseBegin(e) {
+    if (!e || !easeCfg()) return;
+    e._easeF = (e._easeF || 0) + 1;
+    for (let m of e.monsters || []) if (!m.dead) { m._ex = m.x; m._ey = m.y; }
+  }
+  function abEaseEnd(e, dt) {
+    let c = easeCfg();
+    if (!e || !c || !(dt > 0)) return;
+    let f = e._easeF || 0, acc = c.accel || 30, dec = c.decel || 40, scr = c.scriptedSpeed || 7, slp = c.sleep != null ? c.sleep : 0.15;
+    for (let m of e.monsters || []) {
+      if (m.dead || m._ex == null) continue;
+      let dx = m.x - m._ex, dy = m.y - m._ey, wx = dx / dt, wy = dy / dt, sp = Math.hypot(wx, wy);
+      m._ex = null;
+      if (sp > scr) { m._evF = -1; continue; }
+      let vx = wx, vy = wy;
+      if (m._evF === f - 1) {
+        vx = m._evx; vy = m._evy;
+        let ex = wx - vx, ey = wy - vy, el = Math.hypot(ex, ey), sv = Math.hypot(vx, vy);
+        let A = (sp >= sv ? acc : dec) * dt;
+        if (el > A) { let k = A / el; vx += ex * k; vy += ey * k; } else { vx = wx; vy = wy; }
+      }
+      if (Math.hypot(vx, vy) < slp) { vx = 0; vy = 0; }   // sleep: sub-pixel jiggle from a crowded neighbour is dropped, not drawn
+      m._evx = vx; m._evy = vy; m._evF = f;
+      let ox = m.x, oy = m.y;
+      m.x -= dx; m.y -= dy;
+      move(e, m, vx * dt, vy * dt);
+      if (m.x !== m.x || m.y !== m.y) { m.x = ox; m.y = oy; }
+    }
+  }
+
+  function abSeparate(e, p, dt, only) {
     if (!e) return;
     let T = tune();
+    let doMon = only !== "player", doPlayer = only !== "mon";
     let shoveLeft = e._shoveLeft != null ? e._shoveLeft : (T.shoveFrameCap || 0.03);
     let padP = T.monsterPlayerPad != null ? T.monsterPlayerPad : 0.02;
     for (let iter = 0; iter < 3; iter++) {
-      let hash = abHashBuild(e, 1);
+      let hash = doMon ? abHashBuild(e, 1) : null;
       for (let t of e.monsters || []) {
         if (t.dead) continue;
-        for (let s of hash.neighbors(t, 1.15)) {
+        if (doMon) for (let s of hash.neighbors(t, 1.15)) {
           let i = dist(t, s), l = (t.radius || 0.3) + (s.radius || 0.3) + 0.28;
           if (i < 1e-4) {
             let ang = abUidAng(t.uid, s.uid);
@@ -198,7 +239,7 @@
         // abPlayerResolve at playerResolvePad, so a pad below that never fires from the player's
         // own step (the old 0.06 pad nudged the body 0.02 every frame the player leaned on it).
         // While the player squeezes out of a full surround (_slideOut) nothing is pushed.
-        if (p && !p.dead && !p._slideOut) {
+        if (doPlayer && p && !p.dead && !p._slideOut) {
           let i = dist(t, p), l = (t.radius || 0.3) + (p.radius || 0.34) + padP;
           if (i < 1e-4) {
             let ang = abUidAng(t.uid, p.uid || "p");
@@ -218,7 +259,7 @@
     overlapNonShove: abOverlapNonShove, overlapBody: abOverlapBody, playerResolve: abPlayerResolve,
     hitShove: abHitShove, shoveTick: abShoveTick, hashBuild: abHashBuild,
     uidAng: abUidAng, angDiff: abAngDiff, assignRing: abAssignRing,
-    separate: abSeparate
+    separate: abSeparate, easeBegin: abEaseBegin, easeEnd: abEaseEnd, easeOn: function () { return !!easeCfg(); }
   };
   root.ABPhysics = names;
   root.abMayShove = abMayShove;

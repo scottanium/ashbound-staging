@@ -23,7 +23,18 @@
     melee: { on: true, windupFrac: 0.3, windupMin: 0.07, windupMax: 0.17, strikeFrac: 0.16, strikeMin: 0.05, strikeMax: 0.1, recoverFrac: 0.3, recoverMin: 0.08, recoverMax: 0.22, maxOfPeriod: 0.8, cancelOnMove: false, trail: { on: true } },
     ranged: { on: true, windupFrac: 0.26, windupMin: 0.06, windupMax: 0.14, strikeFrac: 0.14, strikeMin: 0.04, strikeMax: 0.08, recoverFrac: 0.25, recoverMin: 0.06, recoverMax: 0.18, maxOfPeriod: 0.8, cancelOnMove: false, trail: { on: false } },
     strikeSeq: { "default": { order: [0, 1, 2, 3], impact: 2 } },
-    enemy: { windup: true, lead: 0.24, reachSlack: 0.6, impactFrac: 0.5, cycleMul: 1, cycleByDef: {} }
+    enemy: { windup: true, lead: 0.24, reachSlack: 0.6, impactFrac: 0.5, cycleMul: 1, cycleByDef: {} },
+    /* v90k (TTPC-154): fluid movement. All off-by-default numbers here are overridden by data/anim.json "locomotion". */
+    locomotion: {
+      face: { on: true, k: 16, hero: 22, mob: 12, strikeHero: 60, strikeMob: 30 },
+      heading: { on: true, tau: 0.07, minSpeed: 0.3, speedTau: 0.03 },
+      dt: { on: true, alpha: 0.35, maxSmooth: 0.04 },
+      gait: { idleHyst: 0.4, runHyst: 0.12 },
+      dir: { on: true, hold: 12, holdHero: 3 },
+      attackCommit: { on: true, dur: 0.25, speedMul: 0.35, ease: 0.04, basic: 0.35, basicRanged: 0.5,
+        perBehavior: { dash: 1, projectile: 0.5 }, perSkill: {}, exempt: [] },
+      bob: { shape: "smooth", phase: 0.4, speedFloor: 0.35 }
+    }
   };
   var GF = { idle: 4, walk: 8, run: 8, strike: 4, hit: 1, death: 4 };   /* game frame counts (old integer pose.frame) */
   var TAU = Math.PI * 2;
@@ -88,6 +99,7 @@
     pend = { fn: fn, g: g, t: target, kind: kind, at: C + tm.w, t0: C, pl: pl };
     var S = st(pl); S.atk = { t0: C, w: tm.w, s: tm.s, r: tm.r, ranged: ranged, seq: seqFor(pl), trail: !ranged && T.trail && T.trail.on !== false, fired: null };
     stats.defers++; stats.lastReq = C;
+    commitStart(pl, ranged ? "basic_ranged" : "basic", ranged ? "projectile" : "melee");
     return true;
   }
   function fireNow() {
@@ -110,6 +122,83 @@
     var T = pend.g.sheet && pend.g.sheet.weapon && pend.g.sheet.weapon.ranged ? c.ranged : c.melee;
     if (T && T.cancelOnMove) { var mv = g.input && Math.hypot(g.input.x || 0, g.input.y || 0) > 0.3; if (mv) { cancel(); g.player.attackTimer = 0; return; } }
     if (C >= pend.at - 1e-9) fireNow();
+  }
+
+  /* ---------- v90k locomotion helpers ---------- */
+  function L() { return cfg().locomotion || {}; }
+  function wrapPi(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
+  /* walk / run bob: a smooth two-bumps-per-stride curve (no cusp at the footfall), phase-aligned with the baked frames,
+     and scaled down while the gait is still ramping so a half-tilt stick does not bounce at full height. */
+  function bobOf(phase, W, ls) {
+    var B = L().bob || {}, amp = W.bob * (B.speedFloor != null ? B.speedFloor + (1 - B.speedFloor) * ls : 1);
+    if (B.shape === "abs") return -Math.abs(Math.sin(phase * TAU)) * amp;
+    var ph0 = B.phase != null ? B.phase : 0.4;
+    return -amp * 0.5 * (1 + Math.cos(2 * TAU * (phase - ph0)));
+  }
+  /* facing: exponential approach with a turn-rate cap per second, so the sprite turns through the in-between directions */
+  function faceFor(S, pl, face, strike) {
+    var F = L().face; if (!F || F.on === false || face == null || !isFinite(face)) return face;
+    if (S.fa == null || C - S.fT > 0.4) { S.fa = face; S.fT = C; return face; }
+    var dt = C - S.fT; if (dt <= 1e-6) return S.fa;
+    S.fT = C;
+    var cap = (strike ? (pl ? F.strikeHero : F.strikeMob) : (pl ? F.hero : F.mob)) * dt;
+    var d = wrapPi(face - S.fa), step = d * (1 - Math.exp(-dt * (F.k || 16)));
+    if (step > cap) step = cap; else if (step < -cap) step = -cap;
+    S.fa = wrapPi(S.fa + step);
+    return S.fa;
+  }
+  /* real sprites are 8-way baked rows picked by rounding the facing; a facing that hovers on a 22.5 degree boundary (a crowd jostling)
+     would flip the row back and forth. holdDir keeps an entity's current row until the facing is more than `hold` degrees past the
+     boundary, then returns that row's centre angle (the real-sprite pickers round it back to the same row). */
+  var DH = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function holdDir(ent, face) {
+    var D = L().dir; if (!D || D.on === false || !DH || !ent || face == null || !isFinite(face)) return face;
+    var q = Math.PI / 4, k = DH.get(ent), g = game(), hero = !!(g && g.player === ent), h = hero ? (D.holdHero != null ? D.holdHero : 3) : (D.hold != null ? D.hold : 12);
+    if (k != null && Math.abs(wrapPi(face - (Math.PI / 2 - k * q))) < q / 2 + h * Math.PI / 180) return Math.PI / 2 - k * q;
+    k = Math.round((Math.PI / 2 - face) / q); DH.set(ent, k); return Math.PI / 2 - k * q;
+  }
+  /* v90k attack commit: each attack (basic swing, skill cast) slows the player for `dur` seconds (wind-up through hit) to a fraction of top speed,
+     so kiting in and out is not free. A soft slow, never a root: the stick keeps moving you. perSkill > perBehavior > the basic / default numbers
+     (a number is a speed multiplier, {speedMul,dur} also sets the duration; 1 or more = exempt). Dodge cancels it (commitCancel). All in data/anim.json. */
+  var CM = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function commitStart(pl, id, behavior) {
+    var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return;
+    var ex = A.exempt || []; if (id && ex.indexOf(id) >= 0) return;
+    var v = A.perSkill && id != null ? A.perSkill[id] : null;
+    if (v == null && id === "basic") v = A.basic; else if (v == null && id === "basic_ranged") v = A.basicRanged;
+    if (v == null && A.perBehavior && behavior != null) v = A.perBehavior[behavior];
+    var mul = A.speedMul, dur = A.dur;
+    if (v != null) { if (typeof v === "object") { if (v.speedMul != null) mul = v.speedMul; if (v.dur != null) dur = v.dur; } else mul = v; }
+    if (!(mul < 1) || !(dur > 0)) return;
+    CM.set(pl, { t0: C, until: C + dur, mul: mul, id: id });
+  }
+  function commitMul(pl) {
+    var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return 1;
+    var c = CM.get(pl); if (!c) return 1;
+    if (C >= c.until) { CM.delete(pl); return 1; }
+    var e = A.ease != null ? A.ease : 0.04, f = e > 0 ? Math.min(1, (C - c.t0) / e + 0.5, (c.until - C) / e) : 1;   /* soft edges: 50% in at once, easing out */
+    if (f < 0) f = 0;
+    return 1 - (1 - c.mul) * f;
+  }
+  function commitCancel(pl) { if (CM && pl) CM.delete(pl); }
+  /* heading from motion: a low-passed velocity vector instead of the last single-frame step, so a 0.003-tile shove from a
+     neighbour no longer flips the sprite round. Returns an angle, or null when the body is effectively still. Also keeps
+     the speed estimate frame-rate independent. p is the abPose motion record {x,y,dist,speed,hx,hy}. */
+  function heading(p, dx, dy, dt, dis) {
+    var H = L().heading;
+    if (!H || H.on === false) return dis > 0.002 ? Math.atan2(dy, dx) : null;
+    var kv = 1 - Math.exp(-dt / (H.tau || 0.07)), ks = 1 - Math.exp(-dt / (H.speedTau || 0.03));
+    p.hx = (p.hx || 0) + (dx / dt - (p.hx || 0)) * kv; p.hy = (p.hy || 0) + (dy / dt - (p.hy || 0)) * kv;
+    p.speed = (p.speed || 0) + (dis / dt - (p.speed || 0)) * ks;
+    return Math.hypot(p.hx, p.hy) > (H.minSpeed || 0.3) ? Math.atan2(p.hy, p.hx) : null;
+  }
+  /* frame time smoothing: a bounded exponential average of the rAF delta, so one late frame does not become one big step */
+  var SD = null;
+  function smoothDt(raw) {
+    var D = L().dt; if (!D || D.on === false || !(raw > 0)) return raw;
+    if (raw >= (D.maxSmooth || 0.04)) return raw;
+    if (SD == null) SD = raw; else SD += (raw - SD) * (D.alpha || 0.35);
+    return SD;
   }
 
   /* ---------- pose: the state machine ---------- */
@@ -166,7 +255,7 @@
       if (!pl) cy *= (ent.defId && EC.cycleByDef && EC.cycleByDef[ent.defId]) || EC.cycleMul || 1;
       phase = ((dist / cy) % 1 + 1) % 1;
       var W = X[mode], ls = clamp(speed / (W.leanSpeed || 3), 0, 1);
-      xf = { bob: -Math.abs(Math.sin(phase * TAU)) * W.bob, lean: W.lean * ls };
+      xf = { bob: bobOf(phase, W, ls), lean: W.lean * ls };
     } else if (mode === "idle") {
       var wu = pl ? null : enemyWindup(ent, c);
       if (wu != null) {
@@ -203,17 +292,20 @@
         xf.kx = ax / al * kk; xf.ky = ay / al * kk; xf.sq += (X.hit.pop || 0) * Math.sin(Math.min(1, hk * 3) * Math.PI) * amp;
       }
     }
+    /* v90k: smoothed facing, so a one-frame direction blip or a turn of the target never snaps the 8-way sprite */
+    var FACE = faceFor(S, pl, R.face, name === "windup" || name === "attack" || name === "recover" || name === "cast");
+    out.face = FACE;
     /* transitions */
     if (S.name && name !== S.name) {
       var inst = (c.transition.instant || []).indexOf(name) >= 0, same = S.mode === mode && mode === "strike";
-      if (!inst && !same && S.phase != null && S.mode && GF[S.mode] != null) S.prev = { mode: S.mode, phase: S.phase, seq: S.seq, loop: S.loop, at: C, face: R.face };
+      if (!inst && !same && S.phase != null && S.mode && GF[S.mode] != null) S.prev = { mode: S.mode, phase: S.phase, seq: S.seq, loop: S.loop, at: C, face: FACE };
       else S.prev = null;
       S.since = C;
     }
     S.name = name; S.mode = mode; S.phase = phase; S.seq = seq; S.loop = loop; S.xf = xf;
     if (S.prev) {
       var ta = c.transition.alpha * (1 - (C - S.prev.at) / Math.max(1e-3, c.transition.dur));
-      if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: R.face, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
+      if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: FACE, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
       else S.prev = null;
     }
     out.mode = mode; out.st = name; out.phase = phase; out.loop = loop; out.seq = seq ? seq.order : null; out.xf = xf;
@@ -313,7 +405,7 @@
   root.ABAnim = {
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, commitMul: commitMul, commitCancel: commitCancel, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };
