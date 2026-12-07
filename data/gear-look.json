@@ -1,5 +1,5 @@
 {
-  "about": "TTPC-155 (Scott pt1302u): worn gear art. Which item shows which art on the hero, per class. Weapon/armor art is a baked overlay layer (same rig, camera and 8 facings as assets/heroes/<class>/) drawn over the hero after the helm; the body is a holdout in the bake, so the layer is already cut where the body covers it. Glow and embers are drawn live by js/ab-gearlook.js from the bright ember pixels of each layer. Stage = the item's active awaken stage (0-5). Turn everything off with enabled false or ?gear=0. To add an item: bake its layer (/workspace/ashbound-gfx/real/src/gear/), pack with real/src/gear/pack_gear.py into assets/gear/<class>/<variant>/ (and <variant>_sh with the shield-look idle only), add an entry under items. Armor entries (v90l2): items.<id>.slot = chest | helm | weapon picks the equipment slot and the draw role; the same variants / glow.byStage / embers.perSecByStage / aura.fromStage apply, so armor grows with the awaken stage exactly like a weapon.",
+  "about": "TTPC-155 (Scott pt1302u): worn gear art. Which item shows which art on the hero, per class. Weapon/armor art is a baked overlay layer (same rig, camera and 8 facings as assets/heroes/<class>/) drawn over the hero after the helm; the body is a holdout in the bake, so the layer is already cut where the body covers it. Glow and embers are drawn live by js/ab-gearlook.js from the bright ember pixels of each layer. Stage = the item's active awaken stage (0-5). Turn everything off with enabled false or ?gear=0. To add an item: bake its layer (/workspace/ashbound-gfx/real/src/gear/), pack with real/src/gear/pack_gear.py into assets/gear/<class>/<variant>/ (and <variant>_sh with the shield-look idle only), add an entry under items. Armor entries (v90l2): items.<id>.slot = chest | helm | weapon picks the equipment slot and the draw role; the same variants / glow.byStage / embers.perSecByStage / aura.fromStage apply, so armor grows with the awaken stage exactly like a weapon. v90l2: hd:true uses the 2x bakes (variant.hdPath / hdShieldPath for stages 4-5, layer.hiPath from layer.hiFromPieces pieces); hd:false or ?hd=0 = the 1x layers.",
   "enabled": true,
   "items": {
     "kilns_due": {
@@ -22,7 +22,9 @@
             5
           ],
           "path": "assets/gear/warden/kd_b/",
-          "shieldPath": "assets/gear/warden/kd_b_sh/"
+          "shieldPath": "assets/gear/warden/kd_b_sh/",
+          "hdPath": "assets/gear/warden/kd_b_x2/",
+          "hdShieldPath": "assets/gear/warden/kd_b_x2_sh/"
         }
       ],
       "glow": {
@@ -98,7 +100,9 @@
             5
           ],
           "path": "assets/gear/warden/ls_b/",
-          "shieldPath": "assets/gear/warden/ls_b_sh/"
+          "shieldPath": "assets/gear/warden/ls_b_sh/",
+          "hdPath": "assets/gear/warden/ls_b_x2/",
+          "hdShieldPath": "assets/gear/warden/ls_b_x2_sh/"
         }
       ],
       "glow": {
@@ -173,7 +177,8 @@
             4,
             5
           ],
-          "path": "assets/gear/warden/crown_b/"
+          "path": "assets/gear/warden/crown_b/",
+          "hdPath": "assets/gear/warden/crown_b_x2/"
         }
       ],
       "glow": {
@@ -250,7 +255,9 @@
             5
           ],
           "path": "assets/gear/warden/beetle_b/",
-          "shieldPath": "assets/gear/warden/beetle_b_sh/"
+          "shieldPath": "assets/gear/warden/beetle_b_sh/",
+          "hdPath": "assets/gear/warden/beetle_b_x2/",
+          "hdShieldPath": "assets/gear/warden/beetle_b_x2_sh/"
         }
       ],
       "glow": {
@@ -344,7 +351,10 @@
       "layer": {
         "path": "assets/gear/warden/sentinel/",
         "shieldPath": "assets/gear/warden/sentinel_sh/",
-        "fromPieces": 2
+        "fromPieces": 2,
+        "hiPath": "assets/gear/warden/sentinel_x2/",
+        "hiShieldPath": "assets/gear/warden/sentinel_x2_sh/",
+        "hiFromPieces": 5
       },
       "embersCfg": {
         "colors": [
@@ -357,5 +367,10 @@
   },
   "test": {
     "about": "Staging test hook: ?gearstage=0..5 forces the awaken stage of worn gear art (look only; stats unchanged)."
+  },
+  "hd": true,
+  "memory": {
+    "gearAtlasMB": 64,
+    "about": "Decoded-bytes cap for worn gear sheets (their own pool, separate from the 40 MB hero body atlas budget). A full stage 5 loadout (weapon + chest + helm, 4 common anims each at 2x) fits; rarely used anims are evicted first."
   }
 }
