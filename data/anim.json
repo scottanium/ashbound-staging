@@ -71,12 +71,12 @@
       "breathe": 0.018
     },
     "walk": {
-      "bob": 0.045,
+      "bob": 0.02,
       "lean": 0.05,
       "leanSpeed": 3
     },
     "run": {
-      "bob": 0.06,
+      "bob": 0.026,
       "lean": 0.09,
       "leanSpeed": 5
     },
@@ -251,5 +251,66 @@
     "impactFrac": 0.5,
     "cycleMul": 1,
     "cycleByDef": {}
+  },
+  "locomotion": {
+    "about": "v90k (TTPC-154): fluid movement, Scott t1302u ('bouncing around so much'). face: the sprite's facing eases toward its target (k = approach per second, hero / mob = turn-rate caps in rad/s, strikeHero / strikeMob = caps while striking). heading: monsters' facing from a low-passed velocity vector (tau seconds) so a tiny shove never flips them; speedTau smooths the speed estimate. dt: rAF delta smoothing (alpha), frames at or above maxSmooth pass through. gait: walk/idle/run switch hysteresis (fractions). dir: the real 8-way sprite row is held until the facing is `hold` degrees (monsters) or `holdHero` degrees (hero, kept tight so the stick stays accurate) past the 22.5 degree boundary (a jostling crowd no longer flips rows). attackCommit (Scott 6:12 PM, kiting is OP): each attack slows movement to speedMul of top speed for dur seconds (wind-up through hit), soft not a root; perSkill (a number, or {speedMul,dur}) beats perBehavior beats basic/basicRanged beats the default; a value of 1 or the exempt list = movement skills, no slow; a dodge cancels it; on:false restores the old free kiting. bob: shape smooth|abs (abs = the old cusped V), phase = where in the stride the body is highest, speedFloor = bob height share at the slowest gait. mob: monster velocity easing (tiles/s^2); player contact stays a hard rule (TTPC-27). Set any 'on' to false to get the old behaviour back.",
+    "face": {
+      "on": true,
+      "k": 16,
+      "hero": 22,
+      "mob": 12,
+      "strikeHero": 60,
+      "strikeMob": 30
+    },
+    "heading": {
+      "on": true,
+      "tau": 0.07,
+      "minSpeed": 0.3,
+      "speedTau": 0.03
+    },
+    "dt": {
+      "on": true,
+      "alpha": 0.35,
+      "maxSmooth": 0.04
+    },
+    "gait": {
+      "idleHyst": 0.4,
+      "runHyst": 0.12
+    },
+        "attackCommit": {
+      "on": true,
+      "dur": 0.25,
+      "speedMul": 0.35,
+      "ease": 0.04,
+      "basic": 0.35,
+      "basicRanged": 0.5,
+      "perBehavior": {
+        "dash": 1, "ward": 1, "summon": 1, "vigil": 1, "command": 1, "tree_avatar": 1, "tree_bulwark": 1, "tree_veil": 1, "tree_rally": 1,
+        "tree_still_water": 1, "tree_colossus": 1, "projectile": 0.5
+      },
+      "perSkill": {
+        "ash_strike": 0.5, "salt_cut": 0.5, "open_vein": 0.5,
+        "pyre_arc": 0.3, "red_line": 0.3, "parting_cut": 0.3, "kiln_hook": 0.3, "from_the_dark": 0.3,
+        "anvil_bash": { "speedMul": 0.2, "dur": 0.35 }, "red_reckoning": { "speedMul": 0.2, "dur": 0.35 }
+      },
+      "exempt": ["furnace_flurry", "brine_flurry", "vanish", "rally", "sear_step", "glass_step", "salt_feint"]
+    },
+    "dir": {
+      "on": true,
+      "hold": 12,
+      "holdHero": 3
+    },
+    "bob": {
+      "shape": "smooth",
+      "phase": 0.4,
+      "speedFloor": 0.35
+    },
+    "mob": {
+      "on": true,
+      "accel": 30,
+      "decel": 40,
+      "scriptedSpeed": 7,
+    "sleep": 0.15
+    }
   }
 }

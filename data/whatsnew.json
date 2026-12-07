@@ -6,6 +6,41 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90k": {
+      "title": "What's new in v90k",
+      "intro": "Movement feels smoother: you and the monsters turn through the in-between directions instead of snapping, the bobbing is calmer, and monsters no longer shake in a crowd. Attacks now briefly slow you, so hit-and-run kiting takes commitment, and a dodge cancels that slow.",
+      "lookAt": [
+        {
+          "what": "Smoother turning",
+          "where": "Any zone: run in a circle with the stick, then stand near a pack and watch the monsters.",
+          "feel": "Your character turns through the in-between directions instead of snapping, the up-and-down bob is small, and monsters in a crowd keep a steady facing and do not shake or flip back and forth."
+        },
+        {
+          "what": "Attacks slow you briefly",
+          "where": "Hold Attack (or cast a skill) while pushing the stick away from a monster.",
+          "feel": "For a quarter second around each swing you move at about a third of full speed (heavy hitters slower, quick jabs and bolts less), but never stop dead. Hit-and-run kiting now costs you ground. Dash skills and Bellows Rush / Salt Rake are not slowed."
+        },
+        {
+          "what": "Dodge cancels it",
+          "where": "Attack, then tap Dodge in the middle of a swing.",
+          "feel": "The slow ends the instant you dodge and the roll goes its full distance."
+        }
+      ],
+      "items": [
+        {
+          "id": "smoothturn",
+          "text": "You and the monsters turn smoothly through the in-between directions, the walking bob is calmer, and monsters in a crowd no longer jitter or flip their facing."
+        },
+        {
+          "id": "commit",
+          "text": "Each attack briefly slows your movement (about a quarter second; heavy hitters more, quick jabs and bolts less) so hit-and-run kiting takes commitment. Movement skills are not slowed."
+        },
+        {
+          "id": "dodgecancel",
+          "text": "Dodge cancels the attack slow at once."
+        }
+      ]
+    },
     "v90j3": {
       "title": "What's new in v90j3",
       "intro": "The Ash Ward dome now covers your whole hero, the free Cinder Bloom from Drowned Furnace uses the painted fire flower, Dodge no longer sits on top of open menus, and the staging Test window docks to the side so you can watch a fight.",
