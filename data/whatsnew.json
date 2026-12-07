@@ -6,6 +6,36 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90l": {
+      "title": "What's new in v90l",
+      "intro": "Weapons and armor now show on your hero, and they grow as they awaken. A glowing weapon or a set of armor gets brighter, throws more embers and changes shape as you push it up the stages.",
+      "lookAt": [
+        {
+          "what": "Kiln's Due and the Ashmarch Sentinel",
+          "where": "Equip Kiln's Due (Cinder Warden) or the Ashmarch Sentinel set, then open the Awaken panel and raise the stage.",
+          "feel": "The blade glows and sheds embers more at each stage and changes shape at stage 4. The Sentinel set shows charred spaulders with glowing seams. Both now have a light hammered-metal and leather texture."
+        },
+        {
+          "what": "Last-Shift Plate, Firstcut Crown, Pushbeetle Mail",
+          "where": "Equip one of them (Warden) and raise its awaken stage.",
+          "feel": "Each piece glows brighter and sheds more embers as it awakens. At stage 4 it reshapes: horned spaulders and teeth on the plate, an antler crest on the crown, horns and ember scales on the mail. At stage 5 a heat haze rises around it."
+        }
+      ],
+      "items": [
+        {
+          "id": "growgear",
+          "text": "Weapons and armor you wear now visibly grow as they awaken: more glow, more embers, and a new shape from stage 4."
+        },
+        {
+          "id": "newarmor",
+          "text": "New worn looks for the Last-Shift Plate, the Firstcut Crown and the Pushbeetle Mail."
+        },
+        {
+          "id": "gtexture",
+          "text": "Kiln's Due and the Ashmarch Sentinel have a light metal and leather surface texture."
+        }
+      ]
+    },
     "v90k": {
       "title": "What's new in v90k",
       "intro": "Movement feels smoother: you and the monsters turn through the in-between directions instead of snapping, the bobbing is calmer, and monsters no longer shake in a crowd. Attacks now briefly slow you, so hit-and-run kiting takes commitment, and a dodge cancels that slow.",

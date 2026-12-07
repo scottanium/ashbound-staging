@@ -1,0 +1,361 @@
+{
+  "about": "TTPC-155 (Scott pt1302u): worn gear art. Which item shows which art on the hero, per class. Weapon/armor art is a baked overlay layer (same rig, camera and 8 facings as assets/heroes/<class>/) drawn over the hero after the helm; the body is a holdout in the bake, so the layer is already cut where the body covers it. Glow and embers are drawn live by js/ab-gearlook.js from the bright ember pixels of each layer. Stage = the item's active awaken stage (0-5). Turn everything off with enabled false or ?gear=0. To add an item: bake its layer (/workspace/ashbound-gfx/real/src/gear/), pack with real/src/gear/pack_gear.py into assets/gear/<class>/<variant>/ (and <variant>_sh with the shield-look idle only), add an entry under items. Armor entries (v90l2): items.<id>.slot = chest | helm | weapon picks the equipment slot and the draw role; the same variants / glow.byStage / embers.perSecByStage / aura.fromStage apply, so armor grows with the awaken stage exactly like a weapon.",
+  "enabled": true,
+  "items": {
+    "kilns_due": {
+      "class": "warden",
+      "slot": "weapon",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/kd_a/",
+          "shieldPath": "assets/gear/warden/kd_a_sh/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/kd_b/",
+          "shieldPath": "assets/gear/warden/kd_b_sh/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.0,
+          0.35,
+          0.5,
+          0.65,
+          0.85,
+          1.1
+        ],
+        "spreadPx": 5,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          2,
+          4,
+          7,
+          13
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      },
+      "aura": {
+        "fromStage": 5,
+        "color": "#ff4a10",
+        "alpha": 0.16,
+        "radiusPx": 22
+      }
+    },
+    "ashen_last_watch_plate": {
+      "class": "warden",
+      "slot": "chest",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/ls_a/",
+          "shieldPath": "assets/gear/warden/ls_a_sh/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/ls_b/",
+          "shieldPath": "assets/gear/warden/ls_b_sh/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0,
+          0.3,
+          0.45,
+          0.6,
+          0.85,
+          1.1
+        ],
+        "spreadPx": 5,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          1,
+          2,
+          5,
+          10
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      },
+      "aura": {
+        "fromStage": 5,
+        "color": "#ff4a10",
+        "alpha": 0.16,
+        "radiusPx": 22
+      },
+      "about": "Last-Shift Plate (chest). Stages 0-3: lamed spaulders, hourglass kiln-door plate. Stages 4-5: horned spaulders with ember tips, ember cracks over the plate, a jaw of teeth; heat aura at stage 5."
+    },
+    "ashen_sallow_crown": {
+      "class": "warden",
+      "slot": "helm",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/crown_a/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/crown_b/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0,
+          0.3,
+          0.45,
+          0.6,
+          0.9,
+          1.15
+        ],
+        "spreadPx": 5,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          1,
+          2,
+          5,
+          9
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      },
+      "aura": {
+        "fromStage": 5,
+        "color": "#ff4a10",
+        "alpha": 0.16,
+        "radiusPx": 22
+      },
+      "about": "Firstcut Crown (helm). Stages 0-3: riveted root-bark closed helm with an ember eye slit. Stages 4-5: an antler crest of ember-tipped branches and root veins."
+    },
+    "ashen_beetle_mail": {
+      "class": "warden",
+      "slot": "chest",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/beetle_a/",
+          "shieldPath": "assets/gear/warden/beetle_a_sh/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/beetle_b/",
+          "shieldPath": "assets/gear/warden/beetle_b_sh/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0,
+          0.25,
+          0.4,
+          0.55,
+          0.8,
+          1.05
+        ],
+        "spreadPx": 5,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          1,
+          2,
+          4,
+          9
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      },
+      "aura": {
+        "fromStage": 5,
+        "color": "#ff4a10",
+        "alpha": 0.16,
+        "radiusPx": 22
+      },
+      "about": "Pushbeetle Mail (chest). Stages 0-3: overlapping carapace scales with a few ember glints and scale-ringed sleeves. Stages 4-5: horned shoulders, more ember scales, a spine ridge and ember cracks."
+    }
+  },
+  "sets": {
+    "ashmarch_sentinel": {
+      "class": "warden",
+      "about": "The Warden's fire set (+1 Searing Brand). Worn look: a baked armor layer (charred kiln-iron spaulders with ember seams and eyes, a kiln-door chest plate with a glowing grate, a kiln-door buckle; assets/gear/warden/sentinel/) from layer.fromPieces worn pieces, plus the set's dye on the hero (primary = cloth, leather, metal). Glow and embers come from the layer's ember pixels and grow with pieces worn.",
+      "minPieces": 2,
+      "dye": {
+        "primary": "#7a2812",
+        "leather": "#5a4232",
+        "metal": "#8a6a48"
+      },
+      "trimGlow": {
+        "color": "#ff6a1a",
+        "byPieces": {
+          "2": 0.2,
+          "3": 0.35,
+          "4": 0.45,
+          "5": 0.6,
+          "6": 0.85
+        },
+        "spreadPx": 4,
+        "pulseS": 2.2,
+        "pulse": 0.18,
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        }
+      },
+      "embers": {
+        "perSecByPieces": {
+          "5": 1.5,
+          "6": 3
+        }
+      },
+      "layer": {
+        "path": "assets/gear/warden/sentinel/",
+        "shieldPath": "assets/gear/warden/sentinel_sh/",
+        "fromPieces": 2
+      },
+      "embersCfg": {
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      }
+    }
+  },
+  "test": {
+    "about": "Staging test hook: ?gearstage=0..5 forces the awaken stage of worn gear art (look only; stats unchanged)."
+  }
+}
