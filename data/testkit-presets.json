@@ -393,14 +393,22 @@
       "ember": {
         "trees": [
           "ember",
-          "warden",
-          "brand"
+          "brand",
+          "warden"
         ],
         "stats": {
           "energy": 0.7,
           "vitality": 0.3
         },
         "primaryTo": 40,
+        "genChain": [
+          "cinder_spark"
+        ],
+        "bar": [
+          "ash_ward",
+          "cinder_bloom",
+          "slag_rain"
+        ],
         "weapon": "cinder_staff",
         "set": null,
         "uniques": {
@@ -412,7 +420,8 @@
           "armor": "ashen_silt_shroud",
           "boots": "ashen_kilnwalker",
           "belt": "ashen_borrowed_second"
-        }
+        },
+        "meetClassWeaponReqs": true
       },
       "warden": {
         "trees": [
