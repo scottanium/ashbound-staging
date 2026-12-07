@@ -6,6 +6,23 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90m": {
+      "title": "What's new in v90m",
+      "intro": "The Ember Quick build is now a ranged Energy caster. The big button throws Cinder Spark, the bar is Ember spells and Ash Ward, and the loadout is caster gear headed by Twinflame Rod.",
+      "lookAt": [
+        {
+          "what": "Ember Quick build",
+          "where": "Test Grounds (or TEST tools): pick the Ember subclass and tap Quick build, then fight the dummy.",
+          "feel": "Cinder Spark is the big attack button, a ranged spell. The bar leads with Ash Ward, Cinder Bloom and Clinker Fall, not melee strikes. Your spent stats go mostly into Energy, and you are holding a staff (Twinflame Rod), not a saber."
+        }
+      ],
+      "items": [
+        {
+          "id": "embercast",
+          "text": "Ember Quick build is a ranged Energy caster: Cinder Spark on the big button, Ember spells on the bar, Energy stats, and caster gear headed by Twinflame Rod."
+        }
+      ]
+    },
     "v90l": {
       "title": "What's new in v90l",
       "intro": "Weapons and armor now show on your hero, and they grow as they awaken. A glowing weapon or a set of armor gets brighter, throws more embers and changes shape as you push it up the stages.",

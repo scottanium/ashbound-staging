@@ -393,20 +393,25 @@
       "ember": {
         "trees": [
           "ember",
-          "brand",
-          "warden"
+          "warden",
+          "brand"
         ],
         "stats": {
-          "strength": 0.55,
-          "energy": 0.15,
+          "energy": 0.7,
           "vitality": 0.3
         },
         "primaryTo": 40,
-        "weapon": "salt_saber",
-        "set": "ashmarch_sentinel",
+        "weapon": "cinder_staff",
+        "set": null,
         "uniques": {
-          "weapon": "ashen_branded_saber",
-          "amulet": "ashen_unbanked_loop"
+          "weapon": "ashen_coalcaller_staff",
+          "amulet": "ashen_kiln_tyrants_collar",
+          "helm": "ashen_kindlers_hood",
+          "gloves": "ashen_spoken_grip",
+          "ring1": "ashen_longwater_loop",
+          "armor": "ashen_silt_shroud",
+          "boots": "ashen_kilnwalker",
+          "belt": "ashen_borrowed_second"
         }
       },
       "warden": {
@@ -691,24 +696,35 @@
         "tarred"
       ],
       "ember": [
-        "tempered",
         "kindled",
-        "searing",
-        "of_the_colossus",
-        "brutal",
-        "of_deadliness",
+        "lucid",
+        "of_focus",
+        "wise",
+        "of_the_sage",
+        "vivid",
+        "of_the_owl",
         "of_cinders",
-        "swift",
+        "searing",
+        "of_alacrity",
+        "of_reach",
+        "of_clarity",
+        "tranquil",
+        "of_absorption",
+        "of_deadliness",
+        "brutal",
         "robust",
         "of_the_warden",
         "of_the_sentinel",
-        "bracing",
-        "of_iron",
-        "of_vigor",
         "amber",
         "pale",
         "arc",
-        "tarred"
+        "tarred",
+        "bracing",
+        "of_iron",
+        "of_vigor",
+        "tempered",
+        "of_the_colossus",
+        "swift"
       ],
       "warden": [
         "robust",
