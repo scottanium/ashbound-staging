@@ -68,9 +68,17 @@
   }
 
   // ---- worn items ---------------------------------------------------------
+  /* v90n: an item only counts when it is ACTIVE: the sheet leaves a worn item out when its level / Strength / Dexterity
+     requirement is not met (index.html Re), and sheet.activeUids lists the ones it kept. Worn-but-inactive class weapons give
+     no bonus and no cost. Knob: data/uniques-ttpc120.json rules.requireActive (default true). Without a sheet list (virtual players) everything worn counts. */
+  function isActive(p, it) {
+    var st = root.ASHBOUND && root.ASHBOUND.state, sh = st && st.player === p ? st.sheet : null;
+    if (!sh || !Array.isArray(sh.activeUids) || R().requireActive === false) return true;
+    return sh.activeUids.indexOf(it.uid) >= 0;
+  }
   function worn(p) {
     var out = {}, eq = (p && p.equipment) || {}, k, it;
-    for (k in eq) { it = eq[k]; if (it && it.uniqueId && ALL.indexOf(it.uniqueId) >= 0) { out[it.uniqueId] = it; } }
+    for (k in eq) { it = eq[k]; if (it && it.uniqueId && ALL.indexOf(it.uniqueId) >= 0 && isActive(p, it)) { out[it.uniqueId] = it; } }
     return out;
   }
   var wornCache = { p: null, t: -1, map: {} };

@@ -172,6 +172,40 @@
     }
     return reqs;
   }
+  /* v90n: after gear is rolled, every worn item must be ACTIVE (sheet.activeUids, the game's own requirement test in index.html Re).
+     An inactive item gets the Strength / Dexterity it is short moved in: unspent points first, then from the biggest other base stat.
+     "have" is measured with the item taken off, because the game discounts the item's own Strength / Dexterity bonus. Data: testkit-presets.json meetWornReqs. */
+  function meetWornReqs(p) {
+    var o = S(), eq = p && p.equipment, keys = ["strength", "dexterity"], iter, slot, it, k, other, have, need, take, donor, n, changed, act, inactive, ids;
+    if (P().meetWornReqs === false || !o || !eq || !B || !B.se) return 0;
+    var moved = 0, pairs = { strength: "str", dexterity: "dex" };
+    for (iter = 0; iter < 8; iter++) {
+      B.se(); act = (o.sheet && o.sheet.activeUids) || null;
+      if (!act) return moved;
+      inactive = [];
+      for (slot in eq) { it = eq[slot]; if (it && it.slot && act.indexOf(it.uid) < 0) inactive.push(slot); }
+      if (!inactive.length) return moved;
+      changed = false;
+      for (n = 0; n < inactive.length; n++) {
+        slot = inactive[n]; it = eq[slot];
+        delete eq[slot]; B.se(); have = { strength: o.sheet.str, dexterity: o.sheet.dex }; eq[slot] = it;
+        for (k = 0; k < keys.length; k++) {
+          need = (it[k === 0 ? "reqStr" : "reqDex"] || 0) - (have[keys[k]] || 0);
+          if (!(need > 0)) continue;
+          take = Math.min(need, p.statPoints | 0);
+          if (take > 0) { p.base[keys[k]] += take; p.statPoints -= take; need -= take; moved += take; changed = true; }
+          if (need > 0) {
+            donor = null;
+            for (other in p.base) if (keys.indexOf(other) < 0 || other !== keys[k]) if (other !== keys[k] && (p.base[other] || 0) > need && (!donor || p.base[other] > p.base[donor])) donor = other;
+            if (donor) { p.base[donor] -= need; p.base[keys[k]] += need; moved += need; changed = true; }
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    B.se();
+    return moved;
+  }
   function spendStats(p, preset) {
     var w = preset.stats || {}, order = P().statOrder || ["strength", "dexterity", "vitality", "energy"];
     var total = 0, k;
@@ -908,6 +942,7 @@
         if (p.equipment[k]) { applyMaxUpgrades(p.equipment[k]); applyAwaken(p.equipment[k], "full"); }
       });
     }
+    meetWornReqs(p);
     fillFlasks(p);
     if (B.se) B.se();
     if (o.sheet) { p.hp = o.sheet.life; p.mana = o.sheet.mana; }

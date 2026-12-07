@@ -1204,6 +1204,8 @@
         }
         if (t.id === "ember" && def.type === "active" && rankOf(e, "heart_of_the_sunken_kiln") > 0) {
           const hp = skillDef("heart_of_the_sunken_kiln").params;
+          // v90n: generator casts (Cinder Spark and any genspend generator) do not count toward everyNthCast; params.generatorsCount true = old rule.
+          if (hp.generatorsCount === false && root.ABGen && root.ABGen.isGen && root.ABGen.isGen(def.id)) return;
           heartCount += 1;
           if (heartCount % (hp.everyNthCast || 3) === 0) freeBloom(e, hp.freeBloomRadiusMul || 1.5, "heart");
         }
