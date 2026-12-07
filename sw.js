@@ -1,3 +1,4 @@
+// v90l: worn gear that grows as it awakens (weapons and armor: glow, embers, reshape at stage 4, heat aura at 5), Last-Shift Plate / Firstcut Crown / Pushbeetle Mail worn art, light surface texture on Kiln's Due and the Ashmarch Sentinel: js/ab-gearlook.js, js/ab-heroreal.js, js/ab-data.js, data/gear-look.json, assets/gear/warden/*, index.html (one fx call); no balance changes.
 // v90k: smoother movement (eased facing and heading, smooth stride bob, no sprite-row flicker, monsters ease their speed), attacks briefly slow you (attackCommit) and a dodge cancels it: js/ab-anim.js, ab-feel.js, ab-physics.js, ab-combat.js + data/anim.json locomotion block; no balance changes.
 // v90j3: hero-sized painted Ash Ward dome (fromHero, covers the whole character), painted Drowned Furnace free Cinder Bloom (scaled by freeBloomRadiusMul), Dodge hidden on every modal panel, Test tray docks to the left edge with dummy DPS on top: js/ab-skillfx.js, js/ab-skilltree.js, js/ab-testtray.js, js/ab-hudedit.js, js/ab-heroreal.js, data/skill-fx-art.json, data/test-grounds.json, index.html.
 // v90j2: painted Ash Ward dome (replaces the crisp white ward circle), painted fire blast under the Searing Brand swing, painted 'use it now' ring: js/ab-skillfx.js + data/skill-fx-art.json + assets/fx/ember-fx.webp (re-baked atlas, index.html hides its crisp ward ring when the dome is up).
@@ -143,6 +144,7 @@ self.addEventListener('install', (event) => {
     './js/ab-books.js',
     './js/ab-affixes.js',
     './data/books.json',
+    './data/gear-look.json',
     './js/ab-zonekeep.js',
     './js/ab-craft.js',
     './js/ab-bus.js',
@@ -254,6 +256,7 @@ self.addEventListener('install', (event) => {
     './js/ab-tree-stalker.js',
     './js/ab-hero2.js',
     './data/models-hd.json',
+    './js/ab-gearlook.js',
     './js/ab-heroreal.js',
     './data/heroes-real.json',
     './js/ab-enemyreal.js',
