@@ -110,7 +110,10 @@
       stats: bag.stats || base.stats || { vitality: 1 },
       primaryTo: bag.primaryTo != null ? bag.primaryTo : base.primaryTo,
       set: bag.set || null,
-      uniques: bag.uniques || {}
+      uniques: bag.uniques || {},
+      genChain: bag.genChain || null,
+      bar: bag.bar || null,
+      meetClassWeaponReqs: !!bag.meetClassWeaponReqs
     };
   }
 
@@ -150,12 +153,46 @@
     p.tree && (p.tree.testBonus = 0);
   }
 
+  /* v90m2: read the class weapon's real Strength / Dexterity requirements from unique + base data.
+     A preset with meetClassWeaponReqs spends only the points needed to meet those, then the usual weights. */
+  function classWeaponStatReqs(p) {
+    var cls = (p && p.classId) || "", list = D().uniques || [], bases = D().itemBases || [];
+    var reqs = { strength: 0, dexterity: 0 }, i, j, u, b, rs, rd;
+    for (i = 0; i < list.length; i++) {
+      u = list[i];
+      if (!u || !u.classWeapon || u.classId !== cls) continue;
+      b = null;
+      if (u.baseId) {
+        for (j = 0; j < bases.length; j++) if (bases[j] && bases[j].id === u.baseId) { b = bases[j]; break; }
+      }
+      rs = (u.reqStr != null ? u.reqStr : ((b && b.reqStr) || 0)) | 0;
+      rd = (u.reqDex != null ? u.reqDex : ((b && b.reqDex) || 0)) | 0;
+      if (rs > reqs.strength) reqs.strength = rs;
+      if (rd > reqs.dexterity) reqs.dexterity = rd;
+    }
+    return reqs;
+  }
   function spendStats(p, preset) {
     var w = preset.stats || {}, order = P().statOrder || ["strength", "dexterity", "vitality", "energy"];
     var total = 0, k;
     for (k in w) if (w[k] > 0) total += w[k];
     if (total <= 0) { w = { vitality: 1 }; total = 1; }
-    var left = p.statPoints | 0, i, n, got = 0;
+    var left = p.statPoints | 0, i, n, got = 0, need, add;
+    if (preset && preset.meetClassWeaponReqs) {
+      need = classWeaponStatReqs(p);
+      for (i = 0; i < order.length; i++) {
+        k = order[i];
+        if (!(need[k] > 0) || left <= 0) continue;
+        add = need[k] - (p.base[k] || 0);
+        if (add < 0) add = 0;
+        if (add > left) add = left;
+        if (add > 0) {
+          p.base[k] = (p.base[k] || 0) + add;
+          p.statPoints -= add;
+          left = p.statPoints;
+        }
+      }
+    }
     for (i = 0; i < order.length; i++) {
       k = order[i];
       if (!(w[k] > 0) || left <= 0) continue;
@@ -198,7 +235,32 @@
     if (p.tree) p.tree.books = {};
     if (ABTree.derive) ABTree.derive(p);
   }
-  function spendTrees(p, preset) {
+  /* v90m2: a subclass preset may pin the generator chain (big button) and the 1-4 skill bar.
+     Missing fields leave the default fill / "tree with the most points" chain alone.
+     A short bar list leaves the remaining slots empty (remembered with the empty token so auto-fill does not put leftover melee actives there). */
+  function applyPresetBarAndGens(p, preset) {
+    var skillOf = root.ASHBOUND && ASHBOUND.skill, i, id, bar, mem, emptyTok;
+    if (preset && Array.isArray(preset.genChain) && preset.genChain.length) {
+      if (root.ABGen && ABGen.setChain) ABGen.setChain(p, preset.genChain);
+      else p.genChain = preset.genChain.slice();
+    }
+    if (preset && Array.isArray(preset.bar) && preset.bar.length) {
+      emptyTok = ((((root.ASHBOUND_DATA || {}).skillbar || {}).headerBar || {}).keepEmptyToken) || "__empty__";
+      bar = [null, null, null, null];
+      mem = [null, null, null, null];
+      for (i = 0; i < 4; i++) {
+        id = preset.bar[i];
+        if (id) { bar[i] = id; mem[i] = null; }
+        else mem[i] = emptyTok;
+      }
+      p.bar = bar;
+      p.barMemory = mem;
+    } else {
+      p.bar = [null, null, null, null];
+    }
+    if (root.ABSkillBar && ABSkillBar.fill) ABSkillBar.fill(p, skillOf);
+  }
+    function spendTrees(p, preset) {
     if (!root.ABTree || !ABTree.active) return;
     if (!ABTree.active(p) && ABTree.fresh) p.tree = ABTree.fresh(p.classId);
     if (!ABTree.active(p)) return;
@@ -218,8 +280,7 @@
       if (!progressed) break;
     }
     if (ABTree.derive) ABTree.derive(p);
-    p.bar = [null, null, null, null];
-    if (root.ABSkillBar && ABSkillBar.fill) ABSkillBar.fill(p, root.ASHBOUND && ASHBOUND.skill);
+    applyPresetBarAndGens(p, preset);
   }
 
   function baseById(id) {
