@@ -61,6 +61,10 @@
   "ilvlCap": 54,
   "meetWornReqs": true,
   "meetWornReqsAbout": "v90n: after a Quick build rolls gear, any worn item that is inactive because the hero is short on Strength or Dexterity gets just enough points moved in (from unspent points first, then from the biggest other base stat) so everything worn is active. Level is always met (item level is capped at the hero level). false = leave the preset spend as is.",
+  "meetClassWeapon": true,
+  "meetClassWeaponAbout": "v90o: Quick build also builds the hero's own class weapon for real (same drop path, Gear rarity and awakening as chosen) and makes sure the hero can equip it in the real equip check, using the item's final Strength / Dexterity requirement. false = skip.",
+  "meetWornDonors": ["vitality", "energy", "strength", "dexterity"],
+  "meetWornDonorsAbout": "v90o: when a worn item or the class weapon needs more Strength / Dexterity than unspent points cover, the points come from these stats in this order (Vitality first, never the stat being raised, never below 1).",
   "slots": [
     "weapon",
     "offhand",

@@ -1285,7 +1285,13 @@
   "hudEditor": {
     "defaultLayout": {
       "about": "v89f (Scott t1243u): the DEFAULT HUD layout, from Scott's own Copy-layout export of 2026-12-05 (ABHUD1 code: centres as % of the safe area, scale per control, vp = viewport it was made on, safe = [left, right, top, bottom] insets it was made with, idle = HUD fade %). Used for every orientation and hand that has no saved layout of its own, and by Edit HUD > Reset. A layout the player saved keeps winning for the sides they saved. enabled false = the old CSS positions. js/ab-hudedit.js.",
+      "legacySkillOrder": {
+      "about": "v90o: the v89f default (Scott's 2026-12-05 export) had Skill 1 top-right and Skill 4 bottom-left, so the buttons read 4 3 2 1 from bottom-left to top-right. Scott wants 1 2 3 4 bottom-left to top-right, then 5 (Ultimate). Default fixed above. A SAVED layout whose four skill buttons sit exactly on these old default spots (saved while the old default was showing, never moved) is shown with the fixed order; any layout where a skill button was moved is left alone. false = never touch saved layouts.",
       "enabled": true,
+      "tol": 0.35,
+      "c": {"skill1": [87, 74.6], "skill2": [81.5, 74.6], "skill3": [77.3, 83.3], "skill4": [77.3, 94.6]}
+    },
+    "enabled": true,
       "vp": [
         874,
         402
@@ -1304,24 +1310,24 @@
           0.803
         ],
         "skill1": [
-          87,
-          74.6,
-          0.852
+          77.3,
+          94.6,
+          0.845
         ],
         "skill2": [
-          81.5,
-          74.6,
-          0.853
-        ],
-        "skill3": [
           77.3,
           83.3,
           0.849
         ],
+        "skill3": [
+          81.5,
+          74.6,
+          0.853
+        ],
         "skill4": [
-          77.3,
-          94.6,
-          0.845
+          87,
+          74.6,
+          0.852
         ],
         "ult": [
           92.9,

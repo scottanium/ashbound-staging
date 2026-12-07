@@ -688,7 +688,7 @@
    "heroTiles": 1.33,
    "heightMul": 1.28,
    "widthMul": 1.32,
-   "footPad": 0.14
+   "footPad": 0.14, "groundBelow": 0.1, "padBottom": 0.05, "groundBelowAbout": "v90o: the dome bottom rim sits 0.1 tile under the ground ring centre (anchored on the ring, not the lifted sprite); padBottom = transparent share of the sprite under the rim. Remove groundBelow for the v90j3 anchor."
   }
  },
  "ready": {

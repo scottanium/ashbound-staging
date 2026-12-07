@@ -6,6 +6,41 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90o": {
+      "title": "What's new in v90o",
+      "intro": "Quick build can equip your class weapon, the skill buttons read 1 2 3 4 again, and the Ash Ward bubble sits on the ground.",
+      "lookAt": [
+        {
+          "what": "Class weapon on a Quick build",
+          "where": "Test Grounds: Quick build the Ember subclass, then pick Kiln's Due from the Test Vendor and tap Equip.",
+          "feel": "It equips with no Dexterity or Strength message. If it ever needs more Dexterity than you have, the extra points come out of Vitality, not Energy."
+        },
+        {
+          "what": "Skill button order",
+          "where": "Any screen with the skill buttons around the big attack button.",
+          "feel": "1 is bottom-left, then 2, 3, 4 going up and to the right, then the Ultimate (5). Layouts you moved yourself are left alone."
+        },
+        {
+          "what": "Ash Ward bubble",
+          "where": "Cast Ash Ward with the Cinder Warden.",
+          "feel": "The bubble wraps the whole body, with its lower edge around the glowing ground ring at your feet instead of floating above it."
+        }
+      ],
+      "items": [
+        {
+          "id": "qbcw",
+          "text": "Quick build checks the real class weapon (rarity and awakening included) and moves Dexterity or Strength in from Vitality if it needs more."
+        },
+        {
+          "id": "hudorder",
+          "text": "Skill buttons are numbered 1 2 3 4 from bottom-left to top-right again."
+        },
+        {
+          "id": "wardground",
+          "text": "The Ash Ward bubble is anchored on the ground ring and wraps your feet."
+        }
+      ]
+    },
     "v90n": {
       "title": "What's new in v90n",
       "intro": "Spells no longer get a bonus from Strength-gear Enhanced Damage, Quick builds now wear only gear they can actually use, and the Drowned Furnace free bloom only counts real spells.",
