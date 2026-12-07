@@ -6,6 +6,45 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90n": {
+      "title": "What's new in v90n",
+      "intro": "Spells no longer get a bonus from Strength-gear Enhanced Damage, Quick builds now wear only gear they can actually use, and the Drowned Furnace free bloom only counts real spells.",
+      "lookAt": [
+        {
+          "what": "Spells and Enhanced Damage",
+          "where": "Test Grounds: Quick build a Cinder Warden (Warden, Ember), a Briar Stalker or a Reed Caller, then hit the dummy and compare spell hits with the old numbers.",
+          "feel": "Spell hits are no longer boosted by Enhanced Damage on your gear (Ember is unchanged because its caster gear has none). Weapon skills and basic attacks still get it. Briar, Reed and Warden spells hit noticeably softer than before."
+        },
+        {
+          "what": "Quick build weapon requirements",
+          "where": "Test Grounds: pick the Brand subclass (or any Reed Caller subclass) and tap Quick build, then open the character sheet.",
+          "feel": "Your weapon and armor are all active, none are greyed out with a lock. Brand now swings its Oath Blade. A few points are moved into Strength or Dexterity to make that work. A class weapon only gives its bonus while you meet its requirements."
+        },
+        {
+          "what": "Drowned Furnace free bloom",
+          "where": "Cinder Warden with Drowned Furnace: hold the big button (Cinder Spark) with nothing else, then cast Ash Ward, Cinder Bloom and Clinker Fall.",
+          "feel": "Cinder Spark on its own never makes a free bloom. Every 3rd real spell you cast does."
+        }
+      ],
+      "items": [
+        {
+          "id": "spellsed",
+          "text": "Spells no longer get a bonus from Strength-gear Enhanced Damage. Weapon skills and basic attacks still do."
+        },
+        {
+          "id": "qbreqs",
+          "text": "Quick builds now meet the weapon and armor requirements of what they wear (Brand's Oath Blade, Reed Caller coats and a few Bell Chanter pieces)."
+        },
+        {
+          "id": "cwactive",
+          "text": "A class weapon like Kiln's Due only gives its bonus and cost while you can actually use it."
+        },
+        {
+          "id": "furnace",
+          "text": "Drowned Furnace's free bloom only counts real spells, not Cinder Spark."
+        }
+      ]
+    },
     "v90l3": {
       "title": "What's new in v90l3",
       "intro": "Your most awakened gear now looks sharper on the hero, and the game only loads art for what you are actually wearing.",

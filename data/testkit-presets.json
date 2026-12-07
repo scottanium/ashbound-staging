@@ -59,6 +59,8 @@
   ],
   "defaultMix": "none",
   "ilvlCap": 54,
+  "meetWornReqs": true,
+  "meetWornReqsAbout": "v90n: after a Quick build rolls gear, any worn item that is inactive because the hero is short on Strength or Dexterity gets just enough points moved in (from unspent points first, then from the biggest other base stat) so everything worn is active. Level is always met (item level is capped at the hero level). false = leave the preset spend as is.",
   "slots": [
     "weapon",
     "offhand",

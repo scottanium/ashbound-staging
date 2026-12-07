@@ -465,12 +465,13 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Fire crits deal 1.75 times damage and ignore 25% of fire resist. Every 3rd cast is a free bloom, 1.5 times as wide.",
+      "about": "Fire crits deal 1.75 times damage and ignore 25% of fire resist. Every 3rd spell you cast (the big-button generator does not count) is a free bloom, 1.5 times as wide.",
       "notes": [],
       "params": {
         "fireCritMult": 1.75,
         "fireResistIgnore": 25,
         "everyNthCast": 3,
+        "generatorsCount": false,
         "freeBloomRadiusMul": 1.5
       }
     },

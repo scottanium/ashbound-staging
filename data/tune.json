@@ -11,6 +11,8 @@
   "playerDmgMul": 0.88,
   "spellFlatMul": 0.4,
   "spellFlatCap": 0.3,
+  "spellUsesGearEdmg": false,
+  "spellUsesGearEdmgAbout": "v90n: false = spells and other non-weapon skills use only the main-stat spell/skill damage part of Enhanced Damage (sheet.edmgSpell), not gear Enhanced Damage affixes. Weapon skills, basic attacks and hirelings keep gear Enhanced Damage. true = the v90m2 rule. Read by abSkillEdmg in index.html.",
   "weaponSkillFlatFull": true,
   "weaponSkillFlatMul": 0.45,
   "weaponSkillFlatPlain": true,
