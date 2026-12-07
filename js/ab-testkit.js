@@ -172,32 +172,58 @@
     }
     return reqs;
   }
+  /* v90o: the REAL class weapon of this hero, built the way the Test Vendor builds it (same drop path, rarity, awakening),
+     so its requirement is the final one the equip check will read (item.reqStr / item.reqDex after tier scaling), not the data default. */
+  function realClassWeapons(p) {
+    var cls = (p && p.classId) || "", list = D().uniques || [], out = [], i, it, rar = Q.rarity || P().defaultRarity || "legendary";
+    if (!B || !B.dropUnique) return out;
+    for (i = 0; i < list.length; i++) {
+      if (!list[i] || !list[i].classWeapon || list[i].classId !== cls) continue;
+      try { it = B.dropUnique(list[i].id, capIlvl(p.level || 1), rar); } catch (e) { it = null; }
+      if (!it) continue;
+      if (Q.awaken === "full") { try { applyMaxUpgrades(it); applyAwaken(it, "full"); } catch (e2) {} }
+      out.push(it);
+    }
+    return out;
+  }
   /* v90n: after gear is rolled, every worn item must be ACTIVE (sheet.activeUids, the game's own requirement test in index.html Re).
-     An inactive item gets the Strength / Dexterity it is short moved in: unspent points first, then from the biggest other base stat.
-     "have" is measured with the item taken off, because the game discounts the item's own Strength / Dexterity bonus. Data: testkit-presets.json meetWornReqs. */
+     An inactive item gets the Strength / Dexterity it is short moved in: unspent points first, then from the donor stats in
+     data testkit-presets.json meetWornDonors order (v90o: Vitality first, then the others by size; never the stat being raised).
+     "have" is measured with the item taken off, because the game discounts the item's own Strength / Dexterity bonus.
+     v90o: the hero's own class weapon (built for real, awakening included) is checked too, as if it replaced the worn weapon,
+     so the Quick build can always equip it. Data: testkit-presets.json meetWornReqs, meetClassWeapon, meetWornDonors. */
   function meetWornReqs(p) {
-    var o = S(), eq = p && p.equipment, keys = ["strength", "dexterity"], iter, slot, it, k, other, have, need, take, donor, n, changed, act, inactive, ids;
+    var o = S(), eq = p && p.equipment, keys = ["strength", "dexterity"], iter, slot, it, k, have, need, take, donor, n, changed, act, list, d, saved, order, j, cand;
     if (P().meetWornReqs === false || !o || !eq || !B || !B.se) return 0;
-    var moved = 0, pairs = { strength: "str", dexterity: "dex" };
+    var moved = 0, extra = (P().meetClassWeapon === false) ? [] : realClassWeapons(p).filter(function (w) { return (w.reqLevel || 1) <= (p.level || 1); });
+    order = P().meetWornDonors || ["vitality", "energy", "strength", "dexterity"];
+    function haveWithout(slotKey) {
+      var held = eq[slotKey], r;
+      delete eq[slotKey]; B.se(); r = { strength: o.sheet.str, dexterity: o.sheet.dex };
+      if (held) eq[slotKey] = held;
+      return r;
+    }
     for (iter = 0; iter < 8; iter++) {
       B.se(); act = (o.sheet && o.sheet.activeUids) || null;
       if (!act) return moved;
-      inactive = [];
-      for (slot in eq) { it = eq[slot]; if (it && it.slot && act.indexOf(it.uid) < 0) inactive.push(slot); }
-      if (!inactive.length) return moved;
+      list = [];
+      for (slot in eq) { it = eq[slot]; if (it && it.slot && act.indexOf(it.uid) < 0) list.push({ it: it, slot: slot }); }
+      for (j = 0; j < extra.length; j++) list.push({ it: extra[j], slot: "weapon", cw: true });
       changed = false;
-      for (n = 0; n < inactive.length; n++) {
-        slot = inactive[n]; it = eq[slot];
-        delete eq[slot]; B.se(); have = { strength: o.sheet.str, dexterity: o.sheet.dex }; eq[slot] = it;
+      for (n = 0; n < list.length; n++) {
+        it = list[n].it; have = haveWithout(list[n].slot);
+        /* the class weapon must be wearable from the hero's own points alone (not only while other gear's Strength is on), so swapping gear never locks it */
+        if (list[n].cw) have = { strength: Math.min(have.strength, p.base.strength || 0), dexterity: Math.min(have.dexterity, p.base.dexterity || 0) };
         for (k = 0; k < keys.length; k++) {
           need = (it[k === 0 ? "reqStr" : "reqDex"] || 0) - (have[keys[k]] || 0);
           if (!(need > 0)) continue;
           take = Math.min(need, p.statPoints | 0);
           if (take > 0) { p.base[keys[k]] += take; p.statPoints -= take; need -= take; moved += take; changed = true; }
-          if (need > 0) {
-            donor = null;
-            for (other in p.base) if (keys.indexOf(other) < 0 || other !== keys[k]) if (other !== keys[k] && (p.base[other] || 0) > need && (!donor || p.base[other] > p.base[donor])) donor = other;
-            if (donor) { p.base[donor] -= need; p.base[keys[k]] += need; moved += need; changed = true; }
+          for (j = 0; j < order.length && need > 0; j++) {
+            donor = order[j];
+            if (donor === keys[k] || !(p.base[donor] > 1)) continue;
+            d = Math.min(need, p.base[donor] - 1);
+            p.base[donor] -= d; p.base[keys[k]] += d; need -= d; moved += d; changed = true;
           }
         }
       }
@@ -212,7 +238,8 @@
     for (k in w) if (w[k] > 0) total += w[k];
     if (total <= 0) { w = { vitality: 1 }; total = 1; }
     var left = p.statPoints | 0, i, n, got = 0, need, add;
-    if (preset && preset.meetClassWeaponReqs) {
+    if (preset && preset.meetClassWeaponReqs && P().meetClassWeapon === false) {
+      /* v90o: with meetClassWeapon on (default) meetWornReqs does this after gear, from the real item, taking points from Vitality first */
       need = classWeaponStatReqs(p);
       for (i = 0; i < order.length; i++) {
         k = order[i];

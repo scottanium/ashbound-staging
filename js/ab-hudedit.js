@@ -116,7 +116,18 @@
     }
     return out;
   }
-  function sideLay(side) { var sv = savedData().sides[side]; return sv && Object.keys(sv).length ? sv : defaultLay(); }
+  /* v90o: a saved layout whose four skill buttons still sit exactly on the old v89f default spots (4 3 2 1 from bottom-left) is shown
+     in the fixed 1 2 3 4 order. Layouts where any skill button was moved are untouched. Data: ui.json hudEditor.defaultLayout.legacySkillOrder. */
+  function fixLegacySkills(sv) {
+    var L = (cfg().defaultLayout || {}).legacySkillOrder, ids = ["skill1", "skill2", "skill3", "skill4"], i, a, b, out, tol;
+    if (!L || L.enabled === false || !L.c || !sv) return sv;
+    tol = +L.tol || 0.35;
+    for (i = 0; i < 4; i++) { a = sv[ids[i]]; b = L.c[ids[i]]; if (!a || !b || Math.abs(a.x - b[0]) > tol || Math.abs(a.y - b[1]) > tol) return sv; }
+    out = {}; for (i in sv) out[i] = sv[i];
+    for (i = 0; i < 4; i++) { a = sv[ids[3 - i]]; out[ids[i]] = { x: a.x, y: a.y, s: a.s }; }
+    return out;
+  }
+  function sideLay(side) { var sv = savedData().sides[side]; return sv && Object.keys(sv).length ? fixLegacySkills(sv) : defaultLay(); }
   function activeSide() { return st.editing && st.draft ? st.draft : sideLay(sideKey()); }
   function entry(id) { var a = activeSide(); return a && a[id] ? a[id] : null; }
 

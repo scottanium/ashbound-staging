@@ -183,12 +183,16 @@
       ht = S * tiles * (AU.heightMul == null ? 1.22 : AU.heightMul) * br;
       wd = S * tiles * (AU.widthMul == null ? 1.28 : AU.widthMul) * br;
       footIn = S * (AU.footPad == null ? 0.12 : AU.footPad);
-      cy = base.y - ht / 2 + footIn - LIFT * 0.5;
+      if (AU.groundBelow != null) {
+        /* v90o: anchor on the GROUND RING (base.y), not the lifted sprite: the dome's visible bottom sits groundBelow tiles under the ring centre
+           (sprite padBottom = transparent share of the sprite under the rim), so the bubble wraps the feet and the ring */
+        cy = base.y + S * AU.groundBelow + ht * (AU.padBottom || 0) - ht / 2;
+      } else cy = base.y - ht / 2 + footIn - LIFT * 0.5;
     } else {
       wd = S * AU.size[0] * br; ht = S * AU.size[1] * br;
       cy = base.y - S * (AU.cy == null ? 0.58 : AU.cy) - LIFT * 0.5;
     }
-    lastAuraBox = { id: b.id, x: cx - wd / 2, y: cy - ht / 2, w: wd, h: ht, tiles: tiles, S: S, head: tiles ? base.y - LIFT * 0.5 - tiles * S : null, feet: tiles ? base.y - LIFT * 0.5 : null };
+    lastAuraBox = { id: b.id, x: cx - wd / 2, y: cy - ht / 2, w: wd, h: ht, tiles: tiles, S: S, head: tiles ? base.y - LIFT * 0.5 - tiles * S : null, feet: tiles ? base.y - LIFT * 0.5 : null, ground: base.y };
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, al);
     ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], cx - wd / 2, cy - ht / 2, wd, ht);
     var sh = AU.shimmer;
