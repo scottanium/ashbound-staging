@@ -5,7 +5,7 @@
 (function (w) {
   "use strict";
   var BUDGET = 40 * 1048576;
-  var MAX_COMPOSITES = 80;
+  var MAX_COMPOSITES = 80; var COMP_BUDGET = 40 * 1048576; var compBytes = 0; /* v90l2 */
   var atlasses = new Map(); /* url -> {img, bytes, at, url} */
   var atlasBytes = 0;
   var evictCount = 0;
@@ -27,6 +27,16 @@
   var activeGearBase = null; /* v90l: the variant's main layer path (kept while a shield idle path is active) */
   var activeGear = { set: null, chest: null, helm: null, weapon: null }; var GEAR_ROLES = ["set", "chest", "helm", "weapon"]; /* draw order */ /* v90l: role -> {path, base} of the worn gear layers */
   function gearKeep(url) { var r, a; for (r in activeGear) { a = activeGear[r]; if (a && (url.indexOf(a.path) === 0 || url.indexOf(a.base) === 0)) return true; } return false; }
+  var lastGearKey = null, gearPruned = 0; /* v90l2: worn-only gear sheets */
+  /* v90l2 (Scott: only load sheets for gear actually worn): when the worn gear changes, drop every gear atlas that is no longer worn so
+     an unequipped / lower-stage / swapped layer never sits in memory (its manifest stays: it is tiny) */
+  function pruneGear() {
+    atlasses.forEach(function (v, k) {
+      if (k.indexOf("assets/gear/") !== 0 && k.indexOf("/assets/gear/") < 0) return;
+      if (gearKeep(k)) return;
+      atlasBytes = Math.max(0, atlasBytes - (v.bytes || 0)); atlasses.delete(k); gearPruned++;
+    });
+  }
   var gearFailed = {}; /* v90l: a missing gear layer is skipped, never refetched every frame */
   var activeNeedsMask = false;
   var lastAnimDrawn = null;
@@ -181,11 +191,15 @@
     if (/\/(strike|run)\.webp$/.test(url)) return 3;
     return 2;
   }
+  function isGearUrl(k) { return k.indexOf("assets/gear/") >= 0; }
+  function poolBytes(g) { var t = 0; atlasses.forEach(function (v, k) { if (isGearUrl(k) === g) t += v.bytes; }); return t; }
+  function gearBudget() { var G = w.ASHBOUND_DATA && w.ASHBOUND_DATA.gearLook; return (((G && G.memory && G.memory.gearAtlasMB) || 64)) * 1048576; }
   function evict(need, keepUrl) {
-    while (atlasBytes + need > BUDGET && atlasses.size) {
+    var gp = !!keepUrl && isGearUrl(keepUrl), cap = gp ? gearBudget() : BUDGET; /* v90l2: gear sheets have their own pool (2x sheets are 4x the decoded bytes), so they never push the hero body atlases out */
+    while (poolBytes(gp) + need > cap && atlasses.size) {
       var best = null, bestPri = 99, bestAt = Infinity;
       atlasses.forEach(function (v, k) {
-        if (k === keepUrl) return;
+        if (k === keepUrl || isGearUrl(k) !== gp) return;
         var pri = evictPriority(k);
         if (pri < bestPri || (pri === bestPri && v.at < bestAt)) {
           bestPri = pri;
@@ -343,9 +357,13 @@
     var G = look && look.gear && look.gear.byRole && look.gear.byRole[role];
     if (!G || !G.path) { activeGear[role] = null; if (role === "weapon") activeGearPath = activeGearBase = null; return null; }
     var path = (look.shield && anim === "idle" && G.shieldPath) ? G.shieldPath : G.path; /* shield looks hold the blade differently only in idle (same as the helm *_shield layers) */
+    var gbase = G.path;
+    if (gearFailed[path] && G.path1x && G.path1x !== G.path) { /* v90l2: a 2x sheet that will not load falls back to the 1x layer */
+      gbase = G.path1x; path = (look.shield && anim === "idle" && G.shield1x) ? G.shield1x : G.path1x;
+    }
     if (gearFailed[path]) { activeGear[role] = null; if (role === "weapon") activeGearPath = null; return null; }
-    activeGear[role] = { path: path, base: G.path };
-    if (role === "weapon") { activeGearBase = G.path; activeGearPath = path; }
+    activeGear[role] = { path: path, base: gbase };
+    if (role === "weapon") { activeGearBase = gbase; activeGearPath = path; }
     var gm = manifests.get(path);
     if (!gm) {
       var mk = "man:" + path;
@@ -364,21 +382,22 @@
     var url = gm.path + rec.file, ent = atlasses.get(url);
     if (!ent) { loadImage(url).catch(function () {}); return null; }
     ent.at = performance.now();
-    return { img: ent.img, rec: rec, kind: path, role: role };
+    return { img: ent.img, rec: rec, kind: path, role: role, px: rec.px || gm.px || 1 };
   }
 
-  function outlined(src, alpha) {
+  function outlined(src, alpha, t) {
+    t = t || 1; /* v90l2: t = composite px scale (2x gear composites keep the same 1-hero-px outline) */
     var c = document.createElement("canvas");
-    c.width = src.width + 2; c.height = src.height + 2;
+    c.width = src.width + 2 * t; c.height = src.height + 2 * t;
     var g = c.getContext("2d");
     if (alpha > 0) {
-      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (dx || dy) g.drawImage(src, 1 + dx, 1 + dy);
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (dx || dy) g.drawImage(src, t + dx * t, t + dy * t);
       g.globalCompositeOperation = "source-in";
       g.fillStyle = "rgba(10,8,6," + alpha + ")";
       g.fillRect(0, 0, c.width, c.height);
       g.globalCompositeOperation = "source-over";
     }
-    g.drawImage(src, 1, 1);
+    g.drawImage(src, t, t);
     return c;
   }
 
@@ -408,6 +427,8 @@
       gkey = look.gear.key;
       GEAR_ROLES.forEach(function (r) { if (!look.gear.byRole[r]) { activeGear[r] = null; if (r === "weapon") activeGearPath = activeGearBase = null; return; } var L = gearFor(look, anim, r); if (L) GL.push(L); else gkey += "~" + r; });
     } else { GEAR_ROLES.forEach(function (r) { activeGear[r] = null; }); activeGearPath = activeGearBase = null; }
+    var gk2 = (typeof look === "object" && look.gear && look.gear.key) || "-";
+    if (gk2 !== lastGearKey) { lastGearKey = gk2; pruneGear(); composites.clear(); compBytes = 0; } /* drop stale 2x composites with the unworn sheets */
     var ol = outlineAlpha();
     var base = (cfg && cfg.baseDye) || "ashguard";
     var dkey = fac ? (maskEnt ? (dye || "custom") : base) : base;
@@ -424,43 +445,52 @@
     }
     GL.forEach(function (L) { /* each foot-aligned like the helm; grow the canvas to fit */
       var gr_ = L.rec, gfr = ((fr % gr_.frames) + gr_.frames) % gr_.frames, gdir = ((dir % gr_.dirs) + gr_.dirs) % gr_.dirs;
-      L.w = gr_.cell[0]; L.h = gr_.cell[1]; L.dx = foot[0] - gr_.foot[0]; L.dy = foot[1] - gr_.foot[1];
-      L.sx = gfr * L.w; L.sy = gdir * L.h;
+      /* v90l2: px = bake scale of the layer (2 = 2x bake for the stage 4-5 looks); layout stays in hero (1x) px */
+      var lpx = gr_.px || L.px || 1; L.px = lpx; L.cw = gr_.cell[0]; L.ch = gr_.cell[1];
+      L.w = L.cw / lpx; L.h = L.ch / lpx; L.dx = foot[0] - gr_.foot[0] / lpx; L.dy = foot[1] - gr_.foot[1] / lpx;
+      L.sx = gfr * L.cw; L.sy = gdir * L.ch;
       if (gr_.trim) { /* per-frame trimmed cells (pack_gear.py): offs = crop position in render coords, foot in render coords */
         var of_ = gr_.offs && gr_.offs[gdir] && gr_.offs[gdir][gfr];
-        if (of_) { L.dx += of_[0]; L.dy += of_[1]; } else L.empty = true;
+        if (of_) { L.dx += of_[0] / lpx; L.dy += of_[1] / lpx; } else L.empty = true;
       }
       if (L.empty) return;
       var gx0 = Math.min(-ox, L.dx), gy0 = Math.min(-oy, L.dy), gx1 = Math.max(W - ox, L.dx + L.w), gy1 = Math.max(Hh - oy, L.dy + L.h);
       ox = -gx0; oy = -gy0; W = Math.ceil(gx1 - gx0); Hh = Math.ceil(gy1 - gy0);
     });
     GL = GL.filter(function (L) { return !L.empty; });
+    var P = 1; GL.forEach(function (L) { if (L.px > P) P = L.px; }); /* v90l2: composite scale = the finest worn layer (body/helm are upscaled to it, scaleToGame brings it back down) */
     var c = document.createElement("canvas");
-    c.width = W; c.height = Hh;
+    c.width = W * P; c.height = Hh * P;
     var g = c.getContext("2d");
-    g.drawImage(ent.img, fr * cw, dir * ch, cw, ch, ox, oy, cw, ch);
+    if (P > 1) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; }
+    g.drawImage(ent.img, fr * cw, dir * ch, cw, ch, ox * P, oy * P, cw * P, ch * P);
     if (fac && maskEnt) {
-      if (ox || oy || W !== cw || Hh !== ch) {
+      if (ox || oy || W !== cw || Hh !== ch || P > 1) {
         var bc = document.createElement("canvas"); bc.width = cw; bc.height = ch;
         bc.getContext("2d").drawImage(ent.img, fr * cw, dir * ch, cw, ch, 0, 0, cw, ch);
         applyDye(bc, maskEnt.img, rec, fr, dir, fac);
-        g.clearRect(0, 0, W, Hh); g.drawImage(bc, ox, oy);
+        g.clearRect(0, 0, c.width, c.height); g.drawImage(bc, ox * P, oy * P, cw * P, ch * P);
       } else applyDye(c, maskEnt.img, rec, fr, dir, fac);
     }
-    if (H) g.drawImage(H.img, H.sx, H.sy, hw, hh, ox + hx, oy + hy, hw, hh);
-    GL.forEach(function (L) { g.drawImage(L.img, L.sx, L.sy, L.w, L.h, ox + L.dx, oy + L.dy, L.w, L.h); });
-    var out = ol > 0 ? outlined(c, ol) : c;
-    var pad = ol > 0 ? 1 : 0;
-    var F = { c: out, cx: foot[0] + ox + pad, cy: foot[1] + oy + pad };
+    if (H) g.drawImage(H.img, H.sx, H.sy, hw, hh, (ox + hx) * P, (oy + hy) * P, hw * P, hh * P);
+    GL.forEach(function (L) { g.drawImage(L.img, L.sx, L.sy, L.cw, L.ch, (ox + L.dx) * P, (oy + L.dy) * P, L.w * P, L.h * P); });
+    var out = ol > 0 ? outlined(c, ol, P) : c;
+    var pad = ol > 0 ? P : 0; /* canvas px */
+    var F = { c: out, cx: (foot[0] + ox) * P + pad, cy: (foot[1] + oy) * P + pad, px: P };
     if (look && look.gear && w.ABGearLook) { /* v90l: glow source for the live gear fx (built once per composite) */
       try {
         var srcs = {};
-        GL.forEach(function (L) { srcs[L.role] = { img: L.img, sx: L.sx, sy: L.sy, w: L.w, h: L.h, x: ox + L.dx, y: oy + L.dy }; });
-        F.gear = { worn: look.gear, g: ABGearLook.glowCanvas(out.width, out.height, pad, srcs, look.gear) || {}, w: out.width, h: out.height };
+        GL.forEach(function (L) { /* the glow source stays at hero (1x) resolution; a 2x layer is shrunk once per composite */
+          var sw = Math.ceil(L.w), sh = Math.ceil(L.h);
+          if (L.px > 1) { var lc = document.createElement("canvas"); lc.width = sw; lc.height = sh; var lg = lc.getContext("2d"); lg.imageSmoothingEnabled = true; lg.imageSmoothingQuality = "high"; lg.drawImage(L.img, L.sx, L.sy, L.cw, L.ch, 0, 0, sw, sh); srcs[L.role] = { img: lc, sx: 0, sy: 0, w: sw, h: sh, x: ox + L.dx, y: oy + L.dy }; }
+          else srcs[L.role] = { img: L.img, sx: L.sx, sy: L.sy, w: L.w, h: L.h, x: ox + L.dx, y: oy + L.dy };
+        });
+        F.gear = { worn: look.gear, g: ABGearLook.glowCanvas(out.width / P, out.height / P, pad / P, srcs, look.gear) || {}, w: out.width / P, h: out.height / P };
       } catch (e) { F.gear = null; }
     }
     composites.set(key, F);
-    if (composites.size > MAX_COMPOSITES) composites.delete(composites.keys().next().value);
+    F.bytes = out.width * out.height * 4; compBytes += F.bytes;
+    while (composites.size > MAX_COMPOSITES || (compBytes > COMP_BUDGET && composites.size > 8)) { var ok = composites.keys().next().value; compBytes -= composites.get(ok).bytes || 0; composites.delete(ok); } /* v90l2: 2x composites are 4x the bytes: bound them by memory too */
     return F;
   }
 
@@ -473,15 +503,16 @@
     var tiles = cfgVal(cfg, "heightTiles", 1.33);
     var s = r || 53;
     var target = tiles * s * D;
-    var sc = target / charH;
-    if (Math.abs(sc - 1) < 0.04) return F;
+    var sc = target / charH, fpx = F.px || 1; /* v90l2: fpx > 1 = a 2x composite: always scale down to game size (supersampled gear) */
+    if (fpx === 1 && Math.abs(sc - 1) < 0.04) return F;
+    sc = sc / fpx;
     var scKey = Math.round(sc * 1000);
     if (F._scKey === scKey && F._scaled) return F._scaled;
     var c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(F.c.width * sc));
     c.height = Math.max(1, Math.round(F.c.height * sc));
     var g = c.getContext("2d");
-    g.imageSmoothingEnabled = true;
+    g.imageSmoothingEnabled = true; if (fpx > 1) g.imageSmoothingQuality = "high";
     g.drawImage(F.c, 0, 0, c.width, c.height);
     var out = { c: c, cx: F.cx * sc, cy: F.cy * sc, gear: F.gear || null };
     F._scKey = scKey;
@@ -644,7 +675,7 @@
     return {
       on: enabled(), look: lastLook, atlasMB: +(atlasBytes / 1048576).toFixed(2),
       atlasses: atlasses.size, composites: composites.size, root: !!root, looks: [...manifests.keys()], classes: [...classCfgs.keys()],
-      evicts: evictCount, helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), gearLook: w.ABGearLook ? ABGearLook.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
+      evicts: evictCount, gearPruned: gearPruned, hdComposites: Array.from(composites.values()).filter(function (f) { return (f.px || 1) > 1; }).length, atlasBytes: atlasBytes, bodyBytes: poolBytes(false), gearBytes: poolBytes(true), compBytes: compBytes, gearAtlasses: Array.from(atlasses.keys()).filter(function (k) { return k.indexOf('assets/gear/') >= 0; }), helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), gearLook: w.ABGearLook ? ABGearLook.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
     };
   };
 

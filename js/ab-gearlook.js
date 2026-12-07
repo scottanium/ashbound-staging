@@ -13,6 +13,9 @@
   function qs() { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(); } }
   var Q = qs();
   function on() { var g = G(); return !!(g && g.enabled !== false && Q.get("gear") !== "0"); }
+  /* v90l2 (Scott's middle path): 2x bakes only for the stage 4-5 looks (variant.hdPath) and the full Sentinel set (layer.hiPath, from layer.hiFromPieces pieces).
+     Only the worn layer's sheets are ever requested. data gear-look.json hd:false or ?hd=0 -> the 1x layers (also the fallback if a 2x sheet fails). */
+  function hdOn() { var g = G(); return !!(g && g.hd !== false && Q.get("hd") !== "0"); }
   function lowFx() { var C = w.ASHBOUND_CONFIG || {}; return !!C.LOW_FX; }
   function forcedStage() {
     var C = w.ASHBOUND_CONFIG || {}, s = Q.get("gearstage");
@@ -37,13 +40,14 @@
     var st = activeStage(it), v = (cfg.variants || []).find(function (x) { return (x.stages || []).indexOf(st) >= 0; }) || (cfg.variants || [])[0];
     if (!v) return null;
     var gl = cfg.glow || {}, em = cfg.embers || {};
-    return { role: role, id: itemId(it), stage: st, path: v.path, shieldPath: v.shieldPath || null, glow: +((gl.byStage || [])[st] || 0), glowCfg: gl,
+    var hd = hdOn() && v.hdPath;
+    return { role: role, id: itemId(it), stage: st, hd: !!hd, path1x: v.path, shield1x: v.shieldPath || null, path: hd ? v.hdPath : v.path, shieldPath: hd ? (v.hdShieldPath || v.shieldPath || null) : (v.shieldPath || null), glow: +((gl.byStage || [])[st] || 0), glowCfg: gl,
       embers: +((em.perSecByStage || [])[st] || 0), emCfg: em, aura: (cfg.aura && st >= (cfg.aura.fromStage || 9)) ? cfg.aura : null };
   }
   /* t = hero type (warden, ...); P = player; returns null or {key, byRole, layers, weapon, set} */
   function worn(t, P) {
     if (!on() || !P || !P.equipment) return null;
-    var eq = P.equipment, g = G(), fs = forcedStage(), sig = t + "|" + fs, setCount = {};
+    var eq = P.equipment, g = G(), fs = forcedStage(), sig = t + "|" + fs + "|" + (hdOn() ? "hd" : "sd"), setCount = {};
     Object.keys(eq).forEach(function (k) {
       var it = eq[k]; if (!it) return;
       if (it.setId) setCount[it.setId] = (setCount[it.setId] || 0) + 1;
@@ -73,9 +77,10 @@
       best.embers = byCount((best.cfg.embers || {}).perSecByPieces, best.pieces);
       best.dye = best.cfg.dye ? "gear:" + best.id : null;
       var ly = best.cfg.layer;
-      best.layer = (ly && ly.path && best.pieces >= (ly.fromPieces || best.cfg.minPieces || 2)) ? { path: ly.path, shieldPath: ly.shieldPath || null } : null;
+      best.layer = (ly && ly.path && best.pieces >= (ly.fromPieces || best.cfg.minPieces || 2)) ? { path: ly.path, shieldPath: ly.shieldPath || null, hd: false } : null;
+      if (best.layer && ly.hiPath && hdOn() && best.pieces >= (ly.hiFromPieces || 99)) best.layer = { path: ly.hiPath, shieldPath: ly.hiShieldPath || ly.shieldPath || null, hd: true };
       out.set = best;
-      if (best.layer) out.byRole.set = { role: "set", path: best.layer.path, shieldPath: best.layer.shieldPath, glow: best.glow, glowCfg: tg, embers: best.embers, emCfg: best.cfg.embersCfg || {}, aura: null };
+      if (best.layer) out.byRole.set = { role: "set", hd: best.layer.hd, path1x: ly.path, shield1x: ly.shieldPath || null, path: best.layer.path, shieldPath: best.layer.shieldPath, glow: best.glow, glowCfg: tg, embers: best.embers, emCfg: best.cfg.embersCfg || {}, aura: null };
     }
     ROLE_ORDER.forEach(function (r) { var L = out.byRole[r]; if (L) { out.layers.push(L); out.key += r + ":" + L.path + ";"; } });
     if (best) out.key += "s:" + best.id + (best.glow > 0 ? "+g" : "") + ";";
@@ -186,8 +191,8 @@
     var wn = lastWorn;
     return { on: on(), particles: parts.length, fx: lastFx, worn: wn ? { key: wn.key,
       weapon: wn.weapon && { id: wn.weapon.id, stage: wn.weapon.stage, path: wn.weapon.path, glow: wn.weapon.glow, embers: wn.weapon.embers },
-      layers: wn.layers.map(function (L) { return { role: L.role, id: L.id, stage: L.stage, path: L.path, glow: L.glow, embers: L.embers, aura: !!L.aura }; }),
+      layers: wn.layers.map(function (L) { return { role: L.role, id: L.id, stage: L.stage, hd: !!L.hd, path: L.path, glow: L.glow, embers: L.embers, aura: !!L.aura }; }),
       set: wn.set && { id: wn.set.id, pieces: wn.set.pieces, glow: wn.set.glow } } : null };
   }
-  w.ABGearLook = { on: on, worn: worn, dye: dye, glowCanvas: glowCanvas, fx: fx, stats: stats, activeStage: activeStage };
+  w.ABGearLook = { on: on, hdOn: hdOn, worn: worn, dye: dye, glowCanvas: glowCanvas, fx: fx, stats: stats, activeStage: activeStage };
 })(window);
