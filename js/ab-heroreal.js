@@ -23,6 +23,11 @@
   var HERO_TYPES = { warden: 1, caller: 1, stalker: 1, reaver: 1, chanter: 1 };
   var activePath = null;
   var activeHelmPath = null;
+  var activeGearPath = null; /* v90l: worn gear overlay layer (weapon) */
+  var activeGearBase = null; /* v90l: the variant's main layer path (kept while a shield idle path is active) */
+  var activeGear = { set: null, chest: null, helm: null, weapon: null }; var GEAR_ROLES = ["set", "chest", "helm", "weapon"]; /* draw order */ /* v90l: role -> {path, base} of the worn gear layers */
+  function gearKeep(url) { var r, a; for (r in activeGear) { a = activeGear[r]; if (a && (url.indexOf(a.path) === 0 || url.indexOf(a.base) === 0)) return true; } return false; }
+  var gearFailed = {}; /* v90l: a missing gear layer is skipped, never refetched every frame */
   var activeNeedsMask = false;
   var lastAnimDrawn = null;
   var lastFallbackAnim = null;
@@ -126,7 +131,7 @@
     var baseName = (cfg && cfg.baseDye) || "ashguard";
     if (!name || name === baseName) return null;
     var tab = dyeTable();
-    var src = tab[name] || (tab.presets && tab.presets[name]);
+    var src = tab[name] || (tab.presets && tab.presets[name]) || (w.ABGearLook && ABGearLook.dye(name)); /* v90l: gear:<setId> = a worn set's dye (data/gear-look.json) */
     if (!src) return null;
     var B = tab[baseName] || FALLBACK_DYES[baseName] || ASHGUARD;
     var p = hex(src.primary || B.primary);
@@ -158,15 +163,18 @@
     var base = (cfg && cfg.baseDye) || "ashguard";
     var dye = (qs().get("dye") || (mine && P && P.dye) || base);
     if (dye && typeof dye === "object") dye = dye.id || dye.name || base;
+    /* v90l TTPC-155: worn gear art (js/ab-gearlook.js, data/gear-look.json); a worn set brings its own dye */
+    var gear = (eq && w.ABGearLook) ? ABGearLook.worn(t, P) : null;
+    if (gear && gear.set && gear.set.dye && !qs().get("dye")) dye = gear.set.dye;
     var id = tier;
     if (shield && (!cfg || !cfg.looks || cfg.looks[tier + "_shield"])) id = tier + "_shield";
     else if (twoH && cfg && cfg.looks && cfg.looks[tier + "_2h"]) id = tier + "_2h";
     if (cfg && cfg.looks && !cfg.looks[id]) id = cfg.looks[tier] ? tier : (cfg.defaultLook || "cloth");
-    return { tier: tier, shield: id.indexOf("_shield") > 0, helm: helm, dye: String(dye || base), id: id, label: t === "warden" ? id : t + ":" + id };
+    return { tier: tier, shield: id.indexOf("_shield") > 0, helm: helm, dye: String(dye || base), id: id, label: t === "warden" ? id : t + ":" + id, gear: gear };
   }
 
   function evictPriority(url) {
-    if (activePath && url.indexOf(activePath) !== 0 && (!activeHelmPath || url.indexOf(activeHelmPath) !== 0)) return 0;
+    if (activePath && url.indexOf(activePath) !== 0 && (!activeHelmPath || url.indexOf(activeHelmPath) !== 0) && !gearKeep(url)) return 0;
     if (/_mask\.webp$/.test(url) && !activeNeedsMask) return 1;
     if (/\/idle\.webp$/.test(url)) return 5;
     if (/\/walk\.webp$/.test(url)) return 4;
@@ -329,6 +337,36 @@
     return { img: ent.img, rec: rec, kind: kind };
   }
 
+  /* v90l TTPC-155: the worn weapon's baked overlay layer (same rig/camera as the hero), shield looks use their own bake */
+  function gearFor(look, anim, role) {
+    role = role || "weapon";
+    var G = look && look.gear && look.gear.byRole && look.gear.byRole[role];
+    if (!G || !G.path) { activeGear[role] = null; if (role === "weapon") activeGearPath = activeGearBase = null; return null; }
+    var path = (look.shield && anim === "idle" && G.shieldPath) ? G.shieldPath : G.path; /* shield looks hold the blade differently only in idle (same as the helm *_shield layers) */
+    if (gearFailed[path]) { activeGear[role] = null; if (role === "weapon") activeGearPath = null; return null; }
+    activeGear[role] = { path: path, base: G.path };
+    if (role === "weapon") { activeGearBase = G.path; activeGearPath = path; }
+    var gm = manifests.get(path);
+    if (!gm) {
+      var mk = "man:" + path;
+      if (!loading.has(mk)) {
+        var gp = fetchJSON(path + "manifest.json").then(function (m) {
+          loading.delete(mk); m.path = path; manifests.set(path, m);
+          if (m.anims && m.anims[anim]) loadImage(m.path + m.anims[anim].file).catch(function () {});
+          return m;
+        }, function () { loading.delete(mk); gearFailed[path] = true; return null; });
+        loading.set(mk, gp);
+      }
+      return null;
+    }
+    var rec = gm.anims[anim] || gm.anims.idle;
+    if (!rec) return null;
+    var url = gm.path + rec.file, ent = atlasses.get(url);
+    if (!ent) { loadImage(url).catch(function () {}); return null; }
+    ent.at = performance.now();
+    return { img: ent.img, rec: rec, kind: path, role: role };
+  }
+
   function outlined(src, alpha) {
     var c = document.createElement("canvas");
     c.width = src.width + 2; c.height = src.height + 2;
@@ -365,10 +403,15 @@
     if (!look || !look.helm || look.helm === "none") activeHelmPath = null;
     var H = (typeof look === "object") ? helmFor(look, anim, cfg) : null;
     lastHelmKind = H ? H.kind : null;
+    var GL = [], gkey = "-"; /* v90l: worn gear layers in draw order (set armor, chest, helm, weapon) */
+    if (typeof look === "object" && look.gear && look.gear.byRole) {
+      gkey = look.gear.key;
+      GEAR_ROLES.forEach(function (r) { if (!look.gear.byRole[r]) { activeGear[r] = null; if (r === "weapon") activeGearPath = activeGearBase = null; return; } var L = gearFor(look, anim, r); if (L) GL.push(L); else gkey += "~" + r; });
+    } else { GEAR_ROLES.forEach(function (r) { activeGear[r] = null; }); activeGearPath = activeGearBase = null; }
     var ol = outlineAlpha();
     var base = (cfg && cfg.baseDye) || "ashguard";
     var dkey = fac ? (maskEnt ? (dye || "custom") : base) : base;
-    var key = m.path + "|" + anim + "|" + dir + "|" + fr + "|" + dkey + "|" + (H ? H.kind : "-") + "|" + ol;
+    var key = m.path + "|" + anim + "|" + dir + "|" + fr + "|" + dkey + "|" + (H ? H.kind : "-") + "|" + ol + "|" + gkey;
     if (composites.has(key)) { var hit = composites.get(key); composites.delete(key); composites.set(key, hit); return hit; }
     var ox = 0, oy = 0, W = cw, Hh = ch, hx = 0, hy = 0, hw = 0, hh = 0;
     if (H) {
@@ -379,6 +422,19 @@
       ox = -x0; oy = -y0; W = Math.ceil(x1 - x0); Hh = Math.ceil(y1 - y0);
       H.sx = hfr * hw; H.sy = hdir * hh;
     }
+    GL.forEach(function (L) { /* each foot-aligned like the helm; grow the canvas to fit */
+      var gr_ = L.rec, gfr = ((fr % gr_.frames) + gr_.frames) % gr_.frames, gdir = ((dir % gr_.dirs) + gr_.dirs) % gr_.dirs;
+      L.w = gr_.cell[0]; L.h = gr_.cell[1]; L.dx = foot[0] - gr_.foot[0]; L.dy = foot[1] - gr_.foot[1];
+      L.sx = gfr * L.w; L.sy = gdir * L.h;
+      if (gr_.trim) { /* per-frame trimmed cells (pack_gear.py): offs = crop position in render coords, foot in render coords */
+        var of_ = gr_.offs && gr_.offs[gdir] && gr_.offs[gdir][gfr];
+        if (of_) { L.dx += of_[0]; L.dy += of_[1]; } else L.empty = true;
+      }
+      if (L.empty) return;
+      var gx0 = Math.min(-ox, L.dx), gy0 = Math.min(-oy, L.dy), gx1 = Math.max(W - ox, L.dx + L.w), gy1 = Math.max(Hh - oy, L.dy + L.h);
+      ox = -gx0; oy = -gy0; W = Math.ceil(gx1 - gx0); Hh = Math.ceil(gy1 - gy0);
+    });
+    GL = GL.filter(function (L) { return !L.empty; });
     var c = document.createElement("canvas");
     c.width = W; c.height = Hh;
     var g = c.getContext("2d");
@@ -392,9 +448,17 @@
       } else applyDye(c, maskEnt.img, rec, fr, dir, fac);
     }
     if (H) g.drawImage(H.img, H.sx, H.sy, hw, hh, ox + hx, oy + hy, hw, hh);
+    GL.forEach(function (L) { g.drawImage(L.img, L.sx, L.sy, L.w, L.h, ox + L.dx, oy + L.dy, L.w, L.h); });
     var out = ol > 0 ? outlined(c, ol) : c;
     var pad = ol > 0 ? 1 : 0;
     var F = { c: out, cx: foot[0] + ox + pad, cy: foot[1] + oy + pad };
+    if (look && look.gear && w.ABGearLook) { /* v90l: glow source for the live gear fx (built once per composite) */
+      try {
+        var srcs = {};
+        GL.forEach(function (L) { srcs[L.role] = { img: L.img, sx: L.sx, sy: L.sy, w: L.w, h: L.h, x: ox + L.dx, y: oy + L.dy }; });
+        F.gear = { worn: look.gear, g: ABGearLook.glowCanvas(out.width, out.height, pad, srcs, look.gear) || {}, w: out.width, h: out.height };
+      } catch (e) { F.gear = null; }
+    }
     composites.set(key, F);
     if (composites.size > MAX_COMPOSITES) composites.delete(composites.keys().next().value);
     return F;
@@ -419,7 +483,7 @@
     var g = c.getContext("2d");
     g.imageSmoothingEnabled = true;
     g.drawImage(F.c, 0, 0, c.width, c.height);
-    var out = { c: c, cx: F.cx * sc, cy: F.cy * sc };
+    var out = { c: c, cx: F.cx * sc, cy: F.cy * sc, gear: F.gear || null };
     F._scKey = scKey;
     F._scaled = out;
     return out;
@@ -568,6 +632,11 @@
       var hm = manifests.get(activeHelmPath), hr = hm && hm.anims && hm.anims[anim];
       if (!(hr && atlasses.has(hm.path + hr.file))) { if (hm && hr) loadImage(hm.path + hr.file).catch(function () {}); return false; }
     }
+    for (var rk in activeGear) { /* v90l: worn gear layers must have the pose too */
+      var ag = activeGear[rk]; if (!ag) continue;
+      var gm = manifests.get(ag.base), gr2 = gm && gm.anims && gm.anims[anim];
+      if (gm && gr2 && !atlasses.has(gm.path + gr2.file)) { loadImage(gm.path + gr2.file).catch(function () {}); return false; }
+    }
     return true;
   };
   w.abRealFrames = function (anim) { var m = curManifest(); var rec = m && m.anims && m.anims[anim]; return rec ? rec.frames : 0; };
@@ -575,7 +644,7 @@
     return {
       on: enabled(), look: lastLook, atlasMB: +(atlasBytes / 1048576).toFixed(2),
       atlasses: atlasses.size, composites: composites.size, root: !!root, looks: [...manifests.keys()], classes: [...classCfgs.keys()],
-      evicts: evictCount, helm: lastHelmKind, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
+      evicts: evictCount, helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), gearLook: w.ABGearLook ? ABGearLook.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
     };
   };
 

@@ -60,6 +60,8 @@
     ["uniquesTrees", "data/uniques-trees.json", true],
     // v88x: TTPC-120 batch (5 class weapons + 10 regular uniques), data/uniques-ttpc120.json; behaviour in js/ab-ttpc.js
     ["uniquesTtpc", "data/uniques-ttpc120.json", true],
+    // v90l TTPC-155: worn gear art (js/ab-gearlook.js). Optional: missing = no gear layers.
+    ["gearLook", "data/gear-look.json", true],
     // v84u: pickup labels, tap boxes, door guard, zone keep (js/ab-pickup.js, js/ab-zonekeep.js). Optional: missing = the old behaviour.
     ["pickup", "data/pickup.json", true],
     // v88: shared animation system (js/ab-anim.js). Optional: missing = built-in defaults.
@@ -203,6 +205,7 @@
     D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
     D.deathfx = bag.deathfx || null; // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
+    D.gearLook = bag.gearLook || null; // v90l TTPC-155: data/gear-look.json (js/ab-gearlook.js)
     D.buildCode = bag.buildCode || null; // v88b: data/buildcode.json (js/ab-buildcode.js)
     D.testkitPresets = bag.testkitPresets || null; // v88o
     D.testGrounds = bag.testGrounds || null; // v88o
