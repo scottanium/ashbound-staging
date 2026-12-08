@@ -96,7 +96,8 @@
     }
     if (r.hideZero && !Number(fmt(v, r.dp))) return null;
     txt += r.unit || "";
-    if (r.cap != null && v >= r.cap) txt += " (" + esc((labels().text || {}).cap || "cap") + ")";
+    var cap = r.cap; if (r.capTune && ((data().tune || {}).damageModel === "core") && (data().tune || {})[r.capTune] != null) cap = (data().tune || {})[r.capTune] * (r.capK || 1); /* v90w: core caps (crit damage) */
+    if (cap != null && v >= cap - 1e-6) txt += " (" + esc((labels().text || {}).cap || "cap") + ")";
     return txt;
   }
 
@@ -154,7 +155,9 @@
     var br = a && api.brk ? api.brk(a.id) : null;
     if (br) out.push(' <span class="sh-total">' + br.total + "</span>");
     out.push('</strong><button type="button" class="btn icon-x" id="stat-help-close" data-act="deselect" aria-label="Close help">\xD7</button></div>');
-    out.push('<p class="sh-text">' + esc(h.text) + "</p>");
+    var core = ((data().tune || {}).damageModel === "core") && h.coreText; /* v90w: the core damage model's real rule (data/content.json statHelp.*.coreText) */
+    var tu = data().tune || {}, tx = core ? String(h.coreText).split("{statPct}").join(String(Math.round((tu.coreStatK || 0) * 1000) / 10)).split("{critPerDex}").join(String(tu.coreCritPerDex || 0)).split("{critCap}").join(String(tu.coreCritCap || 0)).split("{dmgMul}").join(String(tu.playerDmgMul || 1)) : h.text;
+    out.push('<p class="sh-text">' + esc(tx) + "</p>");
     if (br) {
       out.push('<div class="small muted sh-break">' + esc(T.base || "Base") + " " + br.base + " \xB7 " + esc(T.gear || "Gear") + " " + (br.gear >= 0 ? "+" : "") + br.gear + " \xB7 " + esc(T.bonus || "Bonus") + " " + (br.bonus >= 0 ? "+" : "") + br.bonus + "</div>");
       var rows = (a.perPoint || []).concat(mainBonusRows(a.id, o));

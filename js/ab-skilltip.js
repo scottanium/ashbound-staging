@@ -61,6 +61,13 @@
   // ctx for body(): { lo, hi, kind } or null. Uses ABHitEst (index.html), the same Ni / La math the skill casts with.
   function hitCtx(e, d, rank) {
     var est = root.ABHitEst;
+    if (est && est.servant && d && d.type === "active" && d.behavior === "summon") { /* v90w: servant hit with the servant multiplier and the core step it gets */
+      var sv; try { sv = est.servant(e, d, Math.max(1, rank || 1)); } catch (x) { sv = null; }
+      if (!sv || !(sv[1] > 0)) return null;
+      var bk = root.ABTree && root.ABTree.basicHitMul ? root.ABTree.basicHitMul(e) : 1, sm = (D().tune || {}).servantDmgMul || 1;
+      var so = { lo: compact(sv[0] * bk), hi: compact(sv[1] * bk), kind: H("servant") || "Each servant hit", factors: [{ id: "servant", x: sm }] };
+      return so;
+    }
     if (!est || !d || d.type !== "active" || !(d.usesWeapon || d.damageKind === "spell")) return null;
     var r; try { r = est.skill(e, d, Math.max(1, rank || 1)); } catch (x) { return null; }
     if (!r || !(r[1] > 0)) return null;
@@ -68,17 +75,50 @@
     if (d.usesWeapon) {
       var pm = pr.physMult ? pr.physMult[0] + Math.max(0, rank - 1) * (pr.physMult[1] || 0) : 1;
       var csp = T.damageModel === "core" && T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1; /* v90r core: the skill's own % in the budget */
-      o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * csp * 100) });
+      var fs = T.weaponSkillFlatMul == null ? 1 : T.weaponSkillFlatMul; /* v90w: the real share of gear fire a weapon skill gets */
+      o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * csp * 100), fire: Math.round(pm * csp * fs * 100) });
     } else {
       var el = pr.fire ? "fire" : pr.cold ? "cold" : pr.light ? "light" : pr.poison ? "poison" : "";
-      o.kind = el ? H("spell", { elem: (HS().elems || {})[el] || el }) : H("spellNone");
+      var sf = T.spellFlatMul == null ? 1 : T.spellFlatMul; /* v90w: the real share of gear elemental damage a spell gets */
+      o.kind = el ? H("spell", { elem: (HS().elems || {})[el] || el, share: Math.round(sf * 100) }) : H("spellNone");
     }
+    o.factors = root.ABTree && root.ABTree.dmgFactors ? root.ABTree.dmgFactors(e, d) : [];
     return o;
+  }
+  /* v90w (Scott t1468u): every multiplier inside "Hits for", with its real size (data/skill-scaling.json hit.factors) */
+  function fx(x) { return "\u00d7" + (Math.round(x * 100) / 100); }
+  function factorText(f) {
+    var F = HS().factors || {}, t = F[f.id]; if (t == null) return "";
+    if (f.id === "tree" && f.band && Math.abs(f.band - 1) > 0.001 && F.treeBand != null) t = F.treeBand;
+    return fill(t, { x: fx(f.x), band: fx(f.band || 1), name: f.name || "", pct: (f.id === "poolItem" || f.id === "poolNear") ? Math.round((f.x - 1) * 1000) / 10 : Math.round(f.x * 100), now: f.now != null ? Math.round(f.now) : "", full: f.full != null ? Math.round(f.full) : "", at: f.at != null ? Math.round(f.at) : "" });
+  }
+  /* v90w r97: conditional bonuses (Ashen slot powers) are not in Hits for; each is labeled with its real size */
+  function condText(f) {
+    var C = HS().cond || {}, sp = f.spec || {}, w = C[f.type] != null ? C[f.type] : (C._default || "{name}");
+    var when = fill(w, { name: f.name || "", nearTiles: sp.nearTiles != null ? sp.nearTiles : 1.8, farTiles: sp.farTiles != null ? sp.farTiles : 5, hpPct: sp.hpPct != null ? sp.hpPct : 80, windowSec: sp.windowSec != null ? sp.windowSec : 3, max: f.maxPct != null ? Math.round(f.maxPct) : "" });
+    return fill(C.item || "{when} +{pct}%", { when: when, pct: Math.round(f.pct * 10) / 10 });
+  }
+  function factorsHtml(h) {
+    if (!h || !h.factors || !h.factors.length) return "";
+    var parts = h.factors.filter(function (f) { return !f.cond; }).map(factorText).filter(Boolean);
+    var conds = h.factors.filter(function (f) { return f.cond; }).map(condText).filter(Boolean);
+    if (!parts.length && !conds.length) return "";
+    var F = HS().factors || {}, C = HS().cond || {};
+    var t = parts.length ? fill(F.head || "{list}", { list: parts.join(" \u00b7 ") }) : "";
+    if (conds.length) t += (t ? " " : "") + fill(C.head || "Not in it: {list}", { list: conds.join(", ") });
+    return '<p class="sk-math">' + esc(t) + "</p>";
   }
   function hitHtml(h) {
     if (!h) return "";
     var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
-    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
+    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>" + factorsHtml(h);
+  }
+  /* v90w: the "Weapon damage" chip shows the skill's real weapon % (core-only skill %, tune.coreSkillPct), the same number as the kind line */
+  function applyPctChips(chips, d) {
+    var T = (D().tune || {}), csp = d && T.damageModel === "core" && T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1;
+    if (csp === 1) return chips;
+    (chips || []).forEach(function (c) { if (c.k === "Weapon damage") c.val = String(c.val).replace(/\d+(?:\.\d+)?/g, function (n) { return String(Math.round(+n * csp)); }); });
+    return chips;
   }
   function rangeVal(lo, hi) {
     var a = compact(lo), b = compact(hi);
@@ -142,6 +182,9 @@
     if (ctx.unlocked) {
       var pe = partsOf(ctx.e, ctx.d, ctx.shown), pn = nxt ? partsOf(ctx.e, ctx.d, ctx.nextRank) : null;
       applyElemChips(cur.chips, pe, pn); if (nxt) applyElemChips(nxt.chips, pn, pe);
+      applyPctChips(cur.chips, ctx.d); if (nxt) applyPctChips(nxt.chips, ctx.d);
+      if (ctx.hit && (ctx.hit.factors || []).some(function (f) { return f.id === "impact"; })) { /* v90w: the Includes line already shows the spender impact */
+        cur.chips = cur.chips.filter(function (c) { return c.k !== "Impact"; }); if (nxt) nxt.chips = nxt.chips.filter(function (c) { return c.k !== "Impact"; }); }
     }
     var arrow = T("arrow");
     // notes: description first, then numbered notes (tier 2), then notes without numbers (tier 3)
@@ -208,7 +251,7 @@
     o.push(q + " .sk-rank{margin:0 0 3px;font-size:" + np + "px;line-height:1.2;font-weight:700}");
     o.push(q + " .sk-rank.is-on{color:#8fe3a0}" + q + " .sk-rank.is-locked{color:#c9b98f}");
     o.push(q + " .sk-desc{margin:0 0 4px;font-size:" + dp + "px;line-height:var(--sk-lh,1.25);color:var(--text,#e8dccb)}");
-    o.push(q + " .sk-hit{margin:0 0 4px;line-height:1.2}" + q + " .sk-hit b{display:block;font-size:" + num(ty.hitPx, 14) + "px;color:#ffd98a;font-weight:800}" + q + " .sk-hit span{display:block;font-size:" + num(ty.kindPx, 10.5) + "px;color:#b9d6a8}");
+    o.push(q + " .sk-hit{margin:0 0 4px;line-height:1.2}" + q + " .sk-hit b{display:block;font-size:" + num(ty.hitPx, 14) + "px;color:#ffd98a;font-weight:800}" + q + " .sk-hit span{display:block;font-size:" + num(ty.kindPx, 10.5) + "px;color:#b9d6a8}" + q + " .sk-math{margin:-2px 0 4px;font-size:" + num(ty.mathPx, 10.5) + "px;line-height:1.25;color:#d9c9a8}");
     o.push(q + " .sk-chips{display:flex;flex-wrap:wrap;gap:var(--sk-gap,4px) 5px;margin:0 0 4px}");
     o.push(q + " .sk-chip{display:inline-flex;align-items:baseline;gap:4px;padding:2px 6px;border:1px solid rgba(232,168,92,.28);border-radius:5px;background:rgba(0,0,0,.28);max-width:100%;font-size:" + dp + "px}");
     o.push(q + " .sk-chip i{font-style:normal;font-size:" + lp + "px;color:var(--muted,#b3a58f);letter-spacing:.02em}");
@@ -240,6 +283,7 @@
       if (L.hideSig) o.push(sel(".sk-sig") + "{display:none !important}");
       if (L.hideHint) o.push(sel(".tt-toolbar .tt-next") + "{display:none !important}");
       if (L.fontPx) o.push(sel(".sk-desc") + "," + sel(".sk-note") + "," + sel(".sk-up p") + "," + sel(".sk-rank") + "{font-size:" + L.fontPx + "px !important}");
+      if (L.mathPx) o.push(sel(".sk-math") + "{font-size:" + L.mathPx + "px !important;line-height:" + (L.mathLineHeight || 1.15) + " !important}");
       if (L.chipPx) o.push(sel(".sk-chip") + "{padding:1px 5px}" + sel(".sk-chip b") + "{font-size:" + L.chipPx + "px}");
     });
     var el = cur || document.createElement("style"); el.id = CSS_ID; el.textContent = o.join("\n");
@@ -355,7 +399,9 @@
     var bn = bTo - bFrom + 1, bHave = Math.max(0, Math.min(pts, bTo) - (bFrom - 1)), per = ctx.bandPer;
     var bandRow;
     if (sep) {
-      var cap = 1 + bn * per / 100, nowM = tr.bandMul(pts);
+      var cap = 1 + bn * per / 100, pl = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player, own = pl && pl.tree && pl.tree.pts ? (pl.tree.pts[t.id] || 0) : -1;
+      var nowM = own === pts && tr.bandNow ? tr.bandNow(pl, t, pts) : tr.bandMul(pts); /* v90w: the multiplier really used now (tank side band) */
+      if (own === pts && tr.bandBorrowed && tr.bandBorrowed(pl, t, pts)) bHave = Math.min(bn, Math.round((nowM - 1) * 100 / per));
       bandRow = '<p class="stw-be">' + esc(TT("bandEach", { per: rnd(per), tree: t.name })) + "</p><p class=\"stw-bt\">" + esc(TT("bandNow", { have: bHave, n: bn, now: ctx.fmtMul(nowM), cap: ctx.fmtMul(cap), b: bTo })) + "</p>";
     } else {
       bandRow = '<p class="stw-be">' + esc(TT("bandEachAdd", { per: rnd(per), tree: t.name })) + "</p><p class=\"stw-bt\">" + esc(TT("bandNowAdd", { have: bHave, n: bn, pct: rnd(bHave * per) })) + "</p>";

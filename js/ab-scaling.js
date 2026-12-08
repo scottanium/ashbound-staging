@@ -177,7 +177,13 @@
       if (q.lead === "weapon") out.push(fill(S.weaponLead, { stat: stat }));
       if (q.lead === "spell") out.push(fill(S.spellLead, { stat: stat }));
       if (q.note) out.push(fill(S.mainWeaponNote, { main: statFull(q.note) }));
-      var names = q.list.map(function (b) { return N[b] || b; });
+      var lst = q.list;
+      if (((root.ASHBOUND_DATA || {}).tune || {}).damageModel === "core") { /* v90w: core model: crit comes only from Dexterity; main-stat spell / skill damage rows are 0 */
+        lst = lst.filter(function (b) { return b !== "spellDamage" && b !== "skillDamage" && (b !== "crit" || attrId === "dexterity"); });
+        if (attrId === "dexterity" && lst.indexOf("crit") < 0) lst = lst.concat(["crit"]);
+        if (attrId === "energy") lst = lst.concat(["spellDamage"]); /* Energy is the core spell stat for every class */
+      }
+      var names = lst.map(function (b) { return N[b] || b; });
       if (names.length) out.push(fill(out.length ? S.also : S.raises, { stat: stat, list: joinList(names, S) }));
       else if (attrId === "strength" && !out.length) out.push(S.strengthArmor);
       return out.join(" ");

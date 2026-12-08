@@ -357,8 +357,24 @@
     return { type: typ, nums: scaleNums(nums, item, typ, true), spec: spec, capstone: true };
   }
 
+  /* v90w (Scott t1468u): the damage number on the card is what the proc really deals (no crit, no enemy debuffs):
+     a % of the hit is shown on a real basic attack hit (ABTree.basicHitMul) and says so; any other damage proc gets Strength and the
+     always-on damage % the core model gives it (ABTree.procMul). Combat numbers (nums) are untouched. Text: data/unique-effects.json shownText */
+  function shownState() { return root.ASHBOUND && root.ASHBOUND.state; }
+  function shownNums(nums) {
+    var T = root.ABTree, st = shownState(); if (!nums || !T || !T.procMul || !st || !st.player || nums.damage == null) return nums;
+    var o = Object.assign({}, nums), of = nums._pctMode ? nums._pctOf : null;
+    if (of === "hit" || of === "kill") {
+      var ref = T.procRefHit ? T.procRefHit(st) : null;
+      if (ref && ref.avg > 0) { var amt = ref.avg * (nums.pct || 0) / 100; if (nums._capOfHit != null) amt = Math.min(amt, ref.avg * nums._capOfHit / 100); o.damage = Math.round(amt); o._ref = ref.name; }
+      else { o.damage = Math.round(nums.damage * T.basicHitMul(st)); o._basic = true; }
+    }
+    else if (of !== "life" && of !== "mana") o.damage = Math.round(nums.damage * T.procMul(st));
+    return o;
+  }
   function formatText(typ, nums) {
     var text = (nums && nums._pctMode && typ && typ.textPct) ? typ.textPct : (typ.text || typ.name || typ.id);
+    if (nums && (nums._basic || nums._ref)) { var stx = table().shownText || {}, suf = nums._ref ? String(stx.refHit || " on {skill}").split("{skill}").join(nums._ref) : (stx.basicHit || " on a basic hit"); text = String(text).replace(/damage\)/, "damage" + suf + ")"); }
     return String(text).replace(/\{(\w+)\}/g, function (_, k) {
       return nums && nums[k] != null ? nums[k] : "";
     });
@@ -373,7 +389,7 @@
     if (!resolvedFx) return "";
     var typ = resolvedFx.type;
     var name = (resolvedFx.spec && resolvedFx.spec.name) || typ.name || typ.id;
-    var body = formatText(typ, resolvedFx.nums);
+    var body = formatText(typ, shownNums(resolvedFx.nums));
     var idle = isIdle(item, resolvedFx);
     var peer = idle ? idlePeer(item, resolvedFx) : overridesPeer(item, resolvedFx);
     var cls = (cap ? "unique-sig capstone" : "unique-sig") + (idle ? " is-idle" : "");
@@ -420,7 +436,7 @@
     var r = lockedCapstone(item); if (!r) return "";
     var c = uniqueCardCfg(), name = (r.spec && r.spec.name) || r.type.name || r.type.id;
     return '<div class="unique-sig capstone is-locked" data-capstone-locked="1"><span class="unique-sig-lock">' + esc(c.lockedHead || "Capstone \u00b7 locked until Mythical") +
-      '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, r.nums)) +
+      '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, shownNums(r.nums))) +
       (c.lockedHint ? '<span class="unique-sig-lockhint" data-capstone-hint="1">' + esc(c.lockedHint) + "</span>" : "") + "</div>";
   }
 

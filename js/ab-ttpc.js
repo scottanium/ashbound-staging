@@ -534,6 +534,15 @@
       }
     }
   }
+  /* v90w (Scott t1468u): the always-on outgoing multipliers preDamage adds for a skill hit, so the skill popup can show them and
+     "Hits for" can include them. [{ id, name, bucket: "pool" | "pay", k }] (k = the multiplier, e.g. 2 for Kiln's Due). */
+  function alwaysOn(p, sid) {
+    var out = []; if (!on() || !p) return out; var w = W(p);
+    var dp = dealtPctOf(p); if (dp > 0) out.push({ id: "dealt", name: (TX().dealtName || "Class weapon"), bucket: "pool", k: 1 + dp / 100 });
+    if (w.kilns_due && sid && skillList("kilns_due").indexOf(sid) >= 0) out.push({ id: "kilns_due", name: ((defOf("kilns_due") || {}).name) || "Kiln's Due", bucket: "pay", k: T("kilns_due").skillMul || 2 });
+    if (w.open_palms) { var sd = shieldDefense(p.equipment && p.equipment.offhand); if (sd > 0) { var oc = T("open_palms"), b = Math.min(oc.maxBonusPct || 60, sd * (oc.perDefensePct || 0.08)); if (S.palmsSpentT > 0) b *= 1 - (oc.spendPct || 50) / 100; out.push({ id: "open_palms", name: ((defOf("open_palms") || {}).name) || "Open Palms", bucket: "pool", k: 1 + b / 100 }); } }
+    return out;
+  }
   function bk(a, b, k) { var TR = root.ABTree; if (TR && TR.bucket) TR.bucket(a, b, k); else mulAll(a, k); } /* v90r core budget buckets */
   function mulAll(a, k) { for (var i = 0; i < DMG.length; i++) if (typeof a[DMG[i]] === "number") a[DMG[i]] *= k; }
   function shieldDefense(off) {
@@ -1065,7 +1074,7 @@
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
     dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon,
     lockClassWeapon: lockClassWeapon, vendorClassWeapon: vendorClassWeapon, sourceOf: sourceOf, pityChance: pityChance, pityGet: pityGet, resetClassWeaponPity: resetClassWeaponPity, isOwnClassWeapon: isOwnClassWeapon, cwIlvl: cwIlvl, onProjectileHit: onProjectileHit,
-    noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
+    noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, alwaysOn: alwaysOn, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,
     // test hook: record non-tree casts (called by skillSpeed detection)
     onCast: onCast

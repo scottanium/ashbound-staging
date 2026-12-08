@@ -180,6 +180,88 @@
     var heldBack = (a.stage || 0) - held(e);
     if (heldBack > 0) { var lb = ((C().suppress || {}).leashBonusPerStageSuppressed) || {}, lm = {}; for (var q in lb) lm[q] = lb[q] * heldBack; V(t, Z(lm)); }
   }
+  /* v90w (Scott t1468u): the item card prints what combat uses. cardFold returns the card's affix / unique blocks with the Stage 1
+     best-line +bestAffixBonus and the Stage 2 themed affix already added (scaled exactly like bagExtra), plus the suppress leash bonus.
+     Entries carry pre: true (already scaled; Hn must not scale them again). null = nothing to fold. Text: data/power.json awaken.clarity.cardFold */
+  function rnd(v) { return Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10; }
+  function addMods(a, b, keys) {
+    var o = Object.assign({}, a || {});
+    for (var k in b || {}) {
+      if (k === "skills" || k === "treeSkills") continue;
+      var v = b[k], c = o[k];
+      if (keys) keys[k] = (keys[k] || 0) | (addMods.flag || 1);
+      if (typeof v === "number") o[k] = rnd((typeof c === "number" ? c : 0) + v);
+      else if (Array.isArray(v)) o[k] = v.map(function (x, i) { var y = Array.isArray(c) ? (c[i] || 0) : 0; return typeof x === "number" ? rnd(y + x) : x; });
+    }
+    return o;
+  }
+  function shares(a, b) { for (var k in b || {}) if (a && a[k] != null && k !== "skills" && k !== "treeSkills") return true; return false; }
+  /* v90w (Scott t1468u): Mimic Strike (Stage 5) on the card with its % and the real number it hits for now (no crit, no enemy debuffs):
+     weaponPct x the sheet's average weapon damage, then the proc multiplier the core model gives it (Strength, always-on damage %). */
+  /* v90w r97: the number is what THIS item's Mimic Strike deals: when the item is not worn, the sheet is built as if it replaced
+     the worn piece in its slot (ASHBOUND.sheetOf on a swapped copy of the equipment), so a bag / compare card does not show the worn weapon. */
+  function slotKey(p, it) {
+    var eq = (p && p.equipment) || {}, sl = it && it.slot; if (!sl) return null;
+    if (sl === "ring") return eq.ring1 && !eq.ring2 ? "ring2" : "ring1";
+    return Object.prototype.hasOwnProperty.call(eq, sl) ? sl : null;
+  }
+  function mimicNow(it) {
+    var A = root.ASHBOUND, st = A && A.state, ms = C().mimicStrike || {}, p = st && st.player;
+    var worn0 = !!(p && it && Object.keys(p.equipment || {}).some(function (k) { return p.equipment[k] === it || (p.equipment[k] && it.uid && p.equipment[k].uid === it.uid); }));
+    var calc = function (sh, e) {
+      var avg = ((sh.physMin || 1) + (sh.physMax || 3)) / 2, raw = Math.round(avg * (ms.weaponPct || 3));
+      var k = root.ABTree && root.ABTree.procMul && e ? root.ABTree.procMul(e) : 1;
+      return Math.round(raw * k);
+    };
+    if (worn0 || !p || !root.abSheetOf) return calc((st && st.sheet) || {}, st);
+    var key = slotKey(p, it); if (!key) return calc((st && st.sheet) || {}, st);
+    var eq0 = p.equipment, hp0 = p.hp, mp0 = p.mana, out;
+    try {
+      p.equipment = Object.assign({}, eq0); p.equipment[key] = it; if (it.hands === 2) p.equipment.offhand = null;
+      var sh = root.abSheetOf(p), e2 = Object.assign({}, st, { sheet: sh });
+      out = calc(sh, e2);
+    } catch (x) { out = calc((st && st.sheet) || {}, st); }
+    finally { p.equipment = eq0; p.hp = hp0; p.mana = mp0; }
+    return out;
+  }
+  function mimicLine(it) {
+    var ms = C().mimicStrike || {}, el = theme(it), names = { fire: "fire", cold: "cold", lightning: "lightning", poison: "poison" };
+    return ctext("cardMimic", { every: ms.everySec || 8, pct: Math.round((ms.weaponPct || 3) * 100), n: fmt(mimicNow(it)), element: names[el] || "fire" },
+      "Mimic Strike: every " + (ms.everySec || 8) + "s in combat, hits the nearest foe for " + Math.round((ms.weaponPct || 3) * 100) + "% of your average weapon damage (" + fmt(mimicNow(it)) + " " + (names[el] || "fire") + " damage).");
+  }
+  function cardFold(e) {
+    if (!on() || !e || !e.awaken || !mainSlot(e) || !root.ABPower) return null;
+    var s = active(e), heldBack = ((e.awaken && e.awaken.stage) || 0) - held(e);
+    if (s < 1 && !(heldBack > 0)) return null;
+    var sc = function (m) { return ABPower.scaleMods(e, m); }, b = bestAffix(e), part = s >= 1 ? bestPart(e) : null;
+    var tm = s >= 2 ? themeMods(e) : null, tms = tm ? ABPower.scaleMods(atStage(e, 0), tm) : null;
+    var affixes = (e.affixes || []).map(function (a) { return a; }), fixed = e.fixedMods ? { name: "", mods: e.fixedMods, _u: e } : null, extra = [], notes = [];
+    var bi = b && !b.unique ? affixes.indexOf(b) : -1, target = null, fk = {};
+    if (part && b) {
+      var baseMods = b.unique ? e.fixedMods : ((root.ABFeel && ABFeel.affixMods ? ABFeel.affixMods(b, e.slot) : null) || b.mods);
+      addMods.flag = 1; target = Object.assign({}, b.unique ? fixed : b, { mods: addMods(sc(baseMods), sc(part), fk), pre: true, foldKeys: fk });
+      if (b.unique) fixed = target; else affixes[bi] = target;
+      notes.push(ctext("cardFoldBest", { pct: Math.round((C().bestAffixBonus || 0.2) * 100) }, "best line +" + Math.round((C().bestAffixBonus || 0.2) * 100) + "%"));
+    }
+    if (tms) {
+      var names = C().themeNames || {}, th = names[theme(e)] || theme(e);
+      addMods.flag = 2;
+      if (target && shares(target.mods, tms)) target.mods = addMods(target.mods, tms, fk);
+      else if (fixed && shares(fixed.mods, tms)) { var fk2 = fixed.foldKeys || {}; fixed = Object.assign({}, fixed, { mods: addMods(fixed.pre ? fixed.mods : sc(fixed.mods), tms, fk2), pre: true, foldKeys: fk2 }); }
+      else { extra.push({ name: "", mods: tms, pre: true, foldKeys: (function () { var q = {}; for (var k in tms) q[k] = 2; return q; })() }); }
+      notes.push(ctext("cardFoldTheme", { theme: th }, th + " line"));
+    }
+    if (heldBack > 0) { var lb = ((C().suppress || {}).leashBonusPerStageSuppressed) || {}, lm = {}; for (var q in lb) lm[q] = lb[q] * heldBack; if (Object.keys(lm).length) { extra.push({ name: "", mods: lm, pre: true }); notes.push(ctext("cardFoldLeash", { n: heldBack }, "held back " + heldBack)); } }
+    addMods.flag = 1;
+    /* v90w fit: each grown line carries a small tag instead of a separate note line (phone no-scroll rule); the note stays only for held-back stages */
+    var pct0 = Math.round((C().bestAffixBonus || 0.2) * 100), thn = tms ? ((C().themeNames || {})[theme(e)] || theme(e)) : "";
+    var tagOf = function (f) { return f === 3 ? ctext("cardFoldTagBoth", { pct: pct0, theme: thn }, "awake +" + pct0 + "%, " + thn) : f === 2 ? ctext("cardFoldTagTheme", { theme: thn }, "awake " + thn) : ctext("cardFoldTagBest", { pct: pct0 }, "awake +" + pct0 + "%"); };
+    [target, fixed].concat(extra).forEach(function (x) { if (x && x.foldKeys) { var t = {}; for (var k in x.foldKeys) t[k] = tagOf(x.foldKeys[k]); x.foldTags = t; } });
+    if (!(heldBack > 0)) notes = [];
+    var mim = s >= 5 ? mimicLine(e) : "";
+    if (!notes.length && !mim && !target && !tms) return null;
+    return { mimic: mim, affixes: affixes, fixed: fixed, extra: extra, note: !notes.length ? "" : ctext("cardFold", { list: notes.join(", ") }, "Awake bonus included: " + notes.join(", ")) };
+  }
   /* ---------- combat hooks ---------- */
   function onKill(pl) {
     if (!on() || !pl || !pl.state || !pl.target) return;
@@ -566,7 +648,7 @@
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { wrapArt(); wrapCanvas(); });
   root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
-    canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, onKill: onKill, tick: tick, inCombat: inCombat,
+    canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, cardFold: cardFold, mimicNow: mimicNow, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };
 })(typeof window !== "undefined" ? window : self);

@@ -232,6 +232,11 @@
       if (w > 0 && w >= (tp.brand || 0) && w >= (tp.ember || 0)) { sheet.coreRoleMul = T_().coreTankBaseMul; }
       else sheet.coreRoleMul = 1;
     } else sheet.coreRoleMul = 1;
+    /* v90w (Scott, Dec 8 2:35 PM): Blood for Iron gives +defensePct % of total Defense while up; when it ends, Iron Spent cuts Defense dropPct % for dropSec s */
+    const bfi = getBuff(p, "life_spite_bulwark"), isp = getBuff(p, "iron_spent");
+    sheet.bfiDefenseBase = sheet.defense;
+    if (bfi && bfi.defensePct > 0) { const add = Math.round(sheet.defense * bfi.defensePct / 100); sheet.defense += add; sheet.bfiDefenseAdd = add; } else sheet.bfiDefenseAdd = 0;
+    if (isp && isp.defensePct > 0) { const cut = Math.round(sheet.defense * isp.defensePct / 100); sheet.defense = Math.max(0, sheet.defense - cut); sheet.bfiDefenseCut = cut; } else sheet.bfiDefenseCut = 0;
     const sd = getBuff(p, "shield_down");
     if (sd) { // v90o-diag: Shield Down (Anvil Bash)
       if (sd.armorPct > 0) sheet.defense = Math.max(0, Math.round(sheet.defense * (1 - sd.armorPct / 100)));
@@ -321,6 +326,17 @@
   }
   /* v90r core: the per-hit multiplier for a skill hit (not a proc). L = the hit's bucket ledger ({pool, pay, ult, crit}).
      Shared by coreFinal (real hits) and coreEstimate (the "Hits for" tooltip, L empty = no stacks, no crit). */
+  /* v90w (Scott, Dec 8 2:32 PM): The Wall That Burns damage bonus ramps with missing life instead of a flat x1.6 under 40% life.
+     +coreTankMissingLifePct % damage per 1% of life missing, capped at the old full bonus (coreTankLowLifeDmgMul - 1, +60%), which is reached at
+     lowLifePct (40%) life left. Needs the passive and the tank role (caller checks the role). Spiteplate x2 and double swing speed stay gated under 40%.
+     Returns { now, full, at } in % or null. */
+  function missingLifeBonus(e) {
+    const T = T_(), full = ((T.coreTankLowLifeDmgMul || 1) - 1) * 100; if (!(full > 0) || !e || !e.player || !e.sheet) return null;
+    const bd = skillDef("unbroken_bastion"), r = rankOf(e, "unbroken_bastion"); if (!bd || r <= 0) return null;
+    const life = Math.max(1, e.sheet.life || 1), hp = Math.max(0, Math.min(life, e.player.hp || 0)), missing = (1 - hp / life) * 100;
+    const per = T.coreTankMissingLifePct == null ? 1 : T.coreTankMissingLifePct;
+    return { now: Math.round(Math.min(full, Math.max(0, missing * per)) * 10) / 10, full: Math.round(full), at: (bd.params && bd.params.lowLifePct) || 40 };
+  }
   function coreHitMul(e, def, spell, L) {
     const T = T_(), sh = e.sheet || {}, p = e.player;
     const t = def ? treeOfSkill(p, def.id) : null, pts = t && p && p.tree && p.tree.pts ? (p.tree.pts[t.id] || 0) : 0;
@@ -336,29 +352,102 @@
     }
     if (rm !== 1 && T.coreTankPayKeep > 0 && pay > 1) pay = Math.min(T.corePayCap || 2, 1 + (pay - 1) * T.coreTankPayKeep); /* keep the stacked payoff strong */
     let m = coreStatMul(e, null, spell) * pay * ult * crit * rm;
-    if (rm0 !== 1 && T.coreTankLowLifeDmgMul > 0 && T.coreTankLowLifeDmgMul !== 1 && api.bastionLow && api.bastionLow(e)) m *= T.coreTankLowLifeDmgMul; /* v90r roles: The Wall That Burns (under 40% life), tank role only */
-    if (spell && root.ABPower && root.ABPower.itemMul) { /* spell base from the item power of what is in your hands, not its damage */
-      const eq = (p && p.equipment) || {}, ip = Math.max(1, root.ABPower.itemMul(eq.weapon), root.ABPower.itemMul(eq.offhand));
-      m *= Math.pow(ip, T.coreSpellPowerExp == null ? 1 : T.coreSpellPowerExp);
-    }
+    const ll = rm0 !== 1 ? missingLifeBonus(e) : null; /* v90w (Scott, 2:32 PM): The Wall That Burns, tank role only: +1% damage per 1% life missing, full at 40% life */
+    if (ll && ll.now > 0) m *= 1 + ll.now / 100;
+    /* v90w (Scott t1468u): spells no longer take a hidden multiplier from the item power of the weapon / off-hand (was x itemMul^coreSpellPowerExp).
+       Spell damage comes from the skill's own rank damage, the gear elemental damage share (printed on the item), elemental %, and the spell stat. */
     const sp = def && T.coreSkillPct && T.coreSkillPct[def.id]; if (sp > 0) m *= sp / 100; /* core-only skill % (the skill's own number in the budget) */
     const cap = 1 + (T.corePoolCap == null ? 99 : T.corePoolCap), pl = (x) => Math.min(cap, x); /* ONE pool, capped */
-    return { m: m, B: B, fm: fm, pay: pay, ult: ult, crit: crit, key: (f) => m * (f === "fire" ? pl(B + L.pool + fm) / (B * (1 + fm)) : pl(B + L.pool) / B) };
+    return { lowLife: ll ? { id: "lowLife", x: 1 + ll.now / 100, now: ll.now, full: ll.full, at: ll.at } : null, m: m, B: B, fm: fm, pay: pay, payRaw: L.pay, ult: ult, crit: crit, rm: rm, rm0: rm0, stat: coreStatMul(e, null, spell), sp: sp > 0 ? sp / 100 : 1, poolCap: cap, key: (f) => m * (f === "fire" ? pl(B + L.pool + fm) / (B * (1 + fm)) : pl(B + L.pool) / B) };
   }
   /* "Hits for" in core mode: the estimator's raw parts ({phys:[lo,hi], fire:..., total}) x the same core multiplier a real hit gets (no stacks, no crit). */
+  /* v90w (Scott t1468u): the always-on outgoing multipliers (class weapon %, Kiln's Due x2, Open Palms) a real hit gets in preDamage, as a bucket ledger. */
+  /* v90w r97: Ashen slot powers (js/ab-ashenslots.js outgoingPct) add to the hit's pool. The ones a hit of this skill always has count in
+     "Hits for": Close Quarters on the top of every skill's range (a hit may or may not be near), Spoken Grip for skills, Plain Hand for the basic attack.
+     The rest are conditional and only labeled with their size (slotConds). Procs never get them (noSlots). */
+  function slotSplit(e, def) {
+    const W = root.ABAshenSlots && root.ABAshenSlots.worn ? root.ABAshenSlots.worn(e.player) : {}, on = [], cond = [];
+    for (const id in W) {
+      const w = W[id]; if (!(w.pct > 0)) continue;
+      const it = w.item || {}, name = it.name || id, sp = w.spec || {};
+      const x = { id: id, name: name, pct: w.pct, maxPct: w.maxPct, spec: sp, bucket: "pool", k: 1 + w.pct / 100 };
+      if (id === "close_quarters" && def) { x.near = true; on.push(x); } /* any skill hit can land inside or outside nearTiles (a spell from range, a melee hit on a big foe): counted on the top of the range only */
+      else if (id === "spoken_grip" && def) on.push(x);
+      else if (id === "plain_hand" && !def) on.push(x);
+      else if (id === "spoken_grip" || id === "plain_hand") continue;
+      else cond.push(x);
+    }
+    return { on: on, cond: cond };
+  }
+  function alwaysLedger(e, def, opt) {
+    const L = { pool: 0, pay: 1, ult: 1, crit: 1 }, items = [];
+    const A = def && root.ABTtpc && root.ABTtpc.alwaysOn ? root.ABTtpc.alwaysOn(e.player, def.id) : [];
+    for (const x of A) { if (x.bucket === "pool") L.pool += x.k - 1; else L.pay *= x.k; items.push(x); }
+    if (!(opt && opt.noSlots) && e && e.player) for (const x of slotSplit(e, def).on) { if (x.near && opt && opt.noNear) continue; L.pool += x.k - 1; items.push(x); }
+    return { L: L, items: items };
+  }
+  /* v90w: every multiplier between the raw skill parts and the number a non-crit hit deals (no enemy debuffs), with its real size,
+     for the skill popup. [{ id, x, name?, cond? }] in the order they apply. Labels: data/skill-scaling.json hit.factors */
+  function dmgFactors(e, def) {
+    const out = []; if (!e || !def || !e.player) return out;
+    const p = e.player, t = treeOfSkill(p, def.id);
+    if (t) { const tm = skillMul(p, def.id); if (Math.abs(tm.mul - 1) > 0.001) out.push({ id: "tree", x: tm.mul, name: t.name, band: tm.bandMul }); }
+    if (root.ABGen && root.ABGen.castParts) for (const c of root.ABGen.castParts(e, def)) out.push({ id: c.id, x: c.k });
+    const cls = root.ASHBOUND_DATA && (root.ASHBOUND_DATA.classes || {}).classes ? (root.ASHBOUND_DATA.classes.classes || []).find((c) => c.id === p.classId) : null;
+    if (cls && cls.skillDamageMul && cls.skillDamageMul !== 1) out.push({ id: "classMul", x: cls.skillDamageMul, name: cls.name });
+    if (!coreOn()) return out;
+    const al = alwaysLedger(e, def), H = coreHitMul(e, def, !def.usesWeapon, al.L);
+    if (H.rm !== 1) out.push({ id: H.rm !== H.rm0 ? "tankSide" : "tank", x: H.rm, name: t ? t.name : "" });
+    for (const it of al.items) out.push({ id: it.bucket === "pay" ? "pay" : it.near ? "poolNear" : "poolItem", x: it.k, name: it.name });
+    if (H.payRaw > H.pay + 1e-9) out.push({ id: "payCap", x: H.pay });
+    const poolNow = H.B + al.L.pool + (def.params && def.params.fire ? H.fm : 0);
+    if (poolNow > H.poolCap) out.push({ id: "poolCap", x: H.poolCap - 1 });
+    if (H.lowLife) out.push(H.lowLife);
+    for (const c of slotSplit(e, def).cond) out.push({ id: "slotCond", type: c.id, x: c.k, pct: c.pct, maxPct: c.maxPct, spec: c.spec, name: c.name, cond: true });
+    return out;
+  }
+  /* v90w (Scott t1468u): what a proc really gets in coreFinal, so unique / awaken lines can print the real number.
+     procMul: a proc that is not a % of a hit = raw x hit stat (Strength) x (1 + always-on pool). basicHitMul: a real non-crit basic attack hit / the sheet hit. */
+  function procMul(e) {
+    if (!coreOn() || !e || !e.player) return 1;
+    return coreStatMul(e, null, false) * (1 + alwaysLedger(e, null, { noSlots: true }).L.pool);
+  }
+  /* the hit a "% of the hit" proc is shown on: the first generator in the chain (what the attack button casts), its non-crit average
+     "Hits for" with its payoff stripped (coreFinal strips the source hit's payoff from derived procs). null = no chain (use the basic hit). */
+  function procRefHit(e) {
+    if (!coreOn() || !e || !e.player || !root.ABGen || !root.ABGen.chain || !root.ABHitEst) return null;
+    const c = root.ABGen.chain(e.player) || [], id = c[0], d = id ? skillDef(id) : null; if (!d) return null;
+    const r = (e.sheet && e.sheet.ranks && e.sheet.ranks[id]) || 1; let t;
+    try { t = root.ABHitEst.parts(e, d, r).total; } catch (x) { return null; }
+    const al = alwaysLedger(e, d), pay = Math.min(T_().corePayCap || 2, al.L.pay) * 1;
+    return { name: d.name, avg: (t[0] + t[1]) / 2 / (pay > 0 ? pay : 1) };
+  }
+  function basicHitMul(e) {
+    if (!coreOn() || !e || !e.player) return 1;
+    const al = alwaysLedger(e, null), H = coreHitMul(e, null, false, al.L);
+    return H.key("phys");
+  }
   function coreEstimate(e, def, parts) {
     if (!coreOn() || !e || !def || !parts) return parts;
-    const H = coreHitMul(e, def, !def.usesWeapon, { pool: 0, pay: 1, ult: 1, crit: 1 }), o = { total: [0, 0] };
-    for (const f in parts) { if (f === "total") continue; const r = parts[f] || [0, 0], k = H.key(f); o[f] = [r[0] * k, r[1] * k]; o.total[0] += o[f][0]; o.total[1] += o[f][1]; }
+    const al = alwaysLedger(e, def), H = coreHitMul(e, def, !def.usesWeapon, al.L), o = { total: [0, 0] };
+    /* v90w r97: Close Quarters only on the top of the range (a hit can land past its tiles) */
+    const H0 = al.items.some((x) => x.near) ? coreHitMul(e, def, !def.usesWeapon, alwaysLedger(e, def, { noNear: true }).L) : H;
+    for (const f in parts) { if (f === "total") continue; const r = parts[f] || [0, 0]; o[f] = [r[0] * H0.key(f), r[1] * H.key(f)]; o.total[0] += o[f][0]; o.total[1] += o[f][1]; }
     return o;
   }
   /* core text: payoff lines read the core number (data/tune.json coreSigConsume) instead of the baseline one. */
   function coreText(id, line) {
     if (!coreOn() || typeof line !== "string") return line;
     const v = T_().coreSigConsume && T_().coreSigConsume[id]; if (!(v > 0)) return line;
-    const T = T_(), maxPct = Math.round(Math.min((T.corePayCap || 2) - 1, 4 * v / 100) * 100); /* the real total at 4 stacks (payoff cap included) */
-    return line.replace(/\+\d+(?:\.\d+)?% damage per (\w+ )?stack( spent)?/g, function (m0, w, sp) { return "+" + v + "% damage per " + (w || "") + "stack" + (sp || "") + " (+" + maxPct + "% at 4)"; });
+    const T = T_(), cap = T.corePayCap || 2, A = root.ASHBOUND, e = A && A.state, d = skillDef(id);
+    /* v90w: the real gain at 4 stacks after the shared payoff cap, counting the always-on payoffs (Kiln's Due x2) this skill already has */
+    const al = e && e.player && d ? alwaysLedger(e, d) : null, base = al ? al.L.pay : 1, pb = Math.min(cap, base);
+    const maxPct = Math.round((Math.min(cap, base * (1 + 4 * v / 100)) / pb - 1) * 100);
+    const why = al && base > 1 && maxPct < Math.round(4 * v) ? (hitTxt("payCapNote", { cap: fmtX(cap), name: al.items.filter((x) => x.bucket === "pay").map((x) => x.name).join(", ") }) || "") : "";
+    return line.replace(/\+\d+(?:\.\d+)?% damage per (\w+ )?stack( spent)?/g, function (m0, w, sp) { return "+" + v + "% damage per " + (w || "") + "stack" + (sp || "") + " (+" + maxPct + "% at 4" + why + ")"; });
   }
+  function hitTxt(k, v) { let t = (((D().skillScaling || {}).hit || {}).factors || {})[k]; if (t == null) return ""; for (const q in v || {}) t = String(t).split("{" + q + "}").join(String(v[q])); return t; }
+  function fmtX(x) { return "\u00d7" + (Math.round(x * 100) / 100); }
   let coreDepth = 0;
   function coreWrap() {
     const inner = api.preDamage; if (!inner || inner.__coreFinal) return;
@@ -782,17 +871,21 @@
 
   // ---- UI -------------------------------------------------------------------
 
+  /* v90w (Scott t1468u): the band multiplier the tree's skills really use now (a Warden tank's side trees borrow the band from all points spent) */
+  function curPlayer() { const A = root.ASHBOUND; return A && A.state && A.state.player; }
+  function bandNow(p, t, pts) { return bandMul(p ? tankSideBandPts(p, t, pts) : pts); }
+  function bandBorrowed(p, t, pts) { return !!p && tankSideBandPts(p, t, pts) > pts && bandNow(p, t, pts) > bandMul(pts); }
   function bandLineVars(t, pts, bd, band) {
-    const per = bandMorePer();
+    const per = bandMorePer(), p = curPlayer();
     const capPts = (bd.to || 50) - ((bd.from || 41) - 1);
     const capMul = bandSeparate() ? (1 + capPts * per / 100) : 1;
-    const nowMul = bandSeparate() ? bandMul(pts) : 1;
-    return { per, mul: fmtMul(capMul), now: fmtMul(nowMul), pct: bandSeparate() ? 0 : band * per, tree: t.name };
+    const nowMul = bandSeparate() ? bandNow(p, t, pts) : 1;
+    return { per, mul: fmtMul(capMul), now: fmtMul(nowMul), pct: bandSeparate() ? 0 : band * per, tree: t.name, spent: p ? Math.min(treeMax(), spentPoints(p)) : pts };
   }
   function bonusLine(t, pts) {
     const parts = [], dmg = damagePct(t, pts), sb = statBonus(t, pts), ar = areaPct(t, pts);
     parts.push("+" + dmg + "% " + esc((t.between && t.between.label) || t.name) + " damage");
-    if (bandMul(pts) > 1) parts.push("×" + fmtMul(bandMul(pts)) + " from 41–50");
+    { const p = curPlayer(), own = p && p.tree && p.tree.pts ? (p.tree.pts[t.id] || 0) : -1, bm = own === pts ? bandNow(p, t, pts) : bandMul(pts); if (bm > 1) parts.push("×" + fmtMul(bm) + " from 41–50" + (own === pts && bandBorrowed(p, t, pts) ? " " + str("bandTankNote", { spent: Math.min(treeMax(), spentPoints(p)) }) : "")); }
     const sp = scalePct(t);
     if (t && t.scaling && t.scaling.stat && sp) {
       const lab = t.scaling.label || STAT_NAMES[t.scaling.stat] || t.scaling.stat;
@@ -1039,7 +1132,7 @@
       <div class="tt-tree tt-forest-wrap" data-tree="${tab}" data-dir="${U.direction || "down"}" data-layout="${U.layout || "forest"}" data-pack="${U.pack || "zigzag2"}" style="${styleVars}">
         <div class="tt-track" aria-label="${pts} of ${treeMax()}"><span class="tt-fill" style="width:${fill}%"></span>${ticks}<span class="tt-bandzone" style="left:${ultAt() / treeMax() * 100}%"></span></div>
         ${forestHtml}
-        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"${!e.__pv && treeDetailOn() && treeDetailCfg().bandTap !== false ? ` data-act="tree-detail" data-tree="${tab}" role="button"` : ""}><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str("bandLine", bandLineVars(t, pts, bd, band)))}</span></div>
+        <div class="tt-band ${band > 0 ? "is-on" : ""}" id="tt-band"${!e.__pv && treeDetailOn() && treeDetailCfg().bandTap !== false ? ` data-act="tree-detail" data-tree="${tab}" role="button"` : ""}><span class="small"><b>${esc(str("bandTitle"))}</b></span><span class="tt-pips">${pips.join("")}</span><span class="small tt-band-line">${esc(str(bandBorrowed(curPlayer(), t, pts) ? "bandLineTank" : "bandLine", bandLineVars(t, pts, bd, band)))}</span></div>
       </div>
     </div>`;
   }
@@ -1073,7 +1166,21 @@
       return String(Math.round(v * 10) / 10);
     }).replace(/\{shieldNow\}/g, () => { /* v90p: live shield of a life-paid skill = life paid (lifePct% of current life) x shieldMul */
       const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params; if (!A || !A.player || typeof pr.lifePct !== "number") return "";
-      const hp = Math.max(0, A.player.hp || 0), paid = hp * pr.lifePct / 100; return String(Math.round(paid * (pr.shieldMul || 1)));
+      const hp = Math.max(0, A.player.hp || 0), paid = hp * pr.lifePct / 100; return String(Math.round(paid * (pr.shieldMul != null ? pr.shieldMul : 1)));
+    }).replace(/\{wallNow\}/g, () => { /* v90w r97: the Defense Blood for Iron adds also feeds The Wall That Burns (armorPct% of armor as weapon damage) */
+      const A = root.ASHBOUND && root.ASHBOUND.state, sh = A && A.sheet, pr = d.params || {}, bd = skillDef("unbroken_bastion");
+      if (!sh || !bd || !(sh.ranks && sh.ranks.unbroken_bastion > 0)) return "";
+      const add = sh.bfiDefenseAdd > 0 ? sh.bfiDefenseAdd : (sh.bfiDefenseBase != null ? sh.bfiDefenseBase : sh.defense || 0) * (pr.defensePct || 0) / 100;
+      const n = Math.round(add * (bd.params.armorPct || 0) / 100 / (bd.params.armorPerDamage || 10)); if (!(n > 0)) return "";
+      return (str("bfiWall") || "; +{n} weapon damage via {wall}").replace("{n}", String(n)).replace("{wall}", bd.name);
+    }).replace(/\{defenseNow\}/g, () => { /* v90w: Defense Blood for Iron adds (now, or if cast now) */
+      const A = root.ASHBOUND && root.ASHBOUND.state, sh = A && A.sheet, pr = d.params || {}; if (!sh) return "";
+      if (sh.bfiDefenseAdd > 0) return String(sh.bfiDefenseAdd);
+      return String(Math.round((sh.bfiDefenseBase != null ? sh.bfiDefenseBase : sh.defense || 0) * (pr.defensePct || 0) / 100));
+    }).replace(/\{missingNow\}/g, () => { const A = root.ASHBOUND && root.ASHBOUND.state, b = A ? missingLifeBonus(A) : null; return String(b ? Math.round(b.now) : 0); })
+      .replace(/\{missingFull\}/g, () => String(Math.round(((T_().coreTankLowLifeDmgMul || 1) - 1) * 100)))
+      .replace(/\{bastionNow\}/g, () => { /* v90w: the live flat weapon damage The Wall That Burns adds (sheet.bastionFlat) */
+      const A = root.ASHBOUND && root.ASHBOUND.state; return String(Math.round((A && A.sheet && A.sheet.bastionFlat) || 0));
     });
   }
   function rankLines(d, rank) {
@@ -1234,7 +1341,7 @@
       angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },
     _pools: pools, _pending: pending, _kits: kits
   });
-  Object.assign(api, { bucket, coreOn, coreStatMul, coreEstimate, coreText });
+  Object.assign(api, { bucket, coreOn, coreStatMul, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit });
   Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul }); // v90e: used by js/ab-skilltip.js
   root.ABTree = api;
 
@@ -1299,8 +1406,10 @@
     function bulwark(e, d2, rank) {
       const p = e.player, pr = d2.params, cost = Math.max(0, Math.min(p.hp - 1, p.hp * (pr.lifePct || 20) / 100));
       p.hp -= cost;
-      const shield = cost * (pr.shieldMul || 2.5);
-      addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, mods: { defense: H.J(pr.defense, rank) } });
+      const shield = cost * (pr.shieldMul != null ? pr.shieldMul : 1); /* v90w: shield = life paid (shieldMul 1) */
+      p.buffs = (p.buffs || []).filter((b) => b.id !== "iron_spent"); /* v90w: casting again clears Iron Spent */
+      addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, defensePct: pr.defensePct || 0, mods: {} });
+      api._bfiUp = true;
       e.toasts.push({ text: d2.name + " " + Math.round(shield), t: 1.4, kind: "good" });
       /* v90p: the flat orange cast ring only without skill fx; the blood-to-plate effect (js/ab-skillfx.js bloodplate) replaces it */
       if (!(root.ABSkillFx && root.ABSkillFx.ready && root.ABSkillFx.ready())) e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.4, max: 0.4, color: "#ffb36b" });
@@ -1339,7 +1448,7 @@
       if (H.recalc) H.recalc();
     }
     kit("cinder_warden", {
-      buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage", "shield_down"],
+      buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage", "shield_down", "iron_spent"],
       sheetMods(p, m) {
         const up = (data("cinder_warden").upgrades || {}).ash_skin;
         const r = (p.skills && p.skills.ash_skin) || 0;
@@ -1449,6 +1558,12 @@
         if (rankOf(e, "ash_detonation") > 0) for (const b of p.buffs || []) {
           if (b.id !== "ash_ward" || b._abBurst) continue;
           if ((b.absorb != null && b.absorb <= 0) || b.remaining - dt <= 0) { b._abBurst = true; freeBloom(e, 1, "ward"); api.wardBursts = (api.wardBursts || 0) + 1; }
+        }
+        // v90w: Blood for Iron ended (time or shield broken): Iron Spent, -dropPct % Defense for dropSec s. A new cast clears it.
+        if (api._bfiUp && !getBuff(p, "life_spite_bulwark")) {
+          api._bfiUp = false; const bp = (skillDef("life_spite_bulwark") || { params: {} }).params;
+          if (bp.dropPct > 0 && bp.dropSec > 0) { addBuff(p, { id: "iron_spent", name: str("ironSpent") || "Iron Spent", remaining: bp.dropSec, debuff: true, defensePct: bp.dropPct, mods: {} }); api.ironSpents = (api.ironSpents || 0) + 1; }
+          H.recalc();
         }
         // The Wall That Burns: low-life rage.
         if (coreOn() && (root.__benchLowLife || T_().coreBenchLowLife) && e.sheet && e.sheet.life > 0) { /* bench only: pin life under 40% (The Wall That Burns) even in god mode */

@@ -179,7 +179,7 @@
   function fitCss(c) {
     var f = c.fit || {}, L = f.levels || {}, L1 = L["1"] || {}, L4 = L["4"] || {};
     var Pfx = "html.ua-ready :is(#panel,body) .detail.item-pop";
-    var up = function (n) { var a = [], i; for (i = n; i <= 5; i++) a.push("[data-ib-d='" + i + "']"); return ":is(" + a.join(",") + ")"; };
+    var up = function (n) { var a = [], i; for (i = n; i <= 6; i++) a.push("[data-ib-d='" + i + "']"); return ":is(" + a.join(",") + ")"; };
     var o = [];
     /* always: the pinned requirements line and Awaken bubbles share one row when the card is wide enough */
     o.push(Pfx + " .ib-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px}");
@@ -257,6 +257,12 @@
     o.push(Pfx + s5 + " .detail-scroll .affix.cmp-lost:not([data-ib-short]){display:none !important}");
     o.push(Pfx + s5 + " .item-set .item-set-bonus{font-size:" + (L5.setBonusPx || 9.5) + "px !important;line-height:1.1 !important}");
     o.push(Pfx + s5 + " .item-set .item-set-name{font-size:" + (L5.setNamePx || 10.5) + "px !important}");
+    /* v90w r97 level 6, the Equipped side of a compare only, when two unique cards cannot both fit: its Cost prose is hidden and each
+       effect keeps one line (name + start); Mimic Strike keeps its full line. Its own card (one tap) shows everything. */
+    o.push("#detail-compare[data-ib-d='6'] .ttpc-cost{display:none !important}");
+    o.push("#detail-compare[data-ib-d='6'] .unique-sig:not(.le-mimic){display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2;overflow:hidden !important}");
+    o.push("#detail-compare[data-ib-d='6'] .unique-sig.capstone{-webkit-line-clamp:1}");
+    o.push("#detail-compare[data-ib-d='6'] .unique-sig:not(.le-mimic) *{display:inline !important}");
     return o.join("\n");
   }
   function applyVars() {
@@ -993,6 +999,15 @@
       dm = best.dm; dc = best.dc;
     } else {
       dm = dc = maxL; wm = Math.max(mLo, Math.round(total * 0.55)); wc = Math.max(cLo, total - wm);
+      /* v90w r97: nothing fits at the pair caps. When the selected card fits at its own narrowest width, the equipped card gets all the rest
+         (past pairMaxCmpW) so it can stop scrolling. */
+      if (mw[maxL] && total - mw[maxL] >= cLo) {
+        wm = mw[maxL]; wc = total - mw[maxL];
+        var c5 = minWidth(cmp, maxL, cLo, wc, ceil, step), c6 = c5 ? 0 : minWidth(cmp, maxL + 1, cLo, wc, ceil, step);
+        if (c5) { wc = c5 + Math.round((wc - c5) * 0.5); }
+        else if (c6) { dc = maxL + 1; wc = c6 + Math.round((wc - c6) * 0.5); }
+        root.__ibFit.fallback = { c5: c5, c6: c6 };
+      }
     }
     var rb = settleCard(box, wm, dm, ceil), rc = settleCard(cmp, wc, dc, ceil);
     root.__ibFit.pick = { best: best, dm: dm, dc: dc, wm: wm, wc: wc, hb: rb.height, hc: rc.height };

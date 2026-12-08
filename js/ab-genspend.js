@@ -150,6 +150,22 @@
     }
     return num(v[ks[ks.length - 1]], 1);
   }
+  /* v90w: the per-cast scale a skill gets at its own spot in the chain (for "Hits for" and the popup): generator scale x single /
+     last-link bonus, or the spender impact. A generator that is not in the chain is treated as a middle link. */
+  function castMulAt(e, def) {
+    if (!on() || !def) return 1; if (!isGen(def.id)) return impact(def.id);
+    var c = chain(e && e.player), i = c.indexOf(def.id);
+    return castMulOf(e, def, { id: def.id, idx: i < 0 ? 0 : i, len: i < 0 ? Math.max(2, c.length) : c.length });
+  }
+  function castParts(e, def) {
+    if (!on() || !def) return [];
+    if (!isGen(def.id)) { var im = impact(def.id); return Math.abs(im - 1) > 0.001 ? [{ id: "impact", k: im }] : []; }
+    var g = G(), o = [], b = baseMul(e && e.player, def.id), c = chain(e && e.player), i = c.indexOf(def.id), len = c.length;
+    if (Math.abs(b - 1) > 0.001) o.push({ id: "genScale", k: b });
+    if (len <= 1) { if (num(g.singleDmgMul, 1) !== 1) o.push({ id: "single", k: num(g.singleDmgMul, 1) }); }
+    else if (i === len - 1 && num(g.chainDoneDmgMul, 1) !== 1) o.push({ id: "lastLink", k: num(g.chainDoneDmgMul, 1) });
+    return o;
+  }
   function castMulOf(e, def, lk) { var save = cur; cur = lk; try { return castMul(e, def); } finally { cur = save; } }
   function legacyCost(def, rank) { return def && def.mana ? Math.round((def.mana[0] + Math.max(0, rank - 1) * def.mana[1]) * 10) / 10 : 0; }
   // gain per generator cast = gain [base, perRank] at the generator's rank x gainMul x that generator's own gainMul
@@ -390,7 +406,7 @@
   Object.assign(api, {
     on: on, attach: attach, data: D, txt: txt, resName: resName,
     isGen: isGen, allGens: allGens, genOfTree: genOfTree, owned: owned, chain: chain, picked: picked, toggle: toggle, setChain: setChain, next: next,
-    cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
+    cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, castMulAt: castMulAt, castParts: castParts, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
     strikeStep: strikeStep, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, barOk: barOk, cleanBar: cleanBar,
     potMode: potMode, manaPotsOn: manaPotsOn, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
     _reset: function () { chainIdx = 0; lastGenAt = -1e9; },
