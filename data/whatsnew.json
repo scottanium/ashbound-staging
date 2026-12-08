@@ -6,6 +6,27 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90u": {
+      "title": "What's new in v90u",
+      "intro": "Iron Call is a real overhead chop now: a weighty wind-up, a steel smear, and a crack in the ground where it lands.",
+      "lookAt": [
+        {
+          "what": "Iron Call",
+          "where": "Cast Iron Call on the Cinder Warden, in any gear, from different directions.",
+          "feel": "You raise the sword overhead, then chop down into the ground just ahead with both hands. A bright flash, cracks and dust mark the spot, the screen gives a small shake, and the health bars nearby fade out for a moment so you can see it."
+        }
+      ],
+      "items": [
+        {
+          "id": "ironcall",
+          "text": "Iron Call is a hand-posed overhead chop for every Warden look and worn gear, with a blade flash, ground crack, dust and a small screen shake."
+        },
+        {
+          "id": "platefade",
+          "text": "Health bars and status icons near the blow fade for about half a second so the ground crack shows."
+        }
+      ]
+    },
     "v90t": {
       "title": "What's new in v90t",
       "intro": "Class weapons are rare now, Anvil Bash hits harder, Brand points help tanks clear, Iron Call is a planted heavy swing, and Blood for Iron forms real armor plates.",

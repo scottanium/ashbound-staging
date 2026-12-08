@@ -155,5 +155,10 @@
     "bascinet_shield": {
       "path": "assets/heroes/warden/helm_bascinet_shield/"
     }
+  },
+  "fxPool": {
+    "mb": 40,
+    "match": "/heavy(_mask)?\\.webp$",
+    "about": "v90u: decoded-memory pool (MB) for big one-off skill pose sheets (the Iron Call heavy chop is 256x303 x 7 frames x 8 dirs = 17 MB decoded). Kept apart from the 40 MB body pool so a cast never evicts idle/walk/run."
   }
 }
