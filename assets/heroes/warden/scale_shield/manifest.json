@@ -281,6 +281,34 @@
    ],
    "mask": "throw_mask.webp",
    "mask_bytes": 16424
+  },
+  "heavy": {
+   "file": "heavy.webp",
+   "bytes": 123640,
+   "cols": 7,
+   "rows": 8,
+   "frames": 7,
+   "dirs": 8,
+   "cell": [
+    252,
+    296
+   ],
+   "foot": [
+    126.0,
+    228.84
+   ],
+   "src_bbox": [
+    2,
+    28,
+    254,
+    324
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "heavy_mask.webp",
+   "mask_bytes": 39880
   }
  },
  "cell": [
@@ -292,5 +320,5 @@
   137.84
  ],
  "charHeight": 148,
- "bytes": 729482
+ "bytes": 853122
 }
