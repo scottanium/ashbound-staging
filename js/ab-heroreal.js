@@ -192,14 +192,19 @@
     return 2;
   }
   function isGearUrl(k) { return k.indexOf("assets/gear/") >= 0; }
-  function poolBytes(g) { var t = 0; atlasses.forEach(function (v, k) { if (isGearUrl(k) === g) t += v.bytes; }); return t; }
+  /* v90u: three pools: g = worn gear sheets, f = big one-off skill pose sheets (heroes-real.json fxPool.match, e.g. the Iron Call heavy chop),
+     b = the body atlases. A cast pose never pushes idle/walk/run out (and is never pushed out by them), so casting it does not thrash. */
+  function isFxUrl(k) { var F = root && root.fxPool, re = F && F.match ? new RegExp(F.match) : /\/heavy(_mask)?\.webp$/; return !isGearUrl(k) && re.test(k); }
+  function poolOf(k) { return isGearUrl(k) ? "g" : isFxUrl(k) ? "f" : "b"; }
+  function poolBytes(g) { var pid = g === true ? "g" : g === false ? "b" : g, t = 0; atlasses.forEach(function (v, k) { if (poolOf(k) === pid) t += v.bytes; }); return t; }
+  function fxBudget() { var F = root && root.fxPool; return ((F && F.mb) || 40) * 1048576; }
   function gearBudget() { var G = w.ASHBOUND_DATA && w.ASHBOUND_DATA.gearLook; return (((G && G.memory && G.memory.gearAtlasMB) || 64)) * 1048576; }
   function evict(need, keepUrl) {
-    var gp = !!keepUrl && isGearUrl(keepUrl), cap = gp ? gearBudget() : BUDGET; /* v90l2: gear sheets have their own pool (2x sheets are 4x the decoded bytes), so they never push the hero body atlases out */
+    var gp = keepUrl ? poolOf(keepUrl) : "b", cap = gp === "g" ? gearBudget() : gp === "f" ? fxBudget() : BUDGET; /* v90l2: gear sheets have their own pool (2x sheets are 4x the decoded bytes), so they never push the hero body atlases out */
     while (poolBytes(gp) + need > cap && atlasses.size) {
       var best = null, bestPri = 99, bestAt = Infinity;
       atlasses.forEach(function (v, k) {
-        if (k === keepUrl || isGearUrl(k) !== gp) return;
+        if (k === keepUrl || poolOf(k) !== gp) return;
         var pri = evictPriority(k);
         if (pri < bestPri || (pri === bestPri && v.at < bestAt)) {
           bestPri = pri;
@@ -653,7 +658,7 @@
   };
   w.abRealFrame = abRealFrame;
   /* r15 skillfx: does the hero's current look have this baked anim (and how many frames)? */
-  var FX_ANIMS = { slam: 1, throw: 1, dash: 1, hook: 1, cast: 1, plant: 1, roll: 1 };
+  var FX_ANIMS = { slam: 1, throw: 1, dash: 1, hook: 1, cast: 1, plant: 1, roll: 1, heavy: 1 }; /* v90u heavy = Iron Call chop */
   function curManifest() { return activePath ? manifests.get(activePath) : null; }
   w.abRealHas = function (anim) {
     var m = curManifest(); var rec = m && m.anims && m.anims[anim];
@@ -667,6 +672,7 @@
       var ag = activeGear[rk]; if (!ag) continue;
       var gm = manifests.get(ag.base), gr2 = gm && gm.anims && gm.anims[anim];
       if (gm && gr2 && !atlasses.has(gm.path + gr2.file)) { loadImage(gm.path + gr2.file).catch(function () {}); return false; }
+      if (gm && !gr2 && anim === "heavy") return false; /* v90u: a worn layer without the chop would draw its idle frame on the swing: fall back */
     }
     return true;
   };
@@ -675,7 +681,7 @@
     return {
       on: enabled(), look: lastLook, atlasMB: +(atlasBytes / 1048576).toFixed(2),
       atlasses: atlasses.size, composites: composites.size, root: !!root, looks: [...manifests.keys()], classes: [...classCfgs.keys()],
-      evicts: evictCount, gearPruned: gearPruned, hdComposites: Array.from(composites.values()).filter(function (f) { return (f.px || 1) > 1; }).length, atlasBytes: atlasBytes, bodyBytes: poolBytes(false), gearBytes: poolBytes(true), compBytes: compBytes, gearAtlasses: Array.from(atlasses.keys()).filter(function (k) { return k.indexOf('assets/gear/') >= 0; }), helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), gearLook: w.ABGearLook ? ABGearLook.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
+      evicts: evictCount, gearPruned: gearPruned, hdComposites: Array.from(composites.values()).filter(function (f) { return (f.px || 1) > 1; }).length, atlasBytes: atlasBytes, bodyBytes: poolBytes(false), gearBytes: poolBytes(true), fxBytes: poolBytes("f"), compBytes: compBytes, gearAtlasses: Array.from(atlasses.keys()).filter(function (k) { return k.indexOf('assets/gear/') >= 0; }), helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), gearLook: w.ABGearLook ? ABGearLook.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
     };
   };
 

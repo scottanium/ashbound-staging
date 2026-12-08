@@ -7,6 +7,7 @@
    the Options act "debuff-mon" / "debuff-plr" calls toggle(). No secrets here. */
 (function (root) {
   "use strict";
+  var PA = 1; /* v90u v3c: plate alpha while an overhead blow lands (ABSkillFx.plateAlpha, data poses.heavy.plateFade) */
   var D = null, defs = [], defById = {}, glyphs = {}, sprites = {}, trackers = new WeakMap(), frameNo = 0, R = [], nR = 0;
   var rectCache = { at: 0, boss: null, life: null, mana: null }, perf = { n: 0, ms: 0, on: false };
   var NOW = function () { return (root.performance && performance.now) ? performance.now() : Date.now(); };
@@ -194,14 +195,14 @@
     var L = D.look, age = now - it.popAt, k = 1, ghost = it.ghostAt > 0;
     if (age < L.popMs) k = 1 + it.popAmt * (1 - age / L.popMs);
     var spr = sprite(it, size), cx = x + size / 2, cy = y + size / 2;
-    if (ghost) { var ga = 1 - (now - it.ghostAt) / L.ghostMs; e.globalAlpha = Math.max(0, ga) * 0.95; }
+    if (ghost) { var ga = 1 - (now - it.ghostAt) / L.ghostMs; e.globalAlpha = PA * Math.max(0, ga) * 0.95; }
     if (k !== 1) { e.save(); e.translate(cx, cy); e.scale(k, k); e.drawImage(spr, -size / 2, -size / 2, size, size); e.restore(); }
     else e.drawImage(spr, x, y, size, size);
     if (it.flash && age < L.popMs * 1.2) {
-      e.globalAlpha = (ghost ? Math.max(0, 1 - (now - it.ghostAt) / L.ghostMs) : 1) * Math.max(0, 0.85 * (1 - age / (L.popMs * 1.2)));
+      e.globalAlpha = PA * (ghost ? Math.max(0, 1 - (now - it.ghostAt) / L.ghostMs) : 1) * Math.max(0, 0.85 * (1 - age / (L.popMs * 1.2)));
       e.fillStyle = L.flash; e.fillRect(x, y, size, size);
     }
-    e.globalAlpha = ghost ? Math.max(0, 1 - (now - it.ghostAt) / L.ghostMs) : 1;
+    e.globalAlpha = PA * (ghost ? Math.max(0, 1 - (now - it.ghostAt) / L.ghostMs) : 1);
     var bh = Math.max(1.5, size * L.bar.height);
     if (!ghost && it.t > 0 && it.peak > 0) {
       var f = Math.max(0, Math.min(1, it.t / it.peak));
@@ -247,14 +248,15 @@
     var t0 = perf.on ? NOW() : 0, c = D.monster, tr = trackerFor(m, false);
     var cnt = collectMonster(m);
     if (!cnt && !tr) { if (perf.on) { perf.ms += NOW() - t0; perf.n++; } return; }
-    var now = NOW();
+    var now = NOW(); PA = root.ABSkillFx && root.ABSkillFx.plateAlpha ? root.ABSkillFx.plateAlpha(m) : 1;
     if (!tr) tr = trackerFor(m, true);
     update(tr, now);
-    if (!tr.items.length) return;
+    if (!tr.items.length) { PA = 1; return; }
     var size = m.boss ? c.size.boss : (m.rank === "elite" || m.rank === "champion" || m.mini) ? c.size.elite : c.size.normal;
     var max = m.boss ? c.max.boss : (m.rank === "elite" || m.rank === "champion" || m.mini) ? c.max.elite : c.max.normal;
     var h = Math.max(3, Math.round(n * 0.075)), y = -n * (m.mini ? 1.45 : 1.05) * Math.min(1.5, sc) - h;
     row(e, tr, 0, y + h + c.drop, size, c.gap, max, c.plusPx, now, "center", 0);
+    PA = 1;
     if (perf.on) { perf.ms += NOW() - t0; perf.n++; }
   }
 
@@ -290,7 +292,9 @@
             if (cr.life && cr.mana) { cx = ((cr.life.left + cr.mana.right) / 2 - vr.left) * kx; y = (Math.min(cr.life.top, cr.mana.top) - vr.top) * ky - P.orb.lift - size; }
             else { cx = W / 2; y = H - 90; }
           }
+          PA = root.ABSkillFx && root.ABSkillFx.plateAlpha ? root.ABSkillFx.plateAlpha(o.player) : 1;
           row(e, tr, cx, y, size, P.gap, P.max, P.plusPx, t0, "center", P.labelPx);
+          PA = 1;
         }
       }
     }

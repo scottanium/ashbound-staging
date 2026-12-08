@@ -217,7 +217,7 @@
     } else if (R.fx) {
       name = "cast"; mode = R.mode;
       if (R.fxKeyed) { /* v90u keyed pose: exact baked frame, data xf, no next-frame blend, optional smear trail */
-        phase = (R.frame + 0.5) / (GF[mode] || 4); xf = R.fxXf || null; out.nb = true; if (R.fxTrail) out.trail = R.fxTrail;
+        phase = (R.frame + 0.5) / (R.fxN || GF[mode] || 4); xf = R.fxXf || null; out.nb = true; if (R.fxTrail) out.trail = R.fxTrail;
       } else {
       if (R.fxp != null && !(R.fxLoops > 1)) phase = Math.min(0.999, R.fxp);
       xf = castXf(X.cast, R.fxp || 0);
@@ -312,7 +312,7 @@
       if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: FACE, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
       else S.prev = null;
     }
-    if (R.fxKeyed && R.fxPrev && !out.prev) out.prev = { pose: { mode: mode, phase: (R.fxPrev.frame + 0.5) / (GF[mode] || 4), frame: R.fxPrev.frame, face: FACE, ghost: true }, a: R.fxPrev.a };
+    if (R.fxKeyed && R.fxPrev && !out.prev) out.prev = { pose: { mode: mode, phase: (R.fxPrev.frame + 0.5) / (R.fxN || GF[mode] || 4), frame: R.fxPrev.frame, face: FACE, ghost: true }, a: R.fxPrev.a };
     out.mode = mode; out.st = name; out.phase = phase; out.loop = loop; out.seq = seq ? seq.order : null; out.xf = xf;
     if (phase != null && GF[mode] != null) out.frame = frameOf(mode, phase, loop, seq ? seq.order : null);
     return out;
@@ -382,20 +382,34 @@
     var side = Math.cos(ang || 0) >= 0 ? 1 : -1;
     var CC = (M.byClass && P.cls && M.byClass[P.cls]) || null, colA = (CC && CC.color) || M.color || "255,244,214", colG = (CC && CC.glow) || M.glow || "255,180,90";
     var taper = M.taper != null ? M.taper : 0, lift = M.lift != null ? M.lift : 0.45;
+    /* v90u: plane "vertical" = an overhead chop smear: the arc stands up in the facing direction (starts overhead, ends low in front) instead of lying on the ground */
+    var VT = M.plane === "vertical", vs = M.start != null ? M.start : -0.4, fx = Math.cos(ang || 0), fy = Math.sin(ang || 0) * 0.5;
+    /* v90u v3: plane "chop" = the blade tip's real path in the hero's facing plane, from overhead (pivot + reach) down to the
+       ground point `dist` tiles ahead (where the Iron Call burst lands), projected with the iso pitch; `bow` bends it toward the
+       sword arm so it still reads as an arc when the hero faces the camera. Lengths in tiles (px), angles from straight up. */
+    var CH = M.plane === "chop";
+    if (CH) {
+      var cxA = Math.cos(ang || 0), cyA = Math.sin(ang || 0), ip = M.isoP || 0.574, vsU = M.isoUp || 0.82;
+      var kk = 1 / Math.sqrt(cxA * cxA + cyA * cyA / (ip * ip)), fX = cxA * kk, fY = cyA * kk;
+      var H0 = (M.pivot != null ? M.pivot : 0.9) * px, D0 = (M.dist != null ? M.dist : 0.5) * px, R0 = (M.reach != null ? M.reach : 0.7) * px;
+      var R1 = Math.sqrt(D0 * D0 + H0 * H0), th0 = M.start != null ? M.start : -0.35, th1 = Math.atan2(D0, -H0);
+      var bw = (M.bow || 0) * px * Math.abs(cyA), bX = -cyA, bY = cxA;
+    }
+    function PT(u) { if (CH) { var th = th0 + (th1 - th0) * u, rr = R0 + (R1 - R0) * u, hh = rr * Math.sin(th), zz = H0 + rr * Math.cos(th), bo = bw * Math.sin(Math.PI * u); return [fX * hh + bX * bo, fY * hh - zz * vsU + bY * bo]; } if (VT) { var th = vs + arc * u; return [fx * R * Math.sin(th), fy * R * Math.sin(th) - R * Math.cos(th)]; } var an = (ang || 0) + side * (a0 + arc * u); return [Math.cos(an) * R, Math.sin(an) * R * 0.55]; }
     ctx.save();
-    ctx.translate(0, -px * lift);
+    if (!CH) ctx.translate(0, -px * lift);
     ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
     var passes = low ? 1 : 2;
     for (var pass = 0; pass < passes; pass++) {
       var w0 = pass ? wd * 0.45 : wd, col = pass ? colA : colG, al0 = (M.alpha || 0.85) * fade * (pass ? 1 : 0.45);
       if (!taper) {
         ctx.beginPath();
-        for (var j = 0; j <= n; j++) { var u = tail + (head - tail) * j / n, an = (ang || 0) + side * (a0 + arc * u); var x = Math.cos(an) * R, y = Math.sin(an) * R * 0.55; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        for (var j = 0; j <= n; j++) { var q = PT(tail + (head - tail) * j / n), x = q[0], y = q[1]; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
         ctx.lineWidth = w0; ctx.strokeStyle = "rgba(" + col + "," + al0.toFixed(3) + ")"; ctx.stroke();
       } else {
         var px0 = 0, py0 = 0;
         for (var j2 = 0; j2 <= n; j2++) {
-          var u2 = tail + (head - tail) * j2 / n, an2 = (ang || 0) + side * (a0 + arc * u2), x2 = Math.cos(an2) * R, y2 = Math.sin(an2) * R * 0.55;
+          var q2 = PT(tail + (head - tail) * j2 / n), x2 = q2[0], y2 = q2[1];
           if (j2) { var f = j2 / n; ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(x2, y2); ctx.lineWidth = w0 * (taper + (1 - taper) * f) * (1 + (M.headBoost || 0) * f * f); ctx.strokeStyle = "rgba(" + col + "," + (al0 * (0.15 + 0.85 * f)).toFixed(3) + ")"; ctx.stroke(); }
           px0 = x2; py0 = y2;
         }

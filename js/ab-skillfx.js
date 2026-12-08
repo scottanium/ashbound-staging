@@ -320,7 +320,7 @@
     f.emitted = false; f.id = CUR;
     return f;
   }
-  var GROUND = { nova: 1, ripple: 1, zapring: 1, sigil: 1, scorch: 1, spin: 1, glyph: 1, plant: 1, cloud: 1, fan: 1, link: 1, shout: 1, streak: 1, cone: 1 };
+  var GROUND = { nova: 1, ripple: 1, zapring: 1, sigil: 1, scorch: 1, crack: 1, spin: 1, glyph: 1, plant: 1, cloud: 1, fan: 1, link: 1, shout: 1, streak: 1, cone: 1 };
   function ease(p) { return 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3); }
   function band(ctx, r0, r1, a0, a1) {
     ctx.beginPath(); ctx.arc(0, 0, r1, a0, a1); ctx.arc(0, 0, Math.max(0.01, r0), a1, a0, true); ctx.closePath();
@@ -408,6 +408,28 @@
       }
       ctx.restore(); return;
     }
+    if (k === "crack") { /* v90u v3b: ground crack + dust where an overhead blow lands; every number is data (shape o.*), seeded so it never flickers */
+      var nC = o.n || 6, Lc = r * ease(p / (o.grow || 0.22)), sdc = f.seed;
+      function rc(i) { var v = Math.sin(sdc * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); }
+      gBegin(ctx, f.x, f.y, 0);
+      var fc = 1 - Math.pow(p, o.fadePow || 1.4);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (var pass = 0; pass < 2; pass++) {
+        ctx.globalAlpha = (pass ? 0.85 : 0.6) * fc; ctx.strokeStyle = pass ? col(pl, "core") : (o.dark || "rgba(20,12,8,1)"); ctx.lineWidth = pass ? 0.025 : 0.07; ctx.beginPath();
+        for (var ci = 0; ci < nC; ci++) {
+          var ac = (ci + (rc(ci) - 0.5) * 0.6) / nC * TAU, x0 = 0, y0 = 0, seg = 4;
+          ctx.moveTo(0, 0);
+          for (var sg = 1; sg <= seg; sg++) { ac += (rc(ci * 9 + sg) - 0.5) * 0.9; var rr = Lc * (0.35 + 0.65 * rc(ci + 40)) * sg / seg; ctx.lineTo(Math.cos(ac) * rr, Math.sin(ac) * rr); }
+        }
+        ctx.stroke();
+      }
+      var nD = level() === 2 ? (o.dust || 5) : Math.min(3, o.dust || 5);
+      for (var di = 0; di < nD; di++) {
+        var ad = rc(di + 80) * TAU, rd = Lc * (0.4 + 0.6 * rc(di + 90)) * 0.9, rad = r * (0.14 + 0.1 * rc(di + 100)) * (0.5 + p);
+        ctx.globalAlpha = (o.dustAlpha || 0.32) * fc * (1 - p * 0.5); ctx.fillStyle = col(pl, "edge"); ctx.beginPath(); ctx.arc(Math.cos(ad) * rd, Math.sin(ad) * rd - p * 0.12, rad, 0, TAU); ctx.fill();
+      }
+      ctx.restore(); return;
+    }
     if (k === "scorch") {
       gBegin(ctx, f.x, f.y, 0); ctx.globalAlpha = 0.5 * (1 - p); ctx.fillStyle = col(pl, o.c || "edge"); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.6 * (1 - p); ctx.strokeStyle = col(pl, "main"); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, r * 0.98, 0, TAU); ctx.stroke(); ctx.restore(); return;
@@ -453,7 +475,7 @@
       if (level() === 2) for (var l2 = 0; l2 < tg2.length; l2++) { var tp = scr(tg2[l2].x, tg2[l2].y, 0.4); drawGlow(ctx, tp.x, tp.y, S * 0.6, pl.glow, 0.6 * fade); }
       return;
     }
-    if (k === "bolt" || k === "meteor" || k === "pillar" || k === "dome" || k === "swirl" || k === "veil" || k === "burst" || k === "flash") {
+    if (k === "bolt" || k === "meteor" || k === "pillar" || k === "dome" || k === "swirl" || k === "veil" || k === "burst" || k === "flash" || k === "glint") {
       var base = scr(f.x, f.y, 0);
       if (k === "bolt") {
         if (p < 0.55) { var top = scr(f.x + rnd(-0.3, 0.3), f.y - 0.5, 7); ctx.save(); ctx.globalAlpha = 1 - p / 0.55; ctx.strokeStyle = pl.glow; ctx.lineWidth = Math.max(4, S * 0.18); ctx.beginPath(); jag(ctx, top.x, top.y, base.x, base.y, 9, S * 0.35); ctx.stroke(); ctx.strokeStyle = pl.core; ctx.lineWidth = Math.max(1.5, S * 0.05); ctx.stroke(); ctx.restore(); }
@@ -480,6 +502,13 @@
           ctx.globalAlpha = (k === "veil" ? 0.5 : 0.85) * fade; ctx.fillStyle = v % 2 ? col(pl, "main") : col(pl, k === "veil" ? "edge" : "core");
           ctx.beginPath(); ctx.arc(base.x + Math.cos(av) * rv, base.y - hv + Math.sin(av) * rv * 0.35, Math.max(2, S * (k === "veil" ? 0.16 : 0.06)), 0, TAU); ctx.fill(); }
         ctx.restore();
+      } else if (k === "glint") { /* v90u v3b: bright vertical blade-glint streak at the impact point, ~2 frames: o.h tiles tall, o.w wide */
+        var hG = S * (o.h || 1.0) * (1 - p * 0.4), wG = Math.max(2, S * (o.w || 0.09)) * (1 - p * 0.5), aG = (1 - p * p);
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+        var gr = ctx.createLinearGradient(0, base.y, 0, base.y - hG); gr.addColorStop(0, "rgba(255,250,235," + aG.toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,210,120,0)");
+        ctx.strokeStyle = gr; ctx.lineWidth = wG * 2.2; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(base.x, base.y - hG); ctx.stroke();
+        ctx.lineWidth = wG * 0.8; ctx.globalAlpha = 1; ctx.stroke();
+        ctx.restore(); drawGlow(ctx, base.x, base.y - S * 0.1, S * (o.flare || 0.45), "#fff2cf", 0.9 * aG);
       } else if (k === "burst") {
         ctx.save(); var nb = o.n || 10, Rb = S * r * ease(p / 0.35); ctx.strokeStyle = col(pl, "main"); ctx.lineWidth = Math.max(2, S * 0.06); ctx.globalAlpha = fade; ctx.beginPath();
         for (var bb = 0; bb < nb; bb++) { var ab = f.seed + bb / nb * TAU; ctx.moveTo(base.x + Math.cos(ab) * Rb * 0.3, base.y - S * 0.4 + Math.sin(ab) * Rb * 0.3 * 0.6); ctx.lineTo(base.x + Math.cos(ab) * Rb, base.y - S * 0.4 + Math.sin(ab) * Rb * 0.6); }
@@ -549,8 +578,20 @@
   }
   function setPose(pl, name, face) {
     var ps = D.poses && D.poses[name || "strike"]; if (!ps) return;
-    pl.fxPose = { n: name, anim: ps.anim, fb: ps.fb || "strike", t0: now, dur: ps.dur || 0.3, face: face, spin: ps.spin || 0, hop: ps.hop || 0, lean: ps.lean || 0, loops: ps.loops || 0, keys: ps.keys || null, xf: ps.xf || null, trail: ps.trail || null, blend: ps.blend || 0, blendAlpha: ps.blendAlpha || 0.7 }; /* v90u: keyed poses (data/skill-fx.json poses.heavy) */
+    pl.fxPose = { n: name, anim: ps.anim, fb: ps.fb || "strike", t0: now, dur: ps.dur || 0.3, face: face, spin: ps.spin || 0, hop: ps.hop || 0, lean: ps.lean || 0, loops: ps.loops || 0, keys: ps.keys || null, xf: ps.xf || null, fbKeys: ps.fbKeys || null, fbXf: ps.fbXf || null, trail: ps.trail || null, blend: ps.blend || 0, blendAlpha: ps.blendAlpha || 0.7 }; /* v90u: keyed poses (data/skill-fx.json poses.heavy) */
     stats.poses++;
+    var pf = ps.plateFade; PF = pf ? { t0: now + (pf.after || 0), t1: now + (pf.after || 0) + (pf.for || 0.45), a: pf.alpha == null ? 0.25 : pf.alpha, r: pf.radius || 1.8, ramp: pf.ramp || 0.06, hero: pf.hero !== false, x: pl.x + Math.cos(face) * (pf.dist || 0.7), y: pl.y + Math.sin(face) * (pf.dist || 0.7) } : null;
+  }
+  /* v90u v3c: opacity multiplier for the health bar / status icons of the hero and of foes near the blow, while an overhead blow lands (data poses.heavy.plateFade), so the ground crack shows */
+  var PF = null;
+  function plateAlpha(ent) {
+    var f = PF; if (!f || !ent) return 1;
+    if (now >= f.t1 + f.ramp) { PF = null; return 1; }
+    if (now < f.t0 - f.ramp) return 1;
+    var st = ST, hero = st && st.player;
+    if (!(ent === hero ? f.hero : Math.hypot(ent.x - f.x, ent.y - f.y) <= f.r)) return 1;
+    var k = now < f.t0 ? 1 - (f.t0 - now) / f.ramp : now > f.t1 ? (f.t1 + f.ramp - now) / f.ramp : 1;
+    return 1 - (1 - f.a) * Math.max(0, Math.min(1, k));
   }
   function realHas(anim) { return !!(w.abRealOn && w.abRealOn() && w.abRealHas && w.abRealHas(anim)); }
   function pose(ent, R) {
@@ -560,17 +601,19 @@
     if (anim === "strike") n = 4;
     var fr = f.loops ? Math.floor(p * n * f.loops) % n : Math.min(n - 1, Math.floor(p * n));
     var face = f.spin ? f.face + TAU * f.spin * p : R.face;
-    if (f.keys && anim === "strike") return keyedPose(f, p, face); /* v90u: grounded keyed swing, data-driven */
+    if (f.keys) { /* v90u: grounded keyed swing, data-driven; the baked clip (f.anim) uses keys/xf, the fallback anim fbKeys/fbXf */
+      var own = anim === f.anim, KK = own ? f.keys : f.fbKeys;
+      if (KK) return keyedPose(f, p, face, KK, own ? f.xf : (f.fbXf || f.xf), anim, anim === "strike" ? 4 : n);
+    }
     return { mode: anim, frame: fr, face: face, fx: f.n, fxp: p, fxLoops: f.loops || 0 }; /* v88: progress for js/ab-anim.js (cast pose + recoil) */
   }
   /* v90u: a keyed pose: keys [[t,frame]...] hold a baked frame until the next key; xf [[t,lunge,lean,sq]...] is smoothstep-interpolated;
      trail {from,to,fade,o} is the weapon smear window (o overrides data/anim.json melee.trail). No hop, no lift: the feet stay planted. */
-  function keyedPose(f, p, face) {
-    var K = f.keys, i = 0, j;
+  function keyedPose(f, p, face, K, X, mode, nfr) {
+    var i = 0, j;
     for (j = 0; j < K.length; j++) if (p >= K[j][0]) i = j;
-    var R = { mode: "strike", frame: K[i][1], face: face, fx: f.n, fxp: p, fxLoops: 0, fxKeyed: 1 };
+    var R = { mode: mode, frame: K[i][1], face: face, fx: f.n, fxp: p, fxLoops: 0, fxKeyed: 1, fxN: nfr || 4 };
     if (f.blend > 0 && i > 0) { var kk = (p - K[i][0]) / f.blend; if (kk < 1) R.fxPrev = { frame: K[i - 1][1], a: f.blendAlpha * (1 - kk) }; }
-    var X = f.xf;
     if (X && X.length) {
       var a = X[0], b = X[X.length - 1];
       for (j = 0; j < X.length - 1; j++) if (p >= X[j][0] && p <= X[j + 1][0]) { a = X[j]; b = X[j + 1]; break; }
@@ -1275,6 +1318,7 @@
   bind(); if (!bind.done) setTimeout(bind, 0);
 
   w.ABSkillFx = {
+    plateAlpha: plateAlpha,
     ready: ready, on: on, pre: pre, post: post, pose: pose, heroLift: heroLift, ground: ground, air: air,
     warnElite: warnElite, leapWind: leapWind, level: level,
     setLow: function (v) { forcedLow = v == null ? null : !!v; PCAP = -1; LV = -1; },
