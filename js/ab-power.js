@@ -94,6 +94,7 @@
   function attrMul(item) {
     if (!on() || !item) return 1;
     var f = (cfg() || {}).attributeFactor; if (f == null) f = 0.5;
+    var TU = root.AB_TUNE || ((root.ASHBOUND_DATA || {}).tune) || {}; if (TU.damageModel === "core") f = TU.coreAttributeFactor == null ? 0 : TU.coreAttributeFactor; /* v90r core model */
     var base = levelPower(item.ilvl || 1) * rarityPower(item), st = attrStage(item);
     if (base * st <= 1) return 1;
     return 1 + (base * st * budget(item) - 1) * f;
@@ -123,10 +124,29 @@
     }
     return o;
   }
+  /* v90r core model (tune.damageModel "core"): a socket fill (rune / gem / shard) no longer takes the host item's power
+     (rarity x awaken x budget). Power stats get levelPower(host ilvl)^coreSocketLevelExp x coreSocketMul only, so a rune
+     in a Mythical awakened weapon is worth the same as in a Rare one of that level. Utility stats keep the utility tier. */
+  function coreTune() { return root.AB_TUNE || ((root.ASHBOUND_DATA || {}).tune) || {}; }
+  function socketMods(item, mods, sys) {
+    var T = coreTune(); if (T.damageModel !== "core") return scaleMods(item, mods, sys);
+    if (!mods || !on() || !item) return mods;
+    var e = T.coreSocketLevelExp == null ? 1 : T.coreSocketLevelExp, k = T.coreSocketMul == null ? 1 : T.coreSocketMul;
+    var P = Math.pow(levelPower(item.ilvl || 1), e) * k, U = utilityMul(item), o = {};
+    for (var key in mods) {
+      var v = mods[key];
+      if (key === "skills" || key === "allSkills" || key === "treeSkills") { o[key] = v; continue; }
+      var m = mulFor(item, key, P, U);
+      if (typeof v === "number") o[key] = m === 1 ? v : round(v, v * m);
+      else if (Array.isArray(v)) o[key] = v.map(function (x) { return typeof x === "number" && m !== 1 ? round(x, x * m) : x; });
+      else o[key] = v;
+    }
+    return o;
+  }
   /* v88h: 2H base weapon damage premium (data/power.json budget.twoHandDmgMul). Item power / stage / budget still match 1H. */
   function twoHandMul(item) {
     if (!item || item.slot !== "weapon" || (item.hands || 1) !== 2) return 1;
-    var m = ((cfg() || {}).budget || {}).twoHandDmgMul; return m > 0 ? m : 1;
+    var m = ((cfg() || {}).budget || {}).twoHandDmgMul; var T = coreTune(); if (T.damageModel === "core" && T.coreTwoHandMul > 0) m = T.coreTwoHandMul; return m > 0 ? m : 1;
   }
   /* one number of a power stat on this item ("dmg" for weapon damage, "defense") */
   function num(item, key, v) {
@@ -334,6 +354,6 @@
     return item;
   }
   root.ABPower = { riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
-    ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
+    ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

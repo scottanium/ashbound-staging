@@ -220,6 +220,24 @@
       sheet.treeMul[t.id] = tm.mul;
       sheet.treeBandMul[t.id] = tm.bandMul;
     }
+    if (coreOn() && T_().coreFlatCapPct > 0 && sheet.physMax > 0) { // v90r core: flat elemental adds into the base hit are capped at coreFlatCapPct % of the weapon hit
+      const els = ["fire", "cold", "light", "poison"], phys = ((sheet.physMin || 0) + sheet.physMax) / 2;
+      let el = 0; for (const k of els) el += ((sheet[k + "Min"] || 0) + (sheet[k + "Max"] || 0)) / 2;
+      const cap = phys * T_().coreFlatCapPct / 100;
+      if (el > cap && el > 0) { const f = cap / el; for (const k of els) { sheet[k + "Min"] = (sheet[k + "Min"] || 0) * f; sheet[k + "Max"] = (sheet[k + "Max"] || 0) * f; } sheet.coreFlatCut = 1 - f; } else sheet.coreFlatCut = 0;
+    }
+    if (coreOn() && T_().coreVitLifePct > 0 && sheet.life > 0) { const add = Math.round(sheet.life * (sheet.vit || 0) * T_().coreVitLifePct / 100); sheet.life += add; sheet.coreVitLife = add; }
+    if (coreOn() && T_().coreTankBaseMul > 0 && T_().coreTankBaseMul !== 1 && p && p.tree && p.tree.pts) { /* v90r roles (Scott t1420u): tank heroes (Warden tree ahead of Brand / Ember) deal coreTankBaseMul of unconditional damage */
+      const tp = p.tree.pts, w = tp.warden || 0;
+      if (w > 0 && w >= (tp.brand || 0) && w >= (tp.ember || 0)) { sheet.coreRoleMul = T_().coreTankBaseMul; }
+      else sheet.coreRoleMul = 1;
+    } else sheet.coreRoleMul = 1;
+    const sd = getBuff(p, "shield_down");
+    if (sd) { // v90o-diag: Shield Down (Anvil Bash)
+      if (sd.armorPct > 0) sheet.defense = Math.max(0, Math.round(sheet.defense * (1 - sd.armorPct / 100)));
+      if (sd.noBlock) sheet.block = 0;
+      sheet.shieldDown = { armorPct: sd.armorPct || 0, noBlock: !!sd.noBlock, remaining: sd.remaining };
+    }
     for (const k of kitsOf(p)) if (k.postSheet) k.postSheet(p, sheet);
     return sheet;
   }
@@ -239,12 +257,113 @@
   function getBuff(p, id) { return (p.buffs || []).find((b) => b.id === id && b.remaining > 0) || null; }
   // v84u: a tree may scale all of its skills from a stat ({"scaling":{"stat":"ene","pctPerPoint":1}} in the tree data): +pctPerPoint % damage per
   // point of that stat on the live sheet, added to the tree's damage %. Ember (Warden) spells use Energy; Brand's weapon hits already scale from Strength.
-  function scalePct(t) { const sc = t && t.scaling; if (!sc || !sc.stat) return 0; const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return ((sh && sh[sc.stat]) || 0) * (sc.pctPerPoint || 0); }
-  function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; return sc && sc.stat ? { stat: sc.stat, pctPerPoint: sc.pctPerPoint || 0, pct: scalePct(t), tree: t.id } : null; }
-  function treeMul(p, t) { const pts = (p && p.tree && p.tree.pts && t) ? (p.tree.pts[t.id] || 0) : 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: (1 + (damagePct(t, pts) + scalePct(t) + bk) / 100) * bandMul(pts), area: 1 + (areaPct(t, pts) + gearArea()) / 100, bandMul: bandMul(pts) }; }
+  function scalePct(t, k) { const sc = t && t.scaling; if (!sc || !sc.stat) return 0; const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return ((sh && sh[sc.stat]) || 0) * (sc.pctPerPoint || 0) * (k == null ? 1 : k); }
+  /* v90o-diag: k = the share of the tree stat term this skill really gets (weaponSkillTreeStatMul for weapon skills on a Str / Dex tree, else 1);
+     pctPerPoint and pct are the effective numbers, basePctPerPoint is the tree's own. Tooltips hide the line when k is 0. */
+  function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; if (!(sc && sc.stat)) return null; const k = treeStatK(t, id); return { stat: sc.stat, k: k, basePctPerPoint: sc.pctPerPoint || 0, pctPerPoint: (sc.pctPerPoint || 0) * k, pct: scalePct(t, k), tree: t.id }; }
+  function treeMul(p, t, k) { const pts = (p && p.tree && p.tree.pts && t) ? (p.tree.pts[t.id] || 0) : 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: (coreOn() ? corePoolMul((damagePct(t, pts) + bk) / 100) : (1 + (damagePct(t, pts) + scalePct(t, k) + bk) / 100)) * bandMul(pts), area: 1 + (areaPct(t, pts) + gearArea()) / 100, bandMul: bandMul(pts) }; }
   /* v87: affix Skill Area (data/items.json areaOfEffect -> sheet.area, capped by affixPools.caps) */
   function gearArea() { const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return (sh && sh.area) || 0; }
-  function skillMul(p, id) { const t = treeOfSkill(p, id); return t ? treeMul(p, t) : { mul: 1, area: 1 }; }
+  /* v90o-diag: a WEAPON skill already takes Strength / Dexterity through the weapon damage line ((1 + stat x rate + Enhanced Damage) in index.html Re),
+     so a tree that also adds "+x% per point of Strength" on top (Warden: 1% per Strength) counted the same stat twice (Anvil Bash: weapon x6.7, tree x7.8).
+     data/tune.json weaponSkillTreeStatMul scales that tree term for usesWeapon skills when the tree stat is str / dex (1 = old behaviour, 0 = none). Spells keep the full tree term. */
+  /* v90r core damage model (data/tune.json damageModel "core", default off; docs/DAMAGE-BUDGET.md):
+     no tree "+x% per point of a stat" term; the tree's own +% joins Enhanced Damage in ONE additive pool; one core-stat term
+     final x (1 + stat x coreStatK) in preDamage (Strength for attacks / weapon skills, Energy for spells); Vitality adds % max life. */
+  /* core: the tree +% sits in the same additive pool as Enhanced Damage: (1 + ED + tree) instead of (1 + ED) x (1 + tree).
+     The weapon line / abSkillMul already apply (1 + ED), so the tree factor is (1 + ED + tree) / (1 + ED). */
+  function corePoolMul(tr) { const A = root.ASHBOUND, sh = A && A.state && A.state.sheet, ed = Math.max(0, (sh && sh.edmg) || 0); return (1 + ed + tr) / (1 + ed); }
+  const PROC_KINDS = { effect: 1, thorns: 1, dot: 1, lava: 1, explode: 1 };
+  /* v90r core budget (data/tune.json damageModel "core"; docs/DAMAGE-BUDGET.md). Sources report into buckets with ABTree.bucket(a, b, k):
+     "pool" = +% added into ONE pool with Enhanced Damage and the tree %, "pay" = stack payoffs (marks spent, Challenged, Kiln's Due) under ONE cap,
+     "ult" = ultimate under ONE cap, "crit" = extra crit size (capped with critMult). With the model off, bucket() multiplies exactly like before.
+     coreFinal runs once per hit as the OUTERMOST preDamage wrapper: hit x core stat x pool x capped pay x capped ult (x spell base).
+     Procs never take skill multipliers, payoffs or crit: they are reset to their own base; a proc that is a % of a hit has that hit's payoff stripped. */
+  function bucket(a, b, k) {
+    if (!a || !(k > 0) || k === 1) return;
+    if (!coreOn()) { for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k; return; }
+    const L = a._bk || (a._bk = { pool: 0, pay: 1, ult: 1, crit: 1 });
+    if (b === "pool") L.pool += k - 1;
+    else if (L[b] != null) L[b] *= k;
+    else for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k;
+  }
+  function isProcHit(a) { return !!(PROC_KINDS[a.kind] || a.ttpc || a._derived || a.fx || a.tag === "splash" || a.tag === "execute"); }
+  function isDerivedHit(a) { return !!(a._derived || a.ttpc || a.tag === "splash"); }
+  function coreStatMul(e, a, spell) { const sh = e.sheet || {}; return 1 + Math.max(0, (spell ? sh.ene : sh.str) || 0) * (T_().coreStatK || 0); }
+  function coreFinal(e, target, a, raw) {
+    const T = T_(), sh = e.sheet || {}, p = e.player, L = a._bk || { pool: 0, pay: 1, ult: 1, crit: 1 };
+    const def = api.curSkill ? skillDef(api.curSkill) : null, spell = !!def && !def.usesWeapon && a.kind !== "attack";
+    const mulAll = (m) => { if (m !== 1) for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= m; };
+    if (isProcHit(a)) {
+      for (const f of DMG_KEYS) if (typeof raw[f] === "number") a[f] = raw[f];
+      a.canCrit = false; a.forceCrit = false;
+      if (a.kind === "thorns") return;
+      if (isDerivedHit(a)) mulAll(api._lastStrip || 1);
+      else mulAll(coreStatMul(e, a, spell) * (1 + L.pool));
+      a._core = "proc"; return;
+    }
+    const H = coreHitMul(e, def, spell, L), m = H.m, B = H.B, fm = H.fm, pay = H.pay, ult = H.ult, crit = H.crit;
+    for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= H.key(f);
+    if (a.fireCritMult) a.fireCritMult = Math.min(a.fireCritMult, T.coreCritMultCap || 2);
+    api._lastStrip = 1 / (pay * ult * crit);
+    a._core = m; a._corePay = L.pay; a._corePool = L.pool;
+    if (root.__coreTrace) root.__coreTrace.push({ sk: api.curSkill || a.skill || null, kind: a.kind, statMul: +coreStatMul(e, a, spell).toFixed(3), pay: +L.pay.toFixed(3), payCapped: +pay.toFixed(3), pool: +L.pool.toFixed(3), B: +B.toFixed(3), fm: fm, crit: L.crit, pre: Math.round(DMG_KEYS.reduce((t, f) => t + (typeof a[f] === "number" ? a[f] : 0), 0)) }); /* diagnostics only (bench) */
+  }
+  /* v90r core: the per-hit multiplier for a skill hit (not a proc). L = the hit's bucket ledger ({pool, pay, ult, crit}).
+     Shared by coreFinal (real hits) and coreEstimate (the "Hits for" tooltip, L empty = no stacks, no crit). */
+  function coreHitMul(e, def, spell, L) {
+    const T = T_(), sh = e.sheet || {}, p = e.player;
+    const t = def ? treeOfSkill(p, def.id) : null, pts = t && p && p.tree && p.tree.pts ? (p.tree.pts[t.id] || 0) : 0;
+    const bk = t && root.ABBooks && root.ABBooks.treeDamagePct ? root.ABBooks.treeDamagePct(p, t) : 0;
+    const B = 1 + Math.max(0, sh.edmg || 0) + (t ? (damagePct(t, pts) + bk) / 100 : 0), fm = Math.max(0, sh.fireMult || 0);
+    let pay = Math.min(T.corePayCap || 2, L.pay); const ult = Math.min(T.coreUltCap || 2, L.ult);
+    const crit = L.crit > 1 ? Math.min(L.crit, Math.max(1, (T.coreCritMultCap || 2) / (sh.critMult || 1.5))) : 1;
+    const rm = sh.coreRoleMul > 0 ? sh.coreRoleMul : 1; /* v90r roles (Scott t1420u): tank heroes, unconditional part */
+    if (rm !== 1 && T.coreTankPayKeep > 0 && pay > 1) pay = Math.min(T.corePayCap || 2, 1 + (pay - 1) * T.coreTankPayKeep); /* keep the stacked payoff strong */
+    let m = coreStatMul(e, null, spell) * pay * ult * crit * rm;
+    if (rm !== 1 && T.coreTankLowLifeDmgMul > 0 && T.coreTankLowLifeDmgMul !== 1 && api.bastionLow && api.bastionLow(e)) m *= T.coreTankLowLifeDmgMul; /* v90r roles: The Wall That Burns (under 40% life), tank role only */
+    if (spell && root.ABPower && root.ABPower.itemMul) { /* spell base from the item power of what is in your hands, not its damage */
+      const eq = (p && p.equipment) || {}, ip = Math.max(1, root.ABPower.itemMul(eq.weapon), root.ABPower.itemMul(eq.offhand));
+      m *= Math.pow(ip, T.coreSpellPowerExp == null ? 1 : T.coreSpellPowerExp);
+    }
+    const sp = def && T.coreSkillPct && T.coreSkillPct[def.id]; if (sp > 0) m *= sp / 100; /* core-only skill % (the skill's own number in the budget) */
+    const cap = 1 + (T.corePoolCap == null ? 99 : T.corePoolCap), pl = (x) => Math.min(cap, x); /* ONE pool, capped */
+    return { m: m, B: B, fm: fm, pay: pay, ult: ult, crit: crit, key: (f) => m * (f === "fire" ? pl(B + L.pool + fm) / (B * (1 + fm)) : pl(B + L.pool) / B) };
+  }
+  /* "Hits for" in core mode: the estimator's raw parts ({phys:[lo,hi], fire:..., total}) x the same core multiplier a real hit gets (no stacks, no crit). */
+  function coreEstimate(e, def, parts) {
+    if (!coreOn() || !e || !def || !parts) return parts;
+    const H = coreHitMul(e, def, !def.usesWeapon, { pool: 0, pay: 1, ult: 1, crit: 1 }), o = { total: [0, 0] };
+    for (const f in parts) { if (f === "total") continue; const r = parts[f] || [0, 0], k = H.key(f); o[f] = [r[0] * k, r[1] * k]; o.total[0] += o[f][0]; o.total[1] += o[f][1]; }
+    return o;
+  }
+  /* core text: payoff lines read the core number (data/tune.json coreSigConsume) instead of the baseline one. */
+  function coreText(id, line) {
+    if (!coreOn() || typeof line !== "string") return line;
+    const v = T_().coreSigConsume && T_().coreSigConsume[id]; if (!(v > 0)) return line;
+    return line.replace(/\+\d+(?:\.\d+)?% damage per (\w+ )?stack/g, function (m0, w) { return "+" + v + "% damage per " + (w || "") + "stack"; });
+  }
+  let coreDepth = 0;
+  function coreWrap() {
+    const inner = api.preDamage; if (!inner || inner.__coreFinal) return;
+    const w = function (e, target, a) {
+      if (coreDepth > 0 || !coreOn() || !a || a.source !== "player" || !target || !e || target === e.player || target.friendly) return inner.apply(this, arguments);
+      if ((root.__benchLowLife || T_().coreBenchLowLife) && e.sheet && e.sheet.life > 0 && e.player.hp > e.sheet.life * 0.35) e.player.hp = e.sheet.life * 0.35; /* bench only */
+      const raw = {}; for (const f of DMG_KEYS) if (typeof a[f] === "number") raw[f] = a[f];
+      coreDepth++; let r; try { r = inner.apply(this, arguments); } finally { coreDepth--; }
+      try { coreFinal(e, target, a, raw); } catch (err) { console.warn("ABTree core", err); }
+      return r;
+    };
+    w.__coreFinal = true; api.preDamage = w;
+  }
+  function T_() { return (D().tune || root.AB_TUNE || {}); }
+  function coreOn() { return T_().damageModel === "core"; }
+  function weaponTreeStatK(id) {
+    const T = (D().tune || root.AB_TUNE || {}), k = T.weaponSkillTreeStatMul; if (k == null || k === 1) return 1;
+    const d = skillDef(id); return (d && d.usesWeapon) ? k : 1;
+  }
+  function treeStatK(t, id) { if (coreOn()) return 0; const sc = t && t.scaling; return (sc && (sc.stat === "str" || sc.stat === "dex")) ? weaponTreeStatK(id) : 1; }
+  function skillMul(p, id) { const t = treeOfSkill(p, id); if (!t) return { mul: 1, area: 1 }; return treeMul(p, t, treeStatK(t, id)); }
   function withMul(mul, fn) { const prev = api.curMul; api.curMul = mul; try { return fn(); } finally { api.curMul = prev; } }
   // v84n: which skill is casting (tree marks read it). Queued hits (pending) remember the skill that queued them.
   function withSkill(id, fn) { const prev = api.curSkill; api.curSkill = id || null; try { return fn(); } finally { api.curSkill = prev; } }
@@ -306,7 +425,7 @@
     const p = e.player;
     if (!H || !active(p) || !def) return false;
     const t = treeOfSkill(p, def.id); if (!t) return false;
-    const tm = treeMul(p, t), mul = tm.mul * (root.ABGen && root.ABGen.castMul ? root.ABGen.castMul(e, def) : 1), area = tm.area, k = kitFor(p, t); // v89a: generator / spender per-cast scale
+    const tm = treeMul(p, t, treeStatK(t, def.id)), mul = tm.mul * (root.ABGen && root.ABGen.castMul ? root.ABGen.castMul(e, def) : 1), area = tm.area, k = kitFor(p, t); // v89a: generator / spender per-cast scale
     const extra = k && k.castExtra ? k.castExtra(e, def, t) : null;
     const d2 = scaled(def, mul, area * (def.id === "cinder_bloom" ? bloomAreaMul(p) : 1), extra);
     withSkill(def.id, () => {
@@ -365,6 +484,18 @@
     for (const m of near(e, x, y, r)) { hit(e, m, el, amt, tag, opts); n++; }
     e.effects.push({ type: "ring", x, y, radius: r, t: 0.3, max: 0.3, color: color || "#fff6e0" });
     return n;
+  }
+  // v90o-diag (Scott t1381u design): a skill that spends signature stacks and carries params.shieldDownSec leaves the hero open afterward.
+  // Shield Down lasts shieldDownSec seconds: -shieldDownArmorPctPerStack % armor per stack spent (all spends of one cast keep the largest) and,
+  // with shieldDownNoBlock, no block. Spending 0 stacks does nothing. The effect itself is applied to the sheet in postSheet.
+  function shieldDownPct(pr, n) { return Math.max(0, Math.min(100, (pr.shieldDownArmorPctPerStack || 0) * n)); }
+  function applyShieldDown(e, pr, n) {
+    const p = e.player; if (!p || !(n > 0) || !(pr.shieldDownSec > 0)) return;
+    const cur = getBuff(p, "shield_down"), pct = Math.max(shieldDownPct(pr, n), cur ? cur.armorPct || 0 : 0);
+    addBuff(p, { id: "shield_down", name: "Shield Down", remaining: pr.shieldDownSec, debuff: true, stacks: n, armorPct: pct, noBlock: !!pr.shieldDownNoBlock, mods: {} });
+    api.shieldDowns = (api.shieldDowns || 0) + 1;
+    e.toasts && e.toasts.push({ text: "Shield Down", t: 1.2, kind: "bad" });
+    if (H && H.recalc) H.recalc();
   }
   function addBuff(p, b) { p.buffs = (p.buffs || []).filter((x) => x.id !== b.id); p.buffs.push(b); return b; }
   // "Still": a foe held in place (no moving, no swinging) for sec. Bosses are only slowed.
@@ -439,16 +570,18 @@
       const t = treeDef(id), g = sigOf(t); if (!g || (p.tree.slots || []).indexOf(id) < 0) continue;
       pct += ((g.pct || 0) + sigBoost(p, t).pct) * s.n;
     }
+    const markPct = pct;
     // 2) what this hit does to the mark
     const sid = a.skill || api.curSkill, hit = sid && sigNodeOf(p, sid);
     if (hit && isHeld(p, hit.t, hit.n, p.tree.pts[hit.t.id] || 0) && sigOf(hit.t)) {
       const d = skillDef(sid), pr = (d && d.params) || {};
       const apply = hit.n.signature ? (pr.sigApply || 1) : (pr.sigApply || 0);
-      if (pr.sigConsume) { const n = sigStacks(target, hit.t.id); if (n > 0) { pct += pr.sigConsume * n; target._sigs[hit.t.id].t = 0; target._sigs[hit.t.id].n = 0; api.sigConsumed = (api.sigConsumed || 0) + n; } }
+      if (pr.sigConsume) { const n = sigStacks(target, hit.t.id); if (n > 0) { pct += ((coreOn() && T_().coreSigConsume && T_().coreSigConsume[sid]) || pr.sigConsume) * n; target._sigs[hit.t.id].t = 0; target._sigs[hit.t.id].n = 0; api.sigConsumed = (api.sigConsumed || 0) + n; if (pr.shieldDownSec > 0) applyShieldDown(e, pr, n); } }
       else if (pr.sigDetonate) { const n = sigStacks(target, hit.t.id); if (n > 0) { pct += pr.sigDetonate * n; api.sigDetonated = (api.sigDetonated || 0) + n; } }
       else if (apply > 0) markFoe(e, target, hit.t, apply);
     }
-    if (pct > 0) { const k = 1 + pct / 100; for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k; a.sigPct = pct; }
+    if (pct > 0 && coreOn()) { bucket(a, "pool", 1 + markPct / 100); bucket(a, "pay", 1 + (pct - markPct) / 100); a.sigPct = pct; } /* v90r core: marks held = pool, spent = payoff */
+    else if (pct > 0) { const k = 1 + pct / 100; for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k; a.sigPct = pct; }
   }
   function sigHit(ev, e) {
     const p = e.player, m = ev.target; if (!m || !m._sigs || !(ev.amount > 0)) return;
@@ -509,6 +642,7 @@
 
   // ---- tick ---------------------------------------------------------------
   function tick(e, dt, freeze) {
+    if (coreOn()) coreWrap();
     const p = e.player; if (!p) return;
     if (p.progress && p.progress.treeNotice === "pending" && e.mode === "play") {
       p.progress.treeNotice = "shown"; strCls = p.classId;
@@ -895,7 +1029,7 @@
   }
   function scaleLine(p, id) {
     const sc = scalingOf(p, id);
-    if (!sc) return "";
+    if (!sc || sc.k === 0) return ""; /* v90o-diag: weapon skill gets no tree stat bonus */
     const t = treeDef(sc.tree), lab = (t && t.scaling && t.scaling.label) || STAT_NAMES[sc.stat] || sc.stat;
     return "+" + (Math.round(sc.pct * 10) / 10) + "% " + ((t && t.name) || "tree") + " damage from " + lab + " (" + sc.pctPerPoint + "% per point).";
   }
@@ -911,9 +1045,24 @@
     }
     return "";
   }
+  // v90p: tree-skill notes may name their own params: {lifePct} = the number at this rank ([base, perRank] arrays via base + (rank-1) x perRank),
+  // {shieldMul%} = that number x 100. Unknown names stay as written. Numbers come from data, never from the text.
+  function fillParams(d, text, rank) {
+    if (!text || text.indexOf("{") < 0 || !d || !d.params) return text;
+    return String(text).replace(/\{([a-zA-Z0-9_]+)(%?)\}/g, (m, k, pc) => {
+      let v = d.params[k]; if (v == null) return m;
+      if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
+      if (typeof v !== "number") return m;
+      if (pc) v *= 100;
+      return String(Math.round(v * 10) / 10);
+    }).replace(/\{shieldNow\}/g, () => { /* v90p: live shield of a life-paid skill = life paid (lifePct% of current life) x shieldMul */
+      const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params; if (!A || !A.player || typeof pr.lifePct !== "number") return "";
+      const hp = Math.max(0, A.player.hp || 0), paid = hp * pr.lifePct / 100; return String(Math.round(paid * (pr.shieldMul || 1)));
+    });
+  }
   function rankLines(d, rank) {
     let lines = [];
-    if (d.tree) { lines.push(d.about || ""); for (const n of d.notes || []) lines.push((root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n); }
+    if (d.tree) { lines.push(fillParams(d, d.about || "", rank)); for (const n of d.notes || []) lines.push(fillParams(d, (root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n, rank)); }
     else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } }
     const p = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
     if (p && d && d.id) {
@@ -1069,6 +1218,7 @@
       angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },
     _pools: pools, _pending: pending, _kits: kits
   });
+  Object.assign(api, { bucket, coreOn, coreStatMul, coreEstimate, coreText });
   Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul }); // v90e: used by js/ab-skilltip.js
   root.ABTree = api;
 
@@ -1136,7 +1286,8 @@
       const shield = cost * (pr.shieldMul || 2.5);
       addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, mods: { defense: H.J(pr.defense, rank) } });
       e.toasts.push({ text: d2.name + " " + Math.round(shield), t: 1.4, kind: "good" });
-      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.4, max: 0.4, color: "#ffb36b" });
+      /* v90p: the flat orange cast ring only without skill fx; the blood-to-plate effect (js/ab-skillfx.js bloodplate) replaces it */
+      if (!(root.ABSkillFx && root.ABSkillFx.ready && root.ABSkillFx.ready())) e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.4, max: 0.4, color: "#ffb36b" });
       H.recalc();
     }
     function freeBloom(e, radiusMul, why) {
@@ -1172,7 +1323,7 @@
       if (H.recalc) H.recalc();
     }
     kit("cinder_warden", {
-      buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage"],
+      buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage", "shield_down"],
       sheetMods(p, m) {
         const up = (data("cinder_warden").upgrades || {}).ash_skin;
         const r = (p.skills && p.skills.ash_skin) || 0;
@@ -1226,7 +1377,7 @@
         if (lc > 0 && a.kind === "spell" && sigStacks(target, "ember") > 0) {
           const lcp = ((skillDef("living_coal") || {}).params) || {};
           const pct = (lcp.kindledSpellPct || 0) + (lcp.kindledSpellPctPerRank || 0) * lc;
-          if (pct > 0) { const kmul = 1 + pct / 100; for (const f of ["fire", "cold", "light", "poison", "phys"]) if (typeof a[f] === "number") a[f] *= kmul; }
+          if (pct > 0) bucket(a, "pool", 1 + pct / 100); /* v90r: Living Coal kindled % (pool in the core model, same multiply otherwise) */
         }
       },
       onHit(ev, e) {
@@ -1240,7 +1391,7 @@
           }
         }
         if (ev.kind === "attack" && hasBuff(e.player, "avatar_of_the_kiln")) {
-          const pr = skillDef("avatar_of_the_kiln").params, t = ev.target, amt = ev.amount * (pr.splashPct || 35) / 100;
+          const pr = skillDef("avatar_of_the_kiln").params, t = ev.target, amt = ev.amount * (pr.splashPct || 35) / 100 / (coreOn() && ev.crit ? ((e.sheet && e.sheet.critMult) || 1) : 1);
           if (!t || amt < 1) return;
           for (const m of near(e, t.x, t.y, pr.splashRadius || 1.6, t)) H.apply(e, m, { fire: amt, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "splash" });
           api.splashes = (api.splashes || 0) + 1;
@@ -1284,6 +1435,9 @@
           if ((b.absorb != null && b.absorb <= 0) || b.remaining - dt <= 0) { b._abBurst = true; freeBloom(e, 1, "ward"); api.wardBursts = (api.wardBursts || 0) + 1; }
         }
         // The Wall That Burns: low-life rage.
+        if (coreOn() && (root.__benchLowLife || T_().coreBenchLowLife) && e.sheet && e.sheet.life > 0) { /* bench only: pin life under 40% (The Wall That Burns) even in god mode */
+          if (p.hp > e.sheet.life * 0.35) p.hp = e.sheet.life * 0.35;
+        }
         const low = bastionLow(e);
         if (low !== lastBastion) {
           lastBastion = low;

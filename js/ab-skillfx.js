@@ -344,6 +344,7 @@
     if (AL) { drawArt(ctx, f, AL, p, layer); if (!(AS.keep && AS.keep[f.k])) return; }
     var isG = !!GROUND[f.k];
     if ((layer === "g") !== isG) return;
+    if (f.k === "bloodplate") { drawBloodPlate(ctx, f, p); return; }
     var fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3, k = f.k, r = f.r;
     if (k === "slash" || k === "cleave" || k === "thrust") {
       var z = (o.z == null ? 0.45 : o.z) * S;
@@ -525,7 +526,8 @@
       for (var i = k.n; i < np.length; i++) { var b = np[i]; if (b && b.owner === "player" && !b.fx) { b.fx = sk.id; b._tr = []; if (b.damage) b.damage.fx = sk.id; } }
       setPose(pl, def.pose, face);
       var aim = null;
-      var shapes = def.shapes || [], AS0 = artSkill(sk.id); if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
+      var shapes = def.shapes || [], AS0 = artSkill(sk.id);
+      if (def.v90oShapes && plateOff(sk.id)) shapes = def.v90oShapes; /* v90p: plates.<id>.enabled false -> the v90o cast shapes */ if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
       for (var j = 0; j < shapes.length; j++) {
         var sh = shapes[j], at = sh.at || "hero", x = pl.x, y = pl.y, ex = null;
         if (at === "aim") { aim = aim || aimPoint(e, def, k); x = aim.x; y = aim.y; }
@@ -582,15 +584,252 @@
   }
 
   /* ---------- auras on the hero while a buff runs ---------- */
+  /* v90p (redo): Blood for Iron "pay in blood, armor comes back thicker". Everything is drawn ON the hero's own sprite (recorded by index.html as
+     window.AB_HERO_SPR = {img, x, y, w, h, m}), so nothing floats beside the body. Knobs: data/skill-fx-art.json plates[skillId] (fallback PLATE_DEF).
+     Cast (~0.45 s): 8 blood drops / short red streaks are pulled OUT of the chest, then snap back in and lock into angular dark-iron plate segments
+     (shoulders, chest, waist) clipped to the sprite, with a quick white-hot flash on the lock and a small ground ring pulse.
+     Hold: dark steel tint on the sprite + steel rim with a faint ember edge (no stripes).
+     End / shield break: the plating cracks and 5-8 iron shards fall away with gravity. */
+  var PLATE_DEF = {
+    castDur: 0.45, outEnd: 0.45, snapEnd: 0.78, drops: 8, dropOut: 0.55, chest: [0.47, 0.36], dropSize: 0.075, streak: 0.22,
+    blood: "#b3121c", bloodHi: "#e8443f", bloodDark: "#5e070c",
+    steel: "#3b4048", steelTint: 0.42, rim: "#8d97a3", rimW: 2, ember: "#d8702c", emberAlpha: 0.55,
+    flash: "#fff6ea", flashDur: 0.14,
+    plates: [
+      { pts: [[0.36, 0.20], [0.50, 0.17], [0.52, 0.27], [0.40, 0.31], [0.33, 0.27]], from: [-0.5, -0.3] },
+      { pts: [[0.52, 0.17], [0.64, 0.22], [0.66, 0.30], [0.55, 0.29]], from: [0.5, -0.3] },
+      { pts: [[0.39, 0.31], [0.56, 0.29], [0.62, 0.40], [0.50, 0.46], [0.37, 0.42]], from: [0, -0.1] },
+      { pts: [[0.38, 0.43], [0.50, 0.47], [0.60, 0.42], [0.58, 0.54], [0.40, 0.55]], from: [0, 0.2] },
+      { pts: [[0.39, 0.56], [0.58, 0.55], [0.56, 0.64], [0.41, 0.65]], from: [0, 0.4] }
+    ],
+    seam: "#0e0f12", plateHi: "#aab3bd",
+    ring: { r: 0.42, alpha: 0.55, w: 0.05, color: "#3a3230", edge: "#ff7a3c", pulse: 0.35 },
+    shatter: { n: 7, dur: 0.55, speed: [0.25, 0.7], up: [0.6, 1.6], gravity: 7, size: 0.11 }
+  };
+  function plateOff(id) { var c = A && A.plates && A.plates[id]; return !!(c && c.enabled === false); }
+  function plateCfg(id) { var c = A && A.plates && A.plates[id]; if (!c) return PLATE_DEF; var o = {}, k; for (k in PLATE_DEF) o[k] = PLATE_DEF[k]; for (k in c) o[k] = c[k]; return o; }
+  function heroTall() { return (w.abRealHeightTiles && w.abRealHeightTiles()) || 1.33; }
+  /* sprite-derived masks, cached per sprite image (WeakMap: dropped frames free them) */
+  var SPRC = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function mkc(wd, ht) { var c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(wd)); c.height = Math.max(1, Math.ceil(ht)); return c; }
+  function tintOf(img, col) {
+    var c = mkc(img.width, img.height), g = c.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c;
+  }
+  function flashOf(h, c) { var m = sprMasks(h, c); if (!m.flash || m.flashCol !== c.flash) { m.flash = tintOf(h.img, c.flash); m.flashCol = c.flash; } return m.flash; }
+  /* soft sprite edges (supersampled bakes) leave partial alpha; force the dilated ring to full alpha so it reads as a solid rim, keeping its edge */
+  function solidify(cv, col) {
+    try { var g = cv.getContext("2d"), id = g.getImageData(0, 0, cv.width, cv.height), d = id.data, rgb = hexRgb(col);
+      for (var i = 0; i < d.length; i += 4) { if (d[i + 3] > 12) { d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = Math.min(255, d[i + 3] * 3); } }
+      g.putImageData(id, 0, 0); } catch (e) {}
+  }
+  function hexRgb(h) { h = String(h || "#888888").replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function heroSpr() { var h = w.AB_HERO_SPR; if (!h || !h.img || !h.img.width) return null; if (performance.now() - h.t > 400) return null; return h; }
+  function sprMasks(h, c) {
+    var img = h.img, key = c.steel + "|" + c.rim + "|" + c.ember + "|" + c.rimW, m = SPRC && SPRC.get(img);
+    if (m && m.key === key) return m;
+    var pad = 4, W = img.width + pad * 2, H = img.height + pad * 2;
+    var steel = tintOf(img, c.steel), rimC = tintOf(img, c.rim), embC = tintOf(img, c.ember);
+    /* rim = dilated silhouette minus silhouette */
+    function dil(src, r) {
+      var d = mkc(W, H), g = d.getContext("2d");
+      for (var a = 0; a < 16; a++) { var an = a / 16 * TAU; g.drawImage(src, pad + Math.cos(an) * r, pad + Math.sin(an) * r); }
+      g.drawImage(src, pad, pad); return d;
+    }
+    var r1 = c.rimW || 2, outer = dil(embC, r1 + 1.5), inner = dil(rimC, r1);
+    solidify(outer, c.ember); solidify(inner, c.rim);
+    outer.getContext("2d").globalCompositeOperation = "destination-out"; for (var q3 = 0; q3 < 3; q3++) outer.getContext("2d").drawImage(img, pad, pad);
+    inner.getContext("2d").globalCompositeOperation = "destination-out"; for (var q4 = 0; q4 < 3; q4++) inner.getContext("2d").drawImage(img, pad, pad);
+    /* alpha bbox of the sprite (for placing drops at the chest) */
+    var bb = [0, 0, img.width, img.height], tx = null;
+    try { var dd = img.getContext ? null : null; var tc = mkc(img.width, img.height), tg = tc.getContext("2d"); tg.drawImage(img, 0, 0); var px = tg.getImageData(0, 0, img.width, img.height).data;
+      var x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (var y = 0; y < img.height; y += 2) for (var x = 0; x < img.width; x += 2) if (px[(y * img.width + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 >= 0) bb = [x0, y0, x1, y1];
+      /* torso column: per-row median of opaque x across the chest band (ignores a sword or raised arm) */
+      var meds = [], yA = Math.floor(bb[1] + (bb[3] - bb[1]) * 0.3), yB = Math.floor(bb[1] + (bb[3] - bb[1]) * 0.5);
+      for (var yy = yA; yy <= yB; yy += 2) { var xsR = []; for (var xx = 0; xx < img.width; xx++) if (px[(yy * img.width + xx) * 4 + 3] > 40) xsR.push(xx); if (xsR.length) meds.push(xsR[xsR.length >> 1]); }
+      if (meds.length) { meds.sort(function (a, b) { return a - b; }); tx = meds[meds.length >> 1]; } } catch (e) {}
+    m = { key: key, pad: pad, steel: steel, outer: outer, inner: inner, bb: bb, tx: tx };
+    if (SPRC) SPRC.set(img, m);
+    return m;
+  }
+  /* draw in the hero sprite's own transform: local units = sprite CSS units */
+  function sprBegin(ctx, h) { ctx.save(); ctx.setTransform(h.m.a, h.m.b, h.m.c, h.m.d, h.m.e, h.m.f); }
+  function drawSpriteOverlay(ctx, h, img, alpha, pad, comp) {
+    if (alpha <= 0.01) return; var k = h.w / h.img.width; pad = pad || 0;
+    ctx.globalCompositeOperation = comp || "source-over"; ctx.globalAlpha = alpha;
+    ctx.drawImage(img, h.x - pad * k, h.y - pad * k, img.width * k, img.height * k);
+  }
+  /* angular plate segments clipped to the sprite; lock = 0..1 (plates fly in from their 'from' offset and seat) */
+  /* v90p pass 3: armor pieces built AROUND the silhouette in chest-relative units (x, y in multiples of the sprite's body height, origin = chest).
+     Each plate has layer "back" (drawn, then the hero sprite is redrawn over it so it sits behind) or "front" (over the sprite).
+     Plates are near-black gunmetal with a thin warm rim light on their top edge; they stick out past the body outline as angled slabs. */
+  function platePath(g, P, cp, s, sc) {
+    var cx = 0, cy = 0, n = P.pts.length, q;
+    for (q = 0; q < n; q++) { cx += P.pts[q][0]; cy += P.pts[q][1]; } cx /= n; cy /= n;
+    g.beginPath();
+    for (q = 0; q < n; q++) { var X = cp.x + (cx + (P.pts[q][0] - cx) * sc) * s, Y = cp.y + (cy + (P.pts[q][1] - cy) * sc) * s; if (q) g.lineTo(X, Y); else g.moveTo(X, Y); }
+    g.closePath();
+    return { x: cp.x + cx * s, y: cp.y + cy * s };
+  }
+  function plateCenter(P, cp, s) { var cx = 0, cy = 0; for (var q = 0; q < P.pts.length; q++) { cx += P.pts[q][0]; cy += P.pts[q][1]; } return { x: cp.x + cx / P.pts.length * s, y: cp.y + cy / P.pts.length * s }; }
+  function lerpCol(a, b, t) { var A1 = hexRgb(a), B1 = hexRgb(b); return "rgb(" + Math.round(A1[0] + (B1[0] - A1[0]) * t) + "," + Math.round(A1[1] + (B1[1] - A1[1]) * t) + "," + Math.round(A1[2] + (B1[2] - A1[2]) * t) + ")"; }
+  function drawOnePlate(ctx, P, cp, s, c, sc, heat, alpha) {
+    if (alpha <= 0.01 || sc <= 0.01) return;
+    ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = alpha;
+    var dk = P.layer === "back";
+    platePath(ctx, P, cp, s, sc);
+    var xs = P.pts.map(function (t) { return cp.x + t[0] * s; }), ys = P.pts.map(function (t) { return cp.y + t[1] * s; });
+    var grd = ctx.createLinearGradient(Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys));
+    var hi = dk ? c.plateMid : c.plateHi, lo = c.plateDark;
+    if (heat > 0) { hi = lerpCol(hi, c.bloodHi, heat); lo = lerpCol(lo, c.blood, heat); }
+    grd.addColorStop(0, hi); grd.addColorStop(1, lo);
+    ctx.fillStyle = grd; ctx.fill();
+    ctx.lineJoin = "miter"; ctx.lineWidth = Math.max(1.2, s * (c.edgeW || 0.018)); ctx.strokeStyle = c.seam; ctx.stroke();
+    /* warm rim light on the top edge (first two points of each plate are its top edge) */
+    var rl = (c.rimLight == null ? 0.9 : c.rimLight) * (dk ? 0.55 : 1) * (1 - heat);
+    if (rl > 0.02) {
+      var cx = 0, cy = 0, n = P.pts.length; for (var q = 0; q < n; q++) { cx += P.pts[q][0]; cy += P.pts[q][1]; } cx /= n; cy /= n;
+      var a0 = P.pts[0], a1 = P.pts[1];
+      ctx.beginPath(); ctx.moveTo(cp.x + (cx + (a0[0] - cx) * sc) * s, cp.y + (cy + (a0[1] - cy) * sc) * s); ctx.lineTo(cp.x + (cx + (a1[0] - cx) * sc) * s, cp.y + (cy + (a1[1] - cy) * sc) * s);
+      ctx.globalAlpha = alpha * rl; ctx.lineWidth = Math.max(1, s * (c.rimLightW || 0.014)); ctx.strokeStyle = c.ember; ctx.lineCap = "round"; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /* layer: "back" or "front"; prog(i) -> {sc, heat, alpha} per plate */
+  function drawPlateLayer(ctx, h, c, cp, layer, prog) {
+    var pls = c.plates || PLATE_DEF.plates, s = cp.bh;
+    for (var i = 0; i < pls.length; i++) { var P = pls[i]; if ((P.layer || "front") !== layer) continue; var st = prog(i); if (st) drawOnePlate(ctx, P, cp, s, c, st.sc, st.heat || 0, st.alpha == null ? 1 : st.alpha); }
+  }
+  function redrawHero(ctx, h) { ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.drawImage(h.img, h.x, h.y, h.w, h.h); ctx.restore(); }
+  /* full set of plates around the hero: back plates, the hero redrawn over them, steel tint, then front plates */
+  function drawArmor(ctx, h, c, prog, tint) {
+    var cp = chestPt(h, c), m = sprMasks(h, c);
+    drawPlateLayer(ctx, h, c, cp, "back", prog);
+    redrawHero(ctx, h);
+    if (tint > 0) drawSpriteOverlay(ctx, h, m.steel, tint);
+    drawPlateLayer(ctx, h, c, cp, "front", prog);
+    return cp;
+  }
+  function chestPt(h, c) { var m = sprMasks(h, c), bb = m.bb, ch = c.chest || [0.5, 0.36]; var k = h.w / h.img.width;
+    return { x: h.x + (m.tx != null ? m.tx : (bb[0] + (bb[2] - bb[0]) * ch[0])) * k, y: h.y + (bb[1] + (bb[3] - bb[1]) * ch[1]) * k, bh: (bb[3] - bb[1]) * k }; }
+  function drawDrop(ctx, x, y, ang, len, r, fill, edge, al) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha = al; ctx.globalCompositeOperation = "source-over";
+    ctx.lineWidth = Math.max(1, r * 0.35); ctx.strokeStyle = edge;
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(len, 0); ctx.quadraticCurveTo(0, r, -r * 0.9, 0); ctx.quadraticCurveTo(0, -r, len, 0); ctx.closePath(); ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeIn(t) { return t * t * t; }
+  /* cast: drops fly OUT of the chest (0..outEnd), then each one flies IN to its plate, shifting red -> dark iron, and grows into the plate (outEnd..snapEnd) */
+  function drawBloodPlate(ctx, f, p) {
+    var c = plateCfg(f.id || "life_spite_bulwark"), h = heroSpr(); if (!h) return;
+    var cp = chestPt(h, c), s = cp.bh, pls = c.plates || PLATE_DEF.plates, nd = Math.max(pls.length, level() === 1 ? Math.ceil(c.drops * 0.75) : c.drops);
+    var outEnd = c.outEnd, snapEnd = c.snapEnd;
+    sprBegin(ctx, h);
+    var lockT = p <= outEnd ? 0 : Math.min(1, (p - outEnd) / (snapEnd - outEnd));
+    /* plates growing from the arriving drops */
+    drawArmor(ctx, h, c, function (i) {
+      var li = Math.max(0, Math.min(1, (lockT - i * 0.04) / 0.8)); if (li <= 0.55) return null; var g = (li - 0.55) / 0.45;
+      return { sc: 0.35 + 0.65 * easeOut(g), heat: 1 - g, alpha: 1 };
+    }, (c.steelTint || 0) * lockT);
+    for (var i = 0; i < nd; i++) {
+      var a = -Math.PI * 0.95 + (i / (nd - 1)) * Math.PI * 1.9 + (i % 2 ? 0.12 : -0.08);
+      var far = (c.dropOut || 0.6) * s * (0.85 + 0.3 * ((i * 7) % 3) / 2);
+      var ox = cp.x + Math.cos(a) * far * 1.15, oy = cp.y + Math.sin(a) * far * 0.8, r = s * c.dropSize * 0.5;
+      if (p < outEnd) {
+        var t = easeOut(p / outEnd), x = cp.x + (ox - cp.x) * t, y = cp.y + (oy - cp.y) * t;
+        drawDrop(ctx, x, y, a, s * c.streak * (0.35 + 0.65 * t), r, c.blood, c.bloodDark, 1);
+      } else {
+        var li2 = Math.max(0, Math.min(1, (lockT - (i % pls.length) * 0.04) / 0.8)); if (li2 >= 0.7) continue;
+        var tc = plateCenter(pls[i % pls.length], cp, s), u = easeIn(Math.min(1, li2 / 0.7));
+        var x2 = ox + (tc.x - ox) * u, y2 = oy + (tc.y - oy) * u, ang = Math.atan2(tc.y - oy, tc.x - ox);
+        drawDrop(ctx, x2, y2, ang, s * c.streak * (1 - 0.5 * u), r * (1 + 0.4 * u), lerpCol(c.blood, c.plateMid, u), lerpCol(c.bloodDark, c.seam, u), 1);
+      }
+    }
+    if (p >= snapEnd && !f.locked) { f.locked = true; plateLock[f.id || "life_spite_bulwark"] = now; }
+    ctx.restore();
+  }
+  var plateLive = {}, plateBreak = {}, plateLock = {};
+  /* lock flash: white-hot flash on the sprite + bright orange-white ring burst around the body (lighter blend), flashDur seconds */
+  function drawLockFlash(ctx, id, c) {
+    var t0 = plateLock[id]; if (t0 == null) return; var fd = c.flashDur || 0.2, p = (now - t0) / fd; if (p >= 1 || p < 0) return;
+    var h = heroSpr(); if (!h) return; var cp = chestPt(h, c), s = cp.bh;
+    sprBegin(ctx, h);
+    drawSpriteOverlay(ctx, h, flashOf(h, c), (c.flashAlpha == null ? 0.35 : c.flashAlpha) * (1 - p) * (1 - p), 0, "lighter");
+    ctx.globalCompositeOperation = "lighter";
+    var rr = s * ((c.flashStart || 0.2) + (c.flashRing || 0.6) * easeOut(p)), fade = (1 - p) * (1 - p);
+    ctx.globalAlpha = fade * (c.flashGlow || 0.55);
+    for (var gi = 3; gi >= 1; gi--) { ctx.fillStyle = gi === 1 ? c.flash : (c.flashWarm || "#ff8a2a"); ctx.beginPath(); ctx.arc(cp.x, cp.y, rr * (0.35 + 0.28 * gi), 0, TAU); ctx.globalAlpha = fade * (gi === 1 ? 0.25 : gi === 2 ? 0.14 : 0.06) * 2; ctx.fill(); }
+    ctx.globalAlpha = Math.min(1, fade * 1.4); ctx.lineWidth = Math.max(2.5, s * (c.flashRingW || 0.05) * (1 - 0.6 * p)); ctx.strokeStyle = c.flash;
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, rr, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = fade; ctx.lineWidth = Math.max(1.5, s * 0.025); ctx.strokeStyle = c.flashWarm || "#ff8a2a";
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, rr * 1.18, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  function plateShatter(id, pl) { plateBreak[id] = { t0: now, spr: heroSpr() }; }
+  /* break: n heavy dark-iron shards burst off the plates, fall, bounce once on the ground and settle; a small dust puff where each lands */
+  function drawShards(ctx, id, pl, c) {
+    var br = plateBreak[id]; if (!br) return; var sh = c.shatter || PLATE_DEF.shatter, age = now - br.t0, life = sh.dur || 0.9, p = age / life;
+    if (p >= 1) { delete plateBreak[id]; return; }
+    var h = heroSpr() || br.spr; if (!h) return; var cp = chestPt(h, c), s = cp.bh, n = level() === 1 ? Math.ceil((sh.n || 12) * 0.7) : (sh.n || 12); stats.plateShards = (stats.plateShards || 0) + 1;
+    var foot = h.y + h.h * (c.footShare == null ? 0.97 : c.footShare), G = sh.gravity * s, bounce = sh.bounce == null ? 0.35 : sh.bounce;
+    sprBegin(ctx, h);
+    var fadeA = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+    for (var i = 0; i < n; i++) {
+      var sd = Math.sin(i * 12.9898 + 1.7) * 43758.5453; sd = sd - Math.floor(sd);
+      var side = i % 2 ? 1 : -1, x0 = cp.x + side * s * (0.04 + 0.12 * sd), y0 = cp.y - s * 0.2 + s * 0.45 * (i / n);
+      var vx = side * (sh.speed[0] + (sh.speed[1] - sh.speed[0]) * sd) * s, vy = -(sh.up[0] + (sh.up[1] - sh.up[0]) * (1 - sd)) * s;
+      var sz = s * sh.size * (0.7 + 0.6 * sd), gy = foot - sz * 0.3 + s * 0.03 * ((i * 5) % 3);
+      /* landing time: y0 + vy t + G t^2 / 2 = gy */
+      var A2 = 0.5 * G, B2 = vy, C2 = y0 - gy, disc = B2 * B2 - 4 * A2 * C2, t1 = disc > 0 ? (-B2 + Math.sqrt(disc)) / (2 * A2) : 0;
+      var x, y, rot, landed = age >= t1;
+      if (!landed) { x = x0 + vx * age; y = y0 + vy * age + A2 * age * age; rot = age * (4 + 6 * sd) * side; }
+      else {
+        var vImp = vy + G * t1, v2 = -vImp * bounce, ta = age - t1, t2 = 2 * -v2 / G;
+        var xl = x0 + vx * t1, rl = t1 * (4 + 6 * sd) * side;
+        if (ta < t2) { x = xl + vx * 0.5 * ta; y = gy + v2 * ta + A2 * ta * ta; rot = rl + ta * 3 * side; }
+        else { x = xl + vx * 0.5 * t2; y = gy; rot = rl + t2 * 3 * side; }
+        /* dust puff at the first touch */
+        var dp = ta / (sh.dustDur || 0.3);
+        if (dp < 1) { ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = (sh.dustAlpha || 0.45) * (1 - dp) * fadeA; ctx.fillStyle = sh.dust || "#9a8b7a";
+          for (var dq = -1; dq <= 1; dq++) { ctx.beginPath(); ctx.ellipse(xl + dq * sz * 0.6 * (0.5 + dp), gy + sz * 0.25, sz * (0.35 + 0.6 * dp), sz * (0.18 + 0.25 * dp), 0, 0, TAU); ctx.fill(); }
+          ctx.restore(); }
+      }
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fadeA;
+      ctx.beginPath(); ctx.moveTo(-sz * 0.6, -sz * 0.35); ctx.lineTo(sz * 0.2, -sz * 0.55); ctx.lineTo(sz * 0.65, -sz * 0.1); ctx.lineTo(sz * 0.35, sz * 0.45); ctx.lineTo(-sz * 0.5, sz * 0.35); ctx.closePath();
+      var gg = ctx.createLinearGradient(-sz * 0.6, -sz * 0.55, sz * 0.6, sz * 0.45); gg.addColorStop(0, c.shardHi || c.plateMid); gg.addColorStop(1, c.shardFill || c.plateDark);
+      ctx.fillStyle = gg; ctx.fill(); ctx.lineWidth = Math.max(1.2, sz * 0.1); ctx.strokeStyle = c.shardEdge || c.seam; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-sz * 0.5, -sz * 0.33); ctx.lineTo(sz * 0.18, -sz * 0.5); ctx.lineWidth = Math.max(1, sz * 0.08); ctx.strokeStyle = c.ember; ctx.globalAlpha = fadeA * 0.8; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   function drawAuras(ctx, layer) {
     var st = ST, pl = st.player; if (!pl || !D.auras) return;
     var bs = pl.buffs || [];
+    if (layer === "a") { for (var bid in plateBreak) drawShards(ctx, bid, pl, plateCfg(bid)); }
+    if (layer === "g") { /* v90p: plate auras crack when they end or the shield breaks */
+      for (var pid in plateLive) { var bb = null; for (var j = 0; j < bs.length; j++) if (bs[j].id === pid) bb = bs[j];
+        var alive = bb && bb.remaining > 0 && !(bb.absorbMax && bb.absorb <= 0);
+        if (!alive && plateLive[pid]) { plateLive[pid] = false; plateShatter(pid, pl); } }
+    }
     for (var i = 0; i < bs.length; i++) {
       var b = bs[i]; if (!(b.remaining > 0)) continue;
       var a = D.auras[b.id]; if (!a) continue;
+      if (a.k === "plate" && plateOff(b.id)) { a = a.v90oAura; if (!a) continue; }
       if (layer === "g") stats.auras++;
       var p = pal(a.pal), k = a.k, base = scr(pl.x, pl.y, 0), pulse = 0.75 + Math.sin(now * (a.rate || 4)) * 0.25;
+      if (a.flicker) pulse *= (Math.sin(now * a.flicker) * Math.sin(now * a.flicker * 0.41) > -0.25 ? 1 : 0.12); /* v90o-diag: cracked-shield flicker (Shield Down) */
       if (layer === "g") {
+        if (k === "plate") { /* v90p: a dark iron ring on the ground under the feet anchors the plating; a pulse when the plates lock */
+          var prc = plateCfg(b.id), rg = prc.ring || PLATE_DEF.ring; if (b.absorbMax && b.absorb <= 0) continue;
+          gBegin(ctx, pl.x, pl.y, 0); ctx.globalAlpha = rg.alpha; ctx.strokeStyle = rg.color; ctx.lineWidth = rg.w * 2; ctx.beginPath(); ctx.arc(0, 0, rg.r, 0, TAU); ctx.stroke();
+          ctx.globalAlpha = rg.alpha * 0.8; ctx.strokeStyle = rg.edge; ctx.lineWidth = rg.w * 0.6; ctx.beginPath(); ctx.arc(0, 0, rg.r + rg.w, 0, TAU); ctx.stroke();
+          var lk = plateLock[b.id]; if (lk != null) { var lp = (now - lk) / (rg.pulse || 0.35); if (lp < 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (rg.pulseAlpha || 1) * (1 - lp); ctx.strokeStyle = rg.pulseColor || "#ffd9a8"; ctx.lineWidth = rg.w * (rg.pulseW || 1.2) * (1 - 0.5 * lp); ctx.beginPath(); ctx.arc(0, 0, rg.r * (0.8 + lp * 1.1), 0, TAU); ctx.stroke(); } else delete plateLock[b.id]; }
+          ctx.restore();
+          continue;
+        }
         if (k === "ring" || k === "blood" || k === "calm") {
           var R = a.r === "aura" ? (b.aura && b.aura.radius || 4) : (a.r || 1);
           gBegin(ctx, pl.x, pl.y, 0); ctx.rotate(now * (a.spin || 0.4));
@@ -600,6 +839,31 @@
           ctx.restore();
         } else {
           gBegin(ctx, pl.x, pl.y, 0); ctx.globalAlpha = 0.35 * pulse; ctx.fillStyle = col(p, "edge"); ctx.beginPath(); ctx.arc(0, 0, a.r || 0.8, 0, TAU); ctx.fill(); ctx.restore();
+        }
+        continue;
+      }
+      if (k === "plate") { /* hold: gunmetal armor pieces around the silhouette (back pieces behind the hero, front pieces over it) + dark steel tint; lock flash on top */
+        var pc = plateCfg(b.id), pfrac = b.absorbMax ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : 1;
+        if (b.absorbMax && b.absorb <= 0) continue;
+        plateLive[b.id] = true;
+        var hs = heroSpr();
+        if (hs) {
+          var mk = sprMasks(hs, pc), casting = false;
+          for (var fi = 0; fi < FX.length; fi++) if (FX[fi].k === "bloodplate" && !FX[fi].done && now - FX[fi].t0 < FX[fi].dur) casting = true;
+          var hp_ = (pc.holdPlates == null ? 1 : pc.holdPlates) * (0.5 + 0.5 * pfrac), tf = pc.steelTint * (0.55 + 0.45 * pfrac);
+          if (!casting) {
+            sprBegin(ctx, hs);
+            if (hp_ >= 0.98 && tf > 0.001) { drawArmor(ctx, hs, pc, function () { return { sc: 1, alpha: 1 }; }, tf); }
+            else {
+              drawPlateLayer(ctx, hs, pc, chestPt(hs, pc), "back", function () { return { sc: 1, alpha: hp_ }; });
+              redrawHero(ctx, hs);
+              drawSpriteOverlay(ctx, hs, mk.steel, tf);
+              drawPlateLayer(ctx, hs, pc, chestPt(hs, pc), "front", function () { return { sc: 1, alpha: hp_ }; });
+            }
+            drawSpriteOverlay(ctx, hs, mk.outer, pc.emberAlpha * (0.6 + 0.4 * pfrac));
+            ctx.restore();
+          }
+          drawLockFlash(ctx, b.id, pc);
         }
         continue;
       }
@@ -882,11 +1146,12 @@
     ready: ready, on: on, pre: pre, post: post, pose: pose, heroLift: heroLift, ground: ground, air: air,
     warnElite: warnElite, leapWind: leapWind, level: level,
     setLow: function (v) { forcedLow = v == null ? null : !!v; PCAP = -1; LV = -1; },
+    plateLocked: function () { return Object.keys(plateLock).length; }, /* v90p test hook: lock flash running */
     slow: function (k) { SCALE = k == null ? 1 : Math.max(0, +k); },
     def: skillDef, data: function () { return D; },
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
-    stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites }; },
+    stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites, plateShards: stats.plateShards || 0 }; },
     hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
     hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
     auraBox: function () { return lastAuraBox; },

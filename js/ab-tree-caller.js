@@ -160,4 +160,5 @@
     },
     clear() { seen = new Map(); offered.clear(); reform.length = 0; }
   });
+  T.marksOf = (m) => marks.get(m) || 0; // v90q: read-only, for the monster debuff icons (js/ab-debuffui.js)
 })(typeof window !== "undefined" ? window : self);

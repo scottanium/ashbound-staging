@@ -212,6 +212,8 @@
     var hideHud = ["#joystick", "#cast", "#belt-left", "#belt-right", "#dock", "#dock-left", "#dock-right", "#life-orb", "#mana-orb", "#stam-bar", "#interact", "#mod-note", "#quest-track", "#obj-arrow", "#act-banner"];
     s.textContent = [
       "body.hud-editing #panel{display:none!important}",
+      /* v90q (Scott): in the Menu header the Edit HUD button always sits to the RIGHT of the close X; both keep a 44px tap target */
+      "#panel .panel-head>.icon-x{order:1;flex:0 0 auto}#panel .panel-head>[data-hudedit-open]{order:2;flex:0 0 auto;min-height:44px;min-width:44px;margin-left:0;white-space:nowrap}",
       "body.hud-editing.panel-open " + hideHud.join(",body.hud-editing.panel-open ") + "{visibility:visible!important}",
       "body.hud-editing.panel-open #belt-left,body.hud-editing.panel-open #belt-right{opacity:1!important}",
       "body.hud-editing #hud{pointer-events:none}",

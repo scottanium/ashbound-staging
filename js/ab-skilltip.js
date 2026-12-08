@@ -67,7 +67,8 @@
     var pr = d.params || {}, T = (D().tune || {}), o = { lo: compact(r[0]), hi: compact(r[1]), kind: "" };
     if (d.usesWeapon) {
       var pm = pr.physMult ? pr.physMult[0] + Math.max(0, rank - 1) * (pr.physMult[1] || 0) : 1;
-      o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * 100) });
+      var csp = T.damageModel === "core" && T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1; /* v90r core: the skill's own % in the budget */
+      o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * csp * 100) });
     } else {
       var el = pr.fire ? "fire" : pr.cold ? "cold" : pr.light ? "light" : pr.poison ? "poison" : "";
       o.kind = el ? H("spell", { elem: (HS().elems || {})[el] || el }) : H("spellNone");
@@ -114,7 +115,10 @@
   function chipList(side, ctx) {
     var out = [], ps = parseLines(side.lines);
     var f = focusNum(side.gTag);
-    if (f != null) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") });
+    /* v90p: a skill that costs only life (no Focus, params.lifePct, e.g. Blood for Iron) shows its life price instead of "0 Focus" */
+    var lp = ctx.d && ctx.d.params && ctx.d.params.lifePct, lifeOnly = f != null && !ctx.isGen && +f === 0 && lp > 0;
+    if (lifeOnly) out.push({ k: "Focus", label: T("costLabel"), val: T("lifeCost", { n: lp }) || (lp + "% life") });
+    else if (f != null) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") });
     var hasCd = false;
     ps.stats.forEach(function (s) {
       if (f != null && s.k === "Mana") return;                 // Focus replaces the old mana line
@@ -130,7 +134,9 @@
     return chips.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
       var ra = rank[a.c.k] == null ? 9 : rank[a.c.k], rb = rank[b.c.k] == null ? 9 : rank[b.c.k]; return ra - rb || a.i - b.i; }).map(function (x) { return x.c; });
   }
+  function coreLines(ctx, ls) { var t = root.ABTree; return (ls && t && t.coreText && ctx.d) ? ls.map(function (l) { return t.coreText(ctx.d.id, l); }) : ls; }
   function body(ctx) {
+    ctx.curLines = coreLines(ctx, ctx.curLines); ctx.nextLines = coreLines(ctx, ctx.nextLines); /* v90r core: payoff numbers from tune */
     var cur = chipList({ lines: ctx.curLines, gTag: ctx.gTag, cd: ctx.cd }, ctx);
     var nxt = ctx.nextRank ? chipList({ lines: ctx.nextLines, gTag: ctx.gTagNext, cd: ctx.cdNext }, ctx) : null;
     if (ctx.unlocked) {
@@ -327,7 +333,7 @@
       var meta = TT("node", { at: n.at }) + " \u00b7 " + state + (unlocked && nxIn ? " \u00b7 " + TT("nextRankIn", { n: nxIn }) : "") + (!unlocked ? " \u00b7 " + TT("needMore", { n: n.at - pts }) : "");
       var hc = unlocked && ctx.hit ? ctx.hit(e, d, rank) : null;
       var hitTxt = hc ? (hc.lo === hc.hi ? H("headlineOne", { lo: hc.lo }) : H("headline", { lo: hc.lo, hi: hc.hi })) : "";
-      var about = shortAbout(d.about);
+      var about = shortAbout(root.ABTree && ABTree.coreText ? ABTree.coreText(d.id, d.about) : d.about);
       rows.push('<button type="button" class="stw-node ' + (unlocked ? "st-on" : "st-off") + (n.ultimate ? " is-ult" : "") + '" data-act="tree-detail-pick" data-skill="' + esc(n.skill) + '" data-tree="' + esc(t.id) + '" aria-label="' + esc(d.name + ", " + TT("node", { at: n.at }) + ", " + state) + '">' +
         '<span class="stw-ico">' + ctx.skillIco(d) + "</span>" +
         '<span class="stw-txt"><b>' + esc(d.name) + (n.ultimate ? ' <em class="tt-ult">ULT</em>' : "") + "</b><span class=\"stw-meta\">" + esc(meta) + "</span>" +

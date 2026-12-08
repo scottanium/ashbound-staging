@@ -327,16 +327,16 @@
     var sid = skillOf(a);
 
     // Class weapon bonus (v89e): the paired 'you deal X% more damage'. Our own derived procs (a.ttpc) already come from a boosted hit.
-    if (!a.ttpc) { var dp = dealtPctOf(p); if (dp > 0) { mulAll(a, 1 + dp / 100); stats.dealtBoosts++; } }
+    if (!a.ttpc) { var dp = dealtPctOf(p); if (dp > 0) { bk(a, "pool", 1 + dp / 100); stats.dealtBoosts++; } }
 
     // Kiln's Due: Brand / spark / challenge skill hits at pre-fix Fang height
     if (w.kilns_due && sid && !proc) {
-      if (skillList("kilns_due").indexOf(sid) >= 0) mulAll(a, T("kilns_due").skillMul || 2);
+      if (skillList("kilns_due").indexOf(sid) >= 0) bk(a, "pay", T("kilns_due").skillMul || 2);
     }
     // Sunderwrists: armor shred stacks (the shred from earlier hits)
     if (target._ttpcShred && target._ttpcShredT > 0 && !a.minion) {
       var sw = T("sunderwrists"), bonus = (target._ttpcShred || 0) * (sw.perStackPct || 4) + (target._ttpcBreakT > 0 ? (sw.breakBonusPct || 20) : 0);
-      if (bonus > 0) mulAll(a, 1 + bonus / 100);
+      if (bonus > 0) bk(a, "pool", 1 + bonus / 100);
     }
     if (w.sunderwrists && !proc) {
       var c = T("sunderwrists");
@@ -352,7 +352,7 @@
       a.canCrit = true; /* the damage core only rolls crits when canCrit is set */
       a.forceCrit = true;
       var cm = T("wakers_wraps").critMult || 2.2, base = (e.sheet && e.sheet.critMult) || 1.5;
-      if (cm > base) mulAll(a, cm / base);
+      if (cm > base) bk(a, "crit", cm / base);
       stats.wakes++;
     }
     // Open Palms: swings scale with shield defense
@@ -362,7 +362,7 @@
       if (sd > 0) {
         var oc = T("open_palms"), bonus = Math.min(oc.maxBonusPct || 60, sd * (oc.perDefensePct || 0.08));
         if (S.palmsSpentT > 0) bonus *= 1 - (oc.spendPct || 50) / 100;
-        mulAll(a, 1 + bonus / 100);
+        bk(a, "pool", 1 + bonus / 100);
         S.swingCount++;
         if (S.swingCount >= (oc.slamEvery || 4)) {
           S.swingCount = 0;
@@ -374,6 +374,7 @@
       }
     }
   }
+  function bk(a, b, k) { var TR = root.ABTree; if (TR && TR.bucket) TR.bucket(a, b, k); else mulAll(a, k); } /* v90r core budget buckets */
   function mulAll(a, k) { for (var i = 0; i < DMG.length; i++) if (typeof a[DMG[i]] === "number") a[DMG[i]] *= k; }
   function shieldDefense(off) {
     if (!off) return 0;

@@ -122,7 +122,10 @@
       var pl = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
       var sc = root.ABTree && root.ABTree.scalingOf && pl ? root.ABTree.scalingOf(pl, sk.id) : null;
       var tstat = stats[stats.length - 1];
-      if (tstat && sc) out.push(fill(L.treeScalingPer || "+{pct}% damage per point of {stat}.", { pct: fmtPct(sc.pctPerPoint), stat: statFull(tstat) }));
+      /* v90o-diag: weapon skills on a Strength / Dexterity tree no longer get the tree's per-point bonus (data/tune.json weaponSkillTreeStatMul);
+         k 0 hides the line, 0 < k < 1 shows the scaled number. Spells (Iron Call, Vigil) keep the full line. */
+      if (tstat && sc && sc.k === 0) { /* no tree stat bonus on this skill */ }
+      else if (tstat && sc) out.push(fill(L.treeScalingPer || "+{pct}% damage per point of {stat}.", { pct: fmtPct(sc.pctPerPoint), stat: statFull(tstat) }));
       else if (tstat) out.push(fill(L.treeScalingGeneric || "Damage rises with {stat}.", { stat: statFull(tstat) }));
     }
     if (via.indexOf("absorbPerEnergy") >= 0) {
@@ -133,6 +136,17 @@
     }
     if ((kindOf(sk) === "spell" || kindOf(sk) === "summon") && !stats.length) {
       out.push(L.noAttr || "Damage does not rise with Strength, Dexterity, or Energy.");
+    }
+    /* v90r core model (data/tune.json damageModel "core"): the stat lines above are gone from the math; one core line instead. */
+    var TU = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {};
+    if (TU.damageModel === "core") {
+      var dmgSkill = via.indexOf("weapon") >= 0 || via.indexOf("skillMul") >= 0 || via.indexOf("tree.scaling") >= 0 || sk.usesWeapon || kindOf(sk) === "spell";
+      out = out.filter(function (x) { return !/per point of|Damage does not rise|Damage rises with/.test(x); });
+      if (dmgSkill) {
+        var cs = (via.indexOf("weapon") >= 0 || sk.usesWeapon) ? "strength" : "energy";
+        var shc = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet, cv = shc ? (cs === "strength" ? shc.str : shc.ene) || 0 : 0, ck = TU.coreStatK || 0;
+        out.push(fill(L.coreLine || "+{tot}% damage from {stat} (+{pct}% per point).", { tot: fmtPct(cv * ck * 100), pct: fmtPct(ck * 100), stat: statFull(cs) }));
+      }
     }
     return out;
   }

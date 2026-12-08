@@ -254,10 +254,15 @@
         }
       }
     }
+    /* v90o-diag: every share is taken from the SAME pool (the points left after any class-weapon pre-spend), so a 0.7 / 0.3 preset
+       really gives 70% / 30%. Before, each later stat took its weight of what was LEFT after the earlier ones (0.3 of the remaining 30% = 9%),
+       and the remainder fell back on the first weighted stat, so Strength builds got about 91% Strength (Brand at P100: Str 703, Vit 87). */
+    var pool = left, lastW = -1;
+    for (i = 0; i < order.length; i++) if (w[order[i]] > 0) lastW = i;
     for (i = 0; i < order.length; i++) {
       k = order[i];
       if (!(w[k] > 0) || left <= 0) continue;
-      n = (i === order.length - 1) ? left : Math.floor(left * (w[k] / total) + 0.0001);
+      n = (i === lastW) ? left : Math.floor(pool * (w[k] / total) + 0.0001);
       if (n > left) n = left;
       p.base[k] = (p.base[k] || 0) + n;
       p.statPoints -= n;

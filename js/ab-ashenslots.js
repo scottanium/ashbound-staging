@@ -131,7 +131,7 @@
       try {
         if (e && e.player && target && target !== e.player && !target.friendly && a && a.source === "player" && !a.minion && !PROC[a.kind]) {
           var pct = outgoingPct(e, target, a);
-          if (pct > 0) { var k = 1 + pct / 100; for (var i = 0; i < DMG_KEYS.length; i++) if (typeof a[DMG_KEYS[i]] === "number") a[DMG_KEYS[i]] *= k; a.ashenSlotPct = Math.round(pct * 10) / 10; }
+          if (pct > 0) { var k = 1 + pct / 100; if (T.bucket) T.bucket(a, "pool", k); else for (var i = 0; i < DMG_KEYS.length; i++) if (typeof a[DMG_KEYS[i]] === "number") a[DMG_KEYS[i]] *= k; a.ashenSlotPct = Math.round(pct * 10) / 10; }
         }
       } catch (err) { /* never break combat */ }
       return r;

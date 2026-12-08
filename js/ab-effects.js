@@ -218,9 +218,11 @@
     if (!target) return 0;
     return Math.max(0, target.maxHp || target.hpMax || target.life || 0);
   }
+  var lastDerived = false; /* v90r core: the next applyHit is a % of a hit (that hit's payoff is stripped in ABTree core) */
   function pctCombatAmount(nums, payload, state) {
     if (!nums || !nums._pctMode) return null;
     var of = nums._pctOf, pct = nums.pct || 0;
+    lastDerived = !(of === "life" || of === "mana" || of === "weapon");
     if (of === "life") return playerLife(state) * pct / 100;
     if (of === "mana") return playerMana(state) * pct / 100;
     if (of === "weapon") return weaponHit(state) * pct / 100;
@@ -483,6 +485,7 @@
     if (!hook.apply || !target || target.dead) return null;
     packet = packet || {};
     packet.kind = packet.kind || "effect";
+    if (lastDerived) { packet._derived = true; lastDerived = false; }
     packet.source = packet.source || "player";
     if (packet.canMiss == null) packet.canMiss = false;
     if (packet.canCrit == null) packet.canCrit = false;
