@@ -288,24 +288,184 @@
     return it.runeword || it.riftOnly ? "orange" : it.rarity;
   }
 
-  // ---- drops: T30+ rift boss conversion -----------------------------------------
-  function convertBossDrops(e, boss, list, Lt) {
-    if (!on() || !boss || !boss.riftDrop || !Array.isArray(list)) return list;
-    var dr = R().drops || {}, tier = boss.riftTier || (e.world && e.world.riftTier) || 0;
-    if (tier < (dr.minRiftTier || 30)) return list;
-    var p = e.player, cls = p && p.classId;
-    for (var i = 0; i < list.length; i++) {
-      var it = list[i];
-      if (!it || !(it.uniqueId || it.rarity === "unique") || isClassWeaponItem(it)) continue;
-      if (Math.random() * 100 >= (dr.convertPct == null ? 13.5 : dr.convertPct)) continue;
-      var pick = pickClassWeapon(cls, dr.ownClassPct == null ? 80 : dr.ownClassPct);
-      if (!pick) continue;
-      var made = Lt(pick);
-      if (!made) continue;
-      made.ilvl = Math.max(made.ilvl || 1, it.ilvl || 1);
-      made.identified = it.identified;
-      list[i] = made;
-      stats.converted++;
+  // ---- v90t: class weapons are always Mythical, vendor only at the top base -------------------------
+  /* Scott pt1429u: "The class weapon should never be able to drop as less than mythical ... I should not be able to buy it
+     from vender for anything less than its maximum base" (item level 80 Mythical). Data: rules.classWeapon.minRarity / vendorIlvl.
+     lockClassWeapon runs on every created unique (ABForge.uniqueDrop, called by abUDrop and abDropUnique in index.html) and on
+     every saved item (ABCraft.migrateItem). A copy below minRarity is rebuilt exactly like a fresh drop of minRarity: the
+     tier is set and the rank-based line floors are rolled again, so it is not a lower-rank item with a Mythical label. */
+  function cwRules() { return R().classWeapon || {}; }
+  function rankTable() { return ((D().rarityTable || D().rarity || {}).ranks) || []; }
+  function rankOf(id) { var t = rankTable(), i; for (i = 0; i < t.length; i++) if (t[i].id === id) return t[i].rank || 0; return 0; }
+  function itemRankId(it) { return root.ABCraft && ABCraft.displayId ? ABCraft.displayId(it) : (it.tier || it.rarity); }
+  function clearRankFill(it) { delete it.lineFloor; delete it.forgeRank; delete it.spawnTier; delete it.ashenFillV; delete it.lineLiftV; }
+  /* v90t (Scott, reinforced): a class weapon ONLY ever exists at max base = item level 80 (rules.classWeapon.ilvl) Mythical
+     (minRarity), from every source: random drops, the bad-luck guarantee, vendors, old saves, test kit spawns, debug/console.
+     Enforced centrally: index.html es() (every unique is stamped there: Lt, le, abDropUnique, giveUnique) and again at the end of
+     abDropUnique (after its spawn-rarity override), plus ABCraft.migrateItem for saved copies.
+     A copy below Mythical is rebuilt like a fresh Mythical drop of the same rolls: the rank-based line floors are cleared and
+     rolled again at Mythical. An item level other than 80 is set to 80 and the line floors are rolled again at 80. */
+  var LOCKING = false;
+  function cwIlvl() { var v = cwRules().ilvl != null ? cwRules().ilvl : cwRules().vendorIlvl; return v || 80; }
+  function lockClassWeapon(it, rg) {
+    var c = cwRules(), min, top, cur, changed = false;
+    if (!it || LOCKING || c.enabled === false || !isClassWeaponItem(it)) return it;
+    min = c.minRarity || "mythical";
+    top = cwIlvl();
+    cur = itemRankId(it);
+    it.classWeapon = true;
+    if (rankOf(cur) < rankOf(min) || (it.spawnTier && it.spawnTier !== min)) {
+      it.tier = min;
+      clearRankFill(it);
+      changed = true;
+    } else if (it.spawnTier) delete it.spawnTier;
+    if ((it.ilvl || 0) !== top) {
+      it.ilvl = top;
+      clearRankFill(it);
+      changed = true;
+    }
+    if (changed) {
+      LOCKING = true;
+      try {
+        if (root.ABForge && ABForge.uniqueDrop) ABForge.uniqueDrop(it, rg || Math.random);
+        if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
+      } finally { LOCKING = false; }
+      it.tier = min;
+      stats.cwLocked = (stats.cwLocked || 0) + 1;
+    }
+    return it;
+  }
+  function vendorClassWeapon(it) { return lockClassWeapon(it); }
+
+  // ---- drops: class weapon per-kill roll + Ashen thinning (v90t) ------------------------------------
+  /* index.html abOnCombatKilled calls convertBossDrops(e, monster, list, Lt) for EVERY monster kill, after the rift boss's
+     guaranteed rift unique is added and before the loot is put on the ground. Name kept for that hook. */
+  function sourceOf(e, m) {
+    var w = (e && e.world) || {}, rift = w.kind === "rift" || w.id === "rift" || !!(m && m.riftDrop);
+    var boss = !!(m && (m.riftDrop || m.rank === "boss" || m.boss));
+    if (rift) return boss ? "riftBoss" : "riftMob";
+    return boss ? "boss" : "monster";
+  }
+  function tierOfKill(e, m) { var w = (e && e.world) || {}; return (m && m.riftTier) || w.riftTier || 0; }
+  function sourceValue(table, src, tier, key) {
+    var v = table ? table[src] : null, i;
+    if (v == null) return null;
+    if (typeof v === "number") return v;
+    if (Array.isArray(v)) {
+      for (i = 0; i < v.length; i++) if ((tier || 0) >= (v[i].minTier || 0)) return v[i][key] == null ? null : v[i][key];
+    }
+    return null;
+  }
+  function isUniqIt(it) { return !!(it && (it.uniqueId || it.rarity === "unique")); }
+  function isAshenIt(it) {
+    if (!it) return false;
+    if (it.ashen) return true;
+    var d = it.uniqueId ? defOf(it.uniqueId) : null;
+    return !!(d && d.ashen);
+  }
+  function baseKind(it) { var b = ((D().itemBases || []).filter(function (x) { return x.id === it.baseId; })[0]); return b ? b.kind : null; }
+  /* a non-Ashen, non-class-weapon unique that could drop here (same gear kind when possible) */
+  function plainUniqueFor(it, Lt) {
+    var pool = (D().uniques || []).filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly && (u.qlvl || 0) <= (it.ilvl || 1); });
+    if (!pool.length) pool = (D().uniques || []).filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly; });
+    if (!pool.length) return null;
+    var k = baseKind(it), same = pool.filter(function (u) { var b = ((D().itemBases || []).filter(function (x) { return x.id === u.baseId; })[0]); return b && b.kind === k; });
+    var pick = (same.length ? same : pool), def = pick[Math.floor(Math.random() * pick.length)];
+    var made = Lt(def.id);
+    if (!made) return null;
+    made.ilvl = Math.max(made.ilvl || 1, it.ilvl || 1);
+    made.identified = it.identified;
+    if (root.ABForge && ABForge.uniqueDrop) ABForge.uniqueDrop(made, Math.random);
+    return made;
+  }
+  function makeClassWeapon(e, Lt, like, forceOwn) {
+    var p = e && e.player, cls = p && p.classId, dr = R().drops || {};
+    var pick = null;
+    if (forceOwn) { var own = classWeaponsFor(cls); if (own.length) pick = own[Math.floor(Math.random() * own.length)]; }
+    if (!pick) pick = pickClassWeapon(cls, dr.ownClassPct == null ? 80 : dr.ownClassPct);
+    var made;
+    if (!pick) return null;
+    made = Lt(pick);
+    if (!made) return null;
+    if (like) { made.ilvl = Math.max(made.ilvl || 1, like.ilvl || 1); made.identified = like.identified; }
+    if (root.ABForge && ABForge.uniqueDrop) ABForge.uniqueDrop(made, Math.random);
+    lockClassWeapon(made);
+    return made;
+  }
+  function isOwnClassWeapon(it, p) {
+    if (!isClassWeaponItem(it) || !p) return false;
+    var d = it.uniqueId ? defOf(it.uniqueId) : null, cid = (d && d.classId) || it.classId;
+    return !!cid && cid === p.classId;
+  }
+  /* token / purchase hook (later): a purchase of the character's own class weapon resets the bad-luck counter. */
+  function resetClassWeaponPity(p) { pitySet(p || (state() && state().player), 0); }
+  // ---- bad-luck protection (per character) ----
+  function pityCfg() { return cwRules().pity || {}; }
+  function pityKey() { return pityCfg().saveKey || "classWeaponPity"; }
+  function pityGet(p) { var k = pityKey(); return (p && p.progress && +p.progress[k]) || 0; }
+  function pitySet(p, n) { if (!p) return; p.progress = p.progress || {}; p.progress[pityKey()] = Math.max(0, n | 0); }
+  function pityEligible(src, tier) { var c = pityCfg(); return c.enabled !== false && src === "riftBoss" && (tier || 0) >= (c.eligibleMinTier || 32); }
+  /* chance for this eligible kill given the counter AFTER counting it */
+  function pityChance(base, n) {
+    var c = pityCfg(), s = c.rampStartKills || 1500, g = c.guaranteeKills || 3000;
+    if (c.enabled === false || n < s) return base;
+    if (n >= g) return 1;
+    var t = (n - s) / Math.max(1, g - s), pw = c.rampPower == null ? 1 : +c.rampPower;
+    return base + (1 - base) * Math.pow(t, pw > 0 ? pw : 1);
+  }
+  function convertBossDrops(e, m, list, Lt) {
+    if (!on() || !m || !Array.isArray(list)) return list;
+    var c = cwRules(), src = sourceOf(e, m), tier = tierOfKill(e, m), dr = R().drops || {}, i, it;
+    // every class weapon in the loot is Mythical
+    for (i = 0; i < list.length; i++) if (isClassWeaponItem(list[i])) lockClassWeapon(list[i]);
+    var hasCw = list.some(isClassWeaponItem);
+    if (c.drop && c.drop.mode === "perUnique") {
+      // old behaviour (before v90t), kept as a data switch
+      if (m.riftDrop && tier >= (dr.minRiftTier || 30)) {
+        var p0 = e.player, cls0 = p0 && p0.classId;
+        for (i = 0; i < list.length; i++) {
+          it = list[i];
+          if (!isUniqIt(it) || isClassWeaponItem(it)) continue;
+          if (Math.random() * 100 >= (dr.convertPct == null ? 13.5 : dr.convertPct)) continue;
+          var made0 = makeClassWeapon(e, Lt, it);
+          if (made0) { list[i] = made0; stats.converted++; hasCw = true; }
+        }
+      }
+    } else {
+      var base = sourceValue((c.drop || {}).sources, src, tier, "chance") || 0;
+      var elig = pityEligible(src, tier), p = e && e.player, n = pityGet(p), chance = base, pc = pityCfg();
+      if (elig) { n += 1; chance = pityChance(base, n); }
+      var forced = elig && n >= (pc.guaranteeKills || 3000);
+      /* a class weapon already in this loot (should not happen: they are out of every pool) */
+      var ownHere = list.some(function (x) { return isOwnClassWeapon(x, p); });
+      if (!hasCw && (forced || (chance > 0 && Math.random() < chance))) {
+        var made = makeClassWeapon(e, Lt, null, forced && pc.pityOwnClassOnly !== false);
+        if (made) {
+          var ui = -1;
+          for (i = 0; i < list.length; i++) if (isUniqIt(list[i]) && !isClassWeaponItem(list[i])) { ui = i; break; }
+          if (ui >= 0 && m.riftDrop) list[ui] = made; else list.push(made);
+          stats.converted++; hasCw = true;
+          if (forced) stats.pityDrops = (stats.pityDrops || 0) + 1;
+        }
+      }
+      var ownDrop = ownHere || list.some(function (x) { return isOwnClassWeapon(x, p); });
+      /* only the character's OWN class weapon resets the counter; an off-class class weapon leaves it alone */
+      if (p && elig) pitySet(p, ownDrop ? 0 : n);
+      else if (p && ownDrop) pitySet(p, 0);
+    }
+    // Ashen thinning
+    var a = R().ashenDrop || {};
+    if (a.enabled !== false) {
+      var keep = sourceValue(a.sources, src, tier, "keep");
+      if (keep != null && keep < 1) {
+        for (i = 0; i < list.length; i++) {
+          it = list[i];
+          if (!isUniqIt(it) || isClassWeaponItem(it) || !isAshenIt(it)) continue;
+          if (Math.random() < keep) continue;
+          var rep = plainUniqueFor(it, Lt);
+          if (rep) { list[i] = rep; stats.ashenThinned = (stats.ashenThinned || 0) + 1; }
+        }
+      }
     }
     return list;
   }
@@ -903,7 +1063,8 @@
   root.ABTtpc = {
     ALL: ALL, CLASS_WEAPONS: CW, REGULARS: REG,
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
-    dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon, onProjectileHit: onProjectileHit,
+    dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon,
+    lockClassWeapon: lockClassWeapon, vendorClassWeapon: vendorClassWeapon, sourceOf: sourceOf, pityChance: pityChance, pityGet: pityGet, resetClassWeaponPity: resetClassWeaponPity, isOwnClassWeapon: isOwnClassWeapon, cwIlvl: cwIlvl, onProjectileHit: onProjectileHit,
     noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,
     // test hook: record non-tree casts (called by skillSpeed detection)

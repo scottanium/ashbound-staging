@@ -94,6 +94,7 @@
       fetch("data/skill-fx-art.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
         if (!d || d.enabled === false || !d.atlas || !d.sprites) return;
         A = d; var im = new Image(); im.decoding = "async"; im.onload = function () { AOK = true; }; im.src = d.atlas.src; AIMG = im;
+        loadPlateArt(d);
       }).catch(function () {});
     } catch (e) {}
   }
@@ -548,7 +549,7 @@
   }
   function setPose(pl, name, face) {
     var ps = D.poses && D.poses[name || "strike"]; if (!ps) return;
-    pl.fxPose = { n: name, anim: ps.anim, fb: ps.fb || "strike", t0: now, dur: ps.dur || 0.3, face: face, spin: ps.spin || 0, hop: ps.hop || 0, lean: ps.lean || 0, loops: ps.loops || 0 };
+    pl.fxPose = { n: name, anim: ps.anim, fb: ps.fb || "strike", t0: now, dur: ps.dur || 0.3, face: face, spin: ps.spin || 0, hop: ps.hop || 0, lean: ps.lean || 0, loops: ps.loops || 0, keys: ps.keys || null, xf: ps.xf || null, trail: ps.trail || null, blend: ps.blend || 0, blendAlpha: ps.blendAlpha || 0.7 }; /* v90u: keyed poses (data/skill-fx.json poses.heavy) */
     stats.poses++;
   }
   function realHas(anim) { return !!(w.abRealOn && w.abRealOn() && w.abRealHas && w.abRealHas(anim)); }
@@ -559,7 +560,29 @@
     if (anim === "strike") n = 4;
     var fr = f.loops ? Math.floor(p * n * f.loops) % n : Math.min(n - 1, Math.floor(p * n));
     var face = f.spin ? f.face + TAU * f.spin * p : R.face;
+    if (f.keys && anim === "strike") return keyedPose(f, p, face); /* v90u: grounded keyed swing, data-driven */
     return { mode: anim, frame: fr, face: face, fx: f.n, fxp: p, fxLoops: f.loops || 0 }; /* v88: progress for js/ab-anim.js (cast pose + recoil) */
+  }
+  /* v90u: a keyed pose: keys [[t,frame]...] hold a baked frame until the next key; xf [[t,lunge,lean,sq]...] is smoothstep-interpolated;
+     trail {from,to,fade,o} is the weapon smear window (o overrides data/anim.json melee.trail). No hop, no lift: the feet stay planted. */
+  function keyedPose(f, p, face) {
+    var K = f.keys, i = 0, j;
+    for (j = 0; j < K.length; j++) if (p >= K[j][0]) i = j;
+    var R = { mode: "strike", frame: K[i][1], face: face, fx: f.n, fxp: p, fxLoops: 0, fxKeyed: 1 };
+    if (f.blend > 0 && i > 0) { var kk = (p - K[i][0]) / f.blend; if (kk < 1) R.fxPrev = { frame: K[i - 1][1], a: f.blendAlpha * (1 - kk) }; }
+    var X = f.xf;
+    if (X && X.length) {
+      var a = X[0], b = X[X.length - 1];
+      for (j = 0; j < X.length - 1; j++) if (p >= X[j][0] && p <= X[j + 1][0]) { a = X[j]; b = X[j + 1]; break; }
+      var u = b[0] > a[0] ? Math.min(1, Math.max(0, (p - a[0]) / (b[0] - a[0]))) : 1; u = u * u * (3 - 2 * u);
+      R.fxXf = { lunge: a[1] + (b[1] - a[1]) * u, lean: a[2] + (b[2] - a[2]) * u, sq: a[3] + (b[3] - a[3]) * u };
+    }
+    var T = f.trail;
+    if (T && p >= T.from) {
+      var life = (T.o && T.o.life) || 0.6, kt = p <= T.to ? (p - T.from) / Math.max(1e-3, T.to - T.from) : 1 + (p - T.to) / Math.max(1e-3, T.fade || 0.2) * life;
+      R.fxTrail = { k: kt, ang: face, o: T.o || null };
+    }
+    return R;
   }
   function heroLift(s) {
     var pl = w.ASHBOUND && w.ASHBOUND.state && w.ASHBOUND.state.player, f = pl && pl.fxPose; if (!f || !f.hop || !on()) return 0;
@@ -722,10 +745,113 @@
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function easeIn(t) { return t * t * t; }
   /* cast: drops fly OUT of the chest (0..outEnd), then each one flies IN to its plate, shifting red -> dark iron, and grows into the plate (outEnd..snapEnd) */
+  /* ---------- bfi-art: painted armor plates (TTPC-153 pipeline: painted texture -> tools/r86_bfi_atlas.py -> assets/fx/bfi-plates.webp) ----------
+     Scott (pt1428u): "plates of armor forming in the air and then sticking to the character". Cast timeline (effect progress p, 0..1):
+       0..outEnd        blood drops fly OUT of the chest (kept from pass 3)
+       outEnd..formEnd  the drops fly to hover spots around the hero and gather into painted plates that solidify in the air
+       formEnd..1       the painted plates fly IN and stick onto shoulders / chest / waist, lock flash at the end
+     Hold: the painted plates stay on the body. Break: painted shards (same art) burst off, fall and bounce.
+     Knobs: data/skill-fx-art.json plates.life_spite_bulwark.art (fallback ART_DEF). */
+  var PIMG = null, POK = false;
+  function loadPlateArt(d) { if (!d || !d.plateAtlas || PIMG) return; var im = new Image(); im.decoding = "async"; im.onload = function () { POK = true; }; im.src = d.plateAtlas.src; PIMG = im; }
+  var ART_DEF = {
+    enabled: true, formEnd: 0.62,
+    pieces: [
+      { name: "back pauldron", sprite: "bfi_pauldron_l", layer: "back", at: [-0.2, -0.17], air: [-0.4, -0.42], size: 0.26 },
+      { name: "back plate", sprite: "bfi_back", layer: "back", at: [-0.17, 0.02], air: [-0.52, -0.04], size: 0.22 },
+      { name: "back tasset", sprite: "bfi_tasset", layer: "back", at: [-0.15, 0.2], air: [-0.42, 0.4], size: 0.22 },
+      { name: "front pauldron", sprite: "bfi_pauldron_r", layer: "front", at: [0.18, -0.15], air: [0.42, -0.42], size: 0.27 },
+      { name: "chest", sprite: "bfi_chest", layer: "front", at: [0.13, 0.02], air: [0.52, -0.02], size: 0.26 },
+      { name: "front tasset", sprite: "bfi_waist", layer: "front", at: [0.13, 0.2], air: [0.42, 0.4], size: 0.24 }
+    ],
+    shards: ["bfi_shard0", "bfi_shard1", "bfi_shard2"], shardScale: 1.6,
+    airAlphaIn: 0.5, holdTint: 0.12
+  };
+  function artCfg(c) { var a = c.art || {}, o = {}, k; for (k in ART_DEF) o[k] = ART_DEF[k]; for (k in a) o[k] = a[k]; return o; }
+  function artOn(c) { var ac = artCfg(c); return !!(ac.enabled !== false && POK && A && A.sprites); }
+  function sprRectP(name) { return A && A.sprites ? A.sprites[name] : null; }
+  /* draw a painted sprite centred at (x, y); size = height in sprite units; flip mirrors it */
+  function drawPlateArt(ctx, name, x, y, size, rot, alpha, flip, tint) {
+    var rc = sprRectP(name); if (!rc || alpha <= 0.01) return;
+    var ht = size, wd = size * rc[2] / rc[3];
+    ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(PIMG, rc[0], rc[1], rc[2], rc[3], -wd / 2, -ht / 2, wd, ht);
+    if (tint) { /* red-hot while forming: tint the plate toward blood */
+      ctx.globalCompositeOperation = "source-atop"; ctx.globalAlpha = alpha * tint.a; ctx.fillStyle = tint.c; ctx.fillRect(-wd / 2, -ht / 2, wd, ht);
+    }
+    ctx.restore(); artStats.sprites++;
+  }
+  /* placement of plate i at cast progress p: returns {x, y, vis, form, rot} in sprite units (origin = chest) */
+  function platePose(i, P, cp, s, p, c, ac) {
+    var outEnd = c.outEnd, formEnd = ac.formEnd;
+    var airX = cp.x + P.air[0] * s, airY = cp.y + P.air[1] * s, onX = cp.x + P.at[0] * s, onY = cp.y + P.at[1] * s;
+    if (p < outEnd) return null;
+    if (p < formEnd) { /* forming in the air: appears at the hover spot */
+      var f = (p - outEnd) / (formEnd - outEnd); f = Math.max(0, Math.min(1, (f - i * 0.05) / 0.7));
+      return { x: airX, y: airY, form: easeOut(f), fly: 0 };
+    }
+    var t = (p - formEnd) / (1 - formEnd); t = Math.max(0, Math.min(1, (t - i * 0.03) / 0.85)); var e = easeIn(t);
+    var gh = []; for (var gk = 1; gk <= 3; gk++) { var eg = easeIn(Math.max(0, t - gk * 0.09)); gh.push({ x: airX + (onX - airX) * eg, y: airY + (onY - airY) * eg }); }
+    return { x: airX + (onX - airX) * e, y: airY + (onY - airY) * e, form: 1, fly: t, ghosts: t > 0.02 && t < 0.98 ? gh : null };
+  }
+  function drawArtPlates(ctx, h, c, layer, poseFn, extraAlpha) {
+    var ac = artCfg(c), cp = chestPt(h, c), s = cp.bh, pcs = ac.pieces;
+    for (var i = 0; i < pcs.length; i++) {
+      var P = pcs[i]; if ((P.layer || "front") !== layer) continue;
+      var st = poseFn(i, P); if (!st || st.form <= 0.01) continue;
+      var al = (extraAlpha == null ? 1 : extraAlpha) * (ac.airAlphaIn + (1 - ac.airAlphaIn) * st.form);
+      var sc = 0.55 + 0.45 * st.form;
+      if (st.ghosts) for (var gq = st.ghosts.length - 1; gq >= 0; gq--) drawPlateArt(ctx, P.sprite, st.ghosts[gq].x, st.ghosts[gq].y, s * P.size * sc, (P.rot || 0), al * (0.36 - gq * 0.1), !!P.flip, { c: c.blood, a: 0.8 });
+      if (st.fly > 0 && st.fly < 1) { /* ember glow trailing the flying plate */ ctx.save(); ctx.globalCompositeOperation = "lighter"; var gr0 = s * P.size * 0.8, gg0 = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, gr0); gg0.addColorStop(0, "rgba(255,130,50,0.5)"); gg0.addColorStop(1, "rgba(255,60,10,0)"); ctx.fillStyle = gg0; ctx.beginPath(); ctx.arc(st.x, st.y, gr0, 0, TAU); ctx.fill(); ctx.restore(); }
+      drawPlateArt(ctx, P.sprite, st.x, st.y, s * P.size * sc, (P.rot || 0) + (st.rot || 0), al, !!P.flip, st.form < 1 ? { c: c.blood, a: (1 - st.form) * 0.7 } : null);
+    }
+  }
+  function drawArtArmorSet(ctx, h, c, poseFn, tint, alpha) {
+    var m = sprMasks(h, c), ac = artCfg(c);
+    drawArtPlates(ctx, h, c, "back", poseFn, alpha);
+    redrawHero(ctx, h);
+    if (tint > 0) drawSpriteOverlay(ctx, h, m.steel, tint);
+    drawArtPlates(ctx, h, c, "front", poseFn, alpha);
+  }
+  /* bfi-art cast: blood out of the chest -> drops gather into painted plates hovering in the air -> plates fly in and stick -> lock */
+  function drawBloodPlateArt(ctx, f, p, c, h, cp, s, nd) {
+    var ac = artCfg(c), pcs = ac.pieces, np = pcs.length, outEnd = c.outEnd, formEnd = ac.formEnd;
+    sprBegin(ctx, h);
+    var landT = p <= formEnd ? 0 : Math.min(1, (p - formEnd) / (1 - formEnd));
+    drawArtArmorSet(ctx, h, c, function (i, P) { return platePose(i, P, cp, s, p, c, ac); }, (c.steelTint || 0) * landT, 1);
+    ctx.globalCompositeOperation = "source-over";
+    for (var i = 0; i < nd; i++) {
+      var a = -Math.PI * 0.95 + (i / (nd - 1)) * Math.PI * 1.9 + (i % 2 ? 0.12 : -0.08);
+      var far = (c.dropOut || 0.6) * s * (0.85 + 0.3 * ((i * 7) % 3) / 2);
+      var ox = cp.x + Math.cos(a) * far * 1.15, oy = cp.y + Math.sin(a) * far * 0.8, r = s * c.dropSize * 0.5;
+      if (p < outEnd) {
+        var t = easeOut(p / outEnd);
+        drawDrop(ctx, cp.x + (ox - cp.x) * t, cp.y + (oy - cp.y) * t, a, s * c.streak * (0.35 + 0.65 * t), r, c.blood, c.bloodDark, 1);
+      } else if (p < formEnd) {
+        var P = pcs[i % np], ax = cp.x + P.air[0] * s, ay = cp.y + P.air[1] * s;
+        var u = (p - outEnd) / (formEnd - outEnd); u = Math.max(0, Math.min(1, (u - (i % np) * 0.03) / 0.6)); if (u >= 1) continue; var ue = easeIn(u * 0.8 + 0.2 * u);
+        var x2 = ox + (ax - ox) * ue, y2 = oy + (ay - oy) * ue, ang = Math.atan2(ay - oy, ax - ox);
+        drawDrop(ctx, x2, y2, ang, s * c.streak * (1 - 0.45 * ue), r * (1 + 0.3 * ue), lerpCol(c.blood, c.plateMid, ue * ue), lerpCol(c.bloodDark, c.seam, ue * ue), 1 - 0.2 * ue);
+      }
+    }
+    /* forming glow: a blood-red / ember glow where each plate gathers, fading as it solidifies */
+    if (p >= outEnd && p < formEnd + 0.12) {
+      ctx.globalCompositeOperation = "lighter";
+      for (var j = 0; j < np; j++) {
+        var Q = pcs[j], pose = platePose(j, Q, cp, s, p, c, ac); if (!pose) continue; var g = pose.fly > 0 ? 0 : (1 - pose.form) * 0.9 + 0.1; if (pose.form <= 0) g = 0;
+        if (g <= 0.02) continue; var gr = s * Q.size * 0.9, gg = ctx.createRadialGradient(pose.x, pose.y, 0, pose.x, pose.y, gr);
+        gg.addColorStop(0, "rgba(255,120,50," + (0.55 * g).toFixed(3) + ")"); gg.addColorStop(1, "rgba(180,20,10,0)"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(pose.x, pose.y, gr, 0, TAU); ctx.fill();
+      }
+    }
+    if (p >= (ac.lockAt || 0.9) && !f.locked) { f.locked = true; plateLock[f.id || "life_spite_bulwark"] = now; }
+    if (p >= 0.995) { var se = c.art && c.art.sparks; if (!f.sparks && se !== false) { f.sparks = true; emit({ n: 14, kind: "spark", speed: [1.2, 3.2], up: [0.4, 2.2], life: [0.25, 0.5], size: [2, 3.5], colors: ["core", "main"], gravity: 5 }, f.x, f.y, 0.55, 0, pal("bulwark"), 1, f.id); } }
+    ctx.restore();
+  }
   function drawBloodPlate(ctx, f, p) {
     var c = plateCfg(f.id || "life_spite_bulwark"), h = heroSpr(); if (!h) return;
     var cp = chestPt(h, c), s = cp.bh, pls = c.plates || PLATE_DEF.plates, nd = Math.max(pls.length, level() === 1 ? Math.ceil(c.drops * 0.75) : c.drops);
     var outEnd = c.outEnd, snapEnd = c.snapEnd;
+    if (artOn(c)) { drawBloodPlateArt(ctx, f, p, c, h, cp, s, nd); return; }
     sprBegin(ctx, h);
     var lockT = p <= outEnd ? 0 : Math.min(1, (p - outEnd) / (snapEnd - outEnd));
     /* plates growing from the arriving drops */
@@ -757,13 +883,14 @@
     var h = heroSpr(); if (!h) return; var cp = chestPt(h, c), s = cp.bh;
     sprBegin(ctx, h);
     drawSpriteOverlay(ctx, h, flashOf(h, c), (c.flashAlpha == null ? 0.35 : c.flashAlpha) * (1 - p) * (1 - p), 0, "lighter");
+    if (artOn(c)) { var acf = artCfg(c).pieces; ctx.globalCompositeOperation = "lighter"; for (var qi = 0; qi < acf.length; qi++) { var Pq = acf[qi], px = cp.x + Pq.at[0] * s, py = cp.y + Pq.at[1] * s, gr1 = s * Pq.size * (0.6 + 0.55 * easeOut(p)) * (c.lockGlowSize == null ? 1 : c.lockGlowSize), lga = (c.lockGlowAlpha == null ? 1 : c.lockGlowAlpha), g1 = ctx.createRadialGradient(px, py, 0, px, py, gr1); g1.addColorStop(0, "rgba(255,245,225," + (0.75 * lga * (1 - p)).toFixed(3) + ")"); g1.addColorStop(0.45, "rgba(255,130,40," + (0.45 * lga * (1 - p)).toFixed(3) + ")"); g1.addColorStop(1, "rgba(255,60,10,0)"); ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(px, py, gr1, 0, TAU); ctx.fill(); } }
     ctx.globalCompositeOperation = "lighter";
     var rr = s * ((c.flashStart || 0.2) + (c.flashRing || 0.6) * easeOut(p)), fade = (1 - p) * (1 - p);
     ctx.globalAlpha = fade * (c.flashGlow || 0.55);
-    for (var gi = 3; gi >= 1; gi--) { ctx.fillStyle = gi === 1 ? c.flash : (c.flashWarm || "#ff8a2a"); ctx.beginPath(); ctx.arc(cp.x, cp.y, rr * (0.35 + 0.28 * gi), 0, TAU); ctx.globalAlpha = fade * (gi === 1 ? 0.25 : gi === 2 ? 0.14 : 0.06) * 2; ctx.fill(); }
-    ctx.globalAlpha = Math.min(1, fade * 1.4); ctx.lineWidth = Math.max(2.5, s * (c.flashRingW || 0.05) * (1 - 0.6 * p)); ctx.strokeStyle = c.flash;
+    if (!artOn(c)) for (var gi = 3; gi >= 1; gi--) { ctx.fillStyle = gi === 1 ? c.flash : (c.flashWarm || "#ff8a2a"); ctx.beginPath(); ctx.arc(cp.x, cp.y, rr * (0.35 + 0.28 * gi), 0, TAU); ctx.globalAlpha = fade * (gi === 1 ? 0.25 : gi === 2 ? 0.14 : 0.06) * 2; ctx.fill(); }
+    var lra = c.lockRingAlpha == null ? 1 : c.lockRingAlpha; ctx.globalAlpha = Math.min(1, fade * 1.4) * lra; ctx.lineWidth = Math.max(2.5, s * (c.flashRingW || 0.05) * (1 - 0.6 * p)); ctx.strokeStyle = c.flash;
     ctx.beginPath(); ctx.arc(cp.x, cp.y, rr, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = fade; ctx.lineWidth = Math.max(1.5, s * 0.025); ctx.strokeStyle = c.flashWarm || "#ff8a2a";
+    ctx.globalAlpha = fade * lra; ctx.lineWidth = Math.max(1.5, s * 0.025); ctx.strokeStyle = c.flashWarm || "#ff8a2a";
     ctx.beginPath(); ctx.arc(cp.x, cp.y, rr * 1.18, 0, TAU); ctx.stroke();
     ctx.restore();
   }
@@ -775,7 +902,7 @@
     var h = heroSpr() || br.spr; if (!h) return; var cp = chestPt(h, c), s = cp.bh, n = level() === 1 ? Math.ceil((sh.n || 12) * 0.7) : (sh.n || 12); stats.plateShards = (stats.plateShards || 0) + 1;
     var foot = h.y + h.h * (c.footShare == null ? 0.97 : c.footShare), G = sh.gravity * s, bounce = sh.bounce == null ? 0.35 : sh.bounce;
     sprBegin(ctx, h);
-    var fadeA = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+    var fadeA = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3, useArt = artOn(c);
     for (var i = 0; i < n; i++) {
       var sd = Math.sin(i * 12.9898 + 1.7) * 43758.5453; sd = sd - Math.floor(sd);
       var side = i % 2 ? 1 : -1, x0 = cp.x + side * s * (0.04 + 0.12 * sd), y0 = cp.y - s * 0.2 + s * 0.45 * (i / n);
@@ -796,6 +923,7 @@
           for (var dq = -1; dq <= 1; dq++) { ctx.beginPath(); ctx.ellipse(xl + dq * sz * 0.6 * (0.5 + dp), gy + sz * 0.25, sz * (0.35 + 0.6 * dp), sz * (0.18 + 0.25 * dp), 0, 0, TAU); ctx.fill(); }
           ctx.restore(); }
       }
+      if (useArt) { var ash = artCfg(c).shards, sn = ash[i % ash.length]; drawPlateArt(ctx, sn, x, y, sz * (artCfg(c).shardScale || 1.6), rot, fadeA, side < 0, null); continue; }
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fadeA;
       ctx.beginPath(); ctx.moveTo(-sz * 0.6, -sz * 0.35); ctx.lineTo(sz * 0.2, -sz * 0.55); ctx.lineTo(sz * 0.65, -sz * 0.1); ctx.lineTo(sz * 0.35, sz * 0.45); ctx.lineTo(-sz * 0.5, sz * 0.35); ctx.closePath();
       var gg = ctx.createLinearGradient(-sz * 0.6, -sz * 0.55, sz * 0.6, sz * 0.45); gg.addColorStop(0, c.shardHi || c.plateMid); gg.addColorStop(1, c.shardFill || c.plateDark);
@@ -826,7 +954,7 @@
           var prc = plateCfg(b.id), rg = prc.ring || PLATE_DEF.ring; if (b.absorbMax && b.absorb <= 0) continue;
           gBegin(ctx, pl.x, pl.y, 0); ctx.globalAlpha = rg.alpha; ctx.strokeStyle = rg.color; ctx.lineWidth = rg.w * 2; ctx.beginPath(); ctx.arc(0, 0, rg.r, 0, TAU); ctx.stroke();
           ctx.globalAlpha = rg.alpha * 0.8; ctx.strokeStyle = rg.edge; ctx.lineWidth = rg.w * 0.6; ctx.beginPath(); ctx.arc(0, 0, rg.r + rg.w, 0, TAU); ctx.stroke();
-          var lk = plateLock[b.id]; if (lk != null) { var lp = (now - lk) / (rg.pulse || 0.35); if (lp < 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (rg.pulseAlpha || 1) * (1 - lp); ctx.strokeStyle = rg.pulseColor || "#ffd9a8"; ctx.lineWidth = rg.w * (rg.pulseW || 1.2) * (1 - 0.5 * lp); ctx.beginPath(); ctx.arc(0, 0, rg.r * (0.8 + lp * 1.1), 0, TAU); ctx.stroke(); } else delete plateLock[b.id]; }
+          var lk = plateLock[b.id]; if (lk != null) { var lp = (now - lk) / (rg.pulse || 0.35); if (lp < 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (rg.pulseAlpha || 1) * (1 - lp); ctx.strokeStyle = rg.pulseColor || "#ffd9a8"; ctx.lineWidth = rg.w * (rg.pulseW || 1.2) * (1 - 0.5 * lp); ctx.beginPath(); ctx.arc(0, 0, rg.r * (0.8 + lp * 1.1), 0, TAU); ctx.stroke(); } }
           ctx.restore();
           continue;
         }
@@ -853,14 +981,18 @@
           var hp_ = (pc.holdPlates == null ? 1 : pc.holdPlates) * (0.5 + 0.5 * pfrac), tf = pc.steelTint * (0.55 + 0.45 * pfrac);
           if (!casting) {
             sprBegin(ctx, hs);
-            if (hp_ >= 0.98 && tf > 0.001) { drawArmor(ctx, hs, pc, function () { return { sc: 1, alpha: 1 }; }, tf); }
+            if (artOn(pc)) {
+              var acp = artCfg(pc), hs_ = hp_ * (0.5 + 0.5 * pfrac), cpp = chestPt(hs, pc);
+              drawArtArmorSet(ctx, hs, pc, function (i, P) { return { x: cpp.x + P.at[0] * cpp.bh, y: cpp.y + P.at[1] * cpp.bh, form: 1, fly: 1 }; }, (acp.holdTint == null ? 0.12 : acp.holdTint) * (0.55 + 0.45 * pfrac), Math.min(1, hs_ + 0.3));
+            }
+            else if (hp_ >= 0.98 && tf > 0.001) { drawArmor(ctx, hs, pc, function () { return { sc: 1, alpha: 1 }; }, tf); }
             else {
               drawPlateLayer(ctx, hs, pc, chestPt(hs, pc), "back", function () { return { sc: 1, alpha: hp_ }; });
               redrawHero(ctx, hs);
               drawSpriteOverlay(ctx, hs, mk.steel, tf);
               drawPlateLayer(ctx, hs, pc, chestPt(hs, pc), "front", function () { return { sc: 1, alpha: hp_ }; });
             }
-            drawSpriteOverlay(ctx, hs, mk.outer, pc.emberAlpha * (0.6 + 0.4 * pfrac));
+            drawSpriteOverlay(ctx, hs, mk.outer, (pc.emberAlpha + (artOn(pc) ? (artCfg(pc).glow || 0.25) * (0.55 + 0.45 * Math.sin(now * 3.1)) : 0)) * (0.6 + 0.4 * pfrac), 2, "lighter");
             ctx.restore();
           }
           drawLockFlash(ctx, b.id, pc);
@@ -1146,7 +1278,7 @@
     ready: ready, on: on, pre: pre, post: post, pose: pose, heroLift: heroLift, ground: ground, air: air,
     warnElite: warnElite, leapWind: leapWind, level: level,
     setLow: function (v) { forcedLow = v == null ? null : !!v; PCAP = -1; LV = -1; },
-    plateLocked: function () { return Object.keys(plateLock).length; }, /* v90p test hook: lock flash running */
+    plateLocked: function () { var k = Object.keys(plateLock); return k.length ? Math.max.apply(null, k.map(function (q) { return plateLock[q]; })) : 0; }, /* v90p test hook: lock flash running */
     slow: function (k) { SCALE = k == null ? 1 : Math.max(0, +k); },
     def: skillDef, data: function () { return D; },
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },

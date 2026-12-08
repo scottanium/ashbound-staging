@@ -216,8 +216,12 @@
       name = "death"; phase = Math.min(0.999, (ent.deathT || 0) / (X.death.dur || 0.57));
     } else if (R.fx) {
       name = "cast"; mode = R.mode;
+      if (R.fxKeyed) { /* v90u keyed pose: exact baked frame, data xf, no next-frame blend, optional smear trail */
+        phase = (R.frame + 0.5) / (GF[mode] || 4); xf = R.fxXf || null; out.nb = true; if (R.fxTrail) out.trail = R.fxTrail;
+      } else {
       if (R.fxp != null && !(R.fxLoops > 1)) phase = Math.min(0.999, R.fxp);
       xf = castXf(X.cast, R.fxp || 0);
+      }
     } else if (a) {
       seq = a.seq; mode = "strike"; var L = seq.order.length, imp = seq.impact;
       if (ael < a.w) {
@@ -308,6 +312,7 @@
       if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: FACE, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
       else S.prev = null;
     }
+    if (R.fxKeyed && R.fxPrev && !out.prev) out.prev = { pose: { mode: mode, phase: (R.fxPrev.frame + 0.5) / (GF[mode] || 4), frame: R.fxPrev.frame, face: FACE, ghost: true }, a: R.fxPrev.a };
     out.mode = mode; out.st = name; out.phase = phase; out.loop = loop; out.seq = seq ? seq.order : null; out.xf = xf;
     if (phase != null && GF[mode] != null) out.frame = frameOf(mode, phase, loop, seq ? seq.order : null);
     return out;
@@ -344,6 +349,7 @@
     if (!P || !G || !on()) return null;
     var c = cfg();
     if (P.prev && G.fn > 1) { stats.trans++; return { pose: P.prev.pose, a: P.prev.a, kind: "trans" }; }
+    if (P.nb) return null; /* v90u keyed pose: no sequential next-frame blend */
     if (P.phase == null || !(G.fn > 1)) return null;
     var B = (c.blend && (c.blend[P.st] || c.blend["default"])) || null; if (!B || !(B.max > 0)) return null;
     var n = G.fn, pos = P.phase * n, i = Math.floor(pos), f = pos - i;
@@ -368,6 +374,7 @@
   function trail(ctx, P, px, ang) {
     var T = P && P.trail; if (!T) return;
     var c = cfg(), M = c.melee.trail || {}; if (M.on === false) return;
+    if (T.o) M = merge(M, T.o); /* v90u per-pose trail overrides */
     var life = M.life || 0.6, k = T.k; if (k > 1 + life) return;
     var arc = M.arc || 2.3, R = (M.radius || 0.95) * px, wd = (M.width || 0.16) * px, low = lowFx(), n = low ? (M.lowSteps || 6) : (M.steps || 14);
     var head = Math.min(1, k), tail = k <= 1 ? Math.max(0, k - 0.55) : Math.min(1, 0.45 + (k - 1) / life * 0.55);

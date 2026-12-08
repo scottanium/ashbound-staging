@@ -431,6 +431,8 @@
     if (isStagingStore() && (isUnique(item) || isSet(item)) && !isAshen(item) && !item.forgeRank && item.tier === "mythical") {
       item.tier = "fabled";
     }
+    /* v90t (Scott): a saved class weapon below Mythical or not at item level 80 becomes the max base, level 80 Mythical (js/ab-ttpc.js lockClassWeapon). No SAVE_VERSION bump. */
+    if (root.ABTtpc && ABTtpc.lockClassWeapon) ABTtpc.lockClassWeapon(item);
     /* v89f (Scott): a class weapon has ONLY its own fixed stat list. Random affixes an older save picked up (Kiln's Due with cold damage) are taken off on load; the fixed lines keep their rolls. */
     if (isUnique(item) && root.ABLeFilter && ABLeFilter.isClassWeapon && ABLeFilter.isClassWeapon(item)) { item.classWeapon = true; if (Array.isArray(item.affixes) && item.affixes.length) item.affixes = []; }
     if (isUnique(item) && root.ABForge && ABForge.ashenFill) { let sd = 0; const u = String(item.uid || item.uniqueId || "a"); for (let i = 0; i < u.length; i++) sd = (sd * 31 + u.charCodeAt(i)) >>> 0; sd = (sd % 2147483646) + 1; ABForge.ashenFill(item, function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }); if (ABForge.capstoneLoad) ABForge.capstoneLoad(item, function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }); } // v87h Scott t862u: saved Ashen uniques get the Ashen fill on load (seeded by uid; never lowers)

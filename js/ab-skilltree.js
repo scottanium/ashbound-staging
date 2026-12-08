@@ -261,7 +261,17 @@
   /* v90o-diag: k = the share of the tree stat term this skill really gets (weaponSkillTreeStatMul for weapon skills on a Str / Dex tree, else 1);
      pctPerPoint and pct are the effective numbers, basePctPerPoint is the tree's own. Tooltips hide the line when k is 0. */
   function scalingOf(p, id) { const t = treeOfSkill(p, id), sc = t && t.scaling; if (!(sc && sc.stat)) return null; const k = treeStatK(t, id); return { stat: sc.stat, k: k, basePctPerPoint: sc.pctPerPoint || 0, pctPerPoint: (sc.pctPerPoint || 0) * k, pct: scalePct(t, k), tree: t.id }; }
-  function treeMul(p, t, k) { const pts = (p && p.tree && p.tree.pts && t) ? (p.tree.pts[t.id] || 0) : 0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: (coreOn() ? corePoolMul((damagePct(t, pts) + bk) / 100) : (1 + (damagePct(t, pts) + scalePct(t, k) + bk) / 100)) * bandMul(pts), area: 1 + (areaPct(t, pts) + gearArea()) / 100, bandMul: bandMul(pts) }; }
+  /* v90t (Scott t1431u): a tank hero (Warden tree ahead of Brand / Ember) whose Warden tree reached the ultimate point keeps the 41-50 damage band on every tree it spends in:
+     band points = total points spent (capped at the tree max) instead of the tree's own. Core model only, tune.coreTankSideBand (0 = off). */
+  function tankSideBandPts(p, t, pts) {
+    const T = T_();
+    if (!(coreOn() && T.coreTankSideBand > 0 && p && p.tree && p.tree.pts && t)) return pts;
+    const tp = p.tree.pts, w = tp.warden || 0;
+    if (!(w >= ultAt() && w >= (tp.brand || 0) && w >= (tp.ember || 0))) return pts;
+    if (T.coreTankSideBand === 2 && t.id === "warden") return pts; /* mode 2: only the side trees borrow the band, the Warden tree keeps its own points (the locked Warden boss numbers do not move) */
+    return Math.max(pts, Math.min(treeMax(), spentPoints(p)));
+  }
+  function treeMul(p, t, k) { const pts0 = (p && p.tree && p.tree.pts && t) ? (p.tree.pts[t.id] || 0) : 0, pts = tankSideBandPts(p, t, pts0), ptsOwn = pts0; const bk = (root.ABBooks && root.ABBooks.treeDamagePct) ? root.ABBooks.treeDamagePct(p, t) : 0; return { mul: (coreOn() ? corePoolMul((damagePct(t, ptsOwn) + bk) / 100) : (1 + (damagePct(t, ptsOwn) + scalePct(t, k) + bk) / 100)) * bandMul(pts), area: 1 + (areaPct(t, ptsOwn) + gearArea()) / 100, bandMul: bandMul(pts) }; }
   /* v87: affix Skill Area (data/items.json areaOfEffect -> sheet.area, capped by affixPools.caps) */
   function gearArea() { const A = root.ASHBOUND, sh = A && A.state && A.state.sheet; return (sh && sh.area) || 0; }
   /* v90o-diag: a WEAPON skill already takes Strength / Dexterity through the weapon damage line ((1 + stat x rate + Enhanced Damage) in index.html Re),
@@ -318,10 +328,15 @@
     const B = 1 + Math.max(0, sh.edmg || 0) + (t ? (damagePct(t, pts) + bk) / 100 : 0), fm = Math.max(0, sh.fireMult || 0);
     let pay = Math.min(T.corePayCap || 2, L.pay); const ult = Math.min(T.coreUltCap || 2, L.ult);
     const crit = L.crit > 1 ? Math.min(L.crit, Math.max(1, (T.coreCritMultCap || 2) / (sh.critMult || 1.5))) : 1;
-    const rm = sh.coreRoleMul > 0 ? sh.coreRoleMul : 1; /* v90r roles (Scott t1420u): tank heroes, unconditional part */
+    const rm0 = sh.coreRoleMul > 0 ? sh.coreRoleMul : 1; /* v90r roles (Scott t1420u): tank heroes, unconditional part */
+    let rm = rm0;
+    if (rm0 !== 1 && t && t.id !== "warden" && T.coreTankSideMul != null) { /* v90t: a tank's side-tree (Brand / Ember) skills use coreTankSideMul instead of the tank cut (a number, or {brand, ember} per tree) */
+      const sm = typeof T.coreTankSideMul === "object" ? T.coreTankSideMul[t.id] : T.coreTankSideMul;
+      if (sm > 0) rm = sm;
+    }
     if (rm !== 1 && T.coreTankPayKeep > 0 && pay > 1) pay = Math.min(T.corePayCap || 2, 1 + (pay - 1) * T.coreTankPayKeep); /* keep the stacked payoff strong */
     let m = coreStatMul(e, null, spell) * pay * ult * crit * rm;
-    if (rm !== 1 && T.coreTankLowLifeDmgMul > 0 && T.coreTankLowLifeDmgMul !== 1 && api.bastionLow && api.bastionLow(e)) m *= T.coreTankLowLifeDmgMul; /* v90r roles: The Wall That Burns (under 40% life), tank role only */
+    if (rm0 !== 1 && T.coreTankLowLifeDmgMul > 0 && T.coreTankLowLifeDmgMul !== 1 && api.bastionLow && api.bastionLow(e)) m *= T.coreTankLowLifeDmgMul; /* v90r roles: The Wall That Burns (under 40% life), tank role only */
     if (spell && root.ABPower && root.ABPower.itemMul) { /* spell base from the item power of what is in your hands, not its damage */
       const eq = (p && p.equipment) || {}, ip = Math.max(1, root.ABPower.itemMul(eq.weapon), root.ABPower.itemMul(eq.offhand));
       m *= Math.pow(ip, T.coreSpellPowerExp == null ? 1 : T.coreSpellPowerExp);
@@ -341,7 +356,8 @@
   function coreText(id, line) {
     if (!coreOn() || typeof line !== "string") return line;
     const v = T_().coreSigConsume && T_().coreSigConsume[id]; if (!(v > 0)) return line;
-    return line.replace(/\+\d+(?:\.\d+)?% damage per (\w+ )?stack/g, function (m0, w) { return "+" + v + "% damage per " + (w || "") + "stack"; });
+    const T = T_(), maxPct = Math.round(Math.min((T.corePayCap || 2) - 1, 4 * v / 100) * 100); /* the real total at 4 stacks (payoff cap included) */
+    return line.replace(/\+\d+(?:\.\d+)?% damage per (\w+ )?stack( spent)?/g, function (m0, w, sp) { return "+" + v + "% damage per " + (w || "") + "stack" + (sp || "") + " (+" + maxPct + "% at 4)"; });
   }
   let coreDepth = 0;
   function coreWrap() {
