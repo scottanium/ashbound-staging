@@ -1,3 +1,5 @@
+// v90s: merged staging build (v90p Blood for Iron + v90o-diag + v90q debuff/buff icons + v90r core damage model, damageModel "core" on staging); Blood for Iron iron plates off (data/skill-fx-art.json plates.life_spite_bulwark.enabled false). Bumps the sw cache via config.js VERSION v90s.
+// v90p: Blood for Iron costs only life (no Focus), tooltip with real numbers from params, new blood-to-iron plating FX (data/skill-fx-art.json plates); Ash Ward dome lowered so the boots sit inside (groundBelow 0.26, heightMul 1.45). Damage numbers unchanged.
 // v90o: Quick build always equips its own class weapon (real item requirement, extra Str/Dex from Vitality first: js/ab-testkit.js, data/testkit-presets.json); HUD skill buttons read 1 2 3 4 from bottom-left to top-right (data/ui.json hudEditor.defaultLayout, js/ab-hudedit.js); Ash Ward dome sits on the ground ring (js/ab-skillfx.js, data/skill-fx-art.json).
 // v90n: spells and other non-weapon skills no longer take gear Enhanced Damage (index.html abSkillEdmg + data/tune.json spellUsesGearEdmg); Quick builds meet the Str/Dex requirements of everything worn and class weapon / TTPC unique bonuses need the item to be active (js/ab-testkit.js, js/ab-ttpc.js, data/testkit-presets.json, data/uniques-ttpc120.json); Drowned Furnace free bloom ignores generator casts (js/ab-skilltree.js, data/skilltrees-warden.json); balance bench scripts under tests/.
 // v90l3: sharper stage 4-5 gear (2x bakes for Kiln's Due, Last-Shift Plate, Firstcut Crown, Pushbeetle Mail and the full Ashmarch Sentinel set; 1x stays for stages 0-3) and worn-only loading (only the sheets of gear you wear are fetched, and they leave memory when you take it off; none are precached): js/ab-heroreal.js, js/ab-gearlook.js, data/gear-look.json, assets/gear/warden/*_x2. On top of v90m2 (Ember Quick leftover points into Brand, Cinder Spark pinned). No balance changes.
@@ -375,6 +377,7 @@ self.addEventListener('install', (event) => {
     './assets/walls/salt/face.webp',
     './assets/walls/mere/face.webp',
     './js/ab-fps.js',
+    './js/ab-debuffui.js',
     './data/perfhud.json',
     './assets/zonegfx/mere/arch.webp',
     './assets/zonegfx/mere/backdrop.webp',
