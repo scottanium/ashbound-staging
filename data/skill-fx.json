@@ -962,6 +962,19 @@
    "pal": "bulwark",
    "shapes": [
     {
+     "k": "bloodplate",
+     "dur": 0.5,
+     "follow": true
+    }
+   ],
+   "ready": {
+    "foes": 2,
+    "r": 3,
+    "noBuff": true
+   },
+   "look": "v90p: blood drops fly out of the chest, then fly back in, shifting red to dark iron, and become gunmetal armor pieces around the body (shoulders, chest, back, waist) with an orange-white flash on the lock; the pieces stay while the shield lasts and shatter into falling, bouncing shards when it ends (knobs: skill-fx-art.json plates; enabled:false = v90o look)",
+   "v90oShapes": [
+    {
      "k": "swirl",
      "r": 0.9,
      "dur": 0.6,
@@ -998,13 +1011,7 @@
      "hex": true,
      "delay": 0.15
     }
-   ],
-   "ready": {
-    "foes": 2,
-    "r": 3,
-    "noBuff": true
-   },
-   "look": "blood spirals up and hardens into a hex shell"
+   ]
   },
   "glassling": {
    "cls": "reed_caller",
@@ -4005,10 +4012,14 @@
    "spin": 0.3
   },
   "life_spite_bulwark": {
-   "k": "shell",
+   "k": "plate",
    "pal": "bulwark",
-   "r": 0.78,
-   "pat": "hex"
+   "v90oAura": {
+    "k": "shell",
+    "pal": "bulwark",
+    "r": 0.78,
+    "pat": "hex"
+   }
   },
   "brine_ward": {
    "k": "shell",
@@ -4104,6 +4115,14 @@
    "k": "glow",
    "pal": "glass",
    "r": 1
+  },
+  "shield_down": {
+   "k": "shell",
+   "pal": "ash",
+   "r": 0.78,
+   "pat": "cracks",
+   "flicker": 31,
+   "rate": 9
   }
  },
  "pools": {

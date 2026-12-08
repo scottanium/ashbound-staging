@@ -686,9 +686,12 @@
    "lowFlickerBelow": 0.25,
    "fromHero": true,
    "heroTiles": 1.33,
-   "heightMul": 1.28,
+   "heightMul": 1.45,
    "widthMul": 1.32,
-   "footPad": 0.14, "groundBelow": 0.1, "padBottom": 0.05, "groundBelowAbout": "v90o: the dome bottom rim sits 0.1 tile under the ground ring centre (anchored on the ring, not the lifted sprite); padBottom = transparent share of the sprite under the rim. Remove groundBelow for the v90j3 anchor."
+   "footPad": 0.14,
+   "groundBelow": 0.26,
+   "padBottom": 0.05,
+   "groundBelowAbout": "v90p: the dome bottom rim sits 0.26 tile under the ground ring centre (was 0.1 in v90o, boots poked out; 0.26 keeps the feet inside the rim; heightMul 1.28 -> 1.45 so the top still clears the head) (anchored on the ring, not the lifted sprite); padBottom = transparent share of the sprite under the rim. Remove groundBelow for the v90j3 anchor."
   }
  },
  "ready": {
@@ -698,5 +701,238 @@
   "flashGrow": 0.5,
   "alpha": 0.5,
   "spin": 0.25
+ },
+ "plates": {
+  "about": "v90p (redo) Blood for Iron plating, drawn ON the hero sprite (index.html records it as window.AB_HERO_SPR). Cast: drops = number of blood drops pulled out of the chest (dropOut = how far, in body heights; chest = [x,y] share of the sprite's alpha box); outEnd / snapEnd = share of castDur when the drops are fully out / snapped back and locked; then a white-hot flash (flash, flashDur) and a ground ring pulse (ring.pulse s). plates = angular dark-iron segments in sprite-box shares [x,y] (0..1), from = offset they fly in from. Hold: steel = steel tint colour, steelTint = its alpha, rim / rimW = steel rim colour and width (sprite px), ember / emberAlpha = faint ember edge outside the rim. shatter = n shards, dur s, speed / up in body heights per s, gravity. holdPlates = alpha of the plate segments during the hold; footShare = where shards land (share of the sprite box height).",
+  "life_spite_bulwark": {
+   "castDur": 0.5,
+   "outEnd": 0.35,
+   "snapEnd": 0.85,
+   "drops": 8,
+   "dropOut": 0.6,
+   "chest": [
+    0.47,
+    0.36
+   ],
+   "dropSize": 0.12,
+   "streak": 0.3,
+   "blood": "#b3121c",
+   "bloodHi": "#e8443f",
+   "bloodDark": "#5e070c",
+   "steel": "#23272d",
+   "steelTint": 0.3,
+   "rim": "#3c434d",
+   "rimW": 2.2,
+   "ember": "#ff8f45",
+   "emberAlpha": 0.12,
+   "flash": "#fff3e0",
+   "flashDur": 0.22,
+   "plates": [
+    {
+     "name": "left pauldron (back)",
+     "layer": "back",
+     "pts": [
+      [
+       -0.16,
+       -0.21
+      ],
+      [
+       -0.04,
+       -0.17
+      ],
+      [
+       -0.08,
+       -0.09
+      ],
+      [
+       -0.31,
+       -0.06
+      ],
+      [
+       -0.35,
+       -0.13
+      ],
+      [
+       -0.27,
+       -0.2
+      ]
+     ]
+    },
+    {
+     "name": "back plate",
+     "layer": "back",
+     "pts": [
+      [
+       -0.21,
+       -0.04
+      ],
+      [
+       -0.07,
+       -0.06
+      ],
+      [
+       -0.05,
+       0.04
+      ],
+      [
+       -0.13,
+       0.1
+      ],
+      [
+       -0.26,
+       0.05
+      ]
+     ]
+    },
+    {
+     "name": "left tasset (back)",
+     "layer": "back",
+     "pts": [
+      [
+       -0.15,
+       0.11
+      ],
+      [
+       -0.05,
+       0.1
+      ],
+      [
+       -0.11,
+       0.28
+      ],
+      [
+       -0.27,
+       0.22
+      ]
+     ]
+    },
+    {
+     "name": "right pauldron (front)",
+     "layer": "front",
+     "pts": [
+      [
+       0.04,
+       -0.17
+      ],
+      [
+       0.16,
+       -0.21
+      ],
+      [
+       0.28,
+       -0.19
+      ],
+      [
+       0.35,
+       -0.11
+      ],
+      [
+       0.3,
+       -0.05
+      ],
+      [
+       0.08,
+       -0.08
+      ]
+     ]
+    },
+    {
+     "name": "chest plate",
+     "layer": "front",
+     "pts": [
+      [
+       0.05,
+       -0.04
+      ],
+      [
+       0.21,
+       -0.05
+      ],
+      [
+       0.29,
+       0.04
+      ],
+      [
+       0.19,
+       0.11
+      ],
+      [
+       0.05,
+       0.06
+      ]
+     ]
+    },
+    {
+     "name": "right tasset (front)",
+     "layer": "front",
+     "pts": [
+      [
+       0.05,
+       0.1
+      ],
+      [
+       0.15,
+       0.11
+      ],
+      [
+       0.27,
+       0.22
+      ],
+      [
+       0.11,
+       0.28
+      ]
+     ]
+    }
+   ],
+   "seam": "#040405",
+   "plateHi": "#2c3138",
+   "ring": {
+    "r": 0.42,
+    "alpha": 0.55,
+    "w": 0.05,
+    "color": "#2a2624",
+    "edge": "#ff7a3c",
+    "pulse": 0.25,
+    "pulseColor": "#ffd9a8",
+    "pulseW": 2.2,
+    "pulseAlpha": 1
+   },
+   "shatter": {
+    "n": 12,
+    "dur": 0.9,
+    "speed": [
+     0.3,
+     0.9
+    ],
+    "up": [
+     0.6,
+     1.4
+    ],
+    "gravity": 7,
+    "size": 0.14,
+    "bounce": 0.35,
+    "dust": "#a08f7c",
+    "dustAlpha": 0.5,
+    "dustDur": 0.3
+   },
+   "plateMid": "#1b1f24",
+   "plateDark": "#07080a",
+   "shardFill": "#07080a",
+   "shardEdge": "#040405",
+   "holdPlates": 1,
+   "footShare": 0.97,
+   "enabled": false,
+   "enabledAbout": "false = Blood for Iron uses the v90o look (blood swirl + hex shell) instead of the plates",
+   "rimLight": 0.95,
+   "rimLightW": 0.012,
+   "edgeW": 0.012,
+   "flashRing": 0.55,
+   "flashAlpha": 0.3,
+   "platesAbout": "pts in body heights from the chest (x across, y down); first two points = top edge (gets the warm rim light); layer back = behind the hero",
+   "flashStart": 0.22,
+   "flashWarm": "#ff8a2a",
+   "shardHi": "#22262b"
+  }
  }
 }

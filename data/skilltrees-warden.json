@@ -515,18 +515,19 @@
       "maxRank": 20,
       "requires": [],
       "mana": [
-        10,
+        0,
         0
       ],
+      "manaAbout": "v90p (Scott): Blood for Iron costs only life (params.lifePct of current life), no Focus.",
       "cooldown": 10,
       "behavior": "tree_bulwark",
       "damageKind": "ward",
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "You pay in blood and your armor comes back thicker.",
+      "about": "",
       "notes": [
-        "A safe way to drop under 40% life for The Wall That Burns."
+        "For {duration}s, gain a shield worth {shieldMul%}% of the life paid (~{shieldNow} now) and +{defense} Defense."
       ],
       "params": {
         "lifePct": 20,
@@ -536,7 +537,8 @@
           30,
           4
         ]
-      }
+      },
+      "notesAbout": "v90p (Scott): the cost line already shows '20% of life', so the description does not repeat the cost or say 'no Focus'. {shieldNow} = lifePct% of current life x shieldMul, live."
     },
     {
       "id": "unbroken_bastion",
@@ -695,7 +697,8 @@
       ],
       "about": "A heavy shield blow that spends every Challenged stack on the foe, dealing +15% damage per stack.",
       "notes": [
-        "+15% damage per Challenged stack spent."
+        "+15% damage per Challenged stack spent.",
+        "Afterward: Shield Down, -10% armor per stack spent (-40% at 4 stacks) and no block for 3s."
       ],
       "params": {
         "arc": 1.2,
@@ -710,7 +713,10 @@
           1.28,
           1.6
         ],
-        "sigConsume": 15
+        "sigConsume": 15,
+        "shieldDownSec": 3,
+        "shieldDownArmorPctPerStack": 10,
+        "shieldDownNoBlock": true
       },
       "kotoPolish": true,
       "v84n": "new",

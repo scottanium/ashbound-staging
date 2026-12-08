@@ -1,116 +1,118 @@
 {
-  "about": "v84u: skill type + scaling labels. Fields on each skill (damageKind, attackStyle, usesWeapon, scaleStats, scaleVia) are stamped from the real damage calc (tests/r20_scaling_lib.py). This file is strings, colors, and rates display only. Koto polishes wording later.",
-  "minFontPx": 11,
-  "holdMs": 450,
-  "tag": {
-    "sep": " · ",
-    "kinds": {
-      "spell": "Spell",
-      "attack": "Attack",
-      "summon": "Summon",
-      "ward": "Ward",
-      "buff": "Buff",
-      "passive": "Passive"
-    },
-    "stats": {
-      "strength": "Str",
-      "dexterity": "Dex",
-      "energy": "Energy",
-      "vitality": "Vit"
-    },
-    "styles": {
-      "melee": "Melee",
-      "ranged": "Ranged"
-    },
-    "statNames": {
-      "strength": "Strength",
-      "dexterity": "Dexterity",
-      "energy": "Energy",
-      "vitality": "Vitality"
-    }
+ "about": "v84u: skill type + scaling labels. Fields on each skill (damageKind, attackStyle, usesWeapon, scaleStats, scaleVia) are stamped from the real damage calc (tests/r20_scaling_lib.py). This file is strings, colors, and rates display only. Koto polishes wording later.",
+ "minFontPx": 11,
+ "holdMs": 450,
+ "tag": {
+  "sep": " · ",
+  "kinds": {
+   "spell": "Spell",
+   "attack": "Attack",
+   "summon": "Summon",
+   "ward": "Ward",
+   "buff": "Buff",
+   "passive": "Passive"
   },
-  "colors": {
-    "strength": "#d46a5a",
-    "dexterity": "#7dce8a",
-    "energy": "#8eb4e8",
-    "vitality": "#e0c37a",
-    "spell": "#8eb4e8",
-    "attack": "#d46a5a",
-    "summon": "#8eb4e8",
-    "ward": "#e0c37a",
-    "buff": "#c9b48a",
-    "passive": "#b8a88a",
-    "ink": "#1a140c",
-    "edge": "rgba(0,0,0,.55)"
+  "stats": {
+   "strength": "Str",
+   "dexterity": "Dex",
+   "energy": "Energy",
+   "vitality": "Vit"
   },
-  "lines": {
-    "weaponPer": "+{pct}% weapon damage per point of {stat}.",
-    "skillPer": "+{pct}% damage per point of {stat}.",
-    "wardPer": "Shell grows with {stat}.",
-    "treeScalingPer": "+{pct}% damage per point of {stat}.",
-    "treeScalingGeneric": "Damage rises with {stat}.",
-    "noAttr": "Damage does not rise with Strength, Dexterity, or Energy.",
-    "usesWeapon": "Uses your weapon damage.",
-    "styleMelee": "Melee.",
-    "styleRanged": "Ranged."
+  "styles": {
+   "melee": "Melee",
+   "ranged": "Ranged"
   },
-  "sheet": {
-    "about": "v86 (Scott t793u): the character sheet line under each attribute is built from the class's real numbers (data/classes.json mainStat, mainBonuses, weaponStat; index.html Re): weapon damage comes from weaponStat (Strength unless set), the main stat adds crit (4% + main x mainStatRates.critPerPoint) and its mainBonuses, and Dexterity always adds attack rating (baseAttack + Dex x dexterityToAttack). Energy always adds mana. Text pieces below; {stat} is the attribute name, {list} the joined bonus names, {main} the class main stat.",
-    "compose": true,
-    "weaponLead": "Weapon attacks scale from {stat}.",
-    "spellLead": "Spells scale from {stat}.",
-    "also": "{stat} also raises {list}.",
-    "raises": "{stat} raises {list}.",
-    "mainWeaponNote": "Your {main} also raises weapon damage.",
-    "join": ", ",
-    "joinLast": " and ",
-    "bonusNames": {
-      "attackRating": "attack rating",
-      "crit": "crit",
-      "armorDefense": "armor",
-      "spellDamage": "spell damage",
-      "skillDamage": "skill damage",
-      "mana": "mana",
-      "life": "life"
-    },
-    "strengthWeapon": "Weapon attacks scale from Strength.",
-    "strengthWeaponAndSpell": "Weapon attacks scale from Strength. Your Energy also raises weapon damage.",
-    "dexteritySkill": "Spells and skill damage scale from Dexterity. Weapon attacks still scale from Strength.",
-    "strengthArmor": "Strength is needed for heavy armor. It does not raise your attacks.",
-    "dexterityWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit and armor.",
-    "dexteritySkillWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit, armor and skill damage.",
-    "dexterityHit": "Dexterity raises attack rating.",
-    "energySpell": "Spells scale from Energy. Energy also raises mana, crit and spell damage.",
-    "energyMana": "Energy raises mana. It does not raise your attacks or spells.",
-    "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
-  },
-  "hit": {
-    "about": "v90g (TTPC-151): the headline on a skill popup. Hits for ~lo-hi is the real average-roll hit after every multiplier on your current sheet (before crits and enemy resists), from the same math the skill uses. The kind line says which scaling the skill follows. Numbers use compact units (k = thousand, M = million). v90h: the Fire / Cold / Shock / Poison chip shows the real element after every multiplier on your current sheet (the fire part of the same estimator as Hits for), not the skill's base number. {lo}–{hi} uses the same compact units.",
-    "headline": "Hits for ~{lo}–{hi}",
-    "headlineOne": "Hits for ~{lo}",
-    "weapon": "Weapon skill: {pct}% of your weapon hit, weapon fire included",
-    "weaponNoFire": "Weapon skill: {pct}% of your weapon hit",
-    "spell": "Spell: own damage + part of gear {elem}",
-    "spellNone": "Spell: own damage, scales with spell damage",
-    "elems": {
-      "fire": "fire",
-      "cold": "cold",
-      "light": "lightning",
-      "poison": "poison"
-    },
-    "damageChip": "Weapon damage",
-    "units": {
-      "k": 1000,
-      "M": 1000000
-    },
-    "elemChip": "{lo}–{hi}",
-    "elemChipOne": "{lo}",
-    "elemKeys": {
-      "Fire": "fire",
-      "Cold": "cold",
-      "Poison": "poison",
-      "Shock": "light",
-      "Lightning": "light"
-    }
+  "statNames": {
+   "strength": "Strength",
+   "dexterity": "Dexterity",
+   "energy": "Energy",
+   "vitality": "Vitality"
   }
+ },
+ "colors": {
+  "strength": "#d46a5a",
+  "dexterity": "#7dce8a",
+  "energy": "#8eb4e8",
+  "vitality": "#e0c37a",
+  "spell": "#8eb4e8",
+  "attack": "#d46a5a",
+  "summon": "#8eb4e8",
+  "ward": "#e0c37a",
+  "buff": "#c9b48a",
+  "passive": "#b8a88a",
+  "ink": "#1a140c",
+  "edge": "rgba(0,0,0,.55)"
+ },
+ "lines": {
+  "weaponPer": "+{pct}% weapon damage per point of {stat}.",
+  "skillPer": "+{pct}% damage per point of {stat}.",
+  "wardPer": "Shell grows with {stat}.",
+  "treeScalingPer": "+{pct}% damage per point of {stat}.",
+  "treeScalingGeneric": "Damage rises with {stat}.",
+  "noAttr": "Damage does not rise with Strength, Dexterity, or Energy.",
+  "usesWeapon": "Uses your weapon damage.",
+  "styleMelee": "Melee.",
+  "styleRanged": "Ranged.",
+  "coreLine": "+{tot}% damage from {stat} (+{pct}% per point).",
+  "coreLineAbout": "v90r core damage model only (data/tune.json damageModel 'core'): replaces the per-point stat lines with the one core-stat term."
+ },
+ "sheet": {
+  "about": "v86 (Scott t793u): the character sheet line under each attribute is built from the class's real numbers (data/classes.json mainStat, mainBonuses, weaponStat; index.html Re): weapon damage comes from weaponStat (Strength unless set), the main stat adds crit (4% + main x mainStatRates.critPerPoint) and its mainBonuses, and Dexterity always adds attack rating (baseAttack + Dex x dexterityToAttack). Energy always adds mana. Text pieces below; {stat} is the attribute name, {list} the joined bonus names, {main} the class main stat.",
+  "compose": true,
+  "weaponLead": "Weapon attacks scale from {stat}.",
+  "spellLead": "Spells scale from {stat}.",
+  "also": "{stat} also raises {list}.",
+  "raises": "{stat} raises {list}.",
+  "mainWeaponNote": "Your {main} also raises weapon damage.",
+  "join": ", ",
+  "joinLast": " and ",
+  "bonusNames": {
+   "attackRating": "attack rating",
+   "crit": "crit",
+   "armorDefense": "armor",
+   "spellDamage": "spell damage",
+   "skillDamage": "skill damage",
+   "mana": "mana",
+   "life": "life"
+  },
+  "strengthWeapon": "Weapon attacks scale from Strength.",
+  "strengthWeaponAndSpell": "Weapon attacks scale from Strength. Your Energy also raises weapon damage.",
+  "dexteritySkill": "Spells and skill damage scale from Dexterity. Weapon attacks still scale from Strength.",
+  "strengthArmor": "Strength is needed for heavy armor. It does not raise your attacks.",
+  "dexterityWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit and armor.",
+  "dexteritySkillWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit, armor and skill damage.",
+  "dexterityHit": "Dexterity raises attack rating.",
+  "energySpell": "Spells scale from Energy. Energy also raises mana, crit and spell damage.",
+  "energyMana": "Energy raises mana. It does not raise your attacks or spells.",
+  "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
+ },
+ "hit": {
+  "about": "v90g (TTPC-151): the headline on a skill popup. Hits for ~lo-hi is the real average-roll hit after every multiplier on your current sheet (before crits and enemy resists), from the same math the skill uses. The kind line says which scaling the skill follows. Numbers use compact units (k = thousand, M = million). v90h: the Fire / Cold / Shock / Poison chip shows the real element after every multiplier on your current sheet (the fire part of the same estimator as Hits for), not the skill's base number. {lo}–{hi} uses the same compact units.",
+  "headline": "Hits for ~{lo}–{hi}",
+  "headlineOne": "Hits for ~{lo}",
+  "weapon": "Weapon skill: {pct}% of your weapon hit, weapon fire included",
+  "weaponNoFire": "Weapon skill: {pct}% of your weapon hit",
+  "spell": "Spell: own damage + part of gear {elem}",
+  "spellNone": "Spell: own damage, scales with spell damage",
+  "elems": {
+   "fire": "fire",
+   "cold": "cold",
+   "light": "lightning",
+   "poison": "poison"
+  },
+  "damageChip": "Weapon damage",
+  "units": {
+   "k": 1000,
+   "M": 1000000
+  },
+  "elemChip": "{lo}–{hi}",
+  "elemChipOne": "{lo}",
+  "elemKeys": {
+   "Fire": "fire",
+   "Cold": "cold",
+   "Poison": "poison",
+   "Shock": "light",
+   "Lightning": "light"
+  }
+ }
 }

@@ -641,6 +641,13 @@
    "placeholder": true,
    "from": "forgebreaker"
   },
+  "shield_down": {
+   "file": "anvil_bash.webp",
+   "class": "cinder_warden",
+   "subject": "Shield Down debuff icon (shares the Anvil Bash art until it gets its own cracked-shield icon)",
+   "placeholder": true,
+   "from": "anvil_bash"
+  },
   "brine_edge": {
    "file": "brine_edge.webp",
    "class": "salt_reaver",

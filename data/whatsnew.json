@@ -6,6 +6,76 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90s": {
+      "title": "What's new in v90s",
+      "intro": "Merged test build: the new core damage model (on for this staging build), Blood for Iron, the diag tooltip fix, and debuff/buff icons.",
+      "lookAt": [
+        {
+          "what": "Boss kill speed by role",
+          "where": "Test Grounds: fight the rift 32 boss with the Warden tank, then Brand, then Ember (Quick builds, Mythical awakened gear).",
+          "feel": "The plain tank should take clearly longer than Brand or Ember. With life under 40% (The Wall That Burns) and Anvil Bash stacks, the tank gets close to their speed."
+        },
+        {
+          "what": "Skill tooltips",
+          "where": "Open any skill in the skill tree and read the 'Hits for' line.",
+          "feel": "It shows the real numbers from the new damage model. Nothing repeats the cost, and no 'no Focus' text."
+        },
+        {
+          "what": "Blood for Iron",
+          "where": "Cast Blood for Iron on the Cinder Warden.",
+          "feel": "It costs only life. The iron plates are switched off in this build (they looked like pixel art), so it uses the older blood swirl and hex shell look."
+        },
+        {
+          "what": "Debuff and buff icons",
+          "where": "Fight a pack and look at monsters and at your hero. Options has two toggles for these icons.",
+          "feel": "Small icons show what debuffs a monster has and what buffs you have."
+        }
+      ],
+      "items": [
+        {
+          "id": "core",
+          "text": "New core damage model on for this staging build (data/tune.json damageModel \"core\")."
+        },
+        {
+          "id": "bfi",
+          "text": "Blood for Iron costs only life and shows real numbers; its iron plate effect is off (old look)."
+        },
+        {
+          "id": "diag",
+          "text": "Weapon skills no longer count tree Strength twice; Anvil Bash gets a Shield Down drawback."
+        },
+        {
+          "id": "debuff",
+          "text": "Monster debuff icons, hero buff icons, and Edit HUD pinned right of the X in the Menu header."
+        }
+      ]
+    },
+    "v90p": {
+      "title": "What's new in v90p",
+      "intro": "Blood for Iron got a real tooltip and a new look, and the Ash Ward bubble covers your boots.",
+      "lookAt": [
+        {
+          "what": "Blood for Iron",
+          "where": "Cinder Warden: put Blood for Iron on the skill bar and cast it with no Focus.",
+          "feel": "It still casts and takes 20% of your life. The tooltip shows the real shield and Defense numbers for this rank and the next. Red drops pull out of you and harden into iron plates, which crack when the shield ends."
+        },
+        {
+          "what": "Ash Ward bubble",
+          "where": "Cast Ash Ward with the Cinder Warden on open ground.",
+          "feel": "Your boots are inside the bubble now and your head is still covered."
+        }
+      ],
+      "items": [
+        {
+          "id": "bfi",
+          "text": "Blood for Iron costs only life (no Focus), shows real numbers and has a new blood-to-iron effect."
+        },
+        {
+          "id": "ward",
+          "text": "Ash Ward's bubble sits a little lower so it covers your feet."
+        }
+      ]
+    },
     "v90o": {
       "title": "What's new in v90o",
       "intro": "Quick build can equip your class weapon, the skill buttons read 1 2 3 4 again, and the Ash Ward bubble sits on the ground.",

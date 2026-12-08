@@ -13,6 +13,8 @@
   "spellFlatCap": 0.3,
   "spellUsesGearEdmg": false,
   "spellUsesGearEdmgAbout": "v90n: false = spells and other non-weapon skills use only the main-stat spell/skill damage part of Enhanced Damage (sheet.edmgSpell), not gear Enhanced Damage affixes. Weapon skills, basic attacks and hirelings keep gear Enhanced Damage. true = the v90m2 rule. Read by abSkillEdmg in index.html.",
+  "weaponSkillTreeStatMul": 0,
+  "weaponSkillTreeStatMulAbout": "v90o-diag: weapon skills (usesWeapon) already get Strength / Dexterity through the weapon damage line, so a tree's own +x% per point of Strength (Warden 1%/pt, ab-skilltree.js treeMul) counted that stat a second time on them (Anvil Bash at Str 570: weapon x6.7 and tree x7.8, a 1,000,000 crit). This scales that tree term for weapon skills only when the tree stat is str / dex: 1 = old double count, 0 = off. Spells keep the full tree term (Iron Call, Vigil).",
   "weaponSkillFlatFull": true,
   "weaponSkillFlatMul": 0.45,
   "weaponSkillFlatPlain": true,
@@ -50,5 +52,35 @@
   "activeCap": 40,
   "playerBlockHeavies": true,
   "playerResolvePad": 0.04,
-  "monsterPlayerPad": 0.02
+  "monsterPlayerPad": 0.02,
+  "damageModel": "core",
+  "coreStatK": 0.001,
+  "coreVitLifePct": 0.15,
+  "coreAttributeFactor": 0,
+  "coreSpellPowerExp": 0.65,
+  "damageModelAbout": "v90r (Scott + Tink, docs/DAMAGE-BUDGET.md): 'baseline' = the live damage chain. 'core' = the proposed model, for the bench only until Scott approves: no Strength on the weapon line, no tree '+x% per point' terms, ONE core-stat term final x (1 + stat x coreStatK) with Strength for attacks / weapon skills and Energy for spells, the tree +% joins Enhanced Damage in one additive pool, spells take a base from the item power of the weapon / off-hand (^coreSpellPowerExp), Vitality adds coreVitLifePct % max life per point, gear attributes get coreAttributeFactor of the item-power growth (0 = none).",
+  "coreCritPerDex": 0.1,
+  "coreCritCap": 35,
+  "coreCritMultCap": 2.0,
+  "corePayCap": 2.0,
+  "coreUltCap": 2.0,
+  "coreCapsAbout": "v90r core model only: crit chance = 4 + gear crit + Dex x coreCritPerDex, capped at coreCritCap %; crit damage capped at x coreCritMultCap (also Drowned Furnace fire crit and Waker's crit). ONE additive pool (Enhanced Damage, tree %, books, fire %, marks held, Ashen slots, set %) capped at +corePoolCap (2.5 = +250%). Stack payoffs (marks spent, Anvil Bash Challenged, Kiln's Due) share ONE cap x corePayCap; the ultimate bucket x coreUltCap. coreSkillPct = per-skill % in the core budget (Ash Strike 60%: the Brand generator was most of Brand's damage; Anvil Bash 300%: its full-stack payoff). coreSigConsume = per-skill % per stack spent in core mode.",
+  "corePoolCap": 2.5,
+  "coreSkillPct": {
+    "ash_strike": 60,
+    "anvil_bash": 300
+  },
+  "coreSigConsume": {
+    "anvil_bash": 25
+  },
+  "coreSocketLevelExp": 1,
+  "coreSocketMul": 1,
+  "coreSocketAbout": "v90r core only: a rune / gem / shard in a socket ignores the host item's rarity, awaken stage and budget. Power stats on the fill = base x levelPower(host item level)^coreSocketLevelExp x coreSocketMul. Baseline: fills scale with the full host item power.",
+  "coreTwoHandMul": 1.25,
+  "coreFlatCapPct": 100,
+  "coreBaseAbout": "v90r core only: base hit normalizing. coreTwoHandMul replaces power.json twoHandDmgMul (1.5) for two-hand weapon damage. coreFlatCapPct: flat elemental damage (fire/cold/lightning/poison adds from gear, sockets, runewords) is capped at this % of the weapon hit, so gear can at most double the base hit.",
+  "coreTankBaseMul": 0.6,
+  "coreTankPayKeep": 1.0,
+  "coreRoleAbout": "v90r roles (Scott t1420u), core only: a tank hero (Warden tree points >= Brand and Ember tree points) deals coreTankBaseMul of its unconditional damage. Stack payoff (pay bucket: Anvil Bash Challenged spent) is scaled by coreTankPayKeep before the payoff cap. 1 / 1 = off. coreTankLowLifeDmgMul: tank-role damage multiplier while The Wall That Burns is active (life under 40%).",
+  "coreTankLowLifeDmgMul": 1.6
 }

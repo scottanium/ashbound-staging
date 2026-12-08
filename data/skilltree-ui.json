@@ -60,6 +60,7 @@
       "costLabel": "Cost",
       "focusLabel": "Focus",
       "focusGen": "+{n}/hit",
+      "lifeCost": "{n}% of life",
       "cooldownLabel": "Cooldown",
       "damageLabel": "Damage",
       "arrow": "→",

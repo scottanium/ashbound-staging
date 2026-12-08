@@ -440,6 +440,16 @@
           "vitality": 0.55
         },
         "primaryTo": 40,
+        "genChain": [
+          "iron_call"
+        ],
+        "bar": [
+          "anvil_bash",
+          "kiln_hook",
+          "vigil",
+          "life_spite_bulwark"
+        ],
+        "barAbout": "v90r (TTPC-144 bench): pinned so the tank keeps Anvil Bash (its payoff) at every paragon level; the auto-fill dropped it at P50/P100 for Sear Step / Furnace Flurry and the tank got slower with more points.",
         "weapon": "salt_saber",
         "set": "pale_watch",
         "uniques": {

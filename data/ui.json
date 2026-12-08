@@ -1588,5 +1588,639 @@
       "more": "⋯",
       "copyTitle": "Layout code"
     }
+  },
+  "debuffIcons": {
+    "about": "v90q (Scott t1402u): icons for the status effects on monsters (under their health bar, bigger on elites and bosses, mirrored under the top boss bar) and on the hero (a compact row). Drawn on the game canvas by js/ab-debuffui.js, no DOM per monster. 'monsters' is the one central list: id, name, short name, colour, glyph (SVG path in glyphs) and where the state lives on the monster (src). Each icon shows a stack number when above 1 and a thin bar that drains with the time left; a consumed stack pops and flashes. Two Options toggles: settings keys monsterKey / playerKey.",
+    "enabled": true,
+    "monsterKey": "monsterDebuffIcons",
+    "playerKey": "playerBuffIcons",
+    "defaultOn": {
+      "monster": true,
+      "player": true
+    },
+    "labels": {
+      "monsterButton": "Monster debuff icons",
+      "playerButton": "Player buff icons",
+      "on": "on",
+      "off": "off",
+      "monsterToastOn": "Debuff icons show under monster health bars.",
+      "monsterToastOff": "Monster debuff icons are off.",
+      "playerToastOn": "Your buffs and debuffs show as icons.",
+      "playerToastOff": "Player buff icons are off."
+    },
+    "monster": {
+      "size": {
+        "normal": 11,
+        "elite": 14,
+        "boss": 16
+      },
+      "max": {
+        "normal": 4,
+        "elite": 6,
+        "boss": 8
+      },
+      "gap": 1.5,
+      "drop": 2.5,
+      "plusPx": 9,
+      "bossBar": {
+        "enabled": true,
+        "size": 15,
+        "max": 8,
+        "gap": 3,
+        "drop": 3,
+        "labelPx": 9,
+        "selector": "#bossbar"
+      },
+      "hideBelowScale": 0.0
+    },
+    "player": {
+      "placement": "orb",
+      "size": 19,
+      "max": 10,
+      "gap": 3,
+      "plusPx": 11,
+      "labelPx": 0,
+      "orb": {
+        "lift": 17,
+        "lifeSelector": "#life-orb",
+        "manaSelector": "#mana-orb"
+      },
+      "feet": {
+        "drop": 8
+      }
+    },
+    "look": {
+      "bg": "rgba(12,8,6,0.82)",
+      "border": "rgba(0,0,0,0.9)",
+      "borderMulti": 1.2,
+      "debuffFrame": "#ff6a5a",
+      "buffFrame": "#e8c890",
+      "bar": {
+        "height": 0.16,
+        "bg": "rgba(0,0,0,0.75)",
+        "absorb": "#8fd8ff",
+        "absorbHeight": 0.14
+      },
+      "count": {
+        "fill": "#ffffff",
+        "stroke": "rgba(0,0,0,0.95)",
+        "px": 0.62
+      },
+      "popMs": 260,
+      "gainPop": 0.28,
+      "consumePop": 0.55,
+      "ghostMs": 520,
+      "expireEps": 0.14,
+      "staleMs": 400,
+      "flash": "#fff6e0"
+    },
+    "glyphs": {
+      "shield": {
+        "d": "M8 1 L14 3 V8 C14 12 11 14.5 8 15.5 C5 14.5 2 12 2 8 V3 Z"
+      },
+      "cracked": {
+        "d": "M8 1 L14 3 V8 C14 12 11 14.5 8 15.5 C5 14.5 2 12 2 8 V3 Z M8 3 L6.6 7 L9.2 8.6 L7.4 13 L10.6 8 L8 6.6 L9.4 3.6 Z",
+        "rule": "evenodd"
+      },
+      "flame": {
+        "d": "M8 1 C9 4 13 6 13 10 C13 13 11 15 8 15 C5 15 3 13 3 10 C3 8 4.5 7 5 5.5 C6 6.5 6.5 7 7 7 C7 5 7 3 8 1 Z"
+      },
+      "spark": {
+        "d": "M8 1 L9.6 6.4 L15 8 L9.6 9.6 L8 15 L6.4 9.6 L1 8 L6.4 6.4 Z"
+      },
+      "drop": {
+        "d": "M8 1 C10 5 13 8 13 10.5 C13 13.5 10.8 15 8 15 C5.2 15 3 13.5 3 10.5 C3 8 6 5 8 1 Z"
+      },
+      "flake": {
+        "d": "M7.2 1 H8.8 V6 L12.4 3.4 L13.3 4.7 L9.6 7.3 L13.3 9.9 L12.4 11.2 L8.8 8.6 V15 H7.2 V8.6 L3.6 11.2 L2.7 9.9 L6.4 7.3 L2.7 4.7 L3.6 3.4 L7.2 6 Z"
+      },
+      "fang": {
+        "d": "M2 2 H14 L11 9 L8 15 L5 9 Z"
+      },
+      "eye": {
+        "d": "M1 8 C4 3 12 3 15 8 C12 13 4 13 1 8 Z M8 5.2 A2.8 2.8 0 1 0 8.01 5.2 Z",
+        "rule": "evenodd"
+      },
+      "ring": {
+        "d": "M8 1.5 A6.5 6.5 0 1 0 8.01 1.5 Z M8 5 A3 3 0 1 1 7.99 5 Z",
+        "rule": "evenodd"
+      },
+      "bell": {
+        "d": "M8 1 C5 1 4 4 4 7 V10 L2 12 H14 L12 10 V7 C12 4 11 1 8 1 Z M6.4 13 H9.6 C9.6 15.2 6.4 15.2 6.4 13 Z"
+      },
+      "wave": {
+        "d": "M1 8 C3 3 5 3 8 8 C11 13 13 13 15 8 C13 11 11 11 8 6 C5 1 3 1 1 8 Z"
+      },
+      "drain": {
+        "d": "M8 15 C5 12 3 9.5 3 7 C3 4 5.5 2 8 2 C10.5 2 13 4 13 7 C13 9.5 11 12 8 15 Z M8 5 V10 M5.5 7.5 H10.5",
+        "rule": "evenodd"
+      },
+      "blade": {
+        "d": "M12 1 L15 4 L7 12 L4 9 Z M3 10 L6 13 L3 15 L1 13 Z"
+      },
+      "note": {
+        "d": "M6 2 H14 V10.6 A2.4 2 0 1 1 12 8.8 V4.5 H8 V12.3 A2.4 2 0 1 1 6 10.5 Z"
+      },
+      "net": {
+        "d": "M1 1 H15 V15 H1 Z M3 3 V13 H13 V3 Z M7.2 3 H8.8 V13 H7.2 Z M3 7.2 H13 V8.8 H3 Z",
+        "rule": "evenodd"
+      },
+      "target": {
+        "d": "M8 1 A7 7 0 1 0 8.01 1 Z M8 3.5 A4.5 4.5 0 1 1 7.99 3.5 Z M8 6 A2 2 0 1 0 8.01 6 Z",
+        "rule": "evenodd"
+      },
+      "hammer": {
+        "d": "M2 2 H11 V6 H9 V15 H5 V6 H2 Z"
+      },
+      "lock": {
+        "d": "M4 7 V5 C4 2.5 5.8 1 8 1 C10.2 1 12 2.5 12 5 V7 H13 V15 H3 V7 Z M5.8 7 H10.2 V5 C10.2 3.6 9.3 2.8 8 2.8 C6.7 2.8 5.8 3.6 5.8 5 Z",
+        "rule": "evenodd"
+      },
+      "snail": {
+        "d": "M1 12 H11 A4 4 0 0 0 15 8 A5 5 0 0 0 5 8 A3 3 0 0 0 8 11 A1.5 1.5 0 1 1 8 8 A1.5 1.5 0 0 0 11 8 H12.2 A3.2 3.2 0 0 1 9 12 H1 Z"
+      },
+      "mute": {
+        "d": "M2 6 H5 L9 2 V14 L5 10 H2 Z M11 5.5 L15 10.5 M15 5.5 L11 10.5",
+        "rule": "evenodd"
+      },
+      "star": {
+        "d": "M8 1 L10 6 L15 6.4 L11.2 9.8 L12.4 15 L8 12.2 L3.6 15 L4.8 9.8 L1 6.4 L6 6 Z"
+      },
+      "up": {
+        "d": "M8 1 L14 8 H10 V15 H6 V8 H2 Z"
+      },
+      "down": {
+        "d": "M8 15 L2 8 H6 V1 H10 V8 H14 Z"
+      },
+      "bolt": {
+        "d": "M9 1 L3 9 H7.5 L6.5 15 L13 7 H8.5 Z"
+      },
+      "skull": {
+        "d": "M8 1 C4.5 1 2.5 3.5 2.5 6.5 C2.5 8.5 3.4 9.7 4.6 10.4 V13 H6.5 V11.5 H7.3 V13 H8.7 V11.5 H9.5 V13 H11.4 V10.4 C12.6 9.7 13.5 8.5 13.5 6.5 C13.5 3.5 11.5 1 8 1 Z M5.6 5.2 A1.5 1.7 0 1 0 5.61 5.2 Z M10.4 5.2 A1.5 1.7 0 1 0 10.41 5.2 Z",
+        "rule": "evenodd"
+      }
+    },
+    "monsters": [
+      {
+        "id": "challenged",
+        "name": "Challenged",
+        "short": "Chal",
+        "color": "#e8c890",
+        "glyph": "shield",
+        "about": "Warden mark: +4% damage from you per stack, slowed, mends you. Anvil Bash spends it.",
+        "src": {
+          "kind": "sig",
+          "tree": "warden"
+        }
+      },
+      {
+        "id": "brand",
+        "name": "Brand",
+        "short": "Brnd",
+        "color": "#ff8a3c",
+        "glyph": "flame",
+        "about": "Cinder Brand mark: +6% damage from you per stack. Brandfall / Brand Deep build and spend it.",
+        "src": {
+          "kind": "sig",
+          "tree": "brand"
+        }
+      },
+      {
+        "id": "kindled",
+        "name": "Kindled",
+        "short": "Kind",
+        "color": "#ff6a2a",
+        "glyph": "spark",
+        "about": "Ember mark: +5% damage from you per stack; spell hits restore mana with the Ember hood.",
+        "src": {
+          "kind": "sig",
+          "tree": "ember"
+        }
+      },
+      {
+        "id": "salted",
+        "name": "Salted",
+        "short": "Salt",
+        "color": "#e8f0f4",
+        "glyph": "blade",
+        "about": "Edge mark: +5% damage from you per stack.",
+        "src": {
+          "kind": "sig",
+          "tree": "edge"
+        }
+      },
+      {
+        "id": "offbeat",
+        "name": "Off-Beat",
+        "short": "Beat",
+        "color": "#ffb0a0",
+        "glyph": "note",
+        "about": "Tempo mark: +4% damage from you per stack, slowed.",
+        "src": {
+          "kind": "sig",
+          "tree": "tempo"
+        }
+      },
+      {
+        "id": "bleeding",
+        "name": "Bleeding",
+        "short": "Bled",
+        "color": "#d03838",
+        "glyph": "drop",
+        "about": "Vein mark: +3% damage from you per stack, leeches life.",
+        "src": {
+          "kind": "sig",
+          "tree": "vein"
+        }
+      },
+      {
+        "id": "prey",
+        "name": "Prey",
+        "short": "Prey",
+        "color": "#d7f4ff",
+        "glyph": "eye",
+        "about": "Call mark: +6% damage from you per stack.",
+        "src": {
+          "kind": "sig",
+          "tree": "call"
+        }
+      },
+      {
+        "id": "rimed",
+        "name": "Rimed",
+        "short": "Rime",
+        "color": "#9fd4ea",
+        "glyph": "flake",
+        "about": "Tide mark: +4% damage from you per stack, slowed.",
+        "src": {
+          "kind": "sig",
+          "tree": "tide"
+        }
+      },
+      {
+        "id": "bound",
+        "name": "Bound",
+        "short": "Bnd",
+        "color": "#c0e8ff",
+        "glyph": "ring",
+        "about": "Bond mark: +3% damage from you per stack, leeches life.",
+        "src": {
+          "kind": "sig",
+          "tree": "bond"
+        }
+      },
+      {
+        "id": "ringing",
+        "name": "Ringing",
+        "short": "Ring",
+        "color": "#e6e38a",
+        "glyph": "bell",
+        "about": "Bell mark: +5% damage from you per stack.",
+        "src": {
+          "kind": "sig",
+          "tree": "bell"
+        }
+      },
+      {
+        "id": "hushed",
+        "name": "Hushed",
+        "short": "Hush",
+        "color": "#b6c8ff",
+        "glyph": "wave",
+        "about": "Hymn mark: +4% damage from you per stack, slowed.",
+        "src": {
+          "kind": "sig",
+          "tree": "hymn"
+        }
+      },
+      {
+        "id": "drained",
+        "name": "Drained",
+        "short": "Drn",
+        "color": "#7ab0ff",
+        "glyph": "drain",
+        "about": "Keep mark: +3% damage from you per stack, restores your mana.",
+        "src": {
+          "kind": "sig",
+          "tree": "keep"
+        }
+      },
+      {
+        "id": "snared",
+        "name": "Snared",
+        "short": "Snar",
+        "color": "#c6e07a",
+        "glyph": "net",
+        "about": "Snare mark: +6% damage from you per stack, slowed.",
+        "src": {
+          "kind": "sig",
+          "tree": "snare"
+        }
+      },
+      {
+        "id": "envenomed",
+        "name": "Envenomed",
+        "short": "Venm",
+        "color": "#9dce6a",
+        "glyph": "fang",
+        "about": "Venom mark: +4% damage from you per stack.",
+        "src": {
+          "kind": "sig",
+          "tree": "venom"
+        }
+      },
+      {
+        "id": "quarry",
+        "name": "Quarry",
+        "short": "Qry",
+        "color": "#d0b0ff",
+        "glyph": "target",
+        "about": "Hide mark: +7% damage from you per stack.",
+        "src": {
+          "kind": "sig",
+          "tree": "hide"
+        }
+      },
+      {
+        "id": "armorBreak",
+        "name": "Armor break",
+        "short": "Arm-",
+        "color": "#ffd27a",
+        "glyph": "cracked",
+        "about": "Forgebreaker: the foe's defense is cut, so you hit it more often.",
+        "src": {
+          "kind": "timer",
+          "field": "_fbT"
+        }
+      },
+      {
+        "id": "sunder",
+        "name": "Sunder",
+        "short": "Sund",
+        "color": "#d8b070",
+        "glyph": "hammer",
+        "about": "Sunderwrists: +4% damage from you per stack. At full stacks the foe Breaks.",
+        "src": {
+          "kind": "stackTimer",
+          "count": "_ttpcShred",
+          "timer": "_ttpcShredT"
+        }
+      },
+      {
+        "id": "broken",
+        "name": "Broken",
+        "short": "Brk",
+        "color": "#ffb040",
+        "glyph": "cracked",
+        "about": "Sunderwrists full stacks: +20% damage from you for a few seconds.",
+        "src": {
+          "kind": "timer",
+          "field": "_ttpcBreakT"
+        }
+      },
+      {
+        "id": "poison",
+        "name": "Poison",
+        "short": "Psn",
+        "color": "#7fcf5a",
+        "glyph": "drop",
+        "about": "Poison damage over time.",
+        "src": {
+          "kind": "poison"
+        }
+      },
+      {
+        "id": "venomDoses",
+        "name": "Venom doses",
+        "short": "Dose",
+        "color": "#a6e04a",
+        "glyph": "fang",
+        "about": "Thousandfold Venom: every dose is its own poison stack.",
+        "src": {
+          "kind": "list",
+          "field": "_abVen"
+        }
+      },
+      {
+        "id": "frostMarks",
+        "name": "Frost marks",
+        "short": "Frst",
+        "color": "#a8e0ff",
+        "glyph": "flake",
+        "about": "Glassmere Heart: cold hits stack marks until the foe freezes.",
+        "src": {
+          "kind": "marks"
+        }
+      },
+      {
+        "id": "frozen",
+        "name": "Frozen",
+        "short": "Frz",
+        "color": "#d7f4ff",
+        "glyph": "flake",
+        "about": "Frozen solid: cannot move or swing.",
+        "src": {
+          "kind": "timer",
+          "field": "_abFrozenT"
+        }
+      },
+      {
+        "id": "silenced",
+        "name": "Silenced",
+        "short": "Sil",
+        "color": "#cfd8ff",
+        "glyph": "mute",
+        "about": "Grand Silence: held in place, and part of your damage is stored for the burst.",
+        "src": {
+          "kind": "timer",
+          "field": "_abSilT"
+        }
+      },
+      {
+        "id": "held",
+        "name": "Held",
+        "short": "Held",
+        "color": "#e0e0e0",
+        "glyph": "lock",
+        "about": "Held in place.",
+        "src": {
+          "kind": "timer",
+          "field": "_abStillT"
+        },
+        "unless": [
+          "frozen",
+          "silenced"
+        ]
+      },
+      {
+        "id": "bramble",
+        "name": "Bramble snare",
+        "short": "Brmb",
+        "color": "#b8d878",
+        "glyph": "net",
+        "about": "Bramble Hold: slowed, and deals less damage to you.",
+        "src": {
+          "kind": "timer",
+          "field": "_cwSnareT"
+        }
+      },
+      {
+        "id": "slowed",
+        "name": "Slowed",
+        "short": "Slow",
+        "color": "#9fd4ea",
+        "glyph": "snail",
+        "about": "Moves and swings slower (cold, hush, chill).",
+        "src": {
+          "kind": "timer",
+          "field": "slowT",
+          "min": 1.05
+        },
+        "unless": [
+          "frozen",
+          "held",
+          "bramble"
+        ]
+      },
+      {
+        "id": "scorched",
+        "name": "Scorched",
+        "short": "Scch",
+        "color": "#ff9a4a",
+        "glyph": "flame",
+        "about": "Hit by fire in the last moments: Last Ember's death burst can trigger (needs Last Ember).",
+        "src": {
+          "kind": "burnWindow",
+          "field": "_abBurnAt",
+          "skill": "ash_detonation",
+          "param": "burnWindow",
+          "fallback": 2.5
+        }
+      },
+      {
+        "id": "brandCharge",
+        "name": "Brand charge",
+        "short": "Chg",
+        "color": "#ff9060",
+        "glyph": "bolt",
+        "about": "A gear Brand proc is charging on this foe (counts up to its burst).",
+        "src": {
+          "kind": "brands"
+        }
+      }
+    ],
+    "playerDebuffs": [
+      {
+        "id": "poisoned",
+        "name": "Poisoned",
+        "short": "Psn",
+        "color": "#7fcf5a",
+        "glyph": "skull",
+        "src": {
+          "kind": "poison"
+        }
+      },
+      {
+        "id": "slowed",
+        "name": "Slowed",
+        "short": "Slow",
+        "color": "#9fd4ea",
+        "glyph": "snail",
+        "src": {
+          "kind": "timer",
+          "field": "slowT"
+        }
+      },
+      {
+        "id": "hexed",
+        "name": "Hexed",
+        "short": "Hex",
+        "color": "#c070e0",
+        "glyph": "down",
+        "about": "You deal 15% less damage.",
+        "src": {
+          "kind": "timer",
+          "field": "hexT"
+        }
+      }
+    ],
+    "playerBuffs": {
+      "byId": {
+        "ash_ward": {
+          "glyph": "shield",
+          "color": "#ffb067",
+          "short": "Ward"
+        },
+        "avatar_of_the_kiln": {
+          "glyph": "flame",
+          "color": "#ff7a2a",
+          "short": "Avatar"
+        },
+        "life_spite_bulwark": {
+          "glyph": "shield",
+          "color": "#d9a066",
+          "short": "Bulw"
+        },
+        "bastion_rage": {
+          "glyph": "up",
+          "color": "#ff5a3a",
+          "short": "Wall"
+        },
+        "blood_for_iron": {
+          "glyph": "shield",
+          "color": "#c03a3a",
+          "short": "Iron"
+        },
+        "shield_down": {
+          "glyph": "cracked",
+          "color": "#ff6a5a",
+          "short": "Down",
+          "debuff": true
+        },
+        "brine_shield": {
+          "glyph": "shield",
+          "color": "#7fc8d8",
+          "short": "Brine"
+        },
+        "rhythm": {
+          "glyph": "note",
+          "color": "#ffb0a0",
+          "short": "Pace"
+        },
+        "bell_resonance": {
+          "glyph": "bell",
+          "color": "#e6e38a",
+          "short": "Bell"
+        },
+        "twilight_veil": {
+          "glyph": "eye",
+          "color": "#b8a0e8",
+          "short": "Veil"
+        },
+        "rift_tax": {
+          "hide": true
+        }
+      },
+      "byPrefix": {
+        "fx-shield-": {
+          "glyph": "shield",
+          "color": "#9fd4ea",
+          "short": "Shield"
+        },
+        "fx-haste-": {
+          "glyph": "bolt",
+          "color": "#ffe27a",
+          "short": "Haste"
+        }
+      },
+      "default": {
+        "glyph": "star",
+        "color": "#e8c890"
+      },
+      "debuffDefault": {
+        "glyph": "down",
+        "color": "#ff6a5a"
+      }
+    }
   }
 }
