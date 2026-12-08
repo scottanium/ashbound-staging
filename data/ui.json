@@ -294,7 +294,14 @@
             "mode": "pct",
             "unit": "%",
             "dp": 1,
-            "label": "weapon damage"
+            "label": "weapon damage",
+            "core": {
+              "mode": "rate",
+              "rateTune": "coreStatK",
+              "rateK": 100,
+              "dp": 1,
+              "label": "damage on attacks and weapon skills"
+            }
           }
         ]
       },
@@ -302,6 +309,14 @@
         "id": "dexterity",
         "label": "Dexterity",
         "perPoint": [
+          {
+            "coreOnly": true,
+            "mode": "rate",
+            "rateTune": "coreCritPerDex",
+            "dp": 2,
+            "unit": "%",
+            "label": "crit chance (cap 35%)"
+          },
           {
             "metric": "attack",
             "dp": 0,
@@ -346,6 +361,15 @@
             "dp": 2,
             "unit": "/s",
             "label": "mana regen"
+          },
+          {
+            "coreOnly": true,
+            "mode": "rate",
+            "rateTune": "coreStatK",
+            "rateK": 100,
+            "dp": 1,
+            "unit": "%",
+            "label": "spell damage"
           }
         ]
       }
@@ -407,7 +431,9 @@
             "label": "Crit damage",
             "metric": "critMult",
             "unit": "%",
-            "dp": 0
+            "dp": 0,
+            "capTune": "coreCritMultCap",
+            "capK": 100
           },
           {
             "label": "Faster cast",
@@ -554,7 +580,8 @@
         "metric": "crit",
         "unit": "%",
         "dp": 3,
-        "label": "crit chance"
+        "label": "crit chance",
+        "coreOff": true
       },
       "armorDefense": {
         "mode": "rate",
@@ -562,28 +589,33 @@
         "unit": "%",
         "dp": 2,
         "label": "armor defense",
-        "hideZero": true
+        "hideZero": true,
+        "paragon": true,
+        "paragonLabel": " (Paragon points count ×{x})"
       },
       "spellDamage": {
         "mode": "rate",
         "rateFrom": "spellDamagePerPoint",
         "unit": "%",
         "dp": 2,
-        "label": "spell damage"
+        "label": "spell damage",
+        "coreOff": true
       },
       "skillDamage": {
         "mode": "rate",
         "rateFrom": "skillDamagePerPoint",
         "unit": "%",
         "dp": 2,
-        "label": "skill damage"
+        "label": "skill damage",
+        "coreOff": true
       }
     },
     "sets": {
       "title": "Sets",
       "empty": "No set pieces worn.",
       "pieces": "{n} of {m} pieces worn"
-    }
+    },
+    "coreAbout": "v90w (Scott t1468u): perPoint rows with core replace the row in the core damage model (Strength = +coreStatK x100 % final damage on attacks and weapon skills, Energy the same on spells, Dexterity +coreCritPerDex % crit). coreOff rows are hidden in core (0 there), coreOnly rows show only in core. paragon rows apply mainStatRates.paragonRateMul once the hero is in Paragon."
   },
   "safeArea": {
     "about": "v84g: every panel and HUD element is padded by env(safe-area-inset-*) plus these extra CSS px, so the Dynamic Island and home indicator never cover inventory slots or HUD. js/ab-safearea.js reads the insets from a CSS probe (#ab-safe-probe) and exposes them as --safe-l/r/t/b and ABSafeArea.insets() for canvas-drawn UI. min* floors each side. Adjust here if a device still clips.",
@@ -1286,12 +1318,29 @@
     "defaultLayout": {
       "about": "v89f (Scott t1243u): the DEFAULT HUD layout, from Scott's own Copy-layout export of 2026-12-05 (ABHUD1 code: centres as % of the safe area, scale per control, vp = viewport it was made on, safe = [left, right, top, bottom] insets it was made with, idle = HUD fade %). Used for every orientation and hand that has no saved layout of its own, and by Edit HUD > Reset. A layout the player saved keeps winning for the sides they saved. enabled false = the old CSS positions. js/ab-hudedit.js.",
       "legacySkillOrder": {
-      "about": "v90o: the v89f default (Scott's 2026-12-05 export) had Skill 1 top-right and Skill 4 bottom-left, so the buttons read 4 3 2 1 from bottom-left to top-right. Scott wants 1 2 3 4 bottom-left to top-right, then 5 (Ultimate). Default fixed above. A SAVED layout whose four skill buttons sit exactly on these old default spots (saved while the old default was showing, never moved) is shown with the fixed order; any layout where a skill button was moved is left alone. false = never touch saved layouts.",
+        "about": "v90o: the v89f default (Scott's 2026-12-05 export) had Skill 1 top-right and Skill 4 bottom-left, so the buttons read 4 3 2 1 from bottom-left to top-right. Scott wants 1 2 3 4 bottom-left to top-right, then 5 (Ultimate). Default fixed above. A SAVED layout whose four skill buttons sit exactly on these old default spots (saved while the old default was showing, never moved) is shown with the fixed order; any layout where a skill button was moved is left alone. false = never touch saved layouts.",
+        "enabled": true,
+        "tol": 0.35,
+        "c": {
+          "skill1": [
+            87,
+            74.6
+          ],
+          "skill2": [
+            81.5,
+            74.6
+          ],
+          "skill3": [
+            77.3,
+            83.3
+          ],
+          "skill4": [
+            77.3,
+            94.6
+          ]
+        }
+      },
       "enabled": true,
-      "tol": 0.35,
-      "c": {"skill1": [87, 74.6], "skill2": [81.5, 74.6], "skill3": [77.3, 83.3], "skill4": [77.3, 94.6]}
-    },
-    "enabled": true,
       "vp": [
         874,
         402

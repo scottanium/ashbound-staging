@@ -47,7 +47,7 @@
   "tip": {
     "about": "v90e (Scott t1262u/t1263u, TTPC-136): the skill detail pane is a view-only window and must fit 844x390 with NO scrolling. js/ab-skilltip.js builds the body (description, number chips with the next-rank change, notes) and a fit pass (ABSkillTip.after) picks the smallest density level at which the whole pane fits. Levels only trim spacing, redundant tags and notes; the description, the cost / cooldown / damage numbers, the rank change and the spend buttons are never dropped. tests/r90e_tooltips.py is the probe.",
     "enabled": true,
-    "maxLevel": 4,
+    "maxLevel": 5,
     "hideDodgeWhilePanel": true,
     "text": {
       "rankNow": "Rank {rank}",
@@ -83,7 +83,7 @@
       "^Next rank"
     ],
     "levels": {
-      "about": "Cumulative. 1 = tighter spacing and line gaps. 2 = notes without numbers (cross-references, flavor) are hidden. 3 = the attribute tag, the signature repeat and the toolbar hint line are hidden. 4 = text 10.5px. After level 4, if the pane still does not fit, numbered notes are hidden one at a time (chain lines first, then notes from the bottom, scaling lines last) until it does; the description, the number chips, the rank line and the buttons are never hidden.",
+      "about": "Cumulative. 1 = tighter spacing and line gaps. 2 = notes without numbers (cross-references, flavor) are hidden. 3 = the attribute tag, the signature repeat and the toolbar hint line are hidden. 4 = text 10.5px. 5 = the Includes line 9.5px. After level 5, if the pane still does not fit, numbered notes are hidden one at a time (chain lines first, then notes from the bottom, scaling lines last) until it does; the description, the number chips, the rank line and the buttons are never hidden.",
       "1": {
         "gap": 2,
         "lineHeight": 1.15,
@@ -100,6 +100,11 @@
       "4": {
         "fontPx": 10.5,
         "chipPx": 12
+      },
+      "5": {
+        "mathPx": 9.5,
+        "mathLineHeight": 1.04,
+        "about": "v90w r97: the Includes line (every modifier with its size) gets smaller text before any note is hidden."
       }
     },
     "type": {

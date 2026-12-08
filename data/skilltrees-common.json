@@ -28,6 +28,8 @@
     "morePctPerPoint": 4
   },
   "strings": {
+    "ironSpent": "Iron Spent",
+    "bfiWall": "; +{n} weapon damage via {wall}",
     "pointsLine": "{free} to spend · {used} / {total} used",
     "spend": "+1 {tree}",
     "undo": "Undo",
@@ -37,6 +39,8 @@
     "noPoints": "No points to spend. One comes with each level.",
     "bandTitle": "Points 41–50",
     "bandLine": "×{mul} {tree} damage (+{per}% more each, now ×{now})",
+    "bandLineTank": "×{mul} {tree} damage (+{per}% more each, now ×{now}: Warden tank counts all {spent} points)",
+    "bandTankNote": "(Warden tank: all {spent} points count)",
     "bonusTitle": "Tree bonus now",
     "ultimate": "Ultimate",
     "locked": "at {at}",

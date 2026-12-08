@@ -6,6 +6,77 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90w": {
+      "title": "What's new in v90w",
+      "intro": "Skill and item tooltips now show the numbers the game really uses.",
+      "lookAt": [
+        {
+          "what": "Spell damage",
+          "where": "Open Iron Call and read 'Hits for'.",
+          "feel": "Spells no longer get a hidden boost from the weapon's item level. They now use the full elemental damage share printed on your gear, so the number shown is the number you deal."
+        },
+        {
+          "what": "Awakened items",
+          "where": "Tap an awakened item in your bag.",
+          "feel": "The awakened bonus is printed right on the item line it boosts."
+        },
+        {
+          "what": "Mimic Strike and unique effects",
+          "where": "Tap Kiln's Due or Dawnkiln Brand and compare.",
+          "feel": "Mimic Strike and the unique damage effects show both a percent and the real number. Each item shows its own number, even in the Equipped compare card."
+        },
+        {
+          "what": "'Hits for'",
+          "where": "Open Searing Brand, Iron Call or Anvil Bash in the skill tree.",
+          "feel": "The range includes every damage multiplier, and the line under it lists each one with its size. Bonuses that only apply sometimes are listed as 'if ...'."
+        },
+        {
+          "what": "Brand tree footer",
+          "where": "Look at the footer under the skill trees.",
+          "feel": "It shows the real band multiplier."
+        },
+        {
+          "what": "The Wall That Burns",
+          "where": "Let your life drop and watch the skill text.",
+          "feel": "+1% damage for each 1% of life missing, up to +60% at 40% life."
+        },
+        {
+          "what": "Blood for Iron",
+          "where": "Cast Blood for Iron, then let it end.",
+          "feel": "The shield equals the life you paid. Defense is +20% while it is up, then drops 25% for 3 seconds when it ends. Casting again clears that drop."
+        }
+      ],
+      "items": [
+        {
+          "id": "spell",
+          "text": "Spell damage no longer uses the hidden weapon item-level multiplier and uses the full gear elemental share."
+        },
+        {
+          "id": "awaken",
+          "text": "Awaken bonuses are printed on the item lines they boost."
+        },
+        {
+          "id": "mimic",
+          "text": "Mimic Strike and unique damage effects show a percent and the real number."
+        },
+        {
+          "id": "hits",
+          "text": "'Hits for' includes every damage multiplier and lists them."
+        },
+        {
+          "id": "brandfoot",
+          "text": "The Brand tree footer shows the real band multiplier."
+        },
+        {
+          "id": "wall",
+          "text": "The Wall That Burns: +1% damage per 1% of life missing, up to +60% at 40% life."
+        },
+        {
+          "id": "bfi",
+          "text": "Blood for Iron: shield equals the life paid, +20% Defense while up; when it ends, Defense drops 25% for 3 seconds. Casting again clears that."
+        }
+      ]
+    },
     "v90u": {
       "title": "What's new in v90u",
       "intro": "Iron Call is a real overhead chop now: a weighty wind-up, a steel smear, and a crack in the ground where it lands.",

@@ -527,18 +527,18 @@
       "scaleVia": [],
       "about": "",
       "notes": [
-        "For {duration}s, gain a shield worth {shieldMul%}% of the life paid (~{shieldNow} now) and +{defense} Defense."
+        "For {duration}s, gain a shield equal to the life paid (~{shieldNow} now) and +{defensePct}% Defense (+{defenseNow} now{wallNow}). When it ends, Defense drops {dropPct}% for {dropSec}s; casting again clears that."
       ],
       "params": {
         "lifePct": 20,
-        "shieldMul": 2.5,
+        "shieldMul": 1,
         "duration": 8,
-        "defense": [
-          30,
-          4
-        ]
+        "defensePct": 20,
+        "dropPct": 25,
+        "dropSec": 3
       },
-      "notesAbout": "v90p (Scott): the cost line already shows '20% of life', so the description does not repeat the cost or say 'no Focus'. {shieldNow} = lifePct% of current life x shieldMul, live."
+      "notesAbout": "v90p (Scott): the cost line already shows '20% of life', so the description does not repeat the cost or say 'no Focus'. {shieldNow} = lifePct% of current life x shieldMul, live.",
+      "paramsAboutV90w": "v90w (Scott, Dec 8 2:35 PM): shield = life paid (shieldMul 1, was 2.5); +defensePct % of total Defense while up (was a flat +30 +4/rank); when it ends (time or shield broken) Iron Spent: -dropPct % Defense for dropSec s, cleared by casting again. Duration 8s, cooldown 10s unchanged."
     },
     {
       "id": "unbroken_bastion",
@@ -555,10 +555,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "You deal 1 damage per 10 armor. When your life is below 40%, Spiteplate hits twice as hard and you swing twice as fast.",
+      "about": "{armorPct}% of your armor becomes weapon damage at 1 per {armorPerDamage} armor (+{bastionNow} now). Below {lowLifePct}% life, Spiteplate hits twice as hard and you swing twice as fast.",
       "notes": [
-        "Armor turns into damage at 1 damage per 10 armor converted."
+        "Tank: +1% damage for each 1% of life missing (+{missingNow}% now, +{missingFull}% at {lowLifePct}% life)."
       ],
+      "aboutV90w": "v90w (Scott t1468u): the text uses the real numbers: armorPct of armor is converted, then 1 damage per armorPerDamage. {bastionNow} = sheet.bastionFlat, live.",
       "params": {
         "armorPct": 35,
         "armorPerDamage": 10,
@@ -695,7 +696,7 @@
         "skillMul",
         "tree.scaling"
       ],
-      "about": "A heavy shield blow that spends every Challenged stack on the foe, dealing +15% damage per stack.",
+      "about": "A heavy shield blow that spends every Challenged stack on the foe.",
       "notes": [
         "+15% damage per Challenged stack spent.",
         "Afterward: Shield Down, -10% armor per stack spent (-40% at 4 stacks) and no block for 3s."
