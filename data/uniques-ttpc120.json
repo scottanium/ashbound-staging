@@ -5,10 +5,11 @@
   "requireActive": true,
   "requireActiveAbout": "v90n: true = a worn class weapon / TTPC unique only gives its bonuses and costs while it is ACTIVE (its level, Strength and Dexterity requirements are met, so the stat sheet keeps it). false = worn is enough (v90m2).",
   "drops": {
-   "about": "A unique rolled by a T30+ Ember Rift boss (the boss's guaranteed rift unique and any unique in its normal boss loot) converts into a class weapon with convertPct %. Of the converted rolls, ownClassPct % are the playing hero's class weapon, the rest are split evenly over the other classes. Class weapons never enter any other unique pool (they are also riftOnly).",
+   "about": "OLD (before v90t): a unique rolled by a T30+ Ember Rift boss converted into a class weapon with convertPct %. v90t (Scott): that made class weapons drop about 1 per 7 T32 boss kills, so convertPct is 0 and class weapons now come from the per-kill roll in rules.classWeapon.drop. ownClassPct still picks the playing hero's class weapon that often.",
    "minRiftTier": 30,
-   "convertPct": 13.5,
-   "ownClassPct": 80
+   "convertPct": 0,
+   "ownClassPct": 80,
+   "legacyConvertPct": 13.5
   },
   "beam": {
    "color": "#e9e6ff",
@@ -326,6 +327,74 @@
     }
    },
    "potions": "Potions and flasks are not protected: flaskMul may be below 1 or 0 in a Cost. None of the five class weapons does that today."
+  },
+  "classWeapon": {
+   "about": "v90t (Scott pt1429u + steering): the class weapon is the end-game chase item. It ONLY ever exists at max base: item level ilvl (80), Mythical (minRarity), from every source (random drops, the bad-luck guarantee, vendors, old saves, test kit spawns, debug/console). Only its ranged stat rolls vary. Drops are an extremely rare per-kill roll (drop), with per-character bad-luck protection (pity). js/ab-ttpc.js lockClassWeapon.",
+   "minRarity": "mythical",
+   "drop": {
+    "about": "Chance that ONE kill drops a class weapon, by source. First match in a list wins (highest minTier first). mode 'perUnique' would restore the old behaviour (convertPct of each unique). Target: about 1 per 2,000-3,000 T32 rift boss kills.",
+    "mode": "perKill",
+    "sources": {
+     "riftBoss": [
+      {
+       "minTier": 32,
+       "chance": 0.0002
+      },
+      {
+       "minTier": 1,
+       "chance": 0
+      }
+     ],
+     "riftMob": [
+      {
+       "minTier": 1,
+       "chance": 0
+      }
+     ],
+     "boss": 0,
+     "monster": 0
+    }
+   },
+   "pity": {
+    "about": "Bad-luck protection, per character. player.progress.classWeaponPity counts eligible kills (rift bosses of tier eligibleMinTier+). After rampStartKills the chance climbs from the base chance to 1 at guaranteeKills, along t^rampPower (see rampPowerAbout). A pity drop (the guaranteed one at guaranteeKills, pityOwnClassOnly) is always the character's OWN class weapon. Random drops can be any class (rules.drops.ownClassPct bias). Only a drop of the character's own class weapon resets the counter; an off-class class weapon does not reset or reduce it. Future token purchases of the own class weapon call ABTtpc.resetClassWeaponPity(player). Old saves start at 0. SAVE_VERSION stays 9.",
+    "enabled": true,
+    "eligibleMinTier": 32,
+    "rampStartKills": 1500,
+    "guaranteeKills": 3000,
+    "saveKey": "classWeaponPity",
+    "pityOwnClassOnly": true,
+    "rampPower": 6,
+    "rampPowerAbout": "chance = base + (1 - base) x t^rampPower, t = (counter - rampStartKills) / (guaranteeKills - rampStartKills). 1 = straight line (that would make almost every character get one right after 1,500 kills); 6 keeps the ramp slow until close to the guarantee."
+   },
+   "ilvl": 80
+  },
+  "ashenDrop": {
+   "about": "v90t (Scott): Ashen uniques (not class weapons) were about 1 per 26 T32 rift boss kills. After a kill rolls its loot, each Ashen unique is kept with chance keep (by source); otherwise it becomes a non-Ashen unique of the same gear kind from the drop's own pool, so the number of uniques stays the same. Target: about 1 per 200-400 T32 rift boss kills, lower for lower tiers and regular monsters.",
+   "enabled": true,
+   "sources": {
+    "riftBoss": [
+     {
+      "minTier": 32,
+      "keep": 0.08
+     },
+     {
+      "minTier": 1,
+      "keep": 0.06
+     }
+    ],
+    "riftMob": [
+     {
+      "minTier": 32,
+      "keep": 0.2
+     },
+     {
+      "minTier": 1,
+      "keep": 0.15
+     }
+    ],
+    "boss": 0.1,
+    "monster": 0.1
+   }
   }
  },
  "uniques": [

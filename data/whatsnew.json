@@ -6,6 +6,59 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90t": {
+      "title": "What's new in v90t",
+      "intro": "Class weapons are rare now, Anvil Bash hits harder, Brand points help tanks clear, Iron Call is a planted heavy swing, and Blood for Iron forms real armor plates.",
+      "lookAt": [
+        {
+          "what": "Class weapons",
+          "where": "Kill the top rift boss (rift 32) a few times, or use the Test Grounds drop tools.",
+          "feel": "Class weapons are super rare, but they always drop at max level and Mythical. If you keep missing, a bad-luck guard makes sure one does drop in the end."
+        },
+        {
+          "what": "Anvil Bash",
+          "where": "Cinder Warden: build up Challenged stacks with your generator, then use Anvil Bash on a boss.",
+          "feel": "A full-stack crit takes about 11% of the rift 32 boss's life. It still has the same 3 second cooldown."
+        },
+        {
+          "what": "Brand points on a tank",
+          "where": "Warden with 10 points in Brand, Ash Strike on the big button. Clear a rift.",
+          "feel": "Brand skills hit at full strength for a tank and share the 41-50 bonus, so packs fall somewhat faster than with a plain tank. Ember side points are not improved yet."
+        },
+        {
+          "what": "Iron Call",
+          "where": "Cast Iron Call on the Cinder Warden.",
+          "feel": "You plant your feet and swing down hard in a heavy slam."
+        },
+        {
+          "what": "Blood for Iron",
+          "where": "Cast Blood for Iron on the Cinder Warden.",
+          "feel": "Blood pulls out of your chest and turns into real gunmetal armor plates that stick to your body. The lock flash is softer than before."
+        }
+      ],
+      "items": [
+        {
+          "id": "classwpn",
+          "text": "Class weapons always drop at max level and Mythical, and are super rare with bad-luck protection."
+        },
+        {
+          "id": "anvil",
+          "text": "Anvil Bash hits harder (about 13% more); cooldown unchanged."
+        },
+        {
+          "id": "side",
+          "text": "A Warden tank's Brand points now help it clear: Brand skills hit at full strength and share the 41-50 bonus."
+        },
+        {
+          "id": "ironcall",
+          "text": "Iron Call is now a planted heavy swing."
+        },
+        {
+          "id": "bfi",
+          "text": "Blood for Iron forms real armor plates again (the iron plates are back on)."
+        }
+      ]
+    },
     "v90s": {
       "title": "What's new in v90s",
       "intro": "Merged test build: the new core damage model (on for this staging build), Blood for Iron, the diag tooltip fix, and debuff/buff icons.",

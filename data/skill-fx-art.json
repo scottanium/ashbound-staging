@@ -116,6 +116,60 @@
    788,
    128,
    28
+  ],
+  "bfi_pauldron_l": [
+   2,
+   2,
+   128,
+   116
+  ],
+  "bfi_pauldron_r": [
+   132,
+   2,
+   128,
+   115
+  ],
+  "bfi_chest": [
+   262,
+   2,
+   122,
+   128
+  ],
+  "bfi_waist": [
+   386,
+   2,
+   112,
+   94
+  ],
+  "bfi_tasset": [
+   2,
+   132,
+   112,
+   110
+  ],
+  "bfi_back": [
+   116,
+   132,
+   100,
+   112
+  ],
+  "bfi_shard0": [
+   218,
+   132,
+   47,
+   72
+  ],
+  "bfi_shard1": [
+   267,
+   132,
+   54,
+   72
+  ],
+  "bfi_shard2": [
+   323,
+   132,
+   41,
+   72
   ]
  },
  "variants": {
@@ -706,7 +760,7 @@
   "about": "v90p (redo) Blood for Iron plating, drawn ON the hero sprite (index.html records it as window.AB_HERO_SPR). Cast: drops = number of blood drops pulled out of the chest (dropOut = how far, in body heights; chest = [x,y] share of the sprite's alpha box); outEnd / snapEnd = share of castDur when the drops are fully out / snapped back and locked; then a white-hot flash (flash, flashDur) and a ground ring pulse (ring.pulse s). plates = angular dark-iron segments in sprite-box shares [x,y] (0..1), from = offset they fly in from. Hold: steel = steel tint colour, steelTint = its alpha, rim / rimW = steel rim colour and width (sprite px), ember / emberAlpha = faint ember edge outside the rim. shatter = n shards, dur s, speed / up in body heights per s, gravity. holdPlates = alpha of the plate segments during the hold; footShare = where shards land (share of the sprite box height).",
   "life_spite_bulwark": {
    "castDur": 0.5,
-   "outEnd": 0.35,
+   "outEnd": 0.2,
    "snapEnd": 0.85,
    "drops": 8,
    "dropOut": 0.6,
@@ -720,13 +774,13 @@
    "bloodHi": "#e8443f",
    "bloodDark": "#5e070c",
    "steel": "#23272d",
-   "steelTint": 0.3,
+   "steelTint": 0.2,
    "rim": "#3c434d",
    "rimW": 2.2,
    "ember": "#ff8f45",
-   "emberAlpha": 0.12,
+   "emberAlpha": 0.1,
    "flash": "#fff3e0",
-   "flashDur": 0.22,
+   "flashDur": 0.3,
    "plates": [
     {
      "name": "left pauldron (back)",
@@ -910,7 +964,7 @@
      1.4
     ],
     "gravity": 7,
-    "size": 0.14,
+    "size": 0.15,
     "bounce": 0.35,
     "dust": "#a08f7c",
     "dustAlpha": 0.5,
@@ -922,17 +976,34 @@
    "shardEdge": "#040405",
    "holdPlates": 1,
    "footShare": 0.97,
-   "enabled": false,
+   "enabled": true,
    "enabledAbout": "false = Blood for Iron uses the v90o look (blood swirl + hex shell) instead of the plates",
    "rimLight": 0.95,
    "rimLightW": 0.012,
    "edgeW": 0.012,
-   "flashRing": 0.55,
-   "flashAlpha": 0.3,
+   "flashRing": 0.22,
+   "flashAlpha": 0.12,
    "platesAbout": "pts in body heights from the chest (x across, y down); first two points = top edge (gets the warm rim light); layer back = behind the hero",
-   "flashStart": 0.22,
+   "flashStart": 0.11,
+   "lockGlowSize": 0.5,
+   "lockGlowAlpha": 0.5,
+   "lockRingAlpha": 0.5,
+   "lockAbout": "v90t (Scott): the lock-frame ring and per-plate glow are about half size and half brightness (flashStart / flashRing = ring radius, lockGlowSize x plate glow radius, lockGlowAlpha / lockRingAlpha x brightness). 1 = the bfi-art strength.",
    "flashWarm": "#ff8a2a",
-   "shardHi": "#22262b"
+   "shardHi": "#22262b",
+   "art": {
+    "enabled": true,
+    "formEnd": 0.6,
+    "lockAt": 0.9,
+    "artAbout": "painted plates (assets/fx/bfi-plates.webp): at/air = offset from the chest in body heights (x across, y down); size = piece height in body heights; layer back = behind the hero; air = where the plate forms before it flies in. enabled false = the pass-3 drawn polygons."
+   }
   }
+ },
+ "plateAtlas": {
+  "src": "assets/fx/bfi-plates.webp",
+  "w": 512,
+  "h": 246,
+  "bytes": 35772,
+  "about": "bfi-art: painted gunmetal Blood for Iron armor pieces + shards (TTPC-153 style), packed by tools/r86_bfi_atlas.py"
  }
 }

@@ -68,7 +68,7 @@
   "corePoolCap": 2.5,
   "coreSkillPct": {
     "ash_strike": 60,
-    "anvil_bash": 300
+    "anvil_bash": 340
   },
   "coreSigConsume": {
     "anvil_bash": 25
@@ -82,5 +82,8 @@
   "coreTankBaseMul": 0.6,
   "coreTankPayKeep": 1.0,
   "coreRoleAbout": "v90r roles (Scott t1420u), core only: a tank hero (Warden tree points >= Brand and Ember tree points) deals coreTankBaseMul of its unconditional damage. Stack payoff (pay bucket: Anvil Bash Challenged spent) is scaled by coreTankPayKeep before the payoff cap. 1 / 1 = off. coreTankLowLifeDmgMul: tank-role damage multiplier while The Wall That Burns is active (life under 40%).",
-  "coreTankLowLifeDmgMul": 1.6
+  "coreTankLowLifeDmgMul": 1.6,
+  "coreTankSideBand": 2,
+  "coreTankSideMul": {"brand": 0.8, "ember": 1.0},
+  "coreTankSideAbout": "v90t (Scott t1431u), core only: a tank hero (Warden tree ahead of Brand / Ember, Warden at 40+ points) keeps the 41-50 damage band on every tree it spends in: band points = total points spent (max 50) instead of the tree's own, so 40 Warden + 10 Brand keeps x1.4 on both. coreTankSideBand 0 = off, 1 = every tree (Warden too), 2 = only the side trees (the Warden tree keeps its own points; this is the shipped mode, it leaves the Warden boss numbers alone). coreTankSideMul replaces the tank cut (coreTankBaseMul) on a tank's Brand / Ember skills: 1.0 = the side-spec skills hit at full strength; Warden skills and the basic strike keep coreTankBaseMul. coreTankSideStat (side skills read Strength) is not built yet."
 }
