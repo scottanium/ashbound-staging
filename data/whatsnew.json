@@ -6,6 +6,21 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90x": {
+      "title": "What's new in v90x",
+      "intro": "Item compare now counts awakened bonuses.",
+      "lookAt": [
+        {
+          "what": "Compare numbers",
+          "where": "Open Dawnkiln Brand while Kiln's Due is worn.",
+          "feel": "The red Lose lines and the green/red numbers beside each line use the awakened stats the cards print. Kiln's Due's +13% Crit and +12 Strength read the same in both places."
+        }
+      ],
+      "items": [
+        {"id": "compare", "text": "Item compare adds the awaken bonuses (best line +20%, theme line) to both items before comparing."},
+        {"id": "display", "text": "Display only: item stats and combat are unchanged."}
+      ]
+    },
     "v90w": {
       "title": "What's new in v90w",
       "intro": "Skill and item tooltips now show the numbers the game really uses.",
