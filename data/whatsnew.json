@@ -6,6 +6,27 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91b": {
+      "title": "What's new in v91b",
+      "intro": "Twinflame Rod is stronger for Ember casters.",
+      "lookAt": [
+        {
+          "what": "Twinflame Rod",
+          "where": "Equip Twinflame Rod on an Ember build and read the item card.",
+          "feel": "The card shows a new Enhanced Damage line. Your Ember spells hit harder, so an Ember caster using Twinflame Rod keeps up with Dawnkiln Brand and Door That Holds."
+        }
+      ],
+      "items": [
+        {
+          "id": "staff",
+          "text": "Twinflame Rod now has Enhanced Damage."
+        },
+        {
+          "id": "same",
+          "text": "Dawnkiln Brand, Door That Holds, Kiln's Due and the rift landing clear space are unchanged."
+        }
+      ]
+    },
     "v91a": {
       "title": "What's new in v91a",
       "intro": "A little clear space when you land in an Ember Rift.",

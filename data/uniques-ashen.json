@@ -1651,9 +1651,10 @@
           "ember": 1
         },
         "energy": 24,
-        "castSpeed": 24
+        "castSpeed": 24,
+        "enhancedDamage": 8
       },
-      "ranges": {"energy": [19, 29], "castSpeed": [19, 29]},
+      "ranges": {"enhancedDamage": [7, 8], "energy": [19, 29], "castSpeed": [19, 29]},
       "flavor": "A kiln poker that never cooled. It throws two coals where you meant one.",
       "baseRarity": "legendary",
       "tier": "mythical",
