@@ -93,6 +93,10 @@
   "weapon": "{pct}% of weapon hit + {fire}% of gear fire",
   "weaponNoFire": "Weapon skill: {pct}% of your weapon hit",
   "spell": "Spell: own damage + {share}% of gear {elem}",
+  "spellKnee": "Spell: own damage + gear {elem} ({share}% up to {knee}, {above}% above)",
+  "spellKneeOver": "Spell: own damage + {uLo}\u2013{uHi} of your {fLo}\u2013{fHi} gear {elem} ({share}% up to {knee}, {above}% above)",
+  "spellKneeOverOne": "Spell: own damage + {uLo} of your {fLo}\u2013{fHi} gear {elem} ({share}% up to {knee}, {above}% above)",
+  "spellKneeAbout": "v90z (Scott t1487u): tune spellFlatKnee / spellFlatAbove. The used part is the gear element before the multipliers in Includes; Hits for is the real hit after all of them.",
   "spellNone": "Spell: own damage, scales with spell damage",
   "elems": {
    "fire": "fire",

@@ -6,6 +6,31 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v90y": {
+      "title": "What's new in v90y",
+      "intro": "Spells take less from huge weapon fire damage.",
+      "lookAt": [
+        {
+          "what": "Spell gear fire",
+          "where": "Open a fire spell (Cinder Spark) in the Skills panel.",
+          "feel": "The line under Hits for says the rule: gear elemental damage counts fully up to 800, then 3% of the amount above that. Past 800 it also shows the part your spell really uses, for example 891-1k of your 3.8k-8.7k gear fire. Ember with Kiln's Due hits about 11k-13k instead of 46k-113k."
+        }
+      ],
+      "items": [
+        {
+          "id": "knee",
+          "text": "Spells take all of your gear's elemental damage up to 800, then 3% of the amount above that. Staff and Dawnkiln Brand spells barely change. Kiln's Due spells no longer one-shot the boss."
+        },
+        {
+          "id": "tip",
+          "text": "The skill popup shows the rule and the part of your gear damage the spell uses. Hits for is still the real hit."
+        },
+        {
+          "id": "same",
+          "text": "Weapon skills, basic attacks and Kiln's Due itself are unchanged."
+        }
+      ]
+    },
     "v90x": {
       "title": "What's new in v90x",
       "intro": "Item compare now counts awakened bonuses.",
@@ -17,8 +42,14 @@
         }
       ],
       "items": [
-        {"id": "compare", "text": "Item compare adds the awaken bonuses (best line +20%, theme line) to both items before comparing."},
-        {"id": "display", "text": "Display only: item stats and combat are unchanged."}
+        {
+          "id": "compare",
+          "text": "Item compare adds the awaken bonuses (best line +20%, theme line) to both items before comparing."
+        },
+        {
+          "id": "display",
+          "text": "Display only: item stats and combat are unchanged."
+        }
       ]
     },
     "v90w": {
