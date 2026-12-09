@@ -6,6 +6,27 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91a": {
+      "title": "What's new in v91a",
+      "intro": "A little clear space when you land in an Ember Rift.",
+      "lookAt": [
+        {
+          "what": "Rift landing spot",
+          "where": "Enter a tier 32 Ember Rift.",
+          "feel": "There is a little clear space around the landing spot. Monsters are still in the rift, just not on top of you. Damage is unchanged, so one-shots later in the rift are still possible."
+        }
+      ],
+      "items": [
+        {
+          "id": "entry",
+          "text": "Monsters closer than 7 tiles to the rift landing spot are moved just past 7 tiles, beside their own pack."
+        },
+        {
+          "id": "same",
+          "text": "Positions only: monster damage, monster counts, the rift layout and loot are unchanged."
+        }
+      ]
+    },
     "v90y": {
       "title": "What's new in v90y",
       "intro": "Spells take less from huge weapon fire damage.",

@@ -1,5 +1,5 @@
 {
-  "about": "Monster spread (spawnspread, v84k candidate). Replaces the old pack placement in wild and dungeon campaign zones: the zone's mob budget (its normal pack count after the campaign density ramp, times the average of its packSize) is multiplied by mobMul, then split into many small packs plus a few stragglers that are spread along the walkable path from the entry to the far arch, with some packs in side pockets off the path. Towns, boss arenas and Ember Rifts keep their old spawns. No monster starts within entrySafe tiles of the zone entry, or within propSafe tiles of the entry door, waypoint or a town portal you come back through. keepZoneXp scales each pack monster's experience so a full clear of a zone gives about the same experience as before (the level curve stays where data/progress.json tuned it); loot is not scaled. Set enabled to false to get the old placement back. All distances are in tiles.",
+  "about": "Monster spread (spawnspread, v84k candidate). Replaces the old pack placement in wild and dungeon campaign zones: the zone's mob budget (its normal pack count after the campaign density ramp, times the average of its packSize) is multiplied by mobMul, then split into many small packs plus a few stragglers that are spread along the walkable path from the entry to the far arch, with some packs in side pockets off the path. Towns, boss arenas and Ember Rifts keep their old spawns (campaign spread does not apply to rifts; see the rift block below for the small entry clear). No monster starts within entrySafe tiles of the zone entry, or within propSafe tiles of the entry door, waypoint or a town portal you come back through. keepZoneXp scales each pack monster's experience so a full clear of a zone gives about the same experience as before (the level curve stays where data/progress.json tuned it); loot is not scaled. Set enabled to false to get the old placement back. All distances are in tiles.",
   "enabled": true,
   "kinds": [
     "wild",
@@ -31,6 +31,13 @@
   "lateral": 3.5,
   "minGap": 4.2,
   "stragglerGap": 2.8,
+  "rift": {
+    "about": "Ember Rift entry clear space (v90y-rift-entry, Scott t1495u). Rifts keep their own pack placement and packs; after it, any non-boss monster closer than entryClear tiles to the landing spot is moved to the nearest open ground at least entryClear away, beside its own pack when possible, so packs are kept and nothing is deleted. Monster stats are never touched. 7 tiles = just past the longest ranged attack (6.5), so nothing can shoot you on landing and you get a moment to cast your ward; melee monsters that notice you still need a few steps to reach you. Campaign zones use entrySafe 10 instead. Set enabled to false for the old placement.",
+    "enabled": true,
+    "entryClear": 7,
+    "packRadius": 2.2,
+    "minGap": 0.9
+  },
   "entrySafe": 10,
   "propSafe": 9.5,
   "portalSafe": 9.5,
