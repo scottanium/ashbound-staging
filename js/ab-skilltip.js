@@ -80,7 +80,15 @@
     } else {
       var el = pr.fire ? "fire" : pr.cold ? "cold" : pr.light ? "light" : pr.poison ? "poison" : "";
       var sf = T.spellFlatMul == null ? 1 : T.spellFlatMul; /* v90w: the real share of gear elemental damage a spell gets */
-      o.kind = el ? H("spell", { elem: (HS().elems || {})[el] || el, share: Math.round(sf * 100) }) : H("spellNone");
+      var en = (HS().elems || {})[el] || el, kn = +T.spellFlatKnee || 0, ab = T.spellFlatAbove == null ? 1 : +T.spellFlatAbove;
+      if (el && kn > 0 && HS().spellKnee) { /* v90z (Scott t1487u): the knee rule and, past it, the gear part the spell really uses */
+        var sh = e && e.sheet || {}, cap = el.charAt(0).toUpperCase() + el.slice(1), tf = +sh["tree" + cap + "Flat"] || 0;
+        var gl = Math.max(0, (+sh[el + "Min"] || 0) - tf) * sf, gh = Math.max(0, (+sh[el + "Max"] || 0) - tf) * sf;
+        var gs = root.abSpellGear || function (g) { return g > kn ? kn + (g - kn) * ab : g; };
+        var kv = { elem: en, share: Math.round(sf * 100), knee: compact(kn), above: rnd(ab * 100) };
+        o.kind = H("spellKnee", kv);
+        if (gh > kn) { kv.uLo = compact(gs(gl)); kv.uHi = compact(gs(gh)); kv.fLo = compact(gl); kv.fHi = compact(gh); o.kind = H(kv.uLo === kv.uHi ? "spellKneeOverOne" : "spellKneeOver", kv); }
+      } else o.kind = el ? H("spell", { elem: en, share: Math.round(sf * 100) }) : H("spellNone");
     }
     o.factors = root.ABTree && root.ABTree.dmgFactors ? root.ABTree.dmgFactors(e, d) : [];
     return o;
