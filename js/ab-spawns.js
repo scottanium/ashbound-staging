@@ -180,6 +180,34 @@
     }
     return n;
   }
+  // Ember Rift entry clear (data/spawns.json rift): monsters closer than entryClear to the landing spot move to the nearest
+  // open ground past that radius, beside a packmate when possible. Only positions change; no stats, no deletes.
+  function riftEntry(e, list, solid) {
+    var c = C(), rc = c && c.enabled !== false && c.rift; if (!rc || rc.enabled === false || !e || !e.spawn || !list) return 0;
+    var r = rc.entryClear || 7, pr = rc.packRadius || 2.2, gap = rc.minGap || .9, sp = e.spawn, n = 0;
+    function far(o) { return Math.hypot(o.x - sp.x, o.y - sp.y) >= r; }
+    function open(x, y, self) {
+      if (x < 1.4 || y < 1.4 || x > e.w - 1.4 || y > e.h - 1.4) return false;
+      if (solid(x, y) || solid(x + .3, y) || solid(x - .3, y) || solid(x, y + .3) || solid(x, y - .3)) return false;
+      if (Math.hypot(x - sp.x, y - sp.y) < r) return false;
+      if (e.exit && Math.hypot(x - e.exit.x, y - e.exit.y) < 1.2) return false;
+      for (var k = 0; k < list.length; k++) { var o = list[k]; if (o !== self && !o.dead && Math.hypot(o.x - x, o.y - y) < gap) return false; }
+      return true;
+    }
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i]; if (m.boss || m.dead || m.friendly || far(m)) continue;
+      var mates = list.filter(function (o) { return o !== m && o.packId === m.packId && far(o); }), best = null, bs = 1e9;
+      for (var y = 1.5; y < e.h - 1; y += .5) for (var x = 1.5; x < e.w - 1; x += .5) {
+        var d0 = Math.hypot(x - m.x, y - m.y); if (d0 >= bs || !open(x, y, m)) continue;
+        var pen = 0;
+        if (mates.length) { var nearMate = false; for (var q = 0; q < mates.length; q++) if (Math.hypot(mates[q].x - x, mates[q].y - y) <= pr) { nearMate = true; break; } if (!nearMate) pen = 4; }
+        if (d0 + pen < bs) { bs = d0 + pen; best = { x: x, y: y }; }
+      }
+      if (best) { m.x = best.x; m.y = best.y; m.homeX = best.x; m.homeY = best.y; m.state = "idle"; n++; }
+    }
+    e.riftEntryClear = { radius: r, moved: n };
+    return n;
+  }
   function safeProps(w, solid, withPortal) {
     var c = C(); if (!c || c.enabled === false || !w || w.kind === "town" || w.kind === "rift" || w.kind === "boss") return 0;
     var n = 0, spots = [];
@@ -196,5 +224,5 @@
     }
     return n;
   }
-  window.ABSpawns = { active: active, plan: plan, spot: spot, sweep: sweep, clearAround: clearAround, safeProps: safeProps, grid: grid };
+  window.ABSpawns = { active: active, plan: plan, spot: spot, sweep: sweep, clearAround: clearAround, riftEntry: riftEntry, safeProps: safeProps, grid: grid };
 })();
