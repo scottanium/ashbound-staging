@@ -1,7 +1,7 @@
 /* v84n (TTPC-49): per-line item compare. When a bag item opens next to the equipped item, each stat line on the bag
    item shows its difference against the worn item (green better, red worse), the base Damage / Defense lines do the
    same, and stats only the worn item has are listed as red "lose" lines. Totals add every mod list on the item:
-   implicit, boot implicit, affixes, fixed (unique) mods and socketed runes. Colours and labels: data/ui.json "compare".
+   implicit, boot implicit, affixes, fixed (unique) mods, socketed runes and (v90x) the awaken / bound bonuses from ABAwaken.bagExtra. Colours and labels: data/ui.json "compare".
    v84x (TTPC-77): ABCompare.blockHtml lays the Compared to equipped list out as a two-column grid (layout in that same block).
    v86b (Scott t812u): dual slots (rings) get one compare block per slot, including an empty slot; blocksHtml lays them side by side.
    v88h: DPS uses dpsOf (dummy-combat estimate in data/ui.json compare.dps), not mid * APS. */
@@ -65,6 +65,9 @@
     (it.affixes || []).forEach(function (a) { addMods(T, P(a && a.mods)); });
     addMods(T, P(it.fixedMods));
     (it.sockets || []).forEach(function (s) { if (s) addMods(T, P(s.mods || s.fixedMods)); });
+    /* v90x (Scott t1474u): compare adds the awaken Stage 1 best-line +20%, the Stage 2 theme line, the held-back leash bonus and bound affixes
+       exactly like combat (ABAwaken.bagExtra), so a stat reads the same on the card, in the compare and on the sheet. */
+    try { if (root.ABAwaken && ABAwaken.bagExtra) ABAwaken.bagExtra(it, T, function (m) { return m; }, function (t, m) { addMods(t, m); }); } catch (e) {}
     if (it.dmgMax) T["@dmg"] = [N("dmg", it.dmgMin || 0), N("dmg", it.dmgMax || 0)];
     if (it.defense) T["@def"] = N("defense", it.defense);
     return T;
@@ -109,6 +112,8 @@
     var d = (a || 0) - (b || 0);
     return span(c, k, d, fmt(d));
   }
+  /* v90x: Lose lines round like the awake card lines do (ABAwaken rnd: whole number from 10 up, one decimal below), so Lose +13% matches the +13% the worn card prints */
+  function cardRound(v) { if (Array.isArray(v)) return v.map(cardRound); if (typeof v !== "number") return v; return Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10; }
   /* stats only the worn item has: [{key, mods}] for the page to print with its own line text */
   function lost(c) {
     if (!c) return [];
@@ -116,8 +121,8 @@
     for (var k in c.peer) {
       if (k.charAt(0) === "@" || c.shown[k] || c.mine[k] != null) continue;
       if (Math.abs(val(c.peer[k])) < 0.05) continue;
-      var m = {};
-      if (k.indexOf("skills:") === 0) { m.skills = {}; m.skills[k.slice(7)] = c.peer[k]; } else if (k.indexOf("treeSkills:") === 0) { m.treeSkills = {}; m.treeSkills[k.slice(11)] = c.peer[k]; } else m[k] = c.peer[k];
+      var m = {}, pv = cardRound(c.peer[k]);
+      if (k.indexOf("skills:") === 0) { m.skills = {}; m.skills[k.slice(7)] = pv; } else if (k.indexOf("treeSkills:") === 0) { m.treeSkills = {}; m.treeSkills[k.slice(11)] = pv; } else m[k] = pv;
       out.push({ key: k, mods: m });
     }
     return out;
