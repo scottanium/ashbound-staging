@@ -1,3 +1,4 @@
+// v91h: staging build = v91g + rift themes (Cinder / Bloodglass / Voidfire) and rim walls + shrine name-plate fix + buff/debuff icon fixes (Shield Down cracked glyph). Bumps the sw cache via config.js VERSION v91h.
 // v91f: staging build = v91e + boss-kill outlier fixes: The Unstill (Reaver edge ultimate) dashes recharge in 0.4 s instead of at once and it lasts 14 s (was 10); poison on a foe keeps its tick clock when a new dose lands (it was reset on every hit, so fast-hit foes took no poison ticks); Spring Jaw poison x3.0 +0.2 per rank (x7.2 at rank 22; was x2.76 +0.096, x4.78 at rank 22). Bumps the sw cache via config.js VERSION v91f.
 // v91e: staging build = v91d + Quick build (Test Vendor / TEST tools) fills the charm pouch with 12 Legendary Tablets per subclass (top-tier lines picked for the build's main stat, damage type and life) and socket picks for any piece that has a socket; Quick build affix priority gets the main-stat lines (Stalker Dex, Caller / Chanter Energy and Vitality, Warden tank Vitality, Reaver edge Dex). testKit only; no damage number, item or skill data changed. Bumps the sw cache via config.js VERSION v91e.
 // v91d: staging build = v91c + gear stat weight rescale: gear Str/Dex/Vit/Ene lines grow with item level x rarity (tune.coreAttributeFactor 0.14), Paragon stat points 5 -> 3 with a one-time stat refund on load (progress.statRebase, SAVE_VERSION stays 9), Ashen attribute lines capped (10 / staffs 12; Energy 8 / staffs 10), Kiln's Due Brand/Ember x1.1, Cinder Spark 290. Bumps the sw cache via config.js VERSION v91d.
@@ -114,9 +115,11 @@ async function cacheZoneGfx(cache) {
     if (!res.ok) return;
     const cfg = await res.json();
     const ids = new Set(Object.values(cfg.zones || {}));
+    ((cfg.riftThemes || {}).bands || []).forEach((b) => ids.add(b[1])); // v91h: rift theme sets (loaded on first rift of that band)
     const urls = new Set();
     ids.forEach((id) => {
       const S = (cfg.sets || {})[id]; if (!S) return;
+      const B = S.inherit && (cfg.sets || {})[S.inherit]; if (B) Object.values(B.use || {}).forEach((f) => urls.add('./assets/zonegfx/' + f)); // v91h: inherited use{}
       const I = S.import || {}, G = S.gen || {}, dir = './assets/zonegfx/' + id + '/';
       [I.textures, I.sprites, I.strips, G.textures].forEach((o) => Object.keys(o || {}).forEach((n) => urls.add(dir + n + '.webp')));
       Object.keys(G.decals || {}).forEach((n) => urls.add(dir + n + '.png'));
@@ -224,6 +227,7 @@ self.addEventListener('install', (event) => {
     './data/skilltree-ui.json',
     './data/guide.json',
     './data/questui.json',
+    './data/minimap.json',
     './data/feel.json',
     './js/ab-feel.js',
     './js/ab-anim.js',
@@ -244,6 +248,7 @@ self.addEventListener('install', (event) => {
     './js/ab-hudarc.js',
     './js/ab-hudedit.js',
     './js/ab-questui.js',
+    './js/ab-minimap.js',
     './js/ab-skillbar.js',
     './js/ab-skillhead.js',
     './js/ab-testtray.js',
@@ -387,6 +392,10 @@ self.addEventListener('install', (event) => {
     './assets/walls/wood/face.webp',
     './assets/walls/salt/face.webp',
     './assets/walls/mere/face.webp',
+    // v91h rift themes: painted wall faces (Cinder / Bloodglass / Voidfire)
+    './assets/walls/rift/face.webp',
+    './assets/walls/rift_blood/face.webp',
+    './assets/walls/rift_void/face.webp',
     './js/ab-fps.js',
     './js/ab-debuffui.js',
     './data/perfhud.json',
