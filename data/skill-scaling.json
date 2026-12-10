@@ -73,7 +73,7 @@
    "armorDefense": "armor",
    "spellDamage": "spell damage",
    "skillDamage": "skill damage",
-   "mana": "mana",
+   "mana": "Focus",
    "life": "life"
   },
   "strengthWeapon": "Weapon attacks scale from Strength.",
@@ -83,8 +83,8 @@
   "dexterityWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit and armor.",
   "dexteritySkillWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit, armor and skill damage.",
   "dexterityHit": "Dexterity raises attack rating.",
-  "energySpell": "Spells scale from Energy. Energy also raises mana, crit and spell damage.",
-  "energyMana": "Energy raises mana. It does not raise your attacks or spells.",
+  "energySpell": "Spells scale from Energy. Energy also raises Focus, crit and spell damage.",
+  "energyMana": "Energy raises Focus. It does not raise your attacks or spells.",
   "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
  },
  "hit": {
@@ -154,8 +154,8 @@
    "unstruck_hour": "not hit lately (up to +{max}%)",
    "flask_oath": "after a flask",
    "packed_kiln": "per nearby foe (up to +{max}%)",
-   "low_cup": "by missing mana",
-   "full_cup": "by mana left",
+   "low_cup": "by missing Focus",
+   "full_cup": "by Focus left",
    "drawn_breath": "same target again (up to +{max}%)",
    "lone_quarry": "lone foe",
    "untouched_prey": "foe above {hpPct}% life",

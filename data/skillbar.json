@@ -32,7 +32,7 @@
     "readyGlow": "rgba(255,196,96,0.95)",
     "noManaTint": "rgba(40,90,220,0.50)",
     "noManaText": "#a8ccff",
-    "noManaLabel": "mana"
+    "noManaLabel": "Focus"
   },
   "ult": {
     "about": "v84n: the ultimate's own HUD button (hotkey 5), apart from slots 1-4. It shows the owned ACTIVE ultimate, is locked before one is learned (40 points in a tree), and a passive ultimate shows as always on. Same size as the skill buttons (size null = ui.json arc.slotSize; v84v-hud). Sits on the same arc as slots 1-4 (js/ab-hudarc.js). Fallback: a ring around Strike, clear of the HUD, the Dynamic Island / safe area and the quest pill.",

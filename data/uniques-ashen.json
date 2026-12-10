@@ -1296,7 +1296,7 @@
         "manaRegen": 2.46
       },
       "ranges": {"mana": [44, 62], "coldDamage": [[6, 8], [12, 16]]},
-      "flavor": "Tied while the glass was still wet. More mana, and stronger bolts.",
+      "flavor": "Tied while the glass was still wet. More Focus, and stronger bolts.",
       "baseRarity": "epic",
       "tier": "mythical",
       "ashen": true,
@@ -2370,7 +2370,7 @@
       "name": "Borrowed Cup",
       "trigger": "passive",
       "scale": [],
-      "text": "Up to {pct}% of the damage you take is paid from mana instead of life, in proportion to your mana pool.",
+      "text": "Up to {pct}% of the damage you take is paid from Focus instead of life, in proportion to your Focus pool.",
       "kotoPolish": true
     },
     {
@@ -2442,7 +2442,7 @@
       "name": "Low Cup",
       "trigger": "passive",
       "scale": [],
-      "text": "Skill hits deal up to {pct}% more damage the lower your mana is; the full bonus at empty mana.",
+      "text": "Skill hits deal up to {pct}% more damage the lower your Focus is; the full bonus at empty Focus.",
       "kotoPolish": true
     }
   ],
@@ -3322,7 +3322,7 @@
       "name": "Full Cup",
       "trigger": "passive",
       "scale": [],
-      "text": "Skill hits deal up to {pct}% more damage the fuller your mana is; the full bonus at full mana.",
+      "text": "Skill hits deal up to {pct}% more damage the fuller your Focus is; the full bonus at full Focus.",
       "kotoPolish": true
     }
   ],

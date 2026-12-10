@@ -390,9 +390,9 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "Hitting a Kindled foe with an Ember spell restores mana.",
+    "about": "Hitting a Kindled foe with an Ember spell restores Focus.",
     "notes": [
-      "Each spell hit on a Kindled foe restores {manaOnKindled} mana, +{manaOnKindledPerStack} per Kindled stack and +{manaOnKindledPerRank} per rank.",
+      "Each spell hit on a Kindled foe restores {manaOnKindled} Focus, +{manaOnKindledPerStack} per Kindled stack and +{manaOnKindledPerRank} per rank.",
       "Kindled lasts {sigBoost.sec}s longer."
     ],
     "params": {
@@ -812,7 +812,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain mana faster, and hits return a little life.",
+    "about": "You gain Focus faster, and hits return a little life.",
     "notes": [
       "Bound foes take +1% more damage from you per stack."
     ],
@@ -1746,7 +1746,7 @@
     "about": "Play a short note that deals lightning damage to the first foe it hits and leaves it Ringing: +5% damage from you per stack (up to 3).",
     "notes": [
       "Ringing lasts {sig.sec}s.",
-      "Clear Tone adds lightning. Held Note does not lower the mana cost, but the next note starts sooner."
+      "Clear Tone adds lightning. Held Note does not lower the Focus cost, but the next note starts sooner."
     ],
     "params": {
       "speed": 10,
@@ -1987,7 +1987,7 @@
     "about": "A wider hymn: enemies in it are slowed.",
     "notes": [
       "Lasts {duration}s. Foes in it are slowed {num.slowPct}%.",
-      "Each rank adds +{perRank.defense} defense and +{perRank.mana} mana while it lasts.",
+      "Each rank adds +{perRank.defense} defense and +{perRank.mana} Focus while it lasts.",
       "This applies Hushed to foes in the circle when you cast it.",
       "This can be used with Slow Hymn. Cast the one you need."
     ],
@@ -2044,9 +2044,9 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You recover mana faster, and you cast more quickly.",
+    "about": "You recover Focus faster, and you cast more quickly.",
     "notes": [
-      "Cast speed shortens cooldowns. Mana regeneration helps you afford Peal.",
+      "Cast speed shortens cooldowns. Focus regeneration helps you afford Peal.",
       "Drained lasts 2 seconds longer."
     ],
     "params": {
@@ -2073,7 +2073,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain a little lightning resist and a little mana.",
+    "about": "You gain a little lightning resist and a little Focus.",
     "notes": [],
     "params": {
       "perRank": {
@@ -2100,7 +2100,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain more mana, more armor, and you act a little faster.",
+    "about": "You gain more Focus, more armor, and you act a little faster.",
     "notes": [
       "This helps Peal and the hymns. It does not raise their rank.",
       "Drained foes take +1% more damage from you per stack."
@@ -2620,7 +2620,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You recover mana a little faster.",
+    "about": "You recover Focus a little faster.",
     "notes": [
       "Works with Held Note. You want both if you sing often."
     ],

@@ -360,13 +360,13 @@
           {
             "metric": "mana",
             "dp": 0,
-            "label": "mana"
+            "label": "Focus"
           },
           {
             "metric": "manaRegen",
             "dp": 2,
             "unit": "/s",
-            "label": "mana regen"
+            "label": "Focus regen"
           },
           {
             "coreOnly": true,
@@ -455,7 +455,7 @@
             "hideZero": true
           },
           {
-            "label": "Mana stolen per hit",
+            "label": "Focus stolen per hit",
             "metric": "manaLeech",
             "unit": "%",
             "dp": 1,
@@ -485,7 +485,7 @@
             "dp": 2
           },
           {
-            "label": "Mana regeneration",
+            "label": "Focus regeneration",
             "metric": "manaRegen",
             "unit": "/s",
             "dp": 2
@@ -645,7 +645,7 @@
       "button": "Bars over head",
       "on": "on",
       "off": "off",
-      "toastOn": "Health and mana bars sit over your head.",
+      "toastOn": "Health and Focus bars sit over your head.",
       "toastOff": "Bars over your head are off."
     }
   },
@@ -1587,7 +1587,7 @@
       {
         "id": "manaOrb",
         "sel": "#mana-orb",
-        "label": "Mana orb",
+        "label": "Focus orb",
         "round": true
       },
       {
@@ -1821,6 +1821,10 @@
       },
       "skull": {
         "d": "M8 1 C4.5 1 2.5 3.5 2.5 6.5 C2.5 8.5 3.4 9.7 4.6 10.4 V13 H6.5 V11.5 H7.3 V13 H8.7 V11.5 H9.5 V13 H11.4 V10.4 C12.6 9.7 13.5 8.5 13.5 6.5 C13.5 3.5 11.5 1 8 1 Z M5.6 5.2 A1.5 1.7 0 1 0 5.61 5.2 Z M10.4 5.2 A1.5 1.7 0 1 0 10.41 5.2 Z",
+        "rule": "evenodd"
+      },
+      "coin": {
+        "d": "M8 1 A7 7 0 1 0 8.01 1 Z M8 3.3 A4.7 4.7 0 1 1 7.99 3.3 Z M8 5 L10.6 8 L8 11 L5.4 8 Z",
         "rule": "evenodd"
       }
     },
@@ -2239,7 +2243,29 @@
           "glyph": "cracked",
           "color": "#ff6a5a",
           "short": "Down",
+          "debuff": true,
+          "preferGlyph": true
+        },
+        "iron_spent": {
+          "glyph": "down",
+          "color": "#c9a27a",
+          "short": "Spent",
           "debuff": true
+        },
+        "ember_shrine": {
+          "glyph": "flame",
+          "color": "#ff8a3c",
+          "short": "Ember"
+        },
+        "warden_shrine": {
+          "glyph": "shield",
+          "color": "#e8c890",
+          "short": "Warden"
+        },
+        "fortune_shrine": {
+          "glyph": "coin",
+          "color": "#ffd75a",
+          "short": "Luck"
         },
         "brine_shield": {
           "glyph": "shield",
@@ -2275,6 +2301,11 @@
           "glyph": "bolt",
           "color": "#ffe27a",
           "short": "Haste"
+        },
+        "fx-ward-": {
+          "glyph": "shield",
+          "color": "#b8e0c8",
+          "short": "Ward"
         }
       },
       "default": {

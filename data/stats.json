@@ -75,13 +75,13 @@
         {
           "metric": "mana",
           "dp": 0,
-          "label": "mana"
+          "label": "Focus"
         },
         {
           "metric": "manaRegen",
           "dp": 2,
           "unit": "/s",
-          "label": "mana regen"
+          "label": "Focus regen"
         }
       ]
     }
@@ -159,7 +159,7 @@
           "hideZero": true
         },
         {
-          "label": "Mana stolen per hit",
+          "label": "Focus stolen per hit",
           "metric": "manaLeech",
           "unit": "%",
           "dp": 1,
@@ -221,7 +221,7 @@
           "hideZero": true
         },
         {
-          "label": "Mana per kill",
+          "label": "Focus per kill",
           "metric": "manaOnKill",
           "dp": 0,
           "hideZero": true
@@ -250,7 +250,7 @@
           "dp": 2
         },
         {
-          "label": "Mana regeneration",
+          "label": "Focus regeneration",
           "metric": "manaRegen",
           "unit": "/s",
           "dp": 2

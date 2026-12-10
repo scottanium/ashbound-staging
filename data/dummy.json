@@ -109,9 +109,9 @@
     "lowHealthOn": "Low health ON · HP {pct}%",
     "open": "Open",
     "close": "Close",
-    "mana": "Mana in / out",
-    "manaIn": "Mana gained",
-    "manaOut": "Mana spent",
+    "mana": "Focus in / out",
+    "manaIn": "Focus gained",
+    "manaOut": "Focus spent",
     "skillHits": "hits"
   },
   "lowHealthPct": 20,

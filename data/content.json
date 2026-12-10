@@ -240,7 +240,7 @@
     {
       "id": "glass_quiet",
       "name": "Quiet Glass",
-      "text": "Your mana and cold resist go up.",
+      "text": "Your Focus and cold resist go up.",
       "mods": {
         "mana": 12,
         "coldResist": 20
@@ -1607,8 +1607,8 @@
     },
     "energy": {
       "title": "Energy",
-      "text": "Each point of Energy grants mana, plus a little mana each second. For the Warden, Energy also raises Ember spell damage.",
-      "coreText": "Each point gives mana, a little mana each second, and +{statPct}% spell damage.",
+      "text": "Each point of Energy grants Focus, plus a little Focus each second. For the Warden, Energy also raises Ember spell damage.",
+      "coreText": "Each point gives Focus, a little Focus each second, and +{statPct}% spell damage.",
       "coreCrossText": "{cls}: Strength attacks and skills also use {crossPct}% of it (+{crossDmg}% now)."
     },
     "damage": {

@@ -90,6 +90,68 @@
    ],
    "sat": 0.85,
    "gain": 1.1
+  },
+  "rift": {
+   "src": "rift-gen-src/rift/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    720
+   ],
+   "sat": 0.95,
+   "gain": 2.2,
+   "gamma": 0.95,
+   "warm": {
+    "col": [
+     255,
+     110,
+     25
+    ],
+    "amt": 0.9
+   },
+   "stone": {
+    "col": [
+     255,
+     200,
+     150
+    ],
+    "amt": 0.35
+   }
+  },
+  "rift_blood": {
+   "src": "rift-gen-src/rift_blood/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    720
+   ],
+   "sat": 0.95,
+   "gain": 2.8,
+   "gamma": 0.9,
+   "lift": 0.09,
+   "violet": {
+    "col": [
+     210,
+     50,
+     70
+    ],
+    "amt": 0.5,
+    "thr": 0.07
+   }
+  },
+  "rift_void": {
+   "src": "rift-gen-src/rift_void/tex_wallside.jpg",
+   "crop": [
+    0,
+    0,
+    1024,
+    720
+   ],
+   "sat": 0.95,
+   "gain": 1.55,
+   "gamma": 0.97
   }
  },
  "span": 4,
@@ -442,7 +504,9 @@
    "noise": 0.4,
    "noiseScale": 0.55,
    "voidDist": 2,
-   "res": 8
+   "res": 8,
+   "rimFadeMax": 0.2,
+   "rimSolidReach": 1.1
   },
   "_rimFadeMax": "wild/town/boss: the dist-1 rim at the map border stays solid (max this much fade) next to the open ground so the edge reads as a broken wall / rubble bank with outcrops, not a dark plate with floating stones",
   "_rimSolidReach": "tiles from the open-ground edge over which a border rim goes from solid (rimFadeMax) back to the normal noisy fade, so its outer edge stays ragged"
@@ -538,8 +602,112 @@
    "face": "salt"
   },
   "rift": {
+   "rockTint": {
+    "col": "#3a2216",
+    "alpha": 0.5,
+    "seam": true,
+    "seamTiles": 1.2
+   },
+   "styleOver": {
+    "copingLight": 0.03,
+    "outcrops": {
+     "tone": 0.5
+    }
+   },
+   "topTint": {
+    "col": "#140806",
+    "alpha": 0.45
+   },
+   "topGlow": {
+    "tiles": 7,
+    "alpha": 0.95
+   },
    "style": "rock",
-   "face": "cave"
+   "face": "rift",
+   "footGlow": {
+    "col": "#ff5a1e",
+    "alpha": 0.3,
+    "r": 0.34,
+    "chance": 0.55,
+    "cracks": 0.35,
+    "crackLen": [
+     0.25,
+     0.7
+    ],
+    "crackW": 0.03
+   }
+  },
+  "rift_blood": {
+   "rockTint": {
+    "col": "#4a0a18",
+    "alpha": 0.55,
+    "seam": true,
+    "seamTiles": 1.2
+   },
+   "styleOver": {
+    "copingLight": 0.03,
+    "outcrops": {
+     "tone": 0.5
+    }
+   },
+   "topTint": {
+    "col": "#16040a",
+    "alpha": 0.45
+   },
+   "topGlow": {
+    "tiles": 7,
+    "alpha": 0.95
+   },
+   "style": "rock",
+   "face": "rift_blood",
+   "footGlow": {
+    "col": "#ff2038",
+    "alpha": 0.3,
+    "r": 0.34,
+    "chance": 0.55,
+    "cracks": 0.35,
+    "crackLen": [
+     0.25,
+     0.7
+    ],
+    "crackW": 0.03
+   }
+  },
+  "rift_void": {
+   "rockTint": {
+    "col": "#22144a",
+    "alpha": 0.5,
+    "seam": true,
+    "seamTiles": 1.2
+   },
+   "styleOver": {
+    "copingLight": 0.03,
+    "outcrops": {
+     "tone": 0.5
+    }
+   },
+   "topTint": {
+    "col": "#080614",
+    "alpha": 0.45
+   },
+   "topGlow": {
+    "tiles": 7,
+    "alpha": 1.0
+   },
+   "style": "rock",
+   "face": "rift_void",
+   "footGlow": {
+    "col": "#a050ff",
+    "alpha": 0.32,
+    "r": 0.36,
+    "chance": 0.55,
+    "cracks": 0.35,
+    "crackLen": [
+     0.25,
+     0.7
+    ],
+    "crackW": 0.03
+   }
   }
  },
  "low": {
@@ -564,5 +732,10 @@
  "_picDprMax": "cached wall pictures are drawn at most at this device-pixel ratio (iPhone is 3): ~2.2x less memory and build time, no visible loss at play zoom (walls-notes/tmp n2 vs n3)",
  "picToImage": true,
  "_picToImage": "swap each finished wall picture for a decoded <img> of itself: canvases are re-uploaded to the GPU every frame, images are not",
- "_sets_off": "sets.<id>.off:true turns this wall set off for that zone only (it then draws the old cube blocks). Town sets (town=Hearthveil, brine, orchtown, ashtown) are the ones v84v-town may switch off when it replaces the town border with a low wall."
+ "_sets_off": "sets.<id>.off:true turns this wall set off for that zone only (it then draws the old cube blocks). Town sets (town=Hearthveil, brine, orchtown, ashtown) are the ones v84v-town may switch off when it replaces the town border with a low wall.",
+ "_footGlow": "v91h sets.<id>.footGlow: baked glow where the wall meets the floor (ember / blood / void light leaking from the wall foot) plus a few thin glowing cracks running out onto the floor; drawn once into the ground picture at zone build with 'lighter' (no per-frame cost, skipped on Low graphics). col, alpha, r (tiles), chance per wall edge, cracks per edge, crackLen [min,max] tiles.",
+ "_styleOver": "v91h sets.<id>.styleOver: per-set overrides of the style's numbers (one level deep: an object value merges into the style's object).",
+ "_topGlow": "v91h sets.<id>.topGlow: bake the zonegfx set's live.walls.topGlow image (the seam glow mask) onto the wall tops with 'lighter' at alpha, one image per tiles tiles; static, skipped on Low graphics.",
+ "_topTint": "v91h sets.<id>.topTint: colour laid over the painted wall tops at alpha (before topGlow), so the rift tops read as dark basalt / glass / slate instead of averaged grey.",
+ "_rockTint": "v91h walls2 sets.<id>.rockTint: theme tint laid over the outcrop boulders (rim tops and the dark area behind the rim) and the rubble stones at bake time (source-atop, so the silhouette is kept). col + alpha; seam:true adds the theme's seam glow mask faintly on the stone."
 }

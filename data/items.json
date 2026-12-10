@@ -1739,7 +1739,7 @@
         "manaRegen": 1.4
       },
       "ranges": {"mana": [25, 35], "coldDamage": [[3, 5], [7, 9]]},
-      "flavor": "Tied while the glass was still wet. More mana, and stronger bolts.",
+      "flavor": "Tied while the glass was still wet. More Focus, and stronger bolts.",
       "baseRarity": "epic",
       "effect": {
         "type": "mana_on_kill",
@@ -2722,7 +2722,7 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+18 mana, +12 poison resist, +1 mana regen",
+          "text": "+18 Focus, +12 poison resist, +1 Focus regen",
           "mods": {
             "mana": 18,
             "poisonResist": 12,
@@ -2769,7 +2769,7 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+18 cold resist, +20 mana, +1 to all skills",
+          "text": "+18 cold resist, +20 Focus, +1 to all skills",
           "mods": {
             "coldResist": 18,
             "mana": 20,
@@ -4471,7 +4471,7 @@
       "blockChance": "+{v}% Chance to Block",
       "damageReduction": "{v}% Less Physical Damage Taken",
       "lifeOnKill": "+{v} Life per Kill",
-      "manaOnKill": "+{v} Mana per Kill",
+      "manaOnKill": "+{v} Focus per Kill",
       "minionDamagePercent": "+{v}% Minion Damage",
       "minionLife": "+{v} to Minion Life",
       "maxMinions": "+{v} to the Minion Cap"
@@ -4487,7 +4487,7 @@
       "area": "skill area %",
       "dr": "less physical damage %",
       "lifeOnKill": "life per kill",
-      "manaOnKill": "mana per kill"
+      "manaOnKill": "Focus per kill"
     },
     "enabled": true,
     "tierBias": 1.5,

@@ -14397,7 +14397,7 @@
   },
   "rift": {
    "act": 4,
-   "label": "Ember Rift (endgame rifts, all tiers): fused charcoal obsidian plates split by thin crimson-orange ember seams with a violet heat tint, ash drifting, a dim crimson-violet haze. Replaces the old flat grey cube look (v90a). Indoors, no clock.",
+   "label": "Cinder Rift (rift tiers 1-10; v91h base of the rift themes): fused charcoal basalt plates split by crimson-orange ember seams, ember-rune obelisks, obsidian shards, basalt masonry walls with glowing mortar, ash drifting, a dim crimson-violet haze. Indoors, no clock.",
    "gen": {
     "_doc": "v90a: nothing generated for the rift; detail, ripple and the ash/soot/stones/bones decals are borrowed from firstk via use{} (so the loader, sw.js and verify only ask for files that exist)."
    },
@@ -14694,9 +14694,11 @@
     "swap": {
      "rock": {
       "imgs": [
-       "pillar",
        "shard",
-       "slagheap"
+       "slagheap",
+       "pillar",
+       "slagheap",
+       "shard"
       ],
       "h": 1.2,
       "vary": 0.25,
@@ -14723,8 +14725,9 @@
      },
      "grave": {
       "imgs": [
+       "brickpile",
        "pillar",
-       "brickpile"
+       "slagheap"
       ],
       "h": 0.95,
       "vary": 0.25,
@@ -14733,8 +14736,9 @@
      },
      "boulder_pale": {
       "imgs": [
+       "shard",
        "pillar",
-       "shard"
+       "slagheap"
       ],
       "h": 1.5,
       "vary": 0.25,
@@ -14752,7 +14756,8 @@
      },
      "cairn2": {
       "imgs": [
-       "pillar"
+       "pillar",
+       "shard"
       ],
       "h": 1.4,
       "vary": 0.25,
@@ -14799,7 +14804,7 @@
      }
     },
     "walls": {
-     "top": "banktop",
+     "top": "slag",
      "side": "bankside",
      "topTiles": 1,
      "edge": 0.08,
@@ -14811,7 +14816,8 @@
      "groundShade": 0.3,
      "outerFaces": false,
      "outerRing": 1,
-     "_outerDoc": "outerFaces false: the outer ring's wall faces that point off the map (south face of the last row, east face of the last column) are not drawn and the backdrop canopy is painted over the outer ring's ground (outerRing tiles), so no dark band runs past the map edge."
+     "_outerDoc": "outerFaces false: the outer ring's wall faces that point off the map (south face of the last row, east face of the last column) are not drawn and the backdrop canopy is painted over the outer ring's ground (outerRing tiles), so no dark band runs past the map edge.",
+     "topGlow": "seams"
     },
     "occlude": {
      "alpha": 0.42,
@@ -15014,16 +15020,16 @@
    },
    "import": {
     "_replace": 1,
-    "about": "src dir zonegfx-notes/rift-gen-src/rift (generated tex_floor.jpg); the rest borrowed from firstk / kiln / tombs / act1 via use{}",
+    "about": "src dir zonegfx-notes/rift-gen-src/rift (generated tex_floor.jpg, spr_shard.jpg, spr_obelisk.jpg); the rest borrowed from firstk / kiln / tombs / act1 via use{}",
     "textures": {
      "brick": {
-      "src": "tex_floor.jpg",
+      "src": "rift/tex_floor.jpg",
       "size": 512,
       "sat": 1.15,
       "gain": 1.6
      },
      "slag": {
-      "src": "tex_floor.jpg",
+      "src": "rift/tex_floor.jpg",
       "size": 512,
       "sat": 1.0,
       "gain": 1.25,
@@ -15036,7 +15042,7 @@
       "tintAmt": 0.18
      },
      "stone": {
-      "src": "tex_floor.jpg",
+      "src": "rift/tex_floor.jpg",
       "size": 256,
       "sat": 0.6,
       "gain": 0.85
@@ -15044,19 +15050,234 @@
     },
     "sprites": {
      "shard": {
-      "src": "spr_shard.jpg",
+      "src": "rift/spr_shard.jpg",
       "h": 320,
       "sat": 0.95,
       "gain": 1.0
      },
      "pillar": {
-      "src": "spr_pillar.jpg",
+      "src": "rift/spr_obelisk.jpg",
       "h": 320,
-      "sat": 0.9,
+      "sat": 0.95,
       "gain": 1.05
      }
     },
     "strips": {}
+   }
+  },
+  "rift_blood": {
+   "inherit": "rift",
+   "act": 4,
+   "label": "Bloodglass Rift (rift tiers 11-21): black volcanic glass plates with blood-crimson veins, chained obsidian spires, cracked obsidian cliffs studded with bone and old iron, a deep red haze.",
+   "import": {
+    "_replace": 1,
+    "about": "src dir zonegfx-notes/rift-gen-src/rift_blood; everything else comes from sets.rift (inherit) and its use{}",
+    "textures": {
+     "brick": {
+      "src": "rift_blood/tex_floor.jpg",
+      "size": 512,
+      "sat": 1.1,
+      "gain": 1.45
+     },
+     "slag": {
+      "src": "rift_blood/tex_floor.jpg",
+      "size": 512,
+      "sat": 1.0,
+      "gain": 1.2,
+      "gamma": 1.1,
+      "tint": [
+       190,
+       90,
+       110
+      ],
+      "tintAmt": 0.18
+     },
+     "stone": {
+      "src": "rift_blood/tex_floor.jpg",
+      "size": 256,
+      "sat": 0.6,
+      "gain": 0.85
+     }
+    },
+    "sprites": {
+     "pillar": {
+      "src": "rift_blood/spr_spire.jpg",
+      "h": 320,
+      "sat": 0.95,
+      "gain": 1.05
+     }
+    },
+    "strips": {}
+   },
+   "use": {
+    "seams": "rift_blood/seams.webp",
+    "shard": "rift/shard.webp"
+   },
+   "bake": {
+    "water": {
+     "deep": "#ff2a3c",
+     "shallow": "#8a0a1c",
+     "edgeWet": 0.3,
+     "shore": "#12040a",
+     "shoreAlpha": 0.6,
+     "depth": 0.25
+    }
+   },
+   "live": {
+    "fog": {
+     "col": "#12040a",
+     "mistCol": "#8a1a34",
+     "mistAlpha": 0.1
+    },
+    "grade": {
+     "shadow": "#22060e",
+     "highlight": "#ffb0a8"
+    },
+    "light": {
+     "darkCol": [
+      14,
+      3,
+      8
+     ],
+     "heroFill": [
+      255,
+      190,
+      186
+     ]
+    },
+    "motes": {
+     "fireflyCol": "#ff3448",
+     "dustCol": "#a8909a"
+    },
+    "lanterns": {
+     "color": "#ff3a44"
+    },
+    "banners": {
+     "colors": [
+      "#4a0a14",
+      "#2a0c12"
+     ]
+    },
+    "water": {
+     "reflect": "#ff6a7a",
+     "glintCol": "#ffc0c8"
+    },
+    "pulse": {
+     "img": "seams",
+     "min": 0.1,
+     "max": 0.6,
+     "speed": 1.1
+    }
+   }
+  },
+  "rift_void": {
+   "inherit": "rift",
+   "act": 4,
+   "label": "Voidfire Rift (rift tiers 22+): blue-black slate flagstones and rune-carved masonry split by violet voidfire, cracked monoliths with floating shards, violet crystal clusters, a cold violet haze.",
+   "import": {
+    "_replace": 1,
+    "about": "src dir zonegfx-notes/rift-gen-src/rift_void; everything else comes from sets.rift (inherit) and its use{}",
+    "textures": {
+     "brick": {
+      "src": "rift_void/tex_floor.jpg",
+      "size": 512,
+      "sat": 1.1,
+      "gain": 1.45
+     },
+     "slag": {
+      "src": "rift_void/tex_floor.jpg",
+      "size": 512,
+      "sat": 1.0,
+      "gain": 1.2,
+      "gamma": 1.1,
+      "tint": [
+       140,
+       120,
+       210
+      ],
+      "tintAmt": 0.18
+     },
+     "stone": {
+      "src": "rift_void/tex_floor.jpg",
+      "size": 256,
+      "sat": 0.6,
+      "gain": 0.85
+     }
+    },
+    "sprites": {
+     "pillar": {
+      "src": "rift_void/spr_monolith.jpg",
+      "h": 320,
+      "sat": 0.95,
+      "gain": 1.05
+     },
+     "shard": {
+      "src": "rift_void/spr_shard.jpg",
+      "h": 320,
+      "sat": 0.95,
+      "gain": 1.0
+     }
+    },
+    "strips": {}
+   },
+   "use": {
+    "seams": "rift_void/seams.webp"
+   },
+   "bake": {
+    "water": {
+     "deep": "#b050ff",
+     "shallow": "#3a1070",
+     "edgeWet": 0.3,
+     "shore": "#08061a",
+     "shoreAlpha": 0.6,
+     "depth": 0.25
+    }
+   },
+   "live": {
+    "fog": {
+     "col": "#08061a",
+     "mistCol": "#5a3aa0",
+     "mistAlpha": 0.1
+    },
+    "grade": {
+     "shadow": "#0c0828",
+     "highlight": "#d8c8ff"
+    },
+    "light": {
+     "darkCol": [
+      6,
+      4,
+      16
+     ],
+     "heroFill": [
+      214,
+      204,
+      255
+     ]
+    },
+    "motes": {
+     "fireflyCol": "#b070ff",
+     "dustCol": "#9a94b8"
+    },
+    "lanterns": {
+     "color": "#a464ff"
+    },
+    "banners": {
+     "colors": [
+      "#24123e",
+      "#160c26"
+     ]
+    },
+    "water": {
+     "reflect": "#d0a0ff",
+     "glintCol": "#f0dcff"
+    },
+    "pulse": {
+     "img": "seams",
+     "min": 0.06,
+     "max": 0.32,
+     "speed": 0.9
+    }
    }
   }
  },
@@ -15347,5 +15568,52 @@
    "above": 1,
    "span": 2
   }
+ },
+ "riftThemes": {
+  "_doc": "v91h: rifts change their look by tier band. bands = [[fromTier, setId, name]], last band whose fromTier <= the rift tier wins. Each set is a full zonegfx set (sets.rift_* use inherit:'rift'). Names are for docs/tests only (the rift keeps its in-game name). Theme sets are loaded the first time a rift of that band is entered.",
+  "bands": [
+   [
+    1,
+    "rift",
+    "Cinder Rift"
+   ],
+   [
+    11,
+    "rift_blood",
+    "Bloodglass Rift"
+   ],
+   [
+    22,
+    "rift_void",
+    "Voidfire Rift"
+   ]
+  ]
+ },
+ "propLabels": {
+  "_doc": "v91h: name plates of these prop kinds (index.html isoProp3 -> ABZoneGfx.prop) show only while the prop can be seen: within range tiles of the hero, its base on screen and not under an opaque HUD control (cover selectors; rects re-read every refreshMs). Fixes the 'ghost' shrine name floating over the HUD with no shrine under it. The prop itself always draws; Touch / the minimap pip are unchanged.",
+  "enabled": true,
+  "kinds": [
+   "shrine"
+  ],
+  "range": 9,
+  "refreshMs": 500,
+  "coverPad": 2,
+  "baseUp": 0,
+  "cover": [
+   "#dock",
+   "#joystick",
+   "#belt-left",
+   "#belt-right",
+   "#skillbar",
+   "#life-orb",
+   "#mana-orb",
+   "#stam-bar",
+   "#btn-attack",
+   "#minimap",
+   "#topbar",
+   "#flask-life",
+   "#flask-mana",
+   "[id^=skill-]"
+  ]
  }
 }

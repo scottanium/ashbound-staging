@@ -6,6 +6,16 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91h": {
+      "title": "What's new in v91h",
+      "intro": "Rifts get three looks by tier, buff and debuff icons are fixed, the mini map is redrawn, and the blue resource is called Focus everywhere.",
+      "items": [
+        { "id": "rift_themes", "text": "Rifts change look by tier: Cinder (tiers 1-10), Bloodglass (11-21) and Voidfire (22+), each with its own floor, pillars and brighter themed rim walls and boulders. A shrine name plate now only shows while its shrine can be seen." },
+        { "id": "buff_debuff_icons", "text": "Buff and debuff icons: Shield Down shows its cracked-shield icon, and Iron Spent, the shrine buffs and item wards now have their own icons." },
+        { "id": "focus_wording", "text": "Leftover labels for the blue resource now say Focus everywhere." },
+        { "id": "minimap", "text": "Mini map rework: a smooth painted-style map in the top-right with clear markers for you, monsters, exits, waypoints and the quest target, and a dashed outline of unexplored ground. Journal > Map now shows the whole zone on one screen." }
+      ]
+    },
     "v91f": {
       "title": "What's new in v91f",
       "intro": "Two boss fights that ended far too fast or never ended are fixed.",

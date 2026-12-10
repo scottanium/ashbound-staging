@@ -530,7 +530,7 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+18 mana, +12 poison resist, +1 mana regen",
+     "text": "+18 Focus, +12 poison resist, +1 Focus regen",
      "mods": {
       "mana": 18,
       "poisonResist": 12,
@@ -544,7 +544,7 @@
     {
      "count": 3,
      "weight": 1.6,
-     "text": "+10 mana, +8 poison resist",
+     "text": "+10 Focus, +8 poison resist",
      "mods": {
       "mana": 10,
       "poisonResist": 8
@@ -553,7 +553,7 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+1 mana regen, +8 mana, +6% enhanced damage",
+     "text": "+1 Focus regen, +8 Focus, +6% enhanced damage",
      "mods": {
       "manaRegen": 1,
       "mana": 8,
@@ -563,7 +563,7 @@
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+12 poison resist, +10 mana, +16% enhanced damage",
+     "text": "+12 poison resist, +10 Focus, +16% enhanced damage",
      "mods": {
       "poisonResist": 12,
       "mana": 10,
@@ -646,7 +646,7 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+18 cold resist, +20 mana, +1 to all skills",
+     "text": "+18 cold resist, +20 Focus, +1 to all skills",
      "mods": {
       "coldResist": 18,
       "mana": 20,
@@ -660,7 +660,7 @@
     {
      "count": 3,
      "weight": 1.6,
-     "text": "+10 mana, +8 cold resist",
+     "text": "+10 Focus, +8 cold resist",
      "mods": {
       "mana": 10,
       "coldResist": 8
@@ -669,7 +669,7 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+8 mana, +6 cold resist, +8% cold damage",
+     "text": "+8 Focus, +6 cold resist, +8% cold damage",
      "mods": {
       "mana": 8,
       "coldResist": 6,
@@ -679,7 +679,7 @@
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+1 to all skills, +10 mana, +16% cold damage",
+     "text": "+1 to all skills, +10 Focus, +16% cold damage",
      "mods": {
       "allSkills": 1,
       "mana": 10,

@@ -1,0 +1,261 @@
+{
+  "about": "v91j mini map rework (Scott, Dec 10 2026: hard to read, still the old pixel art). Everything the mini map and the Journal > Map draw reads from here: colours, sizes, marker shapes. js/ab-minimap.js draws it as smooth vector art at devicePixelRatio (no tile blocks, no upscaled pixels). Set enabled false to get the old pixel mini map back. Sizes are CSS px (radius for markers). Colours are any CSS colour.",
+  "enabled": true,
+  "maxDpr": 3,
+  "phoneSize": {
+    "about": "Mini map box on phone landscape (max-height 430px). Was 92 x 72; a little bigger so the new markers read at a glance. Top-right corner, same anchor as before.",
+    "w": 104,
+    "h": 80
+  },
+  "mini": {
+    "fitMaxTiles": 20,
+    "viewTiles": 20,
+    "padding": 5,
+    "squash": 0.78,
+    "radius": 3,
+    "markerScale": 1,
+    "about": "fitMaxTiles: zones up to this many tiles on both sides (towns, rifts, boss arenas) are shown whole; bigger zones follow the hero with viewTiles tiles across. squash: iso pitch (1 = flat). The map is turned with the camera so up on the map is up on the screen. viewTilesByKind: override viewTiles per zone kind (a rift is shown nearly whole).",
+    "viewTilesByKind": {
+      "rift": 28,
+      "town": 24,
+      "boss": 24
+    }
+  },
+  "full": {
+    "padding": 8,
+    "squash": 0.62,
+    "markerScale": 1.9,
+    "maxHeight": 300,
+    "minHeight": 110,
+    "legendWidth": 176,
+    "legendMinCanvasWidth": 460,
+    "captionReserve": 52,
+    "legendFont": 11.5,
+    "about": "Journal > Map: the whole zone fitted to the window (no scroll), legend on the right when there is room.",
+    "legendMarkerScale": 1.7
+  },
+  "terrain": {
+    "void": "#090605",
+    "voidHatch": "rgba(120,92,60,0.10)",
+    "voidHatchGap": 5,
+    "wallFill": "#2a2019",
+    "floor": "#7d6a52",
+    "floorLight": "#84705a",
+    "path": "#a68f6c",
+    "paletteTint": 0.22,
+    "exitFill": "#e6c35a",
+    "lava": "#e2551d",
+    "lavaCore": "#ffb35a",
+    "tree": "#2c4a35",
+    "treeCanopy": "#4d7a52",
+    "rock": "#5f5a52",
+    "rockLight": "#8d867a",
+    "building": "#b5603c",
+    "buildingRoof": "#6a3626",
+    "rim": "#e6cf9c",
+    "rimAlpha": 0.95,
+    "rimWidth": 0.17,
+    "rimProp": "rgba(190,176,140,0.55)",
+    "rimPropWidth": 0.11,
+    "frontier": "rgba(230,207,156,0.38)",
+    "frontierWidth": 0.08,
+    "frontierDash": 0.28,
+    "unexploredText": "Unexplored",
+    "vignette": "rgba(5,3,2,0.62)",
+    "bezelDark": "rgba(0,0,0,0.65)",
+    "bezelLight": "rgba(214,170,98,0.55)",
+    "unknownFill": "rgba(96,72,48,0.30)",
+    "unknownEdge": "rgba(230,207,156,0.30)",
+    "unknownEdgeWidth": 0.07
+  },
+  "player": {
+    "fill": "#fff1c9",
+    "stroke": "#1a0c06",
+    "size": 4.4,
+    "strokeWidth": 1.6,
+    "glow": "rgba(255,226,150,0.42)",
+    "glowRadius": 2.4,
+    "ring": null,
+    "ringRadius": 1.55
+  },
+  "monsters": {
+    "about": "Only monsters on ground you can see (towns, boss arenas and rifts show all). Bigger ranks draw bigger, brighter and on top.",
+    "normal": {
+      "shape": "circle",
+      "fill": "#e0492e",
+      "stroke": "#2a0a05",
+      "size": 1.5,
+      "label": "Monster"
+    },
+    "champion": {
+      "shape": "diamond",
+      "fill": "#79b0ff",
+      "stroke": "#08162e",
+      "size": 2.09,
+      "label": "Champion"
+    },
+    "elite": {
+      "shape": "diamond",
+      "fill": "#ffd24a",
+      "stroke": "#3a1d02",
+      "size": 2.55,
+      "glow": "rgba(255,200,60,0.55)",
+      "label": "Elite"
+    },
+    "boss": {
+      "shape": "crown",
+      "fill": "#e8343a",
+      "stroke": "#2a0405",
+      "size": 3.83,
+      "glow": "rgba(255,70,50,0.6)",
+      "pulse": 0.16,
+      "label": "Boss"
+    }
+  },
+  "markers": {
+    "about": "Props on the map. key = prop kind, or kind:role. used shrines dim. Draw order is the order of 'order'.",
+    "exit": {
+      "shape": "arch",
+      "fill": "#f4d36a",
+      "stroke": "#2a1506",
+      "size": 3.36,
+      "glow": "rgba(255,214,110,0.5)",
+      "label": "Exit"
+    },
+    "gate": {
+      "shape": "arch",
+      "fill": "#f4d36a",
+      "stroke": "#2a1506",
+      "size": 3.36,
+      "glow": "rgba(255,214,110,0.5)",
+      "label": "Exit"
+    },
+    "entry": {
+      "shape": "arch",
+      "fill": "#9ec9c0",
+      "stroke": "#0b1f1c",
+      "size": 3.0,
+      "label": "Way back"
+    },
+    "waypoint": {
+      "shape": "wayp",
+      "fill": "#6fd6ff",
+      "stroke": "#06202c",
+      "size": 3.0,
+      "glow": "rgba(110,214,255,0.4)",
+      "label": "Waypoint"
+    },
+    "stash": {
+      "shape": "chest",
+      "fill": "#e2a94b",
+      "stroke": "#2a1604",
+      "size": 2.88,
+      "label": "Stash"
+    },
+    "vendor": {
+      "shape": "coin",
+      "fill": "#ffe9a6",
+      "stroke": "#3a2308",
+      "size": 2.34,
+      "label": "Vendor"
+    },
+    "npc": {
+      "shape": "circle",
+      "fill": "#f4ecdf",
+      "stroke": "#241a12",
+      "size": 1.86,
+      "label": "Villager"
+    },
+    "shrine": {
+      "shape": "flame",
+      "fill": "#c58bff",
+      "stroke": "#1e0a30",
+      "size": 2.88,
+      "glow": "rgba(190,130,255,0.45)",
+      "usedFill": "#6e6280",
+      "label": "Shrine"
+    },
+    "rift": {
+      "shape": "swirl",
+      "fill": "#ff7a3c",
+      "stroke": "#2a0d02",
+      "size": 3.6,
+      "glow": "rgba(255,110,50,0.55)",
+      "pulse": 0.12,
+      "label": "Rift"
+    },
+    "kiln": {
+      "shape": "swirl",
+      "fill": "#ff7a3c",
+      "stroke": "#2a0d02",
+      "size": 3.6,
+      "glow": "rgba(255,110,50,0.55)",
+      "pulse": 0.12,
+      "label": "Rift"
+    },
+    "fountain": {
+      "shape": "drop",
+      "fill": "#7fe0d0",
+      "stroke": "#06231f",
+      "size": 2.28,
+      "label": "Fountain"
+    },
+    "event": {
+      "shape": "bang",
+      "fill": "#ffe27a",
+      "stroke": "#2a1a04",
+      "size": 2.76,
+      "label": "Event"
+    },
+    "eventWarn": {
+      "shape": "bang",
+      "fill": "#ff8a4a",
+      "stroke": "#2a0d04",
+      "size": 2.76,
+      "label": "Danger"
+    }
+  },
+  "quest": {
+    "shape": "star",
+    "fill": "#fff0a0",
+    "stroke": "#4a2406",
+    "size": 4.4,
+    "glow": "rgba(255,230,120,0.6)",
+    "pulse": 0.18,
+    "edgeInset": 7,
+    "label": "Quest"
+  },
+  "order": [
+    "fountain",
+    "npc",
+    "vendor",
+    "stash",
+    "waypoint",
+    "shrine",
+    "event",
+    "entry",
+    "exit",
+    "rift"
+  ],
+  "legend": [
+    "player",
+    "exit",
+    "entry",
+    "waypoint",
+    "stash",
+    "vendor",
+    "shrine",
+    "rift",
+    "quest",
+    "boss",
+    "elite",
+    "champion",
+    "normal",
+    "unexplored"
+  ],
+  "text": {
+    "player": "You",
+    "unexplored": "Unexplored",
+    "caption": "Dark ground is still unknown."
+  }
+}

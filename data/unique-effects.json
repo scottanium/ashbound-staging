@@ -134,13 +134,13 @@
     {
       "id": "mana_on_kill",
       "name": "Quiet Draught",
-      "text": "Kills restore {mana} mana.",
+      "text": "Kills restore {mana} Focus.",
       "trigger": "combat:killed",
       "scale": [
         "mana"
       ],
       "flash": "#7ea7ff",
-      "textPct": "Kills restore {pct}% of max mana ({mana} mana)."
+      "textPct": "Kills restore {pct}% of max Focus ({mana} Focus)."
     },
     {
       "id": "haste_on_kill",
@@ -234,7 +234,7 @@
     {
       "id": "kindled_mana",
       "name": "Ash Draught",
-      "text": "Spell hits on Kindled foes restore {mana} mana. Cinder Bloom's radius is {bloomRadius}% larger.",
+      "text": "Spell hits on Kindled foes restore {mana} Focus. Cinder Bloom's radius is {bloomRadius}% larger.",
       "trigger": "combat:hit",
       "about": "v84v Ember: mana in js/ab-effects.js; bloomRadius read by js/ab-skilltree.js (Cinder Bloom casts and free blooms). Only mana scales with rarity.",
       "scale": [
@@ -242,7 +242,7 @@
       ],
       "flash": "#7ea7ff",
       "kotoPolish": true,
-      "textPct": "Spell hits on Kindled foes restore {pct}% of max mana ({mana} mana). Cinder Bloom's radius is {bloomRadius}% larger."
+      "textPct": "Spell hits on Kindled foes restore {pct}% of max Focus ({mana} Focus). Cinder Bloom's radius is {bloomRadius}% larger."
     },
     {
       "id": "slag_rock",
@@ -310,7 +310,7 @@
       "id": "cw_kept_hum",
       "name": "The Kept Hum",
       "trigger": "classCapstone",
-      "text": "Each foe your lightning hits restores {manaPct}% of max mana."
+      "text": "Each foe your lightning hits restores {manaPct}% of max Focus."
     },
     {
       "id": "delayed_echo",
