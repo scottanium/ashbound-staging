@@ -174,7 +174,10 @@
       if (def.behavior !== "dash") return;
       if (X.rankOf(e, "wake_edge") > 0) { wakeHits = P("wake_edge").hits || 2; wakeUntil = X.now() + (P("wake_edge").window || 3); }
       if (X.hasBuff(p, "salt_storm")) {
-        delete p.cooldowns[def.id];
+        /* v91f: dashes used to refresh at once, so a bot (or fast taps) dashed every frame: 152 dashes in 1.75 s, each an Afterblow
+           crit (T32 boss dead in 1.7 s). During The Unstill a dash now recharges in params.dashCd seconds (data/skilltrees-reaver.json). */
+        const dcd = Math.max(0, +P("salt_storm").dashCd || 0);
+        if (dcd > 0) p.cooldowns[def.id] = Math.min(p.cooldowns[def.id] || 0, dcd); else delete p.cooldowns[def.id];
         const cost = H().mana ? H().mana(def, rank) : 0; if (cost > 0 && e.sheet) p.mana = Math.min(e.sheet.mana, p.mana + cost);
         landingCut(e);
       }
