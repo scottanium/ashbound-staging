@@ -9,11 +9,17 @@
   "monsterXpMul": 2.85,
   "monsterXpPerLevel": 0.12,
   "notes": "At level 50 you have 100 skill points (2 at level 1, then +2 each level-up). With skillMaxRank 20 that is five skills maxed. Old saves keep their level and receive the missing skill points once on load (one extra point per level, including the +1 at level 1).",
+  "statRebase": {
+    "about": "v91d (docs/GEARSTAT-v91d.md): Paragon stat points went from 5 to 3 per level because gear stat lines now grow with item level. On load, a save that has not seen this id yet gets all its spent stat points back (base stats reset to the class start) and its stat point pool set to the new total: 5 per level after 1 + 3 per Paragon level, plus any extra points it had beyond the old total (test tools). Saves already on the new total are only marked, not reset. SAVE_VERSION is unchanged.",
+    "id": "v91d",
+    "from": { "statPerLevel": 5, "paragonStatPerLevel": 5 },
+    "toast": "Stats rebalanced: gear stats now grow with item level. Your {n} stat points are refunded. Spend them on the Character screen."
+  },
   "paragon": {
-    "about": "After level 50, leftover XP becomes Paragon XP. Hard cap is 100. Each Paragon level grants 5 spendable stat points (500 at the cap) and, every 5th level, 1 skill point (20 by Paragon 100). Automatic +2 maximum life per Paragon level (a regular passive, not a spell). +1% move speed every 10th Paragon level, applied after gear FRW has already been capped at 80%. Paragon never unlocks spell books.",
+    "about": "After level 50, leftover XP becomes Paragon XP. Hard cap is 100. Each Paragon level grants 3 spendable stat points (300 at the cap; 5 before v91d, see statRebase) and, every 5th level, 1 skill point (20 by Paragon 100). Automatic +2 maximum life per Paragon level (a regular passive, not a spell). +1% move speed every 10th Paragon level, applied after gear FRW has already been capped at 80%. Paragon never unlocks spell books.",
     "levelLimit": 100,
     "xpToNext": { "base": 16000, "perLevel": 500 },
-    "statPerLevel": 5,
+    "statPerLevel": 3,
     "skillPointsByCap": 20,
     "skillEvery": 5,
     "skillAmount": 1,

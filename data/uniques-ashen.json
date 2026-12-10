@@ -1,4 +1,5 @@
 {
+  "attributeCapAbout": "v91d (docs/GEARSTAT-v91d.md): gear attribute lines now grow with item level (tune.coreAttributeFactor), so an Ashen item's Strength/Dexterity/Vitality/Energy line tops out at 10 (staffs 12), the top of the Strength items; Energy lines top out at 8 (staffs 10) because Energy sits on 16 Ashen pieces against 7 for Strength, so a caster could fill every slot. Energy caster pieces had up to 24 and would have outgrown every other build.",
   "rules": {
     "about": "Level-50 Ashen versions of every unique, for harder endgame (rifts, later First Kiln, White Ash Mael). Originals are unchanged and cap at Fabled. Generated from data/items.json with the rules below. The light boss heal cap still applies, so a full Ashen Mythical kit is not immortal in rifts.",
     "idPrefix": "ashen_",
@@ -317,7 +318,7 @@
         "treeSkills": {
           "ember": 1
         },
-        "energy": 17,
+        "energy": 8,
         "fireResist": 43,
         "fireDamage": [
           7,
@@ -325,7 +326,7 @@
         ],
         "life": 38
       },
-      "ranges": {"energy": [14, 20], "fireResist": [36, 50], "fireDamage": [[6, 8], [12, 18]], "life": [32, 44]},
+      "ranges": {"energy": [6, 10], "fireResist": [36, 50], "fireDamage": [[6, 8], [12, 18]], "life": [32, 44]},
       "flavor": "The collar cracked when the tyrant did. The heat stayed.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -940,10 +941,10 @@
       "mods": {
         "mana": 48,
         "coldResist": 29,
-        "energy": 9,
+        "energy": 8,
         "magicFind": 18
       },
-      "ranges": {"mana": [40, 56], "coldResist": [24, 34], "energy": [7, 11], "magicFind": [15, 21]},
+      "ranges": {"mana": [40, 56], "coldResist": [24, 34], "energy": [6, 10], "magicFind": [15, 21]},
       "flavor": "Fished out of still water. It has the same look as the mere.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1149,12 +1150,12 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "vitality": 14,
+        "vitality": 10,
         "life": 48,
         "poisonResist": 24,
         "lifeRegen": 2.75
       },
-      "ranges": {"vitality": [12, 16], "life": [40, 56], "poisonResist": [20, 28]},
+      "ranges": {"vitality": [9, 11], "life": [40, 56], "poisonResist": [20, 28]},
       "flavor": "A root that decided to be a belt. It tightens when you are afraid.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1606,12 +1607,12 @@
       "mods": {
         "mana": 31,
         "fireDamagePercent": 19,
-        "energy": 15,
+        "energy": 8,
         "skills": {
           "cinder_spark": 3
         }
       },
-      "ranges": {"mana": [26, 36], "fireDamagePercent": [16, 22], "energy": [12, 18]},
+      "ranges": {"mana": [26, 36], "fireDamagePercent": [16, 22], "energy": [6, 10]},
       "flavor": "A ring that helps you throw Cinder Spark.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1650,11 +1651,11 @@
         "treeSkills": {
           "ember": 1
         },
-        "energy": 24,
+        "energy": 10,
         "castSpeed": 24,
         "enhancedDamage": 8
       },
-      "ranges": {"enhancedDamage": [7, 8], "energy": [19, 29], "castSpeed": [19, 29]},
+      "ranges": {"enhancedDamage": [7, 8], "energy": [8, 12], "castSpeed": [19, 29]},
       "flavor": "A kiln poker that never cooled. It throws two coals where you meant one.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1689,14 +1690,14 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "energy": 18,
+        "energy": 8,
         "mana": 54,
         "fireResist": 27,
         "skills": {
           "cinder_bloom": 3
         }
       },
-      "ranges": {"energy": [14, 22], "mana": [45, 63], "fireResist": [22, 32]},
+      "ranges": {"energy": [6, 10], "mana": [45, 63], "fireResist": [22, 32]},
       "flavor": "Soot-lined, warm at the brow. It drinks the heat of anything already burning.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1734,11 +1735,11 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "energy": 16,
+        "energy": 8,
         "castSpeed": 16,
         "fireDamagePercent": 16
       },
-      "ranges": {"energy": [13, 19], "castSpeed": [13, 19], "fireDamagePercent": [13, 19]},
+      "ranges": {"energy": [6, 10], "castSpeed": [13, 19], "fireDamagePercent": [13, 19]},
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -2181,11 +2182,11 @@
           5,
           11
         ],
-        "energy": 10,
+        "energy": 8,
         "mana": 22,
         "moveSpeed": 10
       },
-      "ranges": {"coldDamage": [[4, 6], [9, 13]], "energy": [8, 12], "mana": [18, 26], "moveSpeed": [8, 12]},
+      "ranges": {"coldDamage": [[4, 6], [9, 13]], "energy": [6, 10], "mana": [18, 26], "moveSpeed": [8, 12]},
       "flavor": "Worn by something that stepped out of its own shadow.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2523,7 +2524,7 @@
           6,
           14
         ],
-        "energy": 12,
+        "energy": 8,
         "attackRating": 40
       },
       "ranges": {
@@ -2542,8 +2543,8 @@
           ]
         ],
         "energy": [
-          10,
-          14
+          6,
+          10
         ],
         "attackRating": [
           32,
@@ -2842,7 +2843,7 @@
       "mods": {
         "castSpeed": 14,
         "mana": 32,
-        "energy": 14,
+        "energy": 8,
         "fireDamagePercent": 10
       },
       "ranges": {
@@ -2855,8 +2856,8 @@
           38
         ],
         "energy": [
-          11,
-          17
+          6,
+          10
         ],
         "fireDamagePercent": [
           8,
@@ -2992,7 +2993,7 @@
       "mods": {
         "moveSpeed": 28,
         "defense": 26,
-        "dexterity": 12,
+        "dexterity": 10,
         "allResist": 10
       },
       "ranges": {
@@ -3005,8 +3006,8 @@
           30
         ],
         "dexterity": [
-          10,
-          14
+          8,
+          12
         ],
         "allResist": [
           8,
@@ -3043,7 +3044,7 @@
       "slot": "belt",
       "mods": {
         "life": 44,
-        "vitality": 12,
+        "vitality": 10,
         "lifeRegen": 2.6,
         "allResist": 10
       },
@@ -3053,8 +3054,8 @@
           51
         ],
         "vitality": [
-          10,
-          14
+          8,
+          12
         ],
         "lifeRegen": [
           2.1,
@@ -3096,7 +3097,7 @@
         "life": 38,
         "mana": 36,
         "manaRegen": 2.6,
-        "energy": 10
+        "energy": 8
       },
       "ranges": {
         "life": [
@@ -3112,8 +3113,8 @@
           3.1
         ],
         "energy": [
-          8,
-          12
+          6,
+          10
         ]
       },
       "flavor": "Every ending gives a little time back.",
@@ -3196,7 +3197,7 @@
       "mods": {
         "mana": 44,
         "allSkills": 1,
-        "energy": 14,
+        "energy": 8,
         "coldResist": 22
       },
       "ranges": {
@@ -3205,8 +3206,8 @@
           51
         ],
         "energy": [
-          11,
-          17
+          6,
+          10
         ],
         "coldResist": [
           18,
@@ -3922,7 +3923,7 @@
       "mods": {
         "mana": 44,
         "castSpeed": 10,
-        "energy": 12,
+        "energy": 10,
         "lightningDamage": [
           5,
           12
@@ -3938,8 +3939,8 @@
           12
         ],
         "energy": [
-          10,
-          14
+          8,
+          12
         ],
         "lightningDamage": [
           [

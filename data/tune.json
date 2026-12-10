@@ -63,7 +63,8 @@
   "coreCrossStatClasses": ["cinder_warden"],
   "coreCrossStatAbout": "v91c (Scott Dec 9): in the classes listed, an Energy spell counts Energy + coreCrossStatPct % of Strength and a Strength attack or weapon skill counts Strength + coreCrossStatPct % of Energy, before coreStatK. Damage only (shields are not touched). Other classes are unchanged.",
   "coreVitLifePct": 0.15,
-  "coreAttributeFactor": 0,
+  "coreAttributeFactor": 0.14,
+  "coreAttributeAbout": "v91d (docs/GEARSTAT-v91d.md): gear Strength/Dexterity/Vitality/Energy lines grow with item level x rarity like other stats, at 0.14 of the full rate: printed value x (1 + (levelPower x rarityPower x budget - 1) x 0.14). Awaken stage still ignored (power.json stageAttributeFactor 0). The item card shows the grown number; nothing hidden. Paired with fewer Paragon stat points (progress.json) so the level 50 stat total stays about the same. coreSkillPct.cinder_spark 320 -> 290 in v91d: Ember casters fill every slot with Energy gear and came out 15-19% faster on the boss bench.",
   "damageModelAbout": "v90r (Scott + Tink, docs/DAMAGE-BUDGET.md): 'baseline' = the live damage chain. 'core' = the proposed model, for the bench only until Scott approves: no Strength on the weapon line, no tree '+x% per point' terms, ONE core-stat term final x (1 + stat x coreStatK) with Strength for attacks / weapon skills and Energy for spells, the tree +% joins Enhanced Damage in one additive pool, spells scale from their rank damage + the gear elemental share (spellFlatMul; v90w removed the hidden weapon item-power multiplier), Vitality adds coreVitLifePct % max life per point, gear attributes get coreAttributeFactor of the item-power growth (0 = none).",
   "coreCritPerDex": 0.1,
   "coreCritCap": 35,
@@ -77,7 +78,7 @@
   "coreSkillPct": {
     "ash_strike": 60,
     "anvil_bash": 340,
-    "cinder_spark": 320
+    "cinder_spark": 290
   },
   "coreSigConsume": {
     "anvil_bash": 25

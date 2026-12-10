@@ -6,6 +6,25 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91d": {
+      "title": "What's new in v91d",
+      "intro": "Gear stats matter now: Strength, Dexterity, Vitality and Energy lines on gear grow with item level and rarity.",
+      "lookAt": [
+        {
+          "what": "Gear stat lines",
+          "where": "Open any high-level item card, then the Strength or Energy help on the character sheet.",
+          "feel": "A level 50 Mythical item's +10 Strength now reads about +48. At level 50 Paragon 100, gear gives about a third of your main stat."
+        }
+      ],
+      "items": [
+        { "id": "gear_attr", "text": "Strength, Dexterity, Vitality and Energy lines on gear grow with item level and rarity. The item card shows the real number." },
+        { "id": "paragon_pts", "text": "Paragon levels give 3 stat points instead of 5, so your level 50 total stays about the same." },
+        { "id": "refund", "text": "Characters with Paragon levels get all their stat points back once, to spend again." },
+        { "id": "energy_lines", "text": "Ashen Energy lines top out at 8 (staffs 10) and other Ashen stat lines at 10 (staffs 12)." },
+        { "id": "kd", "text": "Kiln's Due: Brand and Ember skills get 1.1x (was 1.2x). Iron Call, Anvil Bash and tanking are unchanged." },
+        { "id": "spark", "text": "Cinder Spark deals 290% (was 320%), because Energy gear now adds much more Energy." }
+      ]
+    },
     "v91c": {
       "title": "What's new in v91c",
       "intro": "Warden spells now also gain half your Strength, and Warden attacks gain half your Energy.",
