@@ -282,13 +282,14 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "For 10 seconds, dashes cost nothing and refresh at once. Each dash lands a full-circle cut that uses Salt Cut's damage.",
+      "about": "For {duration} seconds, dashes cost nothing and recharge in {dashCd} s. Each dash lands a full-circle cut that uses Salt Cut's damage.",
       "notes": [
         "Also +{frw}% move speed while it lasts."
       ],
       "params": {
-        "duration": 10,
-        "frw": 35
+        "duration": 14,
+        "frw": 35,
+        "dashCd": 0.4
       }
     },
     {

@@ -6,6 +6,36 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91f": {
+      "title": "What's new in v91f",
+      "intro": "Two boss fights that ended far too fast or never ended are fixed.",
+      "lookAt": [
+        {
+          "what": "Reaver edge",
+          "where": "Quick build Reaver edge, then a T32 rift boss.",
+          "feel": "The Unstill lasts 14 seconds and dashes recharge in 0.4 seconds while it is up. The boss takes about 12 seconds instead of under 2."
+        },
+        {
+          "what": "Stalker poison",
+          "where": "Quick build Stalker snare, then a T32 rift boss.",
+          "feel": "Poison now ticks on a foe you keep hitting. The boss dies in about 30 seconds instead of never."
+        }
+      ],
+      "items": [
+        {
+          "id": "unstill",
+          "text": "The Unstill: dashes recharge in 0.4 s while it lasts (they used to refresh at once), and it lasts 14 s (was 10)."
+        },
+        {
+          "id": "poison_tick",
+          "text": "Poison keeps ticking when a new dose lands on the same foe. Before, every hit restarted the tick, so a foe hit often took almost no poison damage."
+        },
+        {
+          "id": "spring_jaw",
+          "text": "Spring Jaw: each snare's poison hits for x3.0, +0.2 per rank (was x2.76, +0.096 per rank). At rank 22 that is x7.2 (was x4.8)."
+        }
+      ]
+    },
     "v91e": {
       "title": "What's new in v91e",
       "intro": "Quick build now gives every build its best charms, and the builds that had no main-stat gear lines get them.",
