@@ -82,14 +82,45 @@
     if (aff.honeMul > 0 && aff.honeMul !== 1 && m) { var hk = aff.honeMul * (aff.roll || 1), o = {}; for (var k in m) { var v = m[k]; o[k] = k === "skills" ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * hk); }) : (typeof v === "number" ? Math.round(v * hk * 10) / 10 : v); } return o; }
     return m;
   }
-  function frwClamp(v) {
+  /* r107: Faster Run from temporary on-kill haste buffs (ids starting with affix.frwBuffIdPrefixes). */
+  function hasteBuffFrw(player) {
+    var pre = affix().frwBuffIdPrefixes || ["fx-haste-"], sum = 0;
+    ((player && player.buffs) || []).forEach(function (b) {
+      if (!b || !b.mods || !(b.mods.frw > 0) || !(b.remaining > 0)) return;
+      if (pre.some(function (x) { return String(b.id || "").indexOf(x) === 0; })) sum += b.mods.frw;
+    });
+    return sum;
+  }
+  function frwClamp(v, player) {
     var a = affix();
     var lo = a.frwFloor, hi = a.frwCap;
+    var buff = player && a.frwBuffCap != null ? hasteBuffFrw(player) : 0;
+    var gearOnly = (Number(v) || 0) - buff; if (gearOnly < lo) gearOnly = lo; if (gearOnly > hi) gearOnly = hi;
+    if (player) { lastFrw.gear = gearOnly; lastFrw.buff = buff; }
+    if (buff > 0) {
+      var gear = (Number(v) || 0) - buff;
+      if (gear < lo) gear = lo;
+      if (gear > hi) gear = hi;
+      var tot = Math.min(a.frwBuffCap, gear + buff);
+      if (player) lastFrw.total = Math.max(lo, tot);
+      return Math.max(lo, tot);
+    }
+    if (player) lastFrw.total = Math.max(lo, Math.min(hi, Number(v) || 0));
     if (v < lo) return lo;
     if (v > hi) return hi;
     return v;
   }
-
+  var lastFrw = { gear: 0, buff: 0, total: 0 };
+  function frwInfo() { return { gear: lastFrw.gear, buff: lastFrw.buff, total: lastFrw.total }; }
+  /* r107: the real Faster Run a haste buff of `move` % adds on top of the hero's current state (gear and any haste buff already up). */
+  function hasteGain(player, move) {
+    var a = affix();
+    var gear = lastFrw.gear, cur = hasteBuffFrw(player);
+    var cap = a.frwBuffCap == null ? 1e9 : a.frwBuffCap;
+    var before = cur > 0 ? Math.max(a.frwFloor, Math.min(cap, gear + cur)) : gear;
+    var after = Math.max(a.frwFloor, Math.min(cap, gear + cur + (Number(move) || 0)));
+    return Math.max(0, Math.round(after - before));
+  }
   function stamMax(vit) {
     var s = stamina();
     return s.maxBase + (Number(vit) || 0) * s.perVitality;
@@ -173,7 +204,7 @@
   root.ABFeel = {
     cfg, attack, hit, move, stamina, bootMove, affix,
     swingTime, skillSwing, recoveryMul, pressLatch, strikeOverHit, attackPeriod, strikeFrame, hitStopFor,
-    itemRank, bootPct, bootImplicitAffix, affixMods, frwClamp,
+    itemRank, bootPct, bootImplicitAffix, affixMods, frwClamp, frwInfo, hasteGain,
     stamMax, ensure, tickStamina,
     topSpeed, speeds, approach, gaitFromSpeed
   };

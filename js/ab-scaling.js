@@ -145,7 +145,10 @@
       if (dmgSkill) {
         var cs = (via.indexOf("weapon") >= 0 || sk.usesWeapon) ? "strength" : "energy";
         var shc = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet, cv = shc ? (cs === "strength" ? shc.str : shc.ene) || 0 : 0, ck = TU.coreStatK || 0;
-        out.push(fill(L.coreLine || "+{tot}% damage from {stat} (+{pct}% per point).", { tot: fmtPct(cv * ck * 100), pct: fmtPct(ck * 100), stat: statFull(cs) }));
+        /* v91c: classes in tune.coreCrossStatClasses (Warden) also count a share of the other stat; the total and the extra line use the same ABTree.coreStat the damage uses */
+        var cf = (root.ABTree && ABTree.crossFrac && shc) ? ABTree.crossFrac(root.ASHBOUND.state) : 0, os = cs === "strength" ? "energy" : "strength", ov = shc ? (os === "strength" ? shc.str : shc.ene) || 0 : 0;
+        /* v91d integration: the cross-stat share rides on the same line (one line, so the tip's fit pass keeps every number note): "(+x% per point; includes 50% of Energy)" */
+        out.push(fill(cf > 0 ? (L.coreCrossLine || "+{tot}% damage from {stat} (+{pct}% per point; includes {share}% of your {other}).") : (L.coreLine || "+{tot}% damage from {stat} (+{pct}% per point)."), { tot: fmtPct((cv + Math.max(0, ov) * cf) * ck * 100), pct: fmtPct(ck * 100), stat: statFull(cs), share: fmtPct(cf * 100), other: statFull(os), bonus: fmtPct(Math.max(0, ov) * cf * ck * 100) }));
       }
     }
     return out;

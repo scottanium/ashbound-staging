@@ -21,6 +21,20 @@
       gap: d.gap != null ? +d.gap : 12
     };
   }
+  // v91d: hold + to add fast, and the +N button. Timings: data/ui.json characterSheet.statHold. Labels: data/stats.json text.
+  function statBulk() {
+    var d = ((data().ui || {}).characterSheet || {}).statHold || {}, T = labels().text || {};
+    return {
+      delayMs: d.delayMs != null ? +d.delayMs : 300,
+      startGapMs: d.startGapMs != null ? +d.startGapMs : 150,
+      minGapMs: d.minGapMs != null ? +d.minGapMs : 50,
+      accel: d.accel != null ? +d.accel : 0.8,
+      bulkN: d.bulkN != null ? +d.bulkN : 10,
+      slopPx: d.slopPx != null ? +d.slopPx : 12,
+      plusN: T.plusN || "+{n}",
+      plusNAria: T.plusNAria || "Add {n} to {stat}"
+    };
+  }
   function labels() {
     var file = data().stats || {}, tab = (data().ui || {}).statsTab || {};
     return Object.assign({}, tab, file);
@@ -39,9 +53,82 @@
     o.ui.statPreview = stat || null;
     o.ui.rev++;
   }
+  // v91d: hold-to-add-fast state. One pointer at a time.
+  var rep = null;          // { id, el, stat, timer, gap, added, x, y, left }
+  var swallowClick = false, swallowTimer = null;
+  var bulkPress = null;    // press on a +N button, consumed by its click
+
+  function pointsLeft() {
+    var o = root.ASHBOUND && root.ASHBOUND.state;
+    return o && o.player ? (o.player.statPoints || 0) : 0;
+  }
+  function addPoints(stat, n) {
+    n = Math.min(n, pointsLeft());
+    if (n < 1 || !api.act) return 0;
+    for (var i = 0; i < n; i++) api.act("stat", { stat: stat });
+    return n;
+  }
+  function stepBtn(ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest(".cs-sheet .plus, .cs-sheet .cs-plusn");
+    if (!t) return null;
+    if (t.getAttribute("data-act") === "statbulk") return t;
+    if (t.getAttribute("data-act") === "stat" && t.getAttribute("data-stat")) return t;
+    return null;
+  }
+  // The panel re-renders after every point, so the pressed button may be a detached node: find its replacement.
+  function liveEl(r) {
+    if (r.el && r.el.isConnected) return r.el;
+    var sel = (r.bulk ? '.cs-sheet .cs-plusn[data-stat="' + r.stat + '"]' : '.cs-sheet .plus[data-stat="' + r.stat + '"]');
+    var el = document.querySelector(sel);
+    if (el) r.el = el;
+    return el;
+  }
+  function inside(el, x, y, slop) {
+    if (!el || !el.isConnected) return false;
+    var r = el.getBoundingClientRect();
+    return x >= r.left - slop && x <= r.right + slop && y >= r.top - slop && y <= r.bottom + slop;
+  }
+  function swallow() {
+    swallowClick = true;
+    clearTimeout(swallowTimer);
+    swallowTimer = setTimeout(function () { swallowClick = false; }, 700);
+  }
+  function stopRepeat() {
+    if (!rep) return;
+    clearTimeout(rep.timer);
+    if (rep.added > 0) swallow();
+    rep = null;
+  }
+  function tick() {
+    if (!rep) return;
+    var mine = rep;
+    var SB = statBulk();
+    liveEl(rep);
+    if (!inside(rep.el, rep.x, rep.y, SB.slopPx) || pointsLeft() < 1) { stopRepeat(); return; }
+    rep.added += addPoints(rep.stat, 1);
+    if (rep !== mine) return; // released (or cancelled) while this step was adding
+    rep.gap = Math.max(SB.minGapMs, rep.gap * SB.accel);
+    rep.timer = setTimeout(tick, rep.gap);
+  }
   function onDown(ev) {
-    var t = ev.target && ev.target.closest && ev.target.closest("[data-act=stat][data-stat]");
-    if (!t || !enabled()) return;
+    if (!enabled()) return;
+    if (rep) stopRepeat();
+    var sb = stepBtn(ev);
+    if (sb) {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      var SB = statBulk();
+      if (sb.getAttribute("data-act") === "statbulk") {
+        // +N: adds on release (its click), never repeats. Remember the press so a ghost click can't add again.
+        bulkPress = { id: ev.pointerId, el: sb, stat: sb.getAttribute("data-stat"), bulk: true };
+        return;
+      }
+      rep = { id: ev.pointerId, el: sb, stat: sb.getAttribute("data-stat"), added: 0, gap: SB.startGapMs, x: ev.clientX, y: ev.clientY, timer: null };
+      rep.timer = setTimeout(function () { tick(); }, SB.delayMs);
+      return;
+    }
+    // Hold-to-preview moved off the + button: hold the stat name / card instead.
+    var t = ev.target && ev.target.closest && ev.target.closest(".cs-sheet [data-act=stat][data-stat]");
+    if (!t) return;
     var L = layout(), stat = t.getAttribute("data-stat");
     blockClick = false;
     clearTimeout(holdTimer);
@@ -50,12 +137,47 @@
       setPreview(stat);
     }, L.previewHoldMs);
   }
-  function onUp() {
+  function onMove(ev) {
+    if (!rep || ev.pointerId !== rep.id) return;
+    rep.x = ev.clientX; rep.y = ev.clientY;
+    if (!inside(liveEl(rep), rep.x, rep.y, statBulk().slopPx)) { rep.left = true; stopRepeat(); }
+  }
+  function onUp(ev) {
+    if (rep && (ev.pointerId == null || ev.pointerId === rep.id)) {
+      var out = rep.left || ev.type === "pointercancel" || !inside(liveEl(rep), ev.clientX, ev.clientY, statBulk().slopPx);
+      var added = rep.added;
+      stopRepeat();
+      // Released outside the + (or cancelled): the browser sends no click for this press, so don't keep a swallow
+      // pending that would eat the player's next tap.
+      if (out && added > 0) { swallowClick = false; clearTimeout(swallowTimer); }
+    }
+    if (bulkPress && (ev.pointerId == null || ev.pointerId === bulkPress.id)) {
+      if (ev.type === "pointercancel" || !inside(liveEl(bulkPress), ev.clientX, ev.clientY, statBulk().slopPx)) bulkPress = null;
+    }
     clearTimeout(holdTimer);
     holdTimer = null;
     if (blockClick) setPreview(null);
   }
   function onClick(ev) {
+    var t = ev.target;
+    var bulk = t && t.closest && t.closest('.cs-sheet [data-act="statbulk"]');
+    if (bulk) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var bp = bulkPress; bulkPress = null;
+      swallowClick = false; clearTimeout(swallowTimer);
+      if (!bp) return; // no matching press on this +N (e.g. a ghost click): ignore
+      addPoints(bulk.getAttribute("data-stat"), Math.max(1, +bulk.getAttribute("data-n") || statBulk().bulkN));
+      return;
+    }
+    if (swallowClick) {
+      swallowClick = false;
+      clearTimeout(swallowTimer);
+      ev.preventDefault();
+      ev.stopPropagation();
+      blockClick = false;
+      return;
+    }
     if (!blockClick) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -65,8 +187,10 @@
     if (listening) return;
     listening = true;
     document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointermove", onMove, true);
     document.addEventListener("pointerup", onUp, true);
     document.addEventListener("pointercancel", onUp, true);
+    root.addEventListener("blur", function () { stopRepeat(); });
     document.addEventListener("click", onClick, true);
   }
 
@@ -101,6 +225,7 @@
     return txt;
   }
 
+  function f0(r, t) { var f = api.met && api.met[r.metric]; try { return f ? Number(f(t)) || 0 : 0; } catch (e) { return 0; } }
   function derivedLine(r, t, t2, T) {
     var f = api.met && api.met[r.metric];
     if (!f) return "";
@@ -125,6 +250,13 @@
     var plus = live
       ? '<span class="plus live" data-act="stat" data-stat="' + a.id + '" aria-label="Add ' + esc(a.label) + '">+</span>'
       : "";
+    var SB = statBulk(), plusN = "";
+    if (live && SB.bulkN > 1) {
+      var nAdd = Math.min(SB.bulkN, e.statPoints || 0);
+      plusN = '<button type="button" class="cs-plusn live" data-act="statbulk" data-stat="' + a.id + '" data-n="' + nAdd + '" aria-label="'
+        + esc(SB.plusNAria.split("{n}").join(String(nAdd)).split("{stat}").join(a.label)) + '">'
+        + esc(SB.plusN.split("{n}").join(String(nAdd))) + "</button>";
+    }
     var act = live ? ' data-act="stat" data-stat="' + a.id + '"' : ' data-act="explain" data-key="' + a.id + '"';
     var h = [];
     h.push('<section class="stat-card stat-card-attr' + (live ? " live" : "") + '"' + (live ? ' data-act="stat" data-stat="' + a.id + '"' : "") + ">");
@@ -132,8 +264,10 @@
     h.push('<div class="stat-row">');
     h.push('<button type="button" class="stat' + (live ? " live" : "") + (o.ui.explain === a.id ? " is-sel" : "") + '"' + act + ' aria-label="' + (live ? "Add " : "") + esc(a.label) + '">');
     h.push('<span class="stat-name"><span>' + esc(a.label) + "</span><strong>" + br.total + "</strong></span>");
+    h.push("</button>");
     h.push(plus);
-    h.push("</button></div></h3>");
+    h.push(plusN);
+    h.push("</div></h3>");
     var boost = (root.ABScale && root.ABScale.sheetLine) ? root.ABScale.sheetLine(a.id) : "";
     if (boost) h.push('<div class="small ab-scale-boost">' + esc(boost) + "</div>");
     h.push('<div class="cs-attr-detail">');
@@ -158,6 +292,13 @@
     var core = ((data().tune || {}).damageModel === "core") && h.coreText; /* v90w: the core damage model's real rule (data/content.json statHelp.*.coreText) */
     var tu = data().tune || {}, tx = core ? String(h.coreText).split("{statPct}").join(String(Math.round((tu.coreStatK || 0) * 1000) / 10)).split("{critPerDex}").join(String(tu.coreCritPerDex || 0)).split("{critCap}").join(String(tu.coreCritCap || 0)).split("{dmgMul}").join(String(tu.playerDmgMul || 1)) : h.text;
     out.push('<p class="sh-text">' + esc(tx) + "</p>");
+    /* v91c: Warden cross-stat line (data/tune.json coreCrossStatClasses / coreCrossStatPct), same numbers the damage uses */
+    var cfx = (core && h.coreCrossText && window.ABTree && ABTree.crossFrac) ? ABTree.crossFrac(o) : 0;
+    if (cfx > 0) {
+      var cst = (o.sheet && (key === "strength" ? o.sheet.str : o.sheet.ene)) || 0, cxn = "";
+      { var cdef = ((data().classes && (data().classes.classes || data().classes)) || []).filter(function (x) { return x && e && x.id === e.classId; })[0]; cxn = cdef ? String(cdef.name).replace(/^Cinder\s+/, "") : ""; }
+      out.push('<p class="sh-text">' + esc(String(h.coreCrossText).split("{cls}").join(cxn).split("{crossPct}").join(String(Math.round(cfx * 100))).split("{crossDmg}").join(String(Math.round(Math.max(0, cst) * cfx * (tu.coreStatK || 0) * 1000) / 10))) + "</p>");
+    }
     if (br) {
       out.push('<div class="small muted sh-break">' + esc(T.base || "Base") + " " + br.base + " \xB7 " + esc(T.gear || "Gear") + " " + (br.gear >= 0 ? "+" : "") + br.gear + " \xB7 " + esc(T.bonus || "Bonus") + " " + (br.bonus >= 0 ? "+" : "") + br.bonus + "</div>");
       var rows = (a.perPoint || []).concat(mainBonusRows(a.id, o));
@@ -185,6 +326,11 @@
         continue;
       }
       rows.push(derivedLine(r, t, t2, T));
+      /* r107: the boss sustain cap, with its real number, under Life stolen per hit (data/sustain.json display). */
+      var sm = (((data().sustain || {}).display || {}).sheetMetrics) || [];
+      if (sm.indexOf(r.metric) >= 0 && root.ABSustain && ABSustain.bossCapNote && f0(r, t) > 0) {
+        rows.push('<div class="stat-line small ab-boss-cap-note" data-boss-cap="1"><span>' + esc(r.label + ": " + ABSustain.bossCapNote()) + "</span></div>");
+      }
     }
     return '<section class="stat-card"><h3>' + esc(g.title) + "</h3>"
       + (g.note ? '<div class="small muted">' + esc(g.note) + "</div>" : "")

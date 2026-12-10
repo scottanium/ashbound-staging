@@ -55,13 +55,16 @@
     var life = (sh && sh.life) || p.hp || 0;
     var t = nowT(state);
     var vsBoss = fightingBoss(state);
-    if (vsBoss) {
+    /* r107 (owner decision): on-kill healing (unique life_on_kill and the affix Life per Kill, both kind "kill") skips the boss
+       sustain cap and does not use up its budget. On-hit heals and leech keep the cap. data/sustain.json killSkipsBossCap. */
+    var killSkip = opts.kind === "kill" && rules().killSkipsBossCap !== false;
+    if (vsBoss && !killSkip) {
       if (opts.kind === "leech") amount *= (rules().bossLeechMul != null ? rules().bossLeechMul : 0.5);
       var window = rules().window || 1;
       var room = Math.max(0, capFor(state) - usedSince(t, window));
       amount = Math.min(amount, room);
     }
-    if (amount > 0) log.push({ t: t, amount: amount, kind: opts.kind || "heal" });
+    if (amount > 0 && !killSkip) log.push({ t: t, amount: amount, kind: opts.kind || "heal" });
     var before = p.hp || 0;
     p.hp = Math.min(life, before + amount);
     return p.hp - before;
@@ -69,12 +72,88 @@
 
   function reset() { log = []; }
 
+  /* r107: player-facing note for the boss cap (data/sustain.json display). */
+  function disp() { return rules().display || {}; }
+  function bossCapNote() {
+    var tpl = disp().bossCapNote || "capped at {pct}% of max life per second while a boss is alive";
+    var pct = Math.round((rules().bossHealPerSec || 0.04) * 1000) / 10;
+    return String(tpl).split("{pct}").join(String(pct));
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var NOTE_CLS = "ab-boss-cap-note";
+  function noteHtml() { return '<span class="' + NOTE_CLS + '" data-boss-cap="1"> (' + esc(bossCapNote()) + ")</span>"; }
+  function css() {
+    if (!root.document || document.getElementById("ab-sustain-style")) return;
+    var st = document.createElement("style"); st.id = "ab-sustain-style";
+    st.textContent = "." + NOTE_CLS + "{font-weight:400;opacity:.8;font-size:.9em}";
+    document.head.appendChild(st);
+  }
+  /* Item cards: abModLines (index.html Io) makes the stat lines. Append the note after a Life Stolen per Hit line. */
+  /* mods = one affix's mods; base = the original line builder (index.html Io). */
+  function modLines(mods, base) {
+    var out = (base || root.abModLines)(mods);
+    try {
+      var keys = disp().itemModKeys || ["lifeLeech"];
+      if (!mods || !Array.isArray(out)) return out;
+      var hit = keys.some(function (k) { return mods[k] != null && (Array.isArray(mods[k]) ? mods[k][1] : mods[k]) > 0; });
+      if (!hit) return out;
+      return out.map(function (l) {
+        if (typeof l !== "string" || !/Life Stolen per Hit/.test(l) || l.indexOf(NOTE_CLS) >= 0) return l;
+        /* the card escapes each line (R(i)), so the note is plain text here */
+        return l.replace(/\.?$/, "") + " (" + bossCapNote() + ")";
+      });
+    } catch (e) { return out; }
+  }
+  function wrapModLines() {
+    if (typeof root.abModLines !== "function" || root.abModLines.__sustain) return;
+    var orig = root.abModLines;
+    var w = function (mods) {
+      var out = orig.apply(this, arguments);
+      try {
+        var keys = disp().itemModKeys || ["lifeLeech"];
+        if (!mods || !Array.isArray(out)) return out;
+        var hit = keys.some(function (k) { return mods[k] != null && (Array.isArray(mods[k]) ? mods[k][1] : mods[k]) > 0; });
+        if (!hit) return out;
+        return out.map(function (l) { return (typeof l === "string" && /Life Stolen per Hit/.test(l) && l.indexOf(NOTE_CLS) < 0) ? l + noteHtml() : l; });
+      } catch (e) { return out; }
+    };
+    w.__sustain = true; root.abModLines = w;
+  }
+  /* Unique life_on_hit (Warm Return) text. */
+  function wrapEffects() {
+    if (!root.ABEffects || !ABEffects.tooltipHtml || ABEffects.__sustainNote) return;
+    ABEffects.__sustainNote = true;
+    var orig = ABEffects.tooltipHtml;
+    ABEffects.tooltipHtml = function (item) {
+      var html = orig.apply(this, arguments) || "";
+      try {
+        var types = disp().uniqueEffectTypes || ["life_on_hit"];
+        var has = false;
+        [ABEffects.resolved && ABEffects.resolved(item), ABEffects.resolvedCapstone && ABEffects.resolvedCapstone(item),
+          ABEffects.lockedCapstone && ABEffects.lockedCapstone(item)].forEach(function (r) { if (r && r.type && types.indexOf(r.type.id) >= 0) has = true; });
+        if (has && html.indexOf(NOTE_CLS) < 0) {
+          /* end of the sentence: "Hits restore X% of max life (Y life)." */
+          var re = /(Hits restore[^<]*?life\))\.?(?=<|$)/;
+          html = re.test(html) ? html.replace(re, "$1" + noteHtml()) : html;
+        }
+      } catch (e) {}
+      return html;
+    };
+  }
+  function installNotes() { css(); wrapModLines(); wrapEffects(); }
+  if (root.document) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installNotes); else installNotes();
+    root.addEventListener && root.addEventListener("load", installNotes);
+  }
+
   root.ABSustain = {
     applyLife: applyLife,
     fightingBoss: fightingBoss,
     capFor: capFor,
     used: function (state) { return usedSince(nowT(state), (rules().window || 1)); },
     rules: rules,
-    reset: reset
+    reset: reset,
+    bossCapNote: bossCapNote,
+    modLines: modLines
   };
 })(typeof window !== "undefined" ? window : globalThis);

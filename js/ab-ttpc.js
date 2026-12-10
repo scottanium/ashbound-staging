@@ -480,6 +480,16 @@
     return own[0] || null;
   }
 
+  /* v91c (Scott t1551u): Kiln's Due's multiplier per skill, from data (rules.items.kilns_due): skillMul for Brand and Ember skills; wardenSkillMul for the extraSkills (Iron Call, Anvil Bash);
+     tankSkillMul for every listed skill while tanking (Warden tree points >= both other trees, the same test as the core tank role). 0 = the skill is not on the list. */
+  function tankRole(p) { var pt = p && p.tree && p.tree.pts; if (!pt) return false; var w = pt.warden || 0; return w > 0 && w >= (pt.brand || 0) && w >= (pt.ember || 0); }
+  function kdMul(p, sid) {
+    if (!sid || skillList("kilns_due").indexOf(sid) < 0) return 0;
+    var c = T("kilns_due"), base = c.skillMul || 2, m = base;
+    if (tankRole(p) && c.tankSkillMul > 0) m = c.tankSkillMul;
+    else if ((c.extraSkills || []).indexOf(sid) >= 0 && c.wardenSkillMul > 0) m = c.wardenSkillMul;
+    return m > 1 ? m : 0; /* v91c: a multiplier of 1 or less is off (no bucket entry, no popup line, no item text) */
+  }
   // ---- preDamage (outgoing player damage) -------------------------------------
   function preDamage(e, target, a) {
     if (!on() || !e || !e.player || !a || a.source !== "player" || target === e.player || target.friendly) return;
@@ -491,7 +501,7 @@
 
     // Kiln's Due: Brand / spark / challenge skill hits at pre-fix Fang height
     if (w.kilns_due && sid && !proc) {
-      if (skillList("kilns_due").indexOf(sid) >= 0) bk(a, "pay", T("kilns_due").skillMul || 2);
+      var kdm = kdMul(p, sid); if (kdm > 0) bk(a, "pay", kdm);
     }
     // Sunderwrists: armor shred stacks (the shred from earlier hits)
     if (target._ttpcShred && target._ttpcShredT > 0 && !a.minion) {
@@ -539,7 +549,8 @@
   function alwaysOn(p, sid) {
     var out = []; if (!on() || !p) return out; var w = W(p);
     var dp = dealtPctOf(p); if (dp > 0) out.push({ id: "dealt", name: (TX().dealtName || "Class weapon"), bucket: "pool", k: 1 + dp / 100 });
-    if (w.kilns_due && sid && skillList("kilns_due").indexOf(sid) >= 0) out.push({ id: "kilns_due", name: ((defOf("kilns_due") || {}).name) || "Kiln's Due", bucket: "pay", k: T("kilns_due").skillMul || 2 });
+    var kdk = w.kilns_due && sid ? kdMul(p, sid) : 0;
+    if (kdk > 0) out.push({ id: "kilns_due", name: ((defOf("kilns_due") || {}).name) || "Kiln's Due", bucket: "pay", k: kdk });
     if (w.open_palms) { var sd = shieldDefense(p.equipment && p.equipment.offhand); if (sd > 0) { var oc = T("open_palms"), b = Math.min(oc.maxBonusPct || 60, sd * (oc.perDefensePct || 0.08)); if (S.palmsSpentT > 0) b *= 1 - (oc.spendPct || 50) / 100; out.push({ id: "open_palms", name: ((defOf("open_palms") || {}).name) || "Open Palms", bucket: "pool", k: 1 + b / 100 }); } }
     return out;
   }
@@ -896,9 +907,9 @@
   function fillVars(text, item) {
     var id = item.uniqueId, c = T(id);
     return String(text).replace(/\{(\w+)\}/g, function (_, k) {
-      if (k === "skillMulText") { /* v89f: plain wording from the multiplier (2 = double damage); data rules.text.mulWords / mulFormat */
-        var mul = c.skillMul, tx0 = TX(), words = tx0.mulWords || {}, key = String(mul);
-        return words[key] || fmtTx(tx0.mulFormat || "{n}x damage", { n: fmtNum(mul) });
+      if (k === "skillMulText" || k === "wardenMulText" || k === "tankMulText") { /* v89f: plain wording from the multiplier (2 = double damage); data rules.text.mulWords / mulFormat. v91c: Kiln's Due's warden / tank numbers */
+        var mul = k === "wardenMulText" ? (c.wardenSkillMul || c.skillMul) : k === "tankMulText" ? (c.tankSkillMul || c.skillMul) : c.skillMul, tx0 = TX(), words = tx0.mulWords || {}, key = String(mul);
+        return words[key] || fmtTx(tx0.mulFormat || "{n}x damage", { n: String(Math.round(mul * 100) / 100) }); /* v91c: two decimals so 1.35 / 1.25 print as written */
       }
       if (k === "pct") {
         var type = { rowmother: "rowmother", echo_palms: "delayed_echo", splitreed: "splitreed", firstblow_targe: "firstblow", feintboard: "feintboard" }[id];
@@ -964,6 +975,8 @@
           if (spec && rc) {
             Object.keys(rc).forEach(function (k) { if ((typeof rc[k] === "number") && spec[k] == null) { spec[k] = rc[k]; lent.push(k); } });
             if (rc.skillMul != null && spec.skillMulText == null) { spec.skillMulText = fillVars("{skillMulText}", item); lent.push("skillMulText"); }
+            if (rc.skillMul != null && spec.wardenMulText == null) { spec.wardenMulText = fillVars("{wardenMulText}", item); lent.push("wardenMulText"); }
+            if (rc.skillMul != null && spec.tankMulText == null) { spec.tankMulText = fillVars("{tankMulText}", item); lent.push("tankMulText"); }
           }
         }
       } catch (err0) { /* card still renders */ }

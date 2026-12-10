@@ -121,6 +121,23 @@
     var cap = P().ilvlCap || 54;
     return Math.max(1, Math.min(cap, n | 0));
   }
+  /* v91d rollctl (Scott pt1564u): test gear matches real gear. Non-class items top out at the rift drop cap,
+     power.endgame.riftMlvl.max (54). Class weapons only exist at rules.classWeapon.ilvl (80, js/ab-ttpc.js lockClassWeapon).
+     Quick build keeps its own capIlvl (testkitPresets.ilvlCap). */
+  function riftIlvlMax() {
+    var m = ((((D().power || {}).endgame) || {}).riftMlvl || {}).max;
+    return m > 0 ? m : (P().ilvlCap || 54);
+  }
+  function cwIlvlTop() { return (root.ABTtpc && ABTtpc.cwIlvl) ? ABTtpc.cwIlvl() : 80; }
+  function rowIsClassWeapon(row, it) {
+    if (row && (row.kind === "classWeapon" || (row.def && (row.def.classWeapon || row.def.superUnique)))) return true;
+    if (it && (it.classWeapon || it.superUnique)) return true;
+    return false;
+  }
+  /* ceiling of the item level box for the picked row (no pick: the non-class ceiling) */
+  function vendorIlvlCeiling(row, it) { return rowIsClassWeapon(row, it) ? cwIlvlTop() : riftIlvlMax(); }
+  function capVendorIlvl(n, row, it) { return Math.max(1, Math.min(vendorIlvlCeiling(row, it), n | 0)); }
+  function pickedRow() { return V.pick ? catalog().find(function (r) { return r.id === V.pick; }) : null; }
 
   function setLevelAndParagon(p, level, para) {
     var maxL = (B && B.maxLevel) || (root.ABProgress && ABProgress.maxLevel && ABProgress.maxLevel()) || 50;
@@ -1106,6 +1123,13 @@
       });
       return rows;
     }
+    if (cat === "potion") {
+      /* v91c: health flasks, same tiers the town stall and ground pickups use (data/ui.json flasks.heal.tiers). They go to the belt, never the bag. */
+      ((root.ABFlasks && ABFlasks.healCfg && ABFlasks.healCfg().tiers) || []).forEach(function (t) {
+        add({ kind: "potion", id: "life:" + t.id, name: (t.name || t.id) + " of Blood", tag: "Lv " + (t.minLevel || 1) + "+", slot: "", level: t.minLevel || 1 });
+      });
+      return rows;
+    }
     if (cat === "unique" || cat === "ashen" || cat === "classWeapon" || cat === "all") {
       uniques().forEach(function (u) {
         if (cat === "ashen" && !isAshenDef(u)) return;
@@ -1113,7 +1137,7 @@
         if (cat === "unique" && (isAshenDef(u) || isClassWeaponDef(u))) return;
         if (cat === "all" && !(V.q || slotF)) return; /* all without a search stays light: bases only */
         var bb = baseById(u.baseId);
-        add({ kind: isAshenDef(u) ? "ashen" : (isClassWeaponDef(u) ? "classWeapon" : "unique"), id: u.id, name: u.name, slot: (bb && bb.slot) || "weapon", def: u });
+        add({ kind: isClassWeaponDef(u) ? "classWeapon" : (isAshenDef(u) ? "ashen" : "unique"), id: u.id, name: u.name, slot: (bb && bb.slot) || "weapon", def: u });
       });
     }
     if (cat === "set" || (cat === "all" && (V.q || slotF))) {
@@ -1186,6 +1210,11 @@
         }
       }
       if (pick) { it.baseId = pick.id; it.slot = pick.slot || it.slot; }
+      return it;
+    }
+    if (r.kind === "potion") {
+      it.rarity = "potion";
+      it.kind = "life";
       return it;
     }
     if (r.kind === "charm") {
@@ -1289,10 +1318,32 @@
     if (B && B.refresh) B.refresh();
   }
 
+  /* v91d rollctl: highest legal item level for the picked vendor row.
+     - class weapon: rules.classWeapon.ilvl (80), js/ab-ttpc.js lockClassWeapon.
+     - everything else: power.endgame.riftMlvl.max (54), the highest item level real (non-test) drops reach. */
+  function maxLegalIlvl(row, it) { return vendorIlvlCeiling(row, it); }
+  /* Re-level one existing copy in place (same uid, same rolls). Line floors are seeded by uid + stat, so they are
+     recomputed for the new level by the same Forge code a fresh drop uses. */
+  function relevelItem(it, ilvl) {
+    if (!it) return it;
+    var want = capVendorIlvl(ilvl, null, it);
+    var b = it.baseId ? baseById(it.baseId) : null;
+    if (b && b.ilvl && !rowIsClassWeapon(null, it)) want = Math.max(want, Math.min(b.ilvl, riftIlvlMax()));
+    it.ilvl = want;
+    if (it.uniqueId && root.ABForge && ABForge.uniqueDrop) {
+      delete it.lineFloor; delete it.lineLiftV; delete it.ashenFillV;
+      try { ABForge.uniqueDrop(it); } catch (e) {}
+    }
+    if (root.ABCraft && ABCraft.scaleUnique && it.uniqueId) { try { ABCraft.scaleUnique(it, player()); } catch (e) {} }
+    if (root.ABTtpc && ABTtpc.lockClassWeapon) { try { ABTtpc.lockClassWeapon(it); } catch (e) {} }
+    return it;
+  }
+
   function makeVendorItem(row) {
     if (!row || !B) return null;
-    var il = capIlvl(V.ilvl || 1), rar = V.rarity || "rare", it = null;
+    var il = capVendorIlvl(V.ilvl || 1, row, null), rar = V.rarity || "rare", it = null;
     if (row.kind === "base") it = B.le(il, 0, Math.random, { baseId: row.id, rarity: rar });
+    else if (row.kind === "potion") it = B.be ? B.be("life", row.level || 1) : null;
     else if (row.kind === "unique" || row.kind === "ashen" || row.kind === "classWeapon") it = B.dropUnique ? B.dropUnique(row.id, il, rar) : (B.Lt && B.Lt(row.id));
     else if (row.kind === "set") {
       if (root.ABSTG && ABSTG.makeSet) it = ABSTG.makeSet(row.def, il, rar);
@@ -1300,7 +1351,7 @@
     } else if (row.kind === "charm") {
       var size = row.size || String(row.id || "small").split(":")[0];
       var ilCharm = il;
-      if (root.ABCharms && ABCharms.rarityMinIlvl && row.rarity) ilCharm = Math.max(ilCharm, capIlvl(ABCharms.rarityMinIlvl(row.rarity)));
+      if (root.ABCharms && ABCharms.rarityMinIlvl && row.rarity) ilCharm = Math.max(ilCharm, capVendorIlvl(ABCharms.rarityMinIlvl(row.rarity), row, null));
       it = B.la && B.la(null, size, Math.random, { ilvl: ilCharm });
       if (it && root.ABCharms && ABCharms.roll) it = ABCharms.roll(it, ilCharm, Math.random, null, row.rarity);
     }
@@ -1321,12 +1372,13 @@
     return it;
   }
 
-  function buy(equip) {
+  function buy(equip, maxRolls) {
     if (!on()) return;
     var rows = catalog(), row = rows.find(function (r) { return r.id === V.pick; });
     if (!row) { V.msg = "Pick an item first."; return; }
     var it = (V.preview && V.pick === row.id) ? V.preview : makeVendorItem(row);
     if (!it) { V.msg = "Could not build that item."; return; }
+    if (maxRolls && root.ABRollCtl && ABRollCtl.setAll) ABRollCtl.setAll(it, "max");
     V.preview = null;
     var uid = it.uid, p = player(), placed = giveToBag(it);
     if (!placed.ok) { V.msg = placed.why === "potion" ? T("noPotionBag") : T("bagFull"); return; }
@@ -1404,24 +1456,23 @@
     var slots = ["", "weapon", "offhand", "helm", "armor", "gloves", "boots", "belt", "ring", "amulet"];
     var h = [];
     h.push('<div class="tv" data-ab-scroll-root="testvendor">');
-    h.push("<h3 class=\"tv-title\">" + esc(T("vendorTitle")) + "</h3>");
-    h.push('<p class="small muted">' + esc(T("price")) + ". Search, pick a category, then buy to the bag or put it on.</p>");
     h.push('<input id="tv-search" class="tt-in tv-search" data-tv="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search name or base" value="' + esc(V.q) + '">');
-    h.push('<div class="tv-cats">');
-    cats.forEach(function (c) {
-      h.push('<button type="button" class="btn slim' + (V.cat === c[0] ? " primary" : "") + '" data-act="tt-tv-cat" data-cat="' + esc(c[0]) + '">' + esc(c[1]) + "</button>");
-    });
-    h.push("</div>");
-    h.push('<div class="tv-filters">');
+    /* v91d rollctl (Scott): the category tabs repeated the dropdowns below and pushed the item list off a 390px-tall screen.
+       One Category dropdown lists every tab (data testkitPresets.vendorCats, plus any later tab such as v91c Potions). */
+    h.push('<div class="tv-filters tv-grid">');
+    h.push('<label class="tt-row"><span>' + esc(T("category")) + '</span><select class="tt-in" id="tv-cat" data-tv="cat">' + cats.map(function (c) {
+      return '<option value="' + esc(c[0]) + '"' + ((V.cat || "all") === c[0] ? " selected" : "") + ">" + esc(c[1]) + "</option>";
+    }).join("") + "</select></label>");
     h.push('<label class="tt-row"><span>Slot</span><select class="tt-in" data-tv="slot">' + slots.map(function (s) {
       return '<option value="' + esc(s) + '"' + (V.slot === s ? " selected" : "") + ">" + (s || "Any") + "</option>";
     }).join("") + "</select></label>");
     h.push('<label class="tt-row"><span>Rarity</span><select class="tt-in" data-tv="rarity">' + rares.map(function (x) {
       return '<option value="' + esc(x[0]) + '"' + (V.rarity === x[0] ? " selected" : "") + ">" + esc(x[1]) + "</option>";
     }).join("") + "</select></label>");
-    h.push('<label class="tt-row"><span>Item level</span><input class="tt-in tt-num" data-tv="ilvl" type="number" inputmode="numeric" min="1" max="80" value="' + esc(V.ilvl) + '"></label>');
-    h.push("</div>");
-    h.push('<div class="tv-filters">');
+    var ilTop = vendorIlvlCeiling(pickedRow(), V.preview);
+    if ((V.ilvl | 0) > ilTop) V.ilvl = ilTop;
+    var ilTip = T("ilvlMaxTip", { max: ilTop, rift: riftIlvlMax(), cw: cwIlvlTop() });
+    h.push('<label class="tt-row tv-ilvl"><span>Item level</span><span class="tv-ilvl-box"><input class="tt-in tt-num" data-tv="ilvl" type="number" inputmode="numeric" min="1" max="' + ilTop + '" value="' + esc(V.ilvl) + '" title="' + esc(ilTip) + '"><button type="button" class="btn slim" data-act="tt-tv-ilvl-max" title="' + esc(ilTip) + '">' + esc(T("ilvlMax")) + "</button></span></label>");
     h.push('<label class="tt-row"><span>Awaken</span><select class="tt-in" data-tv="awaken">' +
       [["none", "None"], ["level", "Pick level"], ["full", "Fully awakened"]].map(function (x) {
         return '<option value="' + x[0] + '"' + (V.awaken === x[0] ? " selected" : "") + ">" + x[1] + "</option>";
@@ -1441,7 +1492,10 @@
     h.push("</div>");
     if (V.pick) {
       h.push('<div class="row tv-buy"><button type="button" class="btn primary" data-act="tt-tv-bag">' + esc(T("buyBag")) + "</button>");
-      h.push('<button type="button" class="btn" data-act="tt-tv-equip">' + esc(T("buyEquip")) + "</button></div>");
+      h.push('<button type="button" class="btn" data-act="tt-tv-equip">' + esc(T("buyEquip")) + "</button>");
+      var pv = (V.preview && root.ABRollCtl && ABRollCtl.hasRolls) ? ABRollCtl.hasRolls(V.preview) : false;
+      if (pv) h.push('<button type="button" class="btn" data-act="tt-tv-bag-max">' + esc(T("buyMaxRolls")) + "</button>");
+      h.push("</div>");
     }
     if (V.msg) h.push('<p class="small tv-msg">' + esc(V.msg) + "</p>");
     h.push('<button type="button" class="btn" data-act="panel" data-panel="menu">Back to Menu</button>');
@@ -1479,11 +1533,25 @@
     if (e === "tt-tv-pick") {
       V.pick = (t && t.id) || ""; V.msg = "";
       var row = catalog().find(function (r) { return r.id === V.pick; });
+      /* the box follows the picked item's ceiling: a class weapon is always item level 80; others top out at the rift cap (54) */
+      if (rowIsClassWeapon(row, null)) V.ilvl = cwIlvlTop();
+      else if ((V.ilvl | 0) > riftIlvlMax()) V.ilvl = riftIlvlMax();
       openPreview(row ? makeVendorItem(row) : null);
       return true;
     }
     if (e === "tt-tv-bag") { buy(false); return true; }
     if (e === "tt-tv-equip") { buy(true); return true; }
+    if (e === "tt-tv-bag-max") { buy(false, true); return true; }
+    if (e === "tt-tv-ilvl-max") {
+      var rowM = pickedRow();
+      var top = maxLegalIlvl(rowM, V.preview);
+      V.ilvl = top; V.msg = T("ilvlMaxSet", { ilvl: top, name: rowM ? rowM.name : "" }).replace(/\s+\.$/, ".");
+      /* keep edited rolls on the preview: re-level the same copy instead of dropping it */
+      if (V.preview && rowM) relevelItem(V.preview, top);
+      else V.preview = null;
+      if (B && B.refresh) B.refresh();
+      return true;
+    }
     return false;
   }
 
@@ -1498,6 +1566,8 @@
       var k2 = el.dataset.tv, v2 = el.type === "number" ? Number(el.value) : el.value;
       if (k2 === "maxUp") v2 = v2 === "1" || v2 === 1 || v2 === true;
       if (k2 === "awakenLevel") v2 = Number(v2);
+      if (k2 === "ilvl") v2 = capVendorIlvl(Number(v2) || 1, pickedRow(), V.preview);
+      if (k2 === "cat" && v2 !== V.cat) V.pick = "";
       V[k2] = v2; V.msg = ""; V.preview = null;
       var o3 = S(); if (o3 && o3.ui && o3.ui.selected && o3.ui.selected.from === "testvendor") o3.ui.selected = null;
       if (B && B.refresh) B.refresh();
@@ -1540,6 +1610,11 @@
         ".tv-title{margin:0;font-size:16px}.tv-search{min-height:44px;width:100%;box-sizing:border-box}" +
         ".tv-cats,.tv-buy{display:flex;flex-wrap:wrap;gap:6px}.tv-cats .btn{min-height:44px;flex:1 1 110px}" +
         ".tv-filters{display:flex;flex-direction:column;gap:6px}" +
+        ".tv .tv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}" +
+        ".tv .tv-grid .tt-row{min-width:0}.tv .tv-grid .tt-row>span{max-width:none;flex:0 0 auto}" +
+        ".tv .tv-grid .tt-in{min-width:0;flex:1 1 auto;width:100%}" +
+        ".tv-ilvl-box{display:flex;gap:4px;flex:1 1 auto;min-width:0}.tv-ilvl-box .tt-num{flex:1 1 40px;min-width:0}.tv-ilvl-box .btn{flex:0 0 auto;min-height:44px;padding:0 10px}" +
+        ".tv-row .tv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tv-row .small{white-space:nowrap}" +
         ".tv-list{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:140px;max-height:min(58vh,420px);overflow:auto;-webkit-overflow-scrolling:touch}" +
         ".tv-row{display:flex;justify-content:flex-start;align-items:center;gap:8px;min-height:48px;padding:4px 10px;text-align:left;background:#1c1612;color:#f0e2c4;border:1px solid var(--line-dim,#4a3a28);border-radius:8px}" +
         ".tv-row .shop-ico,.tv-row .tv-ico{width:40px;height:40px;padding:2px;box-sizing:border-box;flex:none}" +
@@ -2520,4 +2595,286 @@
   }
   if (root.requestAnimationFrame) requestAnimationFrame(loop);
   else setTimeout(loop, 200);
+})(self);
+
+/* v91d rollctl (Scott t1557u): testKit-only unique roll editor + "Buy max rolls".
+   Works on a unique the hero owns (bag, equipped, stash, cube, shared) and on Test Vendor stock (the preview before buying).
+   Edits item.uniqueRoll, the same field the drop roller (js/ab-uroll.js ABURoll.roll) and the Forge reroll (js/ab-forge.js reroll)
+   write, then re-derives item.fixedMods with ABCraft.scaleUnique, so the card, the grey (min-max) range and the sheet agree.
+   Every value is clamped to the unique def's ranges for that line. */
+(function (root) {
+  "use strict";
+  var TK = root.ABTestKit, B = root.ABSTG_BRIDGE;
+  if (!TK) return;
+  var R = { uid: null, where: null, top: 0, open: false };
+
+  function D() { return root.ASHBOUND_DATA || {}; }
+  function on() { return !!(TK.on && TK.on()); }
+  function P() { return D().testkitPresets || {}; }
+  function T(k, bag) {
+    var s = ((P().rollCtl || {}).text || {})[k];
+    if (s == null) s = k;
+    return String(s).replace(/\{(\w+)\}/g, function (_, n) { return bag && bag[n] != null ? bag[n] : ""; });
+  }
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function S() { return B && B.o; }
+  function player() { var o = S(); return o && o.player; }
+  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+
+  function defOf(it) { return root.ABURoll && ABURoll.defOf ? ABURoll.defOf(it) : null; }
+  function isUniqueItem(it) { return !!(it && it.uniqueId && (it.rarity === "unique" || it.unique)); }
+  function rangeKeys(it) {
+    var d = defOf(it), out = [];
+    if (!d || !d.ranges) return out;
+    for (var k in d.ranges) if (Array.isArray(d.ranges[k])) out.push(k);
+    return out;
+  }
+  function hasRolls(it) { return isUniqueItem(it) && rangeKeys(it).length > 0; }
+  function isPair(r) { return Array.isArray(r) && Array.isArray(r[0]); }
+
+  /* current stored roll of a line (old copies without uniqueRoll show def.mods, as the card does) */
+  function curOf(it, key) {
+    var d = defOf(it);
+    if (it.uniqueRoll && Object.prototype.hasOwnProperty.call(it.uniqueRoll, key) && it.uniqueRoll[key] != null) return it.uniqueRoll[key];
+    return d && d.mods ? d.mods[key] : null;
+  }
+  function ensureRoll(it) {
+    var d = defOf(it);
+    if (!it.uniqueRoll) {
+      it.uniqueRoll = {};
+      rangeKeys(it).forEach(function (k) { if (d.mods && d.mods[k] != null) it.uniqueRoll[k] = clone(d.mods[k]); });
+    }
+    return it.uniqueRoll;
+  }
+  function clampNum(v, lo, hi) {
+    v = Number(v);
+    if (!isFinite(v)) v = lo;
+    if (Math.floor(lo) === lo && Math.floor(hi) === hi) v = Math.round(v);
+    else v = Math.round(v * 10) / 10;
+    return Math.max(lo, Math.min(hi, v));
+  }
+  /* clamp any value into the def range of that line */
+  function clampToRange(r, v) {
+    if (isPair(r)) {
+      var a = Array.isArray(v) ? v[0] : r[0][0], b = Array.isArray(v) ? v[1] : r[1][1];
+      a = clampNum(a, r[0][0], r[0][1]); b = clampNum(b, r[1][0], r[1][1]);
+      if (a > b) { var t = a; a = b; b = t; }
+      return [a, b];
+    }
+    return clampNum(Array.isArray(v) ? v[0] : v, r[0], r[1]);
+  }
+  function edgeOf(r, edge) {
+    if (isPair(r)) return edge === "min" ? [r[0][0], r[1][0]] : [r[0][1], r[1][1]];
+    return edge === "min" ? r[0] : r[1];
+  }
+  function rerollOf(it, key) {
+    var d = defOf(it), o = {};
+    o[key] = d.ranges[key];
+    var one = root.ABURoll && ABURoll.roll ? ABURoll.roll({ ranges: o }) : null; /* the game's own roll code */
+    return one ? one[key] : null;
+  }
+  function applyDerived(it) {
+    if (root.ABCraft && ABCraft.scaleUnique) { try { ABCraft.scaleUnique(it, player()); } catch (e) {} }
+  }
+  function afterChange(it, where) {
+    applyDerived(it);
+    var A = root.ASHBOUND;
+    if (A && A.recalc) A.recalc(); else if (B && B.refresh) B.refresh();
+    if (where !== "testvendor" && A && A.save) { try { A.save(); } catch (e) {} }
+    paint();
+  }
+  /* mode: "min" | "max" | "reroll" */
+  function setLine(it, key, mode) {
+    if (!on() || !hasRolls(it)) return false;
+    var d = defOf(it), r = d.ranges[key];
+    if (!Array.isArray(r)) return false;
+    var ur = ensureRoll(it), v;
+    if (mode === "reroll") v = rerollOf(it, key);
+    else v = edgeOf(r, mode === "min" ? "min" : "max");
+    if (v == null) return false;
+    ur[key] = clampToRange(r, v);
+    return true;
+  }
+  function setAll(it, mode) {
+    if (!on() || !hasRolls(it)) return false;
+    rangeKeys(it).forEach(function (k) { setLine(it, k, mode); });
+    applyDerived(it);
+    return true;
+  }
+
+  /* ---- which item ---- */
+  function findItem(uid) {
+    if (!uid) return null;
+    var pv = TK.previewItem ? TK.previewItem() : null;
+    if (pv && pv.uid === uid) return { item: pv, where: "testvendor" };
+    var A = root.ASHBOUND;
+    if (A && A.findItem) { var f = A.findItem(uid); if (f && f.item) return f; }
+    return null;
+  }
+  function target() { return R.uid ? findItem(R.uid) : null; }
+
+  /* ---- labels ---- */
+  function lineText(key, v) {
+    var o = {}; o[key] = v;
+    try { if (root.abModLines) { var l = root.abModLines(o); if (l && l.length) return l.join(", "); } } catch (e) {}
+    return key + " " + (Array.isArray(v) ? v.join("\u2013") : v);
+  }
+  function fmtV(v) { return Array.isArray(v) ? v.map(fmtV).join("\u2013") : String(Math.round(v * 10) / 10); }
+  function rangeText(it, key, r) {
+    var sc = function (x) { return root.ABURoll && ABURoll.scaled ? ABURoll.scaled(it, x, key) : x; };
+    if (isPair(r)) return fmtV(sc(r[0][0])) + "\u2013" + fmtV(sc(r[0][1])) + " to " + fmtV(sc(r[1][0])) + "\u2013" + fmtV(sc(r[1][1]));
+    return fmtV(sc(r[0])) + "\u2013" + fmtV(sc(r[1]));
+  }
+  function shownCur(it, key) {
+    var v = curOf(it, key);
+    if (v == null) return "";
+    return root.ABURoll && ABURoll.scaled ? ABURoll.scaled(it, v, key) : v;
+  }
+
+  /* ---- overlay ---- */
+  function host() {
+    var el = document.getElementById("ab-rollctl");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "ab-rollctl";
+      el.className = "rc hidden";
+      el.setAttribute("role", "dialog");
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function bodyHtml(f) {
+    var it = f.item, d = defOf(it), h = [];
+    rangeKeys(it).forEach(function (k) {
+      var r = d.ranges[k], cur = shownCur(it, k);
+      var lf = it.lineFloor && it.lineFloor[k] > 1;
+      h.push('<div class="rc-line" data-rc-line="' + esc(k) + '">');
+      h.push('<div class="rc-txt"><div class="rc-cur" data-rc-cur="' + esc(k) + '">' + esc(lineText(k, cur)) + '</div>' +
+        '<div class="rc-range small muted">' + esc(T("range")) + " " + esc(rangeText(it, k, r)) + (lf ? " \u00b7 " + esc(T("lifted")) : "") + "</div></div>");
+      h.push('<div class="rc-btns">' +
+        '<button type="button" class="btn slim" data-rc="min" data-key="' + esc(k) + '">' + esc(T("min")) + "</button>" +
+        '<button type="button" class="btn slim" data-rc="max" data-key="' + esc(k) + '">' + esc(T("max")) + "</button>" +
+        '<button type="button" class="btn slim" data-rc="reroll" data-key="' + esc(k) + '">' + esc(T("reroll")) + "</button></div>");
+      h.push("</div>");
+    });
+    return h.join("");
+  }
+  function paint() {
+    if (!root.document) return;
+    var el = host();
+    if (!R.open || !on()) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+    var f = target();
+    if (!f || !hasRolls(f.item)) { close(); return; }
+    var body = el.querySelector(".rc-body"), keep = body ? body.scrollTop : R.top;
+    el.classList.remove("hidden");
+    el.innerHTML = '<div class="rc-card">' +
+      '<div class="rc-head"><strong>' + esc(T("title")) + " \u00b7 " + esc(f.item.name || "") + '</strong>' +
+      '<span class="small muted">' + esc(T("ilvl", { ilvl: f.item.ilvl || 1 })) + (f.where === "testvendor" ? " \u00b7 " + esc(T("vendorStock")) : "") + "</span>" +
+      '<button type="button" class="btn icon-x rc-x" data-rc="close" aria-label="' + esc(T("close")) + '">\u00d7</button></div>' +
+      '<div class="rc-body" data-ab-scroll-root="rollctl">' + bodyHtml(f) + "</div>" +
+      '<div class="rc-foot"><button type="button" class="btn" data-rc="all-min">' + esc(T("allMin")) + "</button>" +
+      '<button type="button" class="btn" data-rc="all-reroll">' + esc(T("allReroll")) + "</button>" +
+      '<button type="button" class="btn primary" data-rc="all-max">' + esc(T("allMax")) + "</button></div></div>";
+    var nb = el.querySelector(".rc-body");
+    if (nb && keep) nb.scrollTop = keep;
+    R.top = keep || 0;
+  }
+  function openFor(uid) {
+    var f = findItem(uid);
+    if (!on() || !f || !hasRolls(f.item)) return false;
+    if (R.uid !== uid) R.top = 0;
+    R.uid = uid; R.where = f.where; R.open = true;
+    css();
+    paint();
+    return true;
+  }
+  function close() {
+    R.open = false;
+    var el = document.getElementById("ab-rollctl");
+    if (el) { el.classList.add("hidden"); el.innerHTML = ""; }
+  }
+
+  function onTap(ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("#ab-rollctl [data-rc]");
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (ev.type === "pointerup") R.swallow = Date.now() + 700;
+    else if (R.swallow && Date.now() < R.swallow) return;
+    var a = b.getAttribute("data-rc"), key = b.getAttribute("data-key");
+    if (a === "close") { close(); return; }
+    var f = target();
+    if (!f) { close(); return; }
+    var body = document.querySelector("#ab-rollctl .rc-body");
+    if (body) R.top = body.scrollTop;
+    if (a === "min" || a === "max" || a === "reroll") setLine(f.item, key, a);
+    else if (a === "all-min") setAll(f.item, "min");
+    else if (a === "all-max") setAll(f.item, "max");
+    else if (a === "all-reroll") setAll(f.item, "reroll");
+    else return;
+    afterChange(f.item, f.where);
+  }
+  if (root.document) {
+    document.addEventListener("pointerup", onTap, true);
+    document.addEventListener("click", onTap, true);
+    document.addEventListener("scroll", function (ev) {
+      if (ev.target && ev.target.classList && ev.target.classList.contains("rc-body")) R.top = ev.target.scrollTop;
+    }, true);
+  }
+
+  /* item-card action: wrap ABCraft.itemActions (the hook the item card already calls) */
+  function cardBtn(item, where) {
+    if (!on() || !hasRolls(item)) return "";
+    var ok = ["inventory", "equip", "stash", "shared", "cube", "testvendor"].indexOf(where) >= 0;
+    if (!ok) return "";
+    return '<button type="button" class="btn slim" data-card-primary="1" data-act="tt-roll-open" data-uid="' + esc(item.uid) + '">' + esc(T("cardButton")) + "</button>";
+  }
+  function hookCard() {
+    var C = root.ABCraft;
+    if (!C || C._rollCtlHook) return;
+    var prev = C.itemActions;
+    C.itemActions = function (item, where, state) {
+      var r = prev ? prev.call(C, item, where, state) : null;
+      r = r || { pin: "", extra: "" };
+      var b = cardBtn(item, where);
+      /* pin = the card's bottom action row, always visible on a 390px-tall screen (extra goes to the scroll body / side strip,
+         where the compare card can cover it) */
+      if (b) r.pin = (r.pin || "") + b;
+      return r;
+    };
+    C._rollCtlHook = true;
+  }
+  hookCard();
+
+  var prevAct = TK.act;
+  TK.act = function (e, t) {
+    if (e === "tt-roll-open") {
+      if (!on()) return true;
+      var o = S(), uid = (t && t.uid) || (o && o.ui && o.ui.selected && o.ui.selected.uid);
+      openFor(uid);
+      return true;
+    }
+    return prevAct ? prevAct(e, t) : false;
+  };
+
+  function css() {
+    if (document.getElementById("ab-rollctl-style")) return;
+    var s = document.createElement("style"); s.id = "ab-rollctl-style";
+    s.textContent = "#ab-rollctl{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}" +
+      "#ab-rollctl.hidden{display:none}" +
+      "#ab-rollctl .rc-card{display:flex;flex-direction:column;width:min(640px,100%);max-height:100%;background:#17110d;color:#f0e2c4;border:1px solid #6a5236;border-radius:10px;box-shadow:0 6px 30px rgba(0,0,0,.6);overflow:hidden}" +
+      "#ab-rollctl .rc-head{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;border-bottom:1px solid #3a2c1e}" +
+      "#ab-rollctl .rc-head strong{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "#ab-rollctl .rc-x{flex:0 0 auto;min-width:44px;min-height:44px}" +
+      "#ab-rollctl .rc-body{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 10px}" +
+      "#ab-rollctl .rc-line{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #2a2018}" +
+      "#ab-rollctl .rc-txt{flex:1 1 auto;min-width:0}" +
+      "#ab-rollctl .rc-cur{font-size:14px}#ab-rollctl .rc-range{font-size:12px}" +
+      "#ab-rollctl .rc-btns{display:flex;gap:6px;flex:0 0 auto}" +
+      "#ab-rollctl .rc-btns .btn,#ab-rollctl .rc-foot .btn{min-height:44px;min-width:64px}" +
+      "#ab-rollctl .rc-foot{display:flex;gap:8px;justify-content:flex-end;padding:6px 10px;border-top:1px solid #3a2c1e}";
+    document.head.appendChild(s);
+  }
+
+  root.ABRollCtl = { on: on, open: openFor, close: close, hasRolls: hasRolls, setLine: setLine, setAll: setAll, rangeKeys: rangeKeys, state: R, curOf: curOf };
+  TK.rollCtl = root.ABRollCtl;
 })(self);

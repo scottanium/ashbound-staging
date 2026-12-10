@@ -173,6 +173,15 @@
     if (!isFinite(n) || n < 1) n = 2;
     return { lifeCharges: Math.floor(n) };
   }
+  /* v91c: town stall health flasks (data/ui.json flasks.shop). index.html cs() / im() / rc() read these. */
+  function shopCfg() {
+    var c = fcfg().shop || {};
+    return { lifeRows: c.lifeRows != null ? Math.max(0, Math.floor(+c.lifeRows)) : 4, restock: c.restock !== false, priceLevelPct: +c.priceLevelPct || 0 };
+  }
+  function shopPrice(level, tierPrice) {
+    var c = shopCfg(), t = tierForLevel(level), lv = Math.max(0, (+level || 1) - ((t && t.minLevel) || 1));
+    return Math.max(1, Math.round((+tierPrice || (t && t.price) || 20) * (1 + c.priceLevelPct / 100 * lv)));
+  }
   function family(it) {
     if (!it) return "normal";
     if (root.ABCraft && root.ABCraft.family) { try { return root.ABCraft.family(it); } catch (e) { /* fall through */ } }
@@ -497,6 +506,7 @@
     shouldAutoPick: shouldAutoPick, takeLoot: takeLoot, vacuumBag: vacuumBag, applyDrink: applyDrink,
     fresh: fresh, paint: paint, LIFE: LIFE, MANA: [MANA0], MANA_SLOT: MANA0,
     healCfg: healCfg, tierForLevel: tierForLevel, tierOf: tierOf, healTotal: healTotal, cardText: cardText,
+    shopCfg: shopCfg, shopPrice: shopPrice,
     tick: tick, ready: ready
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -302,12 +302,27 @@
     else if (L[b] != null) L[b] *= k;
     else for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k;
   }
-  function isProcHit(a) { return !!(PROC_KINDS[a.kind] || a.ttpc || a._derived || a.fx || a.tag === "splash" || a.tag === "execute"); }
+  function isProcHit(a) { return !!(PROC_KINDS[a.kind] || a.ttpc || a._derived || (a.fx && !ownSkillFx(a)) || a.tag === "splash" || a.tag === "execute"); }
+  /* v91c (Scott, Dec 9): projectile landings from spells. A player projectile carries its skill on a.skill, and js/ab-skillfx.js stamps
+     a.fx = skill id on it for the trail. That stamp alone made isProcHit() true, so the landing went through the proc path (reset to raw,
+     Strength stat, no skill multipliers) although it is the skill's own hit; the cast (api.curSkill) is over by then. When the fx stamp is
+     just the hit's own skill, it is not a proc: the hit takes the normal skill path with its own skill's stat (spell = Energy + cross share). */
+  function ownSkillFx(a) { return !!(a && a.fx && a.skill && a.fx === a.skill && !api.curSkill && !a.ttpc && !a._derived && !PROC_KINDS[a.kind] && !a.minion && skillDef(a.skill)); }
   function isDerivedHit(a) { return !!(a._derived || a.ttpc || a.tag === "splash"); }
-  function coreStatMul(e, a, spell) { const sh = e.sheet || {}; return 1 + Math.max(0, (spell ? sh.ene : sh.str) || 0) * (T_().coreStatK || 0); }
+  /* v91c (Scott Dec 9): cross-stat for the classes in tune.coreCrossStatClasses (Cinder Warden): an Energy spell counts ene + coreCrossStatPct % of str,
+     a Strength attack / weapon skill counts str + coreCrossStatPct % of ene. Damage only: Ash Ward and Blood for Iron read their own numbers. */
+  function crossFrac(e) { const T = T_(), cl = T.coreCrossStatClasses; return (cl && cl.indexOf(e && e.player && e.player.classId) >= 0) ? Math.max(0, T.coreCrossStatPct || 0) / 100 : 0; }
+  function coreStat(e, spell) { const sh = e.sheet || {}, main = Math.max(0, (spell ? sh.ene : sh.str) || 0), other = Math.max(0, (spell ? sh.str : sh.ene) || 0); return main + other * crossFrac(e); }
+  function coreStatMul(e, a, spell) { return 1 + coreStat(e, spell) * (T_().coreStatK || 0); }
+  /* v91c: kill bursts (sigburst: Brandfall and the other signature bursts; detonation: Ash Detonation's death burst; kind explode: an item's explode-on-kill effect) deal tune.bossBurstMul of their damage to a boss, so a pack dying next to a boss cannot take a third of its life. Trash and elites are unchanged. */
+  function bossBurstCut(target, a) {
+    const k = T_().bossBurstMul; if (!(k > 0) || k >= 1 || !target || !target.boss || !a || (a.tag !== "sigburst" && a.tag !== "detonation" && a.kind !== "explode")) return;
+    for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= k;
+  }
   function coreFinal(e, target, a, raw) {
     const T = T_(), sh = e.sheet || {}, p = e.player, L = a._bk || { pool: 0, pay: 1, ult: 1, crit: 1 };
-    const def = api.curSkill ? skillDef(api.curSkill) : null, spell = !!def && !def.usesWeapon && a.kind !== "attack";
+    const own = ownSkillFx(a) ? skillDef(a.skill) : null;
+    const def = api.curSkill ? skillDef(api.curSkill) : own, spell = !!def && !def.usesWeapon && (own && !api.curSkill ? def.damageKind !== "attack" : a.kind !== "attack");
     const mulAll = (m) => { if (m !== 1) for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= m; };
     if (isProcHit(a)) {
       for (const f of DMG_KEYS) if (typeof raw[f] === "number") a[f] = raw[f];
@@ -398,6 +413,7 @@
     if (!coreOn()) return out;
     const al = alwaysLedger(e, def), H = coreHitMul(e, def, !def.usesWeapon, al.L);
     if (H.rm !== 1) out.push({ id: H.rm !== H.rm0 ? "tankSide" : "tank", x: H.rm, name: t ? t.name : "" });
+    if (H.sp !== 1 && def.usesWeapon === false) out.push({ id: "skillPct", x: H.sp, name: def.name }); /* v91c: a spell's own tune.coreSkillPct (weapon skills show it in the kind line) */
     for (const it of al.items) out.push({ id: it.bucket === "pay" ? "pay" : it.near ? "poolNear" : "poolItem", x: it.k, name: it.name });
     if (H.payRaw > H.pay + 1e-9) out.push({ id: "payCap", x: H.pay });
     const poolNow = H.B + al.L.pool + (def.params && def.params.fire ? H.fm : 0);
@@ -457,6 +473,7 @@
       const raw = {}; for (const f of DMG_KEYS) if (typeof a[f] === "number") raw[f] = a[f];
       coreDepth++; let r; try { r = inner.apply(this, arguments); } finally { coreDepth--; }
       try { coreFinal(e, target, a, raw); } catch (err) { console.warn("ABTree core", err); }
+      bossBurstCut(target, a);
       return r;
     };
     w.__coreFinal = true; api.preDamage = w;
@@ -506,6 +523,14 @@
     if (v.next) {
       const more = (v.next.projectiles || 0) - (v.treeExtra != null ? v.treeExtra : v.extra);
       if (more > 0) s += " +" + more + " " + noun(more) + " at " + v.next.pts + " points in Ember.";
+    }
+    /* v91c: the same-foe rule with its real numbers (tree.volley.sameTargetPct: 2nd coal on one foe, 3rd, ...). One coal's hit is the "Hits for" range. */
+    const tab = v.n > 1 && v.tree.volley && v.tree.volley.sameTargetPct;
+    if (Array.isArray(tab) && tab.length) {
+      const used = tab.slice(0, v.n - 1), rest = used.slice(1).every((x) => !(x > 0));
+      const k = v.n === 2 ? "volleySameTwo" : rest ? "volleySame" : "volleySameAll";
+      const t = treeUiStr(k, { a: Math.round(used[0] || 0), list: used.map((x) => Math.round(x || 0)).join("%, ") });
+      if (t) s += " " + t;
     }
     return s;
   }
@@ -654,6 +679,12 @@
     }
     return out;
   }
+  /* v91c: a mark's damage per stack. A sig with pctOther (the Brand: 9.5 for Brand-tree skills, 3.5 for every other tree's skills and skill-less hits) is a fixed pair from the data (no sigBoost added); other marks are pct + sigBoost. */
+  function sigPer(p, t, g, a) {
+    if (g.pctOther == null) return (g.pct || 0) + sigBoost(p, t).pct;
+    const sid = (a && a.skill) || api.curSkill, st = sid ? treeOfSkill(p, sid) : null;
+    return st && st.id === t.id ? (g.pct || 0) : g.pctOther;
+  }
   function sigStacks(m, treeId) { const s = m && m._sigs && m._sigs[treeId]; return s && s.t > 0 ? s.n : 0; }
   function markFoe(e, m, t, add) {
     const g = sigOf(t); if (!g || !m || m.dead || m.friendly) return 0;
@@ -673,7 +704,7 @@
     if (target._sigs) for (const id of Object.keys(target._sigs)) {
       const s = target._sigs[id]; if (!(s.t > 0) || !(s.n > 0)) continue;
       const t = treeDef(id), g = sigOf(t); if (!g || (p.tree.slots || []).indexOf(id) < 0) continue;
-      pct += ((g.pct || 0) + sigBoost(p, t).pct) * s.n;
+      pct += sigPer(p, t, g, a) * s.n;
     }
     const markPct = pct;
     // 2) what this hit does to the mark
@@ -1172,21 +1203,29 @@
       if (!sh || !bd || !(sh.ranks && sh.ranks.unbroken_bastion > 0)) return "";
       const add = sh.bfiDefenseAdd > 0 ? sh.bfiDefenseAdd : (sh.bfiDefenseBase != null ? sh.bfiDefenseBase : sh.defense || 0) * (pr.defensePct || 0) / 100;
       const n = Math.round(add * (bd.params.armorPct || 0) / 100 / (bd.params.armorPerDamage || 10)); if (!(n > 0)) return "";
-      return (str("bfiWall") || "; +{n} weapon damage via {wall}").replace("{n}", String(n)).replace("{wall}", bd.name);
+      return (str("bfiWall") || "; +{n} weapon damage via {wall}").replace("{n}", String(n)).replace("{wall}", bd.name).replace("{pct}", String(pr.defensePct || 0));
     }).replace(/\{defenseNow\}/g, () => { /* v90w: Defense Blood for Iron adds (now, or if cast now) */
       const A = root.ASHBOUND && root.ASHBOUND.state, sh = A && A.sheet, pr = d.params || {}; if (!sh) return "";
       if (sh.bfiDefenseAdd > 0) return String(sh.bfiDefenseAdd);
       return String(Math.round((sh.bfiDefenseBase != null ? sh.bfiDefenseBase : sh.defense || 0) * (pr.defensePct || 0) / 100));
-    }).replace(/\{missingNow\}/g, () => { const A = root.ASHBOUND && root.ASHBOUND.state, b = A ? missingLifeBonus(A) : null; return String(b ? Math.round(b.now) : 0); })
+    }).replace(/\{vigilAr\}/g, () => { /* v91c: Vigil's attack rating bonus at this rank (params.perRank.attackRating x rank) */
+      const pr = d.params || {}; return String(Math.round(((pr.perRank && pr.perRank.attackRating) || 0) * (rank || 1)));
+    }).replace(/\{bossBurstPct\}/g, () => String(Math.round((T_().bossBurstMul > 0 && T_().bossBurstMul < 1 ? T_().bossBurstMul : 1) * 100)))
+      .replace(/\{missingNow\}/g, () => { const A = root.ASHBOUND && root.ASHBOUND.state, b = A ? missingLifeBonus(A) : null; return String(b ? Math.round(b.now) : 0); })
       .replace(/\{missingFull\}/g, () => String(Math.round(((T_().coreTankLowLifeDmgMul || 1) - 1) * 100)))
       .replace(/\{bastionNow\}/g, () => { /* v90w: the live flat weapon damage The Wall That Burns adds (sheet.bastionFlat) */
       const A = root.ASHBOUND && root.ASHBOUND.state; return String(Math.round((A && A.sheet && A.sheet.bastionFlat) || 0));
     });
   }
+  /* v91c: a tree mark's numbers in any skill text: {sigPct_brand} / {sigOther_brand} (data/skilltrees-*.json sig.pct / sig.pctOther) */
+  function sigTokens(text) {
+    if (!text || text.indexOf("{sig") < 0) return text;
+    return String(text).replace(/\{sig(Pct|Other)_([a-z_]+)\}/g, (m, w, id) => { const sg = sigOf(treeDef(id)), v = sg ? (w === "Pct" ? sg.pct : sg.pctOther) : null; return v == null ? m : String(Math.round(v * 10) / 10); });
+  }
   function rankLines(d, rank) {
     let lines = [];
     if (d.tree) { lines.push(fillParams(d, d.about || "", rank)); for (const n of d.notes || []) lines.push(fillParams(d, (root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n, rank)); }
-    else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } }
+    else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } lines = (lines || []).map((l) => (typeof l === "string" && /\{(duration|radius|vigilAr)\}/.test(l)) ? fillParams(d, l, rank) : l); }
     const p = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
     if (p && d && d.id) {
       const v = volleyLine(p, d.id);
@@ -1196,7 +1235,7 @@
       const extra = scaleLine(p, d.id);
       if (extra && (lines || []).indexOf(extra) < 0) lines = (lines || []).concat([extra]);
     }
-    return (lines || []).filter(Boolean);
+    return (lines || []).filter(Boolean).map(sigTokens);
   }
   // v84k: each picker slot shows its number (1-4, left to right like the HUD) plus a small icon of the skill already in it;
   // the slot holding this skill is lit (is-on, aria-pressed). data/skillbar.json picker.showEquipped turns the icons off.
@@ -1239,7 +1278,7 @@
     const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null; // v89a: generator / spender + Focus
     const gTagNext = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, Math.max(1, nextRank), p) : null;
     const cdOf = (r) => { const v = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; return d.type === "active" && v ? v : null; };
-    const sigLine = node.signature && t.sig ? str("sigLine", { name: t.sig.name, pct: t.sig.pct, max: t.sig.max || 3 }) : "";
+    const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";
     const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
     // v90e: points until the next rank (rank = round(points / 2), capped at 40 points and the skill's max rank)
     let nextIn = 0, hasNext = false;
@@ -1292,7 +1331,7 @@
     const cdv = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown;
     const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
-    const sigLine = node.signature && t.sig ? str("sigLine", { name: t.sig.name, pct: t.sig.pct, max: t.sig.max || 3 }) : "";
+    const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";
     const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
     const dmg = damagePct(t, pts), ar = areaPct(t, pts), bm = bandMul(pts);
     if (unlocked && (dmg || ar || bm > 1)) curLines.push(`${str("bonusTitle")}: +${dmg}% damage` + (ar ? `, +${ar}% area` : "") + (bm > 1 ? `, \u00d7${fmtMul(bm)} from 41\u201350` : "") + (pts >= ultAt() ? " (rank and area stop at 40)" : ""));
@@ -1341,7 +1380,7 @@
       angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },
     _pools: pools, _pending: pending, _kits: kits
   });
-  Object.assign(api, { bucket, coreOn, coreStatMul, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit });
+  Object.assign(api, { bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit });
   Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul }); // v90e: used by js/ab-skilltip.js
   root.ABTree = api;
 

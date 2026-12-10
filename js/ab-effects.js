@@ -361,7 +361,20 @@
      a % of the hit is shown on a real basic attack hit (ABTree.basicHitMul) and says so; any other damage proc gets Strength and the
      always-on damage % the core model gives it (ABTree.procMul). Combat numbers (nums) are untouched. Text: data/unique-effects.json shownText */
   function shownState() { return root.ASHBOUND && root.ASHBOUND.state; }
-  function shownNums(nums) {
+  /* r107: Quick Step's Faster Run is shown as the real gain on top of the hero's current gear Faster Run (gear cap 80%, buff total
+     cap data/feel.json affix.frwBuffCap). Only when the item is worn and the gain is smaller than the printed buff. */
+  function hasteShown(nums) {
+    var F = root.ABFeel, st = shownState();
+    if (!nums || nums._type !== "haste_on_kill" || !(nums.move > 0) || !F || !F.hasteGain || !st || !st.player) return nums;
+    if (nums._worn === false) return nums;
+    var gain = F.hasteGain(st.player, nums.move);
+    if (!(gain < nums.move)) return nums;
+    var a = (((root.ASHBOUND_DATA || {}).feel || {}).affix) || {};
+    var o = Object.assign({}, nums); o.move = gain; o._hasteCapped = true; o._buffCap = a.frwBuffCap;
+    return o;
+  }
+  function shownNums(nums, item) {
+    if (nums && nums._type === "haste_on_kill") { if (item) { var fw = fxWorld(item); nums = Object.assign({}, nums, { _worn: !!(fw.worn || fw.virtual) }); } return hasteShown(nums); }
     var T = root.ABTree, st = shownState(); if (!nums || !T || !T.procMul || !st || !st.player || nums.damage == null) return nums;
     var o = Object.assign({}, nums), of = nums._pctMode ? nums._pctOf : null;
     if (of === "hit" || of === "kill") {
@@ -374,6 +387,7 @@
   }
   function formatText(typ, nums) {
     var text = (nums && nums._pctMode && typ && typ.textPct) ? typ.textPct : (typ.text || typ.name || typ.id);
+    if (nums && nums._hasteCapped) { var hb = (((root.ASHBOUND_DATA || {}).feel || {}).affix) || {}; if (hb.frwBuffTipText) text = String(hb.frwBuffTipText).split("{buffCap}").join(String(nums._buffCap)); }
     if (nums && (nums._basic || nums._ref)) { var stx = table().shownText || {}, suf = nums._ref ? String(stx.refHit || " on {skill}").split("{skill}").join(nums._ref) : (stx.basicHit || " on a basic hit"); text = String(text).replace(/damage\)/, "damage" + suf + ")"); }
     return String(text).replace(/\{(\w+)\}/g, function (_, k) {
       return nums && nums[k] != null ? nums[k] : "";
@@ -389,7 +403,7 @@
     if (!resolvedFx) return "";
     var typ = resolvedFx.type;
     var name = (resolvedFx.spec && resolvedFx.spec.name) || typ.name || typ.id;
-    var body = formatText(typ, shownNums(resolvedFx.nums));
+    var body = formatText(typ, shownNums(resolvedFx.nums, item));
     var idle = isIdle(item, resolvedFx);
     var peer = idle ? idlePeer(item, resolvedFx) : overridesPeer(item, resolvedFx);
     var cls = (cap ? "unique-sig capstone" : "unique-sig") + (idle ? " is-idle" : "");
@@ -436,7 +450,7 @@
     var r = lockedCapstone(item); if (!r) return "";
     var c = uniqueCardCfg(), name = (r.spec && r.spec.name) || r.type.name || r.type.id;
     return '<div class="unique-sig capstone is-locked" data-capstone-locked="1"><span class="unique-sig-lock">' + esc(c.lockedHead || "Capstone \u00b7 locked until Mythical") +
-      '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, shownNums(r.nums))) +
+      '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, shownNums(r.nums, item))) +
       (c.lockedHint ? '<span class="unique-sig-lockhint" data-capstone-hint="1">' + esc(c.lockedHint) + "</span>" : "") + "</div>";
   }
 
@@ -889,7 +903,18 @@
       payload.target._abLastPlayerHitPre = uncritHit(payload.amount, payload);
     }
     /* v88v (Scott t1134u): proc damage cannot trigger other signature effects. */
-    if ((event === "combat:hit" || event === "combat:killed" || event === "combat:playerHurt") && isProcKind(payloadKind(payload))) return [];
+    if ((event === "combat:hit" || event === "combat:killed" || event === "combat:playerHurt") && isProcKind(payloadKind(payload))) {
+      /* r107: a kill is a kill whatever dealt the last hit. Non-damage on-kill rewards (data/unique-effects.json procKills.allowTypes) still fire. */
+      var allowK = event === "combat:killed" ? ((table().procKills || {}).allowTypes || null) : null;
+      if (!allowK || !allowK.length) return [];
+      var outK = [], listK = activeEffects(state.player), ik, gk;
+      for (ik = 0; ik < listK.length; ik++) {
+        if (!listK[ik].fx.type || allowK.indexOf(listK[ik].fx.type.id) < 0) continue;
+        gk = fireEffect(listK[ik].fx, event, payload, listK[ik].item);
+        if (gk) outK.push(gk);
+      }
+      return outK;
+    }
     var out = [], list = activeEffects(state.player), i, got;
     for (i = 0; i < list.length; i++) {
       got = fireEffect(list[i].fx, event, payload, list[i].item);
@@ -1013,6 +1038,7 @@
     tooltipHtml: tooltipHtml,
     resolved: resolved,
     resolvedCapstone: resolvedCapstone,
+    lockedCapstone: lockedCapstone, /* r107: read by js/ab-sustain.js for the boss-cap note */
     lockedCapstone: lockedCapstone, // v87
     rarityMul: rarityMul,
     statMul: statMul,

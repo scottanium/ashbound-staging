@@ -166,7 +166,7 @@
     /* v90p: a skill that costs only life (no Focus, params.lifePct, e.g. Blood for Iron) shows its life price instead of "0 Focus" */
     var lp = ctx.d && ctx.d.params && ctx.d.params.lifePct, lifeOnly = f != null && !ctx.isGen && +f === 0 && lp > 0;
     if (lifeOnly) out.push({ k: "Focus", label: T("costLabel"), val: T("lifeCost", { n: lp }) || (lp + "% life") });
-    else if (f != null) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") });
+    else if (f != null && (ctx.isGen || +f !== 0)) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") }); /* v91d: a zero cost says nothing, so no "Cost 0 Focus" chip */
     var hasCd = false;
     ps.stats.forEach(function (s) {
       if (f != null && s.k === "Mana") return;                 // Focus replaces the old mana line
@@ -182,9 +182,39 @@
     return chips.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
       var ra = rank[a.c.k] == null ? 9 : rank[a.c.k], rb = rank[b.c.k] == null ? 9 : rank[b.c.k]; return ra - rb || a.i - b.i; }).map(function (x) { return x.c; });
   }
+  // v91d tip audit: numbers in skill text come from data, never typed into the sentence. fillParams (ab-skilltree.js) fills {param}; the rest are filled here:
+  //   {perRank.defense}  / {perRank.defense@now}   the per-rank stat of params.perRank, and that times the rank shown
+  //   {sig.sec} {sig.max} {sig.maxWith} {sig.leech} {sig.mana} {sig.name} {sig.pct}   the skill's own tree mark (maxWith = max + this skill's sigBoost.stacks)
+  //   {sigBoost.sec}     any nested param path (arrays: [lo,hi] shows "lo-hi", [base,step] is NOT scaled here, use {name} for that)
+  //   {up.pull}          data/skilltrees-<class>.json upgrades[skill id]
+  //   {num.slowPct}      data/skilltree-ui.json tip.numbers (game constants that live in code: foe slow, last-stand i-frames, dash i-frames)
+  function tokNum(v, mul) {
+    function one(x) { x = Number(x) * (mul || 1); return String(Math.round(x * 100) / 100); }
+    if (Array.isArray(v)) return v.length > 1 && one(v[0]) !== one(v[1]) ? one(v[0]) + "\u2013" + one(v[1]) : one(v[0]);
+    return one(v);
+  }
+  function tokPath(o, path) { var a = String(path).split("."); for (var i = 0; i < a.length && o != null; i++) o = o[a[i]]; return o; }
+  function tokLine(ctx, line, rank) {
+    if (typeof line !== "string" || line.indexOf("{") < 0 || !ctx.d) return line;
+    var d = ctx.d, pr = d.params || {}, sg = (ctx.tree && ctx.tree.sig) || {};
+    return line.replace(/\{([A-Za-z]+)\.([A-Za-z0-9_.]+?)(@now)?\}/g, function (m, ns, path, now) {
+      var v;
+      if (ns === "sig") { v = path === "maxWith" ? (sg.max || 3) + ((pr.sigBoost && pr.sigBoost.stacks) || 0) : sg[path]; }
+      else if (ns === "num") v = (C().numbers || {})[path];
+      else if (ns === "up") { var all = ((D().skillTreesByClass || {})[ctx.p && ctx.p.classId] || {}).upgrades || {}; v = tokPath(all[d.id] || {}, path); }
+      else v = tokPath(pr[ns], path);
+      return v == null || typeof v === "object" && !Array.isArray(v) ? m : typeof v === "string" ? v : tokNum(v, now ? Math.max(1, rank || 1) : 1);
+    }).replace(/\{([A-Za-z0-9_]+)(%?)\}/g, function (m, k, pc) { /* plain {param} left unfilled (skills.json skills do not go through fillParams): same rule as fillParams, [base, step] scales with the rank shown */
+      var v = pr[k]; if (v == null) return m;
+      if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
+      if (typeof v !== "number") return m;
+      return String(Math.round((pc ? v * 100 : v) * 10) / 10);
+    });
+  }
+  function tokLines(ctx, ls, rank) { return (ls || []).map(function (l) { return tokLine(ctx, l, rank); }); }
   function coreLines(ctx, ls) { var t = root.ABTree; return (ls && t && t.coreText && ctx.d) ? ls.map(function (l) { return t.coreText(ctx.d.id, l); }) : ls; }
   function body(ctx) {
-    ctx.curLines = coreLines(ctx, ctx.curLines); ctx.nextLines = coreLines(ctx, ctx.nextLines); /* v90r core: payoff numbers from tune */
+    ctx.curLines = tokLines(ctx, coreLines(ctx, ctx.curLines), ctx.shown); ctx.nextLines = tokLines(ctx, coreLines(ctx, ctx.nextLines), ctx.nextRank); /* v90r core: payoff numbers from tune; v91d: data tokens */
     var cur = chipList({ lines: ctx.curLines, gTag: ctx.gTag, cd: ctx.cd }, ctx);
     var nxt = ctx.nextRank ? chipList({ lines: ctx.nextLines, gTag: ctx.gTagNext, cd: ctx.cdNext }, ctx) : null;
     if (ctx.unlocked) {
@@ -467,6 +497,6 @@
     var el = document.createElement("style"); el.id = CSS_ID + "-tree"; el.textContent = o.join("\n"); document.head.appendChild(el);
   }
 
-  Object.assign(api, { hitCtx: hitCtx, compact: compact, partsOf: partsOf, applyElemChips: applyElemChips, enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList });
+  Object.assign(api, { hitCtx: hitCtx, compact: compact, partsOf: partsOf, applyElemChips: applyElemChips, enabled: enabled, tdEnabled: tdEnabled, body: body, chainHtml: chainHtml, after: after, css: css, treeCss: treeCss, treeHtml: treeHtml, parseLines: parseLines, fitSkill: fitSkill, cfg: C, tdCfg: TD, _chipList: chipList, tokLine: tokLine });
   root.ABSkillTip = api;
 })(typeof window !== "undefined" ? window : this);
