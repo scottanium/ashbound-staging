@@ -2317,5 +2317,10 @@
         "color": "#ff6a5a"
       }
     }
+  },
+  "riftPanel": {
+    "about": "v91k (Scott): Rift stone panel line under the board name. nextOpens shows while a higher tier can still open; topTier shows once the best tier is the last tier (power.endgame.riftTiers, now 32), so the panel stops promising a tier that does not exist.",
+    "nextOpens": "The next one opens when you clear this.",
+    "topTier": "Top tier for now."
   }
 }

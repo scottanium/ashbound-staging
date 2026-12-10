@@ -6,6 +6,20 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91k": {
+      "title": "What's new in v91k",
+      "intro": "Rift fixes for the top tiers, and Kiln's Due gets a cleave.",
+      "lookAt": [
+        { "what": "Kiln's Due cleave", "where": "Your Kiln's Due Warden in a T32 rift.", "feel": "Packs go down a bit faster: each hit splashes the other foes next to its target. The item card shows the numbers." },
+        { "what": "Rift stone at the top tier", "where": "Rift stone, with your best tier at 32.", "feel": "The line under the board says \"Top tier for now.\"" }
+      ],
+      "items": [
+        { "id": "kd_cleave", "text": "Kiln's Due: your hits also strike every other foe within 1.8 tiles of the target for 25% of the damage dealt, as fire, so it clears packs about as fast as Dawnkiln Brand. The card now lists Brand and Ember skills (1.1x) and Iron Call / Anvil Bash (1.2x) on their own; while tanking all of them deal 1.1x." },
+        { "id": "rift_top", "text": "Rift stone: at the last tier (32) the panel says \"Top tier for now.\" instead of promising a next tier." },
+        { "id": "rift_reach", "text": "Rifts: monsters no longer spawn in a walled-off pocket you cannot walk to (about 1 rift in 11 could not be cleared)." },
+        { "id": "rift_curve", "text": "Rift tiers above 32 (not open yet): boss life now rises smoothly from tier to tier (no spike at tier 36), and monsters keep hitting harder past tier 32. Tier 32 and below are unchanged." }
+      ]
+    },
     "v91h": {
       "title": "What's new in v91h",
       "intro": "Rifts get three looks by tier, buff and debuff icons are fixed, the mini map is redrawn, and the blue resource is called Focus everywhere.",

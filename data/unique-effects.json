@@ -258,9 +258,9 @@
     {
       "id": "kilns_due",
       "name": "Kiln's Due",
-      "text": "Brand and Ember skills, Iron Call and Anvil Bash deal {skillMulText} ({tankMulText} while tanking).",
-      "textSplit": "Brand and Ember skills deal {skillMulText}, Iron Call and Anvil Bash {wardenMulText}. While tanking, all of them deal {tankMulText}.",
-      "textAbout": "v91c: text is used while skillMul == wardenSkillMul; if they differ, use textSplit (swap it into text)."
+      "text": "Brand and Ember skills deal {skillMulText}, Iron Call and Anvil Bash {wardenMulText} (all {tankMulText} while tanking). Hits also deal {cleavePct}% of their damage as fire to other foes within {cleaveRadius} tiles of the target.",
+      "textSame": "Brand and Ember skills, Iron Call and Anvil Bash deal {skillMulText} ({tankMulText} while tanking). Hits also deal {cleavePct}% of their damage as fire to other foes within {cleaveRadius} tiles of the target.",
+      "textAbout": "v91c: one text per case. v91k: skillMul (1.1) and wardenSkillMul (1.2) differ, so text is the split wording (the v91h card said Iron Call and Anvil Bash deal 1.1x, which was only true while tanking); textSame is the wording for when they are equal. v91k adds the cleave line (rules cleavePct / cleaveRadius)."
     },
     {
       "id": "mereheart",

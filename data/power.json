@@ -589,7 +589,21 @@
      "maxMul": 8
     }
    }
-  }
+  },
+  "riftDmgPast": {
+   "about": "v91k (Scott: the tank should start taking real damage from about T35 up while T32 stays comfortable). riftDmgExtra reaches its maxMul caps at T31 (packs x8, bosses x12), so above T32 monster damage only grew x1.07 a tier (riftTierDmg) while boss life grew about x1.25 a tier, and a Kiln's Due tank lost almost no life even at T40. Every monster (pack and boss) above afterTier now also hits perTier^(tier - afterTier) harder: x1.40 at T35, x1.57 at T36, x2.48 at T40 on top of the old curve. T32 and below are unchanged (js/ab-power.js riftDmgPast).",
+   "enabled": true,
+   "afterTier": 32,
+   "perTier": 1.12
+  },
+  "riftBossLife": {
+   "about": "v91k (Scott): even out the rift bosses that cycle past tier 12 (every bossEvery tiers: Cinder Maw, Bell Warden, Unbanked Shade). Their base life differs (level 54: Maw 960, Warden 1208, Shade 1476), so boss life jumped at T36 (Shade 4.04M, x2.9 over T32) and then barely grew to T40 (Maw 5.76M, x1.4) instead of rising smoothly. From fromTier up, each cycled rift boss's life is multiplied by ref base life / its own base life (js/ab-power.js riftBossLifeMul): Shade x0.818, Maw x1.258, Bell Warden x1. Damage, speed and skills are untouched. T32 (Bell Warden) is unchanged. Boss life after (map affix included): T28 0.55M, T32 1.39M, T36 3.31M, T40 7.25M, T44 12.67M.",
+   "enabled": true,
+   "fromTier": 13,
+   "ref": "bell_warden"
+  },
+  "riftReachFix": true,
+  "riftReachFixAbout": "v91k: after a rift is built, any monster standing where the hero cannot walk from the spawn (a walled-off pocket; about 1 rift in 11 before) is moved to the nearest tile the hero can reach (js/ab-move.js fixReach), so every rift can be cleared."
  },
  "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
  "crafting": {
