@@ -643,7 +643,7 @@
       if (root.ABSTG && ABSTG.makeSet) it = ABSTG.makeSet(def, ilvl, rarity);
       else if (B._e && B.Ho) {
         it = B._e(def.baseId);
-        if (it) { it.ilvl = Math.max(it.ilvl || 1, ilvl); B.Ho(it, def); it.identified = true; if (ABSTG && ABSTG.applySetRank) ABSTG.applySetRank(it, rarity); }
+        if (it) { it.ilvl = Math.max(it.ilvl || 1, ilvl); B.Ho(it, def); it.identified = true; if (self.ABSTG && self.ABSTG.applySetRank) self.ABSTG.applySetRank(it, rarity); }
       }
     } else if (B.dropUnique) it = B.dropUnique(def.id, ilvl, rarity);
     return it;

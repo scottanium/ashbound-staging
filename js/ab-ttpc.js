@@ -26,7 +26,7 @@
 
   var dbg = { hits: 0, err: null };
   var stats = { echoes: 0, bites: 0, shreds: 0, breaks: 0, wakes: 0, slams: 0, firstblows: 0, revenges: 0, feints: 0, dumps: 0, stuns: 0, deferred: 0, splits: 0, servantEchoes: 0, lightning: 0, converted: 0, tithes: 0, cheatBlocked: 0, castBlocked: 0, dealtBoosts: 0, takenExtra: 0,
-    /* v90d capstones */ coalWards: 0, coalSoaked: 0, mereKeeps: 0, snares: 0, snareSaved: 0, veinCloses: 0, humMana: 0 };
+    /* v90d capstones */ coalWards: 0, coalSoaked: 0, mereKeeps: 0, snares: 0, snareSaved: 0, veinCloses: 0, humMana: 0, kdCleaves: 0, kdCleaveDmg: 0 };
   var S = {
     pending: [],      // delayed effects {t, fn}
     pools: [],        // rowmother ground {x,y,r,t,tick,every,dmg}
@@ -596,6 +596,21 @@
       if (friends.length) {
         if (!minion) later(0.05, function () { if (!t.dead) { deal(e, t, procPacket(ev.element === "cold" ? "cold" : "phys", amt * (mc.servantEchoPct || 50) / 100, "mereheart")); stats.servantEchoes++; } });
         else later(0.05, function () { if (!t.dead) { deal(e, t, procPacket("phys", weaponHit(e) * (mc.playerEchoPct || 50) / 100, "mereheart")); stats.servantEchoes++; } });
+      }
+    }
+    // v91k Kiln's Due cleave (Scott: pack clearing close to Dawnkiln Brand's): a direct hit (basic attack or skill, not a proc, burn or
+    // ground effect) also strikes every other foe within cleaveRadius tiles of the target for cleavePct% of the damage the hit dealt,
+    // as fire. data/uniques-ttpc120.json rules.items.kilns_due cleavePct / cleaveRadius (0 = off). Not scaled by item level.
+    if (w.kilns_due && !minion) {
+      var kc = T("kilns_due"), kp = +kc.cleavePct || 0, kr = +kc.cleaveRadius || 0;
+      if (kp > 0 && kr > 0) {
+        var others = near(e, t.x, t.y, kr).filter(function (m) { return m !== t && !m.friendly; });
+        if (others.length) {
+          var cd = amt * kp / 100;
+          for (var ci = 0; ci < others.length; ci++) { stats.kdCleaveDmg += deal(e, others[ci], procPacket("fire", cd, "kilns_cleave")); }
+          stats.kdCleaves++;
+          ring(e, t.x, t.y, kr, "#ff9a4a");
+        }
       }
     }
     // Graven Debt: every Nth hit dumps the bank

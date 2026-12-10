@@ -262,13 +262,29 @@
     if (cap > 0) extra = Math.min(extra, cap);
     return extra;
   }
+  /* v91k (Scott: the tank should start taking real damage from about T35 while T32 stays comfortable): riftDmgExtra hits its maxMul
+     caps at T31 (packs x8, bosses x12), so past T32 monster damage only grew by riftTierDmg (x1.07 a tier) while boss life grew x1.25.
+     endgame.riftDmgPast adds perTier^(T - afterTier) for every rank above afterTier (32). T32 and below are unchanged. */
+  function riftDmgPast(T) { var c = eg().riftDmgPast; if (!c || c.enabled === false || !(c.perTier > 0)) return 1; var a = c.afterTier || 32; return (T || 1) > a ? Math.pow(c.perTier, (T || 1) - a) : 1; }
   function riftMul(T, kind, rank) {
     if (!on()) return 1;
     var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp, m = g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1;
     /* v88i: late HP extra is mostly on bosses; packs use a trim curve. Damage extra is all ranks (endgame.riftDmgExtra). */
-    if (kind === "dmg") m *= riftExtraMul(eg().riftDmgExtra, T, rank);
+    if (kind === "dmg") { m *= riftExtraMul(eg().riftDmgExtra, T, rank); m *= riftDmgPast(T); }
     else m *= riftExtraMul(eg().riftHpExtra, T, rank);
     return m;
+  }
+  /* v91k (Scott): the three rift bosses that cycle past tier 12 have different base life (Unbanked Shade 1476, Bell Warden 1208, Cinder Maw 960
+     at level 54), so boss life jumped at T36 (Shade) and sagged at T40 (Maw). endgame.riftBossLife evens them: from fromTier up, every cycled
+     rift boss gets ref boss base life / its own base life (hp + hpLvl x level), so the boss life curve only follows the tier. T32 (Bell Warden,
+     the ref) is unchanged. Returns 1 when off. */
+  function riftBossLifeMul(def, mlvl, T) {
+    var c = eg().riftBossLife; if (!on() || !c || c.enabled === false || !def || (T || 0) < (c.fromTier || 13)) return 1;
+    var B = (D().monsters && D().monsters.bosses) || D().bosses || {}, ref = null;
+    for (var k in B) if (B[k] && B[k].id === c.ref) ref = B[k];
+    if (!ref) return 1;
+    var L = mlvl || 1, mine = (def.hp || 0) + (def.hpLvl || 0) * L, want = (ref.hp || 0) + (ref.hpLvl || 0) * L;
+    return mine > 0 && want > 0 ? want / mine : 1;
   }
   function riftMlvl(T) { var r = eg().riftMlvl || {}; return Math.min(r.max || 999, (r.base == null ? 32 : r.base) + (r.perTier == null ? 3 : r.perTier) * Math.max(1, T || 1)); }
   function diffMul(dd, kind) {
@@ -353,7 +369,7 @@
     addAffixes(item, want - item.affixes.length, rng);
     return item;
   }
-  root.ABPower = { riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
+  root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

@@ -207,5 +207,43 @@
     return pts[i] || dest;
   }
 
-  root.ABMove = { attach, slide, path, follow, snapWalkable, depenetrate };
+  /* v91k: tiles the hero can walk to from (x, y) (same 8-way rule as path(): no diagonal corner cuts). */
+  function reachable(world, x, y) {
+    let w = world.w || 0, h = world.h || 0, seen = new Uint8Array(Math.max(1, w * h));
+    let s = snapWalkable(world, x, y), sx = Math.floor(s.x), sy = Math.floor(s.y);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) return seen;
+    let qx = [sx], qy = [sy], qi = 0; seen[sy * w + sx] = 1;
+    let dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    while (qi < qx.length) {
+      let cx = qx[qi], cy = qy[qi]; qi++;
+      for (let d = 0; d < 8; d++) {
+        let nx = cx + dirs[d][0], ny = cy + dirs[d][1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[ny * w + nx] || !walkableTile(world, nx, ny)) continue;
+        if (dirs[d][0] && dirs[d][1] && (!walkableTile(world, cx + dirs[d][0], cy) || !walkableTile(world, cx, cy + dirs[d][1]))) continue;
+        seen[ny * w + nx] = 1; qx.push(nx); qy.push(ny);
+      }
+    }
+    return seen;
+  }
+  /* v91k (rift bench seed-13 stall): about 1 rift in 11 placed a monster on tiles the hero cannot walk to from the spawn (a walled-off
+     pocket), so the rift could never be cleared. Moves every such monster (and its home point) to the nearest tile the hero can reach.
+     Returns how many moved. Called by the rift generator (index.html Hs) when data/power.json endgame.riftReachFix is on. */
+  function fixReach(world) {
+    if (!world || !world.spawn || !Array.isArray(world.monsters)) return 0;
+    let w = world.w || 0, ok = reachable(world, world.spawn.x, world.spawn.y), moved = 0, cells = [];
+    for (let i = 0; i < ok.length; i++) if (ok[i]) cells.push(i);
+    if (!cells.length) return 0;
+    for (let m of world.monsters) {
+      let tx = Math.floor(m.x), ty = Math.floor(m.y);
+      if (tx >= 0 && ty >= 0 && tx < w && ok[ty * w + tx]) continue;
+      let best = -1, bd = 1e9;
+      for (let c of cells) { let d = Math.hypot((c % w) + 0.5 - m.x, Math.floor(c / w) + 0.5 - m.y); if (d < bd) { bd = d; best = c; } }
+      if (best < 0) continue;
+      m.x = (best % w) + 0.5; m.y = Math.floor(best / w) + 0.5; m.homeX = m.x; m.homeY = m.y; moved++;
+    }
+    world.reachMoved = moved;
+    return moved;
+  }
+
+  root.ABMove = { attach, slide, path, follow, snapWalkable, depenetrate, reachable, fixReach };
 })(self);
