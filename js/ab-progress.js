@@ -236,7 +236,46 @@
       if (extra > 0) p.skillPoints = (p.skillPoints || 0) + extra;
       p.progress.v74SkillGrant = true;
     }
+    statRebase(p);
     return dto;
+  }
+
+  /* v91d (data/progress.json statRebase, docs/GEARSTAT-v91d.md): when the stat points per level change, a save that has not
+     seen the rebase id gets every spent stat point back (base stats -> class start) and its pool set to the new lifetime total
+     plus any points it had beyond the old total (test tools). A save already on the new total is only marked. No SAVE_VERSION bump. */
+  var STATS = ["strength", "dexterity", "vitality", "energy"];
+  function lifetimeStat(player, per, pPer) {
+    var L = Math.max(1, Math.min(maxLevel(), player.level || 1));
+    return per * (L - 1) + pPer * (player.paragonLevel || 0);
+  }
+  function classStart(classId) {
+    var d = root.ASHBOUND_DATA || {}, list = d.classes && (d.classes.classes || d.classes), c = null;
+    if (Array.isArray(list)) for (var i = 0; i < list.length; i++) if (list[i].id === classId) c = list[i];
+    return c && c.base ? c.base : null;
+  }
+  function statRebase(p) {
+    var R = cfg().statRebase;
+    if (!R || !R.id || !p) return null;
+    p.progress = p.progress || {};
+    if (p.progress.statRebase === R.id) return null;
+    var start = classStart(p.classId), base = p.base || {};
+    if (!start) return null;
+    var spent = 0, i;
+    for (i = 0; i < STATS.length; i++) spent += Math.max(0, (base[STATS[i]] || 0) - (start[STATS[i]] || 0));
+    var have = spent + (p.statPoints || 0), now = lifetimeStat(p, statPerLevel(), paragonStatPerLevel());
+    p.progress.statRebase = R.id;
+    if (have === now) return null;
+    var f = R.from || {}, old = lifetimeStat(p, f.statPerLevel != null ? f.statPerLevel : statPerLevel(), f.paragonStatPerLevel != null ? f.paragonStatPerLevel : paragonStatPerLevel());
+    if (old === now) return null; /* this save's lifetime points did not change (no Paragon levels yet): keep its spend */
+    var total = now + Math.max(0, have - old);
+    p.base = p.base || {};
+    for (i = 0; i < STATS.length; i++) p.base[STATS[i]] = start[STATS[i]] || 0;
+    p.statPoints = total;
+    if (R.toast && typeof setTimeout === "function") setTimeout(function () {
+      var S = root.ASHBOUND && root.ASHBOUND.state;
+      if (S && S.player === p && Array.isArray(S.toasts)) S.toasts.push({ text: String(R.toast).split("{n}").join(String(total)), t: 6, kind: "good" });
+    }, 1500);
+    return { refunded: spent, total: total };
   }
 
   function markNewPlayer(player) {
@@ -244,6 +283,7 @@
     ensure(player);
     player.progress = player.progress || {};
     player.progress.v74SkillGrant = true;
+    var R = cfg().statRebase; if (R && R.id) player.progress.statRebase = R.id;
     return player;
   }
 
@@ -279,6 +319,6 @@
     monsterXp, paragonCap, paragonXpToNext, paragonStatPerLevel, paragonSkillEvery, paragonSkillAmount,
     lifePerParagon, movePct, moveFactor, flatLife, skillCap, ensure,
     gainXp, addParagonXp, addParagonLevels, grantOneParagon,
-    migrateSave, markNewPlayer, hudLevelText, xpBarDenom, xpBarValue
+    migrateSave, markNewPlayer, statRebase, hudLevelText, xpBarDenom, xpBarValue
   };
 })(typeof window !== "undefined" ? window : self);
