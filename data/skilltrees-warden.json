@@ -61,7 +61,8 @@
       "sig": {
         "id": "brand",
         "name": "Brand",
-        "pct": 6,
+        "pct": 9.5,
+        "pctOther": 3.5,
         "max": 3,
         "sec": 6,
         "color": "#ff8a3c"
@@ -262,10 +263,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your blows make armor brittle, and every fourth swing finds the flaw.",
+      "about": "Your blows make armor brittle, and some swings find the flaw.",
       "notes": [
-        "Cracked armor makes the target easier to hit for a few seconds.",
-        "A foe can carry 4 Brands."
+        "Your melee hits cut the foe's Defense {armorBreakPct}% for {armorBreakSec}s, so more of your hits land.",
+        "Every {everyNth}th melee hit is a guaranteed crit.",
+        "Foes can carry {sig.maxWith} Brands."
       ],
       "params": {
         "everyNth": 4,
@@ -354,7 +356,8 @@
       "scaleVia": [],
       "about": "For a while you are the furnace. Every swing goes all the way around and throws fire.",
       "notes": [
-        "Splash fire hits foes near the one you struck."
+        "Lasts {duration}s: +{ias}% attack speed.",
+        "Splash fire hits foes within {splashRadius} tiles of the one you struck for {splashPct}% of the hit."
       ],
       "params": {
         "duration": 12,
@@ -391,6 +394,7 @@
       "notes": [
         "Kindle increases this fire too.",
         "The first burst spends every Kindled stack, dealing +10% damage per stack.",
+        "The ground burns for {poolSeconds}s: {poolPct}% of the hit every {poolTick}s.",
         "Scales from Energy, not Strength."
       ],
       "params": {
@@ -430,7 +434,7 @@
       ],
       "about": "When Ash Ward ends, it explodes. Kindled foes burst when they die, spending their stacks.",
       "notes": [
-        "Death bursts are capped so a pack cannot chain forever.",
+        "Death bursts are capped so a pack cannot chain forever, and bosses take {bossBurstPct}% of them.",
         "The bursts scale from Energy, not Strength.",
         "Each Kindled stack spent makes the death burst stronger."
       ],
@@ -491,8 +495,9 @@
       "scaleVia": [],
       "about": "Whoever hits your armor gets hit back by it.",
       "notes": [
+        "Each hit on you sends back {armorPct}% of your Defense as physical damage (+{armorPctPerRank}% per rank), once per {icd}s per foe.",
         "Warden tree damage bonuses raise this too.",
-        "Challenged foes take +1% more damage from you per stack, and can carry 4 stacks."
+        "Challenged foes take +{sigBoost.pct}% more damage from you per stack, and can carry {sig.maxWith} stacks."
       ],
       "params": {
         "armorPct": 12,
@@ -617,7 +622,7 @@
       "scaleVia": [],
       "about": "A Branded foe that dies bursts into fire around it.",
       "notes": [
-        "The burst deals 18% of the foe's max life as fire, and hits harder with more Brands."
+        "The burst deals 18% of the foe's max life as fire, and hits harder with more Brands. Bosses take {bossBurstPct}% of it."
       ],
       "params": {
         "sigBoost": {
@@ -650,9 +655,9 @@
         "skillMul",
         "tree.scaling"
       ],
-      "about": "You strike steel on steel. Fire bursts around you, and nearby foes are Challenged: they are slowed, they take +4% damage from you per stack (up to 3), and hits on them heal you.",
+      "about": "You strike steel on steel. Fire bursts around you and Challenges nearby foes.",
       "notes": [
-        "Each Challenged stack heals you for 1.5% of the damage you deal to that foe."
+        "{sig.name} lasts {sig.sec}s: foes are slowed {num.slowPct}% and each stack heals you {sig.leech}% of your damage to them."
       ],
       "params": {
         "radius": [

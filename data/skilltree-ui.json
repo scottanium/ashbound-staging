@@ -22,6 +22,9 @@
   "text": {
     "currentRank": "Rank {rank}",
     "gearCoals": " ({n} from gear)",
+    "volleySameTwo": "On one foe the 2nd coal deals {a}%.",
+    "volleySame": "On one foe the 2nd coal deals {a}%, the rest none.",
+    "volleySameAll": "On one foe coals after the first deal {list}%.",
     "gearRocks": "Your gear adds {n} more slag rock to each cast.",
     "gearBloom": "Your gear makes the burst {pct}% wider.",
     "nextRank": "Next rank {rank}",
@@ -114,7 +117,13 @@
       "notePx": 11,
       "deltaPx": 11.5, "hitPx": 14, "kindPx": 10.5
     },
-    "progressive": true
+    "progressive": true,
+    "numbers": {
+      "about": "v91d tip audit: game constants that live in code, used by skill text as {num.name} (js/ab-skilltip.js). tests/r109_tips.py measures each against the running game and fails if one drifts. slowPct: a slowed foe moves at x0.68 (js/ab-ai.js, index.html monster move). lastStandSec: i-frames after a Last-stand save (index.html death check, 1.35s). dashIframeSec: i-frames of a dash skill (index.html dash behavior, 0.28s).",
+      "slowPct": 32,
+      "lastStandSec": 1.35,
+      "dashIframeSec": 0.28
+    }
   },
   "fullscreen": {
     "about": "v90i (Scott): the skills panel runs edge to edge inside the safe area (notch side respected through --safe-*), with tighter padding. panelPad = top,right,bottom,left px inside the frame; gap = px between the header and body. headH/titlePx tighten the SKILLS header.",

@@ -81,7 +81,13 @@
     "fleetRing": 5,
     "ofThePath": 15,
     "frwFloor": -20,
-    "frwCap": 80
+    "frwCap": 80,
+    "frwBuffCap": 150,
+    "frwBuffCapAbout": "r107 (owner decision): temporary on-kill haste buffs (Quick Step, buff id fx-haste-*) add their Faster Run on top of the 80% gear cap (frwCap). The total Faster Run while such a buff is up is capped at frwBuffCap (+150%). The buff's tooltip shows the real gain it adds on top of the hero's current gear Faster Run.",
+    "frwBuffIdPrefixes": [
+      "fx-haste-"
+    ],
+    "frwBuffTipText": "Kills grant {move}% move speed (up to the +{buffCap}% run-speed limit with buffs) and {ias}% attack speed for {duration}s."
   },
   "notes": {
     "paragon": "Paragon +1% move speed every 10 levels stacks on top of the 80% gear FRW cap. Tuning is in data/progress.json (hard cap 100)."

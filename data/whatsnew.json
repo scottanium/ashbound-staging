@@ -6,6 +6,83 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91c": {
+      "title": "What's new in v91c",
+      "intro": "Warden spells now also gain half your Strength, and Warden attacks gain half your Energy.",
+      "lookAt": [
+        {
+          "what": "Warden Strength and Energy",
+          "where": "Open the Strength or Energy help on the character sheet, and any Warden skill in the Skills panel.",
+          "feel": "Energy spells include 50% of your Strength and Strength skills include 50% of your Energy, with the damage it adds. Other classes read as before."
+        }
+      ],
+      "items": [
+        {
+          "id": "cross",
+          "text": "Warden spells now also gain half your Strength, and Warden attacks gain half your Energy."
+        },
+        {
+          "id": "same",
+          "text": "Shields, items and other classes are unchanged."
+        },
+        {
+          "id": "potions",
+          "text": "The town stall always has health flasks (they go straight to your belt, price rises with your level), and the Test Vendor has a Potions tab."
+        },
+        {
+          "id": "spark_path",
+          "text": "Cinder Spark and other spell projectiles now deal the damage their skill shows, using the spell's stat (Energy, plus half your Strength for Warden)."
+        },
+        {
+          "id": "pierce_fix",
+          "text": "A piercing coal now deals the same damage to every foe it passes through, instead of more each time."
+        },
+        {
+          "id": "boss_burst",
+          "text": "Kill bursts (Brandfall, Last Ember's death burst, explode-on-kill gear) deal only 33% of their damage to bosses."
+        },
+        {
+          "id": "brand_split",
+          "text": "Brand marks now add 9.5% damage per stack to Brand skills and 3.5% to every other skill."
+        },
+        {
+          "id": "spark_power",
+          "text": "Cinder Spark hits harder (about x3.2) to make up for its corrected damage, and its popup now says what extra coals deal on the same foe."
+        },
+        {
+          "id": "kd_weapon_trim",
+          "text": "Kiln's Due is tamed: its weapon damage is now about a max-level Dawnkiln Brand's, and its skill bonus is 1.2x for Brand and Ember skills, Iron Call and Anvil Bash (1.1x while tanking), down from 2x and 1.4x."
+        },
+        {
+          "id": "tooltip_accuracy",
+          "text": "Vigil now says how long it lasts, how far it reaches, that foes inside move 32% slower and how much attack rating you gain. Blood for Iron shows the weapon damage its Defense bonus adds through The Wall That Burns as a percent. Door That Holds says chilled attackers move 32% slower."
+        },
+        {
+          "id": "onkill_proc",
+          "text": "On-kill rewards (life, mana, haste on kill) now also trigger when a proc, DoT, burst or thorns lands the kill."
+        },
+        {
+          "id": "onkill_heal",
+          "text": "On-kill healing is no longer held down by the boss sustain cap; on-hit and leech still are, and the cap is shown with its number."
+        },
+        {
+          "id": "quick_step",
+          "text": "Quick Step's Faster Run now adds on top of the 80% gear cap, up to +150% total, and its tooltip shows the real gain."
+        },
+  {
+   "id": "stat_bulk",
+   "text": "Character sheet: hold + to add stat points fast, or tap +10. Hold a stat's name to preview what one more point changes."
+  },
+  {
+   "id": "tip_numbers",
+   "text": "Skill tooltips for every class now show their real numbers: durations, slows, heals per stack, stack caps and i-frames."
+  },
+  {
+   "id": "roll_editor",
+   "text": "Test Vendor: set unique rolls (Min, Max, Reroll, All max), Buy max rolls, and a Max item level button (54, or 80 for class weapons)."
+  }
+      ]
+    },
     "v91b": {
       "title": "What's new in v91b",
       "intro": "Twinflame Rod is stronger for Ember casters.",

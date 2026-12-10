@@ -16,7 +16,9 @@
     "pointsLeft": "{n} to spend",
     "previewArrow": "\u2192",
     "class": "Class",
-    "previewHold": "Hold + to preview"
+    "previewHold": "Hold + to add fast. Hold a stat name to preview.",
+    "plusN": "+{n}",
+    "plusNAria": "Add {n} to {stat}"
   },
   "attributes": [
     {

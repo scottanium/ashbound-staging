@@ -172,6 +172,12 @@
     "missingMin": 1,
     "migrateBag": true,
     "noBelt": 2,
+    "shop": {
+      "about": "v91c (Scott): town stalls always sell health flasks. lifeRows = how many Life flask rows the stall keeps (the old code hard-coded 4). restock: a bought flask is replaced by a fresh one, so the stall never runs out (the belt cap still limits how many you can carry: 'Belt is full.'). priceLevelPct: price = tier price x (1 + pct/100 x levels above the tier's first level), rounded, so a Deep Flask is 120 g at level 12 and 257 g at level 50 (a level 50 magic piece is about 1.1k, a rune 560, Gamble 1.2k; a Small Flask at level 1 is 26 g against a 18 g common piece and a 70 g magic amulet). The flask itself is the same item a ground pickup gives and goes through ABFlasks.add (belt only, never the bag).",
+      "lifeRows": 4,
+      "restock": true,
+      "priceLevelPct": 3
+    },
     "beltCaps": {
       "common": 3,
       "magic": 4,
@@ -840,6 +846,15 @@
     "pad": 12,
     "plus": 44,
     "previewHoldMs": 350,
+    "statHold": {
+      "about": "v91d hold + to add stat points fast (js/ab-charsheet.js). delayMs before the repeat starts, then the gap shrinks from startGapMs by accel each step down to minGapMs (50 = 20 per second). bulkN is the +N button; it adds min(bulkN, unspent).",
+      "delayMs": 300,
+      "startGapMs": 150,
+      "minGapMs": 50,
+      "accel": 0.8,
+      "bulkN": 10,
+      "slopPx": 12
+    },
     "xpH": 8,
     "colMin": 240,
     "gap": 12
@@ -1828,7 +1843,7 @@
         "short": "Brnd",
         "color": "#ff8a3c",
         "glyph": "flame",
-        "about": "Cinder Brand mark: +6% damage from you per stack. Brandfall / Brand Deep build and spend it.",
+        "about": "Brand mark: +3.5% damage from you per stack, +9.5% for Brand abilities. Brandfall / Brand Deep build and spend it.",
         "src": {
           "kind": "sig",
           "tree": "brand"

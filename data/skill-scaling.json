@@ -54,6 +54,7 @@
   "styleMelee": "Melee.",
   "styleRanged": "Ranged.",
   "coreLine": "+{tot}% damage from {stat} (+{pct}% per point).",
+  "coreCrossLine": "+{tot}% damage from {stat} + {share}% of {other}.",
   "coreLineAbout": "v90r core damage model only (data/tune.json damageModel 'core'): replaces the per-point stat lines with the one core-stat term."
  },
  "sheet": {
@@ -129,6 +130,7 @@
    "classMul": "class {x}",
    "tank": "tank role {x}",
    "tankSide": "tank {name} {x}",
+   "skillPct": "{name} power {x}",
    "pay": "{name} {x}",
    "poolItem": "{name} +{pct}%",
    "poolNear": "{name} +{pct}% near",

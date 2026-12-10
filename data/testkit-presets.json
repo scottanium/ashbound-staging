@@ -192,6 +192,10 @@
     [
       "charm",
       "Charms"
+    ],
+    [
+      "potion",
+      "Potions"
     ]
   ],
   "armorSlots": [
@@ -249,7 +253,12 @@
     "confirmSet": "the {name} set (all six pieces, full bonus)",
     "confirmUniques": "plus {list}",
     "confirmUniquesOnly": "a curated unique loadout: {list}",
-    "subclass": "Subclass"
+    "subclass": "Subclass",
+    "category": "Category",
+    "ilvlMax": "Max",
+    "ilvlMaxTip": "Highest item level for this item: {max}. Normal items top out at {rift} (the rift drop cap); class weapons are always {cw}.",
+    "ilvlMaxSet": "Item level {ilvl}.",
+    "buyMaxRolls": "Buy max rolls"
   },
   "savePrefix": "ABSAVE1:",
   "playerSlots": 4,
@@ -1017,6 +1026,25 @@
         "arc",
         "tarred"
       ]
+    }
+  },
+  "vendorIlvlAbout": "v91d rollctl (Scott pt1564u): the Test Vendor's item level box and its Max button follow the picked item. Non-class items top out at power.endgame.riftMlvl.max (54), the highest item level real drops reach, so test gear matches real gear. Class weapons are always rules.classWeapon.ilvl (80). Typed values above the picked item's ceiling are clamped to it.",
+  "rollCtl": {
+    "about": "v91d rollctl (Scott t1557u): testKit-only unique roll editor. Item-card button 'Rolls' on owned uniques and Test Vendor stock opens it; each rolled line has Min / Max / Reroll, plus all-lines buttons. Values stay inside the unique's ranges (js/ab-uroll.js).",
+    "text": {
+      "cardButton": "Rolls",
+      "title": "Rolls",
+      "range": "Range",
+      "lifted": "Forge floor raises this line",
+      "min": "Min",
+      "max": "Max",
+      "reroll": "Reroll",
+      "allMin": "All min",
+      "allReroll": "Reroll all",
+      "allMax": "All max",
+      "close": "Close",
+      "ilvl": "Item level {ilvl}",
+      "vendorStock": "Test Vendor stock"
     }
   }
 }

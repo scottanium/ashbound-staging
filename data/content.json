@@ -1593,7 +1593,8 @@
     "strength": {
       "title": "Strength",
       "text": "Each point of Strength raises damage by 1% with strength weapons, and is needed for heavy armor.",
-      "coreText": "Each point of Strength adds +{statPct}% damage to attacks and weapon skills (a final multiplier, not on the weapon line). Strength is needed for heavy armor."
+      "coreText": "Each point of Strength adds +{statPct}% damage to attacks and weapon skills (a final multiplier, not on the weapon line). Strength is needed for heavy armor.",
+      "coreCrossText": "{cls}: Energy spells also gain {crossPct}% of your Strength (+{crossDmg}% damage now)."
     },
     "dexterity": {
       "title": "Dexterity",
@@ -1607,7 +1608,8 @@
     "energy": {
       "title": "Energy",
       "text": "Each point of Energy grants mana, plus a little mana each second. For the Warden, Energy also raises Ember spell damage.",
-      "coreText": "Each point of Energy grants mana, a little mana each second, and +{statPct}% damage to spells."
+      "coreText": "Each point of Energy grants mana, a little mana each second, and +{statPct}% damage to spells.",
+      "coreCrossText": "{cls}: Strength attacks and skills also gain {crossPct}% of your Energy (+{crossDmg}% damage now)."
     },
     "damage": {
       "title": "Damage",

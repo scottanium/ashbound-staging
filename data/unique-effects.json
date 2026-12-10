@@ -5,6 +5,10 @@
     "basicHit": " on a basic hit",
     "refHit": " on {skill}"
   },
+  "procKills": {
+    "about": "r107 (Scott pt1543u: Emberstride Taken Breath 'doesn't seem to work'). v88v stops proc damage (kind effect, thorns, dot, lava, explode) from triggering other signature effects, and that also covered combat:killed, so a foe finished by a proc, a damage-over-time tick, a Brandfall/explode burst or thorns gave no on-kill reward. Non-damage on-kill rewards now count every kill: on a proc kill only the types in allowTypes fire. kill_explode stays blocked on proc kills, so procs still never chain damage.",
+    "allowTypes": ["life_on_kill", "mana_on_kill", "haste_on_kill"]
+  },
   "duplicates": {
     "about": "v88u (Scott t1132u): two worn items with the same effect type do not stack. Only the strongest copy fires or counts (score = the first number found in scoreKeys; a damage proc is weighed by its chance). The other copy is idle while both are worn. Idle lines are dimmed and spell out the effect type and the item that is winning. The winning item is marked with overrideText. The same notes show on a bag item in compare view (as if you equipped it in its slot). mode 'stack' restores the old behaviour.",
     "mode": "best",
@@ -98,7 +102,7 @@
     {
       "id": "freeze_attackers",
       "name": "Still Air",
-      "text": "Attackers are chilled for {duration}s when they strike you.",
+      "text": "Attackers are chilled for {duration}s when they strike you: they move 32% slower.",
       "trigger": "combat:playerHurt",
       "scale": [
         "duration"
@@ -254,7 +258,9 @@
     {
       "id": "kilns_due",
       "name": "Kiln's Due",
-      "text": "Your Brand and Ember skills, Iron Call and Anvil Bash deal {skillMulText}."
+      "text": "Brand and Ember skills, Iron Call and Anvil Bash deal {skillMulText} ({tankMulText} while tanking).",
+      "textSplit": "Brand and Ember skills deal {skillMulText}, Iron Call and Anvil Bash {wardenMulText}. While tanking, all of them deal {tankMulText}.",
+      "textAbout": "v91c: text is used while skillMul == wardenSkillMul; if they differ, use textSplit (swap it into text)."
     },
     {
       "id": "mereheart",

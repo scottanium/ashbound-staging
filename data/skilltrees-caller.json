@@ -222,7 +222,7 @@
       "scaleVia": [],
       "about": "Your servants deal cold damage. Their hits chill for 2 seconds, and they deal +25% damage to chilled foes.",
       "notes": [
-        "Prey lasts 3 seconds longer."
+        "Prey lasts {sigBoost.sec} seconds longer."
       ],
       "params": {
         "chillSec": 2,
@@ -326,6 +326,7 @@
       ],
       "about": "A sheet of black glass deals cold when it forms and while it lasts, and chills foes on it for 5 seconds.",
       "notes": [
+        "The glass lasts {poolSeconds}s and hits for {poolPct}% of the cast every {poolTick}s.",
         "When it forms, this spends every Rimed stack, dealing +10% damage per stack."
       ],
       "params": {
@@ -431,7 +432,7 @@
       "scaleVia": [],
       "about": "When one of your servants breaks, the burst deals 25% of its max life as cold damage.",
       "notes": [
-        "Bound foes burst into glass when they die."
+        "Bound foes burst for {sigBoost.burst.pct}% of their max life as cold damage when they die."
       ],
       "params": {
         "burstPct": 25,
@@ -482,8 +483,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your servants deal more damage, and foes can carry one more Prey stack.",
-      "notes": [],
+      "about": "Your servants deal more damage, and foes can carry more Prey stacks.",
+      "notes": [
+        "Each rank adds +{perRank.minionDamagePercent}% servant damage.",
+        "Foes can carry {sig.maxWith} Prey stacks."
+      ],
       "params": {
         "perRank": {
           "minionDamagePercent": 2
@@ -509,8 +513,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Rimed lasts 3 seconds longer, foes can carry one more Rimed stack, and you gain a little cold resist.",
-      "notes": [],
+      "about": "Rimed lasts longer and stacks higher, and you gain cold resist.",
+      "notes": [
+        "Rimed lasts {sigBoost.sec} seconds longer and foes can carry {sig.maxWith} stacks.",
+        "Each rank adds +{perRank.coldResist}% cold resist."
+      ],
       "params": {
         "perRank": {
           "coldResist": 1
@@ -545,7 +552,8 @@
       ],
       "about": "A shard of glass on a thread. The foe it hits is Bound: they take +3% damage from you per stack (up to 3), and hits on them heal you.",
       "notes": [
-        "Each Bound stack heals you for 1.5% of the damage you deal to that foe."
+        "Bound lasts {sig.sec}s.",
+        "Each Bound stack heals you for {sig.leech}% of the damage you deal to that foe."
       ],
       "params": {
         "speed": 10,

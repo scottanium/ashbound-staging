@@ -93,12 +93,14 @@
      "iron_call",
      "anvil_bash"
     ],
-    "skillMul": 2.0,
-    "skillMulAbout": "Hits from Brand-tree and Ember-tree skills (plus Iron Call and Anvil Bash) are multiplied by this, so they hit for this multiple. See MASTER-LIST for the measured numbers.",
+    "skillMul": 1.2,
+    "wardenSkillMul": 1.2,
+    "tankSkillMul": 1.1,
+    "skillMulAbout": "Hits from Brand-tree and Ember-tree skills are multiplied by skillMul. v91c: Iron Call and Anvil Bash use wardenSkillMul, and every listed skill uses tankSkillMul while the hero is a tank (Warden tree points >= both other trees), so Kiln's Due no longer cancels the tank cut. See docs/BENCH-v91c-crossstat.md for the measured numbers.",
     "lifeTithePct": 2,
     "lifeTitheSkipGenerators": true,
     "noCheatDeath": true,
-    "about": "Weapon mods use the Uncooled Fang band. Brand/Ember-tree skill hits (plus Iron Call, Anvil Bash) x2.0. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor). v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
+    "about": "Weapon mods use the Uncooled Fang band. v91c (Scott t1551u/t1572u): Brand/Ember skills x1.2, Iron Call/Anvil Bash x1.2, every listed skill x1.1 while tanking (was x2 / x1.4 / x1.4), with powerTrim 0.15 so the card damage is about a max-level (item level 54) Dawnkiln Brand's. Bench: docs/BENCH-v91c-crossstat.md. A multiplier of 1 or less turns that line off. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor). v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
     "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
     "penalty": {
      "damageTakenPct": 25
@@ -445,11 +447,11 @@
    "effect": {
     "type": "kilns_due",
     "name": "Kiln's Due",
-    "skillMul": 2.0
+    "skillMul": 1.2
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.07,
+   "powerTrim": 0.15,
    "capstone": {
     "type": "cw_banked_coal",
     "name": "Banked Coal",

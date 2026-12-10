@@ -29,7 +29,7 @@
   },
   "strings": {
     "ironSpent": "Iron Spent",
-    "bfiWall": "; +{n} weapon damage via {wall}",
+    "bfiWall": "; +{pct}% weapon damage via {wall} (+{n})",
     "pointsLine": "{free} to spend · {used} / {total} used",
     "spend": "+1 {tree}",
     "undo": "Undo",
@@ -53,6 +53,7 @@
     "detailLocked": "Unlocks at {at} points in {tree}.",
     "detailUnlocked": "Rank {rank} from {pts} points in {tree}.",
     "sigLine": "{name}: +{pct}% damage from you per stack (up to {max}).",
+    "sigLineSplit": "Increases damage by {other}% per stack, {pct}% for {tree} abilities (up to {max}).",
     "ultButton": "Once learned, your ultimate uses its own button (5).",
     "ultPassive": "A passive ultimate is always on once learned. It needs no button."
   },

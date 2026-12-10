@@ -215,7 +215,7 @@
       "scaleVia": [],
       "about": "A trap that fires sets itself again in the same spot, once, 0.35 seconds later.",
       "notes": [
-        "Snared lasts 2 seconds longer."
+        "Snared lasts {sigBoost.sec} seconds longer."
       ],
       "params": {
         "rearm": 1,
@@ -504,8 +504,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your snares deal more poison, and foes can carry one more Snared stack.",
-      "notes": [],
+      "about": "Your snares deal more poison, and foes can carry more Snared stacks.",
+      "notes": [
+        "Each rank adds {perRank.poisonDamage} poison damage.",
+        "Foes can carry {sig.maxWith} Snared stacks."
+      ],
       "params": {
         "perRank": {
           "poisonDamage": [
@@ -564,8 +567,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Foes can carry two more Envenomed stacks, and your poison hits a little harder.",
-      "notes": [],
+      "about": "Foes can carry more Envenomed stacks, and your poison hits harder.",
+      "notes": [
+        "Each rank adds +{perRank.poisonDamage} poison damage.",
+        "Foes can carry {sig.maxWith} Envenomed stacks."
+      ],
       "params": {
         "perRank": {
           "poisonDamage": [
@@ -600,7 +606,9 @@
         "skillMul"
       ],
       "about": "You throw a marked thorn. The foe it hits becomes your Quarry and takes +7% damage from you per stack (up to 2).",
-      "notes": [],
+      "notes": [
+        "Quarry lasts {sig.sec}s."
+      ],
       "params": {
         "speed": 12,
         "range": 7.5,

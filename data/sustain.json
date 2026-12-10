@@ -1,6 +1,20 @@
 {
-  "about": "Boss-fight sustain caps only to stop on-hit heals and life steal from fully cancelling incoming damage, so endgame content (rifts, Ashen uniques) can still threaten. On-hit heals (Warm Return and similar) and life steal share a light budget of 4% of max life per second, and life steal is also halved vs a living boss. Flasks and life regeneration are not included. There is no Mael-difficulty target: a full Mythical kit is allowed to be very strong.",
+  "about": "Boss-fight sustain caps only to stop on-hit heals and life steal from fully cancelling incoming damage, so endgame content (rifts, Ashen uniques) can still threaten. On-hit heals (Warm Return and similar) and life steal share a light budget of 4% of max life per second, and life steal is also halved vs a living boss. r107 (owner decision): on-kill healing (unique Taken Breath / life_on_kill and the affix Life per Kill) skips this cap and does not use up its budget. Flasks and life regeneration are not included. There is no Mael-difficulty target: a full Mythical kit is allowed to be very strong.",
   "bossHealPerSec": 0.04,
   "bossLeechMul": 0.5,
-  "window": 1
+  "window": 1,
+  "killSkipsBossCap": true,
+  "display": {
+    "about": "r107 (owner decision): the boss sustain cap is shown with its real number wherever the character sheet or an item card describes on-hit healing or life steal. {pct} = bossHealPerSec x 100. On-kill healing is not capped, so it gets no note.",
+    "bossCapNote": "capped at {pct}% of max life per second while a boss is alive",
+    "sheetMetrics": [
+      "leech"
+    ],
+    "itemModKeys": [
+      "lifeLeech"
+    ],
+    "uniqueEffectTypes": [
+      "life_on_hit"
+    ]
+  }
 }

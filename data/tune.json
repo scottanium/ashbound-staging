@@ -59,6 +59,9 @@
   "monsterPlayerPad": 0.02,
   "damageModel": "core",
   "coreStatK": 0.001,
+  "coreCrossStatPct": 50,
+  "coreCrossStatClasses": ["cinder_warden"],
+  "coreCrossStatAbout": "v91c (Scott Dec 9): in the classes listed, an Energy spell counts Energy + coreCrossStatPct % of Strength and a Strength attack or weapon skill counts Strength + coreCrossStatPct % of Energy, before coreStatK. Damage only (shields are not touched). Other classes are unchanged.",
   "coreVitLifePct": 0.15,
   "coreAttributeFactor": 0,
   "damageModelAbout": "v90r (Scott + Tink, docs/DAMAGE-BUDGET.md): 'baseline' = the live damage chain. 'core' = the proposed model, for the bench only until Scott approves: no Strength on the weapon line, no tree '+x% per point' terms, ONE core-stat term final x (1 + stat x coreStatK) with Strength for attacks / weapon skills and Energy for spells, the tree +% joins Enhanced Damage in one additive pool, spells scale from their rank damage + the gear elemental share (spellFlatMul; v90w removed the hidden weapon item-power multiplier), Vitality adds coreVitLifePct % max life per point, gear attributes get coreAttributeFactor of the item-power growth (0 = none).",
@@ -67,11 +70,14 @@
   "coreCritMultCap": 2.0,
   "corePayCap": 2.0,
   "coreUltCap": 2.0,
-  "coreCapsAbout": "v90r core model only: crit chance = 4 + gear crit + Dex x coreCritPerDex, capped at coreCritCap %; crit damage capped at x coreCritMultCap (also Drowned Furnace fire crit and Waker's crit). ONE additive pool (Enhanced Damage, tree %, books, fire %, marks held, Ashen slots, set %) capped at +corePoolCap (2.5 = +250%). Stack payoffs (marks spent, Anvil Bash Challenged, Kiln's Due) share ONE cap x corePayCap; the ultimate bucket x coreUltCap. coreSkillPct = per-skill % in the core budget (Ash Strike 60%: the Brand generator was most of Brand's damage; Anvil Bash 300%: its full-stack payoff). coreSigConsume = per-skill % per stack spent in core mode.",
+  "coreCapsAbout": "v90r core model only: crit chance = 4 + gear crit + Dex x coreCritPerDex, capped at coreCritCap %; crit damage capped at x coreCritMultCap (also Drowned Furnace fire crit and Waker's crit). ONE additive pool (Enhanced Damage, tree %, books, fire %, marks held, Ashen slots, set %) capped at +corePoolCap (2.5 = +250%). Stack payoffs (marks spent, Anvil Bash Challenged, Kiln's Due) share ONE cap x corePayCap; the ultimate bucket x coreUltCap. coreSkillPct = per-skill % in the core budget (Ash Strike 60%: the Brand generator was most of Brand's damage; Anvil Bash 340%: its full-stack payoff; Cinder Spark 320%, v91c: after the Spark path fix its hit is the real tooltip number, so this brings Spark builds back to the v91b kill times, and the Spark popup lists it as Cinder Spark power). coreSigConsume = per-skill % per stack spent in core mode.",
+  "bossBurstMul": 0.33,
+  "bossBurstAbout": "v91c: kill bursts (Brandfall and the other signature bursts, Ash Detonation's death burst) deal this share of their damage to a boss, so about 6 mobs dying beside a boss take roughly 9% of its life. Trash and elites are unchanged. 1 = off.",
   "corePoolCap": 2.5,
   "coreSkillPct": {
     "ash_strike": 60,
-    "anvil_bash": 340
+    "anvil_bash": 340,
+    "cinder_spark": 320
   },
   "coreSigConsume": {
     "anvil_bash": 25

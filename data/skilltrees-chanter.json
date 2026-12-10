@@ -291,7 +291,9 @@
       "scaleStats": [],
       "scaleVia": [],
       "about": "For 10 seconds, Bell Note, Overtone, and Counterpoint fire as a fan of three. Lightning jumps to 2 more foes for 50%.",
-      "notes": [],
+      "notes": [
+        "+{fcr}% cast speed while it lasts."
+      ],
       "params": {
         "duration": 10,
         "fcr": 30,
@@ -315,9 +317,10 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Slowed foes take +25% damage from you, plus 1% per rank. Foes held by The Late Toll take twice that.",
+      "about": "Slowed foes take more damage from you. Foes held by The Late Toll take twice that.",
       "notes": [
-        "Hushed foes take +1% more damage from you per stack."
+        "+{pct}% damage, plus {pctPerRank}% per rank after the first.",
+        "Hushed foes take +{sigBoost.pct}% more damage from you per stack."
       ],
       "params": {
         "pct": 25,
@@ -353,8 +356,10 @@
         "skillMul",
         "tree.scaling"
       ],
-      "about": "A ring of lightning that slows everything it touches for 4 seconds and leaves it Hushed: +4% damage from you per stack (up to 3).",
-      "notes": [],
+      "about": "A ring of lightning that slows everything it touches and leaves it Hushed: +4% damage from you per stack (up to 3).",
+      "notes": [
+        "{sig.name} lasts {sig.sec}s and slows foes {num.slowPct}%."
+      ],
       "params": {
         "radius": [
           3.0,
@@ -482,7 +487,10 @@
       "scaleStats": [],
       "scaleVia": [],
       "about": "Your notes deal more lightning damage, and foes can carry one more Ringing stack.",
-      "notes": [],
+      "notes": [
+        "Each rank adds +{perRank.lightningDamage} lightning damage.",
+        "Foes can carry {sig.maxWith} Ringing stacks."
+      ],
       "params": {
         "perRank": {
           "lightningDamage": [
@@ -541,8 +549,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Hushed lasts 3 seconds longer, and you gain a little more defense.",
-      "notes": [],
+      "about": "Hushed lasts longer, and you gain more defense.",
+      "notes": [
+        "Hushed lasts {sigBoost.sec} seconds longer.",
+        "Each rank adds +{perRank.defense} defense."
+      ],
       "params": {
         "perRank": {
           "defense": 4
@@ -575,7 +586,8 @@
       ],
       "about": "A low note that leaves the foe Drained. Drained foes take +3% damage from you per stack (up to 3), and hits on them restore your mana.",
       "notes": [
-        "Each Drained stack gives 1.5 mana per hit."
+        "Drained lasts {sig.sec}s.",
+        "Each Drained stack gives {sig.mana} mana per hit."
       ],
       "params": {
         "speed": 9,
@@ -616,7 +628,9 @@
         "vitality"
       ],
       "about": "A ward of ringing bronze absorbs the next hits.",
-      "notes": [],
+      "notes": [
+        "Lasts {duration}s. Each rank adds +{perRank.mana} mana while it lasts."
+      ],
       "params": {
         "absorb": [
           16,
