@@ -88,6 +88,8 @@
   }
   var artImgs = {};
   function artUrl(id) { try { return (root.ABSkillArt && ABSkillArt.url && ABSkillArt.url(id)) || ""; } catch (e) { return ""; } }
+  // v91i: a buff style with preferGlyph (ui.json debuffIcons.playerBuffs.byId.<id>) draws its own glyph even when the skill has art
+  // (Shield Down's skill-art entry is a placeholder that borrows the Anvil Bash picture).
   function artImg(u) { var im = artImgs[u]; if (!im) { im = artImgs[u] = new Image(); im.src = u; } return (im.complete && im.naturalWidth) ? im : null; }
   function resolveBuff(b) {
     var pb = D.playerBuffs || {}, o = (pb.byId || {})[b.id];
@@ -108,7 +110,7 @@
       bad = !!(o && o.debuff);
       var perm = b.remaining > 1e6, nn = b.stacks > 1 ? b.stacks : 1;
       r = put(null, "b:" + b.id, nn, perm ? 0 : b.remaining, b.name || b.id, (o && o.color) || (bad ? dd.color : dflt.color), (o && o.glyph) || null, (o && o.short) || "", bad, 100 + i);
-      r.art = D.player.useSkillArt === false ? "" : artUrl(b.id); r.initials = ((o && o.glyph) || r.art) ? "" : initials(b.name || b.id);
+      r.art = (D.player.useSkillArt === false || (o && o.preferGlyph && o.glyph)) ? "" : artUrl(b.id); r.initials = ((o && o.glyph) || r.art) ? "" : initials(b.name || b.id);
       r.absorb = (b.absorbMax > 0) ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : -1;
     }
     var pd = D.playerDebuffs || [];

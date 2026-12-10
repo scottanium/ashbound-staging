@@ -14,6 +14,7 @@
   var Q = (function () { try { return new URLSearchParams(location.search).get("zgfx"); } catch (e) { return null; } })();
   fetch("data/zonegfx.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     CFG = j; if (!j || Q === "0" || j.enabled === false) return;
+    inheritSets(j);
     var want = {}; Object.keys(j.zones || {}).forEach(function (z) { want[j.zones[z]] = 1; }); Object.keys(j.palettes || {}).forEach(function (p) { want[j.palettes[p]] = 1; });
     Object.keys(want).forEach(loadSet);
   }).catch(function () { CFG = null; });
@@ -93,6 +94,32 @@
   function setWeather(state, amount) { WX.state = state || "clear"; WX.amount = amount == null ? 1 : amount; TOD.key = ""; }
   function registerWeather(name, r) { WX.renderers[name] = r; }
 
+  // ---------- v91h: set inheritance + rift themes ----------
+  // sets.<id>.inherit = "<base>": the set is the base set deep-merged with its own blocks (objects merge, arrays and values replace,
+  // import{} is the set's own; a name the set imports itself is dropped from the inherited use{}). Resolved once, at load.
+  function deepMerge(a, b) {
+    if (!b || typeof b !== "object" || Array.isArray(b)) return b === undefined ? a : b;
+    var o = {}, k; if (a && typeof a === "object" && !Array.isArray(a)) for (k in a) o[k] = a[k];
+    for (k in b) o[k] = (k in o) ? deepMerge(o[k], b[k]) : b[k]; return o;
+  }
+  function inheritSets(j) {
+    var SS = j.sets || {}, done = {};
+    function res(id, depth) {
+      var S = SS[id]; if (!S || !S.inherit || done[id] || depth > 4) return S; done[id] = 1;
+      var B = res(S.inherit, depth + 1); if (!B) return S;
+      var own = S.import || {}, M = deepMerge(B, S); M.import = own; M.use = Object.assign({}, B.use || {}, S.use || {});
+      ["textures", "sprites", "strips"].forEach(function (g) { Object.keys(own[g] || {}).forEach(function (n) { if (!(S.use || {})[n]) delete M.use[n]; }); });
+      delete M.inherit; M._base = S.inherit; SS[id] = M; return M;
+    }
+    Object.keys(SS).forEach(function (id) { res(id, 0); });
+  }
+  // riftThemes.bands = [[fromTier, setId, name]]: the last band whose fromTier <= the rift tier picks the painted set. Loaded on first use.
+  function riftTheme(d) {
+    var RT = CFG && CFG.riftThemes, B = RT && RT.bands; if (!B || !B.length) return null;
+    var t = +(d && d.riftTier) || 1, pick = null; for (var i = 0; i < B.length; i++) if (t >= B[i][0]) pick = B[i];
+    return pick ? { id: pick[1], name: pick[2] || pick[1] } : null;
+  }
+
   // ---------- art loading ----------
   function loadSet(id) {
     var S = (CFG.sets || {})[id]; if (!S || sets[id]) return;
@@ -119,6 +146,8 @@
   function setOf(d) {
     if (!CFG || Q === "0" || CFG.enabled === false || !d || (d.kind === "rift" && !(CFG.zones || {}).rift)) return null; // v90a: rifts are painted when zones{} names "rift"
     if (d.kind === "town" && !(CFG.zones || {})[d.id]) return null; // v84r: a town is painted only when zones{} names it (opt-in, e.g. hearthveil); never via the palette fallback
+    if (d.kind === "rift") { var RT = riftTheme(d); if (RT && (CFG.sets || {})[RT.id]) { if (!sets[RT.id]) loadSet(RT.id); var ts = sets[RT.id];
+      if (ts && ts.ready) return ts; var bs = sets[(CFG.zones || {}).rift]; return bs && bs.ready ? bs : null; } } // v91h: theme set; the base rift set stands in while the theme art loads (done() re-bakes)
     var id = (CFG.zones || {})[d.id] || (CFG.palettes || {})[d.palette]; var st = id && sets[id];
     return st && st.ready ? st : null;
   }
@@ -635,7 +664,27 @@
   // index.html isoProp3 (shrine, crate, relic, marker, ...): returns {x,y,lbl} for the game's label, or null
   function prop(e, d, b, s, g, time, Xa) {
     var R = propDef(b); if (!R) return null; var P = g(b.x, b.y);
-    return drawProp(e, R, P, s, b, time || 0, Xa ? Xa(P.x, P.y) : 1);
+    var out = drawProp(e, R, P, s, b, time || 0, Xa ? Xa(P.x, P.y) : 1);
+    if (out && out.lbl && !labelOk(b)) out.lbl = null; // v91h: the prop still draws, only its name plate is held back
+    return out;
+  }
+  // v91h (Scott: a 'Fortune Shrine' name floating in the bottom-left with no shrine under it): a prop's name plate shows only while the
+  // prop itself can be seen: its base is on screen, not under an opaque HUD control (data propLabels.cover, rects re-read every
+  // refreshMs) and within range tiles of the hero (past the hero light a shrine is a black shape and its plate read as a ghost).
+  var PLR = { at: -1e9, rects: [] };
+  function labelOk(b) {
+    var C = CFG && CFG.propLabels; if (!C || C.enabled === false || (C.kinds || []).indexOf(b.kind) < 0) return true;
+    var A = root.ASHBOUND, st = A && A.state, pl = st && st.player; if (!pl || !A.isoScreen) return true;
+    if (C.range && Math.hypot(b.x - pl.x, b.y - pl.y) > C.range) return false;
+    var q = A.isoScreen(b.x, b.y), W = root.innerWidth || 0, H = root.innerHeight || 0;
+    if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) return false;
+    var now = performance.now();
+    if (now - PLR.at > (C.refreshMs || 500)) { PLR.at = now; PLR.rects = [];
+      try { (C.cover || []).forEach(function (sel) { var els = document.querySelectorAll(sel); for (var i = 0; i < els.length; i++) { var el = els[i]; if (!el.offsetParent) continue;
+        var r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1) PLR.rects.push([r.left, r.top, r.right, r.bottom]); } }); } catch (e) {} }
+    var pad = C.coverPad || 0, by = q.y - (C.baseUp || 0);
+    for (var k = 0; k < PLR.rects.length; k++) { var R = PLR.rects[k]; if (q.x >= R[0] - pad && q.x <= R[2] + pad && by >= R[1] - pad && by <= R[3] + pad) return false; }
+    return true;
   }
   // js/ab-props3d.js prop() (exit/entry arches, waypoint base)
   function prop3(e, b, P, s, time, alpha) {
@@ -647,7 +696,7 @@
     var w = cur(d); if (!w) return null; var WL = (w.st.S.live || {}).walls; if (!WL) return null;
     var top = w.st.img[WL.top], side = w.st.img[WL.side]; if (!top || !side) return null;
     var SS = WL.sideShade || [.4, .58]; // south / east face darkening over the painted bank side (data)
-    return w.wallInfo || (w.wallInfo = { id: w.st.id, top: top, side: side, shS: "rgba(0,0,0," + SS[0] + ")", shE: "rgba(0,0,0," + SS[1] + ")", skirt: WL.outerFaces === false });
+    return w.wallInfo || (w.wallInfo = { id: w.st.id, top: top, side: side, glow: WL.topGlow ? w.st.img[WL.topGlow] || null : null, shS: "rgba(0,0,0," + SS[0] + ")", shE: "rgba(0,0,0," + SS[1] + ")", skirt: WL.outerFaces === false });
   }
 
   // v84m2 test/readout only (reads pixels back, never called per frame): mean luminance of road vs plain floor tile centres in the baked ground
@@ -662,6 +711,7 @@
   root.ABZoneGfx = { pre: pre, bake: bake, ground: ground, list: list, post: post, light: light, sprite: sprite, wall: wall, liquid: liquid, prop: prop, prop3: prop3,
     active: function () { return !!(W && root.ASHBOUND && W.d === root.ASHBOUND.state.world); },
     stats: function () { return Object.assign({ set: W && W.st.id, low: lowFx(), ready: Object.keys(sets).filter(function (k) { return sets[k].ready; }), missing: Object.keys(sets).reduce(function (a, k) { (sets[k].miss || []).forEach(function (n) { a.push(k + '/' + n); }); return a; }, []) }, stats); },
+    riftTheme: function (d) { return riftTheme(d || (root.ASHBOUND && root.ASHBOUND.state.world)); }, labelOk: labelOk,
     cfg: function () { return CFG; }, lowDpr: function () { return lowFx(); }, todButton: todButton, todCycle: todCycle, setWeather: setWeather, registerWeather: registerWeather,
     tod: function () { return { mode: todMode(), hour: +TOD.hour.toFixed(2), preset: todPreset(), weights: TOD.wts, weather: WX.state }; }, rebuild: function () { if (ISOref) ISOref.gw = null; }, pathLum: pathLum };
 })(window);

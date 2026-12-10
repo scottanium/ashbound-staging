@@ -37,6 +37,7 @@
     ["skillArt", "data/skill-art.json", true],
     ["guide", "data/guide.json", true],
     ["questUi", "data/questui.json", true],
+    ["minimap", "data/minimap.json", true],
     ["skillbar", "data/skillbar.json", true],
     ["skillScaling", "data/skill-scaling.json", true],
     ["feel", "data/feel.json"],
@@ -147,6 +148,7 @@
     D.ui = bag.ui || null;
     D.guide = bag.guide || null;
     D.questUi = bag.questUi || null;
+    D.minimap = bag.minimap || null; // v91j: vector mini map (js/ab-minimap.js)
     D.feel = bag.feel || null;
     D.progress = bag.progress || {};
     D.uniqueEffects = bag.uniqueEffects || {};

@@ -935,8 +935,8 @@
     return parts.join(" \u00b7 ");
   }
   function nextNode(t, pts) { return t.nodes.find((n) => n.at > pts) || null; }
-  const STAT_NAMES = { str: "Str", dex: "Dex", vit: "Vit", ene: "Energy", mana: "Mana", ar: "attack", defense: "armor", life: "life",
-    manaRegen: "mana/s", crit: "% crit", minionLife: "servant life", ias: "% attack speed", fcr: "% cast speed", frw: "% move speed" };
+  const STAT_NAMES = { str: "Str", dex: "Dex", vit: "Vit", ene: "Energy", mana: "Focus", ar: "attack", defense: "armor", life: "life",
+    manaRegen: "Focus/s", crit: "% crit", minionLife: "servant life", ias: "% attack speed", fcr: "% cast speed", frw: "% move speed" };
   function statText(k, v) {
     const n = Math.round(v * 10) / 10, nm = STAT_NAMES[k] || k;
     return "+" + n + (nm.charAt(0) === "%" ? nm : " " + nm);
@@ -1327,7 +1327,7 @@
     if (root.ABGen && root.ABGen.lines) for (const gl of root.ABGen.lines(d, shown, p)) curLines.unshift(gl);
     const nextRank = unlocked ? rank + 1 : 1;
     const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null;
-    const mana = gTag ? ` \u00b7 ${gTag}` : d.type === "active" && H && H.mana ? ` \u00b7 mana ${H.mana(d, shown)}` : "";
+    const mana = gTag ? ` \u00b7 ${gTag}` : d.type === "active" && H && H.mana && H.mana(d, shown) > 0 ? ` \u00b7 Focus ${H.mana(d, shown)}` : "";
     const cdv = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown;
     const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });

@@ -1,0 +1,397 @@
+/* v91j: mini map and Journal map, redrawn as smooth vector art (Scott, Dec 10 2026: hard to read, still the old pixel art).
+   Replaces the per-tile fillRect blocks of the old On() in index.html. Everything it draws (colours, sizes, marker shapes) reads from
+   data/minimap.json (ASHBOUND_DATA.minimap). No secrets. If the data is missing or "enabled" is false, ABMinimap.on() is false and the
+   old drawing runs unchanged.
+   How it works:
+   1. Terrain is painted once into an offscreen layer (floor, walls with a bright rim line, trees, rocks, lava, buildings) at the final
+      on-screen scale, so it stays crisp, and is rebuilt only when new ground is explored (checked about 5 times a second).
+   2. Each frame: dark hatched void, the layer drawn with the camera turn (up on the map = up on the screen), a soft vignette,
+      then vector markers drawn upright on top (monsters by rank, exits, stash, vendors, shrines, rift, quest target, you with a facing arrow).
+   3. The canvas backing store is css size x devicePixelRatio, so lines are sharp on a phone.
+   Public: on(), draw(canvas, env), sizeFull(canvas, world, parentW), debug(). */
+(function (root) {
+  "use strict";
+  var TAU = Math.PI * 2;
+  var layer = { world: null, res: 0, sig: -1, t: -1e9, canvas: null, pad: 1, builds: 0 };
+  var frameCache = {};
+  var stat = { draws: 0, builds: 0, lastMs: 0, avgMs: 0, mode: "", markers: {}, s: 0, dpr: 1, w: 0, h: 0, focus: null, errors: 0 };
+
+  function cfg() { var d = root.ASHBOUND_DATA; return (d && d.minimap) || null; }
+  function on() { var c = cfg(); return !!(c && c.enabled !== false && c.terrain && c.markers); }
+  function now() { return (root.performance && performance.now) ? performance.now() : Date.now(); }
+
+  // ---- colour helpers (hex only is tinted; anything else is used as is) ----
+  function hex(c) {
+    var m = /^#([0-9a-f]{6})$/i.exec(c || ""); if (!m) return null;
+    var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  }
+  function mix(a, b, k) {
+    var x = hex(a), y = hex(b); if (!x || !y || !k) return a;
+    return "rgb(" + Math.round(x[0] + (y[0] - x[0]) * k) + "," + Math.round(x[1] + (y[1] - x[1]) * k) + "," + Math.round(x[2] + (y[2] - x[2]) * k) + ")";
+  }
+  function mk(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; }
+
+  // ---- sizing: phone landscape gets the (slightly bigger) box from data/minimap.json ----
+  var styleEl = null;
+  function injectCss() {
+    var c = cfg(); if (!c || styleEl || !c.phoneSize || typeof document === "undefined") return;
+    styleEl = document.createElement("style"); styleEl.id = "ab-minimap-css";
+    styleEl.textContent = "@media (max-height: 430px) and (min-aspect-ratio: 1/1) { body #minimap { width: " + c.phoneSize.w + "px; height: " + c.phoneSize.h + "px; } }";
+    (document.head || document.documentElement).appendChild(styleEl);
+  }
+
+  // ---- terrain layer ----
+  function blocked(T, t) { return t === T.WALL || t === T.TREE || t === T.ROCK || t === T.LAVA || t === T.BUILDING; }
+  function revealAll(w) { return w.kind === "town" || w.kind === "boss" || w.kind === "rift"; }
+  function exploredSig(w) {
+    if (revealAll(w) || !w.explored) return 0;
+    var n = 0, e = w.explored; for (var i = 0; i < e.length; i++) if (e[i]) n++;
+    return n;
+  }
+  function buildLayer(world, R, T, pal, C) {
+    var K = C.terrain, pad = layer.pad, w = world.w, h = world.h;
+    var cv = (layer.canvas && layer.canvas.width === (w + 2 * pad) * R && layer.canvas.height === (h + 2 * pad) * R) ? layer.canvas : mk((w + 2 * pad) * R, (h + 2 * pad) * R);
+    var g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    g.translate(pad * R, pad * R);
+    var all = revealAll(world), ex = world.explored, tiles = world.tiles;
+    function seen(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return false; return all || !!(ex && ex[y * w + x]); }
+    function tile(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return T.WALL; return tiles[y * w + x]; }
+    var tint = K.paletteTint || 0, pf = pal && pal.floor && (pal.floor[1] || pal.floor[0]);
+    var floorC = mix(K.floor, pf, tint), floorL = mix(K.floorLight, pf, tint), pathC = K.path;
+    var wall = [], floor = [], floorAlt = [], path = [], exit = [], lava = [], tree = [], rock = [], bld = [];
+    var x, y, t, i;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (!seen(x, y)) continue;
+      t = tiles[y * w + x];
+      if (t === T.WALL) wall.push(x, y);
+      else if (t === T.TREE) tree.push(x, y);
+      else if (t === T.ROCK) rock.push(x, y);
+      else if (t === T.LAVA) lava.push(x, y);
+      else if (t === T.BUILDING) bld.push(x, y);
+      else if (t === T.EXIT) exit.push(x, y);
+      else if (t === T.PATH) path.push(x, y);
+      else ((x * 7 + y * 13) % 5 === 0 ? floorAlt : floor).push(x, y);
+    }
+    function rects(list, color, grow) {
+      if (!list.length) return; g.fillStyle = color; g.beginPath();
+      var e = grow || 0;
+      for (var j = 0; j < list.length; j += 2) g.rect(list[j] * R - e, list[j + 1] * R - e, R + 2 * e, R + 2 * e);
+      g.fill();
+    }
+    // wall mass first, floor over it with a hair of overlap so no seams show when turned
+    rects(wall, K.wallFill, 0.5);
+    rects(tree, mix(K.tree, K.wallFill, 0.25), 0.5); rects(rock, mix(K.wallFill, K.rock, 0.35), 0.5);
+    rects(floor, floorC, 0.5); rects(floorAlt, floorL, 0.5); rects(path, pathC, 0.5);
+    rects(bld, K.buildingRoof, 0.5);
+    // lava: glowing red-orange with a hot core
+    if (lava.length) {
+      rects(lava, K.lava, 0.5); g.fillStyle = K.lavaCore; g.globalAlpha = 0.55; g.beginPath();
+      for (i = 0; i < lava.length; i += 2) g.arc((lava[i] + 0.5) * R, (lava[i + 1] + 0.5) * R, R * 0.28, 0, TAU);
+      g.fill(); g.globalAlpha = 1;
+    }
+    // exit tile: gold pad
+    if (exit.length) {
+      rects(exit, K.exitFill, 0.5);
+    }
+    // trees: round canopies, rocks: rounded boulders
+    if (tree.length) {
+      g.fillStyle = K.treeCanopy; g.beginPath();
+      for (i = 0; i < tree.length; i += 2) { g.moveTo((tree[i] + 0.5) * R + R * 0.42, (tree[i + 1] + 0.5) * R); g.arc((tree[i] + 0.5) * R, (tree[i + 1] + 0.5) * R, R * 0.42, 0, TAU); }
+      g.fill();
+      g.fillStyle = K.tree; g.beginPath();
+      for (i = 0; i < tree.length; i += 2) { g.moveTo((tree[i] + 0.5) * R + R * 0.24, (tree[i + 1] + 0.46) * R); g.arc((tree[i] + 0.5) * R, (tree[i + 1] + 0.46) * R, R * 0.24, 0, TAU); }
+      g.fill();
+    }
+    if (rock.length) {
+      g.fillStyle = K.rock; g.beginPath();
+      for (i = 0; i < rock.length; i += 2) {
+        var cx = (rock[i] + 0.5) * R, cy = (rock[i + 1] + 0.5) * R, r = R * 0.4;
+        g.moveTo(cx - r, cy + r * 0.7); g.lineTo(cx - r * 0.8, cy - r * 0.3); g.lineTo(cx - r * 0.1, cy - r); g.lineTo(cx + r * 0.7, cy - r * 0.55); g.lineTo(cx + r, cy + r * 0.7); g.closePath();
+      }
+      g.fill();
+      g.fillStyle = K.rockLight; g.globalAlpha = 0.5; g.beginPath();
+      for (i = 0; i < rock.length; i += 2) {
+        var cx2 = (rock[i] + 0.5) * R, cy2 = (rock[i + 1] + 0.5) * R, r2 = R * 0.4;
+        g.moveTo(cx2 - r2 * 0.8, cy2 - r2 * 0.3); g.lineTo(cx2 - r2 * 0.1, cy2 - r2); g.lineTo(cx2 + r2 * 0.7, cy2 - r2 * 0.55); g.lineTo(cx2 + r2 * 0.1, cy2 - r2 * 0.05); g.closePath();
+      }
+      g.fill(); g.globalAlpha = 1;
+    }
+    // building roofs: a lighter ridge so houses read as houses
+    if (bld.length) {
+      g.fillStyle = K.building; g.beginPath();
+      for (i = 0; i < bld.length; i += 2) g.rect(bld[i] * R + R * 0.14, bld[i + 1] * R + R * 0.14, R * 0.72, R * 0.72);
+      g.fill();
+    }
+    // rim lines: bright where ground meets a wall / building, softer at trees and rocks, faint dashes at the unexplored edge
+    var strong = [], soft = [], front = [];
+    function edge(list, x0, y0, x1, y1) { list.push(x0 * R, y0 * R, x1 * R, y1 * R); }
+    var D = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1]];
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (!seen(x, y)) continue;
+      t = tiles[y * w + x];
+      if (blocked(T, t) && t !== T.LAVA) continue;
+      for (var k = 0; k < 4; k++) {
+        var d = D[k], nx = x + d[0], ny = y + d[1], nt;
+        if (!seen(nx, ny)) { if (nx >= 0 && ny >= 0 && nx < w && ny < h) edge(front, x + d[2], y + d[3], x + d[4], y + d[5]); continue; }
+        nt = tile(nx, ny);
+        if (t === T.LAVA) continue;
+        if (nt === T.WALL || nt === T.BUILDING) edge(strong, x + d[2], y + d[3], x + d[4], y + d[5]);
+        else if (nt === T.TREE || nt === T.ROCK) edge(soft, x + d[2], y + d[3], x + d[4], y + d[5]);
+      }
+    }
+    function strokeList(list, color, width, alpha, dash) {
+      if (!list.length) return; g.save(); g.strokeStyle = color; g.lineWidth = Math.max(1, width * R); g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha = alpha == null ? 1 : alpha;
+      if (dash) g.setLineDash([dash * R, dash * R * 0.9]);
+      g.beginPath(); for (var j = 0; j < list.length; j += 4) { g.moveTo(list[j], list[j + 1]); g.lineTo(list[j + 2], list[j + 3]); } g.stroke(); g.restore();
+    }
+    strokeList(soft, K.rimProp, K.rimPropWidth, 1);
+    strokeList(front, K.frontier, K.frontierWidth, 1, K.frontierDash);
+    strokeList(strong, "rgba(0,0,0,0.55)", K.rimWidth * 1.9, 1);       // dark halo so the rim pops on both sides
+    strokeList(strong, K.rim, K.rimWidth, K.rimAlpha);
+    layer.canvas = cv; layer.world = world; layer.res = R; layer.builds++; stat.builds++;
+  }
+
+  // ---- static pieces cached per canvas size ----
+  function frames(W, H, dpr, C, full) {
+    var key = W + "x" + H + ":" + dpr + (full ? "f" : "m");
+    var fc = frameCache[key]; if (fc) return fc;
+    var K = C.terrain, V = full ? C.full : C.mini;
+    var bg = mk(W, H), g = bg.getContext("2d");
+    g.fillStyle = K.void; g.fillRect(0, 0, W, H);
+    var gap = (K.voidHatchGap || 5) * dpr; g.strokeStyle = K.voidHatch; g.lineWidth = Math.max(1, dpr * 0.6); g.beginPath();
+    for (var i = -H; i < W; i += gap) { g.moveTo(i, H); g.lineTo(i + H, 0); }
+    g.stroke();
+    var vg = mk(W, H), v = vg.getContext("2d");
+    var rr = Math.max(W, H) * 0.62, gr = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, rr);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, K.vignette);
+    v.fillStyle = gr; v.fillRect(0, 0, W, H);
+    var r = (V.radius || 3) * dpr;
+    v.lineWidth = 2 * dpr; v.strokeStyle = K.bezelDark; rrect(v, 1 * dpr, 1 * dpr, W - 2 * dpr, H - 2 * dpr, r); v.stroke();
+    v.lineWidth = Math.max(1, dpr * 0.8); v.strokeStyle = K.bezelLight; rrect(v, 2.4 * dpr, 2.4 * dpr, W - 4.8 * dpr, H - 4.8 * dpr, r); v.stroke();
+    var n = 0; for (var k in frameCache) n++; if (n > 8) frameCache = {};
+    return (frameCache[key] = { bg: bg, vig: vg });
+  }
+  function rrect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  // ---- marker shapes: unit radius 1 around (0,0); fill + dark outline, all vector ----
+  function shapePath(g, shape, t) {
+    g.beginPath();
+    switch (shape) {
+      case "diamond": g.moveTo(0, -1.15); g.lineTo(0.85, 0); g.lineTo(0, 1.15); g.lineTo(-0.85, 0); g.closePath(); break;
+      case "arch":
+        g.moveTo(-0.8, 1); g.lineTo(-0.8, -0.1); g.arc(0, -0.1, 0.8, Math.PI, 0); g.lineTo(0.8, 1); g.lineTo(0.38, 1); g.lineTo(0.38, 0); g.arc(0, 0, 0.38, 0, Math.PI, true); g.lineTo(-0.38, 1); g.closePath(); break;
+      case "chest":
+        g.moveTo(-1, 0.85); g.lineTo(-1, -0.2); g.arc(0, -0.2, 1, Math.PI, 0); g.lineTo(1, 0.85); g.closePath(); break;
+      case "coin": g.arc(0, 0, 1, 0, TAU); g.moveTo(0.52, 0); g.arc(0, 0, 0.52, 0, TAU, true); break;
+      case "flame":
+        g.moveTo(0, -1.25); g.bezierCurveTo(0.9, -0.45, 1, 0.1, 0.8, 0.55); g.bezierCurveTo(0.6, 1, -0.6, 1, -0.8, 0.55); g.bezierCurveTo(-1, 0.1, -0.7, -0.4, -0.25, -0.55); g.bezierCurveTo(-0.3, -0.9, -0.1, -1.05, 0, -1.25); g.closePath(); break;
+      case "drop":
+        g.moveTo(0, -1.2); g.bezierCurveTo(0.9, -0.2, 1, 0.3, 0.75, 0.65); g.bezierCurveTo(0.45, 1.05, -0.45, 1.05, -0.75, 0.65); g.bezierCurveTo(-1, 0.3, -0.9, -0.2, 0, -1.2); g.closePath(); break;
+      case "bang": g.moveTo(-0.34, -1); g.lineTo(0.34, -1); g.lineTo(0.2, 0.3); g.lineTo(-0.2, 0.3); g.closePath(); g.moveTo(0.3, 0.72); g.arc(0, 0.72, 0.3, 0, TAU); break;
+      case "star": {
+        for (var i = 0; i < 8; i++) { var a = -Math.PI / 2 + i * Math.PI / 4, r = i % 2 ? 0.34 : 1.2; g[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); break; }
+      case "crown": {
+        for (var j = 0; j < 12; j++) { var b = -Math.PI / 2 + j * Math.PI / 6, q = j % 2 ? 0.66 : 1.25; g[j ? "lineTo" : "moveTo"](Math.cos(b) * q, Math.sin(b) * q); } g.closePath(); break; }
+      case "swirl": g.arc(0, 0, 1, 0, TAU); g.moveTo(0.62, 0); g.arc(0, 0, 0.62, 0, TAU, true); g.moveTo(0.24, 0); g.arc(0, 0, 0.24, 0, TAU); break;
+      case "wayp": g.moveTo(0, -1.15); g.lineTo(0.95, 0); g.lineTo(0, 1.15); g.lineTo(-0.95, 0); g.closePath(); g.moveTo(0, -0.5); g.lineTo(-0.42, 0); g.lineTo(0, 0.5); g.lineTo(0.42, 0); g.closePath(); break;
+      case "ring": g.arc(0, 0, 1, 0, TAU); g.moveTo(0.6, 0); g.arc(0, 0, 0.6, 0, TAU, true); break;
+      default: g.arc(0, 0, 1, 0, TAU);
+    }
+  }
+  function glow(g, x, y, r, color) {
+    var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  function marker(g, m, x, y, px, scale, pulse, fillOverride) {
+    var sz = (m.size || 4) * px * scale * (1 + (m.pulse ? m.pulse * pulse : 0));
+    if (m.glow) glow(g, x, y, sz * 2.1, m.glow);
+    g.save(); g.translate(x, y); g.scale(sz, sz);
+    shapePath(g, m.shape, 0);
+    g.lineJoin = "round"; g.lineWidth = 2.2 * px / sz; g.strokeStyle = m.stroke || "#000";
+    g.stroke(); g.fillStyle = fillOverride || m.fill; g.fill("evenodd");
+    g.restore();
+  }
+
+  // ---- geometry ----
+  function matrix(iso, squash) {
+    if (!iso || !iso.on) return { a: 1, b: 0, c: 0, d: 1 };
+    var sq = squash > 0 ? squash : (iso.p || 1);
+    return { a: iso.c, b: iso.sn * sq, c: -iso.sn, d: iso.c * sq };
+  }
+  function fitScale(M, w, h, W, H, pad) {
+    var ex = 0, ey = 0, pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+    for (var i = 0; i < 4; i++) { ex = Math.max(ex, Math.abs(M.a * pts[i][0] + M.c * pts[i][1])); ey = Math.max(ey, Math.abs(M.b * pts[i][0] + M.d * pts[i][1])); }
+    return Math.min((W / 2 - pad) / (ex || 1), (H / 2 - pad) / (ey || 1));
+  }
+
+  function propKey(u, C) {
+    var k = u.kind, M = C.markers;
+    if (k === "npc") return u.role === "vendor" ? "vendor" : "npc";
+    if (k === "shrine") return "shrine";
+    if (k === "marker" || k === "relic" || k === "cursed" || k === "escort" || k === "peddler") return u.warn ? "eventWarn" : "event";
+    if (u.role && !M[k]) return "npc";
+    return M[k] ? k : null;
+  }
+
+  function draw(canvas, env) {
+    var C = cfg(); if (!C || !env || !env.world) return false;
+    var t0 = now();
+    try { drawInner(canvas, env, C); } catch (err) { stat.errors++; stat.lastError = String(err && err.message || err); return false; }
+    var ms = now() - t0; stat.draws++; stat.lastMs = ms; stat.avgMs += (ms - stat.avgMs) * 0.05;
+    return true;
+  }
+
+  function drawInner(canvas, env, C) {
+    injectCss();
+    var world = env.world, pl = env.player, T = env.T, full = !!env.full, V = full ? C.full : C.mini;
+    var dpr = Math.max(1, Math.min(C.maxDpr || 3, root.devicePixelRatio || 1));
+    var W, H;
+    if (full) { W = canvas.width; H = canvas.height; }
+    else {
+      var rs = canvas._abmmSize; if (!rs) { rs = { w: canvas.clientWidth || 92, h: canvas.clientHeight || 72 }; }
+      if (!canvas._abmmRO && root.ResizeObserver) {
+        canvas._abmmRO = new ResizeObserver(function () { canvas._abmmSize = { w: canvas.clientWidth || 92, h: canvas.clientHeight || 72 }; });
+        canvas._abmmRO.observe(canvas); canvas._abmmSize = rs;
+      }
+      W = Math.round(rs.w * dpr); H = Math.round(rs.h * dpr);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    }
+    var g = canvas.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    var mapW = W, legendW = 0;
+    if (full && C.full.legendWidth && W / dpr >= (C.full.legendMinCanvasWidth || 460)) { legendW = Math.round(C.full.legendWidth * dpr); mapW = W - legendW; }
+    var fc = frames(mapW, H, dpr, C, full);
+    g.drawImage(fc.bg, 0, 0);
+    var M = matrix(env.iso, V.squash), w = world.w, h = world.h;
+    var fit = full || (w <= V.fitMaxTiles && h <= V.fitMaxTiles);
+    var s, fx, fy;
+    if (fit) { s = fitScale(M, w, h, mapW, H, (V.padding || 4) * dpr); fx = w / 2; fy = h / 2; }
+    else { s = mapW / ((V.viewTilesByKind && V.viewTilesByKind[world.kind]) || V.viewTiles); fx = pl.x; fy = pl.y; }
+    var cx = mapW / 2, cy = H / 2;
+    // terrain layer: rebuild at the final scale when ground is explored or the scale changes
+    var R = Math.max(4, Math.min(32, Math.round(s))); while ((Math.max(w, h) + 2) * R > 2400 && R > 4) R--;
+    var tnow = now(), sig = layer.sig;
+    if (layer.world !== world || layer.res !== R || !layer.canvas) { sig = exploredSig(world); layer.sig = sig; buildLayer(world, R, T, env.pal, C); }
+    else if (tnow - layer.t > 200) {
+      layer.t = tnow; var ns = exploredSig(world);
+      if (ns !== layer.sig) { layer.sig = ns; buildLayer(world, R, T, env.pal, C); }
+    }
+    if (layer.t < 0) layer.t = tnow;
+    g.save();
+    g.beginPath(); g.rect(0, 0, mapW, H); g.clip();
+    g.translate(cx, cy); g.transform(M.a * s, M.b * s, M.c * s, M.d * s, 0, 0); g.translate(-fx, -fy);
+    g.fillStyle = C.terrain.unknownFill; g.fillRect(0, 0, w, h);
+    g.save(); g.strokeStyle = C.terrain.unknownEdge; g.lineWidth = (C.terrain.unknownEdgeWidth || 0.07); g.setLineDash([0.5, 0.4]); g.strokeRect(0, 0, w, h); g.restore();
+    g.drawImage(layer.canvas, -layer.pad, -layer.pad, w + 2 * layer.pad, h + 2 * layer.pad);
+    g.restore();
+    g.drawImage(fc.vig, 0, 0);
+
+    // ---- markers (upright, screen sized) ----
+    var px = dpr, scale = V.markerScale || 1, tt = tnow / 1000, pulse = Math.sin(tt * 4.2);
+    function toScreen(x, y) { var dx = x - fx, dy = y - fy; return [cx + (M.a * dx + M.c * dy) * s, cy + (M.b * dx + M.d * dy) * s]; }
+    var inset = 3 * px;
+    function vis(p, m) { return p[0] > inset && p[0] < mapW - inset && p[1] > inset && p[1] < H - inset; }
+    var used = {};
+    var rev = revealAll(world), ex = world.explored, vs = world.visible;
+    g.save(); g.beginPath(); g.rect(0, 0, mapW, H); g.clip();
+    // props
+    var props = world.props || [], order = C.order || [], buckets = {}, i, u, key, p;
+    for (i = 0; i < props.length; i++) {
+      u = props[i]; key = propKey(u, C); if (!key) continue;
+      if (!rev) { var ti = Math.floor(u.y) * w + Math.floor(u.x); if (!(ex && ex[ti])) continue; }
+      (buckets[key] || (buckets[key] = [])).push(u);
+    }
+    var keys = order.slice(); for (key in buckets) if (keys.indexOf(key) < 0) keys.push(key);
+    for (var ki = 0; ki < keys.length; ki++) {
+      key = keys[ki]; var list = buckets[key]; if (!list) continue;
+      var m = C.markers[key];
+      for (i = 0; i < list.length; i++) {
+        u = list[i]; p = toScreen(u.x, u.y); if (!vis(p)) continue;
+        marker(g, m, p[0], p[1], px, scale, pulse, key === "shrine" && u.used ? m.usedFill : null);
+        used[key] = (used[key] || 0) + 1;
+      }
+    }
+    // monsters: small to big, so elites and the boss sit on top
+    var mons = world.monsters || [], rank = { normal: [], champion: [], elite: [], boss: [] };
+    for (i = 0; i < mons.length; i++) {
+      u = mons[i]; if (u.dead) continue;
+      if (!rev && vs && !vs[Math.floor(u.y) * w + Math.floor(u.x)]) continue;
+      var rk = u.boss || u.rank === "boss" ? "boss" : (u.rank === "elite" ? "elite" : u.rank === "champion" ? "champion" : "normal");
+      rank[rk].push(u);
+    }
+    ["normal", "champion", "elite", "boss"].forEach(function (rk) {
+      var mm = C.monsters[rk], L = rank[rk];
+      for (var j = 0; j < L.length; j++) { var pp = toScreen(L[j].x, L[j].y); if (!vis(pp)) continue; marker(g, mm, pp[0], pp[1], px, scale, pulse); used[rk] = (used[rk] || 0) + 1; }
+    });
+    // quest target: star on the map, or an arrow on the rim pointing at it
+    var qt = root.ABQuestUi && ABQuestUi.minimapTarget && ABQuestUi.minimapTarget();
+    if (qt && isFinite(qt.x) && isFinite(qt.y)) {
+      var Q = C.quest, qp = toScreen(qt.x, qt.y), ins = (Q.edgeInset || 7) * px;
+      if (qp[0] > ins && qp[0] < mapW - ins && qp[1] > ins && qp[1] < H - ins) { marker(g, Q, qp[0], qp[1], px, scale, pulse); used.quest = 1; }
+      else {
+        var ang = Math.atan2(qp[1] - cy, qp[0] - cx), ex2 = Math.cos(ang), ey2 = Math.sin(ang);
+        var kx = ex2 ? (ex2 > 0 ? mapW - ins - cx : ins - cx) / ex2 : 1e9, ky = ey2 ? (ey2 > 0 ? H - ins - cy : ins - cy) / ey2 : 1e9, kk = Math.min(kx, ky);
+        g.save(); g.translate(cx + ex2 * kk, cy + ey2 * kk); g.rotate(ang + Math.PI / 2); g.scale(Q.size * px * 0.8, Q.size * px * 0.8);
+        g.beginPath(); g.moveTo(0, -1); g.lineTo(0.9, 0.8); g.lineTo(0, 0.35); g.lineTo(-0.9, 0.8); g.closePath();
+        g.lineJoin = "round"; g.lineWidth = 1.5 * px / (Q.size * px * 0.8); g.strokeStyle = Q.stroke; g.stroke(); g.fillStyle = Q.fill; g.fill(); g.restore(); used.quest = 1;
+      }
+    }
+    // you: soft light, ring, and an arrowhead that points where you face
+    var P = C.player, pp0 = toScreen(pl.x, pl.y);
+    var fa = pl.facing || 0, fdx = Math.cos(fa), fdy = Math.sin(fa);
+    var sx = M.a * fdx + M.c * fdy, sy = M.b * fdx + M.d * fdy, sa = Math.atan2(sy, sx);
+    glow(g, pp0[0], pp0[1], P.size * px * P.glowRadius, P.glow);
+    if (P.ring) { g.lineWidth = 1.2 * px; g.strokeStyle = P.ring; g.beginPath(); g.arc(pp0[0], pp0[1], P.size * px * P.ringRadius * (1 + 0.05 * pulse), 0, TAU); g.stroke(); }
+    g.save(); g.translate(pp0[0], pp0[1]); g.rotate(sa + Math.PI / 2); var ps = P.size * px; g.scale(ps, ps);
+    g.beginPath(); g.moveTo(0, -1.1); g.lineTo(0.78, 0.85); g.lineTo(0, 0.42); g.lineTo(-0.78, 0.85); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = P.strokeWidth * px / ps; g.strokeStyle = P.stroke; g.stroke(); g.fillStyle = P.fill; g.fill();
+    g.restore();
+    g.restore();
+
+    if (legendW) drawLegend(g, mapW, W, H, dpr, C, used);
+    var rec = full ? (stat.full = stat.full || {}) : stat;
+    rec.mode = full ? "full" : (fit ? "fit" : "follow"); rec.markers = used; rec.s = s / dpr; rec.dpr = dpr; rec.w = W; rec.h = H; rec.focus = [fx, fy];
+    rec.player = pp0.map(function (v) { return v / dpr; }); rec.legend = !!legendW;
+  }
+
+  function drawLegend(g, x0, W, H, dpr, C, used) {
+    var K = C.terrain, L = C.legend || [], T = C.text || {}, px = dpr, fs = (C.full.legendFont || 11.5) * px;
+    var rows = []; L.forEach(function (k) {
+      if (k === "player") rows.push(["player", T.player || "You"]);
+      else if (k === "unexplored") rows.push(["unexplored", T.unexplored || "Unexplored"]);
+      else if (k === "quest") { if (used.quest) rows.push(["quest", C.quest.label || "Quest"]); }
+      else if (used[k]) rows.push([k, (C.monsters[k] || C.markers[k] || {}).label || k]);
+    });
+    var lw = W - x0, pad = 10 * px, rowH = Math.min(21 * px, (H - 2 * pad) / Math.max(1, rows.length));
+    var cols = rowH < 17 * px && rows.length > 6 ? 2 : 1, perCol = Math.ceil(rows.length / cols), colW = (lw - pad) / cols;
+    g.save();
+    g.fillStyle = "rgba(14,9,6,0.55)"; g.fillRect(x0, 0, lw, H); g.strokeStyle = "rgba(214,170,98,0.35)"; g.lineWidth = px; g.beginPath(); g.moveTo(x0 + 0.5, 4 * px); g.lineTo(x0 + 0.5, H - 4 * px); g.stroke();
+    g.font = "600 " + fs + "px system-ui, -apple-system, 'Segoe UI', sans-serif"; g.textBaseline = "middle"; g.fillStyle = "#e9dcc3";
+    rowH = Math.min(21 * px, (H - 2 * pad) / perCol);
+    for (var i = 0; i < rows.length; i++) {
+      var col = Math.floor(i / perCol), row = i % perCol, x = x0 + pad + col * colW, y = pad + rowH * (row + 0.5), k = rows[i][0], ix = x + 9 * px;
+      if (k === "player") { g.save(); g.translate(ix, y); g.scale(7.5 * px, 7.5 * px); g.beginPath(); g.moveTo(0, -1.1); g.lineTo(0.78, 0.85); g.lineTo(0, 0.42); g.lineTo(-0.78, 0.85); g.closePath(); g.lineJoin = "round"; g.lineWidth = 1.5 / 7.5; g.strokeStyle = C.player.stroke; g.stroke(); g.fillStyle = C.player.fill; g.fill(); g.restore(); }
+      else if (k === "unexplored") { g.fillStyle = K.void; g.fillRect(ix - 8 * px, y - 6 * px, 16 * px, 12 * px); g.strokeStyle = K.frontier; g.lineWidth = px; g.strokeRect(ix - 8 * px, y - 6 * px, 16 * px, 12 * px); g.fillStyle = "#e9dcc3"; }
+      else { var m = k === "quest" ? C.quest : (C.monsters[k] || C.markers[k]); marker(g, m, ix, y, px, C.full.legendMarkerScale || 1.6, 0); }
+      g.fillStyle = "#e9dcc3"; g.fillText(rows[i][1], ix + 14 * px, y + 0.5 * px);
+    }
+    g.restore();
+  }
+
+  // Journal > Map: size the canvas to the free space so the whole zone shows with no scrolling
+  function sizeFull(canvas, world, parentW) {
+    var C = cfg(); if (!C) return false;
+    var dpr = Math.max(1, Math.min(C.maxDpr || 3, root.devicePixelRatio || 1)), F = C.full;
+    var top = 0; try { top = canvas.getBoundingClientRect().top; } catch (e) { }
+    var avail = (root.innerHeight || 390) - top - (F.captionReserve || 52);
+    var cssH = Math.max(F.minHeight || 110, Math.min(F.maxHeight || 300, avail));
+    var cssW = Math.max(160, Math.round(parentW));
+    canvas.style.width = cssW + "px"; canvas.style.height = cssH + "px";
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+    return true;
+  }
+
+  root.ABMinimap = { on: on, draw: draw, sizeFull: sizeFull, debug: function () { return stat; }, cfg: cfg, reset: function () { layer.world = null; frameCache = {}; } };
+})(typeof window !== "undefined" ? window : this);

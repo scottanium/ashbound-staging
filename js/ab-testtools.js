@@ -66,7 +66,7 @@
     } else if (S.kind === "gem") {
       h.push(row("Gem", sel("gem", B.gems, function (g) { return g.id; }, function (g) { return g.name; })));
     } else if (S.kind === "flask") {
-      h.push(row("Flask", sel("flask", [["life", "Life"], ["mana", "Mana"]], function (x) { return x[0]; }, function (x) { return x[1]; }))); h.push(row("Item level", num("ilvl", 1, 80)));
+      h.push(row("Flask", sel("flask", [["life", "Life"], ["mana", "Focus"]], function (x) { return x[0]; }, function (x) { return x[1]; }))); h.push(row("Item level", num("ilvl", 1, 80)));
     } else if (S.kind === "charm") {
       h.push(row("Charm size", sel("charm", B.charmSizes, function (c) { return c.id; }, function (c) { return c.word + " (" + c.w + "x" + c.h + ")"; }))); h.push(row("Item level", num("ilvl", 1, 80)));
     }

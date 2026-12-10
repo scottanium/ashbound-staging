@@ -169,8 +169,8 @@
     else if (f != null && (ctx.isGen || +f !== 0)) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") }); /* v91d: a zero cost says nothing, so no "Cost 0 Focus" chip */
     var hasCd = false;
     ps.stats.forEach(function (s) {
-      if (f != null && s.k === "Mana") return;                 // Focus replaces the old mana line
-      if (s.k === "Mana" && ctx.isGen && /^0(\.0+)?$/.test(s.val)) return; // "Mana 0" says nothing
+      if (f != null && (s.k === "Mana" || s.k === "Focus")) return; // Focus replaces the old mana line (v91g: the line now reads "Focus N")
+      if ((s.k === "Mana" || s.k === "Focus") && ctx.isGen && /^0(\.0+)?$/.test(s.val)) return; // "Mana 0" says nothing
       if (s.k === "Cooldown") hasCd = true;
       out.push({ k: s.k, label: s.label, val: s.val });
     });

@@ -276,7 +276,7 @@
   function bonusText(b, tree) {
     var parts = [];
     if (b.treeDamagePct) parts.push(str("treeDamage", { n: b.treeDamagePct, tree: tree }));
-    var names = { life: "life", defense: "armor", crit: "% crit", ias: "% attack speed", frw: "% move speed", fres: "% fire resist", lifeRegen: "life per second", mana: "mana", manaRegen: "mana per second", edmg: "% damage" };
+    var names = { life: "life", defense: "armor", crit: "% crit", ias: "% attack speed", frw: "% move speed", fres: "% fire resist", lifeRegen: "life per second", mana: "Focus", manaRegen: "Focus per second", edmg: "% damage" };
     for (var k in (b.mods || {})) { var nm = names[k] || k; parts.push("+" + b.mods[k] + (nm.charAt(0) === "%" ? nm : " " + nm)); }
     return parts.join(", ");
   }

@@ -157,10 +157,18 @@
       x.restore();
       x.strokeStyle = "rgba(0,0,0,.45)"; x.lineWidth = Math.max(1, R0 * .03); x.beginPath(); pts.forEach(function (P_, ii) { ii ? x.lineTo(P_[0], P_[1]) : x.moveTo(P_[0], P_[1]); }); x.closePath(); x.stroke(); // dark painted outline
     }
+    tintSprite(c, O_.tint);
     return { c: c, ax: ax, ay: ay, R0: R0, top: Hd };
   }
   function avgCol(im) { try { var c = mk(8, 8), x = c.getContext("2d"); x.drawImage(im, 0, im.height * .25, im.width, im.height * .6, 0, 0, 8, 8); var D = x.getImageData(0, 0, 8, 8).data, r = 0, g = 0, b = 0, n = 0;
     for (var q = 0; q < D.length; q += 4) if (D[q + 3] > 200) { r += D[q]; g += D[q + 1]; b += D[q + 2]; n++; } if (!n) return "#5a544c"; return "rgb(" + (r / n | 0) + "," + (g / n | 0) + "," + (b / n | 0) + ")"; } catch (e) { return "#5a544c"; } }
+  function tintSprite(c, TN) { // v91h walls2: theme tint for the outcrop boulders / rubble (data walls.json sets.<id>.rockTint {col, alpha, seam, seamAmt}); source-atop keeps the silhouette, then the theme's seam mask glows faintly on the stone
+    if (!TN) return; var x = c.getContext("2d"); x.save(); x.globalCompositeOperation = "source-atop";
+    if (TN.col) { x.globalAlpha = TN.alpha == null ? .5 : TN.alpha; x.fillStyle = TN.col; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1; }
+    if (TN.seamImg) { var p = x.createPattern(TN.seamImg, "repeat"), k = (TN.seamTiles || 1.5) * c.width / TN.seamImg.width; if (p && p.setTransform) p.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+      var t2 = mk(c.width, c.height), y2 = t2.getContext("2d"); y2.fillStyle = p; y2.fillRect(0, 0, c.width, c.height); y2.globalCompositeOperation = "destination-in"; y2.drawImage(c, 0, 0); // seam only inside the stone
+      x.globalCompositeOperation = "lighter"; x.globalAlpha = TN.seam == null ? .35 : TN.seam; x.drawImage(t2, 0, 0); }
+    x.restore(); }
   function capSprite(face, sd, R0, O_) { // capstone for a buttress: a squat diamond slab (iso top + two shaded sides) sitting on the pillar top
     var r = rnd(sd), Wd = R0 * 3.2, Hd = R0 * 2.4, c = mk(Wd, Hd), x = c.getContext("2d"), ax = Wd / 2, ay = Hd - R0 * .35, th = R0 * (.26 + r() * .08), hw = R0 * 1.25, hh = R0 * .62, cy = ay - th;
     var pt = x.createPattern(face, "repeat"), kp = R0 * 2.4 / (face.width / 4); if (pt.setTransform) pt.setTransform(new DOMMatrix([kp, 0, 0, kp, -r() * 300, -r() * 200]));
@@ -189,10 +197,10 @@
     L.forEach(function (it) { var sp = boulderSprite(face, O_.heapShape || "round", it.sd, it.rr, O_); x.drawImage(sp.c, ax + it.dx - sp.ax, ay + it.dy - sp.ay); });
     return { c: c, ax: ax, ay: ay, R0: R0, top: Hd };
   }
-  function kindSprite(face, kd, sd, px, O) { var o = { base: avgCol(face), tone: O.tone || 0, texZoom: kd.texZoom || O.texZoom, sx: kd.sx, sy: kd.sy, heapShape: kd.heapShape };
+  function kindSprite(face, kd, sd, px, O) { var o = { tint: O.tint || null, base: avgCol(face), tone: O.tone || 0, texZoom: kd.texZoom || O.texZoom, sx: kd.sx, sy: kd.sy, heapShape: kd.heapShape };
     if (kd.shape === "cap") return capSprite(face, sd, px, o); if (kd.shape === "bowl") return bowlSprite(sd, px); if (kd.shape === "heap") return heapSprite(face, sd, px, o); return boulderSprite(face, kd.shape || "round", sd, px, o); }
   // sprite table: O.kinds = [{id, shape, n, w (weight in random picks; 0 = feature only), sx, sy, texZoom}]; returns { list, ids: {id: [idx..]}, pick: [[cumW, id]..] }
-  function buildSprites(face, S, seed) { var O = S.outcrops, T = { list: [], ids: {}, pick: [], tot: 0 }; if (!O || !O.on) return T;
+  function buildSprites(face, S, seed, TN) { if (S.outcrops && TN !== undefined) S.outcrops = Object.assign({}, S.outcrops, { tint: TN }); var O = S.outcrops, T = { list: [], ids: {}, pick: [], tot: 0 }; if (!O || !O.on) return T;
     var K = O.kinds || [{ id: "main", shape: O.shape || "round", n: O.variants || 8, w: 1 }];
     K.forEach(function (kd, ki) { var ids = T.ids[kd.id] = []; for (var v = 0; v < (kd.n || 4); v++) { ids.push(T.list.length); T.list.push(kindSprite(face, kd, seed + 900 + ki * 131 + v * 17, kd.px || O.px || 48, O)); }
       if (kd.w > 0) { T.tot += kd.w; T.pick.push([T.tot, kd.id]); } });
@@ -261,7 +269,8 @@
     var t0 = performance.now(); if (W !== false) W = null; atlasReset(0, 0); if (!CFG || !root.ABZoneGfx) return;
     var ZW = root.ABZoneGfx.wall(d); if (!ZW) return; var SC = (CFG.sets || {})[ZW.id]; if (!SC || SC.off) return; // sets.<id>.off:true = this zone keeps the old wall blocks (towns: v84v-town can take over the border)
     var face = IMG[SC.face]; if (!face) { W = false; return; } // art still loading: re-bake when it lands
-    var LO = low(), S = Object.assign({}, CFG.styles[SC.style] || CFG.styles.masonry), E = Object.assign({}, (CFG.edge || {})[d.kind] || (CFG.edge || {}).dungeon || {});
+    var LO = low(), S = Object.assign({}, CFG.styles[SC.style] || CFG.styles.masonry), SO = SC.styleOver || {}; Object.keys(SO).forEach(function (k) { S[k] = SO[k] && typeof SO[k] === "object" && !Array.isArray(SO[k]) && S[k] && typeof S[k] === "object" ? Object.assign({}, S[k], SO[k]) : SO[k]; }); // v91h: per-set style tweaks (sets.<id>.styleOver, one level deep)
+    var E = Object.assign({}, (CFG.edge || {})[d.kind] || (CFG.edge || {}).dungeon || {});
     if (LO && CFG.low) { if (CFG.low.rubble != null) S.rubble *= CFG.low.rubble; if (CFG.low.lip === false) S.lip = 0; }
     var ZC = root.ABZoneGfx.cfg(), ZS = ZC && ZC.sets && ZC.sets[ZW.id] || {}, BD = (ZS.live || {}).backdrop || { col: "#030304", alpha: .7 };
     var bdUrl = "assets/zonegfx/" + ((ZS.use || {})[BD.img || "backdrop"] || (ZW.id + "/" + (BD.img || "backdrop") + ".webp")), bdImg = IMG[bdUrl];
@@ -289,6 +298,9 @@
       if (tp.setTransform) tp.setTransform(new DOMMatrix([kt * Math.cos(an), kt * Math.sin(an), -kt * Math.sin(an), kt * Math.cos(an), R * 7.3 * tl, R * 3.1 * tl]));
       rx.globalAlpha = TL[tl][2]; rx.fillStyle = tp; rx.fillRect(0, 0, RC.width, RC.height); }
     rx.globalAlpha = 1; rx.fillStyle = "rgba(255,232,200,0.06)"; rx.fillRect(0, 0, RC.width, RC.height);
+    var TT = SC.topTint; if (TT) { rx.globalAlpha = TT.alpha == null ? .4 : TT.alpha; rx.fillStyle = TT.col || "#000000"; rx.fillRect(0, 0, RC.width, RC.height); rx.globalAlpha = 1; } // v91h: per-set wall-top tint (darker basalt, not grey)
+    var TG = SC.topGlow; if (TG && ZW.glow && !LO) { var gp = rx.createPattern(ZW.glow, "repeat"), kq = R * (TG.tiles || 3) / ZW.glow.width; // v91h: the zone's seam glow baked onto the wall tops (static; not on Low)
+      if (gp.setTransform) gp.setTransform(new DOMMatrix([kq, 0, 0, kq, R * 1.7, R * .9])); rx.globalCompositeOperation = "lighter"; rx.globalAlpha = TG.alpha == null ? .5 : TG.alpha; rx.fillStyle = gp; rx.fillRect(0, 0, RC.width, RC.height); rx.globalAlpha = 1; rx.globalCompositeOperation = "source-over"; }
     for (j = 0; j < d.h; j++) for (i = 0; i < d.w; i++) { // big soft light/dark patches so the tops don't read as tiles
       k = j * d.w + i; if (d.tiles[k] !== WALL || D[k] > 3 || rr() > .55) continue;
       var bx = (i + rr()) * R, by = (j + rr()) * R, br = R * (.6 + rr() * 1.1), dv = (rr() - .5) * 2 * S.tint * 1.4, gr = rx.createRadialGradient(bx, by, 0, bx, by, br), cc = dv > 0 ? "255,236,210" : "0,0,0";
@@ -320,10 +332,13 @@
         q ? rx.lineTo(px, py) : rx.moveTo(px, py); }
       rx.strokeStyle = "rgba(255,236,210," + (S.copingLight + .05).toFixed(3) + ")"; rx.lineWidth = Math.max(1, R * .05); rx.stroke();
     }
+    var RT = SC.rockTint ? Object.assign({}, SC.rockTint, { seamImg: SC.rockTint.seam ? (ZW.glow || null) : null }) : null; // v91h walls2: themed outcrops / rubble
     function stone(cx_, x, y, r, pat) { // little painted stone: textured blob, shadow under, lit top-left
       cx_.save(); cx_.fillStyle = "rgba(0,0,0,.35)"; cx_.beginPath(); cx_.ellipse(x + r * .25, y + r * .3, r * 1.05, r * .8, 0, 0, 7); cx_.fill();
       cx_.beginPath(); var n3 = 7, a0 = rr() * 6.28; for (var q = 0; q < n3; q++) { var an = a0 + q / n3 * 6.283, rq = r * (.75 + rr() * .4); q ? cx_.lineTo(x + Math.cos(an) * rq, y + Math.sin(an) * rq * .8) : cx_.moveTo(x + Math.cos(an) * rq, y + Math.sin(an) * rq * .8); } cx_.closePath();
-      cx_.fillStyle = pat; cx_.fill(); var g = cx_.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, "rgba(255,236,210,.28)"); g.addColorStop(.5, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.4)"); cx_.fillStyle = g; cx_.fill(); cx_.restore();
+      cx_.fillStyle = pat; cx_.fill(); var g = cx_.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, "rgba(255,236,210,.28)"); g.addColorStop(.5, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.4)"); cx_.fillStyle = g; cx_.fill();
+      if (RT && RT.col) { cx_.save(); cx_.clip(); cx_.globalAlpha = RT.alpha == null ? .5 : RT.alpha; cx_.fillStyle = RT.col; cx_.fillRect(x - r * 2, y - r * 2, r * 4, r * 4); cx_.restore(); } // v91h walls2: themed rubble
+      cx_.restore();
     }
     var spR = rx.createPattern(fS.c, "repeat");
     for (j = 0; j < d.h; j++) for (i = 0; i < d.w; i++) {
@@ -378,14 +393,29 @@
         var ox = (i + (di > 0 ? 1 : 0)) * T, oy = (j + (dj > 0 ? 1 : 0)) * T; ao(ox, oy, T * .35, S.aoBase * .6);
         for (var q6 = 0; q6 < 3; q6++) { stone(x, ox - di * rg() * T * .22, oy - dj * rg() * T * .22, T * (S.rubbleSize[0] + rg() * (S.rubbleSize[1] - S.rubbleSize[0])), spG); rub++; } }
     }
-    rr = oldR; x.restore();
-    var SPT = buildSprites(face, S, seed), OC = placeOutcrops(d, D, KD, S, seed, RUNS, SPT), SPR = SPT.list;
+    rr = oldR;
+    var FGl = SC.footGlow, fgN = 0; // v91h: baked light leaking from the wall foot + thin glowing cracks onto the floor (data walls.json sets.<id>.footGlow; not on Low)
+    if (FGl && !LO) { var rf = rnd(seed + 61), fc = hx(FGl.col || "#ff5a1e"), fcs = fc.join(","), fr = (FGl.r || .34) * T, fa = FGl.alpha == null ? .3 : FGl.alpha;
+      x.globalCompositeOperation = "lighter"; x.lineCap = "round"; x.lineJoin = "round";
+      for (j = 0; j < d.h; j++) for (i = 0; i < d.w; i++) { k = j * d.w + i; if (d.tiles[k] === WALL || d.tiles[k] === 4) continue;
+        var fe = [[tile(d, i, j - 1) === WALL, 0, -1], [tile(d, i, j + 1) === WALL, 0, 1], [tile(d, i - 1, j) === WALL, -1, 0], [tile(d, i + 1, j) === WALL, 1, 0]];
+        for (var f2 = 0; f2 < 4; f2++) { if (!fe[f2][0] || rf() > (FGl.chance == null ? .5 : FGl.chance)) continue; var fx = fe[f2][1], fy = fe[f2][2], tq3 = .15 + rf() * .7;
+          var gx = (fx ? i + .5 + fx * .5 : i + tq3) * T, gy = (fy ? j + .5 + fy * .5 : j + tq3) * T, rad = fr * (.7 + rf() * .7), gg = x.createRadialGradient(gx, gy, 0, gx, gy, rad);
+          gg.addColorStop(0, "rgba(" + fcs + "," + (fa * (.6 + rf() * .4)).toFixed(3) + ")"); gg.addColorStop(1, "rgba(" + fcs + ",0)"); x.fillStyle = gg; x.fillRect(gx - rad, gy - rad, rad * 2, rad * 2); fgN++;
+          if (rf() < (FGl.cracks || 0)) { var CL = FGl.crackLen || [.25, .7], len = (CL[0] + rf() * (CL[1] - CL[0])) * T, an = Math.atan2(-fy, -fx) + (rf() - .5) * 1.1, cx0 = gx, cy0 = gy, seg = 4 + (rf() * 3 | 0);
+            x.beginPath(); x.moveTo(cx0, cy0); for (var c5 = 0; c5 < seg; c5++) { an += (rf() - .5) * .9; cx0 += Math.cos(an) * len / seg; cy0 += Math.sin(an) * len / seg; x.lineTo(cx0, cy0); }
+            x.strokeStyle = "rgba(" + fcs + "," + (fa * .9).toFixed(3) + ")"; x.lineWidth = Math.max(1, T * (FGl.crackW || .03) * 2.6); x.stroke();
+            x.strokeStyle = "rgba(255,236,210," + (fa * .8).toFixed(3) + ")"; x.lineWidth = Math.max(.6, T * (FGl.crackW || .03)); x.stroke(); }
+        } }
+      x.globalCompositeOperation = "source-over"; }
+    x.restore();
+    var SPT = buildSprites(face, S, seed, RT), OC = placeOutcrops(d, D, KD, S, seed, RUNS, SPT), SPR = SPT.list;
     var hmax = 1; for (k = 0; k < n; k++) if (HM[k] > hmax) hmax = HM[k];
     atlasReset(0, 0);
     W = { d: d, gen: (ISO.gen || 0) + 1, D: D, HM: HM, KD: KD, fS: fS, fE: fE, pS: pS, pE: pE, aS: aS, aE: aE, roof: RC, R: R, span: span, fa: M.fa, voidDist: E.voidDist || 4,
           RUNS: RUNS, skirt: !!ZW.skirt, fog: "rgba(8,6,5,", col: BD.col || "#030304", hmax: hmax * (1 + S.lip) + .05 + (OC ? OC.rMax * 2.2 / ((ISO.wallH * ISO.hs * ISO.cp) || 1) : 0), base: null, id: ZW.id, OC: OC, SPR: SPR, ocA: S.outcrops && S.outcrops.fadeMax != null ? S.outcrops.fadeMax : .6 };
     stats.outcrops = OC ? OC.n : 0;
-    stats.bakeMs = +(performance.now() - t0).toFixed(1); stats.set = ZW.id; stats.style = SC.style; stats.rubble = rub; stats.piles = piles;
+    stats.bakeMs = +(performance.now() - t0).toFixed(1); stats.set = ZW.id; stats.style = SC.style; stats.rubble = rub; stats.piles = piles; stats.footGlow = fgN;
     stats.pillars = FT.pillars; stats.alcoves = FT.alcoves; stats.collapses = FT.collapses; stats.crumbled = 0; for (k = 0; k < n; k++) if (KD[k] === 2) stats.crumbled++;
   }
 
@@ -502,6 +532,6 @@
       if (fc & 2) { fe += op(P.x + ax + g[a] * bx, P.y + ay + g[a] * by - hh); nfe++; } }
     return { drawn: true, faces: fc, top: top / nt, south: nfs ? fs / nfs : null, east: nfe ? fe / nfe : null };
   }
-  root.ABWalls = { bake: bake, on: on, skip: skip, draw: draw, hMax: hMax, footprint: footprint, active: function () { return !!(W && root.ASHBOUND && W.d === root.ASHBOUND.state.world); },
+  root.ABWalls = { bake: bake, on: on, skip: skip, draw: draw, hMax: hMax, footprint: footprint, roof: function () { return W && W.roof; } /* v91h tests: the baked wall-top picture */, active: function () { return !!(W && root.ASHBOUND && W.d === root.ASHBOUND.state.world); },
     stats: function () { return Object.assign({ cfg: !!CFG, faces: Object.keys(IMG) }, stats); }, _w: function () { return W; }, _runs: function () { return W ? W.RUNS : []; }, _ep: function (v) { EP = v; }, _cache: function () { return CACHE; }, _probe: probe, _zoom: function () { return { s: ATL.s, n: ATL.n }; }, _ncap: function (v) { NCAP = v; atlasReset(0, 0); } };
 })(window);

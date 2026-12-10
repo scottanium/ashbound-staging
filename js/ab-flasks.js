@@ -131,7 +131,7 @@
     var t = tierOf(it) || {};
     var pct = kind === "mana" ? t.manaPct : t.lifePct;
     var flat = kind === "mana" ? t.manaFlat : t.lifeFlat;
-    var stat = kind === "mana" ? "mana" : "life";
+    var stat = kind === "mana" ? "Focus" : "life";
     var card = h.card || {};
     var map = { pct: fmtPct(pct), flat: fmtAmt(flat || (it && it.amount) || 0), stat: stat, amount: "" };
     if (sheet) {
@@ -364,14 +364,14 @@
     return [pot, null, mana, null];
   }
   function dummy(kind) {
-    return { rarity: "potion", kind: kind, name: kind === "mana" ? "Mana flask" : "Life flask" };
+    return { rarity: "potion", kind: kind, name: kind === "mana" ? "Focus flask" : "Life flask" };
   }
   function paintStack(btn, it, n, kind, icon, title, cap, player) {
     var cdLeft = 0;
     if (player && player.flaskCd && player.flaskCd[kind] != null) cdLeft = player.flaskCd[kind] || 0;
     btn.className = "flask " + kind + " rar-potion" + (n ? "" : " is-empty") + (cdLeft > 0 ? " is-cd" : "");
     btn.innerHTML = icon(it || dummy(kind)) + '<span class="flask-count">' + n + "</span>";
-    btn.title = n ? title(it) + " (" + n + " / " + cap + ")" : (kind === "mana" ? "Empty mana potion" : "Empty health potion");
+    btn.title = n ? title(it) + " (" + n + " / " + cap + ")" : (kind === "mana" ? "Empty Focus potion" : "Empty health potion");
     btn.setAttribute("data-charges", String(n));
     btn.setAttribute("data-cap", String(cap));
     btn.setAttribute("data-kind", kind);

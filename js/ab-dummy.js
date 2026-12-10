@@ -585,7 +585,7 @@
     html += row(T("biggest"), big, "ab-dummy-biggest");
     html += row(T("crit"), crit + "  (" + meter.crits + "/" + meter.strikes + ")", "ab-dummy-crit");
     html += row(T("hits"), String(meter.strikes), "ab-dummy-hits");
-    html += row(T("mana", "Mana in / out"), fmt(manaLog.gained) + " / " + fmt(manaLog.spent), "ab-dummy-mana");
+    html += row(T("mana", "Focus in / out"), fmt(manaLog.gained) + " / " + fmt(manaLog.spent), "ab-dummy-mana");
     html += '<div class="d-sec"><button type="button" class="d-tog" data-act="tog-status"><span>' + esc(T("debuffs")) + (sts.length ? "  " + sts.length : "") + '</span><span class="caret">' + (collapsed.status ? "▸" : "▾") + "</span></button>";
     if (!collapsed.status) {
       html += '<div class="d-list" data-list="status">';

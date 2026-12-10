@@ -546,6 +546,13 @@
     ctx.restore();
   }
 
+  // v91j: the vector mini map (js/ab-minimap.js) asks for the target here and draws its own quest star / edge arrow.
+  function minimapTarget() {
+    var a = lastDebug && lastDebug.target;
+    if (!a && state()) a = target(null);
+    return a || null;
+  }
+
   function drawMinimap(ctx, world, map) {
     if (!ctx || !world || !map) return;
     var a = lastDebug && lastDebug.target;
@@ -610,6 +617,7 @@
     placeArrow: placeArrow,
     glow: glow,
     drawMinimap: drawMinimap,
+    minimapTarget: minimapTarget,
     interact: interact,
     pathInfo: pathInfo,
     forwardExit: forwardExit,

@@ -14,7 +14,7 @@
     var c = D().cooldown || {};
     var d = { enabled: true, shade: "rgba(0,0,0,0.70)", rim: "rgba(255,170,80,0.85)", text: "#fff4dc", textShadow: "0 0 3px #000, 0 1px 2px #000",
       fontPx: 20, fontPxSmall: 17, decimalUnderSec: 1, minShowSec: 0.05, desaturate: 0.9, dim: 0.6, readyFlashMs: 450,
-      readyGlow: "rgba(255,196,96,0.95)", noManaTint: "rgba(40,90,220,0.50)", noManaText: "#a8ccff", noManaLabel: "mana" };
+      readyGlow: "rgba(255,196,96,0.95)", noManaTint: "rgba(40,90,220,0.50)", noManaText: "#a8ccff", noManaLabel: "Focus" };
     var o = {}; for (var k in d) o[k] = c[k] != null ? c[k] : d[k]; return o;
   }
   function R() { var r = D().respec || {}; return { mode: r.mode || "tree", costPerLevel: r.costPerLevel != null ? +r.costPerLevel : 40, rememberBar: r.rememberBar !== false,
