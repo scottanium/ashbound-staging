@@ -6,6 +6,27 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91e": {
+      "title": "What's new in v91e",
+      "intro": "Quick build now gives every build its best charms, and the builds that had no main-stat gear lines get them.",
+      "lookAt": [
+        {
+          "what": "Quick build charms",
+          "where": "Menu > TEST tools > Quick build, then Gear > Charms.",
+          "feel": "The pouch holds 12 Legendary Tablets with the build's main stat, its damage type and life. Each card shows the number the sheet adds (a Strength line reads about +16)."
+        },
+        {
+          "what": "Main stat from gear",
+          "where": "Quick build Stalker snare or venom, Caller tide, Chanter keep, then the character sheet.",
+          "feel": "Their gear now carries Dexterity, Energy or Vitality lines: about 28-29% of the main stat before charms (it was 12%, 13%, 21% and 0%)."
+        }
+      ],
+      "items": [
+        { "id": "qb_charms", "text": "Quick build fills the charm pouch with 12 Legendary Tablets (item level 54 at level 50) for every subclass. Below level 50 it only uses cells that are open and the best rarity that level allows." },
+        { "id": "qb_stat", "text": "Quick build gear rolls Dexterity, Energy and Vitality lines for the Stalker, Caller, Chanter keep, Warden tank and Reaver edge builds." },
+        { "id": "qb_sockets", "text": "Quick build puts the best runes in any socket a worn piece has. Uniques, sets and jewelry cannot have sockets, so the 15 builds have none to fill." }
+      ]
+    },
     "v91d": {
       "title": "What's new in v91d",
       "intro": "Gear stats matter now: Strength, Dexterity, Vitality and Energy lines on gear grow with item level and rarity.",

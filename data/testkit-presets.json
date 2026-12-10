@@ -152,6 +152,26 @@
       "primaryTo": 40
     }
   },
+  "charms": {
+    "about": "v91e (Scott t1568u): Quick build fills the charm pouch from each build's own charms recipes (size, lines = charm affix ids from data/items.json affixes, count). Rarity is the best a charm of the item level can roll (data/charms.json roll.rarity.bands, never above this rarity), every line is rolled at the item level's top tier (T7 from item level 45), and only pouch cells open at the hero's level are used. Charms are item level 54 (the rift drop cap) at the hero's top level, the hero's level below that. enabled:false = no charms. A build with no recipe gets fallback (none).",
+    "enabled": true,
+    "rarity": "legendary",
+    "ilvlAtMaxLevel": 54,
+    "fallback": []
+  },
+  "sockets": {
+    "about": "v91e (Scott t1568u): after gear is built, every socket that a worn piece really has gets a rune or gem from the build's sockets (slot -> list) or this bySlot list (first entry for the first socket, the last entry repeats). Only normal weapons and armor can hold sockets in this game (uniques, set pieces and jewelry cannot: ABForge.canPunch), and Quick build never punches a socket, so a socket is filled only when a piece already has one. Elder runes (Kel, Mor, Ost, Vael) need hero level 40 (data/power.json runewords.elderMinMlvl). Entries are rune:<id> or gem:<id>.",
+    "enabled": true,
+    "bySlot": {
+      "weapon": ["rune:vael|rune:ix", "rune:kel|rune:hal", "rune:hal"],
+      "helm": ["rune:mor|rune:dor", "rune:kel|rune:bri"],
+      "armor": ["rune:mor|rune:dor", "rune:kel|rune:bri"],
+      "offhand": ["rune:mor|rune:dor", "rune:kel|rune:bri"],
+      "gloves": ["rune:mor|rune:dor"],
+      "boots": ["rune:mor|rune:dor"],
+      "belt": ["rune:mor|rune:dor"]
+    }
+  },
   "vendorCats": [
     [
       "all",
@@ -213,7 +233,7 @@
   "text": {
     "quickTitle": "Quick build",
     "quickHelp": "Pick a subclass, then confirm. Quick build spends that tree and its stats, and equips its curated set and uniques. A backup is written first and appears under Save Slots.",
-    "confirm": "Overwrite this character? Level, spent points, skill bar and worn gear will change.",
+    "confirm": "Overwrite this character? Level, spent points, skill bar, worn gear and charm pouch will change.",
     "backup": "Back up save first",
     "backed": "Backup saved. You can restore it from this card.",
     "restore": "Restore backup",
@@ -396,6 +416,10 @@
           "vitality": 0.3
         },
         "primaryTo": 40,
+        "sockets": {"weapon": ["rune:vael|rune:ix", "rune:ost|rune:cal", "rune:kel|rune:hal"]},
+        "charms": [
+          {"size": "large", "lines": ["grit", "heat", "blood"], "count": 12}
+        ],
         "weapon": "salt_saber",
         "set": "name_oath",
         "uniques": {
@@ -416,6 +440,10 @@
           "vitality": 0.3
         },
         "primaryTo": 40,
+        "sockets": {"weapon": ["rune:vael|rune:ix", "rune:ost|rune:cal", "rune:kel|rune:hal"]},
+        "charms": [
+          {"size": "large", "lines": ["wick", "heat", "blood"], "count": 12}
+        ],
         "genChain": [
           "cinder_spark"
         ],
@@ -449,6 +477,9 @@
           "vitality": 0.55
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["oak", "grit", "blood"], "count": 12}
+        ],
         "genChain": [
           "iron_call"
         ],
@@ -479,6 +510,9 @@
           "vitality": 0.3
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["silk", "heat", "blood"], "count": 12}
+        ],
         "weapon": "glass_dirk",
         "set": "saltglass_pair",
         "uniques": {
@@ -498,6 +532,9 @@
           "vitality": 0.25
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["silk", "heat", "blood"], "count": 12}
+        ],
         "weapon": "glass_dirk",
         "set": "saltglass_pair",
         "uniques": {
@@ -517,6 +554,9 @@
           "vitality": 0.5
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["silk", "heat", "oak"], "count": 12}
+        ],
         "weapon": "glass_dirk",
         "set": null,
         "uniques": {
@@ -541,6 +581,9 @@
           "vitality": 0.3
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["silk", "rot", "blood"], "count": 12}
+        ],
         "weapon": "ashwood_knife",
         "set": "briar_three",
         "uniques": {
@@ -560,6 +603,9 @@
           "vitality": 0.25
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["silk", "rot", "blood"], "count": 12}
+        ],
         "weapon": "ashwood_knife",
         "set": "briar_three",
         "uniques": {
@@ -578,6 +624,9 @@
           "vitality": 0.45
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["silk", "rot", "oak"], "count": 12}
+        ],
         "weapon": "ashwood_knife",
         "set": "march_pair",
         "uniques": {
@@ -598,6 +647,9 @@
           "vitality": 0.3
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["wick", "frost", "blood"], "count": 12}
+        ],
         "weapon": "thorn_bow",
         "set": "orchard_lamp",
         "uniques": {
@@ -616,6 +668,9 @@
           "vitality": 0.25
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["wick", "frost", "blood"], "count": 12}
+        ],
         "weapon": "thorn_bow",
         "set": "orchard_lamp",
         "uniques": {
@@ -634,6 +689,9 @@
           "vitality": 0.5
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["wick", "frost", "oak"], "count": 12}
+        ],
         "weapon": "thorn_bow",
         "set": "orchard_lamp",
         "uniques": {
@@ -654,6 +712,9 @@
           "vitality": 0.25
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["wick", "spark", "blood"], "count": 12}
+        ],
         "weapon": "cinder_staff",
         "set": null,
         "uniques": {
@@ -675,6 +736,9 @@
           "vitality": 0.45
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["wick", "spark", "blood"], "count": 12}
+        ],
         "weapon": "cinder_staff",
         "set": null,
         "uniques": {
@@ -696,6 +760,9 @@
           "vitality": 0.55
         },
         "primaryTo": 40,
+        "charms": [
+          {"size": "large", "lines": ["oak", "spark", "wick"], "count": 12}
+        ],
         "weapon": "cinder_staff",
         "set": "orchard_lamp",
         "uniques": {
@@ -764,13 +831,14 @@
         "robust",
         "of_the_warden",
         "bracing",
+        "hardy",
+        "of_the_ox",
         "of_the_sentinel",
         "of_iron",
         "tempered",
         "kindled",
         "brutal",
         "stalwart",
-        "of_the_ox",
         "of_vigor",
         "amber",
         "pale",
@@ -783,13 +851,13 @@
         "tempered",
         "of_the_colossus",
         "of_deadliness",
+        "keen",
+        "of_the_cat",
         "brutal",
         "of_speed",
         "swift",
         "serrated",
         "of_cinders",
-        "keen",
-        "of_the_cat",
         "robust",
         "of_the_warden",
         "of_the_sentinel",
@@ -851,6 +919,8 @@
       "snare": [
         "tempered",
         "of_the_colossus",
+        "keen",
+        "of_the_cat",
         "virulent",
         "noxious",
         "of_speed",
@@ -875,6 +945,8 @@
         "festering",
         "tempered",
         "of_the_colossus",
+        "keen",
+        "of_the_cat",
         "of_speed",
         "swift",
         "of_deadliness",
@@ -918,6 +990,8 @@
         "of_focus",
         "bitter",
         "rimed",
+        "wise",
+        "of_the_sage",
         "brutal",
         "of_deadliness",
         "vivid",
@@ -935,6 +1009,8 @@
         "of_cinders",
         "bitter",
         "rimed",
+        "wise",
+        "of_the_sage",
         "lucid",
         "of_focus",
         "brutal",
@@ -1013,6 +1089,8 @@
         "of_the_warden",
         "of_the_sentinel",
         "bracing",
+        "hardy",
+        "of_the_ox",
         "of_cinders",
         "lucid",
         "of_focus",
