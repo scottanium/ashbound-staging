@@ -113,7 +113,9 @@
       uniques: bag.uniques || {},
       genChain: bag.genChain || null,
       bar: bag.bar || null,
-      meetClassWeaponReqs: !!bag.meetClassWeaponReqs
+      meetClassWeaponReqs: !!bag.meetClassWeaponReqs,
+      charms: bag.charms || null,
+      sockets: bag.sockets || null
     };
   }
 
@@ -973,6 +975,84 @@
     else p.belt[2] = null;
   }
 
+  /* v91e (Scott t1568u): Quick build also fills the charm pouch and the sockets. Data: testkit-presets.json charms / sockets and each build's own
+     charms (recipes: size, lines = charm affix ids, count) and sockets (slot -> ["rune:hal", "gem:ember_shard", ...]). Charm rarity is the best a charm
+     of that item level can roll (data/charms.json roll.rarity.bands), every line is at the item level's top tier, and charms only take pouch cells
+     that are open at the hero's level. Sockets are filled only on pieces that really have one (uniques, sets and jewelry never do in this game). */
+  function charmIlvl(p) {
+    var C = P().charms || {}, maxL = (B && B.maxLevel) || 50;
+    return Math.max(1, Math.min(riftIlvlMax(), (p.level || 1) >= maxL && C.ilvlAtMaxLevel ? C.ilvlAtMaxLevel : capIlvl(p.level)));
+  }
+  function charmRarity(ilvl) {
+    var C = P().charms || {}, list = (root.ABCharms && ABCharms.dropRarities) ? ABCharms.dropRarities() : ["magic"], i;
+    if (C.rarity && list.indexOf(C.rarity) >= 0 && ABCharms.rarityMinIlvl(C.rarity) <= ilvl) return C.rarity;
+    for (i = list.length - 1; i >= 0; i--) if (!ABCharms.rarityMinIlvl || ABCharms.rarityMinIlvl(list[i]) <= ilvl) return list[i];
+    return "magic";
+  }
+  function pouchSpot(g, w, h) {
+    var x, y, i, it;
+    for (y = 0; y + h <= g.h; y++) for (x = 0; x + w <= g.w; x++) {
+      if (root.ABCharms && ABCharms.blockedHit && ABCharms.blockedHit(g, x, y, w, h)) continue;
+      for (i = 0; i < g.items.length; i++) {
+        it = g.items[i];
+        if (x < it.x + (it.w || 1) && x + w > it.x && y < it.y + (it.h || 1) && y + h > it.y) break;
+      }
+      if (i === g.items.length) return { x: x, y: y };
+    }
+    return null;
+  }
+  function applyCharms(p, preset) {
+    var C = P().charms || {};
+    if (!B || !B.la || !root.ABCharms || C.enabled === false) return 0;
+    var recipes = preset.charms || C.fallback || [], g = ABCharms.ensure(p), ilvl = charmIlvl(p), rar = charmRarity(ilvl), n = 0, r, k, it, sp;
+    g.items = [];
+    for (r = 0; r < recipes.length; r++) {
+      var rc = recipes[r], size = (B.charmSizes || []).filter(function (x) { return x.id === rc.size; })[0];
+      if (!size) continue;
+      for (k = 0; k < (rc.count == null ? 99 : rc.count); k++) {
+        sp = pouchSpot(g, size.w, size.h);
+        if (!sp) break;
+        it = B.la(null, size.id, Math.random, { ilvl: ilvl });
+        if (ABCharms.roll) it = ABCharms.roll(it, ilvl, Math.random, null, rar, rc.lines || []);
+        it.identified = true; it.x = sp.x; it.y = sp.y;
+        g.items.push(it); n++;
+      }
+    }
+    return n;
+  }
+  /* entry = "rune:vael|rune:ix": the first alternative the hero may use (Elder runes need level 40) */
+  function socketPick(entry, level) {
+    var minElder = (((D().power || {}).runewords) || {}).elderMinMlvl || 40, alts = String(entry || "").split("|"), i, kind, id, rn;
+    for (i = 0; i < alts.length; i++) {
+      kind = alts[i].split(":")[0]; id = alts[i].split(":")[1];
+      if (kind === "rune") {
+        rn = ((B && B.runes) || []).filter(function (x) { return x.id === id; })[0];
+        if (!rn || (rn.elder && (level || 1) < minElder)) continue;
+        return (function (rid) { return { make: function () { return B.Oe(rid); } }; })(id);
+      }
+      if (kind === "gem" && ((B && B.gems) || []).some(function (x) { return x.id === id; })) return (function (gid) { return { make: function () { return B.Tt(gid); } }; })(id);
+    }
+    return null;
+  }
+  function applySockets(p, preset) {
+    var C = P().sockets || {}, eq = p.equipment || {}, n = 0;
+    if (!B || !B.on || C.enabled === false) return 0;
+    Object.keys(eq).forEach(function (slot) {
+      var it = eq[slot]; if (!it || !(it.socketMax > 0) || it.runeword) return;
+      var list = ((preset.sockets || {})[slotWant(slot)]) || ((preset.sockets || {})[slot]) || ((C.bySlot || {})[slotWant(slot)]) || [], i, pick, r;
+      it.sockets = Array.isArray(it.sockets) ? it.sockets : [];
+      while (it.sockets.length < it.socketMax) it.sockets.push(null);
+      for (i = 0; i < it.socketMax; i++) {
+        if (it.sockets[i] || !list.length) continue;
+        pick = socketPick(list[Math.min(i, list.length - 1)], p.level);
+        if (!pick) continue;
+        r = B.on(it, pick.make());
+        if (r && r.ok) n++;
+      }
+    });
+    return n;
+  }
+
   var lastBuild = null;
   function applyQuickBuild() {
     var p = player(), o = S();
@@ -991,6 +1071,8 @@
         if (p.equipment[k]) { applyMaxUpgrades(p.equipment[k]); applyAwaken(p.equipment[k], "full"); }
       });
     }
+    applySockets(p, preset);
+    applyCharms(p, preset);
     meetWornReqs(p);
     fillFlasks(p);
     if (B.se) B.se();
@@ -1632,7 +1714,7 @@
   root.ABTestKit = {
     on: on, syncZones: syncZones, toolsHtml: toolsHtml, vendorHtml: vendorHtml, vendorCatalog: catalog, menuButtons: menuButtons,
     act: act, goGrounds: goGrounds, applyQuickBuild: applyQuickBuild, backupNow: backupNow, previewLoadout: previewLoadout,
-    restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, previewItem: previewItem, state: { Q: Q, V: V }, grant: function (pl) {
+    applyCharms: applyCharms, applySockets: applySockets, restoreBackup: restoreBackup, hasBackup: hasBackup, qbSlotKey: qbSlotKey, lastBuild: function () { return lastBuild; }, previewItem: previewItem, state: { Q: Q, V: V }, grant: function (pl) {
       return root.ABZones && ABZones.grantGrounds ? ABZones.grantGrounds(pl || player()) : false;
     }
   };

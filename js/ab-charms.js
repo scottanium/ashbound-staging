@@ -224,7 +224,8 @@
   }
   // roll(item, ilvl, rng, rank, wantRar): re-rolls a fresh random charm in place (rarity, lines, tiers). Returns the item.
   // rank is the monster rank (elite bonus on drop weights). wantRar, if it is a droppable rarity, is used instead of a weighted pick (Test Vendor).
-  function roll(it, ilvl, rng, rank, wantRar) {
+  // v91e: picks (optional array of affix ids, testKit Quick build only) = those lines at the item level's top tier instead of random ones; the line count and numbers still come from the rarity, size and tier rules.
+  function roll(it, ilvl, rng, rank, wantRar, picks) {
     var r = rcfg(); if (!r || !it || !it.charm) return it;
     rng = rng || Math.random; ilvl = Math.max(1, ilvl || it.ilvl || 1);
     var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
@@ -238,9 +239,10 @@
     for (var i = 0; i < n && pool.length; i++) {
       var fresh = pool.filter(function (a) { return !used[a.group || a.id]; }), src = fresh.length ? fresh : pool;
       var a = src[Math.floor(rng() * src.length) % src.length];
+      if (picks && picks[i]) { var pk = src.filter(function (x) { return x.id === picks[i]; })[0]; if (pk) a = pk; }
       used[a.group || a.id] = 1; pool.splice(pool.indexOf(a), 1);
       var w = {}; for (var k = 0; k < ow.length && k <= fo && top - k >= 1; k++) w[k] = ow[k];
-      var off = +(pickW(w, rng) || 0), t = Math.max(1, top - off), mul = +((T.mul || {})[t]) || 1;
+      var off = picks ? 0 : +(pickW(w, rng) || 0), t = Math.max(1, top - off), mul = +((T.mul || {})[t]) || 1;
       out.push({ id: a.id, name: a.name, mods: scaleMods(a.mods || {}, (size.scale || 1) * mul), level: tierMinLevel(t), tier: t, charmRoll: 1 });
     }
     it.affixes = out; it.rarity = rar; it.tier = rar; it.ilvl = ilvl; it.charmVer = 2;
