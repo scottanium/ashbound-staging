@@ -1,0 +1,37 @@
+{
+  "about": "v91n character select (Scott t1589u/t1590u): the title screen keeps one Continue; it opens a character select screen (js/ab-charsel.js) with one card per hero, the last-played hero preselected, Play, Back, and a New hero card in the first empty slot. Looks and text only plus navigation; save data and SAVE_VERSION are unchanged. enabled:false or ?charsel=0 = the old title buttons. Strings live here.",
+  "enabled": true,
+  "doubleTapMs": 380,
+  "slots": 3,
+  "showImports": true,
+  "text": {
+    "continue": "Continue",
+    "newHero": "New hero",
+    "telling": "The telling",
+    "settings": "Settings",
+    "heading": "Choose a hero",
+    "play": "Play",
+    "back": "Back",
+    "level": "Lv {n}",
+    "paragon": " P{n}",
+    "rift": "Best rift {n}",
+    "riftNone": "No rift cleared",
+    "lastPlayed": "Played {t}",
+    "justNow": "just now",
+    "minutes": "{n}m ago",
+    "hours": "{n}h ago",
+    "days": "{n}d ago",
+    "weeks": "{n}w ago",
+    "months": "{n}mo ago",
+    "years": "{n}y ago",
+    "emptySlot": "Empty slot",
+    "imported": "Imported",
+    "lastTag": "Last played"
+  },
+  "style": {
+    "cardMaxW": 210,
+    "cardGap": 14,
+    "portrait": 104,
+    "portraitSmall": 88
+  }
+}

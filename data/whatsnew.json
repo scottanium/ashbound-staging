@@ -6,6 +6,23 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+  "v91o": {
+      "title": "What's new in v91o",
+      "intro": "Continue on the title screen now opens a character select screen with all your heroes. Saves are unchanged.",
+      "lookAt": [
+        {
+          "what": "Character select",
+          "where": "Title screen, tap Continue.",
+          "feel": "One card per hero showing class, level, best rift and when you last played. Your last-played hero is already picked, so Continue then Play gets you in. Tap a card to pick it, double-tap it or tap Play to load it. New hero is a card on this screen, and Back returns to the title."
+        }
+      ],
+      "items": [
+        {
+          "id": "charsel",
+          "text": "Title screen: one Continue button (the extra Continue <name> buttons are gone). Continue opens the character select screen. With no saves, the title shows New hero as before."
+        }
+      ]
+    },
   "v91n": {
       "title": "What's new in v91n",
       "intro": "Skill icons are back to their old size, the Warden's Anvil Bash, Bellows Rush, Vigil and Blood for Iron get new painted effects, and the title screen has a painted kiln. No numbers changed.",
