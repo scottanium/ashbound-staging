@@ -132,7 +132,11 @@
       ctx.restore(); /* gBegin's own save */
     } else {
       var pt;
-      if (L.motion === "fall") {
+      if (L.motion === "drop") { /* v91n: straight down onto the point (an anvil): height dropH tiles x (1 - q^2) over the first fallT share of the layer, then it sits */
+        var dq = Math.min(1, e.q / (L.fallT || 0.4)); pt = scr(f.x, f.y, (L.z || 0) + (1 - dq * dq) * (L.dropH || 3.5));
+        ctx.translate(pt.x, pt.y - LIFT * 0.35 - (L.bottom ? ht * S * 0.5 * L.bottom : 0)); ctx.rotate(L.rot || 0);
+        if (L.landSq && dq >= 1) { var sk0 = Math.max(0, 1 - (e.q - (L.fallT || 0.4)) / 0.12); ctx.scale(1 + L.landSq * sk0 * 0.6, 1 - L.landSq * sk0); }
+      } else if (L.motion === "fall") {
         var fa = Math.min(1, p / (L.fallT || 0.4)), a = scr(f.x - (1 - fa) * 1.2, f.y - (1 - fa) * 0.6, (1 - fa) * 6), b = scr(f.x, f.y, 0);
         pt = a; ctx.translate(pt.x, pt.y - LIFT); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) + (L.rot || 0));
       } else if (L.orient === "face") {
@@ -202,6 +206,23 @@
       ctx.globalAlpha = Math.min(1, al * (sh.alpha || 0.3) * (0.6 + 0.4 * sy * sy));
       ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], cx - wd * sc / 2, cy - ht * sc / 2 + sy * S * (sh.dy || 0.04), wd * sc, ht * sc);
     }
+    ctx.restore(); artStats.sprites++; return true;
+  }
+
+  /* v91n: painted GROUND aura (Vigil's range ring that stays on the hero): data/skill-fx-art.json auras[buffId] {plane:"ground", sprite, fit, alpha, spin, fadeIn, fadeLast, fill:{rgb,alpha}}.
+     R = the real gameplay radius in tiles, the sprite's outer line (0.97 of its half width) is fitted onto it (fit x R x 2 wide). Soft ash fill inside, never a hard disc. Returns false = caller draws the old code ring. */
+  function artGroundAura(ctx, b, R, pulse, pl) {
+    var AU = AOK && A.auras ? A.auras[b.id] : null; if (!AU || AU.plane !== "ground" || level() < 1) return false;
+    var rc = sprRect(AU.sprite, 0); if (!rc) return false;
+    if (b._fxT0 == null || b.remaining > (b._fxRem || 0) + 0.3) b._fxT0 = now; b._fxRem = b.remaining; /* a recast (remaining jumps up) restarts the fade-in */
+    var age = now - b._fxT0, wd = 2 * R * (AU.fit == null ? 1 : AU.fit), fa = Math.min(1, b.remaining / (AU.fadeLast || 1)) * Math.min(1, age / (AU.fadeIn || 0.01));
+    gBegin(ctx, pl.x, pl.y, 0); ctx.globalCompositeOperation = "lighter";
+    if (AU.fill && level() === 2) {
+      var g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R); g.addColorStop(0, "rgba(" + AU.fill.rgb + ",0)"); g.addColorStop(0.92, "rgba(" + AU.fill.rgb + "," + AU.fill.alpha + ")"); g.addColorStop(1, "rgba(" + AU.fill.rgb + ",0)");
+      ctx.globalAlpha = fa * (0.85 + 0.15 * pulse); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+    }
+    ctx.rotate(age * (AU.spin || 0)); ctx.globalAlpha = Math.min(1, (AU.alpha == null ? 0.6 : AU.alpha) * fa * (0.88 + 0.12 * pulse));
+    ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd / 2, -wd / 2, wd, wd);
     ctx.restore(); artStats.sprites++; return true;
   }
 
@@ -568,6 +589,10 @@
         else if (at === "traps") { var tr = (e.world && e.world.traps && e.world.traps.length) ? e.world.traps : k.traps; for (var q2 = 0; q2 < tr.length; q2++) addShape(sh, tr[q2].x, tr[q2].y, face, p); continue; }
         else if (at === "arc") { var n = sh.n || 3, spr = sh.spread || 0.6; for (var q3 = 0; q3 < n; q3++) { var a = face - spr / 2 + spr * (n > 1 ? q3 / (n - 1) : 0.5); addShape(sh, pl.x + Math.cos(a) * (sh.dist || 2), pl.y + Math.sin(a) * (sh.dist || 2), a, p); } continue; }
         else if (at === "ring") { var n2 = sh.n || 8, rr2 = sh.dist || 2.3; for (var q4 = 0; q4 < n2; q4++) { var a2 = q4 / n2 * TAU; addShape(sh, pl.x + Math.cos(a2) * rr2, pl.y + Math.sin(a2) * rr2, a2, p); } continue; }
+        if (AS0 && AS0.castRadiusFromAura && (sh.k === "sigil" || sh.k === "art")) { /* v91n: the cast ring is sized to the real aura radius (rank scaled), not a placeholder */
+          var vb = null, vbs = pl.buffs || []; for (var vi = 0; vi < vbs.length; vi++) if (vbs[vi].id === sk.id && vbs[vi].aura && vbs[vi].aura.radius) vb = vbs[vi];
+          if (vb) { var sh2 = {}, vk; for (vk in sh) sh2[vk] = sh[vk]; sh2.r = vb.aura.radius; sh = sh2; }
+        }
         var f = addShape(sh, x, y, face, p, ex);
         if (f && sh.k === "link" && sh.to === "traps") f._traps = k.traps;
       }
@@ -814,14 +839,17 @@
   function artOn(c) { var ac = artCfg(c); return !!(ac.enabled !== false && POK && A && A.sprites); }
   function sprRectP(name) { return A && A.sprites ? A.sprites[name] : null; }
   /* draw a painted sprite centred at (x, y); size = height in sprite units; flip mirrors it */
-  function drawPlateArt(ctx, name, x, y, size, rot, alpha, flip, tint) {
+  var PTINT = null;
+  function drawPlateArt(ctx, name, x, y, size, rot, alpha, flip, tint, comp) {
     var rc = sprRectP(name); if (!rc || alpha <= 0.01) return;
     var ht = size, wd = size * rc[2] / rc[3];
-    ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(PIMG, rc[0], rc[1], rc[2], rc[3], -wd / 2, -ht / 2, wd, ht);
-    if (tint) { /* red-hot while forming: tint the plate toward blood */
-      ctx.globalCompositeOperation = "source-atop"; ctx.globalAlpha = alpha * tint.a; ctx.fillStyle = tint.c; ctx.fillRect(-wd / 2, -ht / 2, wd, ht);
-    }
+    ctx.save(); ctx.globalCompositeOperation = comp || "source-over"; ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
+    if (tint) { /* red-hot while forming: tint the plate toward blood. v91n: tinted on a scratch canvas (the old source-atop fill ran on the game canvas and left a red rectangle behind every forming piece) */
+      var tc = PTINT || (PTINT = mkc(160, 160)), tg = tc.getContext("2d"), tw = Math.min(160, rc[2]), th = Math.min(160, rc[3]);
+      tg.globalCompositeOperation = "source-over"; tg.globalAlpha = 1; tg.clearRect(0, 0, 160, 160); tg.drawImage(PIMG, rc[0], rc[1], rc[2], rc[3], 0, 0, tw, th);
+      tg.globalCompositeOperation = "source-atop"; tg.globalAlpha = tint.a; tg.fillStyle = tint.c; tg.fillRect(0, 0, tw, th);
+      ctx.drawImage(tc, 0, 0, tw, th, -wd / 2, -ht / 2, wd, ht);
+    } else ctx.drawImage(PIMG, rc[0], rc[1], rc[2], rc[3], -wd / 2, -ht / 2, wd, ht);
     ctx.restore(); artStats.sprites++;
   }
   /* placement of plate i at cast progress p: returns {x, y, vis, form, rot} in sprite units (origin = chest) */
@@ -829,6 +857,13 @@
     var outEnd = c.outEnd, formEnd = ac.formEnd;
     var airX = cp.x + P.air[0] * s, airY = cp.y + P.air[1] * s, onX = cp.x + P.at[0] * s, onY = cp.y + P.at[1] * s;
     if (p < outEnd) return null;
+    if (ac.slam && P.hit != null) { /* v91n slam: every piece hovers where it formed, then drops hard onto ITS OWN anchor at P.hit (staggered, one clang each) */
+      var fall = P.fall || ac.fall || 0.1, t0 = P.hit - fall, ld = ac.landDur || 0.1;
+      if (p < t0) { var f0 = Math.max(0, Math.min(1, (p - outEnd) / (Math.max(0.05, Math.min(formEnd, t0) - outEnd)) * 1)); return { x: airX, y: airY, form: easeOut(f0), fly: 0, hov: 1 }; }
+      var tt = Math.max(0, Math.min(1, (p - t0) / fall)), ee = tt * tt, gh2 = [];
+      for (var g2 = 1; g2 <= 3; g2++) { var e2 = Math.pow(Math.max(0, tt - g2 * 0.13), 2); gh2.push({ x: airX + (onX - airX) * e2, y: airY + (onY - airY) * e2 }); }
+      return { x: airX + (onX - airX) * ee, y: airY + (onY - airY) * ee, form: 1, fly: tt, rot: (1 - ee) * (P.rotFrom || 0), land: p >= P.hit ? (p - P.hit) / ld : -1, ghosts: tt > 0.05 && tt < 1 ? gh2 : null };
+    }
     if (p < formEnd) { /* forming in the air: appears at the hover spot */
       var f = (p - outEnd) / (formEnd - outEnd); f = Math.max(0, Math.min(1, (f - i * 0.05) / 0.7));
       return { x: airX, y: airY, form: easeOut(f), fly: 0 };
@@ -843,11 +878,58 @@
       var P = pcs[i]; if ((P.layer || "front") !== layer) continue;
       var st = poseFn(i, P); if (!st || st.form <= 0.01) continue;
       var al = (extraAlpha == null ? 1 : extraAlpha) * (ac.airAlphaIn + (1 - ac.airAlphaIn) * st.form);
-      var sc = 0.55 + 0.45 * st.form;
+      var sc = 0.55 + 0.45 * st.form, ld1 = st.land != null && st.land >= 0 && st.land < 1 ? st.land : -1;
+      if (ld1 >= 0) sc *= 1 + (ac.punch == null ? 0.2 : ac.punch) * (1 - ld1) * (1 - ld1);
       if (st.ghosts) for (var gq = st.ghosts.length - 1; gq >= 0; gq--) drawPlateArt(ctx, P.sprite, st.ghosts[gq].x, st.ghosts[gq].y, s * P.size * sc, (P.rot || 0), al * (0.36 - gq * 0.1), !!P.flip, { c: c.blood, a: 0.8 });
       if (st.fly > 0 && st.fly < 1) { /* ember glow trailing the flying plate */ ctx.save(); ctx.globalCompositeOperation = "lighter"; var gr0 = s * P.size * 0.8, gg0 = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, gr0); gg0.addColorStop(0, "rgba(255,130,50,0.5)"); gg0.addColorStop(1, "rgba(255,60,10,0)"); ctx.fillStyle = gg0; ctx.beginPath(); ctx.arc(st.x, st.y, gr0, 0, TAU); ctx.fill(); ctx.restore(); }
       drawPlateArt(ctx, P.sprite, st.x, st.y, s * P.size * sc, (P.rot || 0) + (st.rot || 0), al, !!P.flip, st.form < 1 ? { c: c.blood, a: (1 - st.form) * 0.7 } : null);
+      if (ld1 >= 0) bfiClang(ctx, st.x, st.y, s * P.size, ld1, i, ac);
     }
+  }
+  /* v91n: the clang when a piece lands: a short white-orange flash and a few spark streaks thrown off the anchor (sprite space, additive) */
+  function bfiClang(ctx, x, y, sz, l, i, ac) {
+    var fa = 1 - l; ctx.save(); ctx.globalCompositeOperation = "lighter";
+    var r0 = sz * (0.35 + 0.5 * easeOut(l)), g = ctx.createRadialGradient(x, y, 0, x, y, r0);
+    g.addColorStop(0, "rgba(255,244,222," + (0.85 * fa * fa).toFixed(3) + ")"); g.addColorStop(0.5, "rgba(255,150,60," + (0.4 * fa).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,70,10,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r0, 0, TAU); ctx.fill();
+    if (level() > 1 || ac.sparksLow) { var ns = ac.clangSparks == null ? 7 : ac.clangSparks; ctx.lineCap = "round"; ctx.strokeStyle = "#ffd9a0"; ctx.lineWidth = Math.max(1, sz * 0.035);
+      for (var k = 0; k < ns; k++) { var an = (k / ns) * TAU + i * 1.3 + (k % 2) * 0.25, d0 = sz * (0.3 + 0.55 * easeOut(l)), d1 = d0 + sz * 0.22 * fa; ctx.globalAlpha = fa;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * d0, y + Math.sin(an) * d0); ctx.lineTo(x + Math.cos(an) * d1, y + Math.sin(an) * d1); ctx.stroke(); } }
+    ctx.restore();
+  }
+  /* ---------- v91n: Blood for Iron look option B: a painted iron-shell BUBBLE (art.style "bubble"; "pieces" = the armor set) ----------
+     Eight curved iron lames slam onto an ellipse around the hero, bottom first, each with a clang flash; the inside is a faint blood-red wash. Thin, translucent, never covers the hero. */
+  var BFI_STYLE = null;
+  function bfiStyle(c) {
+    if (BFI_STYLE == null) { var o = null; try { var q = /[?&]bfi=(bubble|pieces)/.exec(w.location.search); if (q) { o = q[1]; w.localStorage.setItem("ab_bfi_style", o); } else o = w.localStorage.getItem("ab_bfi_style"); } catch (e) {} BFI_STYLE = (o === "bubble" || o === "pieces") ? o : ""; }
+    return BFI_STYLE || (artCfg(c).style === "bubble" ? "bubble" : "pieces");
+  }
+  var BUB_ORDER = [90, 135, 45, 180, 0, -135, -45, -90]; /* degrees on the ellipse, screen y down: feet first, then up the sides, crown last */
+  function bubGeo(h, c, ac) { var cp = chestPt(h, c), b = ac.bubble || {}, s = cp.bh; return { cx: cp.x + (b.cx || 0) * s, cy: cp.y + (b.cy == null ? 0.13 : b.cy) * s, rx: (b.rx || 0.46) * s, ry: (b.ry || 0.6) * s, th: (b.th || 0.075), s: s, cp: cp }; }
+  /* castP: cast progress (null in the hold). alpha: overall. */
+  function drawBfiBubble(ctx, h, c, ac, castP, alpha) {
+    var g = bubGeo(h, c, ac), b = ac.bubble || {}, n = BUB_ORDER.length, gap = (b.gap == null ? 0.05 : b.gap), hit0 = b.hit0 == null ? 0.4 : b.hit0, stg = b.stagger == null ? 0.05 : b.stagger, fall = b.fall || 0.1, ld = ac.landDur || 0.1;
+    ctx.save(); ctx.globalCompositeOperation = "source-over";
+    var lock = 1, i;
+    /* faint blood-red wash inside, only once most lames are down */
+    var done = castP == null ? 1 : Math.max(0, Math.min(1, (castP - (hit0 + stg * 3)) / (stg * 5)));
+    if (done > 0.01) { ctx.save(); ctx.translate(g.cx, g.cy); ctx.scale(1, g.ry / g.rx); var rg = ctx.createRadialGradient(0, 0, g.rx * 0.2, 0, 0, g.rx);
+      rg.addColorStop(0, "rgba(120,10,16,0)"); rg.addColorStop(0.72, "rgba(140,12,18," + (0.05 * done * alpha).toFixed(3) + ")"); rg.addColorStop(1, "rgba(179,18,28," + ((b.wash == null ? 0.26 : b.wash) * done * alpha).toFixed(3) + ")");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, g.rx, 0, TAU); ctx.fill(); ctx.restore(); }
+    for (i = 0; i < n; i++) {
+      var a0 = BUB_ORDER[i] * Math.PI / 180 - Math.PI / n + gap, a1 = BUB_ORDER[i] * Math.PI / 180 + Math.PI / n - gap, sc = 1, al = alpha, l = -1;
+      if (castP != null) { var hit = hit0 + i * stg, t0 = hit - fall; if (castP < t0 - 0.05) continue; var tt = Math.max(0, Math.min(1, (castP - t0) / fall)); sc = 1 + (1 - tt * tt) * (b.from || 0.75); al = alpha * Math.min(1, (castP - (t0 - 0.05)) / 0.05); if (castP >= hit) l = (castP - hit) / ld; }
+      var rx = g.rx * sc, ry = g.ry * sc, th = g.th * (l >= 0 && l < 1 ? 1 + 0.25 * (1 - l) : 1);
+      ctx.beginPath(); ctx.ellipse(g.cx, g.cy, rx, ry, 0, a0, a1); ctx.ellipse(g.cx, g.cy, rx * (1 - th), ry * (1 - th), 0, a1, a0, true); ctx.closePath();
+      var mx = g.cx + Math.cos((a0 + a1) / 2) * rx, my = g.cy + Math.sin((a0 + a1) / 2) * ry, gr = ctx.createLinearGradient(mx - rx * 0.1, my - ry * 0.12, mx + rx * 0.1, my + ry * 0.12);
+      gr.addColorStop(0, c.plateHi); gr.addColorStop(0.5, c.plateMid); gr.addColorStop(1, c.plateDark);
+      ctx.globalAlpha = al * (b.body == null ? 0.82 : b.body); ctx.fillStyle = gr; ctx.fill();
+      ctx.globalAlpha = al * 0.9; ctx.lineJoin = "miter"; ctx.lineWidth = Math.max(1, g.s * 0.012); ctx.strokeStyle = c.seam; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(g.cx, g.cy, rx, ry, 0, a0 + 0.03, a1 - 0.03); ctx.globalAlpha = al * 0.75; ctx.lineWidth = Math.max(1, g.s * 0.012); ctx.strokeStyle = c.ember; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(g.cx, g.cy, rx * (1 - th * 0.55), ry * (1 - th * 0.55), 0, a0 + 0.1, a1 - 0.1); ctx.globalAlpha = al * 0.4; ctx.lineWidth = Math.max(1, g.s * 0.008); ctx.strokeStyle = c.blood; ctx.stroke();
+      if (l >= 0 && l < 1) bfiClang(ctx, mx, my, g.s * 0.26, l, i, ac);
+    }
+    ctx.restore();
   }
   function drawArtArmorSet(ctx, h, c, poseFn, tint, alpha) {
     var m = sprMasks(h, c), ac = artCfg(c);
@@ -861,7 +943,9 @@
     var ac = artCfg(c), pcs = ac.pieces, np = pcs.length, outEnd = c.outEnd, formEnd = ac.formEnd;
     sprBegin(ctx, h);
     var landT = p <= formEnd ? 0 : Math.min(1, (p - formEnd) / (1 - formEnd));
-    drawArtArmorSet(ctx, h, c, function (i, P) { return platePose(i, P, cp, s, p, c, ac); }, (c.steelTint || 0) * landT, 1);
+    var bub = bfiStyle(c) === "bubble";
+    if (bub) { drawBfiBubble(ctx, h, c, ac, p, 1); formEnd = (ac.bubble && ac.bubble.gatherEnd) || 0.34; } /* the drops only gather as far as the ring; the lames then slam */
+    else drawArtArmorSet(ctx, h, c, function (i, P) { return platePose(i, P, cp, s, p, c, ac); }, (c.steelTint || 0) * landT, 1);
     ctx.globalCompositeOperation = "source-over";
     for (var i = 0; i < nd; i++) {
       var a = -Math.PI * 0.95 + (i / (nd - 1)) * Math.PI * 1.9 + (i % 2 ? 0.12 : -0.08);
@@ -872,13 +956,14 @@
         drawDrop(ctx, cp.x + (ox - cp.x) * t, cp.y + (oy - cp.y) * t, a, s * c.streak * (0.35 + 0.65 * t), r, c.blood, c.bloodDark, 1);
       } else if (p < formEnd) {
         var P = pcs[i % np], ax = cp.x + P.air[0] * s, ay = cp.y + P.air[1] * s;
+        if (bub) { var bg = bubGeo(h, c, ac); ax = bg.cx + Math.cos(a) * bg.rx; ay = bg.cy + Math.sin(a) * bg.ry; }
         var u = (p - outEnd) / (formEnd - outEnd); u = Math.max(0, Math.min(1, (u - (i % np) * 0.03) / 0.6)); if (u >= 1) continue; var ue = easeIn(u * 0.8 + 0.2 * u);
         var x2 = ox + (ax - ox) * ue, y2 = oy + (ay - oy) * ue, ang = Math.atan2(ay - oy, ax - ox);
         drawDrop(ctx, x2, y2, ang, s * c.streak * (1 - 0.45 * ue), r * (1 + 0.3 * ue), lerpCol(c.blood, c.plateMid, ue * ue), lerpCol(c.bloodDark, c.seam, ue * ue), 1 - 0.2 * ue);
       }
     }
     /* forming glow: a blood-red / ember glow where each plate gathers, fading as it solidifies */
-    if (p >= outEnd && p < formEnd + 0.12) {
+    if (!bub && p >= outEnd && p < formEnd + 0.12) {
       ctx.globalCompositeOperation = "lighter";
       for (var j = 0; j < np; j++) {
         var Q = pcs[j], pose = platePose(j, Q, cp, s, p, c, ac); if (!pose) continue; var g = pose.fly > 0 ? 0 : (1 - pose.form) * 0.9 + 0.1; if (pose.form <= 0) g = 0;
@@ -886,7 +971,7 @@
         gg.addColorStop(0, "rgba(255,120,50," + (0.55 * g).toFixed(3) + ")"); gg.addColorStop(1, "rgba(180,20,10,0)"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(pose.x, pose.y, gr, 0, TAU); ctx.fill();
       }
     }
-    if (p >= (ac.lockAt || 0.9) && !f.locked) { f.locked = true; plateLock[f.id || "life_spite_bulwark"] = now; }
+    if (p >= (bub && ac.bubble && ac.bubble.lockAt ? ac.bubble.lockAt : (ac.lockAt || 0.9)) && !f.locked) { f.locked = true; plateLock[f.id || "life_spite_bulwark"] = now; }
     if (p >= 0.995) { var se = c.art && c.art.sparks; if (!f.sparks && se !== false) { f.sparks = true; emit({ n: 14, kind: "spark", speed: [1.2, 3.2], up: [0.4, 2.2], life: [0.25, 0.5], size: [2, 3.5], colors: ["core", "main"], gravity: 5 }, f.x, f.y, 0.55, 0, pal("bulwark"), 1, f.id); } }
     ctx.restore();
   }
@@ -921,12 +1006,29 @@
   }
   var plateLive = {}, plateBreak = {}, plateLock = {};
   /* lock flash: white-hot flash on the sprite + bright orange-white ring burst around the body (lighter blend), flashDur seconds */
+  /* v91n: final blood-iron sheen: a slanted glint band sweeps across the finished armor (left to right) with a faint blood-red wash; p = 0..1 over the lock flash */
+  function bfiSheen(ctx, h, c, cp, s, p) {
+    var ac = artCfg(c); if (ac.sheen === false) return;
+    var u = Math.max(0, Math.min(1, p / (ac.sheenSpan || 0.85))), env = Math.sin(Math.min(1, u) * Math.PI); if (env <= 0.02) return;
+    var bx = cp.x + (-0.5 + 1.0 * easeOut(u)) * s, wd = s * (ac.sheenW || 0.1), sk = s * 0.14, top = cp.y - 0.55 * s, bot = cp.y + 0.85 * s;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(bx - wd + sk, top); ctx.lineTo(bx + wd + sk, top); ctx.lineTo(bx + wd - sk, bot); ctx.lineTo(bx - wd - sk, bot); ctx.closePath(); ctx.clip();
+    var A = ac.sheenAlpha == null ? 0.5 : ac.sheenAlpha;
+    if (bfiStyle(c) === "bubble") { var g = bubGeo(h, c, ac); ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = g.s * g.th * 1.3; ctx.strokeStyle = "rgba(255,170,110," + (A * env).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.rx * (1 - g.th * 0.4), g.ry * (1 - g.th * 0.4), 0, 0, TAU); ctx.stroke(); }
+    else {
+      drawSpriteOverlay(ctx, h, flashOf(h, c), A * 0.35 * env, 0, "lighter");
+      var pcs = ac.pieces; for (var i = 0; i < pcs.length; i++) { var P = pcs[i]; if ((P.layer || "front") !== "front") continue; drawPlateArt(ctx, P.sprite, cp.x + P.at[0] * s, cp.y + P.at[1] * s, s * P.size, P.rot || 0, A * env, !!P.flip, null, "lighter"); }
+    }
+    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(190,30,30," + (0.08 * env).toFixed(3) + ")"; ctx.fillRect(bx - wd - sk * 2, top, wd * 2 + sk * 4, bot - top);
+    ctx.restore();
+  }
   function drawLockFlash(ctx, id, c) {
     var t0 = plateLock[id]; if (t0 == null) return; var fd = c.flashDur || 0.2, p = (now - t0) / fd; if (p >= 1 || p < 0) return;
     var h = heroSpr(); if (!h) return; var cp = chestPt(h, c), s = cp.bh;
     sprBegin(ctx, h);
     drawSpriteOverlay(ctx, h, flashOf(h, c), (c.flashAlpha == null ? 0.35 : c.flashAlpha) * (1 - p) * (1 - p), 0, "lighter");
-    if (artOn(c)) { var acf = artCfg(c).pieces; ctx.globalCompositeOperation = "lighter"; for (var qi = 0; qi < acf.length; qi++) { var Pq = acf[qi], px = cp.x + Pq.at[0] * s, py = cp.y + Pq.at[1] * s, gr1 = s * Pq.size * (0.6 + 0.55 * easeOut(p)) * (c.lockGlowSize == null ? 1 : c.lockGlowSize), lga = (c.lockGlowAlpha == null ? 1 : c.lockGlowAlpha), g1 = ctx.createRadialGradient(px, py, 0, px, py, gr1); g1.addColorStop(0, "rgba(255,245,225," + (0.75 * lga * (1 - p)).toFixed(3) + ")"); g1.addColorStop(0.45, "rgba(255,130,40," + (0.45 * lga * (1 - p)).toFixed(3) + ")"); g1.addColorStop(1, "rgba(255,60,10,0)"); ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(px, py, gr1, 0, TAU); ctx.fill(); } }
+    if (artOn(c) && bfiStyle(c) === "bubble") { /* ring glints are in the sheen below; no per-piece glows */ }
+    else if (artOn(c)) { var acf = artCfg(c).pieces; ctx.globalCompositeOperation = "lighter"; for (var qi = 0; qi < acf.length; qi++) { var Pq = acf[qi], px = cp.x + Pq.at[0] * s, py = cp.y + Pq.at[1] * s, gr1 = s * Pq.size * (0.6 + 0.55 * easeOut(p)) * (c.lockGlowSize == null ? 1 : c.lockGlowSize), lga = (c.lockGlowAlpha == null ? 1 : c.lockGlowAlpha), g1 = ctx.createRadialGradient(px, py, 0, px, py, gr1); g1.addColorStop(0, "rgba(255,245,225," + (0.75 * lga * (1 - p)).toFixed(3) + ")"); g1.addColorStop(0.45, "rgba(255,130,40," + (0.45 * lga * (1 - p)).toFixed(3) + ")"); g1.addColorStop(1, "rgba(255,60,10,0)"); ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(px, py, gr1, 0, TAU); ctx.fill(); } }
+    if (artOn(c)) bfiSheen(ctx, h, c, cp, s, p);
     ctx.globalCompositeOperation = "lighter";
     var rr = s * ((c.flashStart || 0.2) + (c.flashRing || 0.6) * easeOut(p)), fade = (1 - p) * (1 - p);
     ctx.globalAlpha = fade * (c.flashGlow || 0.55);
@@ -1003,6 +1105,7 @@
         }
         if (k === "ring" || k === "blood" || k === "calm") {
           var R = a.r === "aura" ? (b.aura && b.aura.radius || 4) : (a.r || 1);
+          if (k === "ring" && artGroundAura(ctx, b, R, pulse, pl)) continue; /* v91n painted Vigil ring */
           gBegin(ctx, pl.x, pl.y, 0); ctx.rotate(now * (a.spin || 0.4));
           ctx.globalAlpha = 0.18 * pulse; ctx.fillStyle = col(p, "edge"); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
           ctx.globalAlpha = 0.75; ctx.strokeStyle = col(p, "main"); ctx.lineWidth = 0.06; ctx.setLineDash && ctx.setLineDash(k === "calm" ? [] : [0.35, 0.2]); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.setLineDash && ctx.setLineDash([]);
@@ -1026,7 +1129,8 @@
             sprBegin(ctx, hs);
             if (artOn(pc)) {
               var acp = artCfg(pc), hs_ = hp_ * (0.5 + 0.5 * pfrac), cpp = chestPt(hs, pc);
-              drawArtArmorSet(ctx, hs, pc, function (i, P) { return { x: cpp.x + P.at[0] * cpp.bh, y: cpp.y + P.at[1] * cpp.bh, form: 1, fly: 1 }; }, (acp.holdTint == null ? 0.12 : acp.holdTint) * (0.55 + 0.45 * pfrac), Math.min(1, hs_ + 0.3));
+              if (bfiStyle(pc) === "bubble") { var bpul = 0.9 + 0.1 * Math.sin(now * 2.2); drawBfiBubble(ctx, hs, pc, acp, null, Math.min(1, (hs_ + 0.3) * bpul)); }
+              else drawArtArmorSet(ctx, hs, pc, function (i, P) { return { x: cpp.x + P.at[0] * cpp.bh, y: cpp.y + P.at[1] * cpp.bh, form: 1, fly: 1 }; }, (acp.holdTint == null ? 0.12 : acp.holdTint) * (0.55 + 0.45 * pfrac), Math.min(1, hs_ + 0.3));
             }
             else if (hp_ >= 0.98 && tf > 0.001) { drawArmor(ctx, hs, pc, function () { return { sc: 1, alpha: 1 }; }, tf); }
             else {

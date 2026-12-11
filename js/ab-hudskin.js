@@ -36,25 +36,35 @@
 
   // ---- skill / Strike / Ultimate / Dodge circles ----
   function skillCss(c) {
-    var k = c.skill || {}, s = c.strike || {}, u = c.ult || {}, d = c.dodge || {}, S = k.iconScale || 1.14, edge = 100 / S, fade = edge * (k.edgeFade || 0.8);
-    var mask = "radial-gradient(circle closest-side,#000 " + fade.toFixed(1) + "%,rgba(0,0,0," + (k.edgeFadeAlpha == null ? 0.55 : k.edgeFadeAlpha) + ") " + (edge - 0.6).toFixed(1) + "%,transparent " + edge.toFixed(1) + "%)";
+    var k = c.skill || {}, s = c.strike || {}, u = c.ult || {}, d = c.dodge || {};
     var face = k.face || ["#2c1d14", "#0c0705"], kd = k.key || {}, H = "html.hs ";
+    // v91n: the painted icon is drawn iconScale x its box (the SAME size the v91k icon had: 0.64 slots, 0.57 Strike, 0.83 Ult, data/hudskin.json), centred, then cropped to a round
+    // medallion (artCropPct of the picture's half-width: the art has a baked gold frame 5% wide at the edge, this crops it away) that fades into the disc. A scale above 1/artCrop zooms the art past its circle (v91m was 1.14).
+    function fillCss(S) {
+      S = S || 1; var crop = (k.artCropPct || 94) / 100, edge = Math.min(100 / S, crop * 100), fade = edge * (k.edgeFade || 0.8);
+      var mask = "radial-gradient(circle closest-side,#000 " + fade.toFixed(1) + "%,rgba(0,0,0," + (k.edgeFadeAlpha == null ? 0.55 : k.edgeFadeAlpha) + ") " + (edge - 0.6).toFixed(1) + "%,transparent " + edge.toFixed(1) + "%)";
+      return "position:absolute !important;left:50% !important;top:50% !important;width:" + (S * 100) + "% !important;height:" + (S * 100) + "% !important;max-width:none !important;margin:0 !important;" +
+        "transform:translate(-50%,-50%) !important;object-fit:cover !important;border-radius:0 !important;-webkit-mask-image:" + mask + ";mask-image:" + mask + ";filter:none;pointer-events:none;";
+    }
+    var fill = fillCss(k.iconScale), fillStrike = fillCss(s.iconScale || k.iconScale), fillUlt = fillCss(u.iconScale || k.iconScale);
+    // v91n: Dodge draws its ring INSIDE its 44px box (v91k's Dodge was 44px across; the outside ring made it 49)
+    var dring = function (col) { return "inset 0 0 0 " + (k.ringPx || 1.5) + "px " + col + ",inset 0 0 0 " + ((k.ringDarkPx || 1) + (k.ringPx || 1.5)) + "px " + (d.ringDark || "#090504"); };
     var ring = function (px, col) { return "0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + px) + "px " + col; };
-    var fill = "position:absolute !important;left:50% !important;top:50% !important;width:" + (S * 100) + "% !important;height:" + (S * 100) + "% !important;max-width:none !important;margin:0 !important;" +
-      "transform:translate(-50%,-50%) !important;object-fit:cover !important;border-radius:0 !important;-webkit-mask-image:" + mask + ";mask-image:" + mask + ";filter:none;pointer-events:none;";
     return [
       // slots 1-4: a plain disc, thin ring outside the box, icon fills the circle
       H + ".skill-btn:not(#skill-ult){border:0 !important;border-image:none !important;border-radius:50% !important;overflow:visible !important;" +
         "background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;box-shadow:" + ring(k.ringPx || 1.5, k.ring) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
       H + ".skill-btn.empty-skill:not(#skill-ult){box-shadow:" + ring(k.ringPx || 1.5, k.ringEmpty) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
       H + ".skill-btn .skill-ico{filter:none !important}",
-      H + ".skill-btn img.skill-ico.skill-art," + H + "#btn-attack.gen-on .gen-ico img.skill-ico.skill-art{" + fill + "}",
+      H + ".skill-btn img.skill-ico.skill-art{" + fill + "}",
+      H + "#btn-attack.gen-on .gen-ico img.skill-ico.skill-art{" + fillStrike + "}",
       H + ".skill-btn svg.skill-ico,html.hs #btn-attack.gen-on .gen-ico svg.skill-ico{position:absolute !important;left:16% !important;top:16% !important;width:68% !important;height:68% !important;margin:0 !important}",
       H + ".skill-btn .learn-mark{color:" + (k.learnMark || "#ffcf8a") + "}",
-      H + ".skill-btn .key," + H + "#btn-attack .key{background:" + (kd.bg || "rgba(12,7,5,.92)") + " !important;border:1px solid " + (kd.border || "rgba(214,132,60,.75)") + " !important;color:" + (kd.color || "#f3dfb5") + " !important;font-size:" + (kd.sizePx || 11) + "px !important;box-shadow:0 1px 2px #000 !important}",
+      H + ".skill-btn .key," + H + "#btn-attack .key{background:" + (kd.bg || "rgba(12,7,5,.92)") + " !important;border:1px solid " + (kd.border || "rgba(214,132,60,.75)") + " !important;color:" + (kd.color || "#f3dfb5") + " !important;font-family:var(--ua-label) !important;font-size:" + (kd.sizePx || 11) + "px !important;line-height:" + (kd.linePx || 13) + "px !important;min-width:13px;text-align:center;border-radius:" + (kd.radiusPx || 7) + "px !important;padding:0 3px !important;box-shadow:0 1px 2px #000 !important}",
       // the cooldown sweep already fills the circle (inset 0, round); keep the key chip and the count above the icon
       H + ".skill-btn .ab-cd{z-index:3}",
       H + ".skill-btn .key{z-index:5}",
+      H + "#cast.ab-arc .skill-btn .key{top:-5px}", // same spot as v91k (the old cast skin set it; it is off while this skin is on)
       // Strike: the big button. Generator icon fills the circle; the face stays ember lacquer when no generator is set
       H + "#btn-attack{border:0 !important;border-image:none !important;border-radius:50% !important;" +
         "box-shadow:0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (s.ringPx || 2.2)) + "px " + (s.ring || "rgba(240,150,64,.92)") + ",0 4px 10px rgba(0,0,0,.65)," + (s.glow || "none") + " !important}",
@@ -64,17 +74,17 @@
       H + "#btn-attack .gen-pips{z-index:" + (s.pipsZ || 4) + "}",
       // Ultimate: keeps its gold ring, sunburst ticks, tab and glow (data/skillbar.json ult.skin); the icon fills the circle inside the ring
       H + "#cast #skill-ult.ult-btn{border-width:" + (u.ringPx || 1.75) + "px !important}",
-      H + "#cast #skill-ult.ult-btn > img.skill-ico.skill-art{" + fill + "z-index:0}",
+      H + "#cast #skill-ult.ult-btn > img.skill-ico.skill-art{" + fillUlt + "z-index:0}",
       H + "#cast #skill-ult.ult-btn > svg.skill-ico{left:16% !important;top:16% !important;width:68% !important;height:68% !important;border-radius:0 !important}",
       // Dodge: ash-steel disc, pale ring, bone roll glyph, label small enough to sit inside the circle
       H + "#ab-dodge{border:0 !important;background:radial-gradient(circle at 50% 36%," + (d.face || ["#3a342f", "#14100d"]).join(",") + " 82%) !important;overflow:visible !important;color:" + (d.labelColor || "#e9dcc2") + " !important;" +
-        "box-shadow:0 0 0 " + (k.ringDarkPx || 1) + "px " + (d.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (k.ringPx || 1.5)) + "px " + (d.ring || "rgba(201,188,168,.85)") + ",0 3px 8px rgba(0,0,0,.6) !important}",
+        "box-shadow:" + dring(d.ring || "rgba(201,188,168,.85)") + ",0 3px 8px rgba(0,0,0,.6) !important}",
       H + "#ab-dodge .abd-ring{display:none}",
       H + "#ab-dodge .abd-ico{left:50% !important;top:" + (d.iconTop || 40) + "% !important;width:" + (d.iconPct || 40) + "% !important;height:" + (d.iconPct || 40) + "% !important;background:no-repeat center/contain url(\"data:image/svg+xml;utf8," + encodeURIComponent((d.glyph || "").replace(/\{c\}/g, d.glyphColor || "#f3e3c4")) + "\") !important}",
       H + "#ab-dodge .abd-lbl{font:700 " + (d.labelPx || 7.5) + "px/1 var(--ua-label,Georgia,serif) !important;letter-spacing:.05em !important;bottom:" + (d.labelBottomPct || 13) + "% !important;color:" + (d.labelColor || "#e9dcc2") + ";text-shadow:0 1px 1px #000,0 0 3px #000}",
       H + "#ab-dodge .abd-cd{z-index:2}",
-      H + "#ab-dodge.is-cd{filter:saturate(.7) brightness(.85) !important;box-shadow:0 0 0 " + (k.ringDarkPx || 1) + "px " + (d.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (k.ringPx || 1.5)) + "px " + (d.ringCd || "rgba(201,188,168,.4)") + ",0 3px 8px rgba(0,0,0,.6) !important}",
-      H + "#ab-dodge.is-roll{box-shadow:0 0 0 " + (k.ringDarkPx || 1) + "px " + (d.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (k.ringPx || 1.5)) + "px #f3e3c4," + (d.rollGlow || "0 0 14px rgba(255,190,120,.85)") + " !important}"
+      H + "#ab-dodge.is-cd{filter:saturate(.7) brightness(.85) !important;box-shadow:" + dring(d.ringCd || "rgba(201,188,168,.4)") + ",0 3px 8px rgba(0,0,0,.6) !important}",
+      H + "#ab-dodge.is-roll{box-shadow:" + dring("#f3e3c4") + "," + (d.rollGlow || "0 0 14px rgba(255,190,120,.85)") + " !important}"
     ].join("\n");
   }
 
