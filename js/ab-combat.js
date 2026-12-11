@@ -430,6 +430,7 @@
      fill for cones / lines, the line arrow and the exploder pulse, for markers flagged cd. */
   function drawGround(ctx, G, s, st) {
     if (!st || !on() || st.mode !== "play") return;
+    if (root.ABHudSkin && ABHudSkin.markersOn && ABHudSkin.markersOn()) return; /* v91m: the painted marker skin draws these (js/ab-hudskin.js) */
     var list = st.telegraphs || [];
     var look = ((data() || {}).heavy || {}).look || {};
     for (var i = 0; i < list.length; i++) {

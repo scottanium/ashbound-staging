@@ -12,7 +12,11 @@
     try { if (/(?:^|[?&])reskin=0(?:&|$)/.test(location.search || "")) return true; } catch (e) {}
     var c = cfg(); return !c || c.enabled === false;
   }
-  function area(k) { var a = (cfg() || {}).areas || {}; return a[k] !== false; }
+  function hudSkinTakes(k) { // v91m: data/hudskin.json replaces these areas while the HUD skin is on
+    try { if (/(?:^|[?&])hudskin=0(?:&|$)/.test(location.search || "")) return false; } catch (e) {}
+    var h = D().hudskin; return !!(h && h.enabled !== false && (h.replaces || []).indexOf(k) >= 0);
+  }
+  function area(k) { var a = (cfg() || {}).areas || {}; return a[k] !== false && !hudSkinTakes(k); }
   function v(k) { return "var(--ua-" + k.replace(/_/g, "-") + ")"; }
   function art() { return (root.ABUiArt && ABUiArt.data()) || { chrome: { nine: {}, three: {} } }; }
   function nine(k, d) { return (art().chrome.nine || {})[k] || d; }

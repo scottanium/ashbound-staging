@@ -88,7 +88,7 @@
   }
   function goldOn() { var c = cfg(); return !!(on() && c.gold && c.gold.show); }
   function insets() {
-    var t = Date.now(); if (t - insAt < 1000) return ins; insAt = t;
+    var t = Date.now(); if (t - insAt < (anchoredOn() ? num((cfg().anchored || {}).avoidRefreshMs, 0) : 1000)) return ins; /* v91m: anchored re-reads the controls every layout (0 ms), because the tutorial card / quest track move and a 150 ms stale rect left plates under them */ insAt = t; /* v91m: the anchored layout re-reads the controls sooner, so a plate is not left under the Pick up button for up to 1 s after it appears */
     try { var s = root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets(); if (s) ins = { left: +s.left || 0, right: +s.right || 0, top: +s.top || 0, bottom: +s.bottom || 0 }; } catch (e) {}
     /* on-screen controls a tap cannot reach through (the game ignores canvas taps within their pad): labels are kept off them */
     avoid = [];
@@ -129,6 +129,82 @@
   }
   function chipW(t, px) { if (!mctx) return t.length * px * 0.55; mctx.font = fontOf(px); return mctx.measureText(t).width; }
   function inter(a, b, g) { return a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g; }
+
+  /* v91m (Scott Dec 9: plates drift off their drops into a column, one ~110 px from its item): every plate is laid out on its OWN drop.
+     Best label first; each one takes the first free spot (no overlap, off the HUD, on screen) within anchored.maxDriftPx of its default spot
+     straight above its drop (a step up, a half-plate to the side, a stagger) and never further. A drop that finds no such spot stays unlabelled
+     (its icon stays tappable) and counts in the "+N more" chip. Data: pickup.json groundLabels.anchored; enabled:false brings the v91k columns back. */
+  function anchoredOn() { var c = cfg(); return !!(c && c.anchored && c.anchored.enabled !== false); }
+  var anchorOffs = {};
+  function anchorOffsets(A) { // [dx, dy] steps inside the drift circle, nearest first (up before sideways at the same distance)
+    var key = [A.maxDriftPx, A.maxSidePx, A.maxUpPx, A.downPx, A.stepX, A.stepY].join("|"); if (anchorOffs[key]) return anchorOffs[key];
+    var R = num(A.maxDriftPx, 64), sx = num(A.stepX, 14), sy = num(A.stepY, 7), out = [], dx, dy;
+    /* v91m: sideways drift is capped on its own (maxSidePx) so a plate never slides off to the side; downward steps (downPx) let plates stack
+       under a pile when the space above is taken by the quest banner / tutorial card */
+    var side = Math.min(R, num(A.maxSidePx, R)), up = Math.min(R, num(A.maxUpPx, R)), dn = num(A.downPx, 0), k;
+    var DX = [0]; for (dx = sx; dx <= side + 0.01; dx += sx) { DX.push(dx); if (dx < side - 0.01) DX.push(-dx); } if (side > 0 && DX.indexOf(side) < 0) { DX.push(side); DX.push(-side); } /* always include dx 0 (the default spot) */
+    for (dy = 0; dy >= -up - 0.01; dy -= sy) for (k = 0; k < DX.length; k++) out.push([DX[k], dy]);
+    if (up > 0 && out.every(function (o) { return o[1] !== -up; })) for (k = 0; k < DX.length; k++) out.push([DX[k], -up]);
+    for (dy = sy; dy <= dn + 0.01; dy += sy) for (k = 0; k < DX.length; k++) out.push([DX[k], dy]);
+    if (dn > 0 && dn % sy !== 0) for (k = 0; k < DX.length; k++) out.push([DX[k], dn]);
+    out.sort(function (a, b) { return (Math.hypot(a[0], a[1] * 1.15) - Math.hypot(b[0], b[1] * 1.15)) || (a[1] - b[1]) || (Math.abs(a[0]) - Math.abs(b[0])); });
+    return (anchorOffs[key] = out);
+  }
+  function layoutAnchored(E, W, H) {
+    var c = cfg(), A = c.anchored || {}, gap = num(c.gap, 4), offY = num(c.offsetY, 20), I = insets(), edge = num(c.edgePx, 4);
+    var L = I.left + edge, Rr = W - I.right - edge, T = I.top + num(c.topPx, 4), B = H - I.bottom - edge;
+    var maxDrift = num(A.maxDriftPx, 64), slack = num(A.edgeSlackPx, 24),
+        sideMax = Math.min(maxDrift, num(A.maxSidePx, maxDrift)), upMax = Math.min(maxDrift, num(A.maxUpPx, maxDrift)), downMax = num(A.downPx, 0);
+    function inDrift(b, d) { var dx = b.x - d.x, dy = b.y - d.y; return Math.abs(dx) <= sideMax + slack && dy >= -(upMax + slack) && dy <= downMax + slack && (downMax > 0 || Math.hypot(dx, dy) <= maxDrift + slack); }
+    var plateClear = num(A.plateClearPx, 6);
+    function clearOfDrops(b, own) {
+      if (A.avoidOtherDrops === false) return true;
+      if (Math.abs(b.x - own.def.x) < 0.5 && Math.abs(b.y - own.def.y) < 0.5) return true;
+      for (var q2 = 0; q2 < order.length; q2++) { var o2 = order[q2]; if (o2 === own) continue;
+        if (Math.abs(o2.ax - own.ax) < 0.01 && Math.abs(o2.ay - own.ay) < 0.01) continue;
+        if (b.x < o2.ax + plateClear && o2.ax - plateClear < b.x + b.w && b.y < o2.ay + plateClear && o2.ay - plateClear < b.y + b.h) return false; }
+      return true;
+    }
+    var placed = avoid.slice(), clampedAny = false, colId = 1, i, j, e;
+    var offs = anchorOffsets(A), order = E.slice().sort(function (a, b) { return b.p - a.p || a.d - b.d; });
+    function clampBox(b) { return { x: Math.max(L, Math.min(Rr - b.w, b.x)), y: Math.max(T, Math.min(B - b.h, b.y)), w: b.w, h: b.h }; }
+    function free(b) { for (var q = 0; q < placed.length; q++) if (inter(b, placed[q], gap)) return false; return true; }
+    for (i = 0; i < order.length; i++) { e = order[i]; e.skip = true; e.x = e.y = undefined; e.def = { x: e.ax - e.w / 2, y: e.ay - offY - e.h, w: e.w, h: e.h }; }
+    /* best first, always: every plate is laid out fresh (best label first), so a label shown last frame can never keep a spot that a better
+       label needs (the old sticky-first pass let lesser plates block a Unique whose default spot sat under the Pick up button) */
+    var rest = order;
+    for (i = 0; i < rest.length; i++) {
+      e = rest[i]; var d0 = e.def, got = null, s;
+      for (s = 0; s < offs.length && !got; s++) {
+        var raw = { x: d0.x + offs[s][0], y: d0.y + offs[s][1], w: e.w, h: e.h }, cb = clampBox(raw);
+        if (!inDrift(cb, d0)) continue;
+        if (free(cb) && clearOfDrops(cb, e)) { got = cb; if (Math.abs(cb.x - raw.x) > 0.5 || Math.abs(cb.y - raw.y) > 0.5) clampedAny = true; }
+      }
+      if (got) { e.x = got.x; e.y = got.y; e.skip = false; e.col = colId++; e.box = got; got.own = e; placed.push(got); }
+    }
+    /* stability: a plate shown last frame goes back to its previous spot (relative to its drop) when that spot is free, in range and clear of other drops */
+    if (A.sticky !== false) for (i = 0; i < order.length; i++) {
+      e = order[i]; var pv1 = prevPos[e.uid]; if (!pv1 || e.skip) continue;
+      var pb = { x: e.ax + pv1.dx, y: e.ay + pv1.dy, w: e.w, h: e.h };
+      if (Math.abs(pb.x - e.x) < 0.5 && Math.abs(pb.y - e.y) < 0.5) continue;
+      if (!(inDrift(pb, e.def) && pb.x >= L - 0.5 && pb.x + pb.w <= Rr + 0.5 && pb.y >= T - 0.5 && pb.y + pb.h <= B + 0.5)) continue;
+      var freePrev = true;
+      for (var q3 = 0; q3 < placed.length; q3++) { var pq = placed[q3]; if (pq === e.box) continue; if (inter(pb, pq, gap)) { freePrev = false; break; } }
+      if (freePrev && clearOfDrops(pb, e)) { var ix = placed.indexOf(e.box); if (ix >= 0) placed[ix] = pb; pb.own = e; e.box = pb; e.x = pb.x; e.y = pb.y; }
+    }
+    /* "+N more" chip: near the drops that stayed unlabelled, in any free gap close by */
+    chip = null; var off = order.filter(function (q) { return q.skip; }), extra = off.length + dropped;
+    if (extra > 0 && c.more && c.more.show !== false) {
+      var mx = 0, my = 1e9, base = off.length ? off : order; base.forEach(function (q) { mx += q.ax; my = Math.min(my, q.ay); }); mx /= base.length;
+      var txt = String(c.more.text || "+{n} more").split("{n}").join(extra), px = num(c.more.px, 12), ch = { chip: true, text: txt, px: px, w: Math.ceil(chipW(txt, px) + num(c.padX, 6) * 2), h: Math.max(18, px + 8) };
+      var cx0 = mx - ch.w / 2, cy0 = my + 6, ring = grid(num(A.chipRings, 6)), got2 = null;
+      for (j = -1; j < ring.length && !got2; j++) {
+        var rb = clampBox({ x: cx0 + (j < 0 ? 0 : ring[j][0] * 18), y: cy0 + (j < 0 ? 0 : ring[j][1] * 12), w: ch.w, h: ch.h }); if (free(rb)) got2 = rb;
+      }
+      if (got2) { ch.x = got2.x; ch.y = got2.y; ch.ax = mx; ch.ay = my; chip = ch; }
+    }
+    return clampedAny;
+  }
   /* place labels: clusters of colliding labels become columns (best first = top), clusters then pushed apart */
   function layout(E, W, H, fill) {
     var c = cfg(), gap = num(c.gap, 4), offY = num(c.offsetY, 20), I = insets(), edge = num(c.edgePx, 4);
@@ -235,6 +311,7 @@
   }
   /* never leave a better label off while a worse one is shown: lay out again without the worst shown ones (at most 8 passes) */
   function layoutPrio(E, W, H) {
+    if (anchoredOn()) { dropped = dropped; return layoutAnchored(E, W, H); }
     var asc = E.slice().sort(function (a, b) { return a.p - b.p || b.d - a.d; }), excl = 0, cl = false, base = dropped, pass;
     for (pass = 0; pass < 2; pass++) {
       var use = [], i;
@@ -292,7 +369,7 @@
     // cached layout: same labels with the same spacing relative to the first anchor -> reuse offsets
     var key = W + "x" + H + "|" + E.map(function (q) { return q.uid + ":" + Math.round(q.ax - E[0].ax) + "," + Math.round(q.ay - E[0].ay) + ":" + q.w + "x" + q.h; }).join(";");
     var clamped = false;
-    insets(); key += "|" + avoid.map(function (r) { return Math.round(r.x) + "," + Math.round(r.y) + "," + Math.round(r.w); }).join(";");
+    key += anchoredOn() ? "|A" : "|C"; insets(); key += "|" + avoid.map(function (r) { return Math.round(r.x) + "," + Math.round(r.y) + "," + Math.round(r.w); }).join(";");
     // a layout pushed in from the screen edge or around a control is kept while the camera moves (if it still fits) and redone every relayoutMs
     var now = root.performance ? performance.now() : Date.now(), moved = lay.ax != null && (Math.abs(lay.ax - E[0].ax) > 0.5 || Math.abs(lay.ay - E[0].ay) > 0.5);
     if (lay.clamped && moved && now - (lay.at || 0) > num(c.relayoutMs, 250)) lay.key = "";
