@@ -1,3 +1,4 @@
+// v91o: staging build = v91n + character select (Scott t1589u/t1590u): the title keeps one Continue, which opens a character select screen with a card per hero (portrait, name, class, level, best rift, last played), the last-played hero preselected, Play, Back, and a New hero card in the first empty slot. Adds js/ab-charsel.js and data/charsel.json to the precache. Saves and SAVE_VERSION unchanged. Bumps the sw cache via config.js VERSION v91o.
 // v91n: staging build = v91m + skill/Strike/Ult icons back to the v91k size + painted Anvil Bash, Bellows Rush and Vigil ring + Blood for Iron armor pieces slam onto their own anchors (bubble option) + painted kiln title screen and app icon (merged v91n-title). Visual only. Bumps the sw cache via config.js VERSION v91n.
 // v91h: staging build = v91g + rift themes (Cinder / Bloodglass / Voidfire) and rim walls + shrine name-plate fix + buff/debuff icon fixes (Shield Down cracked glyph). Bumps the sw cache via config.js VERSION v91h.
 // v91f: staging build = v91e + boss-kill outlier fixes: The Unstill (Reaver edge ultimate) dashes recharge in 0.4 s instead of at once and it lasts 14 s (was 10); poison on a foe keeps its tick clock when a new dose lands (it was reset on every hit, so fast-hit foes took no poison ticks); Spring Jaw poison x3.0 +0.2 per rank (x7.2 at rank 22; was x2.76 +0.096, x4.78 at rank 22). Bumps the sw cache via config.js VERSION v91f.
@@ -261,6 +262,8 @@ self.addEventListener('install', (event) => {
     './data/hudskin.json',
     './js/ab-titleart.js',
     './data/title.json',
+    './js/ab-charsel.js',
+    './data/charsel.json',
     './assets/title/kiln.webp',
     './data/genspend.json',
     './js/ab-actions.js',
