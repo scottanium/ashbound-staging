@@ -1,0 +1,185 @@
+{
+  "about": "v91n title screen art (js/ab-titleart.js): the painted stone kiln with a living fire that replaces the old pixel kiln beside the ASHBOUND logo. Looks only; the logo, menu buttons and layout are untouched. enabled:false or ?titleart=0 brings the old pixel kiln back. Sprite coordinates (mouth, hearth, chimney) are in sprite pixels of kiln.src (spriteSize). Screen placement: the kiln is centred on anchorX x screen width, its base sits on anchorBottom x screen height (the old pixel kiln's spot), heightPx tall in CSS px.",
+  "enabled": true,
+  "kiln": {
+    "src": "assets/title/kiln.webp",
+    "spriteSize": [
+      407,
+      440
+    ],
+    "anchorX": 0.505,
+    "anchorBottom": 0.72,
+    "heightPx": 96,
+    "mouth": [
+      [
+        143.9,
+        352.2
+      ],
+      [
+        142.4,
+        301.9
+      ],
+      [
+        148.9,
+        275.7
+      ],
+      [
+        166.0,
+        257.6
+      ],
+      [
+        186.1,
+        248.5
+      ],
+      [
+        203.8,
+        245.5
+      ],
+      [
+        223.9,
+        248.5
+      ],
+      [
+        242.5,
+        257.6
+      ],
+      [
+        258.6,
+        275.7
+      ],
+      [
+        265.1,
+        301.9
+      ],
+      [
+        263.6,
+        352.2
+      ]
+    ],
+    "hearth": [
+      203.8,
+      340.1
+    ],
+    "chimney": [
+      203.2,
+      17.1
+    ],
+    "about": "Old pixel kiln spot was anchorX 0.42 / anchorBottom 0.68; the painted beehive kiln is taller, so it sits a little right and lower, in the open space between the logo and the menu buttons, clear of the D."
+  },
+  "glow": {
+    "about": "Warm heat glow: a soft halo behind the kiln, light spilling from the mouth onto the hearth and ground, and the mouth interior lit from inside. alpha = base + flicker.",
+    "haloRadiusMul": 0.95,
+    "haloColor": "255,120,40",
+    "haloAlpha": 0.22,
+    "spillRadiusMul": 0.62,
+    "spillColor": "255,140,55",
+    "spillAlpha": 0.34,
+    "mouthColor": "150,52,14",
+    "mouthAlpha": 0.85
+  },
+  "fire": {
+    "about": "Painted flame tongues in the mouth, drawn back to front. Each tongue: x offset from hearth centre, width, height (sprite px), sway speed and phase. flicker = how much the heights breathe.",
+    "flicker": 0.16,
+    "colors": {
+      "outer": [
+        "rgba(190,48,10,0.0)",
+        "rgba(214,64,12,0.85)",
+        "rgba(170,36,8,0.95)"
+      ],
+      "mid": [
+        "rgba(255,120,30,0.0)",
+        "rgba(255,138,36,0.92)",
+        "rgba(236,92,18,0.98)"
+      ],
+      "core": [
+        "rgba(255,214,120,0.0)",
+        "rgba(255,222,140,0.95)",
+        "rgba(255,244,206,1)"
+      ]
+    },
+    "tongues": [
+      {
+        "x": -34,
+        "w": 30,
+        "h": 62,
+        "speed": 2.3,
+        "phase": 0.4,
+        "layer": "outer"
+      },
+      {
+        "x": 34,
+        "w": 30,
+        "h": 66,
+        "speed": 2.7,
+        "phase": 2.1,
+        "layer": "outer"
+      },
+      {
+        "x": 0,
+        "w": 44,
+        "h": 104,
+        "speed": 1.9,
+        "phase": 1.2,
+        "layer": "outer"
+      },
+      {
+        "x": -20,
+        "w": 26,
+        "h": 70,
+        "speed": 3.1,
+        "phase": 3.3,
+        "layer": "mid"
+      },
+      {
+        "x": 20,
+        "w": 26,
+        "h": 74,
+        "speed": 2.5,
+        "phase": 4.6,
+        "layer": "mid"
+      },
+      {
+        "x": 0,
+        "w": 32,
+        "h": 86,
+        "speed": 2.2,
+        "phase": 0.0,
+        "layer": "mid"
+      },
+      {
+        "x": 0,
+        "w": 18,
+        "h": 54,
+        "speed": 2.9,
+        "phase": 1.7,
+        "layer": "core"
+      }
+    ],
+    "coals": {
+      "count": 7,
+      "color": "255,110,30",
+      "hotColor": "255,196,110"
+    }
+  },
+  "embers": {
+    "about": "Embers rising out of the mouth and drifting up past the kiln, plus a few wisps of smoke from the chimney.",
+    "count": 16,
+    "riseMinPx": 70,
+    "riseMaxPx": 150,
+    "speedMin": 0.18,
+    "speedMax": 0.42,
+    "sizePx": 1.6,
+    "colors": [
+      "255,176,103",
+      "255,120,40",
+      "255,214,140"
+    ],
+    "smoke": {
+      "count": 4,
+      "risePx": 46,
+      "color": "150,138,126",
+      "alpha": 0.16,
+      "sizePx": 9
+    }
+  }
+}

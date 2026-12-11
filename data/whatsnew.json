@@ -6,6 +6,68 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+  "v91n": {
+      "title": "What's new in v91n",
+      "intro": "Skill icons are back to their old size, the Warden's Anvil Bash, Bellows Rush, Vigil and Blood for Iron get new painted effects, and the title screen has a painted kiln. No numbers changed.",
+      "lookAt": [
+        {
+          "what": "Skill, Strike and ultimate icons",
+          "where": "Bottom right, in town and in a rift.",
+          "feel": "The pictures are the same size as before the HUD repaint (smaller than v91m), still filling the circle with a thin ember ring."
+        },
+        {
+          "what": "Anvil Bash",
+          "where": "Cinder Warden, any fight.",
+          "feel": "A heavy windup, a painted anvil crashing down on the target, a shockwave, sparks, a cracked-ground mark and a small shake. The hit still lands as fast as before."
+        },
+        {
+          "what": "Bellows Rush",
+          "where": "Cinder Warden, any fight.",
+          "feel": "A forward lunge with a fire gust and embers trailing behind, and a flame burst at the end."
+        },
+        {
+          "what": "Vigil range ring",
+          "where": "Cinder Warden, Vigil active.",
+          "feel": "A thin ember line with a faint ash glow exactly on the real range. You can still see enemies and your hero through it."
+        },
+        {
+          "what": "Blood for Iron",
+          "where": "Cinder Warden, cast it and watch.",
+          "feel": "Helm, shoulders, chest, forearms, waist and legs each slam onto their own spot one after another with a clang and sparks, then a glint sweeps over the armor. Open with ?bfi=bubble to compare the shell look, ?bfi=pieces to go back."
+        },
+      {
+        "what": "Title screen and app icon",
+        "where": "Open the game; add it to your home screen again to see the new icon.",
+        "feel": "A painted stone kiln with a living fire, glow, embers and smoke between the logo and the menu. The app icon is a burning kiln arch."
+      }
+      ],
+      "items": [
+        {
+          "id": "icons",
+          "text": "Skill, Strike and ultimate icons are back to the size they had in v91k. Dodge is the same size as before. The v91m look (full-circle art, thin ember ring) stays."
+        },
+        {
+          "id": "anvil",
+          "text": "Anvil Bash was never repainted before. It now has its own windup, a painted anvil slam, shockwave, sparks and a cracked-ground mark. Damage, range and timing are unchanged."
+        },
+        {
+          "id": "rush",
+          "text": "Bellows Rush: painted forward lunge, a bellows-fire gust trail and a flame burst. Damage and movement are unchanged."
+        },
+        {
+          "id": "vigil",
+          "text": "Vigil: the range ring is now a thin painted ember-and-ash ring that matches the real range."
+        },
+        {
+          "id": "bfi",
+          "text": "Blood for Iron: new helm, gauntlet and greave art. Each armor piece lands on its own spot in order with a clang flash and sparks, then a final glint. Buff numbers and timing are unchanged."
+        },
+        {
+          "id": "title",
+          "text": "Title screen: a painted kiln with a living fire replaces the pixel kiln. New painted kiln app icon (reinstall to the home screen to see it)."
+        }
+      ]
+    },
     "v91m": {
       "title": "What's new in v91m",
       "intro": "The HUD is repainted in the ember-and-ash style, and item name plates stay over their own drops. Layout, positions and sizes are unchanged.",

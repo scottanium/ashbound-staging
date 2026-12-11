@@ -22,12 +22,13 @@
     "seed": 7
   },
   "skill": {
-    "about": "Slots 1-4 and Strike. The painted icon fills the whole circle: it is drawn iconScale x the button and clipped to the circle (the art has a baked gold frame, 5% wide at the edge, this crops it away). edgeFade = where the icon starts to darken into the soot ring (0-1 of the radius). Ring = a thin dark gap then a thin ember line, drawn OUTSIDE the button box so nothing changes size.",
-    "iconScale": 1.14,
-    "edgeFade": 0.8,
+    "about": "Slots 1-4 (and the default for Strike and Ult). v91n: the painted icon is drawn iconScale x its button, the same size as v91k (0.67 matches the glyph size v91k showed once the baked frame is cropped away; v91m zoomed it to 1.14), centred and cropped to a round medallion (artCropPct = how much of the picture is kept; the art has a baked gold frame 5% wide at the edge, this crops it away). Raise iconScale to make icons bigger (1.14 = the v91m zoom). edgeFade = where the icon starts to darken into the soot ring (0-1 of the radius). Ring = a thin dark gap then a thin ember line, drawn OUTSIDE the button box so nothing changes size.",
+    "iconScale": 0.67,
+    "artCropPct": 94,
+    "edgeFade": 0.86,
     "edgeFadeAlpha": 0.55,
     "face": [
-      "#2c1d14",
+      "#38231a",
       "#0c0705"
     ],
     "ringDarkPx": 1,
@@ -46,6 +47,7 @@
   },
   "strike": {
     "about": "The big button. Same fill-the-circle icon with a bolder ember ring; with no generator set it stays an ember-lacquer face with the word Strike.",
+    "iconScale": 0.6,
     "ringPx": 2.2,
     "ring": "rgba(240,150,64,0.92)",
     "glow": "0 0 12px rgba(255,120,40,0.35)",
@@ -59,6 +61,7 @@
   },
   "ult": {
     "about": "The 5th button keeps the fancy skin (gold ring, sunburst ticks, ULT tab, ready glow: data/skillbar.json ult.skin). Only the icon changes: it now fills the circle. ringPx = the gold ring width.",
+    "iconScale": 0.88,
     "ringPx": 1.75
   },
   "dodge": {
