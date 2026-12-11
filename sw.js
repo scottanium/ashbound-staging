@@ -1,4 +1,4 @@
-// v91m: staging build = v91k + HUD reskin (skill icons fill their circles, borderless life/Focus pools, new joystick, painted translucent attack markers) + item name plates stay over their own drops. HUD layout unchanged. Adds js/ab-hudskin.js and data/hudskin.json to the precache.
+// v91n: staging build = v91m + skill/Strike/Ult icons back to the v91k size + painted Anvil Bash, Bellows Rush and Vigil ring + Blood for Iron armor pieces slam onto their own anchors (bubble option) + painted kiln title screen and app icon (merged v91n-title). Visual only. Bumps the sw cache via config.js VERSION v91n.
 // v91h: staging build = v91g + rift themes (Cinder / Bloodglass / Voidfire) and rim walls + shrine name-plate fix + buff/debuff icon fixes (Shield Down cracked glyph). Bumps the sw cache via config.js VERSION v91h.
 // v91f: staging build = v91e + boss-kill outlier fixes: The Unstill (Reaver edge ultimate) dashes recharge in 0.4 s instead of at once and it lasts 14 s (was 10); poison on a foe keeps its tick clock when a new dose lands (it was reset on every hit, so fast-hit foes took no poison ticks); Spring Jaw poison x3.0 +0.2 per rank (x7.2 at rank 22; was x2.76 +0.096, x4.78 at rank 22). Bumps the sw cache via config.js VERSION v91f.
 // v91e: staging build = v91d + Quick build (Test Vendor / TEST tools) fills the charm pouch with 12 Legendary Tablets per subclass (top-tier lines picked for the build's main stat, damage type and life) and socket picks for any piece that has a socket; Quick build affix priority gets the main-stat lines (Stalker Dex, Caller / Chanter Energy and Vitality, Warden tank Vitality, Reaver edge Dex). testKit only; no damage number, item or skill data changed. Bumps the sw cache via config.js VERSION v91e.
@@ -259,6 +259,9 @@ self.addEventListener('install', (event) => {
     './js/ab-genspend.js',
     './js/ab-hudskin.js',
     './data/hudskin.json',
+    './js/ab-titleart.js',
+    './data/title.json',
+    './assets/title/kiln.webp',
     './data/genspend.json',
     './js/ab-actions.js',
     './data/actions.json',
@@ -373,6 +376,10 @@ self.addEventListener('install', (event) => {
     './manifest.webmanifest',
     './icon-192.png',
     './icon-512.png',
+    './icon-kiln-192.png',
+    './icon-kiln-512.png',
+    './icon-kiln-maskable-512.png',
+    './apple-touch-icon-kiln-180.png',
     './data/skill-art.json',
     './js/ab-skillart.js',
     './data/skill-fx.json',
