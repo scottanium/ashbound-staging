@@ -30,7 +30,7 @@
     "dim": 0.6,
     "readyFlashMs": 450,
     "readyGlow": "rgba(255,196,96,0.95)",
-    "noManaTint": "rgba(40,90,220,0.50)",
+    "noManaTint": "rgba(30,44,100,0.56)",
     "noManaText": "#a8ccff",
     "noManaLabel": "Focus"
   },

@@ -1,0 +1,182 @@
+{
+  "about": "v91m HUD reskin (js/ab-hudskin.js). Looks only: no control moves or resizes (the HUD layout and the HUD editor layouts are untouched). Painted ember-and-ash: soot faces, thin ember rings, icons that fill their whole circle. enabled:false or ?hudskin=0 brings the v91k look back. replaces = the ab-reskin areas this file takes over (their old border-image frames switch off while the skin is on). All px are CSS px; colours are CSS colours.",
+  "enabled": true,
+  "replaces": [
+    "orbs",
+    "cast"
+  ],
+  "palette": {
+    "soot": "#0b0605",
+    "bark": "#2a1b13",
+    "bone": "#f3e3c4",
+    "ash": "#c9bca8",
+    "ember": "#e08034",
+    "emberHot": "#ffb067",
+    "bronze": "#a8672a"
+  },
+  "grain": {
+    "about": "One small painted soot/ember grain tile made at start (canvas), used on the pools, the joystick plate and the Dodge face. size px, specks per tile, speck alpha, seed.",
+    "size": 96,
+    "specks": 260,
+    "alpha": 0.5,
+    "seed": 7
+  },
+  "skill": {
+    "about": "Slots 1-4 and Strike. The painted icon fills the whole circle: it is drawn iconScale x the button and clipped to the circle (the art has a baked gold frame, 5% wide at the edge, this crops it away). edgeFade = where the icon starts to darken into the soot ring (0-1 of the radius). Ring = a thin dark gap then a thin ember line, drawn OUTSIDE the button box so nothing changes size.",
+    "iconScale": 1.14,
+    "edgeFade": 0.8,
+    "edgeFadeAlpha": 0.55,
+    "face": [
+      "#2c1d14",
+      "#0c0705"
+    ],
+    "ringDarkPx": 1,
+    "ringDark": "#090504",
+    "ringPx": 1.5,
+    "ring": "rgba(214,132,60,0.8)",
+    "ringEmpty": "rgba(214,132,60,0.38)",
+    "shadow": "0 3px 8px rgba(0,0,0,0.6)",
+    "key": {
+      "bg": "rgba(12,7,5,0.92)",
+      "border": "rgba(214,132,60,0.75)",
+      "color": "#f3dfb5",
+      "sizePx": 11
+    },
+    "learnMark": "#ffcf8a"
+  },
+  "strike": {
+    "about": "The big button. Same fill-the-circle icon with a bolder ember ring; with no generator set it stays an ember-lacquer face with the word Strike.",
+    "ringPx": 2.2,
+    "ring": "rgba(240,150,64,0.92)",
+    "glow": "0 0 12px rgba(255,120,40,0.35)",
+    "face": [
+      "#cf6a22",
+      "#8f3410",
+      "#2c0f05"
+    ],
+    "text": "#fff1d8",
+    "pipsZ": 4
+  },
+  "ult": {
+    "about": "The 5th button keeps the fancy skin (gold ring, sunburst ticks, ULT tab, ready glow: data/skillbar.json ult.skin). Only the icon changes: it now fills the circle. ringPx = the gold ring width.",
+    "ringPx": 1.75
+  },
+  "dodge": {
+    "about": "Dodge: an ash-steel disc (not blue any more) with a pale ring and a bone-coloured roll glyph. glyph = the SVG (stroke uses {c}). label px is small so DODGE fits inside the circle.",
+    "face": [
+      "#3a342f",
+      "#14100d"
+    ],
+    "ringDark": "#090504",
+    "ring": "rgba(201,188,168,0.85)",
+    "ringCd": "rgba(201,188,168,0.4)",
+    "glyphColor": "#f3e3c4",
+    "glyph": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4.2 13a8 8 0 1 0 2.4-6.1' fill='none' stroke='{c}' stroke-width='2.6' stroke-linecap='round'/><path d='M3.6 3.6v4.8h4.8' fill='none' stroke='{c}' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+    "iconPct": 40,
+    "iconTop": 40,
+    "labelPx": 7.5,
+    "labelBottomPct": 13,
+    "labelColor": "#e9dcc2",
+    "rollGlow": "0 0 14px rgba(255,190,120,0.85)"
+  },
+  "pools": {
+    "about": "Health and Focus pools: no frame at all, just a soot-dark glass globe with the liquid inside, a soft glare and a painted meniscus. liquid = [deep, body, surface] colours. edge = the 1px dark line that separates the globe from the ground. Stamina is a thin ember groove (no border).",
+    "life": [
+      "#3a0705",
+      "#a3211a",
+      "#ff7a56"
+    ],
+    "mana": [
+      "#050d34",
+      "#2250b8",
+      "#8fbcff"
+    ],
+    "empty": "rgba(9,5,4,0.94)",
+    "edgePx": 1,
+    "edge": "#090504",
+    "shadow": "0 3px 9px rgba(0,0,0,0.6)",
+    "inner": "inset 0 0 9px 1px rgba(0,0,0,0.78),inset 0 0 0 1px rgba(255,236,210,0.07)",
+    "glare": "rgba(255,244,226,0.22)",
+    "grainAlpha": 0.5,
+    "text": "#fff3e0",
+    "stam": {
+      "channel": [
+        "#0b0705",
+        "#1d130d"
+      ],
+      "fill": [
+        "#8a5a16",
+        "#f0c24a",
+        "#ffe9a0"
+      ],
+      "edge": "rgba(9,5,4,0.9)"
+    },
+    "emptyLife": "rgba(26,8,6,0.93)",
+    "emptyMana": "rgba(7,12,30,0.93)"
+  },
+  "joystick": {
+    "about": "Movement joystick: a faint soot plate with a thin ember ring, an inner dotted ring, 24 tick marks and four chevrons (drawn as one SVG, all numbers here), and a dark ash knob with an ember core that flares while a thumb holds it. Plate and knob keep their sizes (data/ui.json / index.html); only paint changes.",
+    "ring": "224,128,52",
+    "ringAlpha": 0.6,
+    "innerAlpha": 0.32,
+    "ticks": 24,
+    "tickAlpha": 0.42,
+    "chevronAlpha": 0.6,
+    "plate": [
+      "rgba(14,8,5,0.16)",
+      "rgba(14,8,5,0.5)"
+    ],
+    "knob": [
+      "#7a5136",
+      "#3a2417",
+      "#140a06"
+    ],
+    "knobRing": "rgba(224,128,52,0.9)",
+    "knobRingPx": 1.6,
+    "core": "255,150,60",
+    "coreIdle": 0.55,
+    "coreHeld": 1,
+    "heldGlow": "0 0 14px rgba(255,140,50,0.65)",
+    "shadow": "0 3px 8px rgba(0,0,0,0.45)"
+  },
+  "markers": {
+    "about": "Attack markers (the circles, cones and lines that show where a hit will land), painted ember-and-ash: a see-through ember wash, a thin soot-backed ember outline with a slightly hand-drawn edge, a painted grain, ash flecks along the rim and a few embers rising. The danger area is unchanged (same shapes and timing); only how it is drawn. Colour: ember by default, redder for elites, and a marker that carries its own colour (cold, arcane) keeps that hue. enabled:false puts the old bright orange outline back. All px are screen px, alphas 0-1.",
+    "enabled": true,
+    "palette": {
+      "ember": "255,138,50",
+      "elite": "255,92,48",
+      "hot": "255,206,140",
+      "ash": "206,194,178",
+      "soot": "16,7,3"
+    },
+    "fillAlpha": 0.13,
+    "growAlpha": 0.26,
+    "texAlpha": 0.85,
+    "outlinePx": 1.3,
+    "outlineAlpha": 0.5,
+    "outlineAlphaEnd": 0.9,
+    "darkPx": 2.6,
+    "darkAlpha": 0.3,
+    "ashPx": 3.2,
+    "ashAlpha": 0.2,
+    "frontAlpha": 0.45,
+    "wobble": 0.028,
+    "pulseFrom": 0.7,
+    "pulseHz": 3.2,
+    "motes": {
+      "count": 7,
+      "px": 1.15,
+      "lift": 16,
+      "hz": 0.55,
+      "alpha": 0.8
+    },
+    "texture": {
+      "size": 128,
+      "blobs": 300,
+      "strokes": 46,
+      "seed": 11
+    },
+    "rimPx": 12,
+    "rimAlpha": 0.14
+  }
+}

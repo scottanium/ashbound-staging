@@ -6,6 +6,63 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91m": {
+      "title": "What's new in v91m",
+      "intro": "The HUD is repainted in the ember-and-ash style, and item name plates stay over their own drops. Layout, positions and sizes are unchanged.",
+      "lookAt": [
+        {
+          "what": "Skill, Strike, dodge and ultimate buttons",
+          "where": "Bottom right, in town and in a rift.",
+          "feel": "Each skill picture fills its whole circle instead of sitting as a square in the middle, with little or no border. The ultimate still looks fancier than the 4 skills. The cooldown sweep, charge counts and the dimmed look when you cannot cast should still be easy to read."
+        },
+        {
+          "what": "Life and Focus pools",
+          "where": "Bottom middle.",
+          "feel": "The metal frame around the two pools is gone; they are painted glass globes with a thin stamina groove."
+        },
+        {
+          "what": "Movement joystick",
+          "where": "Bottom left.",
+          "feel": "A soot plate with a thin ember ring and an ash knob with an ember core that flares while you hold it."
+        },
+        {
+          "what": "Attack markers",
+          "where": "On the ground in a rift fight, when monsters wind up circles, cones or lines.",
+          "feel": "Still bright orange, but painted, more see-through and with thinner outlines."
+        },
+        {
+          "what": "Item name plates in a big pile",
+          "where": "Any rift fight where many items drop together.",
+          "feel": "Each plate stays over its own drop instead of drifting into a column. In a very dense pile fewer plates show at once and a '+N more' chip counts the rest; every drop icon can still be tapped."
+        }
+      ],
+      "items": [
+        {
+          "id": "skill_circles",
+          "text": "Skills, Strike and dodge: the icon fills the whole circle and is clipped to it, and the heavy border is gone or much smaller. The ultimate button keeps its own fancier skin. Dodge still hides while menus are open."
+        },
+        {
+          "id": "pools",
+          "text": "Life and Focus pools: the metal frame is removed; painted glass globes with a meniscus and glare, and a thin stamina groove."
+        },
+        {
+          "id": "joystick",
+          "text": "Movement joystick reskinned: soot plate, thin ember ring, ticks and chevrons, ash knob with an ember core that flares when held."
+        },
+        {
+          "id": "markers",
+          "text": "Attack markers: repainted as a see-through ember wash with a thin soot-backed ember outline, painted grain, ash flecks and rising embers. Same shapes and timing."
+        },
+        {
+          "id": "labels",
+          "text": "Item name plates stay over their own drops. Overlaps are solved by small offsets up, down or slightly sideways near the drop, never by sliding away into a column. The best drops get a plate first; drops that do not fit are counted in the '+N more' chip. Name plates also move off the tutorial card sooner when it moves."
+        },
+        {
+          "id": "layout",
+          "text": "HUD layout, positions and sizes are unchanged, and saved HUD editor layouts keep working. Only the look changed."
+        }
+      ]
+    },
     "v91k": {
       "title": "What's new in v91k",
       "intro": "Rift fixes for the top tiers, and Kiln's Due gets a cleave.",

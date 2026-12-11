@@ -412,6 +412,22 @@
           "beamHeightPx": 140
         }
       }
-    }
+    },
+    "anchored": {
+      "enabled": true,
+      "maxDriftPx": 72,
+      "edgeSlackPx": 24,
+      "stepX": 14,
+      "stepY": 7,
+      "downPx": 110,
+      "chipRings": 12,
+      "maxSidePx": 72,
+      "maxUpPx": 72,
+      "avoidOtherDrops": true,
+      "plateClearPx": 6,
+      "avoidRefreshMs": 0,
+      "avoidRefreshAbout": "v91m: how long (ms) the anchored layout may reuse the last reading of the HUD controls it keeps plates off. 0 = re-read every layout, so a plate is never left under the tutorial card or quest track when they move. The v91k column layout still re-reads once a second."
+    },
+    "anchoredAbout": "v91m (Scott Dec 9): each name plate stays over its own drop. Best label first; each takes the first free spot (no overlap, off the HUD, on screen) within maxDriftPx of its default spot straight above its drop (stepX / stepY = search step, edgeSlackPx = extra allowed when the screen edge pushes it in), never further. A drop with no such spot stays unlabelled (icon still tappable) and counts in the +N more chip. enabled:false = the v91k columns with leader lines."
   }
 }
