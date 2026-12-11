@@ -1,4 +1,4 @@
-// v91k: staging build = v91h + Rift stone says "Top tier for now." at the last tier + rift boss life evened (no T36 spike; T32 unchanged) + monster damage keeps growing past T32 + every rift monster reachable + Kiln's Due cleave and split card text. Bumps the sw cache via config.js VERSION v91k.
+// v91m: staging build = v91k + HUD reskin (skill icons fill their circles, borderless life/Focus pools, new joystick, painted translucent attack markers) + item name plates stay over their own drops. HUD layout unchanged. Adds js/ab-hudskin.js and data/hudskin.json to the precache.
 // v91h: staging build = v91g + rift themes (Cinder / Bloodglass / Voidfire) and rim walls + shrine name-plate fix + buff/debuff icon fixes (Shield Down cracked glyph). Bumps the sw cache via config.js VERSION v91h.
 // v91f: staging build = v91e + boss-kill outlier fixes: The Unstill (Reaver edge ultimate) dashes recharge in 0.4 s instead of at once and it lasts 14 s (was 10); poison on a foe keeps its tick clock when a new dose lands (it was reset on every hit, so fast-hit foes took no poison ticks); Spring Jaw poison x3.0 +0.2 per rank (x7.2 at rank 22; was x2.76 +0.096, x4.78 at rank 22). Bumps the sw cache via config.js VERSION v91f.
 // v91e: staging build = v91d + Quick build (Test Vendor / TEST tools) fills the charm pouch with 12 Legendary Tablets per subclass (top-tier lines picked for the build's main stat, damage type and life) and socket picks for any piece that has a socket; Quick build affix priority gets the main-stat lines (Stalker Dex, Caller / Chanter Energy and Vitality, Warden tank Vitality, Reaver edge Dex). testKit only; no damage number, item or skill data changed. Bumps the sw cache via config.js VERSION v91e.
@@ -257,6 +257,8 @@ self.addEventListener('install', (event) => {
     './js/ab-combat.js',
     './data/combat.json',
     './js/ab-genspend.js',
+    './js/ab-hudskin.js',
+    './data/hudskin.json',
     './data/genspend.json',
     './js/ab-actions.js',
     './data/actions.json',
