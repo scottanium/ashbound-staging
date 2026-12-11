@@ -43,6 +43,8 @@
     ["hudskin", "data/hudskin.json", true],
     // v91n: painted title-screen kiln (js/ab-titleart.js). Optional: missing = the old pixel kiln.
     ["title", "data/title.json", true],
+    // v91n: character select (js/ab-charsel.js). Optional: missing = the old title buttons.
+    ["charsel", "data/charsel.json", true],
     ["skillScaling", "data/skill-scaling.json", true],
     ["feel", "data/feel.json"],
     ["progress", "data/progress.json"],
@@ -204,6 +206,7 @@
     D.skillbar = bag.skillbar || null;
     D.hudskin = bag.hudskin || null; // v91m
     D.title = bag.title || null; // v91n
+    D.charsel = bag.charsel || null; // v91n
     D.skillScaling = bag.skillScaling || null;
     D.skillTreeUi = bag.skillTreeUi || null;
     // r15: campaign uniques from data/uniques-r15.json join the original list (before the Ashen twins).
