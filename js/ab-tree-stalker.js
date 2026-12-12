@@ -61,6 +61,21 @@
     return null;
   }
 
+    /* v91v: the engine sizes a poison dose as hit poison x (1 + poison bonus) x foe poison resist x 0.85 if hexed, / 3, AFTER every preDamage wrapper
+       (core stat, pool, uniques ...) has multiplied the hit. The stack used to copy the hit's poison here, before those, so every stack was much weaker than a normal dose
+       and Eightfold Rot ON did less than OFF. Now each stack reads the finished hit one step later. */
+function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Math.max(1, Math.round(window.ABUltToggle ? ABUltToggle.val("thousandfold_venom", "maxStacks", d) : d)); }
+  /* v91v: when more doses than slots are on a foe, the WEAKEST are dropped (it used to drop the OLDEST, so a fast filler hit pushed the big doses out and Eightfold Rot did less than a plain dose). */
+  function keepBest(list, max) { if (list.length <= max) return list; return list.slice().sort((x, y) => (y.dps - x.dps) || (y.t - x.t)).slice(0, max); }
+  function fixDose(e, s) {
+      if (!s || !s.ref) return;
+      const a = s.ref, m = s.mon; s.ref = null; s.mon = null;
+      const res = Math.min(75, Math.max(-30, (m && m.resist && m.resist.poison) || 0));
+      const pm = a.source === "player" && a.kind !== "thorns" ? ((e.sheet && e.sheet.poisonMult) || 0) : 0;
+      const d = (a.poison || 0) * (1 + pm) * (1 - res / 100) * ((e.player && e.player.hexT > 0) ? 0.85 : 1) / 3;
+      if (d > 0) s.dps = d;
+    }
+
   T.kit(CLS, {
     buffs: ["twilight_veil", "garden_of_thorns"],
     behaviors: { tree_seed_scatter: seedScatter, tree_garden: garden, tree_fang_volley: fangVolley, tree_veil: veil },
@@ -91,9 +106,8 @@
         if (dps > 1 / 3) {
           const t = 3 + ((e.sheet && e.sheet.ranks && e.sheet.ranks.long_bite) || 0) * 0.22;
           const st = m._abVen || (m._abVen = []);
-          st.push({ dps, t });
-          const max = Math.max(1, Math.round((window.ABUltToggle ? ABUltToggle.val("thousandfold_venom", "maxStacks", P("thousandfold_venom").maxStacks || 8) : (P("thousandfold_venom").maxStacks || 8))));
-          while (st.length > max) { let k = 0; for (let i = 1; i < st.length; i++) if (st[i].t < st[k].t) k = i; st.splice(k, 1); }
+          st.push({ dps, t, ref: a, mon: m }); // v91v: the dose is sized from the FINISHED hit (see fixDose), not from this early copy
+          if (st.length > 64) { let k = 0; for (let q = 1; q < st.length; q++) if (st[q].t < st[k].t) k = q; st.splice(k, 1); } // the real cut (weakest out) happens in tick, once every dose is sized
           if (m.poison && m.poison.t > 0 && m._abKeepTick == null) m._abKeepTick = m.poison.tick;
           T.venomStacksMax = Math.max(T.venomStacksMax || 0, st.length);
         }
@@ -105,7 +119,8 @@
       const pr = P("virulence"); let n = 0;
       for (const m of X.near(e, t.x, t.y, pr.radius || 2.5, t)) {
         m.poison = { dps: Math.max((m.poison && m.poison.dps) || 0, t.poison.dps), t: Math.max((m.poison && m.poison.t) || 0, t.poison.t + (pr.extraSec || 2)), tick: (m.poison && m.poison.t > 0) ? m.poison.tick : 0.4 };
-        if (t._abVen && t._abVen.length) m._abVen = (m._abVen || []).concat(t._abVen.map((s) => ({ dps: s.dps, t: s.t + (pr.extraSec || 2) }))).slice(-Math.max(1, Math.round((window.ABUltToggle ? ABUltToggle.val("thousandfold_venom", "maxStacks", P("thousandfold_venom").maxStacks || 8) : (P("thousandfold_venom").maxStacks || 8)))));
+        if (t._abVen && t._abVen.length) { for (const s of t._abVen) fixDose(e, s); }
+        if (t._abVen && t._abVen.length) m._abVen = keepBest((m._abVen || []).concat(t._abVen.map((s) => ({ dps: s.dps, t: s.t + (pr.extraSec || 2) }))), venMax());
         n++;
       }
       if (n) { e.effects.push({ type: "ring", x: t.x, y: t.y, radius: pr.radius || 2.5, t: 0.4, max: 0.4, color: "#9dce6a" }); T.spreads = (T.spreads || 0) + n; }
@@ -129,8 +144,8 @@
       for (const m of w.monsters) {
         if (!m._abVen) continue;
         if (m.dead) { m._abVen = null; continue; }
-        for (const s of m._abVen) s.t -= dt;
-        m._abVen = m._abVen.filter((s) => s.t > 0);
+        for (const s of m._abVen) { if (s.ref) fixDose(e, s); s.t -= dt; }
+        m._abVen = keepBest(m._abVen.filter((s) => s.t > 0), venMax());
         if (!m._abVen.length) { m._abVen = null; m._abKeepTick = null; continue; }
         let sum = 0, tmax = 0; for (const s of m._abVen) { sum += s.dps; tmax = Math.max(tmax, s.t); }
         const tick = m.poison && m.poison.t > 0 ? m.poison.tick : 0.4;
