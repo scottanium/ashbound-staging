@@ -80,6 +80,28 @@
     return best;
   }
 
+  /* v91s (Scott pt1618u, getting stuck): slide along the surface you touch instead of stopping. The move loses only the part
+     pointing into the obstacle (contact normal from ABCollide.contact); a near head-on push into a round prop adds a small
+     sidestep toward the open side so you roll round it. data/collision.json propCollider.slide: on, headOn (cos of the angle
+     counted as head-on), nudge (sidestep as a share of the step). on:false restores the v91q axis slide. */
+  function slideCfg() { const d = root.ASHBOUND_DATA, c = d && d.collision && d.collision.propCollider; return c && c.slide && c.slide.on !== false ? c.slide : null; }
+  function tangent(world, x, y, dx, dy, r) {
+    const S = slideCfg(); if (!S || !root.ABCollide || !root.ABCollide.on() || !root.ABCollide.contact) return null;
+    const L = Math.hypot(dx, dy); if (L < 1e-7) return null;
+    const c = root.ABCollide.contact(world, x + dx, y + dy, r) || root.ABCollide.contact(world, x, y, r); if (!c) return null;
+    const dn = dx * c.nx + dy * c.ny; if (dn >= 0) return null;
+    let tx = dx - dn * c.nx, ty = dy - dn * c.ny, tl = Math.hypot(tx, ty);
+    const headOn = -dn / L > (S.headOn != null ? S.headOn : 0.94);
+    if (c.round && headOn) {
+      let px = -c.ny, py = c.nx; if (tl > 1e-6 && tx * px + ty * py < 0) { px = -px; py = -py; }
+      if (tl <= 1e-6) { const a = blocked(world, x + px * L, y + py * L, r), b = blocked(world, x - px * L, y - py * L, r); if (a && !b) { px = -px; py = -py; } }
+      const k = L * (S.nudge != null ? S.nudge : 0.6); tx += px * k; ty += py * k; tl = Math.hypot(tx, ty);
+    }
+    if (tl < 1e-7) return null;
+    const sc = Math.min(1, L / tl); tx *= sc; ty *= sc;
+    return reach(world, x, y, tx, ty, r);
+  }
+
   function slide(world, ent, dx, dy) {
     if (!ent || !world) return ent;
     let r = rad(ent);
@@ -94,6 +116,8 @@
     yx = reach(world, yx.x, yx.y, dx, 0, r);
     let tx = ent.x + dx, ty = ent.y + dy;
     let best = dist2(xy.x, xy.y, tx, ty) <= dist2(yx.x, yx.y, tx, ty) ? xy : yx;
+    let tg = tangent(world, ent.x, ent.y, dx, dy, r);
+    if (tg && Math.hypot(tg.x - ent.x, tg.y - ent.y) > Math.hypot(best.x - ent.x, best.y - ent.y) + 1e-5) best = tg;
     let moved = Math.hypot(best.x - ent.x, best.y - ent.y);
     if (moved < 1e-4) {
       let pushed = depenetrate(world, ent.x, ent.y, r);

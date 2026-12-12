@@ -258,6 +258,7 @@
       var dist = (mot && mot.dist) || 0, cy = cyc || 2, EC = c.enemy || {};
       if (!pl) cy *= (ent.defId && EC.cycleByDef && EC.cycleByDef[ent.defId]) || EC.cycleMul || 1;
       phase = ((dist / cy) % 1 + 1) % 1;
+      footfall(ent, S, phase, pl, speed);
       var W = X[mode], ls = clamp(speed / (W.leanSpeed || 3), 0, 1);
       xf = { bob: bobOf(phase, W, ls), lean: W.lean * ls };
     } else if (mode === "idle") {
@@ -423,7 +424,67 @@
     var S = ST && ST.get(ent); if (!S) return null;
     return { state: S.name, mode: S.mode, phase: S.phase, frame: S.phase != null && GF[S.mode] != null ? frameOf(S.mode, S.phase, S.loop, S.seq ? S.seq.order : null) : null, blend: 0, prev: !!S.prev, xf: S.xf || null, atk: S.atk ? { t0: S.atk.t0, w: S.atk.w, s: S.atk.s, r: S.atk.r, fired: S.atk.fired } : null };
   }
+  /* v91s grounding (Scott pt1618u: hero and monsters 'on top of' the map). The old contact shadow (index.html Cn) was two flat,
+     hard-edged ellipses drawn 3-5 px BELOW the feet, so sprites read as hovering over a dark disc. This draws one soft shadow
+     centred on the feet (a cached radial gradient, scaled to the sprite) plus a tight dark contact core where the feet meet the
+     ground. Numbers: data/anim.json grounding.shadow. Low FX (Options gfx low) draws a flat ellipse, no gradient.
+     grounding.on / shadow.on false = the old Cn shadow. */
+  /* v91s footstep dust: a small ash puff at each footfall of the walk / run cycle (phases grounding.dust.at, the stride is
+     already distance-locked: phase = distance walked / cycle tiles, so puffs land where the feet do). World coords, drawn on
+     the floor under everyone by drawDust (index.html fo0, after the ground fx). Capped (dust.max), skipped on Low FX.
+     Visual only. grounding.dust.on:false = off. */
+  var DUST = [];
+  function dcfg() { var a = src(), G = a && a.grounding; return G && G.on !== false && G.dust && G.dust.on !== false ? G.dust : null; }
+  function lowFx() { var st = root.ASHBOUND && root.ASHBOUND.state; return !!(st && st.settings && (st.settings.gfx === "low" || st.settings.particles === "off")); }
+  function footfall(ent, S, ph, pl, speed) {
+    var D = dcfg(); if (!D || lowFx()) { S.dph = ph; return; }
+    var prev = S.dph; S.dph = ph; if (prev == null || speed < (D.minSpeed || 1.2)) return;
+    if (!pl && D.mobs === false) return;
+    var at = D.at || [0.15, 0.65], hit = false;
+    for (var i = 0; i < at.length; i++) { var f = at[i]; if (prev <= ph ? (prev < f && ph >= f) : (prev < f || ph >= f)) hit = true; }
+    if (!hit) return;
+    if (!pl && Math.random() > (D.mobChance != null ? D.mobChance : 0.5)) return;
+    var max = D.max || 24; if (DUST.length >= max) DUST.shift();
+    var hx = Math.cos(ent.facing || 0), hy = Math.sin(ent.facing || 0), side = (S.dside = -(S.dside || 1));
+    DUST.push({ x: (ent.x || 0) - hx * 0.12 - hy * side * 0.08, y: (ent.y || 0) - hy * 0.12 + hx * side * 0.08, t0: C, life: D.life || 0.45, k: pl ? 1 : (D.mobSize || 0.8) });
+  }
+  function drawDust(g, map, s) {
+    var D = dcfg(); if (!D || !DUST.length) return;
+    var col = D.color || "120,104,92", a0 = D.alpha != null ? D.alpha : 0.32, r0 = D.r0 || 0.06, r1 = D.r1 || 0.2, keep = [];
+    for (var i = 0; i < DUST.length; i++) {
+      var p = DUST[i], k = (C - p.t0) / p.life; if (k < 0 || k >= 1) continue; keep.push(p);
+      var P = map(p.x, p.y), r = (r0 + (r1 - r0) * Math.sqrt(k)) * s * p.k, al = a0 * (1 - k) * (1 - k);
+      g.fillStyle = "rgba(" + col + "," + al.toFixed(3) + ")"; g.beginPath(); g.ellipse(P.x, P.y - k * s * 0.05, r, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+    }
+    DUST = keep;
+  }
+
+  var GSH = null;
+  function gcfg() { var a = src(), G = a && a.grounding; return G && G.on !== false && G.shadow && G.shadow.on !== false ? G.shadow : null; }
+  function gsprite(S) {
+    if (GSH && GSH.k === S.stops) return GSH.c;
+    var c = document.createElement("canvas"); c.width = c.height = 64; var x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    var st = S.stops || [[0, 1], [0.45, 0.7], [0.75, 0.28], [1, 0]];
+    for (var i = 0; i < st.length; i++) g.addColorStop(st[i][0], "rgba(0,0,0," + st[i][1] + ")");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); GSH = { k: S.stops, c: c }; return c;
+  }
+  function groundShadow(g, t) {
+    var S = gcfg(); if (!S) return false;
+    var st = root.ASHBOUND && root.ASHBOUND.state, low = !!(st && st.settings && st.settings.gfx === "low");
+    var rx = Math.max(S.minRx || 6, t * (S.rx || 0.42)), ry = Math.max(S.minRy || 2.5, rx * (S.squash || 0.34)), dy = S.dy || 0;
+    var a0 = g.globalAlpha;
+    if (low) {
+      g.fillStyle = "rgba(0,0,0," + (S.lowAlpha || 0.3) + ")"; g.beginPath(); g.ellipse(0, dy, rx * 0.8, ry * 0.8, 0, 0, Math.PI * 2); g.fill();
+    } else {
+      var c = gsprite(S); g.globalAlpha = a0 * (S.alpha != null ? S.alpha : 0.5); g.drawImage(c, -rx, dy - ry, rx * 2, ry * 2);
+      var K = S.core; if (K && K.alpha) { g.globalAlpha = a0 * K.alpha; g.drawImage(c, -rx * K.rx, dy - ry * K.rx, rx * K.rx * 2, ry * K.rx * 2); }
+      g.globalAlpha = a0;
+    }
+    return true;
+  }
+
   root.ABAnim = {
+    groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
     heading: heading, holdDir: holdDir, commitStart: commitStart, commitMul: commitMul, commitCancel: commitCancel, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },

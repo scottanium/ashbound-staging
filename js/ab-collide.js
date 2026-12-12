@@ -57,6 +57,58 @@
     return r;
   }
 
+  /* v91s (Scott pt1618u, snagging on small hard-to-see things): a solid TREE/ROCK tile whose drawn obstacle is lower than
+     propCollider.small.maxHeight tiles (props3d height x its size variant) does not block when it stands alone (at most
+     small.maxSolidNeighbours of its 4 side neighbours are solid), so a lone pebble, low rock or salt drift is walked over.
+     Small sprites inside a rock line still block, so barriers keep no gaps. small.on:false restores v91q. */
+  var hgt = {};
+  function heightOf(name) {
+    if (name in hgt) return hgt[name];
+    var P = p3(), S = P && P.sprites, spec = S && (S[name] || (P.alias && S[P.alias[name]])), m = null;
+    if (spec && spec.ops) {
+      m = 0;
+      for (var i = 0; i < spec.ops.length; i++) {
+        var o = spec.ops[i], t = o[0], j;
+        if (t === "box" || t === "pyr") m = Math.max(m, o[6]);
+        else if (t === "cyl" || t === "cone") m = Math.max(m, o[5]);
+        else if (t === "sphere") m = Math.max(m, o[3] + o[4]);
+        else if (t === "line") { for (j = 0; j < o[3].length; j++) m = Math.max(m, o[3][j][2]); }
+        else if (t === "poly") { for (j = 0; j < o[2].length; j++) m = Math.max(m, o[2][j][2]); }
+      }
+    }
+    hgt[name] = m;
+    return m;
+  }
+  function smallCfg() { var C = cfg() || {}; return C.small && C.small.on !== false ? C.small : null; }
+  function tooSmall(world, col, row, sp) {
+    var S = smallCfg(); if (!S || !sp || !sp.name) return false;
+    var by = S.bySprite || {}, hs;
+    if (by[sp.name] === false) return false;
+    if (by[sp.name] !== true) {
+      var hh = heightOf(sp.name); if (hh == null) return false;
+      var P = p3(), vs = (P && P.variants) || [[1, 1]], v = vs[Math.floor((sp.h || 0) * 3) % 3] || [1, 1];
+      hs = hh * (v[1] || 1);
+      if (hs >= (S.maxHeight != null ? S.maxHeight : 0.6)) return false;
+    }
+    var n = 0, nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var q = 0; q < 4; q++) if (isSolid(tileAt(world, col + nb[q][0] + 0.1, row + nb[q][1] + 0.1))) n++;
+    return n <= (S.maxSolidNeighbours != null ? S.maxSolidNeighbours : 1);
+  }
+
+  /* v91s: contact normal of the nearest solid the circle (x,y,rad) touches, for sliding round props; null when clear. */
+  function contact(world, x, y, rad) {
+    var X = rad + reachOut() + 0.05, s = Math.floor(x - X), e = Math.floor(x + X), i = Math.floor(y - X), l = Math.floor(y + X), best = null, bd = 1e9;
+    for (var row = i; row <= l; row++) for (var col = s; col <= e; col++) {
+      var sh = shape(world, col, row); if (!sh) continue;
+      var ux, uy, d, lim;
+      if (sh.box) { var cx = x < col ? col : (x > col + 1 ? col + 1 : x), cy = y < row ? row : (y > row + 1 ? row + 1 : y); ux = x - cx; uy = y - cy; lim = rad; }
+      else { ux = x - sh.cx; uy = y - sh.cy; lim = rad + sh.r; }
+      d = Math.hypot(ux, uy); var gap = d - lim;
+      if (gap < 0.05 && gap < bd && d > 1e-6) { bd = gap; best = { nx: ux / d, ny: uy / d, round: !sh.box }; }
+    }
+    return best;
+  }
+
   // Collider radius for a sprite at tile hash h (h picks the size variant exactly like ab-props3d does).
   function radiusFor(name, h) {
     var C = cfg() || {}, min = C.min != null ? C.min : 0.24, max = C.max != null ? C.max : 0.46;
@@ -80,10 +132,11 @@
     if (!m || m.n !== world.w * world.h) { m = { n: world.w * world.h, t: new Int16Array(world.w * world.h).fill(-1), r: new Float32Array(world.w * world.h) }; cache && cache.set(world, m); }
     if (m.t[k] !== t) {
       var sp = spriteAt(world, col, row);
-      m.r[k] = sp && sp.name ? radiusFor(sp.name, sp.h) : -1;
+      m.r[k] = sp && sp.name ? (tooSmall(world, col, row, sp) ? -2 : radiusFor(sp.name, sp.h)) : -1;
       m.t[k] = t;
     }
     var r = m.r[k];
+    if (r === -2) return null;
     return r > 0 ? { r: r, cx: col + 0.5, cy: row + 0.5 } : { box: 1 };
   }
 
@@ -128,5 +181,5 @@
     return { x: x, y: y };
   }
 
-  root.ABCollide = { attach: attach, on: on, blocked: blocked, shape: shape, pushOut: pushOut, radiusFor: radiusFor, footprint: footprint };
+  root.ABCollide = { attach: attach, on: on, blocked: blocked, contact: contact, tooSmall: tooSmall, heightOf: heightOf, shape: shape, pushOut: pushOut, radiusFor: radiusFor, footprint: footprint };
 })(self);
