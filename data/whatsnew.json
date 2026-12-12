@@ -6,6 +6,27 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91t": {
+      "title": "What's new in v91t",
+      "intro": "The orange rings on your skill buttons are one thin line again, and the icons fill the circles. No numbers changed.",
+      "lookAt": [
+        {
+          "what": "Skill rings",
+          "where": "Look at the skill and Strike buttons in town or in a rift.",
+          "feel": "Each button has one thin orange ring, not two. The circle is the same size as before, and the picture fills it up to the ring."
+        }
+      ],
+      "items": [
+        {
+          "id": "hud-ring-single",
+          "text": "Skill and Strike rings are one thin line again (v91p drew two)."
+        },
+        {
+          "id": "hud-icon-fill",
+          "text": "Skill and Strike pictures fill the circle up to the ring."
+        }
+      ]
+    },
     "v91r": {
       "title": "What's new in v91r",
       "intro": "Focus is a small, flat resource now. Generators fill it and spenders drain it, so you actually need to keep hitting.",

@@ -22,8 +22,8 @@
     "seed": 7
   },
   "skill": {
-    "about": "Slots 1-4 (and the default for Strike and Ult). v91n: the painted icon is drawn iconScale x its button, the same size as v91k (0.67 matches the glyph size v91k showed once the baked frame is cropped away; v91m zoomed it to 1.14), centred and cropped to a round medallion (artCropPct = how much of the picture is kept; the art has a baked gold frame 5% wide at the edge, this crops it away). Raise iconScale to make icons bigger (1.14 = the v91m zoom). edgeFade = where the icon starts to darken into the soot ring (0-1 of the radius). Ring = a thin dark gap then a thin ember line, drawn OUTSIDE the button box so nothing changes size. v91p: ringInside true draws that ring inside the edge and ringOutPx lets the visible circle reach that far past the box edge, matching the v91k frame (slots ~42.3 px, Strike ~64.3 px); iconScale 0.82 slots / 0.8 Strike so the icon fills ~75-80% of the circle like v91k.",
-    "iconScale": 0.82,
+    "about": "Slots 1-4 (and the default for Strike and Ult). v91n: the painted icon is drawn iconScale x its button, the same size as v91k (0.67 matches the glyph size v91k showed once the baked frame is cropped away; v91m zoomed it to 1.14), centred and cropped to a round medallion (artCropPct = how much of the picture is kept; the art has a baked gold frame 5% wide at the edge, this crops it away). Raise iconScale to make icons bigger (1.14 = the v91m zoom). edgeFade = where the icon starts to darken into the soot ring (0-1 of the radius). Ring = a thin dark gap then a thin ember line, drawn OUTSIDE the button box so nothing changes size. v91p: ringInside true draws that ring inside the edge and ringOutPx lets the visible circle reach that far past the box edge, matching the v91k frame (slots ~42.3 px, Strike ~64.3 px); iconScale 0.82 slots / 0.8 Strike so the icon fills ~75-80% of the circle like v91k. v91q: the ember line is ONE stroke ringPx thick (1.5 slots, 2.2 Strike, as in v91o): its outer ringOutPx (1.6) sits past the box edge and only the rest is drawn inside, so the two no longer stack (v91p stacked 1.6 + 1.5 + 2.2 = a ring about twice as thick). v91q-b: ringSingle true draws ONE ember outline ring (no outer band + inner line, no dark gap): ringStrokePx thick (1.8 slots, 2.4 Strike; measured about 1.3 / 1.85 px, about the v91o widths), its outer edge ringOutPx (1.6) past the box edge, so the visible circle stays ~42.3 / ~64.3 px. iconScale 1.2 slots and Strike: the round icon medallion fills the button up to just inside the ring (0.82 / 0.8 left the art in a smaller rounded-square hole with a dark band around it; v91k showed the art as a gold-framed square inside its ornate frame).",
+    "iconScale": 1.2,
     "ringInside": true,
     "ringOutPx": 1.6,
     "artCropPct": 94,
@@ -45,11 +45,13 @@
       "color": "#f3dfb5",
       "sizePx": 11
     },
-    "learnMark": "#ffcf8a"
+    "learnMark": "#ffcf8a",
+    "ringSingle": true,
+    "ringStrokePx": 1.8
   },
   "strike": {
     "about": "The big button. Same fill-the-circle icon with a bolder ember ring; with no generator set it stays an ember-lacquer face with the word Strike.",
-    "iconScale": 0.8,
+    "iconScale": 1.2,
     "ringInside": true,
     "ringOutPx": 1.6,
     "ringPx": 2.2,
@@ -61,7 +63,8 @@
       "#2c0f05"
     ],
     "text": "#fff1d8",
-    "pipsZ": 4
+    "pipsZ": 4,
+    "ringStrokePx": 2.4
   },
   "ult": {
     "about": "The 5th button keeps the fancy skin (gold ring, sunburst ticks, ULT tab, ready glow: data/skillbar.json ult.skin). Only the icon changes: it now fills the circle. ringPx = the gold ring width.",
