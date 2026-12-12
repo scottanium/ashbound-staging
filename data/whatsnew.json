@@ -6,6 +6,27 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+  "v91p": {
+      "title": "What's new in v91p",
+      "intro": "Blood for Iron now uses the bubble shield look, and the skill and Strike circles are back to their v91k size with the icons filling them again. No numbers changed.",
+      "lookAt": [
+        {
+          "what": "Blood for Iron",
+          "where": "Play the Warden and cast Blood for Iron.",
+          "feel": "A painted iron-shell bubble closes around you instead of the armor pieces slamming on. The armor is still there for testing with ?bfi=pieces."
+        }
+      ],
+      "items": [
+        {
+          "id": "bfi-bubble",
+          "text": "Blood for Iron now uses the bubble shield look."
+        },
+        {
+          "id": "hud-circles",
+          "text": "Skill and Strike circles are back to their v91k size, and the icons fill them again."
+        }
+      ]
+    },
   "v91o": {
       "title": "What's new in v91o",
       "intro": "Continue on the title screen now opens a character select screen with all your heroes. Saves are unchanged.",
