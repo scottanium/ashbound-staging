@@ -94,6 +94,12 @@
   }
   
   function paceUltLabel(c, u, d, sheet) {
+    var tvw = u.state === "passive" && root.ABUltToggle && root.ABUltToggle.view && root.ASHBOUND && root.ASHBOUND.state ? root.ABUltToggle.view(root.ASHBOUND.state.player) : null; /* v91u: toggle ult label = its real state, drain and ramp */
+    if (tvw) {
+      var tl = c.label + ": " + ((d && d.name) || u.id) + ". " + tvw.title;
+      if (u.id === "perfect_tempo" && root.ABReaver && ABReaver.paceLines) tl += " " + ABReaver.paceLines(ABReaver.paceFromIas((sheet && sheet.mods && sheet.mods.ias) || 0)).join(" ");
+      return tl;
+    }
     var lab = c.label + (u.state === "ready" ? ": " + ((d && d.name) || u.id) : u.state === "passive" ? ": " + ((d && d.name) || "") + " (" + c.passiveToast + ")" : " (" + c.lockedToast + ")");
     if (u.id === "perfect_tempo" && root.ABReaver && ABReaver.paceLines) {
       var lines = ABReaver.paceLines(ABReaver.paceFromIas((sheet && sheet.mods && sheet.mods.ias) || 0));
@@ -135,6 +141,12 @@
       "#cast #skill-ult.is-locked::after{opacity:.4}",
       "#cast #skill-ult .ult-lock{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 var(--ua-title,serif);color:#e8c36a;opacity:.85;pointer-events:none;z-index:1}",
       "#cast #skill-ult.is-passive .ult-lock{font-size:22px;color:#ffd27a;opacity:1}",
+      // v91u toggle: ON = bright gold button with a ramp ring that fills as the effect climbs to full; OFF = dark and flat
+      "#cast #skill-ult.is-toggle.is-on{border-color:transparent !important;box-shadow:0 0 0 2px #fff1b8,0 0 16px 5px rgba(255,200,90,.9),inset 0 0 12px rgba(255,210,120,.6) !important}",
+      "#cast #skill-ult.is-toggle.is-on .ult-lock{font-size:19px;color:#fff6d0;text-shadow:0 0 6px #ffb347,0 0 2px #000}",
+      "#cast #skill-ult.is-toggle.is-on::after{background:conic-gradient(from 0deg,#fff6d0 0 calc(var(--ramp,0) * 3.6deg),rgba(110,70,25,.55) 0) !important;opacity:1}",
+      "#cast #skill-ult.is-toggle.is-off{filter:saturate(.35) brightness(.72)}",
+      "#cast #skill-ult.is-toggle.is-off .ult-lock{font-size:17px;color:#a58a58}",
       // ULT plate: a small gilded tab sitting on the lower rim (inside the 6px below the box)
       "#cast #skill-ult .ult-tag{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);z-index:5;padding:0 5px;border-radius:6px;font:700 10px/12px var(--sans,sans-serif);letter-spacing:.06em;color:#ffe3a0;background:linear-gradient(#3a2412,#1a0e07);border:1px solid " + c.ring + ";box-shadow:0 1px 2px #000,0 0 6px " + c.glow + ";pointer-events:none;white-space:nowrap}",
       "#cast #skill-ult.is-locked .ult-tag{color:#b89a62;border-color:" + c.ringLocked + ";box-shadow:0 1px 2px #000}",
@@ -160,12 +172,14 @@
     var T = root.ABTree, on = c.enabled && T && T.active && T.active(s.player);
     if (!on) { if (b.style.display !== "none") { b.style.display = "none"; relayout(); } return; }
     if (b.style.display === "none") { b.style.display = ""; api.ultPos = null; relayout(); }
-    var u = ultState(s.player), d = u.id && T.tools && T.tools.skillDef(u.id), key = u.state + ":" + (u.id || "");
+    var u = ultState(s.player), d = u.id && T.tools && T.tools.skillDef(u.id), tv = u.state === "passive" && root.ABUltToggle && root.ABUltToggle.view ? root.ABUltToggle.view(s.player) : null, key = u.state + ":" + (u.id || "") + (tv ? ":t" + tv.key : "");
     if (key !== ultKey) {
       ultKey = key; b.dataset.state = u.state; b.dataset.skill = u.id || "";
       b.classList.toggle("is-locked", u.state !== "ready"); b.classList.toggle("is-passive", u.state === "passive"); b.classList.toggle("empty-skill", u.state !== "ready");
+      b.classList.toggle("is-toggle", !!tv); b.classList.toggle("is-on", !!(tv && tv.on)); b.classList.toggle("is-off", !!(tv && !tv.on)); /* v91u: passive ultimate toggle */
+      if (tv) b.style.setProperty("--ramp", String(tv.pct)); else b.style.removeProperty("--ramp");
       var ico = u.state === "ready" && d && typeof root.ABSkillIco === "function" ? root.ABSkillIco(d) : "";
-      b.innerHTML = '<span class="key">' + c.key + "</span>" + (ico || '<span class="ult-lock" aria-hidden="true">' + (u.state === "passive" ? c.passiveText : c.lockedText) + "</span>") + '<span class="ult-tag">' + c.tag + "</span>";
+      b.innerHTML = '<span class="key">' + c.key + "</span>" + (ico || '<span class="ult-lock" aria-hidden="true">' + (u.state === "passive" ? (tv ? tv.label : c.passiveText) : c.lockedText) + "</span>") + '<span class="ult-tag">' + c.tag + "</span>";
       var lab = paceUltLabel(c, u, d, s.sheet);
       b.setAttribute("aria-label", lab); b.title = lab;
       if (u.id === "perfect_tempo") b.setAttribute("data-pace", lab);

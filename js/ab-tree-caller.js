@@ -18,7 +18,7 @@
     for (const id of (c && c.skills) || []) { const d = X.skillDef(id); if (d && d.behavior === "summon" && d.params && d.params.minion === minionId) return d; }
     return null;
   }
-  function burstMul(e) { return X.rankOf(e, "endless_chorus") > 0 ? (P("endless_chorus").burstMul || 2) : 1; }
+  function burstMul(e) { return X.rankOf(e, "endless_chorus") > 0 ? (window.ABUltToggle ? ABUltToggle.val("endless_chorus", "burstMul", P("endless_chorus").burstMul || 2) : (P("endless_chorus").burstMul || 2)) : 1; }
   // A servant breaks: cold burst scaled by its max life (Bond tree damage applies).
   function servantBurst(e, f, pct, radius, why) {
     const mul = X.skillMul(e.player, "glass_offering").mul * burstMul(e);
@@ -30,7 +30,7 @@
   }
   function queueReform(e, f) {
     if (X.rankOf(e, "endless_chorus") <= 0 || f._abColossus) return;
-    reform.push({ t: P("endless_chorus").reformSec || 1.5, minionId: f.minionId });
+    reform.push({ t: (window.ABUltToggle ? ABUltToggle.val("endless_chorus", "reformSec", P("endless_chorus").reformSec || 1.5) : (P("endless_chorus").reformSec || 1.5)), minionId: f.minionId });
   }
   function rally(e, d2) {
     const p = e.player, pr = d2.params;
@@ -98,7 +98,7 @@
         target.slowT = Math.max(target.slowT || 0, pr.chillSec || 2);
       }
       if (target._abFrozenT > 0 && X.rankOf(e, "glassmere_heart") > 0) {
-        const k = 1 + (P("glassmere_heart").pct || 30) / 100;
+        const k = 1 + (window.ABUltToggle ? ABUltToggle.val("glassmere_heart", "pct", P("glassmere_heart").pct || 30) : (P("glassmere_heart").pct || 30)) / 100;
         for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= k;
         T.frozenHits = (T.frozenHits || 0) + 1;
       }
@@ -108,7 +108,7 @@
       if (ev.element === "cold" && X.rankOf(e, "glassmere_heart") > 0 && !(m._abFrozenT > 0)) {
         const n = (marks.get(m) || 0) + 1;
         if (n >= (P("glassmere_heart").marks || 5)) {
-          marks.set(m, 0); const sec = P("glassmere_heart").freezeSec || 2;
+          marks.set(m, 0); const sec = (window.ABUltToggle ? ABUltToggle.val("glassmere_heart", "freezeSec", P("glassmere_heart").freezeSec || 2) : (P("glassmere_heart").freezeSec || 2));
           X.still(m, sec); m._abFrozenT = sec;
           e.effects.push({ type: "ring", x: m.x, y: m.y, radius: (m.radius || 0.3) + 0.3, t: 0.4, max: 0.4, color: "#d7f4ff" });
           T.freezes = (T.freezes || 0) + 1;

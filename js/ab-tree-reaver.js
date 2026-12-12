@@ -37,7 +37,7 @@
      speed; bonusPct = dmgScale * (ias - activateAt) ^ dmgExp. All values live in data/skilltrees-reaver.json. */
   function paceParams() {
     const prm = P("perfect_tempo") || {};
-    return { cap: +prm.cap, activateAt: +prm.activateAt, dmgScale: +prm.dmgScale, dmgExp: +prm.dmgExp };
+    return { cap: +prm.cap, activateAt: +prm.activateAt, dmgScale: window.ABUltToggle ? ABUltToggle.val("perfect_tempo", "dmgScale", +prm.dmgScale) : +prm.dmgScale, dmgExp: +prm.dmgExp };
   }
   function paceFromIas(ias) {
     const prm = paceParams();
@@ -98,8 +98,8 @@
   }
   root.ABReaver = Object.assign(root.ABReaver || {}, { paceParams: paceParams, paceFromIas: paceFromIas, paceLines: paceLines, paceHtml: paceHtml, applyPaceSheet: applyPaceSheet });
 
-  function rhythmMax(e) { return X.rankOf(e, "perfect_tempo") > 0 ? (P("perfect_tempo").max || 20) : (P("rhythm").max || 10); }
-  function rhythmWindow(e) { return X.rankOf(e, "perfect_tempo") > 0 ? (P("perfect_tempo").window || 4) : (P("rhythm").window || 2); }
+  function rhythmMax(e) { return X.rankOf(e, "perfect_tempo") > 0 ? Math.round((window.ABUltToggle ? ABUltToggle.val("perfect_tempo", "max", P("perfect_tempo").max || 20, P("rhythm").max || 10) : (P("perfect_tempo").max || 20))) : (P("rhythm").max || 10); }
+  function rhythmWindow(e) { return X.rankOf(e, "perfect_tempo") > 0 ? (window.ABUltToggle ? ABUltToggle.val("perfect_tempo", "window", P("perfect_tempo").window || 4, P("rhythm").window || 2) : (P("perfect_tempo").window || 4)) : (P("rhythm").window || 2); }
   function setRhythm(e, n) {
     const p = e.player; n = Math.max(0, Math.min(rhythmMax(e), n));
     if (n === rhythm && (n === 0) === !X.getBuff(p, "rhythm")) return;
@@ -158,10 +158,10 @@
   T.kit(CLS, {
     buffs: ["salt_storm", "rhythm", "red_tide", "brine_shield"],
     sheetMods(p, m) {
-      if ((p.skills && p.skills.perfect_tempo) > 0) m.ias = (m.ias || 0) + (P("perfect_tempo").ias || 20);
+      if ((p.skills && p.skills.perfect_tempo) > 0 && (!window.ABUltToggle || ABUltToggle.live("perfect_tempo"))) m.ias = (m.ias || 0) + (window.ABUltToggle ? ABUltToggle.val("perfect_tempo", "ias", P("perfect_tempo").ias || 20) : (P("perfect_tempo").ias || 20));
     },
     postSheet(p, sheet) {
-      if ((p.skills && p.skills.perfect_tempo) > 0) applyPaceSheet(sheet);
+      if ((p.skills && p.skills.perfect_tempo) > 0 && (!window.ABUltToggle || ABUltToggle.live("perfect_tempo"))) applyPaceSheet(sheet);
       else {
         const cap = paceParams().cap;
         sheet.tempoOver = Math.max(0, ((sheet.mods && sheet.mods.ias) || 0) - cap);

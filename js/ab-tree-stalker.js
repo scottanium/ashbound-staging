@@ -92,7 +92,7 @@
           const t = 3 + ((e.sheet && e.sheet.ranks && e.sheet.ranks.long_bite) || 0) * 0.22;
           const st = m._abVen || (m._abVen = []);
           st.push({ dps, t });
-          const max = P("thousandfold_venom").maxStacks || 8;
+          const max = Math.max(1, Math.round((window.ABUltToggle ? ABUltToggle.val("thousandfold_venom", "maxStacks", P("thousandfold_venom").maxStacks || 8) : (P("thousandfold_venom").maxStacks || 8))));
           while (st.length > max) { let k = 0; for (let i = 1; i < st.length; i++) if (st[i].t < st[k].t) k = i; st.splice(k, 1); }
           if (m.poison && m.poison.t > 0 && m._abKeepTick == null) m._abKeepTick = m.poison.tick;
           T.venomStacksMax = Math.max(T.venomStacksMax || 0, st.length);
@@ -105,7 +105,7 @@
       const pr = P("virulence"); let n = 0;
       for (const m of X.near(e, t.x, t.y, pr.radius || 2.5, t)) {
         m.poison = { dps: Math.max((m.poison && m.poison.dps) || 0, t.poison.dps), t: Math.max((m.poison && m.poison.t) || 0, t.poison.t + (pr.extraSec || 2)), tick: (m.poison && m.poison.t > 0) ? m.poison.tick : 0.4 };
-        if (t._abVen && t._abVen.length) m._abVen = (m._abVen || []).concat(t._abVen.map((s) => ({ dps: s.dps, t: s.t + (pr.extraSec || 2) }))).slice(-(P("thousandfold_venom").maxStacks || 8));
+        if (t._abVen && t._abVen.length) m._abVen = (m._abVen || []).concat(t._abVen.map((s) => ({ dps: s.dps, t: s.t + (pr.extraSec || 2) }))).slice(-Math.max(1, Math.round((window.ABUltToggle ? ABUltToggle.val("thousandfold_venom", "maxStacks", P("thousandfold_venom").maxStacks || 8) : (P("thousandfold_venom").maxStacks || 8)))));
         n++;
       }
       if (n) { e.effects.push({ type: "ring", x: t.x, y: t.y, radius: pr.radius || 2.5, t: 0.4, max: 0.4, color: "#9dce6a" }); T.spreads = (T.spreads || 0) + n; }

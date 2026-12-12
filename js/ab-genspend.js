@@ -16,7 +16,7 @@
   "use strict";
   var H = null;                 // hooks from index.html (attach)
   var chainIdx = 0, lastGenAt = -1e9, cur = null, clock = 0;
-  var api = { gains: 0, casts: 0, lastGen: null, lastLink: null, log: [] };
+  var api = { finalPool: function (p, s) { return finalPool(p, s); }, gains: 0, casts: 0, lastGen: null, lastLink: null, log: [] };
 
   function D() { return (root.ASHBOUND_DATA && root.ASHBOUND_DATA.genspend) || null; }
   function on() { var d = D(); return !!(d && d.enabled !== false); }
@@ -278,6 +278,7 @@
   function gainAfter(e, lk) { var save = cur; cur = lk; try { gain(e, lk.id, lk); } finally { cur = save; } }
   function tick(dt) {
     clock += dt || 0;
+    if (root.ABUltToggle && root.ABUltToggle.tick) root.ABUltToggle.tick(dt || 0); /* v91u: passive-ultimate toggle drain + ramp */
     var x = EC(); if (x && x.genCap) { var gc = num(x.genCap.perSec, 1e9); gbucket = Math.min(Math.max(0, num(x.genCap.burstSec, 1.5)) * gc, gbucket + gc * (dt || 0)); }
     if (x && x.other) { var cap = num(x.other.capPerSec, 1e9), burst = Math.max(0, num(x.other.burstSec, 3)) * cap; bucket = Math.min(burst, bucket + cap * (dt || 0)); }
   }
@@ -327,6 +328,13 @@
     }
     sheet.genspend = true;
     return sheet;
+  }
+  /* v91u: the Focus pool the sheet will end up with. ABTree.postSheet (tree kits) runs BEFORE ABGen.postSheet, so a tree effect that scales with max Focus
+     (The Live Bell) must ask here instead of reading the legacy Energy pool still on the sheet at that point. */
+  function finalPool(p, sheet) {
+    var x = EC(), pc = x && x.pool; if (!on() || !pc || pc.mode !== "fixed") return (sheet && sheet.mana) || 0;
+    var gm = sheet && sheet.mods && sheet.mods.mana || 0;
+    return Math.round(num(pc.fixed, 100) + Math.max(0, Math.min(num(pc.gearCap, 0), gm)));
   }
   // the average Focus cost of this hero's spenders (bar skills + the active ultimate): the yardstick for the pool band
   function refCost(p, sheet) {

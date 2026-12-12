@@ -212,6 +212,7 @@
   function rankOf(state, id) { return (state.sheet && state.sheet.ranks && state.sheet.ranks[id]) || 0; }
   function postSheet(p, sheet) {
     if (!active(p) || !sheet) return sheet;
+    if (root.ABUltToggle) root.ABUltToggle.gate(p, sheet); /* v91u: a passive ultimate that is switched off reads rank 0 */
     p.skillPoints = freePoints(p);
     sheet.treeMul = {}; sheet.treeBandMul = {};
     for (const t of slotTrees(p)) {
@@ -350,7 +351,7 @@
     const bd = skillDef("unbroken_bastion"), r = rankOf(e, "unbroken_bastion"); if (!bd || r <= 0) return null;
     const life = Math.max(1, e.sheet.life || 1), hp = Math.max(0, Math.min(life, e.player.hp || 0)), missing = (1 - hp / life) * 100;
     const per = T.coreTankMissingLifePct == null ? 1 : T.coreTankMissingLifePct;
-    return { now: Math.round(Math.min(full, Math.max(0, missing * per)) * 10) / 10, full: Math.round(full), at: (bd.params && bd.params.lowLifePct) || 40 };
+    return { now: Math.round(Math.min(full, Math.max(0, missing * per)) * (window.ABUltToggle ? ABUltToggle.f("unbroken_bastion") : 1) * 10) / 10, full: Math.round(full), at: (bd.params && bd.params.lowLifePct) || 40 };
   }
   function coreHitMul(e, def, spell, L) {
     const T = T_(), sh = e.sheet || {}, p = e.player;
@@ -1279,7 +1280,7 @@
     const gTagNext = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, Math.max(1, nextRank), p) : null;
     const cdOf = (r) => { const v = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; return d.type === "active" && v ? v : null; };
     const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";
-    const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
+    const ultLine = node.ultimate ? ((ultKind(node) !== "active" && root.ABUltToggle && root.ABUltToggle.tipLine(node.skill)) || str(ultKind(node) === "active" ? "ultButton" : "ultPassive")) : "";
     // v90e: points until the next rank (rank = round(points / 2), capped at 40 points and the skill's max rank)
     let nextIn = 0, hasNext = false;
     if (unlocked) { for (let q = pts + 1; q <= ultAt(); q++) { if (nodeRank(node, q) > baseRank) { nextIn = q - pts; hasNext = true; break; } } }
@@ -1496,7 +1497,7 @@
       postSheet(p, sheet) {
         const bast = skillDef("unbroken_bastion"), r = (sheet.ranks && sheet.ranks.unbroken_bastion) || 0;
         if (bast && r > 0) {
-          const pr = bast.params, flat = (sheet.defense || 0) * (pr.armorPct / 100) / (pr.armorPerDamage || 10);
+          const pr = bast.params, flat = (sheet.defense || 0) * ((window.ABUltToggle ? ABUltToggle.val("unbroken_bastion", "armorPct", pr.armorPct) : pr.armorPct) / 100) / (pr.armorPerDamage || 10);
           sheet.physMin += flat; sheet.physMax += flat; sheet.bastionFlat = Math.round(flat);
         }
       },
@@ -1522,7 +1523,7 @@
           // v90n: generator casts (Cinder Spark and any genspend generator) do not count toward everyNthCast; params.generatorsCount true = old rule.
           if (hp.generatorsCount === false && root.ABGen && root.ABGen.isGen && root.ABGen.isGen(def.id)) return;
           heartCount += 1;
-          if (heartCount % (hp.everyNthCast || 3) === 0) freeBloom(e, hp.freeBloomRadiusMul || 1.5, "heart");
+          if (heartCount % (hp.everyNthCast || 3) === 0) freeBloom(e, window.ABUltToggle ? ABUltToggle.val("heart_of_the_sunken_kiln", "freeBloomRadiusMul", hp.freeBloomRadiusMul || 1.5) : (hp.freeBloomRadiusMul || 1.5), "heart");
         }
       },
       preDamage(e, target, a) {
@@ -1535,7 +1536,7 @@
         }
         if (rankOf(e, "heart_of_the_sunken_kiln") > 0) {
           const hp = skillDef("heart_of_the_sunken_kiln").params;
-          a.fireCritMult = hp.fireCritMult || 1.75; a.fireResIgnore = hp.fireResistIgnore || 25;
+          const hk = (window.ABUltToggle ? ABUltToggle.f("heart_of_the_sunken_kiln") : 1), hfc = hp.fireCritMult || 1.75; const hfrom = Math.min(hfc, (e.sheet && e.sheet.critMult) || 1.5); a.fireCritMult = hk >= 1 ? hfc : hfrom + (hfc - hfrom) * hk; /* ramps from the hero's own crit multiplier up to the printed one */ a.fireResIgnore = (hp.fireResistIgnore || 25) * hk;
         }
         const lc = rankOf(e, "living_coal");
         if (lc > 0 && a.kind === "spell" && sigStacks(target, "ember") > 0) {
@@ -1571,7 +1572,7 @@
         const mul = skillMul(e.player, "iron_reply").mul;
         const pct = (pr.armorPct || 12) + (pr.armorPctPerRank || 0) * (r - 1);
         let dmg = (e.sheet.defense || 0) * pct / 100 * mul;
-        if (bastionLow(e)) dmg *= skillDef("unbroken_bastion").params.lowLifeReplyMul || 2;
+        if (bastionLow(e)) dmg *= (window.ABUltToggle ? ABUltToggle.val("unbroken_bastion", "lowLifeReplyMul", skillDef("unbroken_bastion").params.lowLifeReplyMul || 2) : (skillDef("unbroken_bastion").params.lowLifeReplyMul || 2));
         if (dmg < 1) return;
         H.apply(e, src, { phys: dmg, kind: "thorns", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "iron_reply" });
         api.replies = (api.replies || 0) + 1;
@@ -1612,7 +1613,7 @@
         if (low !== lastBastion) {
           lastBastion = low;
           p.buffs = (p.buffs || []).filter((b) => b.id !== "bastion_rage");
-          if (low) { const bd = skillDef("unbroken_bastion"); p.buffs.push({ id: "bastion_rage", name: (bd && bd.name) || "The Wall That Burns", remaining: 1e9, mods: { ias: (bd && bd.params && bd.params.lowLifeIas) || 100 } }); }
+          if (low) { const bd = skillDef("unbroken_bastion"); p.buffs.push({ id: "bastion_rage", name: (bd && bd.name) || "The Wall That Burns", remaining: 1e9, mods: { ias: (window.ABUltToggle ? ABUltToggle.val("unbroken_bastion", "lowLifeIas", (bd && bd.params && bd.params.lowLifeIas) || 100) : ((bd && bd.params && bd.params.lowLifeIas) || 100)) } }); }
           H.recalc();
         }
         if (!freeze && hasBuff(p, "avatar_of_the_kiln")) {

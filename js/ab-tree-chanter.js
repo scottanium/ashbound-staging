@@ -72,7 +72,7 @@
     buffs: ["carillon", "still_water", "bell_resonance"],
     postSheet(p, sheet) {
       if (((sheet.ranks && sheet.ranks.bell_that_holds) || 0) > 0) {
-        const add = (sheet.mana || 0) * (P("bell_that_holds").manaToLightPct || 1.5) / 100;
+        const add = (window.ABGen && ABGen.finalPool ? ABGen.finalPool(p, sheet) : (sheet.mana || 0)) * (window.ABUltToggle ? ABUltToggle.val("bell_that_holds", "manaToLightPct", P("bell_that_holds").manaToLightPct || 1.5) : (P("bell_that_holds").manaToLightPct || 1.5)) / 100;
         sheet.lightMin = (sheet.lightMin || 0) + add; sheet.lightMax = (sheet.lightMax || 0) + add; sheet.bellLight = Math.round(add * 10) / 10; sheet.treeLightFlat = (sheet.treeLightFlat || 0) + add; /* tree flat, exempt from the spell flat-add rule */
       }
     },
@@ -104,7 +104,7 @@
     },
     onHurt(ev, e) {
       const p = e.player, r = X.rankOf(e, "mana_skin"); if (r <= 0 || !(ev.amount > 0) || ev.kind === "dot") return;
-      const pct = X.rankOf(e, "bell_that_holds") > 0 ? (P("bell_that_holds").skinPct || 50) : (P("mana_skin").pct || 25);
+      const pct = X.rankOf(e, "bell_that_holds") > 0 ? (window.ABUltToggle ? ABUltToggle.val("bell_that_holds", "skinPct", P("bell_that_holds").skinPct || 50) : (P("bell_that_holds").skinPct || 50)) : (P("mana_skin").pct || 25);
       const per = P("mana_skin").manaPerLife || 1, want = ev.amount * pct / 100, take = Math.min(want, p.mana / per);
       if (take <= 0) return;
       p.mana -= take * per; p.hp += take; T.skinPaid = (T.skinPaid || 0) + take;
@@ -131,7 +131,7 @@
       if (high !== lastHigh || (!high && X.getBuff(p, "bell_resonance"))) {
         lastHigh = high;
         p.buffs = (p.buffs || []).filter((b) => b.id !== "bell_resonance");
-        if (high) p.buffs.push({ id: "bell_resonance", name: (X.skillDef("bell_that_holds") || {}).name || "The Live Bell", remaining: 1e9, mods: { fcr: P("bell_that_holds").fcrHigh || 30 } });
+        if (high) p.buffs.push({ id: "bell_resonance", name: (X.skillDef("bell_that_holds") || {}).name || "The Live Bell", remaining: 1e9, mods: { fcr: (window.ABUltToggle ? ABUltToggle.val("bell_that_holds", "fcrHigh", P("bell_that_holds").fcrHigh || 30) : (P("bell_that_holds").fcrHigh || 30)) } });
         H().recalc();
       }
       if (!freeze && silenced.size) {
