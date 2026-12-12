@@ -24,6 +24,8 @@
   function S() { return (D() && D().spender) || {}; }
   function P() { return (D() && D().potion) || {}; }
   function R() { return (D() && D().resource) || {}; }
+  /* v91q prototype (Scott Dec 12: "everything may as well cost zero"): data/genspend.json "economy". enabled false = the v91o numbers exactly. */
+  function EC() { var d = D(), x = d && d.economy; return x && x.enabled ? x : null; }
   function num(v, d) { v = +v; return isFinite(v) ? v : d; }
   function txt(k, vars) {
     var s = ((D() && D().text) || {})[k]; if (s == null) s = k;
@@ -113,6 +115,12 @@
   function cost(def, rank, legacy) {
     if (!on() || !def) return legacy;
     if (isGen(def.id)) return 0;
+    var xf = EC();
+    if (xf && xf.flat && xf.flat.enabled) { /* v91r clean slate: flat per-skill costs, no legacy mana math. flat.skills[id] wins, else the tier by the skill's own cooldown */
+      var fc = (xf.flat.skills || {})[def.id];
+      if (fc == null) { var cd = baseCd(def), T = xf.flat.tiers || [[3.5, 25], [9, 40], [999, 60]]; for (var ti = 0; ti < T.length; ti++) if (cd <= T[ti][0]) { fc = T[ti][1]; break; } }
+      return fc * num(spCfg(def.id).flatMul, 1);
+    }
     var k = num(S().costMul, 1) * num(spCfg(def.id).costMul, 1);
     var c = spCfg(def.id).cost;
     if (Array.isArray(c)) legacy = Math.round((c[0] + Math.max(0, (rank || 1) - 1) * (c[1] || 0)) * 10) / 10;
@@ -123,7 +131,7 @@
     if (on()) { var c = spCfg(def.id).cooldown; if (c != null) return +c; }
     return def.cooldown || 0.4;
   }
-  function impact(id) { return on() && !isGen(id) ? num(spCfg(id).impact, 1) : 1; }
+  function impact(id) { if (!on() || isGen(id)) return 1; var x = EC(); return Math.round(num(spCfg(id).impact, 1) * (x ? num(x.impactMul, 1) * num((x.impactMulByClass || {})[(state() && state().player && state().player.classId) || ""], 1) : 1) * 1000) / 1000; }
   // per-cast damage multiplier (ABTree.wrapCast): generator scale + single / chain-complete bonus, or spender impact
   function castMul(e, def) {
     if (!on() || !def) return 1;
@@ -172,12 +180,21 @@
   function gainOfRank(def, rank) {
     var g = G(), gv = g.gain || [5, 0.25], r = Math.max(1, rank || 1);
     var n = (gv[0] + (r - 1) * (gv[1] || 0)) * num(g.gainMul, 2) * num((g.gainMulBy || {})[def.id], 1);
+    var x = EC(), gx = x && x.gain, st = state(), ref = st && st.sheet ? st.sheet.manaRef : 0;
+    /* v91q: with economy.gain on, one generator cast builds a share of the hero's average spender cost (sheet.manaRef): fracOfRefCost, or fracBy[id].
+       Costs grow with rank and level, so generators keep pace with them and a spender always costs the same number of generator casts. */
+    if (gx && gx.mode === "flat") n = num((gx.by || {})[def.id], num(gx.flat, 20)); /* v91r: one generator cast = a flat share of the pool (flat 20 of 100), the same at every level and attack speed */
+    else if (gx && gx.mode === "demand" && st && st.sheet && st.sheet.manaDemand > 0) /* a cast builds ratio x (what the bar spends per second) x the seconds one cast takes: generators refill ratio of a full rotation, whatever the attack speed or level */
+      n = num((gx.ratioBy || {})[def.id], num(gx.ratio, 0.9)) * st.sheet.manaDemand * period({ sheet: st.sheet }, def);
+    else if (gx && ref > 0) n = ref * num((gx.fracBy || {})[def.id], num(gx.fracOfRefCost, 0.26));
     return Math.round(Math.max(num(g.gainMin, 0), n) * 10) / 10;
   }
   function gainOf(p, id, link) {
     var def = skillDef(id); if (!def) return 0;
     var g = G(), n = gainOfRank(def, rankOf(p, id));
     if (link && link.len > 1 && link.idx === link.len - 1) n *= num(g.chainDoneGainMul, 1);
+    var x = EC(), lb = x && x.lowBoost, st = state();
+    if (lb && st && st.sheet && st.player && (st.player.mana || 0) < num(lb.below, 0) * (st.sheet.mana || 1)) n *= num(lb.mul, 1);
     return Math.round(n * 10) / 10;
   }
   function foeNear(e) {
@@ -187,9 +204,10 @@
   function gain(e, id, link) {
     if (!on() || !e || !e.player || !e.sheet) return 0;
     if (!foeNear(e)) return 0;
-    var p = e.player, n = gainOf(p, id, link), before = p.mana || 0;
+    var p = e.player, n = gainOf(p, id, link), before = p.mana || 0, xg = EC();
+    if (xg && xg.genCap) { var gg = Math.min(n, gbucket); gbucket -= gg; n = gg; } /* v91r option: generators together can build at most genCap.perSec Focus per second (burst = burstSec of it) */
     p.mana = Math.min(e.sheet.mana || 0, before + n);
-    var got = p.mana - before; api.gains += got; return got;
+    var got = p.mana - before; api.gains += got; api.gainsRaw = (api.gainsRaw || 0) + n; return got;
   }
   // Qs (a generator cast another way: tests, hotkeys) still builds the resource
   function afterCast(e, def) { if (on() && def && isGen(def.id) && !cur) gain(e, def.id, null); }
@@ -245,6 +263,9 @@
     var st = G().strike || {}, gv = st.gain || [5, 0.25], hi = 0;
     if (p && p.tree && p.tree.pts) for (var k in p.tree.pts) hi = Math.max(hi, p.tree.pts[k] || 0);
     var rank = Math.max(1, Math.min(20, Math.round(Math.min(hi, 40) / 2)));
+    var x2 = EC(), gx2 = x2 && x2.gain, s2 = state(), ref2 = s2 && s2.sheet ? s2.sheet.manaRef : 0;
+    if (gx2 && gx2.mode === "flat") return num(gx2.flat, 20);
+    if (gx2 && ref2 > 0) return Math.round(ref2 * num(gx2.fracOfRefCost, 0.26) * 10) / 10;
     return Math.round((gv[0] + (rank - 1) * (gv[1] || 0)) * num(st.gainMul, num(G().gainMul, 2)) * 10) / 10;
   }
   function strikeHit(e) {
@@ -252,19 +273,88 @@
     if (!foeNear(e)) return 0;
     var p = e.player, before = p.mana || 0;
     p.mana = Math.min(e.sheet.mana || 0, before + strikeGainOf(p));
-    api.gains += p.mana - before; return p.mana - before;
+    api.gains += p.mana - before; api.gainsRaw = (api.gainsRaw || 0) + strikeGainOf(p); return p.mana - before;
   }
   function gainAfter(e, lk) { var save = cur; cur = lk; try { gain(e, lk.id, lk); } finally { cur = save; } }
-  function tick(dt) { clock += dt || 0; }
+  function tick(dt) {
+    clock += dt || 0;
+    var x = EC(); if (x && x.genCap) { var gc = num(x.genCap.perSec, 1e9); gbucket = Math.min(Math.max(0, num(x.genCap.burstSec, 1.5)) * gc, gbucket + gc * (dt || 0)); }
+    if (x && x.other) { var cap = num(x.other.capPerSec, 1e9), burst = Math.max(0, num(x.other.burstSec, 3)) * cap; bucket = Math.min(burst, bucket + cap * (dt || 0)); }
+  }
+  /* v91q: every Focus inflow that is NOT a generator cast or passive regen (Heat Draw, Focus per kill, kindled / Kept Hum / sigil gains, Focus stolen per hit) goes through here.
+     A token bucket (other.capPerSec, other.burstSec) means those sources together can never out-earn the generators; economy off = full amount. */
+  var gbucket = 1e9, bucket = 1e9, otherGiven = 0, otherAsked = 0;
+  function give(e, amount, src) {
+    var x = EC(); amount = +amount || 0;
+    if (!x || !x.other || amount <= 0) return amount;
+    var mul = num((x.other.srcMul || {})[src], 1), ask = amount * mul, got = Math.min(ask, bucket);
+    bucket -= got; otherAsked += ask; otherGiven += got; api.otherGiven = otherGiven; api.otherAsked = otherAsked;
+    return got;
+  }
 
   // ---- sheet / bar / potions ----------------------------------------------------------------------------------------
   function postSheet(p, sheet) {
     if (!on() || !sheet) return sheet;
     sheet.manaRegenRaw = sheet.manaRegen;
     sheet.manaRegen = (sheet.manaRegen || 0) * num(R().regenMul, 1);
+    var x = EC();
+    if (x) {
+      /* v91q: Energy -> regen knob. The vanilla sheet adds ene x 0.03 Focus/s (before regenMul); regen.energyMul scales just that part (0 = Energy no longer regenerates Focus) */
+      if (x.regen && x.regen.energyMul != null) {
+        var ep = num(x.regen.energyPer, 0.03) * (sheet.ene || 0);
+        sheet.manaRegen = Math.max(0, sheet.manaRegenRaw - ep * (1 - num(x.regen.energyMul, 1))) * num(R().regenMul, 1);
+      }
+      if (x.regen && x.regen.base != null) { /* v91r: regen = base + gear / tree "+Focus per second" (as printed) + Energy x energyPer x energyMul (0 = Energy gives none) */
+        var rr = sheet.manaRegenRaw - 0.75 - 0.03 * (sheet.ene || 0), eg = num(x.regen.energyPer, 0.03) * (sheet.ene || 0) * num(x.regen.energyMul, 0);
+        sheet.manaRegen = Math.max(0, num(x.regen.base, 0.3) + Math.max(0, rr) + eg) * num(R().regenMul, 1);
+      }
+      if (x.regen && x.regen.fixed != null) sheet.manaRegen = num(x.regen.fixed, 0);
+      if (x.regenCapPerSec != null) sheet.manaRegen = Math.min(sheet.manaRegen, num(x.regenCapPerSec, 1e9));
+      var pc = x.pool, ref = (pc || (x.gain && x.gain.mode === "demand")) ? refCost(p, sheet) : 0;
+      sheet.manaRef = ref; if (x.gain && x.gain.mode === "demand") sheet.manaDemand = barDemand(p, sheet);
+      if (pc && (ref > 0 || pc.mode === "fixed")) { /* pool = a band measured in casts of this hero's own spenders: raw Focus (Energy, level, gear) moves it inside the band only */
+        var lo = num(pc.minCasts, 4) * ref, hi = num(pc.maxCasts, 7) * ref, raw = sheet.mana || 0;
+        sheet.manaRaw = raw; sheet.manaRef = ref;
+        if (x.gain && x.gain.mode === "demand") sheet.manaDemand = barDemand(p, sheet);
+        sheet.mana = Math.round(raw <= lo ? lo : lo + (hi - lo) * (1 - Math.exp(-(raw - lo) / (num(pc.softCasts, 8) * ref))));
+        /* v91q: mode "energy": the pool is minCasts of your own spenders plus up to (maxCasts - minCasts) more, earned only by Energy (casts = min + (max-min) x (1 - e^(-Energy / energyHalf))). Gear / tree flat Focus no longer sets the pool. */
+        if (pc.mode === "fixed") { /* v91r: the pool is a flat number. Energy, level, paragon and %Focus do nothing; flat "+Focus" from gear and trees adds 1:1 up to gearCap */
+          var gm = sheet.mods && sheet.mods.mana || 0;
+          sheet.mana = Math.round(num(pc.fixed, 100) + Math.max(0, Math.min(num(pc.gearCap, 0), gm)));
+        }
+        if (pc.mode === "energy") { var f = 1 - Math.exp(-Math.max(0, sheet.ene || 0) / num(pc.energyHalf, 600)); sheet.mana = Math.round((num(pc.minCasts, 3) + (num(pc.maxCasts, 5) - num(pc.minCasts, 3)) * f) * ref); }
+      }
+    }
     sheet.genspend = true;
     return sheet;
   }
+  // the average Focus cost of this hero's spenders (bar skills + the active ultimate): the yardstick for the pool band
+  function refCost(p, sheet) {
+    var ids = ((p && p.bar) || []).filter(Boolean).slice(), T = trees();
+    if (T && T.ultOf) { var u = T.ultOf(p); if (u && ids.indexOf(u) < 0) ids.push(u); }
+    var s = 0, n = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var d = skillDef(ids[i]); if (!d || d.type !== "active" || isGen(d.id)) continue;
+      var r = (sheet && sheet.ranks && sheet.ranks[d.id]) || (p.skills && p.skills[d.id]) || 1, c = cost(d, r, legacyCost(d, r));
+      if (c > 0) { s += c; n++; }
+    }
+    return n ? s / n : 0;
+  }
+  // v91q: what this hero's spenders cost per second when every one is cast on cooldown: sum of cost / cooldown over the bar and the active ultimate
+  function barDemand(p, sheet) {
+    var ids = ((p && p.bar) || []).filter(Boolean).slice(), T = trees(), s = 0;
+    if (T && T.ultOf) { var u = T.ultOf(p); if (u && ids.indexOf(u) < 0) ids.push(u); }
+    var fcr = (sheet && sheet.fcr) || 0, cdr = (sheet && sheet.cdr) || 0;
+    for (var i = 0; i < ids.length; i++) {
+      var d = skillDef(ids[i]); if (!d || d.type !== "active" || isGen(d.id)) continue;
+      var r = (sheet && sheet.ranks && sheet.ranks[d.id]) || (p.skills && p.skills[d.id]) || 1, c = cost(d, r, legacyCost(d, r));
+      var cd = Math.max(0.5, baseCd(d) * (100 / (100 + fcr * 0.45)) * (1 - cdr / 100));
+      if (c > 0) s += c / cd;
+    }
+    return s;
+  }
+  /* v91r: Focus stolen per hit. Vanilla = damage x leech fraction (thousands of Focus on a 100 pool); with the economy on it is leech fraction x max Focus per hit (3% = 3 Focus), then shares the other-inflow cap */
+  function leech(dmg, frac, sheet) { var x = EC(); if (!x || !x.leechOfMax) return (dmg || 0) * (frac || 0); return (frac || 0) * ((sheet && sheet.mana) || 0); }
   function barOk(id) { return !isGen(id); }
   function cleanBar(p) {
     if (!on() || !p) return false;
@@ -298,16 +388,17 @@
   function headTag(def, rank, p) {
     if (!on() || !def || def.type !== "active") return null;
     if (isGen(def.id)) return txt("genTag") + " \u00b7 " + txt("genGain", { n: fmt(gainOf(p, def.id, null) || gainOfRank(def, rank)) });
-    return txt("spenderTag") + " \u00b7 " + txt("cost", { n: fmt(cost(def, rank, legacyCost(def, rank))) });
+    var cc = cost(def, rank, legacyCost(def, rank));
+    return cc > 0 ? txt("spenderTag") + " \u00b7 " + txt("cost", { n: fmt(cc) }) : txt("spenderTag");
   }
   function fmt(n) { n = +n || 0; return String(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10); } // v90g: whole numbers from 10 up (Focus +35, not +35.2)
   function lines(def, rank, p) {
     if (!on() || !def || def.type !== "active") return [];
     var out = [];
     if (isGen(def.id)) {
-      out.push(txt("genLine", { n: fmt(gainOfRank(def, rank)) }));
+      var gl = txt("genLine", { n: fmt(gainOfRank(def, rank)) }); if (gl && gl !== "genLine") out.push(gl); /* v91r: the head tag already shows the Focus per hit, so genLine is empty */
       out.push(txt("chainSingle", { pct: Math.round((num(G().singleDmgMul, 1) - 1) * 100) }));
-      out.push(txt("chainDone", { pct: Math.round((num(G().chainDoneDmgMul, 1) - 1) * 100), gain: Math.round((num(G().chainDoneGainMul, 1) - 1) * 100) }));
+      out.push(txt("chainDone", { pct: Math.round((num(G().chainDoneDmgMul, 1) - 1) * 100), gain: Math.round((num(G().chainDoneGainMul, 1) - 1) * 100), n: fmt(gainOfRank(def, rank) * num(G().chainDoneGainMul, 1)) }));
     } else {
       var im = impact(def.id); if (Math.abs(im - 1) > 0.001) out.push(txt("impact", { x: fmt(im) }));
     }
@@ -406,8 +497,8 @@
   Object.assign(api, {
     on: on, attach: attach, data: D, txt: txt, resName: resName,
     isGen: isGen, allGens: allGens, genOfTree: genOfTree, owned: owned, chain: chain, picked: picked, toggle: toggle, setChain: setChain, next: next,
-    cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, castMulAt: castMulAt, castParts: castParts, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
-    strikeStep: strikeStep, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, barOk: barOk, cleanBar: cleanBar,
+    give: give, econ: EC, refCost: refCost, cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, castMulAt: castMulAt, castParts: castParts, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
+    strikeStep: strikeStep, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, leech: leech, barOk: barOk, cleanBar: cleanBar,
     potMode: potMode, manaPotsOn: manaPotsOn, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
     _reset: function () { chainIdx = 0; lastGenAt = -1e9; },
     get chainIdx() { return chainIdx; }

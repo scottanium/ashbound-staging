@@ -16,7 +16,7 @@
     if (!e.world || (e.world.monsters || []).indexOf(t) < 0) return; /* monsters only: not friends, summons or the hero */
     var lk = sh.lifeOnKill || 0, mk = sh.manaOnKill || 0;
     if (lk > 0) { if (root.ABSustain && ABSustain.applyLife) ABSustain.applyLife(e, lk, { kind: "kill", target: t }); else pl.hp = Math.min(sh.life, pl.hp + lk); }
-    if (mk > 0) pl.mana = Math.min(sh.mana, (pl.mana || 0) + mk);
+    if (mk > 0) pl.mana = Math.min(sh.mana, (pl.mana || 0) + (root.ABGen && ABGen.give ? ABGen.give(e, mk, "kill") : mk));
   }
   function slotClass(it) { var c = P().slotClass || {}; return c[it && it.slot] || c[it && it.kind] || "armor"; }
   function weightOf(d, it) {

@@ -724,7 +724,7 @@
     for (const id of Object.keys(m._sigs)) {
       const s = m._sigs[id]; if (!(s.t > 0)) continue; const g = sigOf(treeDef(id)); if (!g) continue;
       if (g.leech && e.sheet) { const h = ev.amount * g.leech / 100 * s.n; p.hp = Math.min(e.sheet.life, (p.hp || 0) + h); }
-      if (g.mana && e.sheet) p.mana = Math.min(e.sheet.mana, (p.mana || 0) + g.mana * s.n);
+      if (g.mana && e.sheet) p.mana = Math.min(e.sheet.mana, (p.mana || 0) + (root.ABGen && root.ABGen.give ? root.ABGen.give(e, g.mana * s.n, "sigil") : g.mana * s.n));
     }
   }
   function sigKilled(ev, e) {
@@ -1551,7 +1551,7 @@
           if (stacks > 0) {
             const hp = ((skillDef("heat_draw") || {}).params) || {};
             const mana = (hp.manaOnKindled || 0) + (hp.manaOnKindledPerStack || 0) * stacks + (hp.manaOnKindledPerRank || 0) * hdr;
-            if (mana > 0) { e.player.mana = Math.min(e.sheet.mana, (e.player.mana || 0) + mana); api.heatDrawMana = (api.heatDrawMana || 0) + mana; }
+            if (mana > 0) { const gm = root.ABGen && root.ABGen.give ? root.ABGen.give(e, mana, "heat") : mana; e.player.mana = Math.min(e.sheet.mana, (e.player.mana || 0) + gm); api.heatDrawMana = (api.heatDrawMana || 0) + gm; }
           }
         }
         if (ev.kind === "attack" && hasBuff(e.player, "avatar_of_the_kiln")) {

@@ -562,6 +562,7 @@
     if (!p || !amount) return 0;
     var cap = sh && sh.mana || p.mana || 0;
     var before = p.mana || 0;
+    if (root.ABGen && root.ABGen.give) amount = root.ABGen.give(state, amount, "effect"); /* v91q: Focus per kill / kindled gains share the other-inflow budget */
     p.mana = Math.min(cap, before + amount);
     return p.mana - before;
   }

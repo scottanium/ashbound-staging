@@ -164,7 +164,7 @@
     var out = [], ps = parseLines(side.lines);
     var f = focusNum(side.gTag);
     /* v90p: a skill that costs only life (no Focus, params.lifePct, e.g. Blood for Iron) shows its life price instead of "0 Focus" */
-    var lp = ctx.d && ctx.d.params && ctx.d.params.lifePct, lifeOnly = f != null && !ctx.isGen && +f === 0 && lp > 0;
+    var lp = ctx.d && ctx.d.params && ctx.d.params.lifePct, lifeOnly = (f == null || +f === 0) && !ctx.isGen && lp > 0; /* v91r: a flat-0 spender shows no number in its tag, so f is null */
     if (lifeOnly) out.push({ k: "Focus", label: T("costLabel"), val: T("lifeCost", { n: lp }) || (lp + "% life") });
     else if (f != null && (ctx.isGen || +f !== 0)) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") }); /* v91d: a zero cost says nothing, so no "Cost 0 Focus" chip */
     var hasCd = false;

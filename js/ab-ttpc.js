@@ -273,7 +273,7 @@
       deal(e, cur, procPacket("light", base, "unrung"));
       ring(e, cur.x, cur.y, 0.8, "#c8d8ff");
       var kh = cwCap(p, "unrung"); /* v90d The Kept Hum */
-      if (kh) { var mm = (e.sheet && e.sheet.mana) || 0, add = mm * (kh.manaPct || 1) / 100, before = p.mana || 0; p.mana = Math.min(mm, before + add); stats.humMana += p.mana - before; }
+      if (kh) { var mm = (e.sheet && e.sheet.mana) || 0, add = mm * (kh.manaPct || 1) / 100, before = p.mana || 0; if (window.ABGen && ABGen.give) add = ABGen.give(e, add, "hum"); p.mana = Math.min(mm, before + add); stats.humMana += p.mana - before; }
       stats.lightning++;
       // linger
       S.pools.push({ x: cur.x, y: cur.y, r: c.lingerRadius || 1.3, t: c.lingerSec || 3, tick: 0.05, every: c.lingerEvery || 0.6, dmg: base * (c.lingerPct || 15) / 100 * ((c.lingerEvery || 0.6) / 1), el: "light", color: "#a8c4ff", tag: "unrung" });
