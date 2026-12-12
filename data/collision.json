@@ -88,6 +88,19 @@
     "min": 0.24,
     "max": 0.62,
     "default": 0.34,
-    "bySprite": {}
+    "bySprite": {},
+    "small": {
+      "about": "v91s (Scott pt1618u): a solid TREE/ROCK obstacle drawn lower than maxHeight tiles (props3d height x size variant) does not block when it stands alone (at most maxSolidNeighbours of its 4 side neighbours solid). bySprite name:true always walk-over when alone, name:false always blocks. on:false = v91q.",
+      "on": true,
+      "maxHeight": 0.6,
+      "maxSolidNeighbours": 1,
+      "bySprite": {}
+    },
+    "slide": {
+      "about": "v91s: slide along obstacles instead of sticking (js/ab-move.js tangent). headOn = cos of the angle counted as a head-on push into a round prop; nudge = sidestep toward the open side as a share of the step. on:false = v91q axis slide.",
+      "on": true,
+      "headOn": 0.94,
+      "nudge": 0.6
+    }
   }
 }

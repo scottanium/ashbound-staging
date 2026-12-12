@@ -6,7 +6,46 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
-  "v91p": {
+    "v91s": {
+      "title": "What's new in v91s",
+      "intro": "Your hero and the monsters sit in the world better, and you stop catching on little things on the ground. No numbers changed.",
+      "lookAt": [
+        {
+          "what": "Shadows",
+          "where": "Walk around town or a rift and watch your feet and the monsters' feet.",
+          "feel": "A soft shadow sits right under everyone's feet, so they stand on the ground instead of hovering over a dark disc. Little puffs of ash kick up where your feet land."
+        },
+        {
+          "what": "Small rocks and drifts",
+          "where": "Run through the wild zones and rifts past lone small rocks and salt drifts.",
+          "feel": "You walk over lone low rocks and drifts instead of stopping on them. Big rocks, trees and walls still block."
+        },
+        {
+          "what": "Sliding past things",
+          "where": "Run at an angle into a tree, rock, wall or house.",
+          "feel": "You slide along it and keep going instead of sticking."
+        }
+      ],
+      "items": [
+        {
+          "id": "ground-shadow",
+          "text": "Soft shadows under the hero and monsters, right at their feet."
+        },
+        {
+          "id": "ground-dust",
+          "text": "Small ash puffs kick up from your footsteps."
+        },
+        {
+          "id": "ground-snag",
+          "text": "Lone small rocks and drifts no longer stop you."
+        },
+        {
+          "id": "ground-slide",
+          "text": "You slide along trees, rocks and walls instead of getting stuck."
+        }
+      ]
+    },
+    "v91p": {
       "title": "What's new in v91p",
       "intro": "Blood for Iron now uses the bubble shield look, and the skill and Strike circles are back to their v91k size with the icons filling them again. No numbers changed.",
       "lookAt": [
@@ -27,7 +66,7 @@
         }
       ]
     },
-  "v91o": {
+    "v91o": {
       "title": "What's new in v91o",
       "intro": "Continue on the title screen now opens a character select screen with all your heroes. Saves are unchanged.",
       "lookAt": [
@@ -44,7 +83,7 @@
         }
       ]
     },
-  "v91n": {
+    "v91n": {
       "title": "What's new in v91n",
       "intro": "Skill icons are back to their old size, the Warden's Anvil Bash, Bellows Rush, Vigil and Blood for Iron get new painted effects, and the title screen has a painted kiln. No numbers changed.",
       "lookAt": [
@@ -73,11 +112,11 @@
           "where": "Cinder Warden, cast it and watch.",
           "feel": "Helm, shoulders, chest, forearms, waist and legs each slam onto their own spot one after another with a clang and sparks, then a glint sweeps over the armor. Open with ?bfi=bubble to compare the shell look, ?bfi=pieces to go back."
         },
-      {
-        "what": "Title screen and app icon",
-        "where": "Open the game; add it to your home screen again to see the new icon.",
-        "feel": "A painted stone kiln with a living fire, glow, embers and smoke between the logo and the menu. The app icon is a burning kiln arch."
-      }
+        {
+          "what": "Title screen and app icon",
+          "where": "Open the game; add it to your home screen again to see the new icon.",
+          "feel": "A painted stone kiln with a living fire, glow, embers and smoke between the logo and the menu. The app icon is a burning kiln arch."
+        }
       ],
       "items": [
         {
@@ -167,24 +206,56 @@
       "title": "What's new in v91k",
       "intro": "Rift fixes for the top tiers, and Kiln's Due gets a cleave.",
       "lookAt": [
-        { "what": "Kiln's Due cleave", "where": "Your Kiln's Due Warden in a T32 rift.", "feel": "Packs go down a bit faster: each hit splashes the other foes next to its target. The item card shows the numbers." },
-        { "what": "Rift stone at the top tier", "where": "Rift stone, with your best tier at 32.", "feel": "The line under the board says \"Top tier for now.\"" }
+        {
+          "what": "Kiln's Due cleave",
+          "where": "Your Kiln's Due Warden in a T32 rift.",
+          "feel": "Packs go down a bit faster: each hit splashes the other foes next to its target. The item card shows the numbers."
+        },
+        {
+          "what": "Rift stone at the top tier",
+          "where": "Rift stone, with your best tier at 32.",
+          "feel": "The line under the board says \"Top tier for now.\""
+        }
       ],
       "items": [
-        { "id": "kd_cleave", "text": "Kiln's Due: your hits also strike every other foe within 1.8 tiles of the target for 25% of the damage dealt, as fire, so it clears packs about as fast as Dawnkiln Brand. The card now lists Brand and Ember skills (1.1x) and Iron Call / Anvil Bash (1.2x) on their own; while tanking all of them deal 1.1x." },
-        { "id": "rift_top", "text": "Rift stone: at the last tier (32) the panel says \"Top tier for now.\" instead of promising a next tier." },
-        { "id": "rift_reach", "text": "Rifts: monsters no longer spawn in a walled-off pocket you cannot walk to (about 1 rift in 11 could not be cleared)." },
-        { "id": "rift_curve", "text": "Rift tiers above 32 (not open yet): boss life now rises smoothly from tier to tier (no spike at tier 36), and monsters keep hitting harder past tier 32. Tier 32 and below are unchanged." }
+        {
+          "id": "kd_cleave",
+          "text": "Kiln's Due: your hits also strike every other foe within 1.8 tiles of the target for 25% of the damage dealt, as fire, so it clears packs about as fast as Dawnkiln Brand. The card now lists Brand and Ember skills (1.1x) and Iron Call / Anvil Bash (1.2x) on their own; while tanking all of them deal 1.1x."
+        },
+        {
+          "id": "rift_top",
+          "text": "Rift stone: at the last tier (32) the panel says \"Top tier for now.\" instead of promising a next tier."
+        },
+        {
+          "id": "rift_reach",
+          "text": "Rifts: monsters no longer spawn in a walled-off pocket you cannot walk to (about 1 rift in 11 could not be cleared)."
+        },
+        {
+          "id": "rift_curve",
+          "text": "Rift tiers above 32 (not open yet): boss life now rises smoothly from tier to tier (no spike at tier 36), and monsters keep hitting harder past tier 32. Tier 32 and below are unchanged."
+        }
       ]
     },
     "v91h": {
       "title": "What's new in v91h",
       "intro": "Rifts get three looks by tier, buff and debuff icons are fixed, the mini map is redrawn, and the blue resource is called Focus everywhere.",
       "items": [
-        { "id": "rift_themes", "text": "Rifts change look by tier: Cinder (tiers 1-10), Bloodglass (11-21) and Voidfire (22+), each with its own floor, pillars and brighter themed rim walls and boulders. A shrine name plate now only shows while its shrine can be seen." },
-        { "id": "buff_debuff_icons", "text": "Buff and debuff icons: Shield Down shows its cracked-shield icon, and Iron Spent, the shrine buffs and item wards now have their own icons." },
-        { "id": "focus_wording", "text": "Leftover labels for the blue resource now say Focus everywhere." },
-        { "id": "minimap", "text": "Mini map rework: a smooth painted-style map in the top-right with clear markers for you, monsters, exits, waypoints and the quest target, and a dashed outline of unexplored ground. Journal > Map now shows the whole zone on one screen." }
+        {
+          "id": "rift_themes",
+          "text": "Rifts change look by tier: Cinder (tiers 1-10), Bloodglass (11-21) and Voidfire (22+), each with its own floor, pillars and brighter themed rim walls and boulders. A shrine name plate now only shows while its shrine can be seen."
+        },
+        {
+          "id": "buff_debuff_icons",
+          "text": "Buff and debuff icons: Shield Down shows its cracked-shield icon, and Iron Spent, the shrine buffs and item wards now have their own icons."
+        },
+        {
+          "id": "focus_wording",
+          "text": "Leftover labels for the blue resource now say Focus everywhere."
+        },
+        {
+          "id": "minimap",
+          "text": "Mini map rework: a smooth painted-style map in the top-right with clear markers for you, monsters, exits, waypoints and the quest target, and a dashed outline of unexplored ground. Journal > Map now shows the whole zone on one screen."
+        }
       ]
     },
     "v91f": {
@@ -233,9 +304,18 @@
         }
       ],
       "items": [
-        { "id": "qb_charms", "text": "Quick build fills the charm pouch with 12 Legendary Tablets (item level 54 at level 50) for every subclass. Below level 50 it only uses cells that are open and the best rarity that level allows." },
-        { "id": "qb_stat", "text": "Quick build gear rolls Dexterity, Energy and Vitality lines for the Stalker, Caller, Chanter keep, Warden tank and Reaver edge builds." },
-        { "id": "qb_sockets", "text": "Quick build puts the best runes in any socket a worn piece has. Uniques, sets and jewelry cannot have sockets, so the 15 builds have none to fill." }
+        {
+          "id": "qb_charms",
+          "text": "Quick build fills the charm pouch with 12 Legendary Tablets (item level 54 at level 50) for every subclass. Below level 50 it only uses cells that are open and the best rarity that level allows."
+        },
+        {
+          "id": "qb_stat",
+          "text": "Quick build gear rolls Dexterity, Energy and Vitality lines for the Stalker, Caller, Chanter keep, Warden tank and Reaver edge builds."
+        },
+        {
+          "id": "qb_sockets",
+          "text": "Quick build puts the best runes in any socket a worn piece has. Uniques, sets and jewelry cannot have sockets, so the 15 builds have none to fill."
+        }
       ]
     },
     "v91d": {
@@ -249,12 +329,30 @@
         }
       ],
       "items": [
-        { "id": "gear_attr", "text": "Strength, Dexterity, Vitality and Energy lines on gear grow with item level and rarity. The item card shows the real number." },
-        { "id": "paragon_pts", "text": "Paragon levels give 3 stat points instead of 5, so your level 50 total stays about the same." },
-        { "id": "refund", "text": "Characters with Paragon levels get all their stat points back once, to spend again." },
-        { "id": "energy_lines", "text": "Ashen Energy lines top out at 8 (staffs 10) and other Ashen stat lines at 10 (staffs 12)." },
-        { "id": "kd", "text": "Kiln's Due: Brand and Ember skills get 1.1x (was 1.2x). Iron Call, Anvil Bash and tanking are unchanged." },
-        { "id": "spark", "text": "Cinder Spark deals 290% (was 320%), because Energy gear now adds much more Energy." }
+        {
+          "id": "gear_attr",
+          "text": "Strength, Dexterity, Vitality and Energy lines on gear grow with item level and rarity. The item card shows the real number."
+        },
+        {
+          "id": "paragon_pts",
+          "text": "Paragon levels give 3 stat points instead of 5, so your level 50 total stays about the same."
+        },
+        {
+          "id": "refund",
+          "text": "Characters with Paragon levels get all their stat points back once, to spend again."
+        },
+        {
+          "id": "energy_lines",
+          "text": "Ashen Energy lines top out at 8 (staffs 10) and other Ashen stat lines at 10 (staffs 12)."
+        },
+        {
+          "id": "kd",
+          "text": "Kiln's Due: Brand and Ember skills get 1.1x (was 1.2x). Iron Call, Anvil Bash and tanking are unchanged."
+        },
+        {
+          "id": "spark",
+          "text": "Cinder Spark deals 290% (was 320%), because Energy gear now adds much more Energy."
+        }
       ]
     },
     "v91c": {
@@ -320,18 +418,18 @@
           "id": "quick_step",
           "text": "Quick Step's Faster Run now adds on top of the 80% gear cap, up to +150% total, and its tooltip shows the real gain."
         },
-  {
-   "id": "stat_bulk",
-   "text": "Character sheet: hold + to add stat points fast, or tap +10. Hold a stat's name to preview what one more point changes."
-  },
-  {
-   "id": "tip_numbers",
-   "text": "Skill tooltips for every class now show their real numbers: durations, slows, heals per stack, stack caps and i-frames."
-  },
-  {
-   "id": "roll_editor",
-   "text": "Test Vendor: set unique rolls (Min, Max, Reroll, All max), Buy max rolls, and a Max item level button (54, or 80 for class weapons)."
-  }
+        {
+          "id": "stat_bulk",
+          "text": "Character sheet: hold + to add stat points fast, or tap +10. Hold a stat's name to preview what one more point changes."
+        },
+        {
+          "id": "tip_numbers",
+          "text": "Skill tooltips for every class now show their real numbers: durations, slows, heals per stack, stack caps and i-frames."
+        },
+        {
+          "id": "roll_editor",
+          "text": "Test Vendor: set unique rolls (Min, Max, Reroll, All max), Buy max rolls, and a Max item level button (54, or 80 for class weapons)."
+        }
       ]
     },
     "v91b": {

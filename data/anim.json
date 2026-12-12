@@ -277,7 +277,7 @@
       "idleHyst": 0.4,
       "runHyst": 0.12
     },
-        "attackCommit": {
+    "attackCommit": {
       "on": true,
       "dur": 0.25,
       "speedMul": 0.35,
@@ -285,15 +285,46 @@
       "basic": 0.35,
       "basicRanged": 0.5,
       "perBehavior": {
-        "dash": 1, "ward": 1, "summon": 1, "vigil": 1, "command": 1, "tree_avatar": 1, "tree_bulwark": 1, "tree_veil": 1, "tree_rally": 1,
-        "tree_still_water": 1, "tree_colossus": 1, "projectile": 0.5
+        "dash": 1,
+        "ward": 1,
+        "summon": 1,
+        "vigil": 1,
+        "command": 1,
+        "tree_avatar": 1,
+        "tree_bulwark": 1,
+        "tree_veil": 1,
+        "tree_rally": 1,
+        "tree_still_water": 1,
+        "tree_colossus": 1,
+        "projectile": 0.5
       },
       "perSkill": {
-        "ash_strike": 0.5, "salt_cut": 0.5, "open_vein": 0.5,
-        "pyre_arc": 0.3, "red_line": 0.3, "parting_cut": 0.3, "kiln_hook": 0.3, "from_the_dark": 0.3,
-        "anvil_bash": { "speedMul": 0.2, "dur": 0.35 }, "red_reckoning": { "speedMul": 0.2, "dur": 0.35 }
+        "ash_strike": 0.5,
+        "salt_cut": 0.5,
+        "open_vein": 0.5,
+        "pyre_arc": 0.3,
+        "red_line": 0.3,
+        "parting_cut": 0.3,
+        "kiln_hook": 0.3,
+        "from_the_dark": 0.3,
+        "anvil_bash": {
+          "speedMul": 0.2,
+          "dur": 0.35
+        },
+        "red_reckoning": {
+          "speedMul": 0.2,
+          "dur": 0.35
+        }
       },
-      "exempt": ["furnace_flurry", "brine_flurry", "vanish", "rally", "sear_step", "glass_step", "salt_feint"]
+      "exempt": [
+        "furnace_flurry",
+        "brine_flurry",
+        "vanish",
+        "rally",
+        "sear_step",
+        "glass_step",
+        "salt_feint"
+      ]
     },
     "dir": {
       "on": true,
@@ -310,7 +341,61 @@
       "accel": 30,
       "decel": 40,
       "scriptedSpeed": 7,
-    "sleep": 0.15
+      "sleep": 0.15
+    }
+  },
+  "grounding": {
+    "about": "v91s (Scott pt1618u, 'gliding on top of the map'): contact shadow under hero and monsters (js/ab-anim.js groundShadow, called from index.html Cn). shadow: rx = half width as a share of the sprite size the game passes (old shadow 0.4), squash = height/width, dy = px below the feet (old 3-5), alpha = overall darkness, stops = radial gradient [pos, alpha], core = tight contact shadow (rx share of the main one, alpha). lowAlpha = the flat Low FX ellipse. on:false = old shadow.",
+    "on": true,
+    "shadow": {
+      "on": true,
+      "rx": 0.44,
+      "squash": 0.36,
+      "dy": 0,
+      "minRx": 6,
+      "minRy": 2.5,
+      "alpha": 0.62,
+      "stops": [
+        [
+          0,
+          1
+        ],
+        [
+          0.4,
+          0.75
+        ],
+        [
+          0.72,
+          0.3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "core": {
+        "rx": 0.45,
+        "alpha": 0.45
+      },
+      "lowAlpha": 0.32
+    },
+    "dust": {
+      "about": "v91s footstep dust: ash puff at each footfall (at = walk-cycle phases), life s, r0/r1 start/end radius in tiles, alpha, color 'r,g,b', minSpeed tiles/s, mobs (monsters too), mobChance per footfall, mobSize, max puffs alive. Off on Low FX or particles off.",
+      "on": true,
+      "at": [
+        0.15,
+        0.65
+      ],
+      "life": 0.45,
+      "r0": 0.06,
+      "r1": 0.2,
+      "alpha": 0.32,
+      "color": "120,104,92",
+      "minSpeed": 1.2,
+      "mobs": true,
+      "mobChance": 0.5,
+      "mobSize": 0.8,
+      "max": 24
     }
   }
 }
