@@ -1,3 +1,4 @@
+// v91u: staging build = v91t + passive ultimates are toggles (Scott Dec 12): the 7 passive ultimates switch on / off from the ULT button, drain Focus every second while on (never life), ramp from 10% to full strength over 10 s and reset when switched off or when Focus nearly runs out; the 8 active ultimates are unchanged. New js/ab-ulttoggle.js + data/ult-toggle.json; also fixes The Live Bell reading the old Energy pool. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v91u.
 // v91t: staging build = v91r + ring fix: the skill / Strike ember ring is ONE single thin line again (v91p drew two rings, an outer band plus an inner line with a dark gap) and the skill / Strike pictures fill the circle up to the ring. Visual only. Bumps the sw cache via config.js VERSION v91t.
 // v91r: staging build = v91s (grounding) + the Focus numbers rebase (Scott Dec 12): flat 100 Focus pool, flat per-skill spender costs (ultimates 60), generators +20 per cast with a 24/s build cap, Energy adds no Focus or regen, other Focus inflows capped at 3/s. Data plus ab-genspend.js; saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v91r.
 // v91s: staging build = v91p + grounding (no v91q ring files; the redone v91q ships on its own) (Scott pt1618u): soft contact shadows under hero and monsters, lone low props no longer block, slide along obstacles instead of sticking, footstep ash puffs. Movement / visual only. Bumps the sw cache via config.js VERSION v91s.
@@ -263,6 +264,7 @@ self.addEventListener('install', (event) => {
     './js/ab-combat.js',
     './data/combat.json',
     './js/ab-genspend.js',
+    './js/ab-ulttoggle.js',
     './js/ab-hudskin.js',
     './data/hudskin.json',
     './js/ab-titleart.js',
@@ -271,6 +273,7 @@ self.addEventListener('install', (event) => {
     './data/charsel.json',
     './assets/title/kiln.webp',
     './data/genspend.json',
+    './data/ult-toggle.json',
     './js/ab-actions.js',
     './data/actions.json',
     './js/ab-ttpc.js',
