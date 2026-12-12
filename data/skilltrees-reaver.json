@@ -384,7 +384,7 @@
         "window": 4,
         "cap": 140,
         "activateAt": 170,
-        "dmgScale": 6,
+        "dmgScale": 1.1,
         "dmgExp": 0.75
       }
     },

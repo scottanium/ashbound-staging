@@ -48,7 +48,7 @@
    }
   },
   "thousandfold_venom": {
-   "drain": 12,
+   "drain": 8,
    "ramp": {
     "maxStacks": 1
    }

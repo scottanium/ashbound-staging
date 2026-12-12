@@ -6,6 +6,31 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v91v": {
+   "title": "What's new in v91v",
+   "intro": "Unbroken Pace is tamed and Eightfold Rot finally pays off.",
+   "lookAt": [
+    {
+     "what": "Eightfold Rot (Briar Stalker ultimate)",
+     "where": "Turn it on with the ULT button, then poison a boss with Needle or Spit.",
+     "feel": "The poison now ticks for several times what a single dose did, instead of less."
+    }
+   ],
+   "items": [
+    {
+     "id": "tempo-nerf",
+     "text": "Unbroken Pace: the bonus attack damage past +170% attack speed is much smaller (scale 1.1, was 6). Its drain stays 8 Focus per second."
+    },
+    {
+     "id": "venom-fix",
+     "text": "Eightfold Rot fixed: every poison dose now counts at its full strength (they were counted far too weak, so turning it on made poison weaker). When all slots are full the weakest dose drops out, not the oldest. Drain is 8 Focus per second (was 12)."
+    },
+    {
+     "id": "ult-save",
+     "text": "The ULT on / off choice is saved with your hero. After you load, an ultimate that was on is still on and its climb starts again at 10%."
+    }
+   ]
+  },
   "v91u": {
    "title": "What's new in v91u",
    "intro": "Passive ultimates are switches now. Tap the ULT button to turn one on or off.",
