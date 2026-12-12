@@ -50,11 +50,19 @@
     // v91n: Dodge draws its ring INSIDE its 44px box (v91k's Dodge was 44px across; the outside ring made it 49)
     var dring = function (col) { return "inset 0 0 0 " + (k.ringPx || 1.5) + "px " + col + ",inset 0 0 0 " + ((k.ringDarkPx || 1) + (k.ringPx || 1.5)) + "px " + (d.ringDark || "#090504"); };
     var ring = function (px, col) { return "0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + px) + "px " + col; };
+    // v91p: ringInside draws the dark gap + ember ring just INSIDE the button box edge, so the visible circle is the box itself (v91k frame size); false = the v91m/v91n ring outside the box.
+    var iring = function (px, col) { var dk = k.ringDarkPx || 1; return "inset 0 0 0 " + px + "px " + col + ",inset 0 0 0 " + (dk + px) + "px " + (k.ringDark || "#090504"); };
+    var inSlot = k.ringInside !== false, inStrike = s.ringInside != null ? !!s.ringInside : inSlot;
+    // ringOutPx: how far the visible circle reaches past the box edge (v91k's ornate frames reached ~1.5px past it); the outer band is the ring colour, the dark gap + ember line sit just inside it.
+    var oS = k.ringOutPx || 0, oT = s.ringOutPx != null ? s.ringOutPx : oS;
+    var oring = function (px, col, out) { if (!out) return iring(px, col); var dk = k.ringDarkPx || 1; return "0 0 0 " + out + "px " + col + ",inset 0 0 0 " + px + "px " + col + ",inset 0 0 0 " + (dk + px) + "px " + (k.ringDark || "#090504"); };
+    var slotRing = function (px, col) { return inSlot ? oring(px, col, oS) : ring(px, col); };
+    var strikeRing = inStrike ? oring(s.ringPx || 2.2, s.ring || "rgba(240,150,64,.92)", oT) : "0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (s.ringPx || 2.2)) + "px " + (s.ring || "rgba(240,150,64,.92)");
     return [
       // slots 1-4: a plain disc, thin ring outside the box, icon fills the circle
       H + ".skill-btn:not(#skill-ult){border:0 !important;border-image:none !important;border-radius:50% !important;overflow:visible !important;" +
-        "background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;box-shadow:" + ring(k.ringPx || 1.5, k.ring) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
-      H + ".skill-btn.empty-skill:not(#skill-ult){box-shadow:" + ring(k.ringPx || 1.5, k.ringEmpty) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
+        "background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;box-shadow:" + slotRing(k.ringPx || 1.5, k.ring) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
+      H + ".skill-btn.empty-skill:not(#skill-ult){box-shadow:" + slotRing(k.ringPx || 1.5, k.ringEmpty) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
       H + ".skill-btn .skill-ico{filter:none !important}",
       H + ".skill-btn img.skill-ico.skill-art{" + fill + "}",
       H + "#btn-attack.gen-on .gen-ico img.skill-ico.skill-art{" + fillStrike + "}",
@@ -67,7 +75,7 @@
       H + "#cast.ab-arc .skill-btn .key{top:-5px}", // same spot as v91k (the old cast skin set it; it is off while this skin is on)
       // Strike: the big button. Generator icon fills the circle; the face stays ember lacquer when no generator is set
       H + "#btn-attack{border:0 !important;border-image:none !important;border-radius:50% !important;" +
-        "box-shadow:0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (s.ringPx || 2.2)) + "px " + (s.ring || "rgba(240,150,64,.92)") + ",0 4px 10px rgba(0,0,0,.65)," + (s.glow || "none") + " !important}",
+        "box-shadow:" + strikeRing + ",0 4px 10px rgba(0,0,0,.65)," + (s.glow || "none") + " !important}",
       H + "#btn-attack:not(.gen-on){background:radial-gradient(circle at 38% 30%,rgba(255,236,200,.4),rgba(255,236,200,0) 32%),radial-gradient(circle at 50% 50%," + (s.face || ["#cf6a22", "#8f3410", "#2c0f05"]).join(",") + ") !important;color:" + (s.text || "#fff1d8") + " !important}",
       H + "#btn-attack.gen-on{background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;overflow:visible !important}",
       H + "#btn-attack.gen-on .gen-ico{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important}",

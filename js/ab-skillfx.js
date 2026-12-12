@@ -901,7 +901,9 @@
      Eight curved iron lames slam onto an ellipse around the hero, bottom first, each with a clang flash; the inside is a faint blood-red wash. Thin, translucent, never covers the hero. */
   var BFI_STYLE = null;
   function bfiStyle(c) {
-    if (BFI_STYLE == null) { var o = null; try { var q = /[?&]bfi=(bubble|pieces)/.exec(w.location.search); if (q) { o = q[1]; w.localStorage.setItem("ab_bfi_style", o); } else o = w.localStorage.getItem("ab_bfi_style"); } catch (e) {} BFI_STYLE = (o === "bubble" || o === "pieces") ? o : ""; }
+    /* v91p (Scott t1591u): default is art.style = bubble. The remembered choice lives under a new key (art.styleKey, ab_bfi_style_v91p),
+       so an old v91n choice in ab_bfi_style no longer overrides the default. ?bfi=bubble|pieces still switches and is remembered. */
+    if (BFI_STYLE == null) { var o = null, k = artCfg(c).styleKey || "ab_bfi_style_v91p"; try { var q = /[?&]bfi=(bubble|pieces)/.exec(w.location.search); if (q) { o = q[1]; w.localStorage.setItem(k, o); } else o = w.localStorage.getItem(k); } catch (e) {} BFI_STYLE = (o === "bubble" || o === "pieces") ? o : ""; }
     return BFI_STYLE || (artCfg(c).style === "bubble" ? "bubble" : "pieces");
   }
   var BUB_ORDER = [90, 135, 45, 180, 0, -135, -45, -90]; /* degrees on the ellipse, screen y down: feet first, then up the sides, crown last */
