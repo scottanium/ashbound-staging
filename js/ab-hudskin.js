@@ -55,14 +55,20 @@
     var inSlot = k.ringInside !== false, inStrike = s.ringInside != null ? !!s.ringInside : inSlot;
     // ringOutPx: how far the visible circle reaches past the box edge (v91k's ornate frames reached ~1.5px past it); the outer band is the ring colour, the dark gap + ember line sit just inside it.
     var oS = k.ringOutPx || 0, oT = s.ringOutPx != null ? s.ringOutPx : oS;
-    var oring = function (px, col, out) { if (!out) return iring(px, col); var dk = k.ringDarkPx || 1; return "0 0 0 " + out + "px " + col + ",inset 0 0 0 " + px + "px " + col + ",inset 0 0 0 " + (dk + px) + "px " + (k.ringDark || "#090504"); };
+    // v91q: the ember line is ONE stroke ringPx thick. Its outer ringOutPx sits past the box edge and only the rest (ringPx - ringOutPx, never below 0) is inset, so the two never stack (v91p stacked 1.6 outside + 1.5 inside = a ~3px double-looking ring).
+    var oring = function (px, col, out) { if (!out) return iring(px, col); var dk = k.ringDarkPx || 1, inn = Math.max(0, px - out), sh = "0 0 0 " + out + "px " + col; if (inn > 0) sh += ",inset 0 0 0 " + inn + "px " + col; return sh + ",inset 0 0 0 " + (dk + inn) + "px " + (k.ringDark || "#090504"); };
     var slotRing = function (px, col) { return inSlot ? oring(px, col, oS) : ring(px, col); };
+    // v91q-b: ONE single ember ring drawn as an outline (no outer band + inner line, no dark gap). ringOutPx = how far its OUTER edge sits past the box edge; the outline starts (ringOutPx - stroke) from the box edge, so it may overlap the box edge.
+    var single = k.ringSingle === true;
+    // drawn as a ::after ring (an outline is painted UNDER the icon once the icon fills the circle): the ring box reaches ringOutPx past the button edge, its border is the stroke.
+    var oline = function (stroke, col, out) { return "--hs-ring-w:" + stroke + "px;--hs-ring-c:" + col + ";--hs-ring-o:" + out + "px;"; };
+    var slotStroke = k.ringStrokePx || k.ringPx || 1.5, strikeStroke = s.ringStrokePx || s.ringPx || 2.2;
     var strikeRing = inStrike ? oring(s.ringPx || 2.2, s.ring || "rgba(240,150,64,.92)", oT) : "0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + (s.ringPx || 2.2)) + "px " + (s.ring || "rgba(240,150,64,.92)");
     return [
       // slots 1-4: a plain disc, thin ring outside the box, icon fills the circle
       H + ".skill-btn:not(#skill-ult){border:0 !important;border-image:none !important;border-radius:50% !important;overflow:visible !important;" +
-        "background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;box-shadow:" + slotRing(k.ringPx || 1.5, k.ring) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
-      H + ".skill-btn.empty-skill:not(#skill-ult){box-shadow:" + slotRing(k.ringPx || 1.5, k.ringEmpty) + "," + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
+        "background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;" + (single ? oline(slotStroke, k.ring, oS) : "") + "box-shadow:" + (single ? "" : slotRing(k.ringPx || 1.5, k.ring) + ",") + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
+      H + ".skill-btn.empty-skill:not(#skill-ult){" + (single ? oline(slotStroke, k.ringEmpty, oS) : "") + "box-shadow:" + (single ? "" : slotRing(k.ringPx || 1.5, k.ringEmpty) + ",") + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
       H + ".skill-btn .skill-ico{filter:none !important}",
       H + ".skill-btn img.skill-ico.skill-art{" + fill + "}",
       H + "#btn-attack.gen-on .gen-ico img.skill-ico.skill-art{" + fillStrike + "}",
@@ -75,7 +81,7 @@
       H + "#cast.ab-arc .skill-btn .key{top:-5px}", // same spot as v91k (the old cast skin set it; it is off while this skin is on)
       // Strike: the big button. Generator icon fills the circle; the face stays ember lacquer when no generator is set
       H + "#btn-attack{border:0 !important;border-image:none !important;border-radius:50% !important;" +
-        "box-shadow:" + strikeRing + ",0 4px 10px rgba(0,0,0,.65)," + (s.glow || "none") + " !important}",
+        (single ? oline(strikeStroke, s.ring || "rgba(240,150,64,.92)", oT) : "") + "box-shadow:" + (single ? "" : strikeRing + ",") + "0 4px 10px rgba(0,0,0,.65)," + (s.glow || "none") + " !important}",
       H + "#btn-attack:not(.gen-on){background:radial-gradient(circle at 38% 30%,rgba(255,236,200,.4),rgba(255,236,200,0) 32%),radial-gradient(circle at 50% 50%," + (s.face || ["#cf6a22", "#8f3410", "#2c0f05"]).join(",") + ") !important;color:" + (s.text || "#fff1d8") + " !important}",
       H + "#btn-attack.gen-on{background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;overflow:visible !important}",
       H + "#btn-attack.gen-on .gen-ico{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important}",
@@ -93,7 +99,9 @@
       H + "#ab-dodge .abd-cd{z-index:2}",
       H + "#ab-dodge.is-cd{filter:saturate(.7) brightness(.85) !important;box-shadow:" + dring(d.ringCd || "rgba(201,188,168,.4)") + ",0 3px 8px rgba(0,0,0,.6) !important}",
       H + "#ab-dodge.is-roll{box-shadow:" + dring("#f3e3c4") + "," + (d.rollGlow || "0 0 14px rgba(255,190,120,.85)") + " !important}"
-    ].join("\n");
+          ].concat(single ? [
+      H + ".skill-btn:not(#skill-ult)::after," + H + "#btn-attack::after{content:'';position:absolute;inset:calc(-1 * var(--hs-ring-o,1.6px));border-radius:50%;border:var(--hs-ring-w,1.5px) solid var(--hs-ring-c,rgba(214,132,60,.8));box-sizing:border-box;pointer-events:none;z-index:6}"
+      ] : []).join("\n");
   }
 
   // ---- health and Focus pools: no frame, a glass globe with the liquid inside ----
