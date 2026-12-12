@@ -83,8 +83,8 @@
   "dexterityWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit and armor.",
   "dexteritySkillWeapon": "Weapon attacks scale from Dexterity. Dexterity also raises attack rating, crit, armor and skill damage.",
   "dexterityHit": "Dexterity raises attack rating.",
-  "energySpell": "Spells scale from Energy. Energy also raises Focus, crit and spell damage.",
-  "energyMana": "Energy raises Focus. It does not raise your attacks or spells.",
+  "energySpell": "Spells scale from Energy. Energy also raises crit and spell damage. It adds no Focus.",
+  "energyMana": "Energy does not raise your Focus, attacks or spells.",
   "vitalityLife": "Vitality raises life. Wards also grow with Vitality."
  },
  "hit": {

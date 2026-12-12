@@ -3,7 +3,7 @@
   "enabled": true,
   "resource": {
     "about": "regenMul scales the old passive mana regen (gear, Energy, tree stats still count, just slower). leech / per-kill / tree mana gains are unchanged. gainRange: a generator only builds the resource while a foe (or the training dummy) is within this many tiles, so swinging at air in town does nothing.",
-    "regenMul": 0.3,
+    "regenMul": 1.0,
     "gainRange": 8,
     "orbClass": "res-genspend"
   },
@@ -19,7 +19,7 @@
     "gainMin": 3,
     "singleDmgMul": 1.08,
     "chainDoneDmgMul": 1.18,
-    "chainDoneGainMul": 1.5,
+    "chainDoneGainMul": 1.25,
     "chainMax": 3,
     "chainResetSec": 2.5,
     "chaseRange": 7.5,
@@ -136,20 +136,134 @@
     "spenderTag": "spender",
     "genGain": "+{n} Focus",
     "cost": "{n} Focus",
-    "impact": "Spender impact \u00d7{x}",
+    "impact": "Spender impact ×{x}",
     "chainTitle": "Strike chain",
     "chainHint": "Generators go on the big button. Tap one to add it to the chain or take it off.",
     "chainAdd": "Add to Strike chain",
     "chainRemove": "Take off Strike chain",
     "chainFull": "The chain holds {n} generators.",
     "chainSingle": "One generator: +{pct}% damage per hit.",
-    "chainDone": "Last link of the chain: +{pct}% damage and +{gain}% Focus.",
+    "chainDone": "Last link of the chain: +{pct}% damage, builds {n} Focus.",
     "chainEmpty": "Strike",
     "barRefuse": "Generators go on the big button, not the small slots.",
-    "genLine": "Generator: the big button casts it. Each hit builds {n} Focus.",
+    "genLine": "",
     "supportLine": "Support tree: no generator. The big button stays Strike.",
     "potionReady": "Focus refilled.",
     "potionCd": "The Focus potion is not ready ({s}s).",
     "potionTitle": "Focus potion: refills {pct}% Focus. {s}s cooldown."
+  },
+  "economy": {
+    "about": "v91r numbers rebase (Scott Dec 12): one small fixed Focus pool, flat readable spender costs, flat generator gains. Pool = fixed (+ flat gear/tree Focus up to gearCap); Energy, level, paragon and %Focus do not move it. flat.skills = Focus per cast of each spender (tier by cooldown <=3.5s 15, <=6 20, <=10 25, else 30; ultimates 60; per-skill nudges so a full pool buys 1 to 1.5 rotations of the non-ult bar for every class preset). gain.flat = Focus per generator cast (the same at every level and attack speed; plain Strike too); generator.chainDoneGainMul scales the last chain link. genCap: generators together build at most perSec Focus per second (burstSec of it banked), so a fast weapon cannot refill the pool instantly. regen: base + printed gear/tree Focus per second, Energy gives none, capped by regenCapPerSec. other: Heat Draw, Focus per kill, Kept Hum, sigils and Focus stolen share one bucket of capPerSec; leechOfMax: Focus stolen per hit = that % of max Focus. enabled false = the v89 legacy cost and Energy pool path (not a full revert: Heat Draw, Keep tree and Energy text numbers live in their own files; use restore tag v91r-restore-pre-focus-v91s).",
+    "enabled": true,
+    "pool": {
+      "mode": "fixed",
+      "fixed": 100,
+      "gearCap": 25,
+      "minCasts": 3,
+      "maxCasts": 5
+    },
+    "flat": {
+      "enabled": true,
+      "tiers": [
+        [
+          3.5,
+          15
+        ],
+        [
+          6.0,
+          20
+        ],
+        [
+          10.0,
+          25
+        ],
+        [
+          999,
+          30
+        ]
+      ],
+      "ult": 60,
+      "skills": {
+        "antidote": 25,
+        "anvil_bash": 15,
+        "ash_ward": 25,
+        "avatar_of_the_kiln": 60,
+        "black_ice": 20,
+        "blood_ward": 25,
+        "bloodletting": 20,
+        "bramble_bed": 15,
+        "brine_flurry": 20,
+        "brine_ward": 25,
+        "bronze_ward": 25,
+        "carillon": 60,
+        "chorus": 25,
+        "cinder_bloom": 20,
+        "counterpoint": 15,
+        "fang_volley": 15,
+        "from_the_dark": 20,
+        "full_measure": 20,
+        "furnace_flurry": 15,
+        "garden_of_thorns": 60,
+        "glass_offering": 20,
+        "glass_step": 15,
+        "glassling": 20,
+        "grand_silence": 60,
+        "hush": 20,
+        "iron_hymn": 25,
+        "kiln_hook": 20,
+        "lantern_pact": 25,
+        "life_spite_bulwark": 0,
+        "mere_colossus": 60,
+        "miasma": 20,
+        "overtone": 15,
+        "parting_cut": 15,
+        "peal": 20,
+        "pull_the_knot": 20,
+        "pyre_arc": 15,
+        "quiet_room": 25,
+        "rally": 25,
+        "red_reckoning": 20,
+        "red_tide": 60,
+        "salt_feint": 15,
+        "salt_guard": 25,
+        "salt_storm": 60,
+        "salt_wisp": 20,
+        "sear_step": 15,
+        "seed_scatter": 20,
+        "slag_rain": 25,
+        "slow_hymn": 30,
+        "spent_breath": 20,
+        "spit": 15,
+        "spring_jaw": 20,
+        "still_water": 30,
+        "thunder_toll": 20,
+        "tide_ring": 20,
+        "tripwire": 15,
+        "twilight_veil": 60,
+        "vanish": 20,
+        "vigil": 35
+      }
+    },
+    "gain": {
+      "mode": "flat",
+      "flat": 20,
+      "by": {}
+    },
+    "genCap": {
+      "perSec": 24,
+      "burstSec": 1.0
+    },
+    "regen": {
+      "base": 0.3,
+      "energyMul": 0,
+      "energyPer": 0.03
+    },
+    "regenCapPerSec": 1.5,
+    "impactMul": 1.0,
+    "other": {
+      "capPerSec": 3,
+      "burstSec": 2
+    },
+    "leechOfMax": true
   }
 }

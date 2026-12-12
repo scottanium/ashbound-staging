@@ -441,11 +441,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "While you have Focus, 25% of the damage you take is paid from Focus, at 1 Focus per life.",
+      "about": "While you have Focus, 25% of the damage you take is paid from Focus, at 1 Focus per 50 life.",
       "notes": [],
       "params": {
         "pct": 25,
-        "manaPerLife": 1
+        "manaPerLife": 0.02
       }
     },
     {
@@ -463,11 +463,11 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Bronze Plate pays 50%. Spells add lightning equal to 1.5% of your max Focus. Above half Focus, you gain +30% cast speed.",
+      "about": "Bronze Plate pays 50%. Spells add lightning equal to 100% of your max Focus. Above half Focus, you gain +30% cast speed.",
       "notes": [],
       "params": {
         "skinPct": 50,
-        "manaToLightPct": 1.5,
+        "manaToLightPct": 100,
         "fcrHigh": 30,
         "highPct": 50
       }

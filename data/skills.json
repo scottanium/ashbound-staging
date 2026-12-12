@@ -392,13 +392,13 @@
     "scaleVia": [],
     "about": "Hitting a Kindled foe with an Ember spell restores Focus.",
     "notes": [
-      "Each spell hit on a Kindled foe restores {manaOnKindled} Focus, +{manaOnKindledPerStack} per Kindled stack and +{manaOnKindledPerRank} per rank.",
+      "Each spell hit on a Kindled foe restores {manaOnKindled} Focus, +{manaOnKindledPerStack} per Kindled stack and +{manaOnKindledPerRank} per rank. Heat Draw, Focus per kill, Focus stolen and Kept Hum together add at most 3 Focus a second.",
       "Kindled lasts {sigBoost.sec}s longer."
     ],
     "params": {
-      "manaOnKindled": 2,
-      "manaOnKindledPerStack": 1,
-      "manaOnKindledPerRank": 0.4,
+      "manaOnKindled": 0.5,
+      "manaOnKindledPerStack": 0.25,
+      "manaOnKindledPerRank": 0.05,
       "sigBoost": {
         "sec": 3
       }

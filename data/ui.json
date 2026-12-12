@@ -360,13 +360,15 @@
           {
             "metric": "mana",
             "dp": 0,
+            "hideZero": true,
             "label": "Focus"
           },
           {
             "metric": "manaRegen",
             "dp": 2,
             "unit": "/s",
-            "label": "Focus regen"
+            "label": "Focus regen",
+            "hideZero": true
           },
           {
             "coreOnly": true,
@@ -455,7 +457,7 @@
             "hideZero": true
           },
           {
-            "label": "Focus stolen per hit",
+            "label": "Focus per hit (% of max)",
             "metric": "manaLeech",
             "unit": "%",
             "dp": 1,
@@ -488,7 +490,8 @@
             "label": "Focus regeneration",
             "metric": "manaRegen",
             "unit": "/s",
-            "dp": 2
+            "dp": 2,
+            "cap": 1.5
           },
           {
             "label": "Thorns",

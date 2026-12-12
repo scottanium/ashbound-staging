@@ -1607,8 +1607,8 @@
     },
     "energy": {
       "title": "Energy",
-      "text": "Each point of Energy grants Focus, plus a little Focus each second. For the Warden, Energy also raises Ember spell damage.",
-      "coreText": "Each point gives Focus, a little Focus each second, and +{statPct}% spell damage.",
+      "text": "Energy no longer adds Focus or Focus regeneration (the pool is a flat 100). For the Warden, Energy raises Ember spell damage.",
+      "coreText": "Each point gives +{statPct}% spell damage. It adds no Focus.",
       "coreCrossText": "{cls}: Strength attacks and skills also use {crossPct}% of it (+{crossDmg}% now)."
     },
     "damage": {

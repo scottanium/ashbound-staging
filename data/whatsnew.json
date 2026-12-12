@@ -6,6 +6,53 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
+    "v91r": {
+      "title": "What's new in v91r",
+      "intro": "Focus is a small, flat resource now. Generators fill it and spenders drain it, so you actually need to keep hitting.",
+      "lookAt": [
+        {
+          "what": "Focus orb",
+          "where": "Any fight. Watch the blue orb while you hold the big button and tap skills.",
+          "feel": "It holds 100 Focus for everyone. Your big button gives +20 per cast (25 on the last link of a chain). Skills cost 15 to 35 Focus and your ultimate costs 60, so one full orb is about one round of your four skills."
+        },
+        {
+          "what": "Energy",
+          "where": "Character sheet, Energy line.",
+          "feel": "Energy no longer adds Focus or Focus regeneration. It still raises spell damage."
+        },
+        {
+          "what": "Skill tips",
+          "where": "Tap any skill in the Skills window.",
+          "feel": "Each skill shows its real Focus cost, or the Focus a generator gives per cast. Nothing is listed twice and zero costs are left out."
+        }
+      ],
+      "items": [
+        {
+          "id": "focus-pool",
+          "text": "Focus pool is a flat 100. Level, Paragon and Energy no longer change it. Gear and tree Focus still adds, up to +25."
+        },
+        {
+          "id": "focus-gen",
+          "text": "Generators give +20 Focus per cast (25 on the last link of a chain). Together they build at most 24 Focus a second, so a very fast weapon cannot refill the orb instantly."
+        },
+        {
+          "id": "focus-cost",
+          "text": "Every spender has a flat cost set in data: 15 to 35 Focus, ultimates 60. Costs no longer come from the old mana math."
+        },
+        {
+          "id": "focus-regen",
+          "text": "Passive Focus regeneration is 0.3 a second plus the Focus per second printed on your gear, at most 1.5. Energy adds none."
+        },
+        {
+          "id": "focus-inflow",
+          "text": "Heat Draw, Focus per kill, Focus stolen per hit and The Kept Hum together add at most 3 Focus a second. Focus stolen per hit now restores that % of your max Focus. Heat Draw gives about a quarter of what it did."
+        },
+        {
+          "id": "keep-rescale",
+          "text": "Bronze Plate now pays damage at 1 Focus per 50 life and The Live Bell adds lightning equal to 100% of your max Focus, so the Keep tree still works on a 100 Focus pool."
+        }
+      ]
+    },
     "v91s": {
       "title": "What's new in v91s",
       "intro": "Your hero and the monsters sit in the world better, and you stop catching on little things on the ground. No numbers changed.",
