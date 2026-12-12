@@ -1,0 +1,78 @@
+{
+ "about": "v91u (Scott Dec 12): the 7 passive ultimates are toggles on the ULT button. While ON an ult drains Focus every second (never life) and its effect ramps from startPct to 100% over rampSec seconds, then holds; switching it off (by hand, or by itself when Focus is nearly gone) resets the ramp. js/ab-ulttoggle.js reads this file. enabled false = every passive ult is always on, free and at full strength (v91r behaviour). Per ult: drain = Focus per second; ramp = the value each effect number starts from when the ult is switched on (it climbs linearly to the number printed in the skill's own data). defaultOn false: a hero who has not switched it on yet starts with it off (no surprise Focus loss on load); the choice is saved as player.ultOn.",
+ "enabled": true,
+ "defaultOn": false,
+ "rampSec": 10,
+ "startPct": 10,
+ "stepSec": 1,
+ "startMinFocus": 20,
+ "offBelowFocus": 4,
+ "ults": {
+  "glassmere_heart": {
+   "drain": 14,
+   "ramp": {
+    "pct": 0,
+    "freezeSec": 0.5
+   }
+  },
+  "endless_chorus": {
+   "drain": 14,
+   "ramp": {
+    "burstMul": 1,
+    "reformSec": 4.5
+   }
+  },
+  "bell_that_holds": {
+   "drain": 14,
+   "ramp": {
+    "skinPct": 25,
+    "manaToLightPct": 0,
+    "fcrHigh": 0
+   }
+  },
+  "heart_of_the_sunken_kiln": {
+   "drain": 12,
+   "ramp": {
+    "fireCritMult": 1.5,
+    "fireResistIgnore": 0,
+    "freeBloomRadiusMul": 1
+   }
+  },
+  "perfect_tempo": {
+   "drain": 8,
+   "ramp": {
+    "ias": 0,
+    "dmgScale": 0,
+    "max": 10,
+    "window": 2
+   }
+  },
+  "thousandfold_venom": {
+   "drain": 12,
+   "ramp": {
+    "maxStacks": 1
+   }
+  },
+  "unbroken_bastion": {
+   "drain": 12,
+   "ramp": {
+    "armorPct": 0,
+    "lowLifeReplyMul": 1,
+    "lowLifeIas": 0,
+    "missingLife": 0
+   }
+  }
+ },
+ "text": {
+  "tipLine": "Toggle on the ULT button. While on: drains {drain} Focus per second. Starts at {start}% strength and reaches full in {ramp}s; switching off resets it.",
+  "tipAuto": "Switches itself off below {off} Focus.",
+  "on": "On",
+  "off": "Off",
+  "btnOn": "{name} is on: {pct}% strength, draining {drain} Focus per second. Tap to switch it off.",
+  "btnOff": "{name} is off. Tap to switch it on: drains {drain} Focus per second, full strength in {ramp}s.",
+  "toastOn": "{name} on.",
+  "toastOff": "{name} off.",
+  "toastAuto": "{name} fades: out of Focus.",
+  "toastCant": "Needs {min} Focus to switch on."
+ }
+}
