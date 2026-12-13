@@ -113,18 +113,30 @@
   function radiusFor(name, h) {
     var C = cfg() || {}, min = C.min != null ? C.min : 0.24, max = C.max != null ? C.max : 0.46;
     var by = C.bySprite || {}, base;
-    if (name && by[name] != null) base = by[name];
+    var zr = zoneRadius(name);
+    if (zr != null) base = zr;
+    else if (name && by[name] != null) base = by[name];
     else {
       var f = name ? footprint(name) : null;
       base = f == null ? (C["default"] != null ? C["default"] : 0.34) : f + (C.pad != null ? C.pad : 0.1);
     }
     var P = p3(), vs = (P && P.variants) || [[1, 1]], v = vs[Math.floor((h || 0) * 3) % 3] || vs[0] || [1, 1];
-    if (!(name && by[name] != null)) base *= v[0] || 1;
+    if (zr == null && !(name && by[name] != null)) base *= v[0] || 1;
     return Math.max(min, Math.min(max, base));
+  }
+
+  /* v91x: per-zone fixed radius, data/collision.json propCollider.byZoneSprite[<world id>][<sprite name>]. */
+  var curWorld = null;
+  function zoneRadius(name) {
+    var C = cfg() || {}, Z = C.byZoneSprite;
+    if (!Z || Z.on === false || !name || !curWorld) return null;
+    var m = Z[curWorld.id] || (curWorld.kind === "rift" ? Z.rift : null);
+    return m && typeof m[name] === "number" ? m[name] : null;
   }
 
   // Shape of tile (col,row): null (open), {box:1} or {r, cx, cy}. Round radii are cached per world without touching it.
   function shape(world, col, row) {
+    curWorld = world;
     var t = tileAt(world, col + 0.1, row + 0.1);
     if (!isSolid(t)) return null;
     if (!ROUND[t] || !on() || col < 0 || row < 0 || col >= world.w || row >= world.h) return { box: 1 };
