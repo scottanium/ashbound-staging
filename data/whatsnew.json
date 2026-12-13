@@ -6,6 +6,23 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v91w": {
+   "title": "What's new in v91w",
+   "intro": "Blood for Iron now plants you for a 0.75s roar while the shield forms; protection starts instantly.",
+   "lookAt": [
+    {
+     "what": "Blood for Iron (Cinder Warden)",
+     "where": "Cast Blood for Iron while holding the stick to move.",
+     "feel": "You stop in place and lean back for 0.75s while the plates form. Dodge does not break it. The shield and Defense are up from the first moment."
+    }
+   ],
+   "items": [
+    {
+     "id": "bfi-commit",
+     "text": "Blood for Iron now plants you for a 0.75s roar while the shield forms; protection starts instantly."
+    }
+   ]
+  },
   "v91v": {
    "title": "What's new in v91v",
    "intro": "Unbroken Pace is tamed and Eightfold Rot finally pays off.",

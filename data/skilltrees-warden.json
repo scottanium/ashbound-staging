@@ -526,13 +526,16 @@
       "manaAbout": "v90p (Scott): Blood for Iron costs only life (params.lifePct of current life), no Focus.",
       "cooldown": 10,
       "behavior": "tree_bulwark",
+      "commitSec": 0.75,
+      "commitSecAbout": "v91w (Scott): heavy-skill commitment. Casting roots the hero for commitSec s (movement ignored, no slide, dodge does not cancel it). The shield and Defense start at cast start; the roar is visual only.",
       "damageKind": "ward",
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
       "about": "",
       "notes": [
-        "For {duration}s, gain a shield equal to the life paid (~{shieldNow} now) and +{defensePct}% Defense (+{defenseNow} now{wallNow}). When it ends, Defense drops {dropPct}% for {dropSec}s; casting again clears that."
+        "For {duration}s, gain a shield equal to the life paid (~{shieldNow} now) and +{defensePct}% Defense (+{defenseNow} now{wallNow}). When it ends, Defense drops {dropPct}% for {dropSec}s; casting again clears that.",
+        "Roots you for {commitSec}s while cast."
       ],
       "params": {
         "lifePct": 20,
