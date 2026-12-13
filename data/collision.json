@@ -101,6 +101,11 @@
       "on": true,
       "headOn": 0.94,
       "nudge": 0.6
+    },
+    "byZoneSprite": {
+      "about": "v91x grounding pass 2: fixed collider radius (tiles) for one sprite name in one zone id, used instead of the props3d footprint + pad. The rift paints the pale bone/cairn names as low brick and slag piles, shards and broken pillars, so their v91w colliders (0.36-0.57) reached past the visible base. Radii = the painted sprite's half-width at the ground line (about shin height), averaged over its images and size variants; still clamped to [min, max]. on:false = v91w.",
+      "on": true,
+      "rift": { "bone": 0.24, "bone2": 0.25, "cairn": 0.36, "cairn2": 0.36 }
     }
   }
 }

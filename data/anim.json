@@ -397,6 +397,12 @@
       "mobChance": 0.5,
       "mobSize": 0.8,
       "max": 24
+    },
+    "heroRing": {
+      "about": "v91x grounding pass 2: the orange ground ring under the hero (index.html gd). strokeAlpha / fillAlpha replace the old 0.95 / 0.22 (about 30% dimmer). Size and line width unchanged. on:false = old ring.",
+      "on": true,
+      "strokeAlpha": 0.665,
+      "fillAlpha": 0.154
     }
   }
 }

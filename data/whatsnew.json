@@ -6,6 +6,28 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v91x": {
+   "title": "What's new in v91x",
+   "intro": "Bone piles and cairns no longer snag you on their edges; hero ring is a bit softer.",
+   "lookAt": [
+    {
+     "what": "Rift bone piles and cairns",
+     "where": "Walk past the low piles, shards and broken pillars in a rift.",
+     "feel": "You no longer catch on empty space beside them; the collider now matches the visible base."
+    },
+    {
+     "what": "Hero ring",
+     "where": "Look at the orange ring under your hero.",
+     "feel": "It is about 30% softer; size is unchanged."
+    }
+   ],
+   "items": [
+    {
+     "id": "ground2",
+     "text": "Bone piles and cairns no longer snag you on their edges; hero ring is a bit softer."
+    }
+   ]
+  },
   "v91w": {
    "title": "What's new in v91w",
    "intro": "Blood for Iron now plants you for a 0.75s roar while the shield forms; protection starts instantly.",
