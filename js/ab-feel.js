@@ -176,6 +176,9 @@
     return { run: run, walk: run * m.walkMul, move: sheet && sheet.moveSpeed, runMul: m.runMul, walkMul: m.walkMul };
   }
   function approach(vx, vy, tx, ty, dt) {
+    /* v91w: a hero rooted by a commitSec skill ignores movement input and keeps no leftover speed (no slide) */
+    var gp = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
+    if (gp && typeof ABAnim !== "undefined" && ABAnim.rooted && ABAnim.rooted(gp)) return { vx: 0, vy: 0 };
     var m = move();
     var sp = Math.hypot(vx, vy), ts = Math.hypot(tx, ty);
     var rate = ts > sp ? m.accel : m.decel;

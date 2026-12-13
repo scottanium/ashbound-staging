@@ -296,6 +296,7 @@
   function tryDodge() {
     var st = state(), D = dodgeCfg();
     if (!D || !dodgeAllowed(st)) { stats.dodgeDenied++; return false; }
+    if (root.ABAnim && ABAnim.rooted && ABAnim.rooted(st.player)) { stats.dodgeDenied++; return false; }   /* v91w: a commitSec root is a commitment; dodge does not cancel or move it */
     if (dodge.cd > 0 || dodge.active) { stats.dodgeDenied++; return false; }
     var d = dodgeDir(st);
     dodge.active = true; dodge.t = 0; dodge.dx = d.x; dodge.dy = d.y; dodge.moved = 0;
@@ -310,6 +311,7 @@
     if (dodge.cd > 0) dodge.cd = Math.max(0, dodge.cd - dt);
     if (!dodge.active) return;
     var D = dodgeCfg() || {}, p = st.player;
+    if (root.ABAnim && ABAnim.rooted && ABAnim.rooted(p)) { dodge.active = false; return; }   /* v91w: a root that starts mid-roll stops the roll */
     var dur = D.duration || 0.2, distTot = D.distance || 2.6;
     /* ease-out: fast start, soft stop */
     var t0 = dodge.t / dur, t1 = Math.min(1, (dodge.t + dt) / dur);

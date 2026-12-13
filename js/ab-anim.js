@@ -161,7 +161,31 @@
      so kiting in and out is not free. A soft slow, never a root: the stick keeps moving you. perSkill > perBehavior > the basic / default numbers
      (a number is a speed multiplier, {speedMul,dur} also sets the duration; 1 or more = exempt). Dodge cancels it (commitCancel). All in data/anim.json. */
   var CM = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  /* v91w heavy-skill commitment: a skill with "commitSec" (seconds) in its skill data roots the hero for that long from cast start.
+     While rooted, movement input is ignored and leftover speed is zeroed (no slide); a dodge neither starts nor moves the hero.
+     Dodge cancels only the v90k soft attack slow (commitCancel), never this root. The skill's own effects apply at cast start as before.
+     Visual: the hero stops and leans back (roar skyward) over the commit; the skill's own fx (Blood for Iron: bloodplate) forms the shield. */
+  var RC = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function commitSecOf(id) {
+    var D = root.ASHBOUND_DATA, L2 = D && D.skills; if (!id || !Array.isArray(L2)) return 0;
+    for (var i = 0; i < L2.length; i++) if (L2[i] && L2[i].id === id) { var v = L2[i].commitSec; return (typeof v === "number" && v > 0) ? v : 0; }
+    return 0;
+  }
+  function rootStart(pl, id) {
+    var sec = commitSecOf(id); if (!(sec > 0) || !RC || !pl) return;
+    RC.set(pl, { t0: C, until: C + sec, sec: sec, id: id });
+    pl.vx = 0; pl.vy = 0;
+  }
+  function rooted(pl) {
+    if (!RC || !pl) return false;
+    var r = RC.get(pl); if (!r) return false;
+    if (C >= r.until || pl.hp <= 0) { RC.delete(pl); return false; }
+    pl.vx = 0; pl.vy = 0;
+    return true;
+  }
+  function rootInfo(pl) { var r = RC && pl && RC.get(pl); if (!r || C >= r.until) return null; return { id: r.id, sec: r.sec, left: r.until - C, frac: (C - r.t0) / r.sec }; }
   function commitStart(pl, id, behavior) {
+    rootStart(pl, id);
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return;
     var ex = A.exempt || []; if (id && ex.indexOf(id) >= 0) return;
     var v = A.perSkill && id != null ? A.perSkill[id] : null;
@@ -314,6 +338,11 @@
       else S.prev = null;
     }
     if (R.fxKeyed && R.fxPrev && !out.prev) out.prev = { pose: { mode: mode, phase: (R.fxPrev.frame + 0.5) / (R.fxN || GF[mode] || 4), frame: R.fxPrev.frame, face: FACE, ghost: true }, a: R.fxPrev.a };
+    if (pl && rooted(ent)) { /* v91w: committed hero stops and leans back (roar skyward), easing in over the first 20% and out over the last 20% */
+      var RI = rootInfo(ent), RP = (L().skillCommitPose) || {}, rl = RP.lean != null ? RP.lean : -0.22, rf = RI ? RI.frac : 1;
+      var rk = Math.max(0, Math.min(1, rf / 0.2, (1 - rf) / 0.2));
+      xf = { lean: rl * rk, lift: (RP.lift != null ? RP.lift : 0.05) * rk, sq: -(RP.stretch != null ? RP.stretch : 0.04) * rk }; out.nb = true;
+    }
     out.mode = mode; out.st = name; out.phase = phase; out.loop = loop; out.seq = seq ? seq.order : null; out.xf = xf;
     if (phase != null && GF[mode] != null) out.frame = frameOf(mode, phase, loop, seq ? seq.order : null);
     return out;
@@ -487,7 +516,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, commitMul: commitMul, commitCancel: commitCancel, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

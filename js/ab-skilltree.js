@@ -1191,11 +1191,11 @@
   function fillParams(d, text, rank) {
     if (!text || text.indexOf("{") < 0 || !d || !d.params) return text;
     return String(text).replace(/\{([a-zA-Z0-9_]+)(%?)\}/g, (m, k, pc) => {
-      let v = d.params[k]; if (v == null) return m;
+      let v = d.params[k]; if (v == null && typeof d[k] === "number") v = d[k]; /* v91w: top-level skill fields such as commitSec */ if (v == null) return m;
       if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
       if (typeof v !== "number") return m;
       if (pc) v *= 100;
-      return String(Math.round(v * 10) / 10);
+      const r1 = Math.round(v * 10) / 10; return String(Math.abs(v - r1) > 1e-9 ? Math.round(v * 100) / 100 : r1); /* v91w: a value like 0.75 keeps its hundredths */
     }).replace(/\{shieldNow\}/g, () => { /* v90p: live shield of a life-paid skill = life paid (lifePct% of current life) x shieldMul */
       const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params; if (!A || !A.player || typeof pr.lifePct !== "number") return "";
       const hp = Math.max(0, A.player.hp || 0), paid = hp * pr.lifePct / 100; return String(Math.round(paid * (pr.shieldMul != null ? pr.shieldMul : 1)));
