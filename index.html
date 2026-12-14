@@ -2861,6 +2861,7 @@ body[data-inv-profile="phoneLandscape"] #panel .gear-board {
 <script src="js/ab-titleart.js"></script>
 <script src="js/ab-charsel.js"></script>
 <script src="js/ab-actions.js"></script>
+<script src="js/ab-touch-hold.js"></script>
 <script src="js/ab-hudedit.js"></script>
 <script src="js/ab-debuffui.js"></script>
 <script>
@@ -3296,7 +3297,7 @@ function Hd(){if(window.ABFlasks&&ABFlasks.paint)return ABFlasks.paint(T,o.playe
           <button class="btn slim season-help" type="button" data-act="season-open" aria-label="What a season is">?</button>
         </div>
       </div>
-    </div>`}function Vd(){let e=o.ui.panel;return e==="coach"?kc():e==="story"?tc():e==="cinematic"?ac():e==="rift"?sc():e==="season"?nc():e==="dead"?wc():e==="victory"?vc():e==="stats"?qe(((window.ASHBOUND_DATA||{}).stats||{}).title||"Character",(window.ABCharSheet&&ABCharSheet.panelHtml&&ABCharSheet.panelHtml(o))||'<p class="small muted">Character stats</p>',""):e==="skills"?qe("Skills",zd(),""):e==="journal"?qe("Journal",ec(),Yd()):e==="vendor"?qe(o.ui.speaker||"Stall",rc(),Qd()):e==="lye"?qe(o.ui.speaker||"Archivist",ic(),""):e==="testtools"&&abTestKitOn()&&self.ABSTG?qe("Test Tools",self.ABSTG.render(),""):e==="testvendor"&&abTestKitOn()&&self.ABTestKit?qe("Test Vendor",self.ABTestKit.vendorHtml(),""):e==="whatsnew"&&abTestKitOn()&&self.ABTestKit&&self.ABTestKit.whatsnewHtml?qe("What's new",self.ABTestKit.whatsnewHtml(),""):e==="teststation"&&abTestKitOn()&&self.ABTestStation?qe((self.ABTestStation.title&&self.ABTestStation.title())||"Build station",self.ABTestStation.html(),""):e==="menu"?qe("Menu",fc(),""):e==="travel"?qe(window.ABZones?ABZones.text("wpTitle"):"Gate",window.ABZones?ABZones.panelHtml():dc(),""):e==="craft"?qe("Bench",lc(),""):e==="hire"?qe("Quill",mc(),""):e==="news"?yc():e==="settings"?uc():qe("Gear",Xd(),Ud())}function qe(e,t,a){return`
+    </div>`}function Vd(){let e=o.ui.panel;return e==="coach"?kc():e==="story"?tc():e==="cinematic"?ac():e==="rift"?sc():e==="season"?nc():e==="dead"?wc():e==="victory"?vc():e==="stats"?qe(((window.ASHBOUND_DATA||{}).stats||{}).title||"Character",(window.ABCharSheet&&ABCharSheet.panelHtml&&ABCharSheet.panelHtml(o))||'<p class="small muted">Character stats</p>',""):e==="skills"?qe("Skills",zd(),""):e==="journal"?qe("Journal",ec(),Yd()):e==="vendor"?qe(o.ui.speaker||"Stall",rc(),Qd()):e==="lye"?qe(o.ui.speaker||"Archivist",ic(),""):e==="testtools"&&abTestKitOn()&&self.ABSTG?qe("Test Tools",self.ABSTG.render(),""):e==="testvendor"&&abTestKitOn()&&self.ABTestKit?qe("Test Vendor",self.ABTestKit.vendorHtml(),""):e==="teststation"&&abTestKitOn()&&self.ABTestStation?qe((self.ABTestStation.title&&self.ABTestStation.title())||"Build station",self.ABTestStation.html(),""):e==="menu"?qe("Menu",fc(),""):e==="travel"?qe(window.ABZones?ABZones.text("wpTitle"):"Gate",window.ABZones?ABZones.panelHtml():dc(),""):e==="craft"?qe("Bench",lc(),""):e==="hire"?qe("Quill",mc(),""):e==="news"?yc():e==="settings"?uc():qe("Gear",Xd(),Ud())}function qe(e,t,a){return`
     <div class="panel-head">
       <h2>${R(e)}</h2>
       ${e==="Skills"&&window.ABSkillHead&&ABSkillHead.html?ABSkillHead.html(o):""}
