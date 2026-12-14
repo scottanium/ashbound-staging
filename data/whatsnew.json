@@ -6,6 +6,20 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v91y": {
+   "title": "What's new in v91y",
+   "intro": "Blood for Iron: your hero stays visible during the 0.75s roar. The stale What's new screen is removed.",
+   "items": [
+    {
+     "id": "bfi-visible",
+     "text": "Blood for Iron: the hero stays visible and leans back during the 0.75s roar, and the shield shows from the cast."
+    },
+    {
+     "id": "whatsnew-removed",
+     "text": "The old What's new screen and its buttons are removed."
+    }
+   ]
+  },
   "v91x": {
    "title": "What's new in v91x",
    "intro": "Bone piles and cairns no longer snag you on their edges; hero ring is a bit softer.",

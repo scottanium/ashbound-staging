@@ -1,0 +1,17 @@
+{
+ "about": "v91y (Scott, Dec 13 8:06 PM): iPhone long-press fix + hold-to-repeat on skill buttons. css: stops the iOS long-press callout / magnifier / selection on the app and HUD (text inputs keep selection). holdRepeat: holding a skill button keeps casting that skill whenever its cooldown, cost and the commitSec root allow, like holding the basic attack; release stops it. Toggle ultimates never repeat while held. keepPressOnRelease: releasing a skill/ULT button counts as the same press, so the click on release never casts or toggles a second time (fixes a long-held ULT toggle flipping back off on release).",
+ "css": {
+  "on": true,
+  "touchCallout": "none",
+  "userSelect": "none",
+  "tapHighlight": "transparent",
+  "hudTouchAction": "none"
+ },
+ "holdRepeat": {
+  "on": true,
+  "delayMs": 250,
+  "everyMs": 100,
+  "blockWhileRooted": true,
+  "keepPressOnRelease": true
+ }
+}
