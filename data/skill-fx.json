@@ -16,6 +16,12 @@
    "edge": "#b8320f",
    "glow": "#ff8a30"
   },
+  "kilnblue": {
+   "core": "#effcff",
+   "main": "#5cc8ff",
+   "edge": "#1c52d8",
+   "glow": "#3c9cff"
+  },
   "kiln": {
    "core": "#fff6d0",
    "main": "#ffb02e",
@@ -1055,18 +1061,12 @@
   "avatar_of_the_kiln": {
    "cls": "cinder_warden",
    "pose": "raise",
-   "pal": "kiln",
+   "pal": "kilnblue",
    "shapes": [
-    {
-     "k": "pillar",
-     "h": 3.2,
-     "w": 1.0,
-     "dur": 0.75
-    },
     {
      "k": "nova",
      "r": 2.4,
-     "petals": 10,
+     "petals": 0,
      "dur": 0.6,
      "delay": 0.25,
      "shake": 3.5,
@@ -1094,7 +1094,9 @@
        "core"
       ],
       "gravity": 0
-     }
+     },
+     "lw": 0.05,
+     "fill": "glow"
     }
    ],
    "impact": {
@@ -4490,7 +4492,7 @@
  "auras": {
   "avatar_of_the_kiln": {
    "k": "flames",
-   "pal": "kiln",
+   "pal": "kilnblue",
    "emitRate": 28
   },
   "ash_ward": {

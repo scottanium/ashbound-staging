@@ -1,0 +1,234 @@
+{
+ "about": "v92e Kilnborn blue flame (js/ab-kilnflame.js). VISUAL ONLY: no stat, damage, timing or balance value is read or written. Sizes are in tiles (world units) unless noted; heights/widths of tongues are in tiles of screen size (x tile px). Times in seconds. Angles in degrees on the ground plane around the hero. Set enabled false (or ?kilnflame=0) for the old orange look: the cast shapes and aura in skill-fx.json still use palette kilnblue, change their pal back to kiln to get orange again.",
+ "enabled": true,
+ "buffId": "avatar_of_the_kiln",
+ "atlas": {
+  "src": "assets/fx/kiln-blue.webp",
+  "w": 512,
+  "h": 468
+ },
+ "sprites": {
+  "ring": [
+   0,
+   0,
+   192,
+   192
+  ],
+  "bloom": [
+   194,
+   0,
+   192,
+   192
+  ],
+  "flame0": [
+   388,
+   0,
+   88,
+   144
+  ],
+  "flame1": [
+   0,
+   194,
+   88,
+   144
+  ],
+  "flame2": [
+   90,
+   194,
+   88,
+   144
+  ],
+  "flame3": [
+   180,
+   194,
+   88,
+   144
+  ],
+  "shock": [
+   270,
+   194,
+   128,
+   128
+  ],
+  "flare": [
+   0,
+   340,
+   128,
+   128
+  ],
+  "streak": [
+   130,
+   340,
+   128,
+   28
+  ]
+ },
+ "freshAbove": 8,
+ "ringColors": {
+  "outer": "#3aa8ff",
+  "inner": "#d8f6ff",
+  "particle": "#7fd8ff"
+ },
+ "burst": {
+  "about": "activation: shock rings on the floor, a bloom flash at the chest, flame tongues thrown outward from the feet, and a plume rising from the body",
+  "dur": 0.55,
+  "shock": {
+   "r": [
+    0.3,
+    3.3
+   ],
+   "alpha": 0.9,
+   "delay": 0
+  },
+  "shock2": {
+   "r": [
+    0.2,
+    2.2
+   ],
+   "alpha": 0.7,
+   "delay": 0.1,
+   "sprite": "ring"
+  },
+  "flash": {
+   "sprite": "bloom",
+   "chestY": 0.55,
+   "size": [
+    0.5,
+    2.1
+   ],
+   "alpha": 0.6,
+   "upto": 0.26,
+   "spin": 1.4
+  },
+  "tongues": {
+   "n": 10,
+   "reach": 2.3,
+   "h": [
+    0.35,
+    1.25
+   ],
+   "w": 0.62,
+   "alpha": 0.8,
+   "stagger": 0.12,
+   "ringStart": 0.35
+  },
+  "plume": {
+   "n": 3,
+   "h": 2.6,
+   "w": 1,
+   "alpha": 0.75,
+   "spread": 0.28,
+   "rise": 0.4
+  },
+  "embers": 14
+ },
+ "wreath": {
+  "about": "while it lasts: blue flame tongues around the body (back ones are drawn behind the hero on the floor pass, front ones over it), a soft ground glow, rising embers",
+  "fadeIn": 0.3,
+  "fadeLast": 1.2,
+  "alpha": 0.7,
+  "backAlpha": 0.5,
+  "frontAlpha": 0.3,
+  "rate": 7.5,
+  "sway": 0.16,
+  "flick": 0.2,
+  "variantEvery": 0.12,
+  "tongues": [
+   {
+    "ang": 200,
+    "rad": 0.42,
+    "h": 1.09,
+    "w": 0.46,
+    "ph": 0
+   },
+   {
+    "ang": 250,
+    "rad": 0.38,
+    "h": 1.32,
+    "w": 0.51,
+    "ph": 1.7
+   },
+   {
+    "ang": 300,
+    "rad": 0.38,
+    "h": 1.21,
+    "w": 0.48,
+    "ph": 3.1
+   },
+   {
+    "ang": 340,
+    "rad": 0.42,
+    "h": 1.03,
+    "w": 0.44,
+    "ph": 4.4
+   },
+   {
+    "ang": 20,
+    "rad": 0.62,
+    "h": 0.8,
+    "w": 0.36,
+    "ph": 2.2
+   },
+   {
+    "ang": 160,
+    "rad": 0.62,
+    "h": 0.8,
+    "w": 0.36,
+    "ph": 5.3
+   }
+  ],
+  "glow": {
+   "sprite": "flare",
+   "r": 1.15,
+   "alpha": 0.4,
+   "pulse": 0.2,
+   "rate": 3.2
+  },
+  "ringGlow": {
+   "sprite": "ring",
+   "r": 0.95,
+   "alpha": 0.3,
+   "spin": 0.5
+  },
+  "embers": {
+   "rate": 16,
+   "max": 18,
+   "life": [
+    0.7,
+    1.2
+   ],
+   "rise": [
+    0.9,
+    1.6
+   ],
+   "size": [
+    0.07,
+    0.15
+   ],
+   "spreadR": 0.5,
+   "sway": 0.18,
+   "alpha": 0.9
+  }
+ },
+ "end": {
+  "dur": 0.5,
+  "tongues": 6,
+  "rise": 0.9,
+  "alpha": 0.55,
+  "shock": {
+   "r": [
+    0.3,
+    1.5
+   ],
+   "alpha": 0.55
+  },
+  "embers": 8
+ },
+ "low": {
+  "tongues": 3,
+  "embers": false,
+  "groundRing": false,
+  "burstTongues": 4,
+  "plume": 1
+ }
+}

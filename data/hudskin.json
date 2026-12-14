@@ -87,7 +87,10 @@
     "labelPx": 7.5,
     "labelBottomPct": 13,
     "labelColor": "#e9dcc2",
-    "rollGlow": "0 0 14px rgba(255,190,120,0.85)"
+    "rollGlow": "0 0 14px rgba(255,190,120,0.85)",
+    "art": "assets/skills/dodge.webp",
+    "artAbout": "v91u: painted Dodge icon, same 128x128 RGBA webp style and baked gold frame as assets/skills/*.webp. Drawn with the skill-slot crop (iconScale, default = skill.iconScale 1.2) and ONE ember ring like the v91t slots; button size and position unchanged. The glyph and DODGE label stay as the fallback if the file is missing or fails to load. artLabel true keeps the DODGE label over the art (default off: the art fills the circle). ?dodgeart=NAME shows assets/skills/NAME.webp for style tests.",
+    "artLabel": false
   },
   "pools": {
     "about": "Health and Focus pools: no frame at all, just a soot-dark glass globe with the liquid inside, a soft glare and a painted meniscus. liquid = [deep, body, surface] colours. edge = the 1px dark line that separates the globe from the ground. Stamina is a thin ember groove (no border).",
