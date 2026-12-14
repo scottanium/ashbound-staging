@@ -28,20 +28,22 @@
     var s = a.stage || 0; return Math.max(0, Math.min(5, a.active == null ? s : Math.min(s, a.active)));
   }
   function itemId(it) { return it && (it.uniqueId || it.id || it.baseId); }
+  /* v90v: an item's look entry: its own id (uniques) first, then its base (data/gear-look.json bases.<baseId>, e.g. the plain Cinder Staff) */
+  function cfgOf(g, it) { return g && it && ((g.items && g.items[itemId(it)]) || (g.bases && it.baseId && g.bases[it.baseId]) || null); }
   function hex(h) { h = String(h || "#ff6a1a").replace("#", ""); if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
   function byCount(map, n) { var best = 0, k; for (k in map || {}) if (+k <= n && map[k] != null) best = +map[k]; return best; }
 
   var lastSig = null, lastWorn = null;
   var EQUIP_KEY = { weapon: "weapon", chest: "armor", helm: "helm", offhand: "offhand", gloves: "gloves", boots: "boots", belt: "belt" };
-  var ROLE_ORDER = ["set", "chest", "helm", "weapon"]; /* draw order, must match js/ab-heroreal.js GEAR_ROLES */
-  /* An item layer: items.<id>.slot picks the role (weapon / chest / helm); variants[] map awaken stages to baked layers;
+  var ROLE_ORDER = ["boots", "set", "chest", "belt", "gloves", "helm", "weapon"]; /* draw order, must match js/ab-heroreal.js GEAR_ROLES */
+  /* An item layer: items.<id>.slot picks the role (weapon / chest / helm / gloves / boots / belt); variants[] map awaken stages to baked layers;
      glow / embers / aura are read at the item's active stage, so armor grows exactly like a weapon. */
   function itemLayer(cfg, it, role) {
     var st = activeStage(it), v = (cfg.variants || []).find(function (x) { return (x.stages || []).indexOf(st) >= 0; }) || (cfg.variants || [])[0];
     if (!v) return null;
     var gl = cfg.glow || {}, em = cfg.embers || {};
     var hd = hdOn() && v.hdPath;
-    return { role: role, id: itemId(it), stage: st, hd: !!hd, path1x: v.path, shield1x: v.shieldPath || null, path: hd ? v.hdPath : v.path, shieldPath: hd ? (v.hdShieldPath || v.shieldPath || null) : (v.shieldPath || null), glow: +((gl.byStage || [])[st] || 0), glowCfg: gl,
+    return { role: role, id: itemId(it), bodyLook: cfg.bodyLook || null, hideBaseHelm: !!cfg.hideBaseHelm, stage: st, hd: !!hd, path1x: v.path, shield1x: v.shieldPath || null, path: hd ? v.hdPath : v.path, shieldPath: hd ? (v.hdShieldPath || v.shieldPath || null) : (v.shieldPath || null), glow: +((gl.byStage || [])[st] || 0), glowCfg: gl,
       embers: +((em.perSecByStage || [])[st] || 0), emCfg: em, aura: (cfg.aura && st >= (cfg.aura.fromStage || 9)) ? cfg.aura : null };
   }
   /* t = hero type (warden, ...); P = player; returns null or {key, byRole, layers, weapon, set} */
@@ -51,15 +53,15 @@
     Object.keys(eq).forEach(function (k) {
       var it = eq[k]; if (!it) return;
       if (it.setId) setCount[it.setId] = (setCount[it.setId] || 0) + 1;
-      var c = g.items && g.items[itemId(it)];
-      if (c && EQUIP_KEY[c.slot || "weapon"] === k) sig += "|" + k + ":" + itemId(it) + ":" + activeStage(it);
+      var c = cfgOf(g, it);
+      if (c && EQUIP_KEY[c.slot || "weapon"] === k) sig += "|" + k + ":" + itemId(it) + ":" + (it.baseId || "") + ":" + activeStage(it);
     });
     sig += "|" + Object.keys(setCount).sort().map(function (k) { return k + ":" + setCount[k]; }).join(",");
     if (sig === lastSig) return lastWorn;
     lastSig = sig;
     var out = { key: "", byRole: {}, layers: [], weapon: null, set: null };
     Object.keys(eq).forEach(function (k) {
-      var it = eq[k], c = it && g.items && g.items[itemId(it)];
+      var it = eq[k], c = it && cfgOf(g, it);
       if (!c || (c.class && c.class !== t)) return;
       var role = c.slot || "weapon"; if (EQUIP_KEY[role] !== k || out.byRole[role]) return;
       var L = itemLayer(c, it, role); if (!L) return;
@@ -122,7 +124,7 @@
       var t = document.createElement("canvas"); t.width = src.w; t.height = src.h;
       var tg2 = t.getContext("2d"); tg2.putImageData(p.data, 0, 0);
       tg2.globalCompositeOperation = "source-in"; tg2.fillStyle = gc.color || "#ff6a1a"; tg2.fillRect(0, 0, t.width, t.height);
-      if (Ly.role === "set" || Ly.role === "chest" || Ly.role === "helm") { /* layers drawn after this one cover it: no glow underneath */
+      if (Ly.role !== "weapon") { /* layers drawn after this one cover it: no glow underneath */
         var order = ROLE_ORDER.indexOf(Ly.role);
         tg2.globalCompositeOperation = "destination-out";
         ROLE_ORDER.forEach(function (r2, i2) {

@@ -25,7 +25,7 @@
   var activeHelmPath = null;
   var activeGearPath = null; /* v90l: worn gear overlay layer (weapon) */
   var activeGearBase = null; /* v90l: the variant's main layer path (kept while a shield idle path is active) */
-  var activeGear = { set: null, chest: null, helm: null, weapon: null }; var GEAR_ROLES = ["set", "chest", "helm", "weapon"]; /* draw order */ /* v90l: role -> {path, base} of the worn gear layers */
+  var activeGear = { boots: null, set: null, chest: null, belt: null, gloves: null, helm: null, weapon: null }; var GEAR_ROLES = ["boots", "set", "chest", "belt", "gloves", "helm", "weapon"]; /* draw order */ /* v90l: role -> {path, base} of the worn gear layers */
   function gearKeep(url) { var r, a; for (r in activeGear) { a = activeGear[r]; if (a && (url.indexOf(a.path) === 0 || url.indexOf(a.base) === 0)) return true; } return false; }
   var lastGearKey = null, gearPruned = 0; /* v90l2: worn-only gear sheets */
   /* v90l2 (Scott: only load sheets for gear actually worn): when the worn gear changes, drop every gear atlas that is no longer worn so
@@ -176,8 +176,13 @@
     /* v90l TTPC-155: worn gear art (js/ab-gearlook.js, data/gear-look.json); a worn set brings its own dye */
     var gear = (eq && w.ABGearLook) ? ABGearLook.worn(t, P) : null;
     if (gear && gear.set && gear.set.dye && !qs().get("dye")) dye = gear.set.dye;
+    if (gear && gear.byRole && gear.byRole.helm && gear.byRole.helm.hideBaseHelm) helm = "none"; /* v90v: a worn look that is a whole hood (Ashdraught Cowl) replaces the base hood layer */
     var id = tier;
+    /* v90v TTPC-155: a worn weapon whose gear look names a weaponless body (gear-look bodyLook "staff") uses the "<tier>_staff" body look,
+       so its baked overlay is the only weapon drawn (the "<tier>_2h" body has a maul baked in). No overlay worn (gear off) = the 2h body as before. */
+    var bodyLook = gear && gear.byRole && gear.byRole.weapon && gear.byRole.weapon.bodyLook;
     if (shield && (!cfg || !cfg.looks || cfg.looks[tier + "_shield"])) id = tier + "_shield";
+    else if (twoH && bodyLook && cfg && cfg.looks && cfg.looks[tier + "_" + bodyLook]) id = tier + "_" + bodyLook;
     else if (twoH && cfg && cfg.looks && cfg.looks[tier + "_2h"]) id = tier + "_2h";
     if (cfg && cfg.looks && !cfg.looks[id]) id = cfg.looks[tier] ? tier : (cfg.defaultLook || "cloth");
     return { tier: tier, shield: id.indexOf("_shield") > 0, helm: helm, dye: String(dye || base), id: id, label: t === "warden" ? id : t + ":" + id, gear: gear };
