@@ -1,3 +1,5 @@
+// v92k: staging build = v92i (repair button) + v92h (one % Elemental Damage affix, Prismatic), merged. No new features beyond those two. Bumps the sw cache via config.js VERSION v92k. Rollback: rollback-v92i.
+// v92h: staging build = v92g + ONE % Elemental Damage affix (Prismatic) instead of Kindled / Rimed / Stormy / Noxious (Scott approved Dec 5; queue item #4). Table value 8 (rolls 6-8, was 8-10 on one element), pool weight 0.8, boosts fire, cold, lightning AND poison damage by the same % (data/items.json prefixes, modFanOut, affixMerge; index.html sheet builder Z; js/ab-affixmerge.js). Old saved items (equipped, bag, stash, bound, over-budget) convert on load keeping roll and hone; a 2nd old one on the same item stays a legacy line. Uniques / sets / runewords with a fixed element keep it. Saves and SAVE_VERSION 9 unchanged. Saves unchanged.
 // v92i: staging build = v92g + repair button and 'Auto-repair in town' checkbox on the worn-gear doll (Scott Dec 14; js/ab-repair.js, data/ui.json repair). Repairs equipped gear for gold in town only; auto-repair default OFF, saved as player.autoRepair. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92i.
 // v92g: staging build = v92f + rescued v90v-emberlook (TTPC-155, visual only): worn looks for the Cinder Warden Ember quick build: plain Cinder Staff + Twinflame Rod staff body/overlay (the 2H maul is no longer drawn), Ashdraught Cowl, Morra's Mantle, The Spoken Grip, Emberstride, The Borrowed Second. New gear roles gloves / boots / belt in js/ab-gearlook.js + js/ab-heroreal.js, data/gear-look.json, data/heroes-real.json, 218 new baked sheets. Stat sheet and damage byte-identical to v92f. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92g. Rollback: rollback-v92f.
 // v92f: staging build = v92e + rescued v90v-perf (stat sheet no longer recomputed 3x per frame, cfg merge cached, HUD/quest-arrow layout reads throttled; PERF ONLY, byte-identical sheet and DPS) + rescued v90v-moonwalk (planted Iron Call with facing lock, feet step while a basic swing / Searing Brand is used while moving, body faces its travel heading). No balance change. Rollback: rollback-v92e.
@@ -185,6 +187,7 @@ self.addEventListener('install', (event) => {
     './js/ab-bossloot.js',
     './js/ab-books.js',
     './js/ab-affixes.js',
+    './js/ab-affixmerge.js',
     './data/books.json',
     './data/gear-look.json',
     './js/ab-zonekeep.js',
