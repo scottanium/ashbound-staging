@@ -313,7 +313,14 @@
     return info;
   }
 
-  function hudBoxes() {
+  var HBC = null; /* v90v-perf: HUD node rects are re-read at most every arrow.dodgeEveryMs (data/questui.json); hudBoxes(true) forces a fresh read */
+  function hudBoxes(fresh) {
+    var ttl = ((cfg().arrow || {}).dodgeEveryMs);
+    var tn = (root.performance && performance.now) ? performance.now() : Date.now();
+    if (!fresh && HBC && ttl > 0 && tn - HBC.t < ttl) return HBC.v;
+    var v = hudBoxes0(); HBC = { t: tn, v: v }; return v;
+  }
+  function hudBoxes0() {
     var ids = ["#btn-mute", "#life-orb", "#mana-orb", "#stam-bar", "#skill-0", "#skill-1", "#skill-2", "#skill-3", "#skill-ult", "#btn-attack", "#belt-left", "#belt-right", "#joystick", "#dock", "#minimap", "#quest-track", "#topbar", "#toasts", "#hint", "#tutor", "#act-banner", "#quest-banner"];
     var out = [];
     for (var i = 0; i < ids.length; i++) {
@@ -392,6 +399,13 @@
     return { x: x - x0, y: y - y0, edge: edge, ang: Math.atan2(dy, dx) };
   }
 
+  var ADJ = null, HOC = null;
+  function hostOrg() { // v90v-perf: the HUD layer's origin only moves with a resize / safe-area change, so it is read with the HUD boxes' cadence
+    var ttl = ((cfg().arrow || {}).dodgeEveryMs), tn = (root.performance && performance.now) ? performance.now() : Date.now();
+    if (HOC && ttl > 0 && tn - HOC.t < ttl) return HOC.v;
+    var host = document.getElementById("hud") || document.getElementById("ui") || document.body, hr = host.getBoundingClientRect();
+    HOC = { t: tn, v: { left: hr.left, top: hr.top } }; return HOC.v;
+  }
   function placeArrow(quest, tgt) {
     var el = ensureDom();
     if (!el) return;
@@ -426,9 +440,7 @@
     } else {
       mode = "edge";
       el.classList.remove("on-target");
-      var host = document.getElementById("hud") || document.getElementById("ui") || document.body;
-      var hr = host.getBoundingClientRect();
-      var org = { left: hr.left, top: hr.top };
+      var org = hostOrg();
       var placed = placeOnEdge(vw / 2, vh / 2, scrHint.x, scrHint.y, vw, vh, org);
       px = placed.x; py = placed.y; ang = placed.ang; placedEdge = placed.edge;
       var tiles = Math.max(1, Math.round(dist));
@@ -451,8 +463,15 @@
     el.style.transform = shift;
     // The label is wider than the pointer: if the real box still lands on a HUD control
     // (e.g. Gear/dock in the bottom band on a phone), slide it off along the edge.
-    if (mode === "edge") {
-      var hb = hudBoxes(), g;
+    /* v90v-perf: the HUD-dodge below reads layout (getBoundingClientRect on ~20 HUD nodes + the pill) after the style writes above, which forces a
+       reflow every frame. The nudge it finds is the same for a few frames, so it is measured every data/questui.json arrow.dodgeEveryMs (default 120 ms)
+       and re-applied as an offset on the frames between; a new edge or a >36 px move of the base position measures again. 0 = every frame (old). */
+    var dodgeMs = A.dodgeEveryMs != null ? +A.dodgeEveryMs : 120, nowT = (root.performance && performance.now) ? performance.now() : Date.now();
+    if (mode === "edge" && dodgeMs > 0 && ADJ && ADJ.edge === edge && nowT - ADJ.t < dodgeMs && Math.abs(px - ADJ.bx) < 36 && Math.abs(py - ADJ.by) < 36) {
+      px += ADJ.dx; py += ADJ.dy; el.style.left = px + "px"; el.style.top = py + "px";
+    } else if (mode === "edge") {
+      var bx0 = px, by0 = py;
+      var hb = hudBoxes(true), g;
       for (g = 0; g < 8; g++) {
         var r = el.getBoundingClientRect(), hit = null, k;
         for (k = 0; k < hb.length; k++) {
@@ -479,7 +498,8 @@
       var tp = (si.top || 0) + 4, bt = vh - (si.bottom || 0) - 4;
       if (rb.height && rb.bottom > bt) { py -= rb.bottom - bt; el.style.top = py + "px"; }
       else if (rb.height && rb.top < tp) { py += tp - rb.top; el.style.top = py + "px"; }
-    }
+      ADJ = { edge: edge, t: nowT, bx: bx0, by: by0, dx: px - bx0, dy: py - by0 };
+    } else ADJ = null;
     lastDebug = {
       mode: mode, label: label, target: { x: a.x, y: a.y, name: a.name, kind: a.kind },
       hint: { x: route.hint.x, y: route.hint.y }, pathLen: +((route.pathLen || 0).toFixed(2)),

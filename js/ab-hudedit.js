@@ -170,10 +170,16 @@
     document.body.classList.toggle("hud-idle-on", on);
   }
 
+  var lastTickT = 0;
   function tick() {
     st.raf = 0;
     try {
       var C = cfg();
+      /* v90v-perf: outside the editor the saved layout only needs re-applying when a control appears or moves, so the pass (getComputedStyle + rect reads on every
+         control, each forcing a reflow after the frame's other style writes) runs every data/ui.json hudEditor.tickMs (default 100 ms) instead of every frame; editing stays per-frame. 0 = old. */
+      var tms = C.tickMs != null ? +C.tickMs : 100, tn = (root.performance && performance.now) ? performance.now() : Date.now();
+      if (!st.editing && tms > 0 && lastTickT && tn - lastTickT < tms) { st.raf = requestAnimationFrame(tick); return; }
+      lastTickT = tn;
       if (C.enabled !== false) {
         var S = safeRect(), side = sideKey();
         if (st.side && st.side !== side && st.editing) { /* orientation flipped mid-edit: park this side's draft, pick up the other side's */

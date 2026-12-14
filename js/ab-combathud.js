@@ -190,8 +190,13 @@
       if (dur) dur.style.left = dur.style.top = dur.style.transform = "";
     }
   }
+  var lastLayoutT = 0;
   function tick() {
     ticking = true;
+    /* v90v-perf: the strip / boss bar / toast placement reads rects of ~8 HUD nodes (reflow each time); it runs every data/ui.json combatHud.tickMs (default 100 ms), not every frame. 0 = old. */
+    var tms = (cfg() || {}).tickMs, tn = (root.performance && performance.now) ? performance.now() : Date.now(); tms = tms != null ? +tms : 100;
+    if (tms > 0 && lastLayoutT && tn - lastLayoutT < tms) { if (root.requestAnimationFrame) requestAnimationFrame(tick); else setTimeout(tick, 250); return; }
+    lastLayoutT = tn;
     try { layout(); } catch (e) {}
     if (root.requestAnimationFrame) requestAnimationFrame(tick);
     else setTimeout(tick, 250);

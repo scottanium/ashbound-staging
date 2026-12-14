@@ -191,10 +191,10 @@
     var v = A.perSkill && id != null ? A.perSkill[id] : null;
     if (v == null && id === "basic") v = A.basic; else if (v == null && id === "basic_ranged") v = A.basicRanged;
     if (v == null && A.perBehavior && behavior != null) v = A.perBehavior[behavior];
-    var mul = A.speedMul, dur = A.dur;
-    if (v != null) { if (typeof v === "object") { if (v.speedMul != null) mul = v.speedMul; if (v.dur != null) dur = v.dur; } else mul = v; }
+    var mul = A.speedMul, dur = A.dur, lock = false;
+    if (v != null) { if (typeof v === "object") { if (v.speedMul != null) mul = v.speedMul; if (v.dur != null) dur = v.dur; if (v.lockFacing) lock = true; } else mul = v; }
     if (!(mul < 1) || !(dur > 0)) return;
-    CM.set(pl, { t0: C, until: C + dur, mul: mul, id: id });
+    CM.set(pl, { t0: C, until: C + dur, mul: mul, id: id, lock: lock });
   }
   function commitMul(pl) {
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return 1;
@@ -205,6 +205,9 @@
     return 1 - (1 - c.mul) * f;
   }
   function commitCancel(pl) { if (CM && pl) CM.delete(pl); }
+  /* v90v: true while a commit with lockFacing (data/anim.json perSkill.<id>.lockFacing) is running. The stick then no longer re-aims the hero every frame,
+     so a planted heavy (Iron Call) keeps facing the way it was cast instead of turning to the stick while the feet stay put. */
+  function facingLocked(pl) { if (!CM || !pl) return false; var c = CM.get(pl); return !!(c && c.lock && C < c.until); }
   /* heading from motion: a low-passed velocity vector instead of the last single-frame step, so a 0.003-tile shove from a
      neighbour no longer flips the sprite round. Returns an angle, or null when the body is effectively still. Also keeps
      the speed estimate frame-rate independent. p is the abPose motion record {x,y,dist,speed,hx,hy}. */
@@ -307,6 +310,32 @@
         xf = { lunge: -X.windup.pull * easeOut(wu2), lean: -X.windup.leanBack * easeOut(wu2), sq: X.windup.squash * easeOut(wu2) };
       }
     }
+    /* v90v moveStrike: a basic swing or a plain strike-pose skill (ash_strike) used while the stick is held. The baked strike frames have no walking
+       legs, so playing them whole while the body travels reads as a moonwalk. While moving, only the `keep` stages (basic: the blow itself) or the
+       fxKeep window of a pose (fraction of its length) use the strike frames; every other moment plays the walk / run frames on the real stride
+       (same distance phase as plain walking, so the feet keep stepping into and out of the blow) with the swing's lunge / lean scaled by xfScale on top.
+       Speeds, stages and scales: data/anim.json locomotion.moveStrike. Standing still, Iron Call and keyed poses are untouched. */
+    var msFace = null, msG = null, msLegs = null;
+    var MSK = (c.locomotion || {}).moveStrike;
+    if (pl && MSK && MSK.on !== false && mode === "strike" && (a || (R.fx && !R.fxKeyed)) && (ent.gait === "walk" || ent.gait === "run") && speed >= (MSK.minSpeed != null ? MSK.minSpeed : 1)) {
+      var mkeep = a ? (MSK.keep || []).indexOf(name) >= 0 : (R.fxp != null && R.fxp >= (MSK.fxKeep || [0.3, 0.7])[0] && R.fxp <= (MSK.fxKeep || [0.3, 0.7])[1]);
+      if (!mkeep) {
+        var gm = ent.gait, Wm = X[gm], lsm = clamp(speed / (Wm.leanSpeed || 3), 0, 1), xs = MSK.xfScale != null ? MSK.xfScale : 0.6;
+        msG = { phase: phase, seq: seq, k: a ? clamp(ael / Math.max(1e-3, a.w + a.s + a.r), 0, 1) : (R.fxp != null ? R.fxp : 0) };   /* the strike pose, kept for the ghost read below */
+        var GL = MSK.legs, inLegs = GL && GL.on !== false && msG.k >= (GL.win || [0.1, 0.9])[0] && msG.k <= (GL.win || [0.1, 0.9])[1];
+        if (inLegs) {   /* blow window: keep the baked swing body, then lay the stepping run legs over its lower part (below) */
+          msLegs = { mode: gm, phase: ((((mot && mot.dist) || 0) / (cyc || 2)) % 1 + 1) % 1, from: GL.from != null ? GL.from : 0.58, mask: GL.mask || null };
+          xf = { bob: (xf && xf.bob) || 0, lean: ((xf && xf.lean) || 0) * (GL.xfScale != null ? GL.xfScale : 1), lunge: ((xf && xf.lunge) || 0) * (GL.xfScale != null ? GL.xfScale : 1), sq: ((xf && xf.sq) || 0) * (GL.xfScale != null ? GL.xfScale : 1) };
+          stats.moveStrike = (stats.moveStrike || 0) + 1;
+          if (MSK.faceTravel !== false && mot && mot.face != null && isFinite(mot.face)) msFace = mot.face;
+        } else {
+        phase = ((((mot && mot.dist) || 0) / (cyc || 2)) % 1 + 1) % 1; mode = gm; loop = true; seq = null; out.trail = a ? out.trail : null;
+        xf = { bob: bobOf(phase, Wm, lsm), lean: Wm.lean * lsm + ((xf && xf.lean) || 0) * xs, lunge: ((xf && xf.lunge) || 0) * xs, sq: ((xf && xf.sq) || 0) * xs };
+        stats.moveStrike = (stats.moveStrike || 0) + 1;
+        if (MSK.faceTravel !== false && mot && mot.face != null && isFinite(mot.face)) msFace = mot.face;   /* a stepping body faces the way it travels; the blow's arc is still aimed by the logic facing */
+        }
+      }
+    }
     /* hit flinch rides on top of whatever the body is doing */
     var hk = (C - S.hitAt) / (X.hit.dur || 0.22);
     if (hk >= 0 && hk < 1 && name !== "death") {
@@ -322,7 +351,7 @@
       }
     }
     /* v90k: smoothed facing, so a one-frame direction blip or a turn of the target never snaps the 8-way sprite */
-    var FACE = faceFor(S, pl, R.face, name === "windup" || name === "attack" || name === "recover" || name === "cast");
+    var FACE = faceFor(S, pl, msFace != null ? msFace : R.face, name === "windup" || name === "attack" || name === "recover" || name === "cast");
     out.face = FACE;
     /* transitions */
     if (S.name && name !== S.name) {
@@ -331,11 +360,19 @@
       else S.prev = null;
       S.since = C;
     }
-    S.name = name; S.mode = mode; S.phase = phase; S.seq = seq; S.loop = loop; S.xf = xf;
+    S.legs = msLegs ? msLegs.mode : null; S.name = name; S.mode = mode; S.phase = phase; S.seq = seq; S.loop = loop; S.xf = xf;
     if (S.prev) {
       var ta = c.transition.alpha * (1 - (C - S.prev.at) / Math.max(1e-3, c.transition.dur));
       if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: FACE, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
       else S.prev = null;
+    }
+    /* v90v moveStrike ghost: the swing read while the legs step. The baked strike pose is laid over the stepping body at part opacity for the
+       blow window (data moveStrike.ghost: alpha, win [from,to] of the swing, ramp), so the weapon arc shows without swapping the legs to a planted pose. */
+    if (msLegs) out.prev = { pose: { mode: msLegs.mode, phase: msLegs.phase, loop: true, face: FACE, frame: frameOf(msLegs.mode, msLegs.phase, true), ghost: true }, a: 1, lo: msLegs.from, mask: msLegs.mask };
+    else if (msG && MSK && MSK.ghost && MSK.ghost.on !== false) {
+      var GHs = MSK.ghost, w0 = (GHs.win || [0.2, 0.8])[0], w1 = (GHs.win || [0.2, 0.8])[1], rp = GHs.ramp || 0.1;
+      var gk = Math.min(1, (msG.k - w0) / rp, (w1 - msG.k) / rp), gal = (GHs.alpha != null ? GHs.alpha : 0.5) * (gk > 0 ? Math.min(1, gk) : 0);
+      if (gal > 0.03) out.prev = { pose: { mode: "strike", phase: msG.phase, seq: msG.seq, loop: false, face: FACE, frame: frameOf("strike", msG.phase, false, msG.seq ? msG.seq.order : null), ghost: true }, a: gal, hi: GHs.upper || 0 };
     }
     if (R.fxKeyed && R.fxPrev && !out.prev) out.prev = { pose: { mode: mode, phase: (R.fxPrev.frame + 0.5) / (R.fxN || GF[mode] || 4), frame: R.fxPrev.frame, face: FACE, ghost: true }, a: R.fxPrev.a };
     if (pl && rooted(ent)) { /* v91w: committed hero stops and leans back (roar skyward), easing in over the first 20% and out over the last 20% */
@@ -378,7 +415,7 @@
   function partner(P, G) {
     if (!P || !G || !on()) return null;
     var c = cfg();
-    if (P.prev && G.fn > 1) { stats.trans++; return { pose: P.prev.pose, a: P.prev.a, kind: "trans" }; }
+    if (P.prev && G.fn > 1) { stats.trans++; return { pose: P.prev.pose, a: P.prev.a, lo: P.prev.lo, hi: P.prev.hi, mask: P.prev.mask, kind: "trans" }; }
     if (P.nb) return null; /* v90u keyed pose: no sequential next-frame blend */
     if (P.phase == null || !(G.fn > 1)) return null;
     var B = (c.blend && (c.blend[P.st] || c.blend["default"])) || null; if (!B || !(B.max > 0)) return null;
@@ -451,7 +488,7 @@
 
   function peek(ent) {
     var S = ST && ST.get(ent); if (!S) return null;
-    return { state: S.name, mode: S.mode, phase: S.phase, frame: S.phase != null && GF[S.mode] != null ? frameOf(S.mode, S.phase, S.loop, S.seq ? S.seq.order : null) : null, blend: 0, prev: !!S.prev, xf: S.xf || null, atk: S.atk ? { t0: S.atk.t0, w: S.atk.w, s: S.atk.s, r: S.atk.r, fired: S.atk.fired } : null };
+    return { state: S.name, mode: S.mode, legs: S.legs || null, face: S.fa, phase: S.phase, frame: S.phase != null && GF[S.mode] != null ? frameOf(S.mode, S.phase, S.loop, S.seq ? S.seq.order : null) : null, blend: 0, prev: !!S.prev, xf: S.xf || null, atk: S.atk ? { t0: S.atk.t0, w: S.atk.w, s: S.atk.s, r: S.atk.r, fired: S.atk.fired } : null };
   }
   /* v91s grounding (Scott pt1618u: hero and monsters 'on top of' the map). The old contact shadow (index.html Cn) was two flat,
      hard-edged ellipses drawn 3-5 px BELOW the feet, so sprites read as hovering over a dark disc. This draws one soft shadow
@@ -517,7 +554,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

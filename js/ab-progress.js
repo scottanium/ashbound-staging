@@ -41,7 +41,8 @@
     }
     return o;
   }
-  function cfg() { return merge(DEF, src()); }
+  var cfgSrc = null, cfgOut = null; /* v90v-perf: the merged copy only changes when the data object is replaced (callers read it every frame) */
+  function cfg() { var s = src(); if (cfgOut && s === cfgSrc) return cfgOut; cfgSrc = s; return (cfgOut = merge(DEF, s)); }
   function para() { return cfg().paragon || DEF.paragon; }
 
   function maxLevel() { return cfg().maxLevel; }
