@@ -1,3 +1,5 @@
+// v92e: staging build = v92c + v92d painted Dodge button (candidate B + curved amber roll arrow, assets/skills/dodge.webp; includes the fix so dodge.art loads without ?dodgeart=) + Kilnborn blue flame (visual only: js/ab-kilnflame.js, data/kilnflame.json, assets/fx/kiln-blue.webp, from branch v92e-kilnflame 16af03c). Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92e.
+// v92d: staging build = v92c + painted Dodge button (Scott picked candidate B and asked for a roll arrow around its edge): the v91u Dodge art hook (data/hudskin.json dodge.art = assets/skills/dodge.webp, js/ab-hudskin.js) draws the painted icon with the skill-slot crop and ONE ember ring, hides the DODGE label over the art, and keeps the old glyph + label if the art fails to load. Dodge art = B (hooded figure rolling with fire streaks) plus a hot amber curved arrow along the inner rim, arrowhead lower right. Visual only; dodge behaviour, saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92d.
 // v92c: staging build = v92b + Perfect Tempo (Reaver ult, Unbroken Pace) gets the Warden-style rules from data/ult-toggle.json only: drains 8 Focus per second, +3 every 5 s it stays on, up to 29; needs 60 Focus to switch on; after it turns off (by hand or out of Focus) it cannot be switched on for 5 s and the ULT button counts the wait down. The other five toggle ults and all generators are unchanged. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92c.
 // v92b: staging build = v91z (class weapons) + Warden ult rework (data/ult-toggle.json, js/ab-ulttoggle.js, js/ab-skillbar.js): The Wall That Burns drains 14 Focus per second, +3 every 5 s it stays on, up to 29; needs 60 Focus to switch on; after it turns off (by hand or out of Focus) it cannot be switched on for 5 s and the ULT button counts the wait down (the other six toggle ults and all generators are unchanged). New Warden skill Iron Tithe (js/ab-skilltree.js tree_tithe, data/skilltrees-warden.json, data/genspend.json): 20 Focus, no cooldown, shield 6% of max life for 6 s, stacks to 24%, each cast renews the 6 s; it takes Tempered Hide's tile at 5 points and Ash Skin now gives 12 Defense and 2% fire resist per rank. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92b.
 // v91z: staging build = v92a + class weapon pass (Scott pt1636u): each class weapon gets a utility effect and its own cost instead of +25% damage taken, raw stats ~1.15-1.2x the best same-kind Ashen at item level 54, new Ashen belt Ember Tithe (skills cost 10% of current life, no Focus).
@@ -250,6 +252,7 @@ self.addEventListener('install', (event) => {
     './js/ab-hitfx.js',
     './js/ab-deathfx.js',
     './js/ab-impactfx.js',
+    './js/ab-kilnflame.js',
     './js/ab-itemtip.js',
     './js/ab-itembox.js',
     './js/ab-reskin.js',
@@ -329,6 +332,7 @@ self.addEventListener('install', (event) => {
     './data/hitfx.json',
     './data/deathfx.json',
     './data/impactfx.json',
+    './data/kilnflame.json',
     './data/uniques-r15.json',
     './data/uniques-trees.json',
     './data/uniques-ttpc120.json',
@@ -405,6 +409,7 @@ self.addEventListener('install', (event) => {
     './js/ab-skillfx.js',
     './data/skill-fx-art.json',
     './assets/fx/ember-fx.webp',
+    './assets/fx/kiln-blue.webp',
     // v84m zone graphics (painted Reed Marsh set, time of day) + FPS readout
     './js/ab-zonegfx.js',
     './js/ab-towngfx.js',
