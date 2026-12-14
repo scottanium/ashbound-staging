@@ -214,6 +214,7 @@
     o.push(Pfx + s1 + " .unique-sig .unique-sig-name{margin:" + (L1.sigNameMargin || "0") + " !important}");
     o.push(Pfx + s1 + " .ttpc-cost," + Pfx + s1 + " .ttpc-bonus," + Pfx + s1 + " .ttpc-tag{margin:" + (L1.costMargin || "1px 0") + " !important}");
     o.push(Pfx + s1 + " .detail-scroll{padding-left:" + (L1.scrollPadX != null ? L1.scrollPadX : 2) + "px !important;padding-right:" + (L1.scrollPadX != null ? L1.scrollPadX : 2) + "px !important}");
+    o.push(Pfx + " .detail-scroll{padding-top:1px !important}");
     o.push(Pfx + s1 + " .detail-head{padding-bottom:" + (L1.headPadBottom || 0) + "px !important;margin-bottom:0 !important;min-height:" + (L1.headMinH || 50) + "px !important}");
     o.push(Pfx + s1 + " .detail-actions{padding-top:" + (L1.actionsPadTop != null ? L1.actionsPadTop : 1) + "px !important}");
     o.push(Pfx + s1 + " .ib-foot{padding:" + (L1.footPad || "1px 8px") + " !important}");

@@ -18,7 +18,7 @@
   "use strict";
 
   var CW = ["kilns_due", "mereheart", "rowmother", "unspent_cut", "unrung"];
-  var REG = ["echo_palms", "sunderwrists", "wakers_wraps", "open_palms", "firstblow_targe", "standing_tower", "feintboard", "graven_debt", "splitreed", "deferred_coil"];
+  var REG = ["echo_palms", "sunderwrists", "wakers_wraps", "open_palms", "firstblow_targe", "standing_tower", "feintboard", "graven_debt", "splitreed", "deferred_coil", "ashen_ember_tithe"];
   var ALL = CW.concat(REG);
   var DMG = ["phys", "fire", "cold", "light", "poison", "holy", "magic"];
   var PROC = { effect: 1, thorns: 1, dot: 1, lava: 1, explode: 1 };
@@ -230,11 +230,49 @@
     return "";
   }
 
+  // ---- v91z (Scott pt1636u): class weapon utility effects + life cost ----------------------
+  function skillById(id) { var l = (root.ASHBOUND_DATA && ASHBOUND_DATA.skills) || []; for (var i = 0; i < l.length; i++) if (l[i] && l[i].id === id) return l[i]; return null; }
+  function isGenSkill(id) { return !!(id && root.ABGen && ABGen.isGen && ABGen.isGen(id)); }
+  /* life cost: rules.items[id].lifeCost = { pct, of: "current" | "max", focusFree } on any worn ttpc item (Unspent Cut, Ember Tithe).
+     Every non-generator skill cast pays pct% of current life, never below 1 life; focusFree skills cost no Focus (costMul). */
+  function lifeCostOf(p) { var w = W(p), best = null; for (var id in w) { var t0 = T(id), pc = +t0.lifeCostPct || 0; if (pc > 0 && (!best || pc > best.pct)) best = { pct: pc, of: t0.lifeCostOf || "current", focusFree: t0.lifeCostFocusFree !== false }; } return best; }
+  function lifeCostApplies(id) { if (!id || isGenSkill(id)) return false; var d = skillById(id); return !(d && d.params && d.params.lifePct > 0); }
+  function costMul(e, id) {
+    var p = e && e.player; if (!on() || !p) return 1;
+    var c = lifeCostOf(p); if (c && c.focusFree && lifeCostApplies(id)) return 0;
+    var m = 1; if (has(p, "unrung") && !isGenSkill(id)) { var fp = +T("unrung").focusCostPct || 0; if (fp) m *= 1 + fp / 100; }
+    return m;
+  }
+  function foesNear(e, x, y, r) { return ((e.world && e.world.monsters) || []).filter(function (m) { return m && !m.dead && m.hp > 0 && !m.friendly && Math.hypot(m.x - x, m.y - y) <= r; }); }
   function onCast(e, skillId) {
     dbg.casts = (dbg.casts || 0) + 1;
     var p = e.player, w = W(p), def = null;
     try { def = root.ABTree && ABTree.skillDef ? ABTree.skillDef(skillId) : null; } catch (x) { def = null; }
     var isDash = !!DASH[skillId] || !!(def && def.behavior === "dash");
+    // v91z life cost (Unspent Cut, Ember Tithe)
+    var lcs = lifeCostOf(p);
+    if (lcs && lifeCostApplies(skillId)) {
+      var lb = lcs.of === "max" ? maxLife(e) : p.hp, lc = lb * lcs.pct / 100;
+      if (lc > 0 && p.hp > 1) { p.hp = Math.max(1, p.hp - lc); stats.lifeCostPaid = (stats.lifeCostPaid || 0) + lc; floats(e, p.x, p.y, "-" + Math.round(lc), "#d86a5a"); }
+    }
+    // v91z Kiln's Due: listed skills pull non-boss foes toward you
+    if (w.kilns_due) {
+      var kc = T("kilns_due");
+      if ((kc.pullSkills || []).indexOf(skillId) >= 0 && kc.pullDist > 0) {
+        var now0 = e.time || 0, fs0 = foesNear(e, p.x, p.y, kc.pullRadius || 6);
+        for (var q = 0; q < fs0.length; q++) { var fm = fs0[q]; if (fm.boss || (fm._cwPullT != null && now0 - fm._cwPullT < (kc.pullIcdSec || 4))) continue;
+          var dx = p.x - fm.x, dy = p.y - fm.y, dd = Math.hypot(dx, dy); if (dd < 1.2) continue; var mv = Math.min(kc.pullDist, dd - 1); fm.x += dx / dd * mv; fm.y += dy / dd * mv; fm._cwPullT = now0; stats.pulls = (stats.pulls || 0) + 1; }
+        if (fs0.length) ring(e, p.x, p.y, kc.pullRadius || 6, "#ff9a4a");
+      }
+    }
+    // v91z Rowmother: a dash leaves briars that slow foes (monster slowT: the engine's fixed slow, data slowPct names it)
+    if (w.rowmother && isDash) { var rc0 = T("rowmother"); if (rc0.briarSec > 0) { S.briars = S.briars || []; S.briars.push({ x: p.x, y: p.y, t: rc0.briarSec, r: rc0.briarRadius || 1.3 }); ring(e, p.x, p.y, rc0.briarRadius || 1.3, "#7fae5a"); } }
+    // v91z The Unrung: Ward and Hymn shorten each other's cooldowns
+    if (w.unrung) {
+      var uc = T("unrung"), cut = +uc.linkCutSec || 0, cds = p.cooldowns || {}, other = null;
+      if ((uc.linkWards || []).indexOf(skillId) >= 0) other = uc.linkHymns; else if ((uc.linkHymns || []).indexOf(skillId) >= 0) other = uc.linkWards;
+      if (other && cut > 0) for (var o2 = 0; o2 < other.length; o2++) if (cds[other[o2]] > 0) { cds[other[o2]] = Math.max(0, cds[other[o2]] - cut); stats.linkCuts = (stats.linkCuts || 0) + 1; }
+    }
     if (isDash) {
       if (w.wakers_wraps) S.stepT = T("wakers_wraps").windowSec || 4;
       if (w.feintboard) S.feintT = T("feintboard").windowSec || 3;
@@ -699,6 +737,17 @@
       }
     }
 
+    // v91z Mereheart: a share of the damage you take goes to your nearest servant (not the hireling) instead
+    if (w.mereheart) {
+      var mc = T("mereheart"), rp = +mc.redirectPct || 0, fr = ((e.world && e.world.friends) || []).filter(function (f) { return f && !f.dead && f.hp > 0 && !f.hireling; });
+      if (rp > 0 && fr.length) {
+        fr.sort(function (a, b) { return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y); });
+        var share = Math.max(0, amt - refund) * rp / 100;
+        if (share > 0) { refund += share; stats.redirected = (stats.redirected || 0) + share;
+          if (root.ASHBOUND && ASHBOUND.dealDamage) ASHBOUND.dealDamage(e, fr[0], { phys: share, kind: "attack", source: "monster", sourceRef: src, canMiss: false, canCrit: false, canBlock: false, canLeech: false, cwRedirect: true }); else fr[0].hp -= share; }
+      }
+    }
+
     if (refund > 0) {
       var life2 = (e.sheet && e.sheet.life) || Infinity;
       p.hp = Math.min(life2, p.hp + refund);
@@ -733,6 +782,8 @@
   // v90d The Mere Keeps (Mereheart capstone): the hit that drops a servant (not the hireling) heals you and the other servants.
   function onFriendHit(ev) {
     var e = ev.state, t = ev.target; if (!on() || !e || !e.player || !t || t.hireling || t._cwFell || t.hp > 0) return;
+    var pm = e.player, sdc = has(pm, "mereheart") ? +T("mereheart").servantDeathLifePct || 0 : 0; /* v91z cost: a servant falling costs current life */
+    if (sdc > 0 && !t._cwPaid && pm.hp > 1) { t._cwPaid = true; var lost = pm.hp * sdc / 100; pm.hp = Math.max(1, pm.hp - lost); stats.servantCost = (stats.servantCost || 0) + lost; floats(e, pm.x, pm.y, "-" + Math.round(lost), "#d86a5a"); }
     var mk = cwCap(e.player, "mereheart"); if (!mk) return;
     t._cwFell = true;
     heal(e, maxLife(e) * (mk.healPct || 8) / 100, "#9ad8ff");
@@ -757,6 +808,8 @@
     var p = e.player;
     if (e.world !== S.lastWorld) { S.lastWorld = e.world; S.pending.length = 0; S.pools.length = 0; S.bites.length = 0; S.deferred.length = 0; S.bank = 0; S.lastPos = null; }
     var i;
+    if (S.briars && S.briars.length) { for (i = S.briars.length - 1; i >= 0; i--) { var br = S.briars[i]; br.t -= dt; if (br.t <= 0) { S.briars.splice(i, 1); continue; }
+        var bf = foesNear(e, br.x, br.y, br.r); for (var bi = 0; bi < bf.length; bi++) bf[bi].slowT = Math.max(bf[bi].slowT || 0, 0.25); } }
     // standing still
     if (S.lastPos) { var moved = Math.hypot(p.x - S.lastPos.x, p.y - S.lastPos.y); S.still = moved < 0.02 ? S.still + dt : 0; }
     S.lastPos = { x: p.x, y: p.y };
@@ -1102,7 +1155,7 @@
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
     dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon,
     lockClassWeapon: lockClassWeapon, vendorClassWeapon: vendorClassWeapon, sourceOf: sourceOf, pityChance: pityChance, pityGet: pityGet, resetClassWeaponPity: resetClassWeaponPity, isOwnClassWeapon: isOwnClassWeapon, cwIlvl: cwIlvl, onProjectileHit: onProjectileHit,
-    noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, alwaysOn: alwaysOn, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
+    costMul: costMul, lifeCostOf: lifeCostOf, noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, alwaysOn: alwaysOn, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,
     // test hook: record non-tree casts (called by skillSpeed detection)
     onCast: onCast

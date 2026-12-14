@@ -163,9 +163,15 @@
   function chipList(side, ctx) {
     var out = [], ps = parseLines(side.lines);
     var f = focusNum(side.gTag);
+    /* v91z: a worn class weapon / unique can change what the skill costs (ABTtpc.costMul): 0 = pays current life instead (Unspent Cut, Ember Tithe), else a Focus multiplier (The Unrung) */
+    var A0 = root.ASHBOUND && root.ASHBOUND.state, cm = (!ctx.isGen && ctx.d && A0 && root.ABTtpc && ABTtpc.costMul) ? ABTtpc.costMul(A0, ctx.d.id) : 1;
+    var lc0 = cm === 0 && ABTtpc.lifeCostOf ? ABTtpc.lifeCostOf(A0.player) : null;
+    if (lc0) { out.push({ k: "Focus", label: T("costLabel"), val: T("lifeCostCurrent", { n: lc0.pct }) || (lc0.pct + "% current life") }); f = null; }
+    else if (cm !== 1 && f != null) f = Math.round(+f * cm * 10) / 10;
     /* v90p: a skill that costs only life (no Focus, params.lifePct, e.g. Blood for Iron) shows its life price instead of "0 Focus" */
     var lp = ctx.d && ctx.d.params && ctx.d.params.lifePct, lifeOnly = (f == null || +f === 0) && !ctx.isGen && lp > 0; /* v91r: a flat-0 spender shows no number in its tag, so f is null */
-    if (lifeOnly) out.push({ k: "Focus", label: T("costLabel"), val: T("lifeCost", { n: lp }) || (lp + "% life") });
+    if (lc0) { /* shown above */ }
+    else if (lifeOnly) out.push({ k: "Focus", label: T("costLabel"), val: T("lifeCost", { n: lp }) || (lp + "% life") });
     else if (f != null && (ctx.isGen || +f !== 0)) out.push({ k: "Focus", label: T(ctx.isGen ? "focusLabel" : "costLabel"), val: ctx.isGen ? T("focusGen", { n: f }) : f + " " + T("focusLabel") }); /* v91d: a zero cost says nothing, so no "Cost 0 Focus" chip */
     var hasCd = false;
     ps.stats.forEach(function (s) {
