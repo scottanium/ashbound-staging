@@ -1199,6 +1199,12 @@
     }).replace(/\{shieldNow\}/g, () => { /* v90p: live shield of a life-paid skill = life paid (lifePct% of current life) x shieldMul */
       const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params; if (!A || !A.player || typeof pr.lifePct !== "number") return "";
       const hp = Math.max(0, A.player.hp || 0), paid = hp * pr.lifePct / 100; return String(Math.round(paid * (pr.shieldMul != null ? pr.shieldMul : 1)));
+    }).replace(/\{titheNow\}/g, () => { /* v92b: Iron Tithe, live shield per cast = shieldPct% of max life */
+      const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params || {}; if (!A || !A.sheet || typeof pr.shieldPct !== "number") return "";
+      return String(Math.round(A.sheet.life * pr.shieldPct / 100));
+    }).replace(/\{titheCapNow\}/g, () => { /* v92b: Iron Tithe, live shield cap = capPct% of max life */
+      const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params || {}; if (!A || !A.sheet || typeof pr.capPct !== "number") return "";
+      return String(Math.round(A.sheet.life * pr.capPct / 100));
     }).replace(/\{wallNow\}/g, () => { /* v90w r97: the Defense Blood for Iron adds also feeds The Wall That Burns (armorPct% of armor as weapon damage) */
       const A = root.ASHBOUND && root.ASHBOUND.state, sh = A && A.sheet, pr = d.params || {}, bd = skillDef("unbroken_bastion");
       if (!sh || !bd || !(sh.ranks && sh.ranks.unbroken_bastion > 0)) return "";
@@ -1382,7 +1388,7 @@
     _pools: pools, _pending: pending, _kits: kits
   });
   Object.assign(api, { bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit });
-  Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul }); // v90e: used by js/ab-skilltip.js
+  Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul, rankLines }); // v90e: used by js/ab-skilltip.js (v92b: rankLines also for tests)
   root.ABTree = api;
 
   // ---- Cinder Warden kit (v81t behavior, unchanged) --------------------------
@@ -1455,6 +1461,36 @@
       if (!(root.ABSkillFx && root.ABSkillFx.ready && root.ABSkillFx.ready())) e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.4, max: 0.4, color: "#ffb36b" });
       H.recalc();
     }
+    // v92b (Scott pt1640u): Iron Tithe. Each cast adds shieldPct% of max life to one shield (up to capPct%) and renews its duration; the Focus cost is
+    // in data/genspend.json (economy.flat.skills.iron_tithe), no cooldown. A cast while the shield is already full is refused before it costs anything.
+    function titheCap(e, pr) { return ((e.sheet && e.sheet.life) || e.player.hp || 0) * (pr.capPct || 24) / 100; }
+    function tithe(e, d2) {
+      const p = e.player, pr = d2.params || {}, life = (e.sheet && e.sheet.life) || p.hp || 0;
+      const add = life * (pr.shieldPct || 6) / 100, cap = titheCap(e, pr), b = getBuff(p, d2.id), now = b && b.absorb > 0 ? b.absorb : 0, nv = Math.min(cap, now + add);
+      if (b) { b.absorb = nv; b.absorbMax = cap; b.remaining = pr.duration || 6; }
+      else addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 6, absorb: nv, absorbMax: cap, mods: {} });
+      api.titheCasts = (api.titheCasts || 0) + 1; api.titheGranted = (api.titheGranted || 0) + (nv - now);
+      e.toasts.push({ text: d2.name + " " + Math.round(nv), t: 1.0, kind: "good" });
+      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.0, t: 0.35, max: 0.35, color: "#e8c890" });
+      if (H.recalc) H.recalc();
+    }
+    function titheFull(e) {
+      const d2 = skillDef("iron_tithe"), b = d2 && getBuff(e.player, "iron_tithe"); if (!d2 || !b || !e.sheet) return false;
+      return b.absorb >= titheCap(e, d2.params || {}) - 0.5;
+    }
+    api.titheFull = titheFull;
+    // the cast gate lives in ab-ttpc.js (castBlock); wrapped here at runtime so that file is untouched
+    function installTitheBlock() {
+      const T = root.ABTtpc; if (!T || !T.castBlock) return false; if (T._titheBlock) return true;
+      const orig = T.castBlock;
+      T.castBlock = function (e, id) {
+        if (id === "iron_tithe" && e && e.player && titheFull(e)) return ((skillDef("iron_tithe") || {}).params || {}).fullText || "Shield full.";
+        return orig.apply(this, arguments);
+      };
+      T._titheBlock = true; return true;
+    }
+    if (!installTitheBlock() && root.addEventListener) root.addEventListener("load", installTitheBlock);
+    api.installTitheBlock = installTitheBlock;
     function freeBloom(e, radiusMul, why) {
       // r15 (v84n: no pick pairs now, both are owned): the free blooms (Last Ember, Drowned Furnace) still use its tree rank.
       const p = e.player, bloom = skillDef("cinder_bloom"), t = treeOfSkill(p, "cinder_bloom");
@@ -1488,7 +1524,7 @@
       if (H.recalc) H.recalc();
     }
     kit("cinder_warden", {
-      buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage", "shield_down", "iron_spent"],
+      buffs: ["avatar_of_the_kiln", "life_spite_bulwark", "bastion_rage", "shield_down", "iron_spent", "iron_tithe"],
       sheetMods(p, m) {
         const up = (data("cinder_warden").upgrades || {}).ash_skin;
         const r = (p.skills && p.skills.ash_skin) || 0;
@@ -1503,7 +1539,7 @@
       },
       castExtra(e, def, t) { return (t.id === "brand" && def.behavior === "melee" && hasBuff(e.player, "avatar_of_the_kiln")) ? { arc: Math.PI * 2 } : null; },
       behaviors: {
-        tree_avatar: avatar, tree_slag: slag, tree_bulwark: bulwark,
+        tree_avatar: avatar, tree_slag: slag, tree_bulwark: bulwark, tree_tithe: tithe,
         ward(e, d2, rank, mul, raw) {
           if (d2.id !== "ash_ward") { if (raw) raw(e, d2, rank); return; }
           ashWard(e, d2, rank);

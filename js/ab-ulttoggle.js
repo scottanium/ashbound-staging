@@ -4,11 +4,13 @@
      Switching it off (by hand, or by itself when Focus drops under offBelowFocus) resets the ramp.
    - OFF = the passive's rank reads 0 on the sheet (gate(), top of ABTree.postSheet), so everything that asks for the rank stops; perfect_tempo also asks live().
    - Effect numbers: consumers call val(id, name, full[, from]); that is from + (full - from) x ramp. Ramp 1 (or toggle disabled) = the number in the skill's own data.
+   - v92b (Scott pt1640u): an ult entry may carry drainRamp {per, everySec, max} (the drain climbs while it stays on), startMinFocus (its own switch-on threshold) and relockSec
+     (seconds after it turns off, by hand or by itself, before it can be switched on again; the ULT button counts it down). Missing = the global numbers. run.lock is runtime only.
    - Saved as player.ultOn (optional; missing = defaultOn). SAVE_VERSION unchanged. enabled false = v91r behaviour.
    Hooks: ABTree.postSheet -> gate; ABGen.tick -> tick; index.html Je(4) -> press; ab-skillbar button; ab-skilltree detail line. */
 (function (root) {
   "use strict";
-  var run = { t: 0, step: -1, id: null, auto: null, spent: 0, last: 0, ons: 0, onSec: 0 };
+  var run = { t: 0, step: -1, id: null, auto: null, spent: 0, last: 0, ons: 0, onSec: 0, lock: 0, lockMax: 0 };
   function D() { return (root.ASHBOUND_DATA && root.ASHBOUND_DATA.ultToggle) || null; }
   function on() { var d = D(); return !!(d && d.enabled); }
   function num(v, d) { v = +v; return isFinite(v) ? v : d; }
@@ -23,6 +25,13 @@
     var list = T.ultNodes(p) || [];
     for (var i = 0; i < list.length; i++) { var u = list[i]; if (u.owned && u.kind === "passive" && cfgOf(u.skill)) return { id: u.skill, cfg: cfgOf(u.skill) }; }
     return null;
+  }
+  // v92b: per-ult overrides (data ults.<id>.startMinFocus / relockSec / drainRamp), else the global numbers
+  function minOf(c) { var d = D(); return num(c && c.startMinFocus, num(d && d.startMinFocus, 20)); }
+  function lockOf(c) { var d = D(); return Math.max(0, num(c && c.relockSec, num(d && d.relockSec, 0))); }
+  function drainAt(c, t) { // Focus per second after t seconds on
+    var base = num(c && c.drain, 0), r = c && c.drainRamp; if (!r) return base;
+    return Math.min(num(r.max, base), base + num(r.per, 0) * Math.floor(Math.max(0, t) / Math.max(0.1, num(r.everySec, 5)) + 1e-9));
   }
   function isOn(p) { var d = D(); if (p && p.ultOn != null) return !!p.ultOn; return !!(d && d.defaultOn !== false); }
   // ramp at t seconds on: startPct .. 100 in stepSec steps over rampSec
@@ -61,6 +70,9 @@
   }
   function setOn(e, v, why) {
     var p = e.player, o = owned(p); if (!o) return false;
+    var was = isOn(p);
+    if (v && !was && run.lock > 0 && why !== "force") return false; /* v92b: still waiting after the last switch-off */
+    if (!v && was) { run.lock = lockOf(o.cfg); run.lockMax = run.lock; } else if (v) { run.lock = 0; run.lockMax = 0; }
     p.ultOn = !!v; run.t = 0; run.step = -1; run.auto = why || null; run.id = o.id; if (v) run.ons++;
     if (e.ui) e.ui.rev = (e.ui.rev || 0) + 1;
     recalc(); refreshBuffs(p);
@@ -70,20 +82,22 @@
     var p = e && e.player, o = owned(p); if (!o) return false;
     var nm = nameOf(o.id), d = D();
     if (isOn(p)) { setOn(e, false, "player"); say(e, txt("toastOff", { name: nm }), "good"); return true; }
-    var min = num(d.startMinFocus, 20);
+    if (run.lock > 0) { say(e, txt("toastLock", { name: nm, lock: Math.ceil(run.lock) })); return true; } /* v92b */
+    var min = minOf(o.cfg);
     if ((p.mana || 0) < min) { say(e, txt("toastCant", { min: min })); return true; }
     setOn(e, true, "player"); say(e, txt("toastOn", { name: nm }), "good"); return true;
   }
   function tick(dt) {
     var e = st(); if (!on() || !e || !e.player || !e.sheet || !(dt > 0)) return;
     var p = e.player, o = owned(p), d = D();
-    if (!o) { run.t = 0; run.step = -1; return; }
+    if (!o) { run.t = 0; run.step = -1; run.lock = 0; return; }
+    if (run.lock > 0 && (!e.mode || e.mode === "play")) run.lock = Math.max(0, run.lock - dt); /* v92b: the wait counts down in play */
     if (!isOn(p)) { run.t = 0; run.step = -1; return; }
     if (e.mode && e.mode !== "play") return;
     run.t += dt; run.onSec += dt;
     var q = Math.max(0.05, num(d.stepSec, 1)), step = Math.floor(run.t / q + 1e-9), maxStep = Math.ceil(num(d.rampSec, 10) / q);
     if (step !== run.step) { var capped = Math.min(step, maxStep); if (capped !== Math.min(run.step, maxStep)) { recalc(); refreshBuffs(p); } run.step = step; }
-    var per = num(o.cfg.drain, 0); run.last = per;
+    var per = drainAt(o.cfg, run.t); run.last = per; /* v92b: climbs while it stays on */
     var cost = per * dt;
     if ((p.mana || 0) - cost <= num(d.offBelowFocus, 4)) { setOn(e, false, "focus"); say(e, txt("toastAuto", { name: nameOf(o.id) })); return; }
     p.mana -= cost; run.spent += cost;
@@ -93,13 +107,18 @@
   // detail-window line for a toggleable ult id (real numbers), or "" when the toggle does not apply
   function tipLine(id) {
     var d = D(), c = cfgOf(id); if (!on() || !c) return "";
-    return txt("tipLine", { drain: fmt(c.drain), start: fmt(d.startPct), ramp: fmt(d.rampSec) }) + " " + txt("tipAuto", { off: fmt(d.offBelowFocus) });
+    var rp = c.drainRamp, lk = lockOf(c);
+    var head = rp ? txt("tipLineRamp", { min: fmt(minOf(c)), drain: fmt(c.drain), per: fmt(rp.per), every: fmt(rp.everySec), max: fmt(rp.max), start: fmt(d.startPct), ramp: fmt(d.rampSec) }) : txt("tipLine", { drain: fmt(c.drain), start: fmt(d.startPct), ramp: fmt(d.rampSec) });
+    return head + " " + txt("tipAuto", { off: fmt(d.offBelowFocus) }) + (lk > 0 ? " " + txt("tipLock", { lock: fmt(lk) }) : "");
   }
   // ULT button view for the hero's owned toggle ult, or null
   function view(p) {
     var o = owned(p); if (!o) return null; var d = D(), onn = isOn(p);
-    var vals = { name: nameOf(o.id), pct: pct(p), drain: fmt(o.cfg.drain), ramp: fmt(d.rampSec) };
-    return { id: o.id, on: onn, pct: onn ? pct(p) : 0, label: txt(onn ? "on" : "off"), title: txt(onn ? "btnOn" : "btnOff", vals), key: (onn ? "1" : "0") + ":" + (onn ? Math.round(pct(p) / 10) : 0) };
+    var c = o.cfg, rp = c.drainRamp, now = drainAt(c, onn ? run.t : 0), lk = !onn && run.lock > 0 ? Math.ceil(run.lock) : 0;
+    var vals = { name: nameOf(o.id), pct: pct(p), drain: fmt(onn ? now : c.drain), ramp: fmt(d.rampSec), min: fmt(minOf(c)), lock: lk, per: fmt(rp && rp.per), every: fmt(rp && rp.everySec), max: fmt(rp && rp.max) };
+    var tkey = lk > 0 ? "btnLock" : onn ? (rp ? "btnOnRamp" : "btnOn") : (rp ? "btnOffRamp" : "btnOff");
+    return { id: o.id, on: onn, pct: onn ? pct(p) : 0, lock: lk, lockPct: lk > 0 && run.lockMax > 0 ? Math.round(100 * run.lock / run.lockMax) : 0, label: lk > 0 ? String(lk) : txt(onn ? "on" : "off"), title: txt(tkey, vals),
+      key: (onn ? "1" : "0") + ":" + (onn ? Math.round(pct(p) / 10) + ":" + fmt(now) : 0) + (lk > 0 ? ":L" + lk : "") };
   }
-  root.ABUltToggle = { on: on, owned: owned, isOn: isOn, press: press, tick: tick, gate: gate, f: f, live: live, val: val, tipLine: tipLine, view: view, setOn: setOn, txt: txt, run: run, rampAt: rampAt, refreshBuffs: refreshBuffs };
+  root.ABUltToggle = { on: on, owned: owned, isOn: isOn, press: press, tick: tick, gate: gate, f: f, live: live, val: val, tipLine: tipLine, view: view, setOn: setOn, txt: txt, run: run, rampAt: rampAt, refreshBuffs: refreshBuffs, drainAt: drainAt, minOf: minOf, lockOf: lockOf };
 })(typeof window !== "undefined" ? window : self);

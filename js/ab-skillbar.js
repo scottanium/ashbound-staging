@@ -147,6 +147,10 @@
       "#cast #skill-ult.is-toggle.is-on::after{background:conic-gradient(from 0deg,#fff6d0 0 calc(var(--ramp,0) * 3.6deg),rgba(110,70,25,.55) 0) !important;opacity:1}",
       "#cast #skill-ult.is-toggle.is-off{filter:saturate(.35) brightness(.72)}",
       "#cast #skill-ult.is-toggle.is-off .ult-lock{font-size:17px;color:#a58a58}",
+      // v92b: after a switch-off the button counts the wait down: amber seconds in the middle, the wire ring empties
+      "#cast #skill-ult.is-toggle.is-relock{filter:saturate(.6) brightness(.9)}",
+      "#cast #skill-ult.is-toggle.is-relock .ult-lock{font-size:24px;color:#ffb347;text-shadow:0 0 6px #000,0 0 2px #000}",
+      "#cast #skill-ult.is-toggle.is-relock::after{background:conic-gradient(from 0deg,#ffb347 0 calc(var(--lock,0) * 3.6deg),rgba(70,40,15,.55) 0) !important;opacity:1}",
       // ULT plate: a small gilded tab sitting on the lower rim (inside the 6px below the box)
       "#cast #skill-ult .ult-tag{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);z-index:5;padding:0 5px;border-radius:6px;font:700 10px/12px var(--sans,sans-serif);letter-spacing:.06em;color:#ffe3a0;background:linear-gradient(#3a2412,#1a0e07);border:1px solid " + c.ring + ";box-shadow:0 1px 2px #000,0 0 6px " + c.glow + ";pointer-events:none;white-space:nowrap}",
       "#cast #skill-ult.is-locked .ult-tag{color:#b89a62;border-color:" + c.ringLocked + ";box-shadow:0 1px 2px #000}",
@@ -177,6 +181,7 @@
       ultKey = key; b.dataset.state = u.state; b.dataset.skill = u.id || "";
       b.classList.toggle("is-locked", u.state !== "ready"); b.classList.toggle("is-passive", u.state === "passive"); b.classList.toggle("empty-skill", u.state !== "ready");
       b.classList.toggle("is-toggle", !!tv); b.classList.toggle("is-on", !!(tv && tv.on)); b.classList.toggle("is-off", !!(tv && !tv.on)); /* v91u: passive ultimate toggle */
+      b.classList.toggle("is-relock", !!(tv && tv.lock > 0)); /* v92b: waiting after a switch-off */
       if (tv) b.style.setProperty("--ramp", String(tv.pct)); else b.style.removeProperty("--ramp");
       var ico = u.state === "ready" && d && typeof root.ABSkillIco === "function" ? root.ABSkillIco(d) : "";
       b.innerHTML = '<span class="key">' + c.key + "</span>" + (ico || '<span class="ult-lock" aria-hidden="true">' + (u.state === "passive" ? (tv ? tv.label : c.passiveText) : c.lockedText) + "</span>") + '<span class="ult-tag">' + c.tag + "</span>";
@@ -186,6 +191,7 @@
       else b.removeAttribute("data-pace");
       if (u.state !== "ready") b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
     }
+    if (tv && tv.lock > 0) b.style.setProperty("--lock", String(tv.lockPct)); /* v92b: ring empties every frame, the number only each second (key) */
     if (u.id === "perfect_tempo") applyUltPaceTip(b, c, s);
     if (!api.ultPos || ++ultSeen % 45 === 0) placeUlt();
   }
