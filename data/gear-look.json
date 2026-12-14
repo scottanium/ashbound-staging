@@ -313,6 +313,415 @@
         "radiusPx": 22
       },
       "about": "Pushbeetle Mail (chest). Stages 0-3: overlapping carapace scales with a few ember glints and scale-ringed sleeves. Stages 4-5: horned shoulders, more ember scales, a spine ridge and ember cracks."
+    },
+    "ashen_kilnwalker": {
+      "class": "warden",
+      "slot": "boots",
+      "about": "Emberstride (v90v). Matches assets/awaken/ashen_kilnwalker-awake-0.png: tall boots of overlapping dark iron lames with bronze plate edges, a raised shin plate with a bronze border, a tapering pointed armored toe of overlapping plates and a long iron tip, thin ember cracks in the plates (b3: wider and taller than the body's own boot so no body strap shows on any facing). One shape; the cracks brighten with the awaken stage.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/boots_a/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.2,
+          0.25,
+          0.3,
+          0.4,
+          0.55,
+          0.7
+        ],
+        "spreadPx": 2,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          4
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      }
+    },
+    "ashen_borrowed_second": {
+      "class": "warden",
+      "slot": "belt",
+      "about": "The Borrowed Second (v90v). Plate belt with a gilt hourglass buckle (two opposed ember cones) and two hanging sand-beads. One shape; the hourglass brightens with the awaken stage.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/belt_a/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.4,
+          0.55,
+          0.7,
+          0.85,
+          1.05,
+          1.3
+        ],
+        "spreadPx": 3,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          4
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      }
+    },
+    "ashen_coalcaller_staff": {
+      "class": "warden",
+      "slot": "weapon",
+      "bodyLook": "staff",
+      "about": "Twinflame Rod (v90v). Stages 0-3: kiln-poker rod with a forked head and two coals. Stages 4-5: larger coals, flame tongues, obsidian shards, ember cracks down the rod.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/es_twin_a/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/es_twin_b/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.45,
+          0.6,
+          0.75,
+          0.9,
+          1.15,
+          1.4
+        ],
+        "spreadPx": 5,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          1,
+          2,
+          3,
+          5,
+          9,
+          14
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      },
+      "aura": {
+        "fromStage": 5,
+        "color": "#ff4a10",
+        "alpha": 0.16,
+        "radiusPx": 22
+      }
+    },
+    "ashen_spoken_grip": {
+      "class": "warden",
+      "slot": "gloves",
+      "about": "The Spoken Grip (v90v). Stitched wraps up the forearms and over the knuckles with ember stitch-marks (one shape; the stitches brighten with the awaken stage). No icon or awaken art exists for it.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/grip_a/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.35,
+          0.5,
+          0.65,
+          0.8,
+          1.0,
+          1.25
+        ],
+        "spreadPx": 3,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          4
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      }
+    },
+    "ashen_silt_shroud": {
+      "class": "warden",
+      "slot": "chest",
+      "about": "Morra's Mantle (v90v). Matches assets/awaken/ashen_silt_shroud-awake-*.png: blue-grey silt fur (collar, shoulders, hem), crossed straps with bone tubes, an amber eye over a fanged mouth. Stages 4-5: longer fur, amber veins, more fangs.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/mantle_a/",
+          "shieldPath": "assets/gear/warden/mantle_a_sh/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/mantle_b/",
+          "shieldPath": "assets/gear/warden/mantle_b_sh/"
+        }
+      ],
+      "glow": {
+        "color": "#ffa83a",
+        "hot": "#ffd27a",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.35,
+          0.45,
+          0.55,
+          0.7,
+          0.95,
+          1.2
+        ],
+        "spreadPx": 4,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          0,
+          1,
+          3,
+          6
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffe0a0",
+          "#ffb347",
+          "#ff8a2a"
+        ]
+      }
+    },
+    "ashen_kindlers_hood": {
+      "class": "warden",
+      "slot": "helm",
+      "hideBaseHelm": true,
+      "about": "Ashdraught Cowl (v90v, b3). Matches the cloth hood icon: dark draped soot hood, dark shadowed face opening, soft draped neck cowl (two smooth layers, no rows or lobes) with a knot; only a few tiny warm ember beads at the brow. Stages 4-5: a few more brow beads and an ember in the knot; the face never glows and there is no peak, tail, horns or ears. Weak glow, no heat aura. Replaces the base hood layer.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "path": "assets/gear/warden/cowl_a/"
+        },
+        {
+          "stages": [
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/cowl_b/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.12,
+          0.16,
+          0.2,
+          0.25,
+          0.4,
+          0.55
+        ],
+        "spreadPx": 2,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      }
     }
   },
   "sets": {
@@ -372,5 +781,72 @@
   "memory": {
     "gearAtlasMB": 64,
     "about": "Decoded-bytes cap for worn gear sheets (their own pool, separate from the 40 MB hero body atlas budget). A full stage 5 loadout (weapon + chest + helm, 4 common anims each at 2x) fits; rarely used anims are evicted first."
+  },
+  "bases": {
+    "cinder_staff": {
+      "class": "warden",
+      "slot": "weapon",
+      "bodyLook": "staff",
+      "about": "v90v: the plain Cinder Staff on the Warden rig (any item of this base without its own entry). Uses the weaponless '<tier>_staff' body, so the baked maul of '<tier>_2h' is not drawn. Charred ash shaft, iron-shod, four-prong cradle around one coal.",
+      "variants": [
+        {
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "path": "assets/gear/warden/es_plain/"
+        }
+      ],
+      "glow": {
+        "color": "#ff5a12",
+        "hot": "#ffb347",
+        "pick": {
+          "minR": 170,
+          "minRminusB": 90
+        },
+        "byStage": [
+          0.45,
+          0.45,
+          0.45,
+          0.45,
+          0.45,
+          0.45
+        ],
+        "spreadPx": 4,
+        "pulseS": 1.6,
+        "pulse": 0.22
+      },
+      "embers": {
+        "perSecByStage": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lifeS": [
+          0.5,
+          1.0
+        ],
+        "risePx": [
+          10,
+          22
+        ],
+        "sizePx": [
+          0.8,
+          1.7
+        ],
+        "colors": [
+          "#ffd27a",
+          "#ff8a2a",
+          "#ff4a10"
+        ]
+      }
+    }
   }
 }

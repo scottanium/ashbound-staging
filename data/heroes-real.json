@@ -76,6 +76,34 @@
       "tier": "plate",
       "shield": false,
       "twoHanded": true
+    },
+    "cloth_staff": {
+      "path": "assets/heroes/warden/cloth_staff/",
+      "tier": "cloth",
+      "shield": false,
+      "twoHanded": true,
+      "weaponless": true
+    },
+    "leather_staff": {
+      "path": "assets/heroes/warden/leather_staff/",
+      "tier": "leather",
+      "shield": false,
+      "twoHanded": true,
+      "weaponless": true
+    },
+    "scale_staff": {
+      "path": "assets/heroes/warden/scale_staff/",
+      "tier": "scale",
+      "shield": false,
+      "twoHanded": true,
+      "weaponless": true
+    },
+    "plate_staff": {
+      "path": "assets/heroes/warden/plate_staff/",
+      "tier": "plate",
+      "shield": false,
+      "twoHanded": true,
+      "weaponless": true
     }
   },
   "cell": [
