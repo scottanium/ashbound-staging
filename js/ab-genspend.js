@@ -226,6 +226,14 @@
     if (pr.radius != null) return Array.isArray(pr.radius) ? pr.radius[0] : pr.radius;
     return pr.range || 3;
   }
+  // v92a: reach of the generator the big button would cast next (tiles from the hero; melee flag), or null when no generator is learned. js/ab-automove.js uses it as "in range".
+  function reachNow(e) {
+    if (!on() || !H || !e || !e.player || !e.sheet) return null;
+    var lk = next(e.player); if (!lk) return null;
+    var def = H.skill(lk.id); if (!def) return null;
+    var rank = (e.sheet.ranks && e.sheet.ranks[lk.id]) || 0; if (rank <= 0) return null;
+    return { id: lk.id, reach: reachOf(e, def), melee: def.behavior === "melee", behavior: def.behavior };
+  }
   // called from Ol() once the attack timer is ready. Returns true when the big button is a generator button (handled).
   function strikeStep(e) {
     if (!on() || !H || !e || !e.player || !e.sheet) return false;
@@ -506,7 +514,7 @@
     on: on, attach: attach, data: D, txt: txt, resName: resName,
     isGen: isGen, allGens: allGens, genOfTree: genOfTree, owned: owned, chain: chain, picked: picked, toggle: toggle, setChain: setChain, next: next,
     give: give, econ: EC, refCost: refCost, cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, castMulAt: castMulAt, castParts: castParts, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
-    strikeStep: strikeStep, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, leech: leech, barOk: barOk, cleanBar: cleanBar,
+    strikeStep: strikeStep, reachNow: reachNow, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, leech: leech, barOk: barOk, cleanBar: cleanBar,
     potMode: potMode, manaPotsOn: manaPotsOn, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
     _reset: function () { chainIdx = 0; lastGenAt = -1e9; },
     get chainIdx() { return chainIdx; }
