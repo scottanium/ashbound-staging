@@ -76,5 +76,50 @@
     "outline": "rgba(0,0,0,0.9)",
     "edgePx": 6,
     "font": "700 {px}px \"Iowan Old Style\", Palatino, Georgia, serif"
+  },
+  "numbers": {
+    "about": "v92n (Scott, Dec 14 5:06 PM): damage numbers were too big and sat in the middle of the fight. Modes = Settings > Damage Numbers: small (default, new style), full (old size, new placement), off. sizes: multiplier on the old px (Small: 60%, crits 75%; Full: 100%). headTiles: numbers spawn this far above the target's feet (above its head) instead of the old spot (radius + 1.15 up, random +-0.42 sideways). riseTiles / awayTiles: over its life a number drifts this far up the screen and this far away from the hero (screen direction from hero to target). hero: numbers for damage the hero takes are x hero.sizeMul more, spawn hero.headTiles above the hero's feet and drift straight up. lifeMul: lifetime x this (40% shorter). fadeFrom: share of life at which the fade-out starts. maxOnScreen: most numbers drawn at once (oldest dropped first). mergeSec: a new number on the same target within this many seconds of its last number is added into it (rapid ticks / multi-hits become one number). avoidHero: a number whose box would cover the hero's body is moved above the hero. heroBox: hero body box in tile px (half width, up from feet, down from feet). text labels (Miss, Block, heals) get the new placement and size but are never merged.",
+    "enabled": true,
+    "default": "small",
+    "modes": [
+      "full",
+      "small",
+      "off"
+    ],
+    "labels": {
+      "button": "Damage Numbers",
+      "full": "Full",
+      "small": "Small",
+      "off": "Off"
+    },
+    "sizes": {
+      "small": {
+        "normal": 0.6,
+        "crit": 0.75
+      },
+      "full": {
+        "normal": 1,
+        "crit": 1
+      }
+    },
+    "headTiles": 1.9,
+    "riseTiles": 0.8,
+    "awayTiles": 0.7,
+    "hero": {
+      "sizeMul": 0.8,
+      "headTiles": 2.1,
+      "riseTiles": 0.6
+    },
+    "lifeMul": 0.6,
+    "fadeFrom": 0.45,
+    "maxOnScreen": 14,
+    "mergeSec": 0.4,
+    "avoidHero": true,
+    "heroBox": {
+      "halfW": 0.42,
+      "up": 1.55,
+      "down": 0.15
+    },
+    "gapPx": 4
   }
 }
