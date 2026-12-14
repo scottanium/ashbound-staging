@@ -58,6 +58,7 @@
     for (var i = 0; i < list.length; i++) if (!best || (list[i].savedAt || 0) > (best.savedAt || 0)) best = list[i];
     return best;
   }
+  function manyFrom() { var g = cfg().grid || {}; return g.manyFrom != null ? g.manyFrom : 5; }
   function className(id) {
     var L = ((root.ASHBOUND_DATA || {}).classes) || [];
     L = Array.isArray(L) ? L : (L.classes || []);
@@ -101,6 +102,7 @@
     if (!list.length) return;
     var lp = lastPlayed(list);
     st.sel = lp ? "h" + lp.slot : null; st.tapSlot = null; st.tapAt = 0;
+    scrollMem.left = 0; scrollMem.opened = false;
     o.mode = "charsel"; o.banner = "";
   }
   function cardHtml(h, sel, isLast) {
@@ -114,7 +116,31 @@
       (rel ? '<span class="cs-when">' + esc(fmt("lastPlayed", { t: rel })) + "</span>" : "") +
       "</button>";
   }
+  // v92l: remember the sideways scroll of the card grid before the screen is rebuilt (Scott: never reset scroll after an action)
+  var scrollMem = { left: 0, opened: false };
+  function gridEl() { try { return root.document.querySelector("#screen-charsel .cs-cards"); } catch (e) { return null; } }
+  function rememberScroll() { var g = gridEl(); if (g && root.document.getElementById("charsel")) scrollMem.left = g.scrollLeft; }
+  function restoreScroll(revealSel) {
+    var run = function () {
+      var g = gridEl(); if (!g) return;
+      g.scrollLeft = scrollMem.left;
+      if (revealSel) {
+        var sel = g.querySelector(".cs-card.is-sel");
+        if (sel) {
+          var gr = g.getBoundingClientRect(), sr = sel.getBoundingClientRect();
+          if (sr.left < gr.left) g.scrollLeft -= (gr.left - sr.left) + 8;
+          else if (sr.right > gr.right) g.scrollLeft += (sr.right - gr.right) + 8;
+        }
+        scrollMem.left = g.scrollLeft;
+      }
+    };
+    run();
+    if (root.requestAnimationFrame) root.requestAnimationFrame(run);
+  }
   function html(host) {
+    rememberScroll();
+    var reveal = !scrollMem.opened; scrollMem.opened = true;
+    setTimeout(function () { restoreScroll(reveal); }, 0);
     var st = state(host), list = heroes(host), lp = lastPlayed(list), emp = firstEmpty(host);
     if (!list.length) return "";
     if (!st.sel || (st.sel !== "new" && !list.some(function (h) { return "h" + h.slot === st.sel; })) || (st.sel === "new" && emp < 0)) st.sel = "h" + (lp || list[0]).slot;
@@ -122,8 +148,9 @@
     if (emp >= 0) cards.push('<button type="button" class="cs-card cs-new' + (st.sel === "new" ? " is-sel" : "") + '" data-act="charsel-card" data-slot="' + emp + '" data-kind="new" id="cs-new" aria-pressed="' + (st.sel === "new" ? "true" : "false") + '">' +
       '<span class="cs-plus" aria-hidden="true">+</span><strong class="cs-name">' + esc(T("newHero")) + '</strong><span class="cs-class">' + esc(T("emptySlot")) + "</span></button>");
     return '<div class="cs-wrap" id="charsel">' +
-      '<div class="cs-head"><h2 class="cs-title">' + esc(T("heading")) + "</h2></div>" +
-      '<div class="cs-cards" data-n="' + cards.length + '">' + cards.join("") + "</div>" +
+      '<div class="cs-head"><h2 class="cs-title">' + esc(T("heading")) + "</h2>" +
+      (cards.length > manyFrom() ? '<span class="cs-count">' + esc(fmt("slotCount", { n: list.length, max: cfg().slots || 3 })) + "</span>" : "") + "</div>" +
+      '<div class="cs-cards' + (cards.length > manyFrom() ? " cs-many" : "") + '" data-n="' + cards.length + '" data-ab-scroll-root="charsel">' + cards.join("") + "</div>" +
       '<div class="cs-foot"><button class="btn" type="button" data-act="charsel-back" id="cs-back">' + esc(T("back")) + "</button>" +
       '<button class="btn primary" type="button" data-act="charsel-play" id="cs-play">' + esc(st.sel === "new" ? T("newHero") : T("play")) + "</button></div>" +
       '<p class="banner cs-banner">' + esc(host.o.banner || "") + "</p></div>";
@@ -139,6 +166,7 @@
     if (!enabled() || typeof e !== "string" || e.slice(0, 8) !== "charsel-") return undefined;
     var o = host.o, st = state(host);
     if (e === "charsel-open") { open(host); return { save: false }; }
+    rememberScroll();
     if (e === "charsel-back") { o.mode = "title"; o.slots = host.refresh(); o.banner = ""; return { save: false }; }
     if (e === "charsel-card") {
       var slot = Number(t.slot), kind = null;
@@ -191,6 +219,18 @@
       ".cs-foot .btn{min-width:150px;min-height:44px}",
       ".cs-foot .btn.primary{min-width:220px;font-size:18px;letter-spacing:.12em;text-transform:uppercase}",
       ".cs-banner{position:absolute;bottom:2px;margin:0}",
+      ".cs-head{display:flex;align-items:baseline;justify-content:center;gap:12px}",
+      ".cs-count{font-family:var(--ua-label,var(--serif));font-size:12px;letter-spacing:.08em;color:#c9b08c}",
+      ".cs-cards.cs-many{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:" + ((cfg().grid || {}).cardW || 150) + "px;justify-content:start;align-items:stretch;gap:" + ((cfg().grid || {}).cardGap || 10) + "px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:8px 4px 6px;scrollbar-width:thin}",
+      ".cs-cards.cs-many .cs-card{flex:none;width:100%;max-width:none;scroll-snap-align:start;padding:6px 5px 5px;border-width:10px}",
+      "html.ua-ready .cs-cards.cs-many .cs-card{border-image-width:10px}",
+      ".cs-cards.cs-many .cs-portrait{width:" + ((cfg().grid || {}).portrait || 64) + "px;height:" + ((cfg().grid || {}).portrait || 64) + "px;max-height:52%}",
+      ".cs-cards.cs-many .cs-card > *{flex-shrink:0}",
+      ".cs-cards.cs-many .cs-name{font-size:15px;line-height:1.15}",
+      ".cs-cards.cs-many .cs-class,.cs-cards.cs-many .cs-line{font-size:11px}",
+      ".cs-cards.cs-many .cs-when{font-size:10px}",
+      ".cs-cards.cs-many .cs-plus{font-size:40px;margin:4px 0 2px}",
+      ".cs-cards.cs-many .cs-tag{top:-4px}",
       "@media (max-height:400px){.cs-title{font-size:19px}.cs-portrait{width:" + (S.portraitSmall || 88) + "px;height:" + (S.portraitSmall || 88) + "px}.cs-plus{font-size:46px}}"
     ].join("\n");
   }

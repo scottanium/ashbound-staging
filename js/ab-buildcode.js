@@ -272,8 +272,12 @@
   function isImportSlot(n) {
     var C = cfg();
     var b = C.importSlotBase | 0, c = C.importSlotCount | 0;
-    return n >= b && n < b + c;
+    if (n >= b && n < b + c) return true;
+    // v92l: an old import (slots 10-14) that could not be moved is still an import, never a hero
+    var L = root.ABSaveStore && ABSaveStore.legacyImportSlots ? ABSaveStore.legacyImportSlots() : [];
+    return L.indexOf(Number(n)) >= 0;
   }
+  function heroSlotCount() { return root.ABSaveStore && ABSaveStore.heroSlots ? ABSaveStore.heroSlots() : 3; }
 
   function peekSlot(host, n) {
     try {
@@ -313,6 +317,15 @@
       s.slot = n;
       out.push(s);
     }
+    var L = root.ABSaveStore && ABSaveStore.legacyImportSlots ? ABSaveStore.legacyImportSlots() : [];
+    for (i = 0; i < L.length; i++) {
+      n = L[i];
+      s = ul ? ul(n) : null;
+      if (!s || s.empty) continue;
+      s.imported = true;
+      s.slot = n;
+      out.push(s);
+    }
     return out;
   }
 
@@ -334,7 +347,7 @@
       setMsg(o, r.error, true, text);
       return { save: false, toast: r.error, kind: "bad" };
     }
-    if (typeof host.flush === "function" && o && o.player && o.slot != null && o.slot >= 0 && o.slot <= 2 && (o.mode === "play" || o.mode === "dead")) {
+    if (typeof host.flush === "function" && o && o.player && o.slot != null && o.slot >= 0 && (o.slot < heroSlotCount() || isImportSlot(o.slot)) && (o.mode === "play" || o.mode === "dead")) {
       try { host.flush(); } catch (e) {}
     }
     var originSlot = o && o.slot;
@@ -346,7 +359,7 @@
     if (root.ABCharms && ABCharms.ensure) ABCharms.ensure(player);
     if (root.ABTree && ABTree.derive) try { ABTree.derive(player); } catch (e) {}
     var slot = allocSlot(host);
-    if (slot <= 2) {
+    if (!isImportSlot(slot)) {
       setMsg(o, str("errGeneric"), true, text);
       return { save: false, toast: str("errGeneric"), kind: "bad" };
     }
