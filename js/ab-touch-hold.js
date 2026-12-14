@@ -81,12 +81,90 @@
   window.addEventListener("blur", stop);
   document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
 
+
+  /* v92m1 (Tink, Dec 14; Scott t1666u / t1668u): the six bottom-bar buttons (Portal, Gear, Stats, Menu, Skills, Journal) acted on the
+     browser click, but the v91y touchstart preventDefault above (#dock is in HUD) makes iOS skip that click: they animated and did nothing.
+     1) dockTap: a touch on a bottom-bar button acts on finger lift (same button, small move); a click iOS may still send right after is
+        swallowed, so a panel never opens and then closes again. Mouse keeps the normal click.
+     2) attack guard (index.html Ed asks dockBlock): a bottom-bar tap is refused only while a finger is really down on the attack button,
+        tracked by pointer id and touch id. Cancel, blur, page hide and tab hide clear any stale "attack held" (and release the attack).
+     Staging only: a short toast says why a bottom-bar tap was refused. Knobs: data/touch-hold.json dockTap. */
+  var DT = { on: true, slopPx: 16, swallowClickMs: 700, blockedText: "Staging: bottom-bar tap ignored ({act}): a finger is on the attack button." };
+  var dstats = { lifts: 0, swallowed: 0, blocked: 0, staleCleared: 0, cleared: 0 };
+  var atk = { pid: null, tids: [] };
+  function onAtk(t) { var a = document.getElementById("btn-attack"); return !!(a && t && (t === a || (a.contains && a.contains(t)))); }
+  function atkHeld() { return atk.pid != null || atk.tids.length > 0; }
+  function releaseAtk() {
+    if (atkHeld()) dstats.cleared++;
+    atk.pid = null; atk.tids = [];
+    var s = state();
+    if (s && s.input && s.input.attack) {
+      dstats.staleCleared++;
+      try { if (window.ABActions) ABActions.fire("generator", false, "clear"); else s.input.attack = false; } catch (e) { s.input.attack = false; }
+    }
+  }
+  document.addEventListener("pointerdown", function (e) { if (onAtk(e.target)) atk.pid = e.pointerId; }, { capture: true });
+  function atkPtrEnd(e) {
+    if (atk.pid == null || e.pointerId !== atk.pid) return;
+    if (e.type === "pointercancel") releaseAtk(); else atk.pid = null;   // a cancel never gets its pointerup: drop the held attack
+  }
+  window.addEventListener("pointerup", atkPtrEnd, { capture: true });
+  window.addEventListener("pointercancel", atkPtrEnd, { capture: true });
+  document.addEventListener("touchstart", function (e) {
+    for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; if (onAtk(t.target) && atk.tids.indexOf(t.identifier) < 0) atk.tids.push(t.identifier); }
+  }, { capture: true, passive: true });
+  function atkTouchEnd(e) {
+    if (e.type === "touchcancel") { releaseAtk(); return; }
+    var live = {}; for (var j = 0; j < (e.touches || []).length; j++) live[e.touches[j].identifier] = 1;
+    var had = atk.tids.length;
+    atk.tids = atk.tids.filter(function (id) { return live[id]; });   // ended ids and ids iOS dropped without a touchend
+    if (had && !atk.tids.length) atk.pid = null;
+  }
+  document.addEventListener("touchend", atkTouchEnd, { capture: true, passive: true });
+  document.addEventListener("touchcancel", atkTouchEnd, { capture: true, passive: true });
+  window.addEventListener("blur", releaseAtk);
+  window.addEventListener("pagehide", releaseAtk);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) releaseAtk(); });
+  function staging() { var C = window.ASHBOUND_CONFIG; return !!(C && C.STAGING === true); }
+  function dockBlock(act) {
+    if (!atkHeld()) return false;
+    dstats.blocked++;
+    if (staging()) { var s = state(); if (s && s.toasts) { s.toasts.push({ text: String(DT.blockedText || "").replace("{act}", act || "?"), t: 2.4, kind: "bad" }); if (s.toasts.length > 4) s.toasts.shift(); } }
+    return true;
+  }
+  var dd = null, swallowUntil = 0;
+  function dockBtn(t) { return t && t.closest ? t.closest("#dock [data-act]") : null; }
+  document.addEventListener("pointerdown", function (e) {
+    if (!DT.on || e.pointerType === "mouse") return;
+    var b = dockBtn(e.target); if (!b) return;
+    var a = b.dataset.act; if (a === "cast" || a === "drink" || a === "interact") return;   // those already act on press
+    dd = { el: b, id: e.pointerId, x: e.clientX, y: e.clientY };
+  }, { capture: true });
+  window.addEventListener("pointerup", function (e) {
+    if (!dd || e.pointerId !== dd.id) return;
+    var b = dd.el, moved = Math.abs(e.clientX - dd.x) + Math.abs(e.clientY - dd.y); dd = null;
+    if (!DT.on || !b.isConnected || moved > (DT.slopPx || 16)) return;
+    var hit = document.elementFromPoint(e.clientX, e.clientY);
+    if (hit && dockBtn(hit) !== b) return;
+    dstats.lifts++;
+    window.__abFast = null;
+    b.click();   // untrusted click: runs the game's normal handler (and its attack guard)
+    swallowUntil = performance.now() + (DT.swallowClickMs || 700);
+  }, { capture: true });
+  window.addEventListener("pointercancel", function (e) { if (dd && e.pointerId === dd.id) dd = null; }, { capture: true });
+  window.addEventListener("click", function (e) {
+    if (!e.isTrusted || !swallowUntil || performance.now() > swallowUntil) return;
+    swallowUntil = 0; dstats.swallowed++;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }, { capture: true });
+
   function boot(d) {
-    if (d && d.touchHold) { var t = d.touchHold; if (t.css) CFG.css = Object.assign({}, CFG.css, t.css); if (t.holdRepeat) CFG.holdRepeat = Object.assign({}, CFG.holdRepeat, t.holdRepeat); }
+    if (d && d.touchHold) { var t = d.touchHold; if (t.css) CFG.css = Object.assign({}, CFG.css, t.css); if (t.holdRepeat) CFG.holdRepeat = Object.assign({}, CFG.holdRepeat, t.holdRepeat); if (t.dockTap) DT = Object.assign({}, DT, t.dockTap); }
     addCss();
   }
   if (window.ASHBOUND_DATA) boot(window.ASHBOUND_DATA);
   else if (window.ASHBOUND_DATA_READY && window.ASHBOUND_DATA_READY.then) window.ASHBOUND_DATA_READY.then(function () { boot(window.ASHBOUND_DATA); }, function () { boot(null); });
   else document.addEventListener("DOMContentLoaded", function () { boot(window.ASHBOUND_DATA); });
-  window.ABTouchHold = { cfg: function () { return CFG; }, stats: function () { return Object.assign({}, stats); }, holding: function () { return hold ? hold.slot : null; }, stop: stop };
+  window.ABTouchHold = { cfg: function () { return CFG; }, stats: function () { return Object.assign({}, stats); }, holding: function () { return hold ? hold.slot : null; }, stop: stop,
+    dockBlock: dockBlock, attackHeld: atkHeld, releaseAttack: releaseAtk, dockStats: function () { var o = Object.assign({}, dstats); o.held = atkHeld(); return o; }, dockCfg: function () { return DT; } };
 })();
