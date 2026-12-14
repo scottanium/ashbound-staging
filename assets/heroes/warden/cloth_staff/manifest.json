@@ -1,0 +1,324 @@
+{
+ "look": "cloth_staff",
+ "anchor": "root",
+ "anims": {
+  "cast": {
+   "file": "cast.webp",
+   "bytes": 45232,
+   "cols": 3,
+   "rows": 8,
+   "frames": 3,
+   "dirs": 8,
+   "cell": [
+    150,
+    187
+   ],
+   "foot": [
+    75.0,
+    160.84
+   ],
+   "src_bbox": [
+    53,
+    96,
+    203,
+    283
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "cast_mask.webp",
+   "mask_bytes": 5910
+  },
+  "dash": {
+   "file": "dash.webp",
+   "bytes": 44394,
+   "cols": 3,
+   "rows": 8,
+   "frames": 3,
+   "dirs": 8,
+   "cell": [
+    175,
+    168
+   ],
+   "foot": [
+    88.0,
+    125.84
+   ],
+   "src_bbox": [
+    40,
+    131,
+    215,
+    299
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "dash_mask.webp",
+   "mask_bytes": 7272
+  },
+  "death": {
+   "file": "death.webp",
+   "bytes": 65706,
+   "cols": 4,
+   "rows": 8,
+   "frames": 4,
+   "dirs": 8,
+   "cell": [
+    308,
+    227
+   ],
+   "foot": [
+    154.0,
+    136.84
+   ],
+   "src_bbox": [
+    102,
+    120,
+    410,
+    347
+   ],
+   "render": [
+    512,
+    384
+   ],
+   "mask": "death_mask.webp",
+   "mask_bytes": 11090
+  },
+  "heavy": {
+   "file": "heavy.webp",
+   "bytes": 98594,
+   "cols": 7,
+   "rows": 8,
+   "frames": 7,
+   "dirs": 8,
+   "cell": [
+    168,
+    210
+   ],
+   "foot": [
+    84.0,
+    169.84
+   ],
+   "src_bbox": [
+    44,
+    87,
+    212,
+    297
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "heavy_mask.webp",
+   "mask_bytes": 18482
+  },
+  "hit": {
+   "file": "hit.webp",
+   "bytes": 14406,
+   "cols": 1,
+   "rows": 8,
+   "frames": 1,
+   "dirs": 8,
+   "cell": [
+    81,
+    166
+   ],
+   "foot": [
+    41.0,
+    139.84
+   ],
+   "src_bbox": [
+    87,
+    117,
+    168,
+    283
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "hit_mask.webp",
+   "mask_bytes": 2156
+  },
+  "idle": {
+   "file": "idle.webp",
+   "bytes": 50444,
+   "cols": 4,
+   "rows": 8,
+   "frames": 4,
+   "dirs": 8,
+   "cell": [
+    81,
+    164
+   ],
+   "foot": [
+    41.0,
+    137.84
+   ],
+   "src_bbox": [
+    87,
+    119,
+    168,
+    283
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "idle_mask.webp",
+   "mask_bytes": 6606
+  },
+  "run": {
+   "file": "run.webp",
+   "bytes": 110234,
+   "cols": 8,
+   "rows": 8,
+   "frames": 8,
+   "dirs": 8,
+   "cell": [
+    170,
+    183
+   ],
+   "foot": [
+    85.0,
+    150.84
+   ],
+   "src_bbox": [
+    43,
+    106,
+    213,
+    289
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "run_mask.webp",
+   "mask_bytes": 19450
+  },
+  "slam": {
+   "file": "slam.webp",
+   "bytes": 41470,
+   "cols": 3,
+   "rows": 8,
+   "frames": 3,
+   "dirs": 8,
+   "cell": [
+    136,
+    171
+   ],
+   "foot": [
+    68.0,
+    144.84
+   ],
+   "src_bbox": [
+    60,
+    112,
+    196,
+    283
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "slam_mask.webp",
+   "mask_bytes": 7150
+  },
+  "strike": {
+   "file": "strike.webp",
+   "bytes": 55580,
+   "cols": 4,
+   "rows": 8,
+   "frames": 4,
+   "dirs": 8,
+   "cell": [
+    154,
+    191
+   ],
+   "foot": [
+    77.0,
+    148.84
+   ],
+   "src_bbox": [
+    51,
+    108,
+    205,
+    299
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "strike_mask.webp",
+   "mask_bytes": 10000
+  },
+  "throw": {
+   "file": "throw.webp",
+   "bytes": 43088,
+   "cols": 3,
+   "rows": 8,
+   "frames": 3,
+   "dirs": 8,
+   "cell": [
+    172,
+    187
+   ],
+   "foot": [
+    86.0,
+    155.84
+   ],
+   "src_bbox": [
+    42,
+    101,
+    214,
+    288
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "throw_mask.webp",
+   "mask_bytes": 7338
+  },
+  "walk": {
+   "file": "walk.webp",
+   "bytes": 105798,
+   "cols": 8,
+   "rows": 8,
+   "frames": 8,
+   "dirs": 8,
+   "cell": [
+    104,
+    171
+   ],
+   "foot": [
+    52.0,
+    144.84
+   ],
+   "src_bbox": [
+    76,
+    112,
+    180,
+    283
+   ],
+   "render": [
+    256,
+    384
+   ],
+   "mask": "walk_mask.webp",
+   "mask_bytes": 16454
+  }
+ },
+ "cell": [
+  81,
+  164
+ ],
+ "foot": [
+  41.0,
+  137.84
+ ],
+ "charHeight": 148,
+ "bytes": 674946
+}
