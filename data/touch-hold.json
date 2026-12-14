@@ -13,5 +13,12 @@
   "everyMs": 100,
   "blockWhileRooted": true,
   "keepPressOnRelease": true
+ },
+ "dockTap": {
+  "about": "v92m1 (Dec 14, Scott t1666u/t1668u): bottom-bar buttons (Portal, Gear, Stats, Menu, Skills, Journal) act on finger lift because iOS drops their click after the v91y touchstart fix; the click iOS may still send right after (within swallowClickMs) is ignored so a panel never opens then closes. slopPx: how far the finger may slide and still count as a tap. blockedText: staging-only toast when a bottom-bar tap is refused because a finger is on the attack button.",
+  "on": true,
+  "slopPx": 16,
+  "swallowClickMs": 700,
+  "blockedText": "Staging: bottom-bar tap ignored ({act}): a finger is on the attack button."
  }
 }
