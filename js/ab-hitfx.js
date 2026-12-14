@@ -129,6 +129,7 @@
       P = { minPx: CP.bossMinPx != null ? CP.bossMinPx : P.minPx, tileMul: CP.bossTileMul != null ? CP.bossTileMul : P.tileMul, popScale: CP.bossPopScale != null ? CP.bossPopScale : P.popScale, critMul: P.critMul, heavyMul: P.heavyMul, popSec: P.popSec, outlinePx: P.outlinePx, critOutlinePx: P.critOutlinePx, outline: P.outline, edgePx: P.edgePx, font: P.font };
     }
     var px = Math.max(P.minPx, tile * P.tileMul) * (b.big ? P.critMul : b.heavy ? P.heavyMul : 1);
+    px *= numScale(b);   /* v92n: Small = 60% (crits 75%), hero damage smaller still */
     var age = (b.max || 1) - (b.t || 0), sc = age < P.popSec ? P.popScale - (P.popScale - 1) * (age / P.popSec) : 1;
     px = Math.round(px * sc);
     ctx.font = String(P.font).replace("{px}", px);
@@ -138,6 +139,12 @@
     var lo = (ins.left || 0) + P.edgePx + w / 2, hi = W - (ins.right || 0) - P.edgePx - w / 2;
     var cx = hi > lo ? clamp(x, lo, hi) : W / 2; if (cx !== x) stats.clamped++;
     var cy = Math.max(px + (ins.top || 0) + 2, y);
+    var NN = N();
+    if (NN && NN.avoidHero !== false && b && b._dn && root.__abHeroScr && root.ASHBOUND && root.ASHBOUND.state) {
+      var hs = root.__abHeroScr, HB = NN.heroBox || {}, hw = (HB.halfW != null ? HB.halfW : 0.42) * tile, up = (HB.up != null ? HB.up : 1.55) * tile, dn = (HB.down != null ? HB.down : 0.15) * tile, gp = NN.gapPx != null ? NN.gapPx : 4;
+      var top = cy - px * 0.8, bot = cy + px * 0.25;
+      if (cx + w / 2 > hs.x - hw - gp && cx - w / 2 < hs.x + hw + gp && bot > hs.y - up - gp && top < hs.y + dn + gp) { cy = hs.y - up - gp - px * 0.25; stats.heroAvoid = (stats.heroAvoid || 0) + 1; }
+    }
     ctx.lineJoin = "round";
     ctx.lineWidth = b.big ? P.critOutlinePx : P.outlinePx;
     ctx.strokeStyle = P.outline;
@@ -147,8 +154,80 @@
     stats.pops++;
     return { x: cx, y: cy, w: w, px: px, left: cx - w / 2, right: cx + w / 2 };
   }
+  /* ---------- v92n damage numbers (Scott, Dec 14 5:06 PM). All values: data/hitfx.json "numbers". ---------- */
+  function N() { var n = cfg().numbers; return n && n.enabled !== false ? n : null; }
+  function numMode() {
+    var n = N(); if (!n) return "legacy";
+    var st = root.ASHBOUND && root.ASHBOUND.state, v = st && st.settings && st.settings.dmgNumbers;
+    return n.modes && n.modes.indexOf(v) >= 0 ? v : (n.default || "small");
+  }
+  function isNum(t) { return /^\d+$/.test(String(t)); }
+  /* called by index.html dt() right after a float was pushed for target t */
+  function floatAdded(e, t, text) {
+    var n = N(); if (!n || !e || !e.floats || !e.floats.length || !t) return;
+    var f = e.floats[e.floats.length - 1]; if (f.text !== String(text) || f._dn) return;
+    var pl = e.player, hero = t === pl, now = e.time || 0;
+    f._dn = 1; f._hero = hero; f._tgt = t; f._born = now;
+    var H = n.hero || {};
+    f.x = t.x; f.y = t.y - (hero ? (H.headTiles != null ? H.headTiles : 2.1) : (n.headTiles != null ? n.headTiles : 1.9));
+    var dx = 0, dy = -1;
+    if (!hero && pl) {
+      var sx = (t.x - pl.x) - (t.y - pl.y), sy = (t.x - pl.x) + (t.y - pl.y), L = Math.hypot(sx, sy);
+      if (L > 0.05) { sx /= L; sy = sy / L - 1; var L2 = Math.hypot(sx, sy) || 1; dx = sx / L2; dy = sy / L2; }   /* screen away-from-hero, tilted upward */
+    }
+    f._dx = dx; f._dy = dy;
+    f.max = f.t = f.max * (n.lifeMul != null ? n.lifeMul : 0.6);
+    /* merge rapid numbers on the same target */
+    if (isNum(f.text) && n.mergeSec > 0) {
+      for (var i = e.floats.length - 2; i >= 0; i--) {
+        var g = e.floats[i];
+        if (g._dn && g._tgt === t && isNum(g.text) && !!g._hero === hero && now - (g._last != null ? g._last : g._born) <= n.mergeSec) {
+          g.text = String(parseInt(g.text, 10) + parseInt(f.text, 10)); g._last = now; g.t = g.max;
+          if (f.big) g.big = true; if (f.heavy) g.heavy = true;
+          e.floats.pop(); f = g; break;
+        }
+      }
+    }
+    var cap = n.maxOnScreen || 14;
+    while (e.floats.length > cap) e.floats.shift();
+  }
+  /* world position of a float to draw (drift), or null = old placement */
+  function floatPos(b) {
+    var n = N(); if (!n || !b || !b._dn || numMode() === "off") return null;
+    var age = Math.max(0, Math.min(1, 1 - (b.t || 0) / (b.max || 1))), H = n.hero || {};
+    var rise = b._hero ? (H.riseTiles != null ? H.riseTiles : 0.6) : (n.riseTiles != null ? n.riseTiles : 0.8);
+    var away = b._hero ? 0 : (n.awayTiles != null ? n.awayTiles : 0.7);
+    var ux = (b._dx || 0) * away * age, uy = (b._dy == null ? -1 : b._dy) * away * age;
+    /* screen (ux, uy) -> world: wx = (sx + sy) / 2, wy = (sy - sx) / 2 ; rise is straight up the screen = (-rise/2, -rise/2) */
+    return { x: b.x + (ux + uy) / 2 - rise * age / 2, y: b.y + (uy - ux) / 2 - rise * age / 2 };
+  }
+  function floatSkip() { return !!N() && numMode() === "off"; }
+  function floatAlpha(b, old) {
+    var n = N(); if (!n || !b || !b._dn) return old;
+    var age = Math.max(0, Math.min(1, 1 - (b.t || 0) / (b.max || 1))), fs = n.fadeFrom != null ? n.fadeFrom : 0.45;
+    return age <= fs ? 1 : Math.max(0, 1 - (age - fs) / Math.max(0.01, 1 - fs));
+  }
+  function numScale(b) {
+    var n = N(), m = numMode(); if (!n || !b || !b._dn || m === "legacy") return 1;
+    var S = (n.sizes || {})[m] || {}, k = b.big ? (S.crit != null ? S.crit : 1) : (S.normal != null ? S.normal : 1);
+    if (b._hero) k *= ((n.hero || {}).sizeMul != null ? n.hero.sizeMul : 0.8);
+    return k;
+  }
+  function settingsButton(settings) {
+    var n = N(); if (!n) return "";
+    var L = n.labels || {}, m = numMode();
+    return '<button class="btn" data-act="dmg-numbers">' + (L.button || "Damage Numbers") + ": " + (L[m] || m) + "</button>";
+  }
+  function settingsCycle(state) {
+    var n = N(); if (!n || !state || !state.settings) return null;
+    var ms = n.modes || ["full", "small", "off"], m = numMode(), nx = ms[(ms.indexOf(m) + 1) % ms.length];
+    state.settings.dmgNumbers = nx;
+    var L = n.labels || {};
+    return (L.button || "Damage Numbers") + ": " + (L[nx] || nx);
+  }
   root.ABHitFx = {
     cfg: cfg, on: on, heavy: isHeavy, struck: struck, stop: stop, killStop: killStop, shake: shake, knock: knock, kbStart: kbStart, kbStep: kbStep, wash: wash, washDraw: washDraw, pop: pop,
+    floatAdded: floatAdded, floatPos: floatPos, floatSkip: floatSkip, floatAlpha: floatAlpha, numMode: numMode, settingsButton: settingsButton, settingsCycle: settingsCycle,
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; return o; },
     reload: function () { CK = null; CV = null; lastStop = -9; return cfg(); }, resetGap: function () { lastStop = -9; }
   };
