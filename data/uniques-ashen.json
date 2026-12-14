@@ -228,6 +228,25 @@
       }
     },
     {
+      "id": "ashen_ember_tithe",
+      "name": "Ember Tithe",
+      "baseId": "chain_girdle",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "mods": {"strength": 10, "vitality": 10, "life": 36},
+      "ranges": {"strength": [8, 12], "vitality": [8, 12], "life": [30, 42]},
+      "flavor": "The kiln takes its due in blood, and the wall burns hotter for it.",
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": ["quiet_fields", "stair_of_names", "first_kiln"],
+      "craftable": false,
+      "cubable": false,
+      "effect": {"type": "ember_tithe", "name": "Ember Tithe"},
+      "v91z": "Scott pt1636u: the life-cost Ashen unique (skills cost 10% of current life, no Focus, can't kill). Mechanic in js/ab-ttpc.js (rules.items.ashen_ember_tithe in data/uniques-ttpc120.json). Stats copy the Senn's Last Count belt band. No new art: art reuses Deferred Coil's (data/awaken-art.json). Name is a placeholder for Koto."
+    },
+    {
       "id": "ashen_senns_measure",
       "name": "Senn's Last Count",
       "baseId": "rope_belt",

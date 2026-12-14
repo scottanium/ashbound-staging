@@ -6,6 +6,7 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v91z": {"title": "What's new in v91z", "intro": "Class weapons trade raw damage for a special trick, and a new Ashen belt lets you pay for skills with life.", "lookAt": [{"what": "Class weapons", "where": "Equip your class weapon and open its card.", "feel": "Each has a new trick and its own cost (no more flat 25% more damage taken). Raw stats are about 15-20% above the best Ashen weapon of its kind."}, {"what": "Ember Tithe", "where": "Ashen belt (Test Kit or late zones).", "feel": "Skills cost 10% of your current life instead of Focus and never kill you. Pairs with The Wall That Burns."}], "items": [{"id": "cw_utility", "text": "Class weapons trade damage for a special trick and their own cost."}, {"id": "ember_tithe", "text": "New Ashen belt Ember Tithe: skills cost life instead of Focus."}]},
   "v91y": {
    "title": "What's new in v91y",
    "intro": "Blood for Iron: your hero stays visible during the 0.75s roar. The stale What's new screen is removed.",

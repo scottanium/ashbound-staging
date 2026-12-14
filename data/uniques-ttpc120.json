@@ -93,9 +93,16 @@
      "iron_call",
      "anvil_bash"
     ],
-    "skillMul": 1.1,
-    "wardenSkillMul": 1.2,
-    "tankSkillMul": 1.1,
+    "skillMul": 1.6,
+    "wardenSkillMul": 1.6,
+    "tankSkillMul": 1.6,
+    "skillMulV91zPrev": [1.1, 1.2, 1.1],
+    "skillMulV91zAbout": "v91z (Scott pt1636u): Kiln's Due no longer multiplies damage (1 = off). Its effect is now the Iron Call pull below plus the splash.",
+    "pullSkills": ["iron_call"],
+    "pullRadius": 6,
+    "pullDist": 2,
+    "pullIcdSec": 4,
+    "pullAbout": "v91z: casting a listed skill pulls every non-boss foe within pullRadius tiles pullDist tiles toward you (never closer than 1 tile), once per foe every pullIcdSec s (js/ab-ttpc.js onCast).",
     "skillMulAbout": "Hits from Brand-tree and Ember-tree skills are multiplied by skillMul. v91c: Iron Call and Anvil Bash use wardenSkillMul, and every listed skill uses tankSkillMul while the hero is a tank (Warden tree points >= both other trees), so Kiln's Due no longer cancels the tank cut. See docs/BENCH-v91c-crossstat.md for the measured numbers.",
     "cleavePct": 25,
     "cleaveRadius": 1.8,
@@ -106,24 +113,35 @@
     "about": "Weapon mods use the Uncooled Fang band. v91d: Brand/Ember skills x1.1 (was x1.2) because gear Strength/Energy now grow with item level and the Ember + Kiln's Due build reached the boss in 5.1-5.9 s (floor 6 s; with Spark 290 and x1.1 it is 6.3 s); docs/GEARSTAT-v91d.md. v91c (Scott t1551u/t1572u): Brand/Ember skills x1.2, Iron Call/Anvil Bash x1.2, every listed skill x1.1 while tanking (was x2 / x1.4 / x1.4), with powerTrim 0.15 so the card damage is about a max-level (item level 54) Dawnkiln Brand's. Bench: docs/BENCH-v91c-crossstat.md. A multiplier of 1 or less turns that line off. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor). v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
     "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
     "penalty": {
-     "damageTakenPct": 25
+     "damageTakenPct": 0
     },
+    "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
     "costLines": [
-     "Each time you cast one of those skills (not your basic attack), you lose {lifeTithePct}% of your max life. It can't drop you below 1 life.",
+     "Each Brand, Ember, Iron Call or Anvil Bash cast (not your basic attack) costs {lifeTithePct}% of your max life. It can't drop you below 1 life.",
      "Cheat-death effects like Last Coal can't save you."
     ]
    },
    "mereheart": {
     "servantEchoPct": 50,
+    "redirectPct": 25,
+    "servantDeathLifePct": 4,
+    "redirectAbout": "v91z: redirectPct % of the damage you take (after the other ttpc cuts) is dealt to your nearest servant (never the hireling) instead. Cost: a servant that falls costs servantDeathLifePct % of your current life (never below 1).",
     "playerEchoPct": 50,
     "penalty": {
-     "damageTakenPct": 25
+     "damageTakenPct": 0
     },
-    "costLines": [],
+    "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
+    "costLines": [
+     "Each servant that falls costs you {servantDeathLifePct}% of your current life."
+    ],
     "about": "Your hit calls a 50% echo through a servant; a servant hit echoes 50% of your weapon hit. Cost (v89e, was all resists -20 and move speed -10%): you take 25% more damage. Resists and move speed are untouched. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones)."
    },
    "rowmother": {
     "bitePct": 70,
+    "briarSec": 3,
+    "briarRadius": 1.3,
+    "briarSlowPct": 32,
+    "briarAbout": "v91z: a dash leaves briars (briarRadius tiles) for briarSec s; foes inside are slowed. briarSlowPct only names the engine's fixed monster slow (slowT: move x0.68 = 32% slower); changing it here does not change the slow.",
     "delaySec": 1.2,
     "groundRadius": 1.1,
     "groundSec": 3,
@@ -133,8 +151,9 @@
     "blockVanish": true,
     "blockFirstStrike": true,
     "penalty": {
-     "damageTakenPct": 25
+     "damageTakenPct": 0
     },
+    "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
     "costLines": [
      "Out of Sight and Into the Dusk no longer make you untargetable. The First Blow no longer strikes from hiding."
     ],
@@ -142,11 +161,18 @@
    },
    "unspent_cut": {
     "skillSpeedPct": 25,
+    "lifeCostPct": 5,
+    "lifeCostOf": "current",
+    "lifeCostFocusFree": true,
+    "lifeCostAbout": "v91z: every skill cast except generators and skills that already cost life pays lifeCostPct % of CURRENT life (never below 1 life) and no Focus (js/ab-ttpc.js lifeCostOf / costMul).",
     "about": "Weapon mods use the Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage. Leech, life on hit and regen are never cut. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
     "penalty": {
-     "damageTakenPct": 25
+     "damageTakenPct": 0
     },
-    "costLines": []
+    "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
+    "costLines": [
+     "Skills cost {lifeCostPct}% of current life, not Focus (never below 1 life)."
+    ]
    },
    "unrung": {
     "skills": [
@@ -165,6 +191,11 @@
      "grand_silence"
     ],
     "jumpPct": 45,
+    "linkWards": ["bronze_ward"],
+    "linkHymns": ["hush"],
+    "linkCutSec": 2,
+    "focusCostPct": 25,
+    "linkAbout": "v91z: casting a linkWards skill takes linkCutSec s off every linkHymns cooldown that is running, and the reverse. Cost: every non-generator skill costs focusCostPct % more Focus (costMul).",
     "jumps": 3,
     "jumpRadius": 4,
     "lingerSec": 3,
@@ -176,10 +207,11 @@
      "quiet_room"
     ],
     "penalty": {
-     "damageTakenPct": 25
+     "damageTakenPct": 0
     },
+    "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
     "costLines": [
-     "Slow Hymn and Quiet Room no longer slow foes."
+     "Skills cost {focusCostPct}% more Focus."
     ],
     "about": "Cost (v89e, was 20% less defense and -10 all resists): you take 25% more damage. Slow hymns still do not slow. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones)."
    },
@@ -220,6 +252,12 @@
    "feintboard": {
     "windowSec": 3,
     "cutPct": 80
+   },
+   "ashen_ember_tithe": {
+    "lifeCostPct": 10,
+    "lifeCostOf": "current",
+    "lifeCostFocusFree": true,
+    "about": "v91z (Scott pt1636u): the life-cost Ashen unique. Skills cost 10% of current life instead of Focus, never below 1 life. Built for The Wall That Burns (missing-life bonus); see r138-notes."
    },
    "graven_debt": {
     "bankPct": 40,
@@ -288,6 +326,11 @@
   "margin": {
    "about": "v89d. Class weapons are meant to be the strongest weapons in the game, above every Ashen weapon, so the player has a real reason to take on the Cost. Item power here is weapon DPS as the compare card shows it (js/ab-compare.js dpsOf: damage, elements, crit, attack speed) with every item at max awaken, Mythical. The test drops many copies of each at item levels 50, 54, 65 and 80 and requires the WORST class weapon roll to be at least classUniqueMarginPct % above the BEST roll of the best Ashen weapon (any weapon kind) for that class at the same level. 20% is a bit more than twice the spread between an Ashen weapon's median and best roll (about 5 to 10%), so no roll ever makes a class weapon merely tie an Ashen. Past that, the Cost is the balancing weight. classUniqueCeilingMul stops the margin from running away: the median class weapon must stay under this many times the best Ashen median at the same level. Level gating: a class weapon never exists below item level 50 and needs character level 50 (reqLevel 50, rift drops only), so a low-level item can never rival a level 50 one; ilvl 80 is test-kit only. The ceiling is generous because Reaver's weapon grows faster with item level than the Ashen weapons do. v89e: every class weapon Cost is now 'you take X% more damage' paired with 'you deal X% more damage' (rules.items[id].penalty.damageTakenPct and .bonus.damageDealtPct, 25 / 25 to start), so no Cost lowers a sheet stat that skills scale from (armor, resists, move speed). The margin test multiplies the weapon's DPS by 1 + damageDealtPct/100 because the bonus is part of the item's power; powerTrim was lowered so the worst roll WITH that multiplier still clears classUniqueMarginPct. v90d (TTPC-148): the bonus is gone, so the test no longer multiplies by 1 + damageDealtPct/100; powerTrim on each class weapon was raised so the worst roll clears classUniqueMarginPct on raw weapon DPS. The capstones (sustain / utility / control) are not counted as DPS.",
    "classUniqueMarginPct": 20,
+   "classUniqueMarginPctAbout": "v91z: legacy v89d number, no longer tested; see classUniqueCap*.",
+   "classUniqueCapIlvl": 54,
+   "classUniqueCapTargetPct": 17.5,
+   "classUniqueCapBandPct": [12, 25],
+   "classUniqueCapAbout": "v91z (Scott Dec 12 / pt1636u): class weapon median card DPS 12-25% over the best Ashen of the same weapon kind at the item level 54 gear cap (target 17.5%). Utility, not raw power, is the reason to wear it.",
    "classUniqueCeilingMul": 3.5,
    "testIlvls": [
     50,
@@ -450,11 +493,13 @@
    "effect": {
     "type": "kilns_due",
     "name": "Kiln's Due",
-    "skillMul": 1.1
+    "skillMul": 1
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 0.15,
+   "powerTrim": 0.161,
+   "powerTrimV91zPrev": 0.15,
+   "powerTrimV91zAbout": "v91z (Scott pt1636u): raw card stats ~1.15-1.2x the best Ashen of the same weapon kind at the item level 54 gear cap; the effect is the reason to wear it. tests/cw_stat_match.py, r89d margin band.",
    "capstone": {
     "type": "cw_banked_coal",
     "name": "Banked Coal",
@@ -517,7 +562,9 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.96,
+   "powerTrim": 0.203,
+   "powerTrimV91zPrev": 1.96,
+   "powerTrimV91zAbout": "v91z (Scott pt1636u): raw card stats ~1.15-1.2x the best Ashen of the same weapon kind at the item level 54 gear cap; the effect is the reason to wear it. tests/cw_stat_match.py, r89d margin band.",
    "capstone": {
     "type": "cw_mere_keeps",
     "name": "The Mere Keeps",
@@ -577,7 +624,9 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.25,
+   "powerTrim": 0.295,
+   "powerTrimV91zPrev": 1.25,
+   "powerTrimV91zAbout": "v91z (Scott pt1636u): raw card stats ~1.15-1.2x the best Ashen of the same weapon kind at the item level 54 gear cap; the effect is the reason to wear it. tests/cw_stat_match.py, r89d margin band.",
    "capstone": {
     "type": "cw_bramble_hold",
     "name": "Bramble Hold",
@@ -623,7 +672,9 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.51,
+   "powerTrim": 0.11, "powerTrimV91zBudgetPrev": 0.59, "powerTrimV91zBudgetAbout": "budget fix: Edge class weapon boss kill ~5s -> ~32s (3-seed median). Root cause: raw stats, not the 25% recharge or the life-for-Focus swap (turning either off left it at ~4.8-4.9s). Card DPS now below the 12-25% band (r89d will flag).",
+   "powerTrimV91zPrev": 1.51,
+   "powerTrimV91zAbout": "v91z (Scott pt1636u): raw card stats ~1.15-1.2x the best Ashen of the same weapon kind at the item level 54 gear cap; the effect is the reason to wear it. tests/cw_stat_match.py, r89d margin band.",
    "capstone": {
     "type": "cw_close_vein",
     "name": "Close the Vein",
@@ -684,7 +735,9 @@
    },
    "ttpc": true,
    "kotoPolish": true,
-   "powerTrim": 1.41,
+   "powerTrim": 0.137,
+   "powerTrimV91zPrev": 1.41,
+   "powerTrimV91zAbout": "v91z (Scott pt1636u): raw card stats ~1.15-1.2x the best Ashen of the same weapon kind at the item level 54 gear cap; the effect is the reason to wear it. tests/cw_stat_match.py, r89d margin band.",
    "capstone": {
     "type": "cw_kept_hum",
     "name": "The Kept Hum",

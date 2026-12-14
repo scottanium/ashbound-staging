@@ -258,19 +258,19 @@
     {
       "id": "kilns_due",
       "name": "Kiln's Due",
-      "text": "Brand and Ember skills deal {skillMulText}, Iron Call and Anvil Bash {wardenMulText} (all {tankMulText} while tanking). Hits also deal {cleavePct}% of their damage as fire to other foes within {cleaveRadius} tiles of the target.",
-      "textSame": "Brand and Ember skills, Iron Call and Anvil Bash deal {skillMulText} ({tankMulText} while tanking). Hits also deal {cleavePct}% of their damage as fire to other foes within {cleaveRadius} tiles of the target.",
+      "text": "Brand/Ember skills, Iron Call and Anvil Bash deal {skillMulText}. Iron Call pulls foes within {pullRadius} tiles {pullDist} tiles closer (not bosses; {pullIcdSec}s per foe). Hits splash {cleavePct}% fire damage to foes within {cleaveRadius} tiles.",
+      "textSame": "Brand/Ember skills, Iron Call and Anvil Bash deal {skillMulText}. Iron Call pulls foes within {pullRadius} tiles {pullDist} tiles closer (not bosses; {pullIcdSec}s per foe). Hits splash {cleavePct}% fire damage to foes within {cleaveRadius} tiles.",
       "textAbout": "v91c: one text per case. v91k: skillMul (1.1) and wardenSkillMul (1.2) differ, so text is the split wording (the v91h card said Iron Call and Anvil Bash deal 1.1x, which was only true while tanking); textSame is the wording for when they are equal. v91k adds the cleave line (rules cleavePct / cleaveRadius)."
     },
     {
       "id": "mereheart",
       "name": "Mereheart",
-      "text": "When you hit a foe, each servant you have strikes it too, for {servantEchoPct}% of your hit. When a servant hits, you strike too, for {playerEchoPct}% of your weapon hit."
+      "text": "When you hit a foe, each servant you have strikes it too, for {servantEchoPct}% of your hit. When a servant hits, you strike too, for {playerEchoPct}% of your weapon hit. {redirectPct}% of the damage you take goes to your nearest servant instead."
     },
     {
       "id": "rowmother",
       "name": "Rowmother",
-      "text": "Your hits leave a bite on the foe. It bursts {delaySec}s later for {pct}% of the hit. Your hits also leave thorns on the ground that keep biting for {groundSec}s."
+      "text": "Your hits leave a bite on the foe. It bursts {delaySec}s later for {pct}% of the hit. Hits also leave thorns that bite for {groundSec}s. Dashes leave briars for {briarSec}s that slow foes {briarSlowPct}%."
     },
     {
       "id": "unspent_cut",
@@ -280,7 +280,7 @@
     {
       "id": "unrung",
       "name": "The Unrung",
-      "text": "Your notes, hymns and wards also call lightning. It hits up to {jumps} foes, jumping from one to the next, and leaves lightning on the ground for {lingerSec}s."
+      "text": "Your notes, hymns and wards also call lightning that jumps between up to {jumps} foes and lingers {lingerSec}s on the ground. Bronze Ward and The Slow Ring each cut the other's cooldown by {linkCutSec}s."
     },
     {
       "id": "cw_banked_coal",
@@ -346,6 +346,11 @@
       "id": "feintboard",
       "name": "Feintboard",
       "text": "After a dodge or step, the next hit you take within {windowSec}s is negated and you cut back for {pct}% of it."
+    },
+    {
+      "id": "ember_tithe",
+      "name": "Ember Tithe",
+      "text": "Skills cost {lifeCostPct}% of current life, not Focus (never below 1 life)."
     },
     {
       "id": "graven_debt",
