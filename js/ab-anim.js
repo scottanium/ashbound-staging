@@ -162,8 +162,9 @@
      (a number is a speed multiplier, {speedMul,dur} also sets the duration; 1 or more = exempt). Dodge cancels it (commitCancel). All in data/anim.json. */
   var CM = typeof WeakMap !== "undefined" ? new WeakMap() : null;
   /* v91w heavy-skill commitment: a skill with "commitSec" (seconds) in its skill data roots the hero for that long from cast start.
-     While rooted, movement input is ignored and leftover speed is zeroed (no slide); a dodge neither starts nor moves the hero.
-     Dodge cancels only the v90k soft attack slow (commitCancel), never this root. The skill's own effects apply at cast start as before.
+     While rooted, movement input is ignored and leftover speed is zeroed (no slide).
+     v92m (Tink, Dec 14): a dodge BREAKS this root when data/combat.json dodge.breaksRoot is true (rootCancel), then rolls as normal;
+     breaksRoot false = the v91w rule (dodge refused while rooted). Dodge also cancels the v90k soft attack slow (commitCancel). The skill's own effects apply at cast start as before.
      Visual: the hero stops and leans back (roar skyward) over the commit; the skill's own fx (Blood for Iron: bloodplate) forms the shield. */
   var RC = typeof WeakMap !== "undefined" ? new WeakMap() : null;
   function commitSecOf(id) {
@@ -183,6 +184,7 @@
     pl.vx = 0; pl.vy = 0;
     return true;
   }
+  function rootCancel(pl) { if (RC && pl) RC.delete(pl); }
   function rootInfo(pl) { var r = RC && pl && RC.get(pl); if (!r || C >= r.until) return null; return { id: r.id, sec: r.sec, left: r.until - C, frac: (C - r.t0) / r.sec }; }
   function commitStart(pl, id, behavior) {
     rootStart(pl, id);
@@ -554,7 +556,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

@@ -296,7 +296,10 @@
   function tryDodge() {
     var st = state(), D = dodgeCfg();
     if (!D || !dodgeAllowed(st)) { stats.dodgeDenied++; return false; }
-    if (root.ABAnim && ABAnim.rooted && ABAnim.rooted(st.player)) { stats.dodgeDenied++; return false; }   /* v91w: a commitSec root is a commitment; dodge does not cancel or move it */
+    if (root.ABAnim && ABAnim.rooted && ABAnim.rooted(st.player)) {   /* v91w: a commitSec root; v92m: dodge.breaksRoot lets the dodge break it */
+      if (D.breaksRoot && ABAnim.rootCancel) { ABAnim.rootCancel(st.player); stats.rootBreaks = (stats.rootBreaks || 0) + 1; }
+      else { stats.dodgeDenied++; return false; }
+    }
     if (dodge.cd > 0 || dodge.active) { stats.dodgeDenied++; return false; }
     var d = dodgeDir(st);
     dodge.active = true; dodge.t = 0; dodge.dx = d.x; dodge.dy = d.y; dodge.moved = 0;
