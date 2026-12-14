@@ -1,0 +1,24 @@
+{
+ "about": "v92a (Scott, Dec 13 8:07 PM): the generator (basic attack) button walks the hero to the nearest living foe within rangeTiles and attacks once in reach; nothing in range = attack in place as before. In range means the reach of the generator the button casts next (melee swing, dash, nova radius or projectile range; the weapon's reach if no generator is learned), so a ranged generator only walks until the foe is inside its own range, and the hero stops arriveInsideTiles inside that reach. The chosen target is kept until it dies or leaves rangeTiles + keepMarginTiles. Moving the stick (or dodging) cancels the auto-move until the generator is pressed again. No walking while a commitSec root is active. Options toggle 'Auto-move to target' (settings.autoMove, saved with the other device settings, no save-version change); defaultOn when the setting was never touched. Off = the old behaviour (attack button chases a visible non-dummy foe within 7.5 tiles).",
+ "defaultOn": true,
+ "rangeTiles": 5,
+ "keepMarginTiles": 1.5,
+ "arriveInsideTiles": 0.25,
+ "requireLos": false,
+ "includeDummies": true,
+ "cancelOnStick": true,
+ "cancelOnDodge": true,
+ "blockWhileRooted": true,
+ "stall": {
+  "sec": 0.9,
+  "minGainTiles": 0.08,
+  "ignoreSec": 3
+ },
+ "labels": {
+  "button": "Auto-move to target",
+  "on": "on",
+  "off": "off",
+  "toastOn": "Attack walks you to the nearest foe.",
+  "toastOff": "Attack swings where you stand."
+ }
+}
