@@ -2,7 +2,7 @@
   "about": "v91n character select (Scott t1589u/t1590u): the title screen keeps one Continue; it opens a character select screen (js/ab-charsel.js) with one card per hero, the last-played hero preselected, Play, Back, and a New hero card in the first empty slot. Looks and text only plus navigation; save data and SAVE_VERSION are unchanged. enabled:false or ?charsel=0 = the old title buttons. Strings live here.",
   "enabled": true,
   "doubleTapMs": 380,
-  "slots": 3,
+  "slots": 15,
   "showImports": true,
   "text": {
     "continue": "Continue",
@@ -26,12 +26,37 @@
     "years": "{n}y ago",
     "emptySlot": "Empty slot",
     "imported": "Imported",
-    "lastTag": "Last played"
+    "lastTag": "Last played",
+    "slotCount": "{n} / {max} heroes"
   },
   "style": {
     "cardMaxW": 210,
     "cardGap": 14,
     "portrait": 104,
     "portraitSmall": 88
+  },
+  "storage": {
+    "about": "v92l: hero saves live in IndexedDB (memory mirror for the synchronous save code), copied once from localStorage; localStorage keeps small settings plus rollback/unload copies of saves. indexedDB:false or ?savestore=local = old localStorage-only saves. legacyImport* = where build-code imports lived before v92l (moved to data/buildcode.json importSlotBase).",
+    "indexedDB": true,
+    "dbName": "ashbound-saves",
+    "storeName": "saves",
+    "journalKey": "ashbound.savejournal",
+    "movedKey": "ashbound.imports.moved",
+    "bootTimeoutMs": 4000,
+    "requestPersist": true,
+    "legacyImportBase": 10,
+    "legacyImportCount": 5,
+    "warnEveryMs": 15000,
+    "text": {
+      "saveFailed": "Could not save: this phone's storage is full or blocked. Your last saved progress is safe. Export your save from Settings before clearing anything.",
+      "idbFailed": "Could not save to this phone's storage. Your last saved progress is safe. Export your save from Settings."
+    }
+  },
+  "grid": {
+    "about": "v92l: with more than manyFrom cards the select becomes a 2-row grid that scrolls sideways (working window, scroll kept across re-renders).",
+    "manyFrom": 5,
+    "cardW": 150,
+    "cardGap": 10,
+    "portrait": 64
   }
 }

@@ -1,8 +1,8 @@
 {
-  "about": "v88b TTPC-115 build share codes. Settings and Menu: Export build copies a compact code of the worn loadout; Import build opens it as a separate test hero and never overwrites slots 0-2. js/ab-buildcode.js. All player-facing words live here.",
+  "about": "v88b TTPC-115 build share codes. Settings and Menu: Export build copies a compact code of the worn loadout; Import build opens it as a separate test hero and never overwrites hero slots 0-14 (v92l: imported test heroes live in slots 100-104; older imports in 10-14 are moved there on boot by js/ab-savestore.js). js/ab-buildcode.js. All player-facing words live here.",
   "prefix": "AB1:",
   "version": 1,
-  "importSlotBase": 10,
+  "importSlotBase": 100,
   "importSlotCount": 5,
   "title": "Build code",
   "blurb": "Share the hero you're wearing: class, level, paragon, stats, trees, skill bar, and equipped gear. Import opens a separate test hero and never changes your own save.",
