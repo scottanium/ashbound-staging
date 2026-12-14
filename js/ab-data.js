@@ -79,6 +79,8 @@
     ["deathfx", "data/deathfx.json", true],
     // v90a: ground marks where hits land (js/ab-impactfx.js). Optional.
     ["impactfx", "data/impactfx.json", true],
+    // v92e: Kilnborn blue flame (js/ab-kilnflame.js). Optional.
+    ["kilnflame", "data/kilnflame.json", true],
     // v88b: build share codes (js/ab-buildcode.js). Optional: missing = built-in text.
     ["buildCode", "data/buildcode.json", true],
     // v88c: in-town training dummy (js/ab-dummy.js). Optional: missing = no dummy.
@@ -219,6 +221,7 @@
     D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
     D.deathfx = bag.deathfx || null; // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
+    D.kilnflame = bag.kilnflame || null; // v92e: data/kilnflame.json (js/ab-kilnflame.js)
     D.gearLook = bag.gearLook || null; // v90l TTPC-155: data/gear-look.json (js/ab-gearlook.js)
     D.buildCode = bag.buildCode || null; // v88b: data/buildcode.json (js/ab-buildcode.js)
     D.testkitPresets = bag.testkitPresets || null; // v88o

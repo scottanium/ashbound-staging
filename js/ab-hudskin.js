@@ -47,6 +47,10 @@
         "transform:translate(-50%,-50%) !important;object-fit:cover !important;border-radius:0 !important;-webkit-mask-image:" + mask + ";mask-image:" + mask + ";filter:none;pointer-events:none;";
     }
     var fill = fillCss(k.iconScale), fillStrike = fillCss(s.iconScale || k.iconScale), fillUlt = fillCss(u.iconScale || k.iconScale);
+    // v91u: painted Dodge art (dodge.art, e.g. assets/skills/dodge.webp). Same crop + fill as the skill slots (dodge.iconScale, default = skill.iconScale).
+    var dArt = typeof d.art === "string" && d.art ? d.art : "";
+    var dS = d.iconScale || k.iconScale || 1;
+    var fillDodge = fillCss(dS).replace("position:absolute !important;", "");
     // v91n: Dodge draws its ring INSIDE its 44px box (v91k's Dodge was 44px across; the outside ring made it 49)
     var dring = function (col) { return "inset 0 0 0 " + (k.ringPx || 1.5) + "px " + col + ",inset 0 0 0 " + ((k.ringDarkPx || 1) + (k.ringPx || 1.5)) + "px " + (d.ringDark || "#090504"); };
     var ring = function (px, col) { return "0 0 0 " + (k.ringDarkPx || 1) + "px " + (k.ringDark || "#090504") + ",0 0 0 " + ((k.ringDarkPx || 1) + px) + "px " + col; };
@@ -101,7 +105,15 @@
       H + "#ab-dodge.is-roll{box-shadow:" + dring("#f3e3c4") + "," + (d.rollGlow || "0 0 14px rgba(255,190,120,.85)") + " !important}"
           ].concat(single ? [
       H + ".skill-btn:not(#skill-ult)::after," + H + "#btn-attack::after{content:'';position:absolute;inset:calc(-1 * var(--hs-ring-o,1.6px));border-radius:50%;border:var(--hs-ring-w,1.5px) solid var(--hs-ring-c,rgba(214,132,60,.8));box-sizing:border-box;pointer-events:none;z-index:6}"
-      ] : []).join("\n");
+      ] : []).concat(dArt ? [
+      // v91u: once the painted Dodge art has loaded (html.hs-dodge-art, set by dodgeArt()), the Dodge button gets the skill-slot face, the same round cropped art and ONE ember ring like the v91t slots. Size and position of the button stay. If the art fails to load the class is never set and the glyph + DODGE label stay.
+      H.slice(0, -1) + ".hs-dodge-art #ab-dodge{background:radial-gradient(circle at 50% 38%," + face[0] + "," + face[1] + " 80%) !important;" + (single ? oline(d.ringStrokePx || slotStroke, d.artRing || k.ring, oS) : "") + "box-shadow:" + (single ? "" : slotRing(k.ringPx || 1.5, k.ring) + ",") + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}",
+      H.slice(0, -1) + ".hs-dodge-art #ab-dodge .abd-ico{position:absolute !important;left:50% !important;top:50% !important;width:" + (dS * 100) + "% !important;height:" + (dS * 100) + "% !important;" + fillDodge + "background:no-repeat center/cover var(--hs-dodge-art) !important;z-index:1}",
+      H.slice(0, -1) + ".hs-dodge-art #ab-dodge .abd-lbl{display:" + (d.artLabel === true ? "block" : "none") + " !important}",
+      H.slice(0, -1) + ".hs-dodge-art #ab-dodge.is-cd{box-shadow:" + (single ? "" : slotRing(k.ringPx || 1.5, k.ringEmpty || k.ring) + ",") + (k.shadow || "0 3px 8px rgba(0,0,0,.6)") + " !important}"
+      ].concat(single ? [
+      H.slice(0, -1) + ".hs-dodge-art #ab-dodge::after{content:'';position:absolute;inset:calc(-1 * var(--hs-ring-o,1.6px));border-radius:50%;border:var(--hs-ring-w,1.5px) solid var(--hs-ring-c,rgba(214,132,60,.8));box-sizing:border-box;pointer-events:none;z-index:6}"
+      ] : []) : []).join("\n");
   }
 
   // ---- health and Focus pools: no frame, a glass globe with the liquid inside ----
@@ -301,9 +313,20 @@
     for (var i = 0; i < SECTIONS.length; i++) { try { out.push(SECTIONS[i][1](c)); } catch (e) { if (root.console) console.warn("ABHudSkin " + SECTIONS[i][0], e); } }
     return out.join("\n");
   }
+  // v91u: load the painted Dodge art; only when it loads does the Dodge button switch from the glyph to the art (class hs-dodge-art on <html>).
+  function dodgeArt(c) {
+    var d = (c || {}).dodge || {}, src = d.art;
+    try { var q = /(?:^|[?&])dodgeart=([\w-]+)(?:&|$)/.exec(location.search || ""); if (q) src = "assets/skills/" + q[1] + ".webp"; } catch (e) {} // style test only: ?dodgeart=dodge_a picks assets/skills/dodge_a.webp
+    if (!src || !root.Image) return;
+    var im = new root.Image();
+    im.onload = function () { if (im.naturalWidth > 0) { document.documentElement.style.setProperty("--hs-dodge-art", "url(\"" + src.replace(/"/g, "") + "\")"); document.documentElement.classList.add("hs-dodge-art"); st.dodgeArt = src; } };
+    im.onerror = function () { st.dodgeArt = "failed"; };
+    im.src = src;
+  }
   function start() {
     if (st.on || !root.document || off()) return;
-    var c = cfg(); st.grain = makeGrain(c.grain || {});
+    var c = cfg(); dodgeArt(c); // v92d: was dodgeArt(c) BEFORE var c = cfg(), so c was undefined and dodge.art never loaded (only ?dodgeart= worked)
+    st.grain = makeGrain(c.grain || {});
     var s = document.createElement("style"); s.id = "ab-hudskin-css"; s.textContent = buildCss(c); document.head.appendChild(s);
     if (st.grain) document.documentElement.style.setProperty("--hs-grain", st.grain);
     bindJoy(); document.documentElement.classList.add("hs"); st.on = true; st.css = s.textContent.length;

@@ -1410,9 +1410,10 @@
       const p = e.player, pr = d2.params;
       addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 12, mods: { ias: pr.ias || 40 } });
       e.toasts.push({ text: d2.name + "!", t: 1.6, kind: "good" });
-      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 2.4, t: 0.6, max: 0.6, color: "#ff7a2a" });
-      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.4, t: 0.45, max: 0.45, color: "#ffd27a" });
-      H.particles(e, p.x, p.y, "#ff8a3d", 18, "fire");
+      const KF = window.ABKilnFlame; /* v92e: blue when the Kilnborn flame art is on (colours only, in data/kilnflame.json ringColors) */
+      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 2.4, t: 0.6, max: 0.6, color: KF ? KF.color("outer", "#ff7a2a") : "#ff7a2a" });
+      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.4, t: 0.45, max: 0.45, color: KF ? KF.color("inner", "#ffd27a") : "#ffd27a" });
+      H.particles(e, p.x, p.y, KF ? KF.color("particle", "#ff8a3d") : "#ff8a3d", 18, "fire");
       api.avatarCasts = (api.avatarCasts || 0) + 1;
       H.recalc();
     }
@@ -1654,7 +1655,7 @@
         }
         if (!freeze && hasBuff(p, "avatar_of_the_kiln")) {
           api._auraT = (api._auraT || 0) - dt;
-          if (api._auraT <= 0) { api._auraT = 0.45; e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 0.95, t: 0.4, max: 0.4, color: "#ff8a3d" }); H.particles(e, p.x, p.y, "#ffb067", 3, "fire"); }
+          if (api._auraT <= 0) { api._auraT = 0.45; const KF = window.ABKilnFlame; e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 0.95, t: 0.4, max: 0.4, color: KF ? KF.color("outer", "#ff8a3d") : "#ff8a3d" }); H.particles(e, p.x, p.y, KF ? KF.color("particle", "#ffb067") : "#ffb067", 3, "fire"); }
         }
       }
     });
