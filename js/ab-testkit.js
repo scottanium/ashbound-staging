@@ -2479,8 +2479,7 @@
     h.push('<div class="row"><button type="button" class="btn" data-act="tt-ar-boss">' + esc(T("spawnBoss")) + "</button>");
     h.push('<button type="button" class="btn primary" data-act="tt-ar-kill">' + esc(T("killAll")) + "</button></div></section>");
 
-    h.push('<section class="tt-card"><h3>' + esc(T("whatsnew")) + "</h3>");
-    h.push('<button type="button" class="btn" data-act="tt-wn-open">' + esc(T("whatsnew")) + "</button></section>");
+    /* v91y TTPC-195: the stale What's new screen and its buttons are removed */
     return h.join("");
   }
 
@@ -2644,7 +2643,6 @@
   TK.act = function (e, t) { if (actEx(e, t)) return true; return prevAct ? prevAct(e, t) : false; };
   TK.menuButtons = function () {
     var s = prevMenu ? prevMenu() : "";
-    if (on() && player()) s += '<button class="btn" data-act="tt-wn-open">' + esc(T("whatsnew")) + "</button>";
     return s;
   };
   TK.vendorHtml = TK.vendorHtml;
@@ -2671,7 +2669,7 @@
   TK.applyPlayer = applyPlayer;
 
   function loop() {
-    try { tickToggles(); maybeWhatsNew(); } catch (e) {}
+    try { tickToggles(); } catch (e) {}   /* v91y TTPC-195: no automatic What's new popup */
     if (root.requestAnimationFrame) requestAnimationFrame(loop);
     else setTimeout(loop, 200);
   }

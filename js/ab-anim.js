@@ -339,7 +339,7 @@
     }
     if (R.fxKeyed && R.fxPrev && !out.prev) out.prev = { pose: { mode: mode, phase: (R.fxPrev.frame + 0.5) / (R.fxN || GF[mode] || 4), frame: R.fxPrev.frame, face: FACE, ghost: true }, a: R.fxPrev.a };
     if (pl && rooted(ent)) { /* v91w: committed hero stops and leans back (roar skyward), easing in over the first 20% and out over the last 20% */
-      var RI = rootInfo(ent), RP = (L().skillCommitPose) || {}, rl = RP.lean != null ? RP.lean : -0.22, rf = RI ? RI.frac : 1;
+      var RI = rootInfo(ent), RP = ((cfg().locomotion || {}).skillCommitPose) || {} /* v91y: L is shadowed by a local "var L" inside pose(), so L() threw and the hero + later sprites were not drawn */, rl = RP.lean != null ? RP.lean : -0.22, rf = RI ? RI.frac : 1;
       var rk = Math.max(0, Math.min(1, rf / 0.2, (1 - rf) / 0.2));
       xf = { lean: rl * rk, lift: (RP.lift != null ? RP.lift : 0.05) * rk, sq: -(RP.stretch != null ? RP.stretch : 0.04) * rk }; out.nb = true;
     }
