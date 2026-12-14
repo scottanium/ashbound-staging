@@ -31,7 +31,8 @@
     "here": "Here",
     "take": "Take the {exit}",
     "thisWay": "This way",
-    "objective": "Objective"
+    "objective": "Objective",
+    "dodgeEveryMs": 120
   },
   "interact": {
     "exit": "Take the {exit}",

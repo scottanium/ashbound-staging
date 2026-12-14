@@ -1284,6 +1284,7 @@
     "showLabel": false
   },
   "combatHud": {
+    "tickMs": 50,
     "about": "v89c (Scott): boss bar is top-centred, longer and thinner (widthPct / top / height in combatHud.boss). Still compact rift chrome so the play area stays clear on iPhone 17 landscape. Values in CSS px. js/ab-combathud.js applies them. Quest progress in a rift lives on the hero strip / boss bar (N left and the timer), so the quest tracker hides in rifts. The bar sits as high as possible, centred in the gap between the top-left strip and the minimap/mute, clear of the Dynamic Island, and is listed in the HUD editor so it can be moved and scaled. Affix toasts shrink and dock under the strip. Hunger and durability chips attach to that same top row. Damage pops and ground labels tighten while a boss is up.",
     "enabled": true,
     "hideQuestTrackInRift": true,
@@ -1333,6 +1334,7 @@
     }
   },
   "hudEditor": {
+    "tickMs": 50,
     "defaultLayout": {
       "about": "v89f (Scott t1243u): the DEFAULT HUD layout, from Scott's own Copy-layout export of 2026-12-05 (ABHUD1 code: centres as % of the safe area, scale per control, vp = viewport it was made on, safe = [left, right, top, bottom] insets it was made with, idle = HUD fade %). Used for every orientation and hand that has no saved layout of its own, and by Edit HUD > Reset. A layout the player saved keeps winning for the sides they saved. enabled false = the old CSS positions. js/ab-hudedit.js.",
       "legacySkillOrder": {

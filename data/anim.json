@@ -278,6 +278,10 @@
       "idleHyst": 0.4,
       "runHyst": 0.12
     },
+    "moveStrike": {
+      "about": "v90v: a basic swing / ash_strike used while moving keeps the feet stepping. minSpeed = tiles/s the hero must be moving at. keep = basic stages that still use the baked strike frames (windup, attack, recover). fxKeep = the part (fraction) of a plain strike-pose skill that keeps them. Everything else plays the walk or run frames on the real stride, with the swing's lunge/lean/squash scaled by xfScale.",
+      "on": true, "minSpeed": 1.0, "keep": [], "fxKeep": [], "xfScale": 0.9, "faceTravel": true, "legs": { "on": true, "win": [0.12, 0.9], "from": 0.58, "xfScale": 0.9, "mask": { "sat": 0.25, "lum": 0.18, "grow": 2, "skin": 0.45 } }, "ghost": { "on": true, "alpha": 0.8, "upper": 0.6, "win": [0.15, 0.85], "ramp": 0.12 }
+    },
     "attackCommit": {
       "on": true,
       "dur": 0.25,
@@ -308,6 +312,11 @@
         "parting_cut": 0.3,
         "kiln_hook": 0.3,
         "from_the_dark": 0.3,
+        "iron_call": {
+          "speedMul": 0,
+          "dur": 0.62,
+          "lockFacing": true
+        },
         "anvil_bash": {
           "speedMul": 0.2,
           "dur": 0.35
