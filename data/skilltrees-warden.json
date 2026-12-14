@@ -527,7 +527,7 @@
       "cooldown": 10,
       "behavior": "tree_bulwark",
       "commitSec": 0.75,
-      "commitSecAbout": "v91w (Scott): heavy-skill commitment. Casting roots the hero for commitSec s (movement ignored, no slide, dodge does not cancel it). The shield and Defense start at cast start; the roar is visual only.",
+      "commitSecAbout": "v91w (Scott): heavy-skill commitment. Casting roots the hero for commitSec s (movement ignored, no slide). v92m: a dodge breaks the root (data/combat.json dodge.breaksRoot). The shield and Defense start at cast start; the roar is visual only.",
       "damageKind": "ward",
       "usesWeapon": false,
       "scaleStats": [],
@@ -535,7 +535,7 @@
       "about": "",
       "notes": [
         "For {duration}s, gain a shield equal to the life paid (~{shieldNow} now) and +{defensePct}% Defense (+{defenseNow} now{wallNow}). When it ends, Defense drops {dropPct}% for {dropSec}s; casting again clears that.",
-        "Roots you for {commitSec}s while cast."
+        "Roots you for {commitSec}s while cast. Dodge breaks it."
       ],
       "params": {
         "lifePct": 20,

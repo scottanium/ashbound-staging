@@ -1,6 +1,6 @@
 {
  "version": 1,
- "notes": "Six-piece sets. Bonuses at 2/3/5/6. Stored mods are dormant strength (what existing 2- and 3-piece saves already gave). Awakened is 4x those numbers (dormant is 25% of awakened). 6/6 awakens only when the designated consume piece is in the consume slot and not dormant. Mixed-rarity uses the average of ranks 5-8. New piece names are placeholders for Koto.",
+ "notes": "Six-piece sets. Bonuses at 2/3/5/6. Stored mods are dormant strength (what existing 2- and 3-piece saves already gave). Awakened is 4x those numbers (dormant is 25% of awakened). 6/6 awakens only when the designated consume piece is in the consume slot and not dormant. Mixed-rarity uses the average of ranks 5-8. New piece names are placeholders for Koto. v92m (Tink, TTPC-129, docs/BALANCE-v92m.md): the 3- and 5-piece all-resist rows became enhanced damage and the full set adds +10% enhanced damage, so Pale Watch pulls its weight on damage without making the Warden tankier (Scott Dec 9: maxed Warden already feels almost too tanky). 2-piece and the 6-piece resist, life, 4% less damage taken and life on hit are unchanged.",
  "dormantMul": 0.25,
  "setAverageMuls": {
   "5": 1.0,
@@ -778,28 +778,29 @@
     {
      "count": 3,
      "weight": 1.6,
-     "text": "+16 life, +6% all resist",
+     "text": "+16 life, +6% enhanced damage",
      "mods": {
       "life": 16,
-      "allResist": 6
+      "enhancedDamage": 6
      }
     },
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+20 life, +4% all resist",
+     "text": "+20 life, +10% enhanced damage",
      "mods": {
       "life": 20,
-      "allResist": 4
+      "enhancedDamage": 10
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+12% all resist, +24 life, 4% less damage taken",
+     "text": "+12% all resist, +24 life, +10% enhanced damage, 4% less damage taken",
      "mods": {
       "allResist": 12,
       "life": 24,
+      "enhancedDamage": 10,
       "damageReduction": 4
      },
      "effect": {

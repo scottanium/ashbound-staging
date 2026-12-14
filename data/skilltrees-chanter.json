@@ -323,7 +323,7 @@
         "Hushed foes take +{sigBoost.pct}% more damage from you per stack."
       ],
       "params": {
-        "pct": 25,
+        "pct": 80,
         "pctPerRank": 1,
         "stillMul": 2,
         "sigBoost": {

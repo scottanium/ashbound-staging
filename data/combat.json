@@ -84,6 +84,8 @@
   },
   "dodge": {
     "about": "Dodge button: a short roll in the joystick direction (or the way you face), with brief invulnerability. cooldown starts when the roll starts. Always visible in play (v89c, Scott). hideInTown no longer hides the button; in a town (except townExceptions) it uses idleOpacity but stays visible and is harmless (the roll does not fire). Visible before combat in wild zones and Test Grounds as well as during a fight. js/ab-combat.js.",
+    "breaksRoot": true,
+    "breaksRootAbout": "v92m (Tink, Dec 14): a dodge breaks the v91w heavy-skill root (Blood for Iron commitSec). The skill's shield and Defense stay; only the root ends and the roll goes. false = the v91w rule (no dodge while rooted).",
     "enabled": true,
     "cooldown": 1.4,
     "iframes": 0.32,
