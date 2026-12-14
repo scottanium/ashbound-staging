@@ -10,6 +10,7 @@
     "poisonDamage",
     "physDamage",
     "fireDamagePercent",
+    "elementalDamagePercent",
     "coldDamagePercent",
     "lightningDamagePercent",
     "poisonDamagePercent",

@@ -2974,6 +2974,27 @@
     "poisonDamagePercent": "poisonMult",
     "dotDamagePercent": "dotMult"
   },
+  "modFanOut": {
+    "about": "v92h: a mod key that adds to several sheet stats. js: index.html sheet builder (Z) adds the value (x0.01) to every key listed here instead of reading modIds. elementalDamagePercent = the merged Prismatic affix: +N% fire, cold, lightning AND poison damage.",
+    "elementalDamagePercent": [
+      "fireDamagePercent",
+      "coldDamagePercent",
+      "lightningDamagePercent",
+      "poisonDamagePercent"
+    ]
+  },
+  "affixMerge": {
+    "about": "v92h: on load (js/ab-affixmerge.js, called from ABLeData.fixItem) an affix, bound affix or over-budget copy with one of these ids becomes the affix named in 'into'. The item keeps its roll and honed steps; the number is recomputed from the new table value (x roll, x hone), the old affix is kept on affix.mergedFrom, and the item name's old prefix word is swapped. enabled:false = no conversion (the old rows are no longer in the pool, so the legacy mods still work as plain stat lines but cannot be honed or rerolled).",
+    "enabled": true,
+    "into": "prismatic",
+    "oldValue": 10,
+    "from": {
+      "kindled": "fireDamagePercent",
+      "rimed": "coldDamagePercent",
+      "stormy": "lightningDamagePercent",
+      "noxious": "poisonDamagePercent"
+    }
+  },
   "statIds": {
     "strength": "str",
     "dexterity": "dex",
@@ -3626,9 +3647,9 @@
       "added": "v87"
     },
     {
-      "id": "kindled",
-      "name": "Kindled",
-      "group": "firepct",
+      "id": "prismatic",
+      "name": "Prismatic",
+      "group": "elempct",
       "level": 6,
       "tier": 3,
       "slots": [
@@ -3637,57 +3658,11 @@
         "offhand"
       ],
       "mods": {
-        "fireDamagePercent": 10
+        "elementalDamagePercent": 8
       },
-      "added": "v87"
-    },
-    {
-      "id": "rimed",
-      "name": "Rimed",
-      "group": "coldpct",
-      "level": 6,
-      "tier": 3,
-      "slots": [
-        "weapon",
-        "amulet",
-        "offhand"
-      ],
-      "mods": {
-        "coldDamagePercent": 10
-      },
-      "added": "v87"
-    },
-    {
-      "id": "stormy",
-      "name": "Stormy",
-      "group": "lightpct",
-      "level": 6,
-      "tier": 3,
-      "slots": [
-        "weapon",
-        "amulet",
-        "offhand"
-      ],
-      "mods": {
-        "lightningDamagePercent": 10
-      },
-      "added": "v87"
-    },
-    {
-      "id": "noxious",
-      "name": "Noxious",
-      "group": "poisonpct",
-      "level": 6,
-      "tier": 3,
-      "slots": [
-        "weapon",
-        "amulet",
-        "offhand"
-      ],
-      "mods": {
-        "poisonDamagePercent": 10
-      },
-      "added": "v87"
+      "weight": 0.8,
+      "added": "v92h",
+      "about": "v92h (Scott approved Dec 5): ONE % Elemental Damage affix instead of Kindled (fire), Rimed (cold), Stormy (lightning) and Noxious (poison) at 10 each. Boosts fire, cold, lightning and poison damage by the same % (sheet fan-out: data/items.json modFanOut). Table value 8, so with the affixRoll 0.8-1.0 it rolls 6-8 (was 8-10 on one element). weight 0.8 keeps the chance of rolling it close to the chance the old pool gave ONE element (weapon 14.9% vs 14.0%, amulet 8.3% vs 9.0%, offhand 5.2% vs 5.5% per item, tests/r148_rollfreq.py); with weight 1 the four groups collapsing into one would have made it about a third likelier than any single old element. On a build that deals at least 80% of its elemental damage in one element it is a small nerf; on a build split across elements it is a buff. Old saved items are converted on load (affixMerge)."
     },
     {
       "id": "festering",
@@ -4461,6 +4436,7 @@
     },
     "modText": {
       "physicalDamage": "Adds {a}–{b} Physical Damage",
+      "elementalDamagePercent": "+{v}% Elemental Damage",
       "coldDamagePercent": "+{v}% Cold Damage",
       "lightningDamagePercent": "+{v}% Lightning Damage",
       "poisonDamagePercent": "+{v}% Poison Damage",
@@ -4558,10 +4534,7 @@
       "crit": "offense",
       "critdmg": "offense",
       "leech": "offense",
-      "firepct": "offense",
-      "coldpct": "offense",
-      "lightpct": "offense",
-      "poisonpct": "offense",
+      "elempct": "offense",
       "dot": "offense",
       "minion": "offense",
       "life": "defense",

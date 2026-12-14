@@ -36,6 +36,7 @@
   "skills",
   "enhancedDamage",
   "fireDamagePercent",
+  "elementalDamagePercent",
   "minionDamagePercent",
   "coldDamagePercent",
   "lightningDamagePercent",
@@ -1056,7 +1057,7 @@
     "offTheme": 0.12,
     "items": {
      "kilntooth": [
-      "firepct",
+      "elempct",
       "dot",
       "crit",
       "critdmg",
@@ -1066,7 +1067,7 @@
     },
     "weapon": {
      "fire": [
-      "firepct",
+      "elempct",
       "fire",
       "dot",
       "ed",
@@ -1075,7 +1076,7 @@
       "ias"
      ],
      "cold": [
-      "coldpct",
+      "elempct",
       "cold",
       "ed",
       "crit",
@@ -1084,7 +1085,7 @@
       "ar"
      ],
      "lightning": [
-      "lightpct",
+      "elempct",
       "light",
       "ed",
       "crit",
@@ -1093,7 +1094,7 @@
       "ar"
      ],
      "poison": [
-      "poisonpct",
+      "elempct",
       "poison",
       "dot",
       "ed",
@@ -1113,7 +1114,7 @@
     },
     "default": {
      "fire": [
-      "firepct",
+      "elempct",
       "fire",
       "fres",
       "crit",
@@ -1123,7 +1124,7 @@
       "str"
      ],
      "cold": [
-      "coldpct",
+      "elempct",
       "cold",
       "cres",
       "crit",
@@ -1133,7 +1134,7 @@
       "dex"
      ],
      "lightning": [
-      "lightpct",
+      "elempct",
       "light",
       "lres",
       "crit",
@@ -1143,7 +1144,7 @@
       "ene"
      ],
      "poison": [
-      "poisonpct",
+      "elempct",
       "poison",
       "pres",
       "dot",
