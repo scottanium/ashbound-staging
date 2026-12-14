@@ -114,6 +114,11 @@
         "impact": 1.8,
         "costMul": 1.85,
         "was": 1.6
+      },
+      "iron_tithe": {
+        "cooldown": 0,
+        "impact": 1.0,
+        "about": "v92b (Scott pt1640u): Iron Tithe has no cooldown; it costs 20 Focus (economy.flat.skills.iron_tithe) and is refused, at no cost, while its shield is full."
       }
     }
   },
@@ -210,6 +215,7 @@
         "grand_silence": 60,
         "hush": 20,
         "iron_hymn": 25,
+        "iron_tithe": 20,
         "kiln_hook": 20,
         "lantern_pact": 25,
         "life_spite_bulwark": 0,

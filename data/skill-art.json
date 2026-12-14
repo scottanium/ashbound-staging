@@ -787,6 +787,11 @@
    "subject": "a blade lunging out of deep shadow, green eyes in the dark",
    "placeholder": true,
    "from": "long_bite"
+  },
+  "iron_tithe": {
+   "file": "iron_tithe.webp",
+   "class": "cinder_warden",
+   "subject": "a heavy iron coin pressed into a glowing ember tithe plate, shield-shaped, warm gold rim"
   }
  }
 }

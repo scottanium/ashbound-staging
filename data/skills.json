@@ -2235,14 +2235,15 @@
     ],
     "params": {
       "perRank": {
-        "defense": 4,
-        "fireResist": 1
+        "defense": 12,
+        "fireResist": 2
       },
       "sigBoost": {
         "sec": 3
       }
     },
-    "kotoPolish": true
+    "kotoPolish": true,
+    "v92b": "Tempered Hide left the tree (Iron Tithe took its tile at 5 points). Its +8 Defense and +1% fire resist per rank were folded in here: 4+8 = 12 Defense and 1+1 = 2% fire resist per rank, so a full tree keeps the same totals."
   },
   {
     "id": "third_voice",

@@ -185,7 +185,7 @@
         },
         {
           "at": 5,
-          "skill": "tempered_hide"
+          "skill": "iron_tithe"
         },
         {
           "at": 10,
@@ -547,6 +547,38 @@
       },
       "notesAbout": "v90p (Scott): the cost line already shows '20% of life', so the description does not repeat the cost or say 'no Focus'. {shieldNow} = lifePct% of current life x shieldMul, live.",
       "paramsAboutV90w": "v90w (Scott, Dec 8 2:35 PM): shield = life paid (shieldMul 1, was 2.5); +defensePct % of total Defense while up (was a flat +30 +4/rank); when it ends (time or shield broken) Iron Spent: -dropPct % Defense for dropSec s, cleared by casting again. Duration 8s, cooldown 10s unchanged."
+    },
+    {
+      "id": "iron_tithe",
+      "name": "Iron Tithe",
+      "branch": "warden",
+      "type": "active",
+      "icon": "ward",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        0,
+        0
+      ],
+      "manaAbout": "v92b (Scott pt1640u): the Focus cost (20) lives in data/genspend.json economy.flat.skills.iron_tithe; no cooldown (spender.skills.iron_tithe.cooldown 0).",
+      "cooldown": 0,
+      "behavior": "tree_tithe",
+      "damageKind": "ward",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
+      "about": "",
+      "notes": [
+        "Gain a shield equal to {shieldPct}% of your maximum life ({titheNow}) for {duration}s. Each cast adds to the shield and renews its time, up to {capPct}% of your maximum life ({titheCapNow})."
+      ],
+      "params": {
+        "shieldPct": 6,
+        "duration": 6,
+        "capPct": 24,
+        "fullText": "Shield full."
+      },
+      "notesAbout": "v92b (Scott): no cost line repeat, no cooldown text. {titheNow} / {titheCapNow} = shieldPct / capPct of max life, live. A cast at the cap is refused before it costs Focus (js/ab-skilltree.js titheFull + the ABTtpc.castBlock wrapper)."
     },
     {
       "id": "unbroken_bastion",
