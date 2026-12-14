@@ -1,3 +1,4 @@
+// v92l: staging build = v92k (v92i + affix merge) + 15 hero save slots (Scott pt1653u; data/charsel.json slots 15) + hero saves stored in IndexedDB (js/ab-savestore.js: memory mirror, one-time copy from localStorage, localStorage fallback, unload mirror + journal, clear message if a save cannot be stored) + imported test heroes moved from slots 10-14 to 100-104 (data/buildcode.json) + character select becomes a scrolling 2-row grid past 5 cards. SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92l.
 // v92k: staging build = v92i (repair button) + v92h (one % Elemental Damage affix, Prismatic), merged. No new features beyond those two. Bumps the sw cache via config.js VERSION v92k. Rollback: rollback-v92i.
 // v92h: staging build = v92g + ONE % Elemental Damage affix (Prismatic) instead of Kindled / Rimed / Stormy / Noxious (Scott approved Dec 5; queue item #4). Table value 8 (rolls 6-8, was 8-10 on one element), pool weight 0.8, boosts fire, cold, lightning AND poison damage by the same % (data/items.json prefixes, modFanOut, affixMerge; index.html sheet builder Z; js/ab-affixmerge.js). Old saved items (equipped, bag, stash, bound, over-budget) convert on load keeping roll and hone; a 2nd old one on the same item stays a legacy line. Uniques / sets / runewords with a fixed element keep it. Saves and SAVE_VERSION 9 unchanged. Saves unchanged.
 // v92i: staging build = v92g + repair button and 'Auto-repair in town' checkbox on the worn-gear doll (Scott Dec 14; js/ab-repair.js, data/ui.json repair). Repairs equipped gear for gold in town only; auto-repair default OFF, saved as player.autoRepair. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92i.
@@ -196,6 +197,7 @@ self.addEventListener('install', (event) => {
     './js/ab-physics.js',
     './js/ab-ledata.js',
     './js/ab-save.js',
+    './js/ab-savestore.js',
     './js/ab-buildcode.js',
     './data/buildcode.json',
     './js/ab-dummy.js',
