@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92z": {
+   "title": "What's new in v92z",
+   "intro": "Quill, the lantern scout you hire in town, now looks like a real scout instead of a plain white figure.",
+   "lookAt": [
+    {
+     "what": "Quill's new look",
+     "where": "Hire Quill from the scout-keeper in any town, then walk out with them.",
+     "feel": "Quill is a hooded scout in tan leather with a bow, a quiver of arrows on the back and a glowing coal lamp at the hip, about the same size as your hero."
+    },
+    {
+     "what": "Quill in a fight",
+     "where": "Let Quill shoot at monsters.",
+     "feel": "Quill draws and looses the bow when shooting, walks with a normal stride, and turns to face where they move."
+    }
+   ]
+  },
   "v92y": {
     "title": "What's new in v92y",
     "intro": "The new 5-point skills now have their own painted icons instead of borrowed placeholder pictures.",

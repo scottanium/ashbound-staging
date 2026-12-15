@@ -311,6 +311,12 @@
    "fine": true,
    "idleFps": 4,
    "strikeSec": 0.5
+  },
+  "quill": {
+   "path": "assets/enemies/quill/",
+   "scale": 1.0,
+   "group": "merc",
+   "note": "v92z: Quill the lantern scout (hireling). Keyed by data/content.json hirelings[].art; index.html Pt puts it on the hireling friend as defId."
   }
  }
 }

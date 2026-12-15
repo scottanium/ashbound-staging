@@ -1359,6 +1359,7 @@
       "costPerLevel": 12,
       "reviveCost": 25,
       "shape": "humanoid",
+      "art": "quill",
       "color": "#d7c4a2",
       "accent": "#ffb067",
       "radius": 0.36,
