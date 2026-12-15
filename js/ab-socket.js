@@ -86,7 +86,95 @@
   function modText(m) { try { if (root.abModLines && m) return root.abModLines(m).map(plain).filter(Boolean).join(", "); } catch (e) {} return ""; }
   /* abModLines can carry small HTML notes (e.g. the boss leech cap note); show plain text */
   function plain(x) { x = String(x == null ? "" : x); if (x.indexOf("<") < 0) return x.trim(); var d = document.createElement("div"); d.innerHTML = x; return (d.textContent || "").replace(/\s+/g, " ").trim(); }
-  function effectText(it, f) { return modText(fillMods(it, f)); }
+
+  /* ---------- v92w TTPC-217: effective gem values (Scott: a tooltip shows what it really gives) ----------
+     Two existing rules can make a socketed gem / rune give less than its printed value:
+     - flat elemental adds (fire/cold/lightning/poison) from all gear together are capped at tune.coreFlatCapPct % of the weapon hit
+       (js/ab-skilltree.js postSheet, sheet.coreFlatCut = the share cut);
+     - flat "+Focus" from gear and trees counts up to genspend economy.pool.gearCap (js/ab-genspend.js postSheet).
+     The shown value is the gem's printed value x the share that survives the cap, measured on the hero's stat sheet with THIS item
+     worn (a pack / stash item is tried on in its slot, the same way the compare card does) and, for the picker, with the gem in the
+     next empty socket. Gem values themselves are unchanged. Text: data/socketing.json gemTips. */
+  function GT() { return (C() || {}).gemTips || {}; }
+  var ELEM_KEYS = { fireDamage: 1, coldDamage: 1, lightningDamage: 1, poisonDamage: 1 };
+  function focusCap() {
+    var g = D().genspend, x = g && g.economy, pc = x && x.enabled !== false && g.enabled !== false ? x.pool : null;
+    return pc && pc.mode === "fixed" && pc.gearCap > 0 ? pc.gearCap : 0;
+  }
+  function wornSlot(p, it) {
+    var eq = p.equipment || {};
+    for (var k in eq) if (eq[k] === it) return k;
+    return null;
+  }
+  function targetSlot(p, it) {
+    if (it.slot === "ring") { var eq = p.equipment || {}; return !eq.ring1 ? "ring1" : !eq.ring2 ? "ring2" : "ring1"; }
+    return it.slot;
+  }
+  /* stat sheet with the item worn and the fill in it (in its socket if already there, else in the next empty socket). State is restored. */
+  function sheetWith(it, f, idx) {
+    var s = S(), p = s && s.player, A = root.ASHBOUND; if (!p || !A || !A.recalc) return null;
+    var eq = p.equipment, socks = it.sockets || [], snapEq = {}, k;
+    for (k in eq) snapEq[k] = eq[k];
+    var snapSocks = socks.slice(), snapWord = it.runeword, hadWord = "runeword" in it, hp = p.hp, mana = p.mana, rev = s.ui ? s.ui.rev : 0;
+    var out = null;
+    try {
+      var at = wornSlot(p, it);
+      if (!at) {
+        at = targetSlot(p, it); if (!at) return null;
+        eq[at] = it;
+        if (at === "weapon" && it.hands === 2) eq.offhand = null;
+        if (at === "offhand" && eq.weapon && eq.weapon.hands === 2) eq.weapon = null;
+      }
+      var inIt = idx != null && idx >= 0 ? idx : socks.indexOf(f); /* a fill still listed in the pack is a different copy, never the socketed one */
+      if (inIt < 0) { inIt = socks.indexOf(null); if (inIt < 0) inIt = socks.length; socks[inIt] = f; if (root.abSock && root.abSock.check) root.abSock.check(it); }
+      A.recalc();
+      var sh = s.sheet || {};
+      out = { worn: !!(sh.activeUids && sh.activeUids.indexOf(it.uid) >= 0), cut: +sh.coreFlatCut || 0, gearMana: (sh.mods && sh.mods.mana) || 0, slot: at };
+    } catch (e) { out = null; }
+    for (k in snapEq) eq[k] = snapEq[k];
+    for (k in eq) if (!(k in snapEq)) delete eq[k];
+    socks.length = 0; for (var q = 0; q < snapSocks.length; q++) socks.push(snapSocks[q]); if (hadWord) it.runeword = snapWord; // restore in place (same array)
+    A.recalc();
+    p.hp = hp; p.mana = mana; if (s.ui) s.ui.rev = rev;
+    return out;
+  }
+  /* whole numbers like every other item line; a value the cap shrinks below 0.5 keeps one decimal (0.3) instead of showing 0 */
+  function rnd(x) { var r = Math.round(x); if (r === 0 && x > 0) r = Math.max(0.1, Math.round(x * 10) / 10); return r; }
+  /* returns {text, flatCapped, focusCapped, info} */
+  function effective(it, f, idx) {
+    var m = fillMods(it, f), res = { text: modText(m), flatCapped: false, focusCapped: false };
+    var g = GT(); if (g.enabled === false || !m || !it) return res;
+    var hasElem = Object.keys(m).some(function (k) { return ELEM_KEYS[k]; }), hasFocus = typeof m.mana === "number" && m.mana > 0 && focusCap() > 0;
+    if (!hasElem && !hasFocus) return res;
+    var info = sheetWith(it, f, idx); res.info = info;
+    if (!info || !info.worn) return res;
+    var o = {}, changed = false;
+    for (var k in m) {
+      var v = m[k];
+      if (hasElem && ELEM_KEYS[k] && info.cut > 0.000001) {
+        var fct = 1 - info.cut;
+        o[k] = Array.isArray(v) ? v.map(function (x) { return typeof x === "number" ? rnd(x * fct) : x; }) : (typeof v === "number" ? rnd(v * fct) : v);
+        if (JSON.stringify(o[k]) !== JSON.stringify(v)) { res.flatCapped = true; changed = true; }
+      } else if (k === "mana" && hasFocus && info.gearMana > focusCap()) {
+        var share = focusCap() / info.gearMana;
+        o[k] = rnd(v * share);
+        if (o[k] !== v) { res.focusCapped = true; changed = true; }
+      } else o[k] = v;
+    }
+    if (!changed) { res.flatCapped = false; res.focusCapped = false; return res; }
+    var lines = [];
+    try { lines = root.abModLines ? root.abModLines(o).map(plain).filter(Boolean) : []; } catch (e) { lines = []; }
+    lines = lines.filter(function (l) { return !/(^|[^\d.])0(\.0+)?([^\d.]|$)/.test(l) || !g.dropZeroLines; });
+    var t = lines.join(", ");
+    var notes = [];
+    var pct = ((root.AB_TUNE || D().tune || {}).coreFlatCapPct);
+    if (res.flatCapped) notes.push(pct != null && pct !== 100 ? fill(g.flatCapPct || "capped at {pct}% of weapon hit", { pct: pct }) : (g.flatCap || "capped at weapon hit"));
+    if (res.focusCapped) notes.push(fill(g.focusCap || "Focus from gear caps at {cap}", { cap: focusCap() }));
+    if (notes.length) t += (t ? " " : "") + "(" + notes.join("; ") + ")";
+    res.text = t;
+    return res;
+  }
+  function effectText(it, f, idx) { return effective(it, f, idx).text; }
   function gemColor(f) { if (!f) return "#bfae92"; if (f.color) return f.color; if (f.gemId) { var g = (D().shards || []).find(function (x) { return x.id === f.gemId; }); if (g && g.color) return g.color; } return f.rarity === "rune" ? "#ff8a4a" : "#bfae92"; }
   function iconHtml(f) { try { if (root.ASHBOUND && ASHBOUND.itemIcon) return ASHBOUND.itemIcon(f); } catch (e) {} return ""; }
   function openIndex(it) { return (it.sockets || []).findIndex(function (x) { return !x; }); }
@@ -165,7 +253,7 @@
     if (hasOpen(it)) h += '<button type="button" class="abs-socket-btn" data-abs-act="open" data-uid="' + esc(it.uid) + '">' + esc(T("socketBtn", "Socket")) + "</button>";
     h += "</div>";
     var lines = [];
-    for (var j = 0; j < n; j++) { var g = socks[j]; if (!g) continue; var e = effectText(it, g); lines.push('<div class="abs-line" data-abs-fill="' + j + '"><i style="background:' + esc(gemColor(g)) + '"></i><b>' + esc(g.name) + "</b>" + (e ? ": " + esc(e) : "") + "</div>"); }
+    for (var j = 0; j < n; j++) { var g = socks[j]; if (!g) continue; var e = effectText(it, g, j); lines.push('<div class="abs-line" data-abs-fill="' + j + '"><i style="background:' + esc(gemColor(g)) + '"></i><b>' + esc(g.name) + "</b>" + (e ? ": " + esc(e) : "") + "</div>"); }
     if (lines.length) h += '<div class="abs-lines">' + lines.join("") + "</div>";
     return h;
   }
@@ -179,9 +267,8 @@
     var mine = scroll.querySelector("[data-abs-row]");
     var html = rowHtml(it);
     if (mine) {
-      var wrap = mine.parentNode, lines = wrap.querySelector(".abs-lines");
-      var tmp = document.createElement("div"); tmp.innerHTML = html;
-      if (wrap.getAttribute("data-abs-sig") !== html) { wrap.setAttribute("data-abs-sig", html); wrap.innerHTML = html; }
+      var wrap = mine.parentNode;
+      if (wrap.getAttribute("data-abs-sig") !== html) { wrap.setAttribute("data-abs-sig", html); wrap.innerHTML = html; refit(card); }
       return;
     }
     var box = document.createElement("div"); box.className = "abs-socks"; box.setAttribute("data-abs-sig", html); box.innerHTML = html;
@@ -198,6 +285,14 @@
       sl.classList.toggle("abs-hide", !vis || !(hasRune || it.runeword)); // gem-only items: no "Spelling ..." line (our Sockets row shows them)
     }
     else scroll.appendChild(box);
+    refit(card);
+  }
+  /* v92w: the socket lines are added after the item box fit pass, and a capped line can be longer than the printed one. If the card now
+     overflows, run the item box layout again so its fit pass can widen / heighten the card (no scrolling in a look-only window). */
+  function refit(card) {
+    if (GT().refit === false || !card || !root.ABItemBox || !ABItemBox.layout) return;
+    var sc = card.querySelector(".detail-scroll") || card;
+    if (sc.scrollHeight > sc.clientHeight + 1) { try { ABItemBox.layout(); } catch (e) {} }
   }
   function schedule() { if (pend) return; pend = requestAnimationFrame(function () { pend = 0; try { decorate(); cubeDecorate(); } catch (e) { if (root.console) console.warn("ab-socket", e); } }); }
 
@@ -425,5 +520,5 @@
     else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   }
   if (root.document) boot();
-  root.ABSocket = { open: openPicker, close: closePicker, socketInto: socketInto, removeAt: removeAt, owned: function () { return owned(S().player); }, effectText: effectText, fillMods: fillMods, openCube: openCube, view: V, locate: locate };
+  root.ABSocket = { open: openPicker, close: closePicker, socketInto: socketInto, removeAt: removeAt, owned: function () { return owned(S().player); }, effectText: effectText, effective: effective, fillMods: fillMods, openCube: openCube, view: V, locate: locate };
 })(typeof window !== "undefined" ? window : self);
