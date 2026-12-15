@@ -317,6 +317,30 @@
    "scale": 1.0,
    "group": "merc",
    "note": "v92z: Quill the lantern scout (hireling). Keyed by data/content.json hirelings[].art; index.html Pt puts it on the hireling friend as defId."
+  },
+  "glassling": {
+   "path": "assets/enemies/glassling/",
+   "scale": 0.9,
+   "group": "summon",
+   "note": "v93a: Reed Caller Glassling servant (friend). index.html Pt puts minionId on summons as defId."
+  },
+  "salt_wisp": {
+   "path": "assets/enemies/salt_wisp/",
+   "scale": 0.9,
+   "group": "summon",
+   "note": "v93a: Reed Caller Salt Wisp servant (friend)."
+  },
+  "lantern_keeper": {
+   "path": "assets/enemies/lantern_keeper/",
+   "scale": 1.0,
+   "group": "summon",
+   "note": "v93a: Reed Caller Lantern Keeper servant (Lantern Pact, friend)."
+  },
+  "training_dummy": {
+   "path": "assets/enemies/training_dummy/",
+   "scale": 1.0,
+   "group": "dummy",
+   "note": "v93a: Training Dummy (js/ab-dummy.js defId training_dummy)."
   }
  }
 }

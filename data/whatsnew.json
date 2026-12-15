@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93a": {
+   "title": "What's new in v93a",
+   "intro": "More placeholder figures now have real art: the Training Dummy, the Reed Caller's servants, and Voss the Test Vendor.",
+   "lookAt": [
+    {
+     "what": "Training Dummy",
+     "where": "Find the Training Dummy in any town or the Test Grounds.",
+     "feel": "It is now a straw-stuffed burlap practice dummy with a sack head and rope ties, instead of a rock golem."
+    },
+    {
+     "what": "Reed Caller servants",
+     "where": "Play a Reed Caller and call Glasslings, Salt Wisps or the Lantern Keeper.",
+     "feel": "Glasslings are small glass creatures, Salt Wisps are pale wisps of salt light, and the Lantern Keeper is a hooded figure carrying a brass lantern."
+    },
+    {
+     "what": "Voss the Test Vendor",
+     "where": "Visit the Test Grounds (staging).",
+     "feel": "Voss is a painted merchant in a patchwork ochre coat holding a glowing gem, drawn like the other town folk."
+    }
+   ]
+  },
   "v92z": {
    "title": "What's new in v92z",
    "intro": "Quill, the lantern scout you hire in town, now looks like a real scout instead of a plain white figure.",
