@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v92v", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v92w", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v92w: staging build = v92v + gem/socket tooltips show the value a gem really gives in that item (flat elemental adds capped at the weapon hit, gear +Focus capped at 25), cap named only when it bites; gem values unchanged (TTPC-217). Saves and SAVE_VERSION 9 unchanged; testKit on. Rollback: rollback-v92v.
 // v92v: staging build = v92s + class passives for the other four classes (Scott pt1692u), same data-driven mechanism as v92u. Saves and SAVE_VERSION 9 unchanged; testKit on. Stats/damage simmed (docs/CLASSPASS2-v92v.md). Rollback: rollback-v92s.
 // v92s: sockets and Cube (TTPC-165): Socket button on the item box of items with an open socket opens a gem/rune picker with each gem's effect for that item; socket row shows empty and filled sockets; tapping a filled socket takes the gem out (free). The Cube is its own station in every town; the Forge loses its Box tab. js/ab-socket.js, data/socketing.json. No stat or damage change to gem values. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92s.
 // v92u: staging build = v92t + Cinder Warden class passives (Scott t1689u): Cinder Brand / Kindle / new Iron Oath are class passives (first point, rank = points / 2 up to 25 at 50); new 5-point actives Pyre Arc (Brand) and Coal Lance (Ember). Saves and SAVE_VERSION 9 unchanged; testKit on. Rollback: rollback-v92t.
