@@ -2299,6 +2299,11 @@
           "glyph": "shield",
           "color": "#e8c890",
           "short": "Tithe"
+        },
+        "iron_hymn_hold": {
+          "glyph": "shield",
+          "color": "#b6c8ff",
+          "short": "Hold"
         }
       },
       "byPrefix": {

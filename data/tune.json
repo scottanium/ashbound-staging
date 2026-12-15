@@ -101,7 +101,7 @@
     "glass_offering": 320,
     "pull_the_knot": 320,
     "last_reed": 320,
-    "draining_toll": 140,
+    "quiet_room": 130, "draining_toll": 140,
     "spent_breath": 140
   },
   "coreSigConsume": {

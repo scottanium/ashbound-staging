@@ -1946,9 +1946,10 @@
     "scaleVia": [
       "vitality"
     ],
-    "about": "A ward absorbs incoming damage and grants lightning resist for 8 seconds.",
+    "about": "A ward of iron song. Slowed foes hit you softest while it rings.",
     "notes": [
-      "Each rank adds +{perRank.lightningResist}% lightning resist while it lasts."
+      "For {holdSec}s you take {holdPct}% less damage, {holdSlowPct}% from slowed foes.",
+      "Each rank adds +{perRank.lightningResist}% lightning resist while the ward lasts."
     ],
     "params": {
       "absorb": [
@@ -1956,10 +1957,20 @@
         5
       ],
       "duration": 8,
+      "holdSec": 8,
+      "holdPct": [
+        19,
+        1
+      ],
+      "holdSlowPct": [
+        34,
+        1
+      ],
       "perRank": {
         "lightningResist": 1
       }
-    }
+    },
+    "v92n": "Hymn pass (Tink, Dec 14 2026): adds the hold (holdSec s: holdPct% less damage taken, holdSlowPct% from slowed foes; its own buff iron_hymn_hold). docs/HYMN-v92n.md"
   },
   {
     "id": "quiet_room",
@@ -1978,31 +1989,37 @@
       18,
       0.4
     ],
-    "cooldown": 14,
+    "cooldown": 10,
     "behavior": "vigil",
-    "damageKind": "buff",
+    "damageKind": "spell",
     "usesWeapon": false,
-    "scaleStats": [],
-    "scaleVia": [],
-    "about": "A wider hymn: enemies in it are slowed.",
+    "scaleStats": [
+      "energy"
+    ],
+    "scaleVia": [
+      "skillMul",
+      "tree.scaling"
+    ],
+    "about": "A wide hymn around you that rings with lightning.",
     "notes": [
-      "Lasts {duration}s. Foes in it are slowed {num.slowPct}%.",
-      "Each rank adds +{perRank.defense} defense and +{perRank.mana} Focus while it lasts.",
-      "This applies Hushed to foes in the circle when you cast it.",
-      "This can be used with Slow Hymn. Cast the one you need."
+      "Lasts {duration}s. Every {every}s it hits every foe in it, slows them {num.slowPct}% and Hushes them."
     ],
     "params": {
       "duration": 10,
       "radius": 5.4,
       "slow": 0.36,
-      "perRank": {
-        "defense": 3,
-        "mana": 2
-      },
+      "every": 1.0,
+      "light": [
+        14.0,
+        28.0,
+        3.85,
+        4.9
+      ],
       "sigOnCast": 4.0,
       "sigApply": 1
     },
-    "kotoPolish": true
+    "kotoPolish": true,
+    "v92n": "Hymn pass (Tink, Dec 14 2026): was a slow-only twin of Slow Hymn; now the Hymn tree's own damage skill. docs/HYMN-v92n.md"
   },
   {
     "id": "low_chord",

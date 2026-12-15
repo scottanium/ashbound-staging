@@ -323,14 +323,15 @@
         "Hushed foes take +{sigBoost.pct}% more damage from you per stack."
       ],
       "params": {
-        "pct": 80,
+        "pct": 50,
         "pctPerRank": 1,
         "stillMul": 2,
         "sigBoost": {
           "pct": 1
         }
       },
-      "kotoPolish": true
+      "kotoPolish": true,
+      "v92n": "Hymn pass (Tink, Dec 14 2026): 80 -> 50. v92m's 80 was a stopgap for a tree with no damage skill; that power moved into Quiet Room's own printed number (tune.coreSkillPct.quiet_room). docs/HYMN-v92n.md"
     },
     {
       "id": "hush",
