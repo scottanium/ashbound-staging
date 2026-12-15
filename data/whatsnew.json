@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93j": {
+   "title": "What's new in v93j",
+   "intro": "Gem and rune boxes now tell you what they do, and two unclear item box buttons are labelled.",
+   "lookAt": [
+    {
+     "what": "Gems",
+     "where": "Open your Pack and tap a gem, for example a Blood Garnet.",
+     "feel": "The box says Gem and lists what the gem gives in a weapon, body armor, helm, off-hand, and gloves, boots or belt. Gems have no tiers. Above item level 14, damage, life, Focus, defense and attack rating from gems grow with the item's level."
+    },
+    {
+     "what": "Runes",
+     "where": "Tap a rune in your Pack.",
+     "feel": "The box shows the rune's tier, also as a small tag on its picture, what it gives when socketed, and each runeword it belongs to with the rune order and what that runeword gives. The Cube line says which rune 3 copies make."
+    },
+    {
+     "what": "Item box buttons",
+     "where": "Open any item box.",
+     "feel": "The button next to X shows or hides the grey roll ranges on uniques; it now has an icon and a 'Rolls' label, and only shows on items that have roll ranges. The checkbox with the lock is labelled Lock: a locked item is skipped by bulk salvage."
+    }
+   ]
+  },
   "v93i": {
    "title": "What's new in v93i",
    "intro": "Spamming Iron Tithe now shows only its painted steel bubble.",

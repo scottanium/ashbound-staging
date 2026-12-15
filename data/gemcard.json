@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "enabled": true,
+  "about": "v93j (Scott pt1703u/pt1704u: a gem box shows nothing about what the gem does or its tier; runes are not clear; the button next to X and the lock checkbox are unclear). js/ab-gemcard.js: gem and rune item boxes get a clear type/tier line and the real values they give when socketed. Gem and rune values are unchanged; only the boxes change. Also: the roll-range button next to X gets an icon and a tiny label and shows only on items that have roll ranges; the Keep lock checkbox gets a 'Lock' label on every item box.",
+  "gem": {
+    "kind": "Gem",
+    "socketHead": "Socket it in an item to gain:",
+    "slots": [
+      {
+        "slot": "weapon",
+        "label": "Weapon"
+      },
+      {
+        "slot": "armor",
+        "label": "Body armor"
+      },
+      {
+        "slot": "helm",
+        "label": "Helm"
+      },
+      {
+        "slot": "offhand",
+        "label": "Off-hand"
+      },
+      {
+        "slot": "default",
+        "label": "{slots}",
+        "merge": [
+          "gloves",
+          "boots",
+          "belt"
+        ]
+      }
+    ],
+    "scaleNote": "Above item level {lvl}, damage, life, Focus, defense and attack rating from gems grow with the item's level.",
+    "cubeNote": "Cube: rerolls a magic item, or +{gold} gold makes a small {mote}.",
+    "moteFallback": "charm"
+  },
+  "rune": {
+    "kind": "Rune · Tier {tier}",
+    "kindElder": "Rune · Tier {tier} · Elder",
+    "thumbTier": "T{tier}",
+    "wordsHead": "Runewords (put the runes in this order):",
+    "wordLine": "{runes} · {slots}",
+    "gives": "gives {mods}",
+    "upgrade": "Cube: 3 {name} runes make 1 {next} rune.",
+    "upgradeTop": "",
+    "slotNames": {
+      "weapon": "Weapon",
+      "armor": "Body armor",
+      "helm": "Helm",
+      "offhand": "Off-hand",
+      "gloves": "Gloves",
+      "boots": "Boots",
+      "belt": "Belt"
+    }
+  },
+  "ranges": {
+    "enabled": true,
+    "onlyWithRanges": true,
+    "labelOn": "Rolls",
+    "labelOff": "Rolls",
+    "icon": "brackets"
+  },
+  "lock": {
+    "enabled": true,
+    "label": "Lock",
+    "labelOn": "Locked"
+  }
+}
