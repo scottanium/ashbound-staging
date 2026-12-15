@@ -6,6 +6,28 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92q2": {
+   "title": "What's new in v92q2",
+   "intro": "The attack button is back to the smaller size you had before the loading-screen update, and it stays that size.",
+   "lookAt": [
+    {
+     "what": "Attack button size",
+     "where": "Load your hero, then minimize the game and come back a few times.",
+     "feel": "The attack button is 61 px, the size it had after coming back to the game before v92p. It is the same on a fresh start, in Edit HUD and after coming back."
+    },
+    {
+     "what": "Edit HUD",
+     "where": "Menu > Edit HUD, pick the attack button, then - or +.",
+     "feel": "You can still make it smaller or bigger and save it."
+    }
+   ],
+   "items": [
+    {
+     "id": "v92q2_attack",
+     "text": "Attack button: 61 px again (it was 76 px in v92p). Skill, ultimate, potion and bottom-bar buttons keep their v92p size."
+    }
+   ]
+  },
   "v92q": {
    "title": "What's new in v92q",
    "intro": "Class Tokens: sell a class weapon you don't need, and trade 3 tokens for a class weapon you pick.",

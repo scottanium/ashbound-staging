@@ -137,7 +137,7 @@
     "beltGap": 8,
     "orbGap": 10,
     "dockGap": 8,
-    "strikeScale": 1.22,
+    "strikeScale": 0.98,
     "slotSize": 46,
     "spanDeg": 90,
     "strikeInsetX": 52,
