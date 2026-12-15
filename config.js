@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93m", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93n", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93n: staging build = v93m + % max life on gems, socketed runes, set bonuses and tree between-points (js/ab-lifepct.js, data/lifepct.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93m.
 // v93m: staging build = v93l + unique flasks and one flask slot (js/ab-flaskslot.js, data/flasks.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93l.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93l", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93l: staging build = v93k (v93j / v93i / v93h / v93g / v93f on v93e) + Ember Tithe limits the toggle ultimate to 20 s on, then a 20 s wait (data/uniques-ttpc120.json ultMaxOnSec/ultRelockSec; js/ab-ttpc.js ultRule, js/ab-ulttoggle.js). Ember Tithe builds only; SAVE_VERSION 9; testKit on.
