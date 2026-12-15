@@ -662,6 +662,7 @@
       }
       if (typeof v === "number") {
         const s = v * mul;
+        if (k === "lifePct") { out[k] = Math.round(s * 100) / 100; continue; } /* v93n: % max life keeps 2 decimals (never rounds to 0) */
         out[k] = Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(s) : Math.round(s * 100) / 100;
       } else if (Array.isArray(v)) {
         out[k] = v.map((n) => (typeof n === "number" ? (Math.abs(n - Math.round(n)) < 1e-9 ? Math.round(n * mul) : Math.round(n * mul * 100) / 100) : n));
