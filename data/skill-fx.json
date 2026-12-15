@@ -4510,33 +4510,6 @@
      "dur": 0.14,
      "sweep": -1,
      "delay": 0.09
-    },
-    {
-     "k": "slash",
-     "r": 1.5,
-     "arc": 1.4,
-     "w": 0.16,
-     "dur": 0.14,
-     "sweep": 1,
-     "delay": 0.18
-    },
-    {
-     "k": "slash",
-     "r": 1.5,
-     "arc": 1.4,
-     "w": 0.16,
-     "dur": 0.14,
-     "sweep": -1,
-     "delay": 0.27
-    },
-    {
-     "k": "slash",
-     "r": 1.5,
-     "arc": 1.4,
-     "w": 0.16,
-     "dur": 0.14,
-     "sweep": 1,
-     "delay": 0.36
     }
    ],
    "impact": {
@@ -4567,12 +4540,12 @@
     }
    },
    "window": 0.8,
-   "look": "five fast alternating blue cuts (v92v: Two-Beat reuses the brine_flurry look)"
+   "look": "two fast alternating cuts on the beat (v92y: first two of the borrowed brine_flurry cuts)"
   },
   "red_rush": {
    "cls": "salt_reaver",
    "pose": "dash",
-   "pal": "salt",
+   "pal": "blood",
    "shapes": [
     {
      "k": "streak",
@@ -4642,12 +4615,12 @@
      "gravity": 6
     }
    },
-   "look": "white streak with four afterimages, shards where you stop (v92v: Red Rush reuses the glass_step look)"
+   "look": "blood-red dash streak with four afterimages, red droplets where you stop (v92y recolor; was borrowed v92v look)"
   },
   "pounce": {
    "cls": "briar_stalker",
    "pose": "roll",
-   "pal": "shade",
+   "pal": "briar",
    "shapes": [
     {
      "k": "veil",
@@ -4688,7 +4661,7 @@
      "ghosts": 2
     }
    ],
-   "look": "smoke where you were and a faint roll trail (v92v: Pounce reuses the vanish look)"
+   "look": "green leaf-smoke where you leapt from and a faint leap trail (v92y recolor; was borrowed v92v look)"
   },
   "swell": {
    "cls": "bell_chanter",
@@ -4881,7 +4854,7 @@
   "ice_lance": {
    "cls": "reed_caller",
    "pose": "cast",
-   "pal": "tide",
+   "pal": "frost",
    "shapes": [],
    "impact": {
     "emit": {
@@ -4917,12 +4890,12 @@
     "tw": 0.08,
     "trail": "edge"
    },
-   "look": "frozen reed shard with a blue trail (v92v: Ice Lance reuses the reed_bolt look)"
+   "look": "dark frosted ice lance with a pale trail (v92y recolor; was borrowed v92v look)"
   },
   "knot_ward": {
    "cls": "reed_caller",
    "pose": "channel",
-   "pal": "brine",
+   "pal": "glass",
    "shapes": [
     {
      "k": "dome",
@@ -4940,12 +4913,12 @@
     "lifeBelow": 0.6,
     "noBuff": true
    },
-   "look": "sea-blue bubble with water rings (v92v: Knot Ward reuses the brine_ward look)"
+   "look": "pale glass bubble with glass rings (v92y recolor; was borrowed v92v look)"
   },
   "salt_spray": {
    "cls": "salt_reaver",
    "pose": "dash",
-   "pal": "brine",
+   "pal": "salt",
    "shapes": [
     {
      "k": "streak",
@@ -4988,12 +4961,12 @@
      "gravity": 6
     }
    },
-   "look": "thin blue streak, flash where you left (v92v: Salt Spray reuses the salt_feint look)"
+   "look": "white salt dash streak with a flash where you left (v92y recolor; was borrowed v92v look)"
   },
   "gall_shot": {
    "cls": "briar_stalker",
    "pose": "plant",
-   "pal": "briar",
+   "pal": "venom",
    "shapes": [
     {
      "k": "plant",
@@ -5038,7 +5011,7 @@
      "gravity": 5
     }
    },
-   "look": "wide twelve-thorn bed with leaf haze (v92v: Gall Pool reuses the bramble_bed look)"
+   "look": "wide venom-green pool bed with toxic haze (v92y recolor; was borrowed v92v look)"
   }
  },
  "auras": {

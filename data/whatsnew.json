@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92y": {
+    "title": "What's new in v92y",
+    "intro": "The new 5-point skills now have their own painted icons instead of borrowed placeholder pictures.",
+    "lookAt": [
+      {
+        "what": "New skill icons",
+        "where": "Skill trees and the skill bar of every class: Coal Lance, Salt Spray, Two-Beat, Red Rush, Gall Pool, Pounce, The Swell, Struck Bronze, Whistle, Ice Lance and Knot Ward.",
+        "feel": "Each one has its own picture that fits its class, and none repeats a skill next to it."
+      },
+      {
+        "what": "Iron Oath banner",
+        "where": "The Cinder Warden's Warden tree, the class passive banner at the top.",
+        "feel": "Iron Oath shows a gauntlet over a shield with a glowing oath sigil, not the old Tempered Hide shoulder armor."
+      },
+      {
+        "what": "Cast effects",
+        "where": "Cast Salt Spray, Two-Beat, Red Rush, Pounce, Gall Pool, Ice Lance and Knot Ward.",
+        "feel": "Salt Spray streaks white, Red Rush streaks red, Pounce leaves green smoke, Gall Pool is venom green, Ice Lance is frosty and Knot Ward is a pale glass bubble. Two-Beat shows two cuts."
+      }
+    ]
+  },
   "v92x": {
    "title": "What's new in v92x",
    "intro": "The Hymn and Call trees now have their own Focus generator, so putting all 50 points in one of them is the strongest way to build it.",
