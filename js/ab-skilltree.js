@@ -1534,7 +1534,8 @@
       else addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 6, absorb: nv, absorbMax: cap, mods: {} });
       api.titheCasts = (api.titheCasts || 0) + 1; api.titheGranted = (api.titheGranted || 0) + (nv - now);
       e.toasts.push({ text: d2.name + " " + Math.round(nv), t: 1.0, kind: "good" });
-      e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.0, t: 0.35, max: 0.35, color: "#e8c890" });
+      /* v93i (Scott pt1702u): the flat legacy cast ring stacked up on every recast around the painted shell; skipped while the painted shell is on (titheShell.legacyCastRing) */
+      if (!(root.ABSkillFx && root.ABSkillFx.tithePainted && root.ABSkillFx.tithePainted())) e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.0, t: 0.35, max: 0.35, color: "#e8c890" });
       if (H.recalc) H.recalc();
     }
     function titheFull(e) {

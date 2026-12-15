@@ -366,7 +366,7 @@
     if (AL) { drawArt(ctx, f, AL, p, layer); if (!(AS.keep && AS.keep[f.k])) return; }
     var isG = !!GROUND[f.k];
     if ((layer === "g") !== isG) return;
-    if (f.k === "bloodplate") { drawBloodPlate(ctx, f, p); return; }
+    if (f.k === "bloodplate") { if (titheCovers()) { titheHide.bloodplate++; return; } drawBloodPlate(ctx, f, p); return; } /* v93i */
     var fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3, k = f.k, r = f.r;
     if (k === "slash" || k === "cleave" || k === "thrust") {
       var z = (o.z == null ? 0.45 : o.z) * S;
@@ -1087,9 +1087,21 @@
   var TS_DEF = { enabled: true, id: "iron_tithe", sprite: "dome", tint: "#b9c9dc", tintMix: 0.82, rim: "#dfe9f5", rimDark: "#3a4656", arc: "#f3d59a",
     alphaMin: 0.3, alphaMax: 0.78, rimAlphaMin: 0.45, rimAlphaMax: 0.95, rimW: 2.2, arcW: 3.2,
     heightMul: 1.42, widthMul: 1.3, footPad: 0.14, groundBelow: 0.26, heroTiles: 1.33, breathe: 0.018, breatheRate: 2.2,
-    flashMs: 320, flashAlpha: 0.6, breakMs: 460, breakShards: 9, breakDist: 0.55, fadeMs: 380, lowFlickerBelow: 0.2 };
+    flashMs: 320, flashAlpha: 0.6, breakMs: 460, breakShards: 9, breakDist: 0.55, fadeMs: 380, lowFlickerBelow: 0.2,
+    legacyCastRing: false, hidePlateShields: true };
   var titheCv = null, titheCvKey = "", titheSt = { live: false, abs: 0, frac: 0, flashAt: -1e9, endAt: -1e9, endKind: "", endFrac: 0, frames: 0, drawn: 0, breaks: 0, fades: 0, flashes: 0 };
   function titheCfg() { var c = A && A.titheShell, o = {}, k; for (k in TS_DEF) o[k] = TS_DEF[k]; if (c) for (k in c) o[k] = c[k]; return o; }
+  /* v93i (Scott pt1702u): while the painted Iron Tithe shell is up, the older Blood for Iron shield look (iron-lame bubble / armor plates,
+     its cast animation, ground ring, lock flash and break shards) is not drawn over it; it comes back as soon as the Tithe shield ends.
+     Drawing only. titheShell.hidePlateShields false = old behaviour. */
+  var titheHide = { plate: 0, bloodplate: 0, shards: 0 };
+  function titheCovers() {
+    var st = ST || (w.ASHBOUND && w.ASHBOUND.state), pl = st && st.player; if (!pl || !on()) return false;
+    var c = titheCfg(); if (c.enabled === false || c.hidePlateShields === false) return false;
+    var bs = pl.buffs || []; for (var i = 0; i < bs.length; i++) if (bs[i].id === c.id && bs[i].remaining > 0 && bs[i].absorb > 0) return true;
+    return false;
+  }
+  function tithePainted() { var c = titheCfg(); return !!(on() && c.enabled !== false && c.legacyCastRing === false); }
   function titheSprite(c) {
     var rc = AOK && AIMG ? sprRect(c.sprite, 0) : null; if (!rc) return null;
     var key = rc.join(",") + "|" + c.tint + "|" + c.tintMix;
@@ -1173,7 +1185,7 @@
     if (layer === "a") { try { drawTitheShell(ctx); } catch (e) { errs++; } }
     var st = ST, pl = st.player; if (!pl || !D.auras) return;
     var bs = pl.buffs || [];
-    if (layer === "a") { for (var bid in plateBreak) drawShards(ctx, bid, pl, plateCfg(bid)); }
+    if (layer === "a") { var hideSh = titheCovers(); for (var bid in plateBreak) { if (hideSh) { titheHide.shards++; var brs = plateBreak[bid], shs = plateCfg(bid).shatter || PLATE_DEF.shatter; if (now - brs.t0 >= (shs.dur || 0.9)) delete plateBreak[bid]; continue; } drawShards(ctx, bid, pl, plateCfg(bid)); } } /* v93i */
     if (layer === "g") { /* v90p: plate auras crack when they end or the shield breaks */
       for (var pid in plateLive) { var bb = null; for (var j = 0; j < bs.length; j++) if (bs[j].id === pid) bb = bs[j];
         var alive = bb && bb.remaining > 0 && !(bb.absorbMax && bb.absorb <= 0);
@@ -1188,6 +1200,7 @@
       if (a.flicker) pulse *= (Math.sin(now * a.flicker) * Math.sin(now * a.flicker * 0.41) > -0.25 ? 1 : 0.12); /* v90o-diag: cracked-shield flicker (Shield Down) */
       if (layer === "g") {
         if (k === "plate") { /* v90p: a dark iron ring on the ground under the feet anchors the plating; a pulse when the plates lock */
+          if (titheCovers()) continue; /* v93i */
           var prc = plateCfg(b.id), rg = prc.ring || PLATE_DEF.ring; if (b.absorbMax && b.absorb <= 0) continue;
           gBegin(ctx, pl.x, pl.y, 0); ctx.globalAlpha = rg.alpha; ctx.strokeStyle = rg.color; ctx.lineWidth = rg.w * 2; ctx.beginPath(); ctx.arc(0, 0, rg.r, 0, TAU); ctx.stroke();
           ctx.globalAlpha = rg.alpha * 0.8; ctx.strokeStyle = rg.edge; ctx.lineWidth = rg.w * 0.6; ctx.beginPath(); ctx.arc(0, 0, rg.r + rg.w, 0, TAU); ctx.stroke();
@@ -1212,6 +1225,7 @@
         var pc = plateCfg(b.id), pfrac = b.absorbMax ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : 1;
         if (b.absorbMax && b.absorb <= 0) continue;
         plateLive[b.id] = true;
+        if (titheCovers()) { titheHide.plate++; continue; } /* v93i: painted Iron Tithe shell is up */
         var hs = heroSpr();
         if (hs) {
           var mk = sprMasks(hs, pc), casting = false;
@@ -1527,6 +1541,8 @@
     hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
     hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
     auraBox: function () { return lastAuraBox; },
+    tithePainted: tithePainted, titheCovers: titheCovers, /* v93i */
+    titheHidden: function () { return { plate: titheHide.plate, bloodplate: titheHide.bloodplate, shards: titheHide.shards }; },
     tithe: function () { return { rem: titheSt.rem, live: titheSt.live, frac: titheSt.frac, drawn: titheSt.drawn, frames: titheSt.frames, flashes: titheSt.flashes, breaks: titheSt.breaks, fades: titheSt.fades, endKind: titheSt.endKind, ending: (now - titheSt.endAt) < 1 }; },
     artReady: function () { return AOK; }, artData: function () { return A; },
     _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
