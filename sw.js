@@ -1,3 +1,4 @@
+// v93m: unique flasks + flask slot (TTPC-181 rest): one Flask slot on the paper doll; empty = the default potion; an equipped unique flask (Slowburn Phial, Ashguard Flask, Kilnward Flask, Emberwell Flask, Fleet Ash Flask) replaces it on the same HUD button and cooldown; unique flasks drop from bosses and rift bosses (js/ab-flaskslot.js, data/flasks.json precached). SAVE_VERSION 9.
 // v93l: Ember Tithe (Ashen belt) and The Unspent Cut now switch your toggle ultimate off after 20 s on and makes it wait 20 s, so it can't run forever while skills cost life; the ult tooltip shows it (js/ab-ttpc.js, js/ab-ulttoggle.js, data/uniques-ttpc120.json, data/unique-effects.json, data/ult-toggle.json).
 // v93k: loot filter closes with the Menu (X, Resume, Esc, back) and no longer sits stuck over it when the Menu is reopened; the sheet starts below the Menu header so the X stays tappable; the sheet body scrolls when its content is taller than the screen; one short help line per row (js/ab-lefilter.js, data/lootfilter.json shortHelp). No stat, damage or save change.
 // v93j: gem and rune item boxes show what they give (gem: per socket slot type, rune: effect, runewords in order with their stats, Cube upgrade) and their tier; the roll-range button next to X gets an icon and a 'Rolls' label and shows only on items with roll ranges; the Keep lock checkbox gets a 'Lock' label (js/ab-gemcard.js, data/gemcard.json).
@@ -305,6 +306,7 @@ self.addEventListener('install', (event) => {
     './js/ab-ui.js',
     './js/ab-charsheet.js',
     './js/ab-flasks.js',
+    './js/ab-flaskslot.js',
     './js/ab-invpots.js',
     './js/ab-hudarc.js',
     './js/ab-hudedit.js',
@@ -381,6 +383,7 @@ self.addEventListener('install', (event) => {
     './data/hitfx.json',
     './data/deathfx.json',
     './data/potion.json',
+    './data/flasks.json',
     './data/wardhud.json',
     './data/target.json',
     './data/impactfx.json',
