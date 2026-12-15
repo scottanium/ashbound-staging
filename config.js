@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v92y", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v92z", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v92z: staging build = v92y + real art for Quill the lantern scout (hireling / mercenary), replacing the plain white mannequin: hooded tan ranger, bow, back quiver, glowing coal lamp; 8 directions, idle, walk, bow shot, hit (assets/enemies/quill/, data/enemies-real.json, data/content.json hirelings[].art, index.html, js/ab-enemyreal.js). Visual only: no stat, damage, text or save change. SAVE_VERSION 9; testKit on. Rollback: rollback-v92y.
 // v92y: staging build = v92x + real painted icons for the new 5-point actives (Coal Lance, Salt Spray, Two-Beat, Red Rush, Gall Pool, Pounce, The Swell, Struck Bronze, Whistle, Ice Lance, Knot Ward) and the Iron Oath class passive banner, replacing the v92u/v92v placeholders; small cast FX recolors for borrowed looks (data/skill-art.json, assets/skills/*.webp, data/skill-fx.json). Visual only: no stat, damage, text or save change. SAVE_VERSION 9; testKit on. Rollback: rollback-v92x.
 // v92x: staging build = v92w + Hymn/Call own generator (The Swell / Whistle) so a 1-point dip no longer beats single-50. Saves and SAVE_VERSION 9 unchanged; testKit on. Rollback: rollback-v92w.
 // v92w: staging build = v92v + gem/socket tooltips show the value a gem really gives in that item (flat elemental adds capped at the weapon hit, gear +Focus capped at 25), cap named only when it bites; gem values unchanged (TTPC-217). Saves and SAVE_VERSION 9 unchanged; testKit on. Rollback: rollback-v92v.
