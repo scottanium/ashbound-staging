@@ -148,6 +148,8 @@
     var st = w.ASHBOUND && ASHBOUND.state, W = st && st.world;
     var ids = {};
     if (W && W.monsters) for (var i = 0; i < W.monsters.length; i++) { var e = W.monsters[i]; if (e && e.defId && spec(e.defId)) ids[e.defId] = 1; }
+    /* v92z: the hireling (and other friends with real art) live in world.friends, not world.monsters: keep their atlases resident too */
+    if (W && W.friends) for (var fi = 0; fi < W.friends.length; fi++) { var fe = W.friends[fi]; if (fe && fe.defId && spec(fe.defId)) ids[fe.defId] = 1; }
     worldIds = ids;
     for (var id in ids) {
       var sp_ = spec(id);
