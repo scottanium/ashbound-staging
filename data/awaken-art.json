@@ -389,7 +389,7 @@
    "0": "assets/awaken/ashen_senns_measure-awake-0.png"
   },
   "ashen_ember_tithe": {
-   "0": "assets/awaken/ashen_senns_measure-awake-0.png"
+   "0": "assets/awaken/ashen_ember_tithe-awake-0.png"
   },
   "ashen_glass_oath": {
    "0": "assets/awaken/ashen_glass_oath-awake-0.png",
@@ -681,10 +681,94 @@
    "3": "assets/awaken/unrung-awake-3.png",
    "4": "assets/awaken/unrung-awake-4.png",
    "5": "assets/awaken/unrung-awake-5.png"
+  },
+  "ashen_coalcaller_staff": {
+   "0": "assets/awaken/ashen_coalcaller_staff-awake-0.png"
+  },
+  "ashen_kindlers_hood": {
+   "0": "assets/awaken/ashen_kindlers_hood-awake-0.png"
+  },
+  "ashen_clinker_mitts": {
+   "0": "assets/awaken/ashen_clinker_mitts-awake-0.png"
+  },
+  "ashen_longwater_loop": {
+   "0": "assets/awaken/ashen_longwater_loop-awake-0.png"
+  },
+  "ashen_coalcheek_ring": {
+   "0": "assets/awaken/ashen_coalcheek_ring-awake-0.png"
+  },
+  "ashen_turnabout_band": {
+   "0": "assets/awaken/ashen_turnabout_band-awake-0.png"
+  },
+  "ashen_answered_rim": {
+   "0": "assets/awaken/ashen_answered_rim-awake-0.png"
+  },
+  "ashen_borrowed_cup": {
+   "0": "assets/awaken/ashen_borrowed_cup-awake-0.png"
+  },
+  "ashen_many_hands": {
+   "0": "assets/awaken/ashen_many_hands-awake-0.png"
+  },
+  "ashen_spoken_grip": {
+   "0": "assets/awaken/ashen_spoken_grip-awake-0.png"
+  },
+  "ashen_plain_hand": {
+   "0": "assets/awaken/ashen_plain_hand-awake-0.png"
+  },
+  "ashen_road_warm": {
+   "0": "assets/awaken/ashen_road_warm-awake-0.png"
+  },
+  "ashen_unstruck_hour": {
+   "0": "assets/awaken/ashen_unstruck_hour-awake-0.png"
+  },
+  "ashen_flask_oath": {
+   "0": "assets/awaken/ashen_flask_oath-awake-0.png"
+  },
+  "ashen_borrowed_second": {
+   "0": "assets/awaken/ashen_borrowed_second-awake-0.png"
+  },
+  "ashen_packed_kiln": {
+   "0": "assets/awaken/ashen_packed_kiln-awake-0.png"
+  },
+  "ashen_low_cup": {
+   "0": "assets/awaken/ashen_low_cup-awake-0.png"
+  },
+  "ashen_drawn_breath": {
+   "0": "assets/awaken/ashen_drawn_breath-awake-0.png"
+  },
+  "ashen_lone_quarry": {
+   "0": "assets/awaken/ashen_lone_quarry-awake-0.png"
+  },
+  "ashen_untouched_prey": {
+   "0": "assets/awaken/ashen_untouched_prey-awake-0.png"
+  },
+  "ashen_opening_shot": {
+   "0": "assets/awaken/ashen_opening_shot-awake-0.png"
+  },
+  "ashen_kilns_measure": {
+   "0": "assets/awaken/ashen_kilns_measure-awake-0.png"
+  },
+  "ashen_unbroken_kiln": {
+   "0": "assets/awaken/ashen_unbroken_kiln-awake-0.png"
+  },
+  "ashen_empty_row": {
+   "0": "assets/awaken/ashen_empty_row-awake-0.png"
+  },
+  "ashen_closing_ring": {
+   "0": "assets/awaken/ashen_closing_ring-awake-0.png"
+  },
+  "ashen_traded_cut": {
+   "0": "assets/awaken/ashen_traded_cut-awake-0.png"
+  },
+  "ashen_back_cut": {
+   "0": "assets/awaken/ashen_back_cut-awake-0.png"
+  },
+  "ashen_full_cup": {
+   "0": "assets/awaken/ashen_full_cup-awake-0.png"
   }
  },
- "ashenUseOriginal": true,
- "ashenUseOriginalAbout": "v87h (Scott t864u/t865u): an Ashen unique (ashen_<id>) shows the art of its original unique <id> (the newer unique art), with the Ashen tint and ember A badge on top (data/ui.json ashenMark.tint / letter). Its own ashen_<id> entries stay as a fallback; false = old behaviour.",
+ "ashenUseOriginal": false,
+ "ashenUseOriginalAbout": "v87h (Scott t864u/t865u): an Ashen unique (ashen_<id>) shows the art of its original unique <id> (the newer unique art), with the Ashen tint and ember A badge on top (data/ui.json ashenMark.tint / letter). Its own ashen_<id> entries stay as a fallback; false = old behaviour. v93c: false. Every Ashen unique now has its own ashen redraw (assets/awaken/ashen_<id>-awake-<n>.png, built by tools/build_ashen_art.py from the picture it showed before), so each shows its own art. true = v87h behaviour (original's art + tint).",
  "badge": {
   "show": true
  }

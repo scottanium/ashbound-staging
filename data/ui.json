@@ -1001,7 +1001,7 @@
     "groundGlyph": "✦",
     "letter": "A",
     "letterPx": 12,
-    "tint": "grayscale(.55) sepia(.35) saturate(.9) brightness(.92) contrast(1.08)",
+    "tint": "brightness(1)",
     "tintAbout": "v87h (Scott t864u): Ashen uniques show their original's art in ember-grey (tint = CSS colour filter on the icon in pack, gear, stash, forge and on the card; the Ashen rarity glow from js/ab-rarityglow.js is drawn after it, so the glow keeps its colour) with a small ember chip carrying letter in the bottom-left corner (letterPx). Empty tint / letter = off.",
     "colors": {
       "core": "#fff1c2",
@@ -2249,8 +2249,7 @@
           "glyph": "cracked",
           "color": "#ff6a5a",
           "short": "Down",
-          "debuff": true,
-          "preferGlyph": true
+          "debuff": true
         },
         "iron_spent": {
           "glyph": "down",

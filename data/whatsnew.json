@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93c": {
+   "title": "What's new in v93c",
+   "intro": "Ashen uniques now have their own burnt, ember-cracked item pictures.",
+   "lookAt": [
+    {
+     "what": "Ashen uniques",
+     "where": "Open an Ashen unique in your pack or stash.",
+     "feel": "Each Ashen unique shows its own dark, ash-and-ember picture instead of its original's picture with a grey tint. The small A badge stays."
+    },
+    {
+     "what": "Shield Down",
+     "where": "Use Shield Down as a Cinder Warden and look at the buff row above your life orb.",
+     "feel": "It shows the new cracked-shield icon instead of the old drawn glyph."
+    }
+   ]
+  },
   "v93b": {
    "title": "What's new in v93b",
    "intro": "Every skill now has its own painted icon.",
