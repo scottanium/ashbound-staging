@@ -1,0 +1,10 @@
+{
+ "about": "v93o (Scott: rifts had too much dead space; ~29-36% of the floor inside the walls was trees / rocks vs ~20-25% in wild zones). After the rift is built (index.html Hs -> js/ab-riftfloor.js open), blocking trees / rocks (never the outer wall, lava or the exit) are cleared so the inside ends near `target` blocked. Steps: (1) chokeFix: every 1-tile gap (a floor tile with a tree/rock on both sides, left+right or up+down) loses one of those blockers, so lanes are at least 2 wide; (2) when more than actAbove is blocked, the tree/rock rim along the road is thinned, keeping rimKeep of it for looks; (3) then the edges of tree/rock clumps are eroded (the most exposed tiles first) until target. Uses its own dice (seedSalt) so monster rolls and the boss spot are unchanged. Rifts only; campaign zones and dungeons are not touched. enabled:false = the v93n floors.",
+ "enabled": true,
+ "target": 0.2,
+ "actAbove": 0.22,
+ "chokeFix": true,
+ "chokePasses": 3,
+ "rimKeep": 0.3,
+ "seedSalt": 1597334677
+}

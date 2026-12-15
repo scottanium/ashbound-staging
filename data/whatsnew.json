@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93o": {
+   "title": "What's new in v93o",
+   "intro": "The Ember Rift ladder now goes to Tier 100, and rift floors are more open.",
+   "lookAt": [
+    {
+     "what": "Rift tiers 1-100",
+     "where": "Tap the Rift stone in town.",
+     "feel": "Tiers come in bands of 10 with a row of band buttons (1-10 ... 91-100) above the list; it opens on the band with your highest open tier. Tiers 1-30 are as hard as before. Past 30 the climb is gentle up to about 70, then steep: Tier 100 is meant for near-perfect builds."
+    },
+    {
+     "what": "Faster climbing",
+     "where": "Clear a rift in under 10 seconds.",
+     "feel": "A clear under 10 s opens 5 tiers (under 15 s still opens 3, under 30 s opens 2)."
+    },
+    {
+     "what": "Open rift floors",
+     "where": "Enter any Ember Rift.",
+     "feel": "About a fifth of the floor is blocked now instead of about a third: fewer tree and rock clumps, no one-tile gaps, wider lanes."
+    }
+   ]
+  },
   "v93n": {
    "title": "What's new in v93n",
    "intro": "Gems, socketed runes, set bonuses and tree bonuses now give % max life, so they stay worth something as your life grows.",

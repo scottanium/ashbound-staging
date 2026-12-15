@@ -2336,9 +2336,16 @@
     }
   },
   "riftPanel": {
-    "about": "v91k (Scott): Rift stone panel line under the board name. nextOpens shows while a higher tier can still open; topTier shows once the best tier is the last tier (power.endgame.riftTiers, now 32), so the panel stops promising a tier that does not exist.",
+    "about": "v91k (Scott): Rift stone panel line under the board name. nextOpens shows while a higher tier can still open; topTier shows once the best tier is the last tier (power.endgame.riftTiers, now 100), so the panel stops promising a tier that does not exist.",
     "nextOpens": "The next one opens when you clear this.",
-    "topTier": "Top tier for now."
+    "topTier": "Top tier for now.",
+    "bands": {
+      "about": "v93o (rift ladder to 100): the Rift stone lists tiers in bands of size (10) with one row of band buttons above the list (js/ab-riftpick.js); a fresh open shows the band holding the highest open tier. enabled:false = one long list.",
+      "enabled": true,
+      "size": 10,
+      "label": "{a}-{b}",
+      "aria": "Tier bands"
+    }
   },
   "repair": {
     "about": "v92i (Scott Dec 14): repair button + 'Auto-repair in town' checkbox in the top-left corner of the worn-gear doll (Sheet / Pack / Stash). The button repairs all equipped items for gold, same cost as the vendor Repair: per missing durability point (cost.base + ilvl*cost.perIlvl) x the item gold multiplier capped at cost.maxGoldMul, at least cost.min. Town only. Saved as player.autoRepair (missing = autoDefault). js/ab-repair.js. enabled false = v92g.",

@@ -168,7 +168,7 @@
    ]
   },
   "rift": {
-   "about": "In an Ember Rift of tier T (1-32) these replace the campaign chances for the top grades: p = per[g] x max(0, T - from[g] + 1), capped at max[g]; bosses x bossMul; champion/elite packs x packMul; MF adds magicFindMul x MF% x p. Epic in rifts: epicBase + epicPerTier x T.",
+   "about": "In an Ember Rift of tier T (1-100) these replace the campaign chances for the top grades: p = per[g] x max(0, T - from[g] + 1), capped at max[g]; bosses x bossMul; champion/elite packs x packMul; MF adds magicFindMul x MF% x p. Epic in rifts: epicBase + epicPerTier x T. v93o: epic is capped at epicMax (reached at T50); legendary caps at T42, fabled at T34, mythical at T43, so past ~T50 the reward is the climb itself and the ladder record.",
    "per": {
     "legendary": 0.0012,
     "fabled": 0.0005,
@@ -188,7 +188,8 @@
    "epicPerTier": 0.004,
    "bossMul": 6,
    "packMul": 2,
-   "magicFindMul": 1.0
+   "magicFindMul": 1.0,
+   "epicMax": 0.28
   },
   "difficulty": {
    "about": "multiplier on the top grades by difficulty (campaign and rifts). White Ash opens a sliver of Fabled in the campaign (fabledCampaign) from mlvl 50.",
@@ -484,14 +485,14 @@
    "cardReady": "ready at the Bench",
    "cardFull": "",
    "cardIlvl": "needs item level {ilvl}",
-"cardFold": "Awake bonus included: {list}",
-"cardFoldTagBest": "awake +{pct}%",
-      "cardFoldTagTheme": "awake {theme}",
-      "cardFoldTagBoth": "awake +{pct}%, {theme}",
-      "cardMimic": "Mimic Strike: every {every}s, {pct}% weapon damage ({n} {element}).",
-"cardFoldBest": "best line +{pct}%",
-"cardFoldTheme": "{theme} line",
-"cardFoldLeash": "held-back bonus x{n}",
+   "cardFold": "Awake bonus included: {list}",
+   "cardFoldTagBest": "awake +{pct}%",
+   "cardFoldTagTheme": "awake {theme}",
+   "cardFoldTagBoth": "awake +{pct}%, {theme}",
+   "cardMimic": "Mimic Strike: every {every}s, {pct}% weapon damage ({n} {element}).",
+   "cardFoldBest": "best line +{pct}%",
+   "cardFoldTheme": "{theme} line",
+   "cardFoldLeash": "held-back bonus x{n}",
    "cardAbout": "v89g (Scott, after stage-5 shot): item cards keep a bigger bubble row with the stage word only and a small muted Ichor line. Per-stage reward lines are never listed on the card (they already show in the stats / signature); the full breakdown stays on the Bench.",
    "stages": "Stages",
    "toast": "{item}: Stage {stage} ready. Finish it at the Bench.",
@@ -527,11 +528,45 @@
  "endgame": {
   "riftTierHp": 1.16,
   "riftTierDmg": 1.07,
-  "riftTiers": 32,
+  "riftTiers": 100,
+  "riftCurve": {
+   "about": "v93o (rift ladder to 100, Tink): tiers 1-keepTo (30) keep the v88i-v91k curve exactly (riftTierHp 1.16 / riftTierDmg 1.07 a tier plus riftHpExtra / riftDmgExtra from T20). Above keepTo, monster life and damage = the T30 value x the per-tier growth of every segment passed (js/ab-power.js riftMul). boss = rift bosses, pack = every other monster. T31-70 is gentle (a P100 build climbs it), T71-100 is steep (T100 is for near-perfect builds; the top tiers may go uncleared). Sims: docs/RIFTS-v93o.md.",
+   "keepTo": 30,
+   "segments": [
+    {
+     "from": 31,
+     "to": 70,
+     "hp": {
+      "pack": 1.04,
+      "boss": 1.05
+     },
+     "dmg": {
+      "pack": 1.025,
+      "boss": 1.025
+     }
+    },
+    {
+     "from": 71,
+     "to": 100,
+     "hp": {
+      "pack": 1.055,
+      "boss": 1.06
+     },
+     "dmg": {
+      "pack": 1.06,
+      "boss": 1.06
+     }
+    }
+   ]
+  },
   "riftFastClear": {
-   "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1.",
+   "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1. v93o (100 tiers): a clear in under 10 s opens 5 tiers, so a strong hero is not made to replay trivial low tiers one by one on the way up the longer ladder.",
    "enabled": true,
    "steps": [
+    {
+     "under": 10,
+     "tiers": 5
+    },
     {
      "under": 15,
      "tiers": 3
@@ -553,7 +588,7 @@
     "dmgMul": 3.0
    }
   },
-  "about": "v88b (Scott t920u): 32 tiers so the last tier is a boss (bossEvery 4). v84q Ember Rift ladder (DESIGN.md 2d). Monster life x riftTierHp^T and damage x riftTierDmg^T on top of the level scale; the rift's monster level is riftMlvl.base + perTier x T, capped at riftMlvl.max so item levels stay in the campaign's range (power comes from the tier, not from ilvl). Bosses every bossEvery tiers (the 3 rift bosses cycle past T12). difficultyAdd replaces the Kindled / White Ash life and damage multipliers (data/content.json difficulties) while power is on.",
+  "about": "v93o: 100 tiers (riftCurve above T30); the last tier is a boss (bossEvery 4). v88b (Scott t920u): 32 tiers. v84q Ember Rift ladder (DESIGN.md 2d). Monster life x riftTierHp^T and damage x riftTierDmg^T on top of the level scale; the rift's monster level is riftMlvl.base + perTier x T, capped at riftMlvl.max so item levels stay in the campaign's range (power comes from the tier, not from ilvl). Bosses every bossEvery tiers (the 3 rift bosses cycle past T12). difficultyAdd replaces the Kindled / White Ash life and damage multipliers (data/content.json difficulties) while power is on.",
   "riftMlvl": {
    "base": 32,
    "perTier": 3,
@@ -586,7 +621,7 @@
     },
     "pack": {
      "about": "perTier 1.20, maxMul 8 => x8 at T32. Elites hit hard (~25-30% life) but give a few seconds to dodge or drink, not a two-second melt.",
-     "perTier": 1.20,
+     "perTier": 1.2,
      "maxMul": 8
     }
    }
@@ -595,7 +630,8 @@
    "about": "v91k (Scott: the tank should start taking real damage from about T35 up while T32 stays comfortable). riftDmgExtra reaches its maxMul caps at T31 (packs x8, bosses x12), so above T32 monster damage only grew x1.07 a tier (riftTierDmg) while boss life grew about x1.25 a tier, and a Kiln's Due tank lost almost no life even at T40. Every monster (pack and boss) above afterTier now also hits perTier^(tier - afterTier) harder: x1.40 at T35, x1.57 at T36, x2.48 at T40 on top of the old curve. T32 and below are unchanged (js/ab-power.js riftDmgPast).",
    "enabled": true,
    "afterTier": 32,
-   "perTier": 1.12
+   "perTier": 1.12,
+   "aboutV93o": "v93o: only shapes tiers <= riftCurve.keepTo (30), where it is x1 (afterTier 32). Above T30 riftCurve decides."
   },
   "riftBossLife": {
    "about": "v91k (Scott): even out the rift bosses that cycle past tier 12 (every bossEvery tiers: Cinder Maw, Bell Warden, Unbanked Shade). Their base life differs (level 54: Maw 960, Warden 1208, Shade 1476), so boss life jumped at T36 (Shade 4.04M, x2.9 over T32) and then barely grew to T40 (Maw 5.76M, x1.4) instead of rising smoothly. From fromTier up, each cycled rift boss's life is multiplied by ref base life / its own base life (js/ab-power.js riftBossLifeMul): Shade x0.818, Maw x1.258, Bell Warden x1. Damage, speed and skills are untouched. T32 (Bell Warden) is unchanged. Boss life after (map affix included): T28 0.55M, T32 1.39M, T36 3.31M, T40 7.25M, T44 12.67M.",
@@ -783,11 +819,23 @@
     "about": "v88k (from held v87i TTPC-108, kept): tier upgrades on Fabled and Mythical gear are a gamble. chance[rank][targetTier] = hit chance for a Hone to that tier (a missing tier or rank is certain). A miss spends the mats and Temper (crafting.temperCost.hone) and leaves the affix as it was; crafting XP is still earned. A hit grows the affix by a rolled step between stepMin and stepPct (15%) of its pool value instead of the flat 15%. enabled:false restores the old certain hone. Chance is the same for an unawakened or maxed item (hone is a craft rule, not combat).",
     "enabled": true,
     "chance": {
-     "fabled": { "5": 0.85, "6": 0.65, "7": 0.45 },
-     "mythical": { "4": 0.85, "5": 0.7, "6": 0.5, "7": 0.3 }
+     "fabled": {
+      "5": 0.85,
+      "6": 0.65,
+      "7": 0.45
+     },
+     "mythical": {
+      "4": 0.85,
+      "5": 0.7,
+      "6": 0.5,
+      "7": 0.3
+     }
     },
     "stepMin": 0.06,
-    "strings": { "miss": "The hone slipped. {name} stays T{tier}.", "chance": "{pct}%" }
+    "strings": {
+     "miss": "The hone slipped. {name} stays T{tier}.",
+     "chance": "{pct}%"
+    }
    }
   },
   "reforge": {
