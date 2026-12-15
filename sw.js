@@ -1,3 +1,4 @@
+// v92s: Socket button and gem picker on the item box, socket row with empty/filled sockets, Cube as its own town station (js/ab-socket.js, data/socketing.json). Bumps the sw cache via config.js VERSION v92s.
 // v92u: Cinder Warden class passives (Scott t1689u): Cinder Brand (Brand), Kindle (Ember) and new Iron Oath (Warden, +1% total Defense per rank) are class passives owned from a tree's first point, rank = points / 2 up to 25 at 50 (data/skilltrees-common.json classPassive, data-driven per tree); new 5-point actives Pyre Arc (Brand, brands every foe it sweeps) and Coal Lance (Ember, pierces 4, Kindles each); banner above each tree board (js/ab-skilltree.js, data/skilltrees-warden.json, data/skills.json, data/genspend.json, data/classes.json, data/skill-art.json, assets/skills/coal_lance.webp, small lookups in js/ab-ttpc.js, js/ab-affixes.js, js/ab-testkit.js). Saves unchanged. Bumps the sw cache via config.js VERSION v92u.
 // v92t: Iron Tithe clarity: shield shell on the hero, buff icon with the shield amount, Active/Passive badge on every tree tile. Bumps the sw cache via config.js VERSION v92t.
 // v92r1: iPhone Home Screen short-launch fix (brown strip at the bottom): js/ab-viewport.js re-measures and re-lays out the page and HUD at boot, splash lift, resize, pageshow and resume; viewport tag nudge; full-height stretch when the strip is touchable; landscape top-inset cap; quest tracker below the hero panel (data/boot.json viewport, js/ab-hudedit.js, js/ab-hudarc.js, js/ab-safearea.js, index.html). Bumps the sw cache via config.js VERSION v92r1.
@@ -288,7 +289,9 @@ self.addEventListener('install', (event) => {
     './js/ab-hudedit.js',
     './js/ab-repair.js',
     './js/ab-tokens.js',
+    './js/ab-socket.js',
     './data/token-merchant.json',
+    './data/socketing.json',
     './js/ab-questui.js',
     './js/ab-minimap.js',
     './js/ab-skillbar.js',
