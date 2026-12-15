@@ -1,3 +1,4 @@
+// v92p: boot splash until UI skins, HUD art and HUD layout are ready; "Updating…" + one reload when a new version is found; files revalidated past the HTTP cache (js/ab-boot.js, data/boot.json, index.html). Bumps the sw cache via config.js VERSION v92p.
 // v92o: staging build = v92n + Chanter Hymn tree pass (Tink, docs/HYMN-v92o.md): Quiet Room rings lightning every 1s while it lasts (js/ab-tree-chanter.js, data/skills.json, data/tune.json coreSkillPct.quiet_room 130), Iron Hymn hold (less damage taken, more vs slowed foes; buff iron_hymn_hold, data/ui.json icon), Dirge Weight 80 -> 50 (data/skilltrees-chanter.json), skill notes fill {every}/{hold*} (js/ab-skilltree.js). Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92o. Rollback: rollback-v92n.
 // v92n: staging build = v92m1 hotfix + no movement speed ramp (data/feel.json movement.accel 100000; attack commit pause unchanged) + damage numbers restyle (data/hitfx.json numbers; js/ab-hitfx.js; index.html float spawn/draw + Settings Damage Numbers Full/Small/Off). Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92n. Rollback: rollback-v92m1.
 // v92m1: staging hotfix on v92m: the six bottom-bar buttons (Portal, Gear, Stats, Menu, Skills, Journal) act on finger lift because iOS dropped their click after the v91y touchstart fix; the attack guard only refuses a bottom-bar tap while a finger is really on the attack button (pointer / touch id), stale holds clear on cancel / blur / pagehide / hidden; staging toast says why a tap was refused (js/ab-touch-hold.js, data/touch-hold.json dockTap, index.html Ed). Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92m1. Rollback: rollback-v92m.
@@ -501,8 +502,12 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const fresh = await fetch(req);
-      cache.put(req, fresh.clone());
+      // v92p: revalidate with the server (GitHub Pages lets the HTTP cache keep files for 10 min, which served the previous
+      // version's files after an update). Falls back to the plain fetch if the request cannot be rebuilt.
+      let fresh;
+      try { fresh = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }); }
+      catch (e) { fresh = await fetch(req); }
+      if (fresh && fresh.ok) cache.put(req, fresh.clone());
       return fresh;
     } catch {
       const cached = await cache.match(req);
