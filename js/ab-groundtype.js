@@ -27,7 +27,8 @@
   function beam(ctx, it, x, y, n, loot, time) {
     var t = T(it); if (!t) return false;
     if (t.beam === "pillar") {
-      var h = n * (t.pillarH || 0.55), w = t.pillarW || 6, col = t.color || "#ff8a4a", a0 = ctx.globalAlpha;
+      var LB = root.ABGroundLabels && ABGroundLabels.look && ABGroundLabels.look(), BM = LB && LB.beam || {};
+      var h = n * (t.pillarH || 0.55) * (BM.runePillarMul != null ? BM.runePillarMul : 1), w = (t.pillarW || 6) * (BM.widthMul != null ? BM.widthMul : 1), col = t.color || "#ff8a4a", a0 = ctx.globalAlpha;
       var g = ctx.createLinearGradient(x, y, x, y - h); g.addColorStop(0, hexA(col, 0.85)); g.addColorStop(1, hexA(col, 0));
       ctx.fillStyle = g; ctx.fillRect(x - w / 2, y - h, w, h);
       ctx.globalAlpha = a0 * 0.45; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y + 2, n * 0.3, n * 0.1, 0, 0, Math.PI * 2); ctx.fill();
@@ -74,6 +75,9 @@
   function labelColor(it) { var t = T(it); return t ? (pick(t.label, it) || null) : null; }
   function labelName(it, name) {
     var t = T(it); if (!t || !t.format) return name;
+    // v93g: while the quiet look is on, a kind cue that already marks the type (charm star + backing) can drop the "Charm ·" prefix, so the charm's own name fits (data look.kinds.<kind>.format)
+    var LF = root.ABGroundLabels && ABGroundLabels.look ? ABGroundLabels.look() : null, KF = LF && LF.kinds && LF.kinds[kind(it)];
+    if (KF && KF.format) return String(KF.format).split("{name}").join(name).split("{tag}").join(t.tag || "").replace(/\s+/g, " ").trim();
     return String(t.format).split("{name}").join(name).split("{tag}").join(t.tag || "").replace(/\s+/g, " ").trim();
   }
   function labelMark(ctx, it, r) {

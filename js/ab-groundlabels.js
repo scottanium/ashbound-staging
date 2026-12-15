@@ -14,6 +14,10 @@
   function cfg() {
     var c = rawCfg(); if (!c) return null;
     var o = {}, k; for (k in c) o[k] = c[k];
+    /* v93g (Scott Dec 15): quieter painted ground names. look.enabled merges look overrides (font, sizes, gaps) over the base values;
+       look.enabled:false restores the v93e boxed labels. Data: pickup.json groundLabels.look */
+    var LK = c.look;
+    if (LK && LK.enabled !== false && LK.over) { for (k in LK.over) o[k] = LK.over[k]; }
     var extra = ["#bossbar", "#ab-hunger", "#ab-durwarn", "#ab-arena-hud", "#toasts"];
     function add(list, sel) { if (list.indexOf(sel) < 0) list.push(sel); }
     o.cover = (c.cover || []).slice(); o.avoid = (c.avoid || []).slice();
@@ -78,6 +82,18 @@
     return k && K[k] ? k : null;
   }
   function lowFx() { var C = root.ASHBOUND_CONFIG || {}; return !!C.LOW_FX; }
+  function look() { var c = cfg(), L = c && c.look; return L && L.enabled !== false ? L : null; }
+  /* v93g: which labels keep a frame: uniques (incl. mythical uniques and class weapons). Sets and everything else: text only. */
+  function framed(e) { var L = look(); if (!L) return null; var F = L.framed || ["unique", "mythicalUnique", "classWeapon"]; return e.sp && F.indexOf(e.sp) >= 0 ? e.sp : false; }
+  function isUq(it) { return !!(it && (it.uniqueId || it.rarity === "unique" || it.ashen || (root.ABCraft && ABCraft.isUnique && ABCraft.isUnique(it)))); }
+  /* beam height / alpha multipliers for the default drop beam drawn in index.html _d (1 = v93e) */
+  function beamScale(it, big) { var L = look(), B = L && L.beam; if (!B) return 1; var u = isUq(it); return num(u ? B.uniqueHeightMul : B.heightMul, 1); }
+  function beamAlpha(it, big) { var L = look(), B = L && L.beam; if (!B) return 1; var u = isUq(it); return num(u ? B.uniqueAlphaMul : B.alphaMul, 1); }
+  var fontsAsked = {};
+  function wantFont(f) { /* make sure the painted UI font is loaded before measuring, then re-measure */
+    try { if (!root.document || !document.fonts || !f) return; var fam = (/"([^"]+)"/.exec(f) || [])[1]; if (!fam || fontsAsked[fam]) return; fontsAsked[fam] = 1;
+      if (document.fonts.check && !document.fonts.check('600 12px "' + fam + '"')) document.fonts.load('600 12px "' + fam + '"').then(function () { wcache.clear(); lay.key = ""; }).catch(function () {}); } catch (e) {}
+  }
   /* from _d: loot t, item it, anchor (x,y) in CSS px, tile n, o = {fill, nm, big, out, alpha} */
   function add(t, it, x, y, n, o) {
     if (!on() || !t || !it) return false;
@@ -111,7 +127,7 @@
   }
   function fontOf(px) { return String(cfg().font || '600 {px}px "Avenir Next", "Segoe UI", sans-serif').split("{px}").join(px); }
   function measure(ctx, text, px) {
-    var k = px + "|" + text, w = wcache.get(k); if (w != null) return w;
+    var k = px + "|" + fontOf(px) + "|" + text, w = wcache.get(k); if (w != null) return w;
     if (wcache.size > 600) wcache.clear();
     ctx.font = fontOf(px); var c = cfg(), maxW = num(c.maxTextW, 170), t = text;
     w = ctx.measureText(t).width;
@@ -360,6 +376,8 @@
       e = E[i]; e.px = fontPx(e); var m = measure(ctx, e.text, e.px); e.shown = m.t;
       e.w = Math.ceil(padX * 2 + gpx + ggap + m.w); e.h = Math.max(minH, Math.ceil(e.px + padY * 2));
       e.p = prio(e.it); e.d = Math.hypot(e.ax - hx, e.ay - hy); e.k = kindOf(e.it); e.uid = e.t.uid || (e.it && e.it.uid);
+      var LK0 = look(); if (LK0) { wantFont(LK0.over && LK0.over.font); var TC = LK0.textColors || {}, tk = e.it.rarity === "gold" ? "gold" : (e.it.tier || e.it.rarity);
+        if (!(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it))) { var gt = root.ABGroundType && ABGroundType.kind ? ABGroundType.kind(e.it) : null; if (gt && TC[gt]) e.fill = TC[gt]; else if (TC[tk]) e.fill = TC[tk]; } }
       e.sp = special(e.it); if (e.sp && !(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it))) { e.fill = c.special.kinds[e.sp].text || e.fill; e.out = c.special.kinds[e.sp].glow || e.out; }
     }
     var maxL = num(c.maxLabels, 40);
@@ -396,11 +414,12 @@
     var pul = lowFx() || P.enabled === false ? 1 : num(P.min, 0.55) + (num(P.max, 1) - num(P.min, 0.55)) * (0.5 + 0.5 * Math.sin(tnow * Math.PI * 2 / num(P.periodS, 1.6)));
     var beams = [];
     if (SB.enabled !== false) for (i = 0; i < E.length; i++) { e = E[i]; if (!e.sp) continue;
-      var K = S.kinds[e.sp], bw = num(K.beamWidthPx, num(SB.widthPx, 6)), bh = num(K.beamHeightPx, num(SB.heightPx, 90)), gr = ctx.createLinearGradient(0, e.ay, 0, e.ay - bh);
+      var K = S.kinds[e.sp], LKB = (look() || {}).beam || {}, uqB = e.sp !== "set", bhm = num(uqB ? LKB.uniqueHeightMul : LKB.setHeightMul, 1), bam = num(uqB ? LKB.uniqueAlphaMul : LKB.setAlphaMul, 1);
+      var bw = num(K.beamWidthPx, num(SB.widthPx, 6)) * num(LKB.widthMul, 1), bh = num(K.beamHeightPx, num(SB.heightPx, 90)) * bhm, gr = ctx.createLinearGradient(0, e.ay, 0, e.ay - bh);
       gr.addColorStop(0, K.beam || K.border || e.fill); gr.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = num(SB.alpha, 0.55) * (0.75 + 0.25 * pul); ctx.fillStyle = gr; ctx.fillRect(e.ax - bw / 2, e.ay - bh, bw, bh);
-      ctx.globalAlpha = num(SB.coreAlpha, 0.8) * (0.75 + 0.25 * pul); if (K.beamCore) ctx.fillStyle = K.beamCore; ctx.fillRect(e.ax - 1, e.ay - bh * 0.8, 2, bh * 0.8);
-      ctx.globalAlpha = num(SB.poolAlpha, 0.35) * pul; ctx.fillStyle = K.beam || K.border || e.fill; ctx.beginPath(); ctx.ellipse(e.ax, e.ay, bw * 1.6, bw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = num(SB.alpha, 0.55) * (0.75 + 0.25 * pul) * bam; ctx.fillStyle = gr; ctx.fillRect(e.ax - bw / 2, e.ay - bh, bw, bh);
+      ctx.globalAlpha = num(SB.coreAlpha, 0.8) * (0.75 + 0.25 * pul) * bam; if (K.beamCore) ctx.fillStyle = K.beamCore; ctx.fillRect(e.ax - 1, e.ay - bh * 0.8, 2, bh * 0.8);
+      ctx.globalAlpha = num(SB.poolAlpha, 0.35) * pul * bam; ctx.fillStyle = K.beam || K.border || e.fill; ctx.beginPath(); ctx.ellipse(e.ax, e.ay, bw * 1.6, bw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1; beams.push(e.uid); }
     stats.beams = beams.length;
     ctx.lineWidth = num(L.width, 1); ctx.strokeStyle = L.color || "rgba(255,240,210,0.55)";
@@ -416,6 +435,16 @@
       var a = Math.max(dimF, e.alpha); ctx.globalAlpha = a;
       var K2 = e.sp ? S.kinds[e.sp] : null, pc = K2 ? (K2.plate || S.plate || plate) : plate; e.pc = pc; e.bw = 1;
       if (K2) { a = 1; ctx.globalAlpha = 1; }
+      var LK1 = look(), FR = LK1 ? framed(e) : null, noBox = !!LK1 && !FR;
+      e.frame = LK1 ? (FR ? "gold" : "none") : "v93e";
+      if (noBox) { /* v93g: no box, no border */ e.pc = null; }
+      else if (LK1 && FR) { /* v93g: unique keeps a dark painted plate with a thin gold frame */
+        pc = LK1.uniquePlate || pc; e.pc = pc; a = 1; ctx.globalAlpha = 1;
+        rrect(ctx, e.x, e.y, e.w, e.h, num(LK1.uniqueRadius, rad)); ctx.fillStyle = pc; ctx.fill();
+        ctx.lineWidth = e.bw = num(LK1.uniqueFramePx, 1.25); ctx.strokeStyle = LK1.uniqueFrame || "#d8b060"; ctx.stroke();
+        if (LK1.uniqueInnerLine) { ctx.globalAlpha = num(LK1.uniqueInnerAlpha, 0.35); ctx.lineWidth = 1; ctx.strokeStyle = LK1.uniqueInnerLine; rrect(ctx, e.x + 2, e.y + 2, e.w - 4, e.h - 4, Math.max(1, num(LK1.uniqueRadius, rad) - 1)); ctx.stroke(); ctx.globalAlpha = 1; }
+        stats.specialDrawn = (stats.specialDrawn || 0) + 1;
+      } else {
       rrect(ctx, e.x, e.y, e.w, e.h, rad); ctx.fillStyle = pc; ctx.fill();
       /* glow = two wide low-alpha strokes under the border (no shadowBlur: cheap on phones) */
       if (K2) { var gpx2 = num(S.glowPx, 10) * pul; ctx.strokeStyle = K2.glow || K2.border || e.fill;
@@ -424,18 +453,49 @@
         if (K2.borderBand && K2.borderBand.length && !lowFx()) { var sw = ((tnow / num(K2.cycleS, 2.6)) % 1) * 2 * e.w - e.w, bg = ctx.createLinearGradient(e.x + sw, e.y, e.x + sw + e.w, e.y + e.h * 0.5), nb = K2.borderBand.length; bg.addColorStop(0, K2.border); for (var bi = 0; bi < nb; bi++) bg.addColorStop((bi + 1) / (nb + 1), K2.borderBand[bi]); bg.addColorStop(1, K2.border); ctx.strokeStyle = bg; } /* v89f: a prismatic band sweeps round the border */
         ctx.stroke(); ctx.globalAlpha = a; stats.specialDrawn = (stats.specialDrawn || 0) + 1; }
       else { ctx.globalAlpha = a * bA; ctx.lineWidth = 1; ctx.strokeStyle = e.fill; ctx.stroke(); ctx.globalAlpha = a; }
-      glyph(ctx, e.k, e.x + padX + gpx / 2, e.y + e.h / 2, gpx, e.fill);
+      }
+      e.cue = null; e.pips = 0; var KC = LK1 && noBox && LK1.kinds ? LK1.kinds[e.k] : null, gsz = gpx;
+      if (KC) { /* v93g: charm / rune / gem cue: soft tinted backing, left accent line, bigger glyph, pip badge */
+        var KR = LK1.kinds;
+        ctx.save(); ctx.globalAlpha = a; rrect(ctx, e.x, e.y, e.w, e.h, num(KR.radius, 3)); ctx.fillStyle = KC.plate || "rgba(10,10,10,0.6)"; ctx.fill();
+        var ap = num(KR.accentPx, 2); ctx.globalAlpha = a * num(KC.accentAlpha, 0.85); ctx.fillStyle = KC.accent || e.fill;
+        ctx.fillRect(e.x + 1, e.y + 2, ap, e.h - 4); ctx.restore();
+        gsz = gpx * num(KR.glyphMul, 1.25); e.cue = e.k;
+      }
+      glyph(ctx, e.k, e.x + padX + gpx / 2, e.y + e.h / 2, gsz, KC ? (KC.glyph || e.fill) : e.fill);
+      if (KC && KC.pips && KC.pips !== "none") {
+        var np = 0, KR2 = LK1.kinds;
+        if (KC.pips === "size") np = ({ small: 1, large: 2, grand: 3 })[e.it.charmSize || "small"] || 1;
+        else if (KC.pips === "runeTier") { var rt = num(e.it.tier, 1), TH = KR2.runeTierPips || [1, 11, 22]; np = rt >= TH[2] ? 3 : rt >= TH[1] ? 2 : 1; }
+        if (np) { var pp2 = num(KR2.pipPx, 2.2), gx = e.x + padX + gpx / 2, gy = e.y + e.h - pp2 - 0.5;
+          ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = KR2.pipColor || "#f6ecd4";
+          for (var pi = 0; pi < np; pi++) { var px2 = gx + (pi - (np - 1) / 2) * (pp2 + 1.2); ctx.beginPath(); ctx.arc(px2, gy, pp2 / 2, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore(); e.pips = np; }
+      }
       ctx.font = fontOf(e.px); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
       var tx = e.x + padX + gpx + ggap, ty = e.y + e.h / 2 + 0.5;
-      ctx.lineWidth = oW; ctx.strokeStyle = out; ctx.strokeText(e.shown, tx, ty);
+      if (noBox) { /* soft dark shadow: a few offset dark copies, no outline glow */
+        var SH = LK1.shadow || {}, so = num(SH.offsetPx, 1), sc = SH.color || "rgba(0,0,0,0.85)";
+        ctx.save(); ctx.fillStyle = sc; ctx.globalAlpha = a * num(SH.alpha, 0.55);
+        ctx.fillText(e.shown, tx + so, ty + so); ctx.fillText(e.shown, tx - so, ty + so); ctx.fillText(e.shown, tx, ty + so * 1.6);
+        if (!lowFx() && SH.halo !== false) { ctx.globalAlpha = a * num(SH.haloAlpha, 0.35); ctx.fillText(e.shown, tx + so * 2, ty + so); ctx.fillText(e.shown, tx - so * 2, ty + so); }
+        ctx.restore();
+        if (e.sp === "set" && LK1.setText) ctx.fillStyle = LK1.setText; else ctx.fillStyle = e.fill;
+        if (e.sp === "set" && LK1.setText) e.fill = LK1.setText;
+        ctx.fillText(e.shown, tx, ty);
+      } else {
+      ctx.lineWidth = LK1 ? num(LK1.uniqueOutlinePx, oW) : oW; ctx.strokeStyle = out; ctx.strokeText(e.shown, tx, ty);
+      if (LK1 && FR && LK1.uniqueText) { e.fill = LK1.uniqueText; }
       if (e.out && String(e.out).toLowerCase() !== String(e.fill).toLowerCase()) { ctx.save(); ctx.shadowColor = e.out; ctx.shadowBlur = num(c.glowPx, 6); ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty); ctx.restore(); }
       else { ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty); }
+      }
       var rect = { x: e.x, y: e.y, w: e.w, h: e.h }, trim = false;
-      if (root.ABRarityGlow && ABRarityGlow.groundLabel) trim = !!ABRarityGlow.groundLabel(ctx, e.it, rect);
+      if (!LK1 && root.ABRarityGlow && ABRarityGlow.groundLabel) trim = !!ABRarityGlow.groundLabel(ctx, e.it, rect); /* v93g: the double trim is a border, kept only in the v93e look */
       if (root.ABWear && ABWear.groundMark) ABWear.groundMark(ctx, e.it, rect);
       var hit = { x: e.x - gap / 2, y: e.y - gap / 2, w: e.w + gap, h: e.h + gap };
+      if (LK1 && LK1.minHitH) { var mh = num(LK1.minHitH, 0); if (hit.h < mh) { hit.y -= (mh - hit.h) / 2; hit.h = mh; } } /* v93g: smaller text, same finger target */
       if (root.ABPickup && ABPickup.label) ABPickup.label(e.t, hit, true);
-      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: e.pc || plate, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
+      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: noBox ? null : (e.pc || plate), frame: e.frame, cue: e.cue || null, pips: e.pips || 0, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
     }
     var pp = {}; for (i = 0; i < E.length; i++) { e = E[i]; if (!e.skip && e.x != null) pp[e.uid] = { dx: e.x - e.ax, dy: e.y - e.ay, col: e.col }; } prevPos = pp;
     var more = null;
@@ -449,5 +509,5 @@
     stats.labels = res.length; stats.leaders = nlead; stats.layoutMs = Math.round(((root.performance ? performance.now() : Date.now()) - t0) * 1000) / 1000;
     last = { labels: res, W: W, H: H, leaders: nlead, frame: frameN, more: more, culled: stats.culled || 0, hero: { x: hx, y: hy }, beams: beams };
   }
-  root.ABGroundLabels = { cfg: cfg, on: on, goldOn: goldOn, begin: begin, add: add, inRange: inRange, flush: flush, last: function () { return last; }, kindOf: kindOf, prio: prio, special: special, stats: stats };
+  root.ABGroundLabels = { look: look, beamScale: beamScale, beamAlpha: beamAlpha, cfg: cfg, on: on, goldOn: goldOn, begin: begin, add: add, inRange: inRange, flush: flush, last: function () { return last; }, kindOf: kindOf, prio: prio, special: special, stats: stats };
 })(typeof window !== "undefined" ? window : globalThis);
