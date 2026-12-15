@@ -1821,6 +1821,9 @@
   "breakDist": 0.55,
   "fadeMs": 380,
   "lowFlickerBelow": 0.2,
-  "fadeBelowSec": 0.35
+  "fadeBelowSec": 0.35,
+  "legacyCastRing": false,
+  "hidePlateShields": true,
+  "v93iAbout": "Scott pt1702u: legacyCastRing false = Iron Tithe no longer pushes the flat legacy ground ring on each cast (it stacked when spamming). hidePlateShields true = while the painted Iron Tithe shell is up, the Blood for Iron shield look (iron-lame bubble / plates, cast animation, ground ring, lock flash, break shards) is not drawn over it. Drawing only."
  }
 }

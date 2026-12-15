@@ -6,6 +6,17 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93i": {
+   "title": "What's new in v93i",
+   "intro": "Spamming Iron Tithe now shows only its painted steel bubble.",
+   "lookAt": [
+    {
+     "what": "Iron Tithe",
+     "where": "Put Iron Tithe on your bar, cast Blood for Iron, then tap Iron Tithe several times quickly.",
+     "feel": "Only the painted steel bubble shows around you. The older iron-plate ring from Blood for Iron no longer shows through it, and the flat ring on the ground no longer stacks up with each tap. When the Iron Tithe shield ends, the Blood for Iron look comes back."
+    }
+   ]
+  },
   "v93h": {
    "title": "What's new in v93h",
    "intro": "Fights steer themselves a little more, and you can pick exactly which monster to hit.",
