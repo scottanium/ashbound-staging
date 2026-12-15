@@ -91,5 +91,13 @@
       }
     ],
     "transmute": "Transmute"
+  },
+  "gemTips": {
+    "about": "v92w TTPC-217 (Scott: a tooltip shows what it really gives). The socket picker, its confirm step and the socket lines on the item box show the value a gem or rune really gives in THIS item: flat elemental adds are cut when all flat elemental adds together pass coreFlatCapPct % of the weapon hit, and flat +Focus from gear counts only up to gearCap. Shown = printed x the share that survives, measured with this item worn. The cap is named only when it bites. Gem values unchanged.",
+    "enabled": true,
+    "flatCap": "capped at weapon hit",
+    "flatCapPct": "capped at {pct}% of weapon hit",
+    "focusCap": "Focus from gear caps at {cap}",
+    "dropZeroLines": true
   }
 }
