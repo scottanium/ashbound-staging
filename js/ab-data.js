@@ -106,7 +106,8 @@
     ["ultToggle", "data/ult-toggle.json", true],
     // v89a: named input actions (js/ab-actions.js) so touch and later PC bindings share one path.
     ["actions", "data/actions.json", true],
-    ["touchHold", "data/touch-hold.json", true], // v91y: iPhone long-press fix + hold-to-repeat (js/ab-touch-hold.js)
+    ["touchHold", "data/touch-hold.json", true],
+    ["boot", "data/boot.json", true], // v92p: splash / update settings (js/ab-boot.js) // v91y: iPhone long-press fix + hold-to-repeat (js/ab-touch-hold.js)
     ["automove", "data/automove.json", true], // v92a: generator button auto-moves to the nearest foe (js/ab-automove.js)
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file

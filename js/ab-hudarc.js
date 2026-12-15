@@ -387,7 +387,27 @@
     return true;
   }
 
+  /* v92p: the HUD editor (js/ab-hudedit.js) moves / scales controls with CSS translate / scale. Those change the painted boxes this
+     layout measures, so the result depended on whether the editor had applied them yet and on where it had moved things:
+     cold start Strike 95 px (editor not applied while the coach talk hides the HUD) -> 76 px once applied; after a resume the
+     relayout read the scaled box and wrote 76 px, 61 px on screen. The right dock buttons flipped between 41.6 and 28.8 px.
+     The layout now measures the untransformed HUD (editor translate / scale lifted for the duration of the pass, restored
+     right after, before paint), so cold start and resume give the same sizes. Data: data/boot.json hudLayout.measureUntransformed. */
+  function measureUntransformed() {
+    try { var b = window.ABBootData; if (b && b.hudLayout && b.hudLayout.measureUntransformed === false) return false; } catch (e) {}
+    return true;
+  }
   function layout() {
+    if (!measureUntransformed()) return layoutRaw();
+    var hud = q("#hud"), saved = [], list = hud ? hud.querySelectorAll("*") : [];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i], tl = e.style.translate, sc = e.style.scale;
+      if (tl || sc) { saved.push([e, tl, sc]); if (tl) e.style.translate = ""; if (sc) e.style.scale = ""; }
+    }
+    try { return layoutRaw(); }
+    finally { for (var j = 0; j < saved.length; j++) { var s = saved[j]; if (s[1]) s[0].style.translate = s[1]; if (s[2]) s[0].style.scale = s[2]; } }
+  }
+  function layoutRaw() {
     st.dirtyA = st.dirtyO = true;
     // v84j: while a full-screen panel is open the HUD is hidden; don't relayout then. Clearing the inline spots here used to
     // drop the flasks and the Town Portal button to the top-left corner of #hud, where they could peek out at the left edge
