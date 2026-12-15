@@ -9,7 +9,7 @@
   if (!C || C.STAGING !== true || !B) return;
   var S = { kind: "gear", base: "", rarity: "rare", spawnRarity: "mythical", ilvl: 20, sockets: 0, unique: "", set: "", word: "", rune: "", gem: "", flask: "life", charm: "small", count: 1, mythCount: 1, lvl: 30, pts: 5, gold: 1000, zone: "", msg: "" };
   self.ABSTG_IGNORE = false;
-  var KINDS = [["gear", "Base item"], ["unique", "Unique"], ["ashen", "Ashen unique"], ["classWeapon", "Class weapon"], ["set", "Set item"], ["runeword", "Runeword"], ["rune", "Rune"], ["gem", "Gem"], ["flask", "Flask"], ["charm", "Charm"]];
+  var KINDS = [["gear", "Base item"], ["unique", "Unique"], ["ashen", "Ashen unique"], ["classWeapon", "Class weapon"], ["set", "Set item"], ["runeword", "Runeword"], ["rune", "Rune"], ["gem", "Gem"], ["flask", "Flask"], ["uflask", "Unique flask"], ["charm", "Charm"]];
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function opts(list, cur, val, lab) { return list.map(function (x) { var v = val(x); return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? " selected" : "") + ">" + esc(lab(x)) + "</option>"; }).join(""); }
   function sel(key, list, val, lab) { if (!S[key] && list.length) S[key] = val(list[0]); return '<select class="tt-in" data-tt="' + key + '">' + opts(list, S[key], val, lab) + "</select>"; }
@@ -24,6 +24,7 @@
   function isAshenDef(u) { return !!(u && (u.ashen || (u.id && String(u.id).indexOf("ashen_") === 0))); }
   function isClassWeaponDef(u) { return !!(u && (u.classWeapon || u.superUnique)); }
   function sortUniques(list) { return (list || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); }); }
+  function uflaskList() { return self.ABFlaskSlot && ABFlaskSlot.defs ? ABFlaskSlot.defs() : []; }
   function uniqueList() { return sortUniques(B.uniques); }
   function ashenList() { return sortUniques((B.uniques || []).filter(isAshenDef)); }
   function classWeaponList() { return sortUniques((B.uniques || []).filter(isClassWeaponDef)); }
@@ -67,6 +68,8 @@
       h.push(row("Gem", sel("gem", B.gems, function (g) { return g.id; }, function (g) { return g.name; })));
     } else if (S.kind === "flask") {
       h.push(row("Flask", sel("flask", [["life", "Life"], ["mana", "Focus"]], function (x) { return x[0]; }, function (x) { return x[1]; }))); h.push(row("Item level", num("ilvl", 1, 80)));
+    } else if (S.kind === "uflask") { // v93m unique flasks (data/flasks.json)
+      h.push(row("Unique flask", sel("uflask", uflaskList(), function (x) { return x.id; }, function (x) { return x.name + " \u00b7 lvl " + x.qlvl; })));
     } else if (S.kind === "charm") {
       h.push(row("Charm size", sel("charm", B.charmSizes, function (c) { return c.id; }, function (c) { return c.word + " (" + c.w + "x" + c.h + ")"; }))); h.push(row("Item level", num("ilvl", 1, 80)));
     }
@@ -284,6 +287,7 @@
       else if (k === "rune") it = B.Oe(S.rune);
       else if (k === "gem") it = B.Tt(S.gem);
       else if (k === "flask") it = B.be(S.flask, il);
+      else if (k === "uflask") it = self.ABFlaskSlot ? ABFlaskSlot.make(S.uflask || (uflaskList()[0] || {}).id) : null;
       else if (k === "charm") it = B.la(null, S.charm, Math.random, { ilvl: il });
       if (it) { it.identified = true; n.push(it); }
     }

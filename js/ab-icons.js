@@ -65,7 +65,9 @@
   function recipeFor(item) {
     var d = D(), id = null, palName = null;
     if (!item) return null;
-    if (item.rarity === "potion") { id = "flask"; palName = item.kind === "mana" ? "mana" : "life"; }
+    if (item.flaskUnique && root.ABFlaskSlot) { var fd = ABFlaskSlot.defOf(item.flaskId || item.uniqueId); if (fd) { id = "flask"; palName = "flask:" + ((fd.icon || {}).liquid || "#e25b45") + "," + ((fd.icon || {}).glass || "#ffd8d0"); return { id: id, pal: palName }; } }
+    if (item.rarity === "potion" && item.flaskPal) { id = "flask"; palName = "flask:" + (item.flaskPal.liquid || "#e25b45") + "," + (item.flaskPal.glass || "#ffd8d0"); }
+    else if (item.rarity === "potion") { id = "flask"; palName = item.kind === "mana" ? "mana" : "life"; }
     else if (item.rarity === "gem") { id = "gem"; palName = "gem:" + (item.color || "#7dcea0"); }
     else if (item.rarity === "rune") { id = "rune"; palName = "bone"; }
     else if (item.rarity === "lens") { id = "lens"; palName = "steel"; }
@@ -81,6 +83,7 @@
   function palette(palName, rankId, ghost) {
     var d = D();
     if (palName === "life") return Object.assign(palFor("glass", rankId, ghost), { j: "#e25b45", M: "#ffd8d0" });
+    if (palName && palName.indexOf("flask:") === 0) { var fp = palName.slice(6).split(","); return Object.assign(palFor("glass", rankId, ghost), { j: fp[0], M: fp[1] || "#ffffff" }); }
     if (palName === "mana") return Object.assign(palFor("glass", rankId, ghost), { j: "#5aa6e8", M: "#d8eeff" });
     if (palName && palName.indexOf("gem:") === 0) { var c = palName.slice(4); return Object.assign(palFor("glass", null, ghost), { j: c, M: "#ffffff", d: "#000000" }); }
     return palFor(palName, rankId, ghost);
@@ -96,6 +99,7 @@
   function keyOf(item, rankId, ghost) {
     var r = recipeFor(item); if (!r) return null;
     var extra = item.rarity === "rune" ? ("|" + (item.runeId || item.name)) : "";
+    if (item.flaskPal) extra += "|fp:" + (item.flaskPal.liquid || "") + "," + (item.flaskPal.glass || "");
     return r.id + "|" + r.pal + "|" + (rankId || "common") + (ghost ? "|g" : "") + extra;
   }
   function canvasFor(item, rankId, opts) {
@@ -115,7 +119,7 @@
   }
   // le-ui step 2: the painted icon from data/ui-art.json wins when its atlas is loaded; the vector recipe is the fallback.
   function art(item) { return root.ABUiArt && root.ABUiArt.ready() ? root.ABUiArt.itemHtml(item) : ""; }
-  var GHOST = { helm: "helm", amulet: "amulet", weapon: "sword", offhand: "shield", armor: "armor", gloves: "gloves", belt: "belt", boots: "boots", ring1: "ring", ring2: "ring", ring: "ring" };
+  var GHOST = { flask: "flask", helm: "helm", amulet: "amulet", weapon: "sword", offhand: "shield", armor: "armor", gloves: "gloves", belt: "belt", boots: "boots", ring1: "ring", ring2: "ring", ring: "ring" };
   function ghostArt(slot) {
     if (!(root.ABUiArt && root.ABUiArt.ready())) return "";
     var u = root.ABUiArt.piece("ghost_" + (GHOST[slot] || "sword")); if (!u) return "";
@@ -129,6 +133,7 @@
   function ghostHtml(slot) {
     var ga = ghostArt(slot); if (ga) return ga;
     if (!ready()) return "";
+    if (slot === "flask") { var fu = urlFor({ rarity: "potion", kind: "life" }, "common", { ghost: true }); return fu ? '<img class="item-ico pic" alt="" draggable="false" src="' + fu + '" style="opacity:.45">' : ""; }
     var fb = D().fallback || {}, id = fb[slot] || "salt_saber", b = D().bases[id] || {};
     var item = { baseId: id, kind: slot, slot: slot, rarity: "common" };
     var u = urlFor(item, "common", { ghost: true }); if (!u) return "";

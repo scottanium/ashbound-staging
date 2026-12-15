@@ -550,6 +550,7 @@
     shouldAutoPick: F.shouldAutoPick, vacuumBag: F.vacuumBag, fillBelt: F.fill, room: F.room, cashMana: F.cashMana };
 
   function cdUse(player, sheet) {
+    if (root.ABFlaskSlot && ABFlaskSlot.equipped && ABFlaskSlot.equipped(player)) { var fr = ABFlaskSlot.use(player, sheet); if (fr) return fr; } // v93m: equipped unique flask
     if (!player || !sheet || !(player.hp > 0)) return { ok: false };
     var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
     if (cd.life > 0) return { ok: false, reason: "cooldown", left: cd.life, toast: txt("notReady", { s: Math.ceil(cd.life) }) };
@@ -708,6 +709,11 @@
     if (document.body) document.body.classList.add("potion-cd");
     var btn = rootEl.querySelector("#flask-life") || rootEl.querySelector("#belt-right .flask.life");
     if (btn) paintCd(btn, player);
+    if (btn && root.ABFlaskSlot && ABFlaskSlot.equipped) { // v93m: HUD button shows the equipped flask's icon
+      var fd = ABFlaskSlot.equipped(player), fh = fd ? ABFlaskSlot.iconFor(fd) : "";
+      if (fd && fh) { var ic = btn.querySelector(".item-ico"); if (!ic || ic.getAttribute("data-flask") !== fd.id) { var tmp = document.createElement("span"); tmp.innerHTML = fh; var ni = tmp.firstChild; ni.setAttribute("data-flask", fd.id); if (ic) ic.replaceWith(ni); else btn.insertBefore(ni, btn.firstChild); } btn.setAttribute("data-flask", fd.id); }
+      else btn.removeAttribute("data-flask");
+    }
   };
 
   function tipText(player, sheet) {
@@ -735,7 +741,9 @@
     var left = cdLeft(S.player);
     var state = left > 0 ? fill(t.cdLine || "Ready in {s} s.", { s: Math.ceil(left) }) : (t.readyLine || "Ready.");
     tipEl.innerHTML = '<div class="pt-name">' + (t.name || "Healing Potion") + '</div><div class="pt-line"></div><div class="pt-state"></div>';
-    tipEl.querySelector(".pt-line").textContent = tipText(S.player, S.sheet);
+    var fl = root.ABFlaskSlot && ABFlaskSlot.equipped && ABFlaskSlot.equipped(S.player) ? ABFlaskSlot.tipLines(S.player, S.sheet) : null; // v93m
+    if (fl) { tipEl.querySelector(".pt-name").textContent = ABFlaskSlot.equipped(S.player).name; tipEl.querySelector(".pt-line").innerHTML = fl.map(function (x) { var d = document.createElement("div"); d.textContent = x; return d.outerHTML; }).join(""); }
+    else tipEl.querySelector(".pt-line").textContent = tipText(S.player, S.sheet);
     tipEl.querySelector(".pt-state").textContent = state;
     tipEl.style.display = "block"; tipEl.style.visibility = "hidden";
     var r = btn.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
