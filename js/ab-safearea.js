@@ -42,12 +42,13 @@
       return { left: forced.left || 0, right: forced.right || 0, top: forced.top || 0, bottom: forced.bottom || 0 };
     }
     var e = envInsets(), c = cfg();
-    return {
+    var o = {
       left: one(e.left, c.extraLeft, c.minLeft),
       right: one(e.right, c.extraRight, c.minRight),
       top: one(e.top, c.extraTop, c.minTop),
       bottom: one(e.bottom, c.extraBottom, c.minBottom)
     };
+    return root.ABViewport && root.ABViewport.fixInsets ? root.ABViewport.fixInsets(o) : o; // v92r1: landscape top-inset cap (js/ab-viewport.js)
   }
 
   function applyVars(s) {

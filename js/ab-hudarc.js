@@ -10,6 +10,7 @@
    to the upper-right (upper-left in left-hand). Dock, orbs and the stamina bar stay clear of the arc and the flasks. */
 (function () {
   "use strict";
+  function abVH() { return window.ABViewport && ABViewport.h ? ABViewport.h() : window.innerHeight; } // v92r1: page height incl. the iOS short-launch stretch (js/ab-viewport.js)
   var DEF = { enabled: true, ringGap: 6, slotGap: 6, centerDeg: 135, minDeg: 80, maxDeg: 200, spanDeg: 90, edge: 4, beltGap: 8, orbGap: 10, dockGap: 8, strikeScale: 1.22, strikeInsetX: 0, strikeInsetY: 0, slotSize: 0 };
   var st = { runs: 0, last: null };
   function cfg() { var u = (window.ASHBOUND_DATA && window.ASHBOUND_DATA.ui) || {}; var a = u.arc || {}; var o = {}; for (var k in DEF) o[k] = a[k] != null ? a[k] : DEF[k]; return o; }
@@ -86,7 +87,7 @@
     var d = dodgeCfg();
     if (!d.enabled || !strike || !strike.w) return null;
     var cx = strike.cx + (left ? -d.dx : d.dx), cy = strike.cy + d.dy, r = d.size / 2;
-    var s = safe(), vw = innerWidth, vh = innerHeight;
+    var s = safe(), vw = innerWidth, vh = abVH();
     cx = Math.max(s.left + r + d.gap, Math.min(vw - s.right - r - d.gap, cx));
     cy = Math.max(s.top + r + d.gap, Math.min(vh - s.bottom - r - d.gap, cy));
     return { left: cx - r, top: cy - r, right: cx + r, bottom: cy + r, cx: cx, cy: cy, w: d.size, h: d.size, size: d.size, gap: d.gap };
@@ -425,7 +426,7 @@
       var ss = Math.max(44, c.slotSize);
       slots.forEach(function (b) { b.style.width = ss + "px"; b.style.height = ss + "px"; });
     }
-    var vw = innerWidth, vh = innerHeight, s = safe();
+    var vw = innerWidth, vh = abVH(), s = safe();
     var left = document.body.classList.contains("left-hand");
     var A = applyStrikeScale(atk, c.strikeScale);
     applyStrikeInset(cast, c, left, s);

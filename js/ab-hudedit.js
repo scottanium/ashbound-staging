@@ -10,6 +10,7 @@
    All numbers and strings: data/ui.json "hudEditor". */
 (function (root) {
   "use strict";
+  function abVH() { return window.ABViewport && ABViewport.h ? ABViewport.h() : window.innerHeight; } // v92r1: page height incl. the iOS short-launch stretch (js/ab-viewport.js)
   var DEF = {
     enabled: true,
     storageKey: "ashbound.hudLayout",
@@ -76,7 +77,7 @@
   /* ---------- geometry ---------- */
   function insets() { return (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || { left: 0, right: 0, top: 0, bottom: 0 }; }
   function safeRect() {
-    var s = insets(), vw = innerWidth, vh = innerHeight;
+    var s = insets(), vw = innerWidth, vh = abVH();
     return { l: s.left || 0, t: s.top || 0, r: vw - (s.right || 0), b: vh - (s.bottom || 0), w: vw - (s.left || 0) - (s.right || 0), h: vh - (s.top || 0) - (s.bottom || 0) };
   }
   function sideKey() {
@@ -152,6 +153,9 @@
     // keep inside the safe area (the island / edges are a hard keep-out)
     var hw = bb.w * s / 2, hh = bb.h * s / 2;
     var cx = clamp(bb.cx + dx, S.l + hw, S.r - hw), cy = clamp(bb.cy + dy, S.t + hh, S.b - hh);
+    // v92r1: the quest tracker never sits on the hero panel (a short page used to pull it up onto #topbar); data/ui.json hudEditor.keepBelow overrides
+    var kb = cfg().keepBelow || { "quest-track": { sel: "#topbar", gap: 4 } }, kbe = kb[e.id], tb = kbe && q(kbe.sel);
+    if (tb && vis(tb)) { var tr = tb.getBoundingClientRect(); if (tr.right > cx - hw && tr.left < cx + hw) cy = Math.max(cy, Math.min(S.b - hh, tr.bottom + (+kbe.gap || 0) + hh)); }
     dx = cx - bb.cx; dy = cy - bb.cy;
     if (Math.abs(dx - t.x) > 0.05 || Math.abs(dy - t.y) > 0.05) e.style.translate = r1(dx) + "px " + r1(dy) + "px";
     if (Math.abs(s - t.s) > 0.001) e.style.scale = s === 1 ? "" : String(r3(s));
@@ -375,7 +379,7 @@
     var sh = document.getElementById("ab-hudedit-show");
     if (sh) { sh.style.top = b.style.top; sh.style.left = Math.round(cx) + "px"; sh.style.transform = "translateX(-50%)"; }
     var to = document.getElementById("ab-hudedit-toast");
-    if (to) to.style.bottom = (innerHeight - S.b + 8) + "px";
+    if (to) to.style.bottom = (abVH() - S.b + 8) + "px";
   }
   function showToolbar() {
     var b = bar(); if (!b) return;
@@ -399,7 +403,7 @@
     var t = document.getElementById("ab-hudedit-toast");
     if (!t) { t = document.createElement("div"); t.id = "ab-hudedit-toast"; document.body.appendChild(t); }
     t.textContent = msg; t.classList.remove("hidden");
-    var S = safeRect(); t.style.bottom = (innerHeight - S.b + 8) + "px";
+    var S = safeRect(); t.style.bottom = (abVH() - S.b + 8) + "px";
     clearTimeout(st.toastT);
     st.toastT = setTimeout(function () { t.classList.add("hidden"); setTimeout(function () { if (t.classList.contains("hidden")) t.remove(); }, 300); }, 1800);
   }
@@ -447,7 +451,7 @@
 
   function drawOutlines() {
     var l = layer(); if (!l) return;
-    var S = safeRect(), s = insets(), vw = innerWidth, vh = innerHeight;
+    var S = safeRect(), s = insets(), vw = innerWidth, vh = abVH();
     var ko = { l: l.querySelector(".he-ko.l"), r: l.querySelector(".he-ko.r"), t: l.querySelector(".he-ko.t"), b: l.querySelector(".he-ko.b") };
     setBox(ko.l, 0, 0, s.left || 0, vh); setBox(ko.r, vw - (s.right || 0), 0, s.right || 0, vh);
     setBox(ko.t, 0, 0, vw, s.top || 0); setBox(ko.b, 0, vh - (s.bottom || 0), vw, s.bottom || 0);
@@ -492,7 +496,7 @@
   function drawGuides(gx, gy) {
     var l = layer(); if (!l) return;
     var g = l.querySelector(".he-guides"); g.innerHTML = "";
-    (gx || []).forEach(function (x) { var d = document.createElement("div"); d.className = "he-grid snap"; setBox(d, x - 0.5, 0, 1.5, innerHeight); g.appendChild(d); });
+    (gx || []).forEach(function (x) { var d = document.createElement("div"); d.className = "he-grid snap"; setBox(d, x - 0.5, 0, 1.5, abVH()); g.appendChild(d); });
     (gy || []).forEach(function (y) { var d = document.createElement("div"); d.className = "he-grid snap"; setBox(d, 0, y - 0.5, innerWidth, 1.5); g.appendChild(d); });
   }
 
@@ -716,7 +720,7 @@
       var p = toSafe(x.r.cx, x.r.cy, S), en = lay[x.c.id];
       out[x.c.id] = [p.x, p.y, r3((en && en.s) || 1)];
     });
-    var code = { ab: "hud", v: 1, side: sideKey(), vp: [innerWidth, innerHeight], safe: [s.left || 0, s.right || 0, s.top || 0, s.bottom || 0], idle: idleValue(), c: out };
+    var code = { ab: "hud", v: 1, side: sideKey(), vp: [innerWidth, abVH()], safe: [s.left || 0, s.right || 0, s.top || 0, s.bottom || 0], idle: idleValue(), c: out };
     return "ABHUD1:" + JSON.stringify(code);
   }
   function copyLayout() {
