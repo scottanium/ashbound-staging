@@ -1,0 +1,28 @@
+{
+  "about": "v93g (Scott Dec 15: 'ward numbers should show up either over the health bar or inside the health bar above or below the health number, and the health bubble should highlight with a white aura of some sort showing you have ward still active'). js/ab-wardhud.js. Ward = the real absorb left on your buffs (the same buff.absorb the damage code spends before life). The number sits inside the health orb under the life number, smaller, in the ward colour. While ward > 0 the health orb gets a soft white aura; it goes away at 0. Visual only.",
+  "enabled": true,
+  "number": {
+    "position": "below",
+    "color": "#eaf6ff",
+    "fontPx": 9,
+    "offsetPx": 11,
+    "lifeShiftPx": -4,
+    "prefix": "",
+    "shadow": "0 0 3px #000, 0 1px 2px #000, 0 0 5px rgba(170,215,255,0.8)",
+    "weight": 700
+  },
+  "aura": {
+    "color": "rgba(255,255,255,0.85)",
+    "ringPx": 1.5,
+    "glowPx": 12,
+    "glowSpreadPx": 2,
+    "outerPx": 22,
+    "outerAlpha": 0.35,
+    "pulse": true,
+    "pulseS": 2.2,
+    "pulseMin": 0.72,
+    "lowFxPulse": false,
+    "fadeMs": 220
+  },
+  "pollMs": 100
+}

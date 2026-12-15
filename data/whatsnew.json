@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93g": {
+   "title": "What's new in v93g",
+   "intro": "Item names on the ground are quieter, and your ward shows on the health orb.",
+   "lookAt": [
+    {
+     "what": "Ground names",
+     "where": "Kill a pack in a rift and look at the names over the drops.",
+     "feel": "Only uniques keep a frame, a thin gold one. Every other name is plain text in the game's serif with a soft shadow, a little smaller, and long names are cut short. The light beams over drops are shorter and softer."
+    },
+    {
+     "what": "Ward",
+     "where": "Cast a ward such as Ash Ward and look at the health orb.",
+     "feel": "The ward amount shows in small pale numbers under your life inside the orb, and the orb gets a soft white glow while any ward is left. Both go away when the ward runs out."
+    }
+   ]
+  },
   "v93f": {
    "title": "What's new in v93f",
    "intro": "The potion is now one button on a cooldown, like Diablo 3.",

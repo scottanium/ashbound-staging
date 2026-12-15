@@ -428,6 +428,107 @@
       "avoidRefreshMs": 0,
       "avoidRefreshAbout": "v91m: how long (ms) the anchored layout may reuse the last reading of the HUD controls it keeps plates off. 0 = re-read every layout, so a plate is never left under the tutorial card or quest track when they move. The v91k column layout still re-reads once a second."
     },
-    "anchoredAbout": "v91m (Scott Dec 9): each name plate stays over its own drop. Best label first; each takes the first free spot (no overlap, off the HUD, on screen) within maxDriftPx of its default spot straight above its drop (stepX / stepY = search step, edgeSlackPx = extra allowed when the screen edge pushes it in), never further. A drop with no such spot stays unlabelled (icon still tappable) and counts in the +N more chip. enabled:false = the v91k columns with leader lines."
+    "anchoredAbout": "v91m (Scott Dec 9): each name plate stays over its own drop. Best label first; each takes the first free spot (no overlap, off the HUD, on screen) within maxDriftPx of its default spot straight above its drop (stepX / stepY = search step, edgeSlackPx = extra allowed when the screen edge pushes it in), never further. A drop with no such spot stays unlabelled (icon still tappable) and counts in the +N more chip. enabled:false = the v91k columns with leader lines.",
+    "look": {
+      "about": "v93g (Scott Dec 15: 'Remove the border from anything that isn't a unique, make the text match the theme of the rest of the game, and generally just make drops fill the screen less'). Non-unique and set names: no box, no border, text in the painted UI serif (AB Cinzel) with a soft dark shadow, themed text colours (textColors). Uniques (incl. mythical uniques and class weapons): dark plate with a thin painted gold frame. Sets: set colour, no frame. Smaller text, tighter stacking, shorter names (over), shorter softer light beams (beam). Tap boxes keep at least minHitH tall. enabled:false = the v93e boxed labels.",
+      "enabled": true,
+      "over": {
+        "font": "600 {px}px \"AB Cinzel\", \"Iowan Old Style\", Palatino, Georgia, serif",
+        "fontPx": 11,
+        "bigPx": 13,
+        "maxTextW": 124,
+        "padX": 4,
+        "padY": 2,
+        "minPlateH": 17,
+        "glyphPx": 9,
+        "glyphGap": 4,
+        "gap": 1,
+        "offsetY": 16
+      },
+      "framed": [
+        "unique",
+        "mythicalUnique",
+        "classWeapon"
+      ],
+      "uniquePlate": "rgba(16,9,4,0.82)",
+      "uniqueFrame": "#d9b25e",
+      "uniqueFramePx": 1.25,
+      "uniqueRadius": 3,
+      "uniqueInnerLine": "#8a6530",
+      "uniqueInnerAlpha": 0.4,
+      "uniqueOutlinePx": 2,
+      "uniqueText": "#ffb04a",
+      "setText": "#7fd68a",
+      "textColors": {
+        "common": "#ddd2bd",
+        "magic": "#8fbde6",
+        "rare": "#e8cf72",
+        "elite": "#62c9b4",
+        "epic": "#f0a050",
+        "legendary": "#ee6a58",
+        "fabled": "#b98ae8",
+        "mythical": "#f2a0dc",
+        "rune": "#e8ad78",
+        "charm": "#a6dca0",
+        "gold": "#e2bf62",
+        "gem": "#c9b4e0",
+        "mat": "#c9b4e0",
+        "book": "#d8c8a0"
+      },
+      "shadow": {
+        "color": "rgba(0,0,0,0.9)",
+        "offsetPx": 1,
+        "alpha": 0.6,
+        "halo": true,
+        "haloAlpha": 0.3
+      },
+      "minHitH": 28,
+      "beam": {
+        "about": "multipliers on the drop light beams: height and alpha. unique* applies to uniques, set* to the set special beam.",
+        "heightMul": 0.5,
+        "alphaMul": 0.55,
+        "uniqueHeightMul": 0.55,
+        "uniqueAlphaMul": 0.7,
+        "setHeightMul": 0.5,
+        "setAlphaMul": 0.55,
+        "widthMul": 0.7,
+        "runePillarMul": 0.6
+      },
+      "kinds": {
+        "about": "v93g (Scott: charms need to be clearer while on the ground). Charms, runes and gems/lenses/materials get a small soft tinted backing (no border) with a thin tinted accent line on the left, a slightly larger type glyph (charm star, rune diamond, gem), and a pip badge on the glyph corner: charms show their size (1 pip = small Mote, 2 = large Tablet, 3 = grand Slate), runes show their rune tier as 1-3 pips. The text stays in the rarity colour, so rarity still reads. Kept small so overall drop coverage still goes down.",
+        "charm": {
+          "plate": "rgba(10,26,14,0.62)",
+          "accent": "#8fd39a",
+          "accentAlpha": 0.85,
+          "glyph": "#b4ecae",
+          "pips": "size",
+          "format": "{name}"
+        },
+        "rune": {
+          "plate": "rgba(30,16,6,0.62)",
+          "accent": "#e0a468",
+          "accentAlpha": 0.85,
+          "glyph": "#f2c08c",
+          "pips": "runeTier"
+        },
+        "gem": {
+          "plate": "rgba(20,12,30,0.62)",
+          "accent": "#b9a0dc",
+          "accentAlpha": 0.85,
+          "glyph": "#d6c4ee",
+          "pips": "none"
+        },
+        "radius": 3,
+        "accentPx": 2,
+        "glyphMul": 1.25,
+        "pipPx": 2.2,
+        "pipColor": "#f6ecd4",
+        "runeTierPips": [
+          1,
+          5,
+          9
+        ]
+      }
+    }
   }
 }
