@@ -303,6 +303,7 @@
         "tree_colossus": 1,
         "projectile": 0.5
       },
+      "recoverAbout": "v93h (Scott Dec 15, Iron Call clunky when weaving): perSkill.<id>.recover = recovery cancel. after = seconds from cast when the blow has landed (Iron Call: pose heavy strikeAt 0.4 x 0.62 s = 0.25 s; Anvil Bash: pose bash strikeAt 0.33 x 0.55 s = 0.18 s); until = end of the swing pose (s). Between after and until, any of by (another skill press, a dodge, the stick) ends the settle/recover at once: movement slow and facing lock stop and the pose cross-fades out over blend s. A skill pressed BEFORE after is held and starts the frame the window opens (js/ab-target.js). Chop animation, hit timing and damage unchanged. Iron Call speedMul 0 -> 0.2 = creep at 20% speed during the chop, like Anvil Bash.",
       "perSkill": {
         "ash_strike": 0.5,
         "salt_cut": 0.5,
@@ -313,13 +314,25 @@
         "kiln_hook": 0.3,
         "from_the_dark": 0.3,
         "iron_call": {
-          "speedMul": 0,
+          "speedMul": 0.2,
           "dur": 0.62,
-          "lockFacing": true
+          "lockFacing": true,
+          "recover": {
+            "after": 0.25,
+            "until": 0.62,
+            "blend": 0.06,
+            "by": ["skill", "dodge", "stick"]
+          }
         },
         "anvil_bash": {
           "speedMul": 0.2,
-          "dur": 0.35
+          "dur": 0.35,
+          "recover": {
+            "after": 0.18,
+            "until": 0.55,
+            "blend": 0.06,
+            "by": ["skill", "dodge", "stick"]
+          }
         },
         "red_reckoning": {
           "speedMul": 0.2,

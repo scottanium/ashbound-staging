@@ -1,0 +1,108 @@
+{
+ "about": "v93h (Scott Dec 15 2026): skills walk you into range, and Wild Rift style drag-to-target from the generator button (js/ab-target.js). APPROACH: pressing a skill whose behavior (or skill id) is true in approach, with the locked target or else the nearest living foe within acquireTiles out of that skill's range, walks the hero toward it and casts the moment it is in range (projectiles also need a clear line). Ranged skills stop at rangedStopFrac of their max range, so casters do not walk into packs. Moving the stick or dodging cancels the walk; so does no progress for stall.sec, or pendingMaxSec. Nothing within acquireTiles = cast in place as before. The skill's Focus and cooldown are only spent when it actually casts. LOCK: drag from the generator past drag.deadPx: a ring snaps to the foe nearest the drag direction (angle within drag.coneRad, drag length maps 0..drag.maxPx to 0..acquireTiles), with a faint aim line from the hero. Release locks it and fires the generator at it (the generator's own auto-move walks you in). Release back over the button (inflated by drag.cancelPadPx) cancels. A plain tap is unchanged. The lock ends when the foe dies, goes farther than lockLoseTiles, or you tap empty ground. Every skill and the generator aim at the lock while it lasts. HOLD: a skill pressed during a heavy swing before its recovery window (data/anim.json attackCommit perSkill.<id>.recover.after) is held up to holdMaxSec and starts the frame the window opens.",
+ "on": true,
+ "acquireTiles": 7,
+ "lockLoseTiles": 10,
+ "arriveInsideTiles": 0.25,
+ "rangedStopFrac": 0.95,
+ "pendingMaxSec": 3,
+ "holdMaxSec": 0.5,
+ "includeDummies": true,
+ "stall": {
+  "sec": 0.9,
+  "minGainTiles": 0.08
+ },
+ "approach": {
+  "melee": true,
+  "projectile": true,
+  "nova": true,
+  "dash": false,
+  "ward": false,
+  "vigil": false,
+  "summon": false,
+  "command": false,
+  "trap": false,
+  "detonate": false,
+  "tree_avatar": false,
+  "tree_black_ice": false,
+  "tree_bloodletting": false,
+  "tree_bulwark": false,
+  "tree_carillon": false,
+  "tree_colossus": false,
+  "tree_fang_volley": false,
+  "tree_flurry": false,
+  "tree_garden": false,
+  "tree_hush": false,
+  "tree_measure": false,
+  "tree_offering": false,
+  "tree_rally": false,
+  "tree_red_tide": false,
+  "tree_salt_storm": false,
+  "tree_seed_scatter": false,
+  "tree_silence": false,
+  "tree_slag": false,
+  "tree_still_water": false,
+  "tree_tithe": false,
+  "tree_toll": false,
+  "tree_veil": false
+ },
+ "approachAbout": "true = walk into range first. melee (swing range), projectile (its range, needs a clear line), nova (its radius: Iron Call, Cinder Bloom, Peal...: damage bursts around you that would hit nothing from where you stand) walk in. In place: dash and step skills (they ARE movement), wards, vigils/auras, summons, servant commands, traps (placed at your feet), detonate, and all tree ultimates (big area / self buffs with their own aim). skill overrides behavior.",
+ "skill": { "cinder_bloom": { "approach": false } },
+ "facesLock": [
+  "melee",
+  "dash",
+  "projectile",
+  "nova",
+  "trap",
+  "tree_fang_volley",
+  "tree_slag",
+  "tree_garden",
+  "tree_seed_scatter",
+  "tree_salt_storm",
+  "tree_toll",
+  "tree_black_ice",
+  "tree_red_tide"
+ ],
+ "facesLockAbout": "behaviors that turn to face the locked target when cast (if it is within acquireTiles); others keep their own aim.",
+ "drag": {
+  "on": true,
+  "deadPx": 18,
+  "maxPx": 120,
+  "coneRad": 1,
+  "distWeight": 0.6,
+  "cancelPadPx": 6,
+  "rangeTiles": 8
+ },
+ "tapClear": {
+  "on": true,
+  "maxMs": 300,
+  "slopPx": 12
+ },
+ "look": {
+  "ring": {
+   "color": "#e8b454",
+   "glow": "rgba(255,138,48,0.28)",
+   "dark": "rgba(40,18,6,0.55)",
+   "widthTiles": 0.05,
+   "padTiles": 0.18,
+   "notches": 4,
+   "notchSpin": 0.6,
+   "alpha": 0.95
+  },
+  "aimRing": {
+   "color": "#ffd98a",
+   "glow": "rgba(255,160,70,0.35)",
+   "pulseHz": 3,
+   "alpha": 0.9
+  },
+  "aim": {
+   "color": "rgba(255,214,140,0.45)",
+   "widthTiles": 0.035,
+   "dashTiles": 0.22,
+   "gapTiles": 0.16
+  },
+  "cancel": {
+   "color": "rgba(200,190,170,0.35)"
+  }
+ }
+}
