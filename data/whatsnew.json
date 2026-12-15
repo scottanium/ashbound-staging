@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92s": {
+   "title": "What's new in v92s",
+   "intro": "Socketing gems is now one button on the item, and the Cube is its own station in town.",
+   "lookAt": [
+    {
+     "what": "Socket button",
+     "where": "Tap any item with an empty socket, in your pack, stash or on your hero.",
+     "feel": "A Socket button sits next to the sockets. Tap it, pick a gem (or rune), check what it gives this item, then tap Socket it."
+    },
+    {
+     "what": "Sockets",
+     "where": "The same item box.",
+     "feel": "Empty sockets are hollow rings. A filled socket shows the gem in its colour, with what it gives written below. Tap a filled socket to take the gem out; it goes back to your pack."
+    },
+    {
+     "what": "Cube",
+     "where": "Town, near the forge and anvil, in every town.",
+     "feel": "Walk up to the Cube and use it. Its screen shows the Cube, your pack and the Cube recipes, with Transmute at the bottom. The Forge no longer has a Box tab."
+    }
+   ]
+  },
   "v92u": {
    "title": "What's new in v92u",
    "intro": "Cinder Warden class passives: every tree now opens with three active skills, and Cinder Brand, Kindle and the new Iron Oath are class passives you get with your first point in a tree.",

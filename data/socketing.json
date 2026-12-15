@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "enabled": true,
+  "about": "v92s TTPC-165 (Scott: can't tell how to socket items; cube should be its own station). js/ab-socket.js: a Socket button on the item box of any item with an open socket opens a gem/rune picker (each shows its exact effect for that item in real numbers), confirm puts it in. Socket row on the item box shows empty sockets and filled ones in the gem colour; tap a filled socket to take it out (free). The cube prop in town opens its own Cube screen (the old Bench/box panel, retitled) and the Forge loses its Box tab. Code identifiers (shards, cube, box) stay; player text says gems and Cube.",
+  "socket": {
+    "includeRunes": true,
+    "includeStash": true,
+    "includeStowed": true,
+    "removeCost": 0
+  },
+  "cube": {
+    "separate": true,
+    "extraTownSpots": {
+      "about": {
+        "x": 25.0,
+        "y": 10.6
+      },
+      "brinehollow": {
+        "x": 25.0,
+        "y": 10.6
+      },
+      "vesper_orchard": {
+        "x": 25.0,
+        "y": 10.6
+      },
+      "ashgate": {
+        "x": 25.0,
+        "y": 10.6
+      }
+    },
+    "_spotsNote": "v92s: 22.6,10.4 was inside the smithy wall (tile WALL) in brinehollow/vesper_orchard/ashgate; 25.0,10.6 is open PATH beside the anvil."
+  },
+  "text": {
+    "socketBtn": "Socket",
+    "socketsLabel": "Sockets",
+    "emptySocket": "Empty socket",
+    "filledTap": "tap to take out",
+    "pickTitle": "Socket {name}",
+    "pickAbout": "Pick a gem for the next empty socket.",
+    "pickAboutRunes": "Pick a gem or rune for the next empty socket.",
+    "gemsHead": "Gems",
+    "runesHead": "Runes",
+    "inWeapon": "In this weapon:",
+    "inItem": "In this item:",
+    "count": "x{n}",
+    "whereStash": "Stash",
+    "whereStowed": "Stowed",
+    "none": "You have no gems. Bosses and some monsters drop gems.",
+    "noneRunes": "You have no gems or runes. Bosses and some monsters drop them.",
+    "confirmAsk": "Put {gem} in {name}?",
+    "confirmYes": "Socket it",
+    "confirmNo": "Back",
+    "cancel": "Close",
+    "socketed": "{gem} socketed in {name}.",
+    "runeword": "{word}! The runeword wakes.",
+    "removed": "{gem} taken out. It is back in your pack.",
+    "noRoom": "No room in your pack to take it out.",
+    "full": "Every socket is full.",
+    "gone": "That gem is no longer there.",
+    "completes": "completes {word}",
+    "cubeTitle": "Cube",
+    "cubeName": "Cube",
+    "cubeAbout": "Put pieces in the Cube, then tap Transmute.",
+    "putInCube": "Put in Cube",
+    "recipesHead": "Cube recipes",
+    "recipes": [
+      {
+        "id": "wake_socket",
+        "name": "Add a socket",
+        "text": "Dor rune + item that can take one."
+      },
+      {
+        "id": "temper",
+        "name": "Reroll a magic item",
+        "text": "Gem + magic item."
+      },
+      {
+        "id": "press_mote",
+        "name": "Make a small charm",
+        "text": "Gem + {gold} gold."
+      },
+      {
+        "id": "stack_runes",
+        "name": "Upgrade a rune",
+        "text": "3 of the same rune."
+      },
+      {
+        "id": "bind_set",
+        "name": "Bind as a set piece",
+        "text": "Normal item with a set base."
+      }
+    ],
+    "transmute": "Transmute"
+  }
+}
