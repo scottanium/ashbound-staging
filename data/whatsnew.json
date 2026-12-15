@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93m": {
+   "title": "What's new in v93m",
+   "intro": "Unique flasks and a flask slot.",
+   "lookAt": [
+    {
+     "what": "Flask slot",
+     "where": "Open Gear. The Flask slot sits between Gloves and Boots.",
+     "feel": "Empty, the potion button works as before. Equip a unique flask and the same button uses the flask instead and shows its icon."
+    },
+    {
+     "what": "Unique flasks",
+     "where": "Bosses and rift bosses sometimes drop them. TEST tools > Spawn item > Type 'Unique flask' adds any of the five.",
+     "feel": "Each flask trades something against the default potion: a slower bigger heal, damage reduction, a ward, Focus, or a quick cleanse with move speed. Hold the potion button to read its numbers."
+    }
+   ]
+  },
   "v93l": {
    "title": "What's new in v93l",
    "intro": "Ember Tithe can no longer keep a toggle ultimate on forever.",

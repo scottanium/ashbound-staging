@@ -1,0 +1,118 @@
+{
+  "about": "v93m (TTPC-181, rest): unique flasks + one flask slot in the equipment paper doll. Empty slot = the v93f default potion (40% max life, 8 s). An equipped unique flask replaces the default potion on the same HUD button and cooldown sweep; the button shows the flask's icon. Behaviour: js/ab-flaskslot.js. Names are Tink placeholders pending Koto.",
+  "enabled": true,
+  "slot": "flask",
+  "slotLabel": "Flask",
+  "drops": {
+    "about": "Bosses and rift bosses only. Each such kill rolls chancePct; on success one flask is picked evenly from those whose qlvl <= the monster level. Normal loot rules apply (loot filter, full pack).",
+    "chancePct": 5,
+    "riftBossChancePct": 7
+  },
+  "flasks": [
+    {
+      "id": "flask_slowburn",
+      "name": "Slowburn Phial",
+      "qlvl": 15,
+      "effect": "hot",
+      "healPct": 0.6,
+      "overSec": 3,
+      "cooldownSec": 14,
+      "icon": {
+        "liquid": "#ff9a3c",
+        "glass": "#ffd9a0"
+      },
+      "lines": [
+        "Heals {heal}% of max life ({healAmt}) over {over} s.",
+        "{cd} s cooldown."
+      ],
+      "flavor": "It burns slowly, the way old kilns do."
+    },
+    {
+      "id": "flask_ashguard",
+      "name": "Ashguard Flask",
+      "qlvl": 20,
+      "effect": "dr",
+      "healPct": 0.25,
+      "drPct": 20,
+      "drSec": 4,
+      "cooldownSec": 10,
+      "icon": {
+        "liquid": "#b8b0a4",
+        "glass": "#e8e0d0"
+      },
+      "lines": [
+        "Heals {heal}% of max life ({healAmt}).",
+        "Take {dr}% less damage for {drSec} s.",
+        "{cd} s cooldown."
+      ],
+      "flavor": "Ash packed thick enough to turn a blade."
+    },
+    {
+      "id": "flask_kilnward",
+      "name": "Kilnward Flask",
+      "qlvl": 25,
+      "effect": "ward",
+      "healPct": 0.25,
+      "wardPct": 20,
+      "wardSec": 5,
+      "cooldownSec": 10,
+      "icon": {
+        "liquid": "#9fd4ff",
+        "glass": "#eaf6ff"
+      },
+      "lines": [
+        "Heals {heal}% of max life ({healAmt}).",
+        "Ward: absorbs {wardAmt} damage ({ward}% of max life) for {wardSec} s.",
+        "{cd} s cooldown."
+      ],
+      "flavor": "A skin of kiln-glass that drinks the blow."
+    },
+    {
+      "id": "flask_emberwell",
+      "name": "Emberwell Flask",
+      "qlvl": 25,
+      "effect": "focus",
+      "healPct": 0.25,
+      "focusPct": 35,
+      "cooldownSec": 9,
+      "icon": {
+        "liquid": "#7a8cff",
+        "glass": "#d8dcff"
+      },
+      "lines": [
+        "Heals {heal}% of max life ({healAmt}).",
+        "Restores {focus}% of max Focus ({focusAmt}).",
+        "{cd} s cooldown."
+      ],
+      "flavor": "Deep embers, and a deeper well."
+    },
+    {
+      "id": "flask_fleetash",
+      "name": "Fleet Ash Flask",
+      "qlvl": 12,
+      "effect": "fleet",
+      "healPct": 0.15,
+      "movePct": 30,
+      "moveSec": 3,
+      "cleanse": true,
+      "cooldownSec": 5,
+      "icon": {
+        "liquid": "#c6e07a",
+        "glass": "#eef8cc"
+      },
+      "lines": [
+        "Heals {heal}% of max life ({healAmt}).",
+        "Clears poison, slows and hexes.",
+        "+{move}% move speed for {moveSec} s.",
+        "{cd} s cooldown."
+      ],
+      "flavor": "Light as cinders on the wind."
+    }
+  ],
+  "text": {
+    "kind": "Unique flask",
+    "empty": "Flask slot: empty. The potion button uses the Healing Potion (40% max life, 8 s cooldown).",
+    "useAtFull": true
+  },
+  "namesNote": "Placeholder names by Tink (ember/ash theme). Koto to polish."
+}
