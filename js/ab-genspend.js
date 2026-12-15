@@ -250,6 +250,11 @@
     var reach = reachOf(e, def), melee = def.behavior === "melee";
     var mons = (e.world && e.world.monsters) || [];
     var inReach = mons.some(function (m) { return !m.dead && !m.friendly && Math.hypot(m.x - p.x, m.y - p.y) <= reach + (m.radius || 0.3) && (!H.los || H.los(e.world, p, m)); });
+    var LKf = root.ABTarget && ABTarget.lockedFoe ? ABTarget.lockedFoe(e) : null;   // v93h: a drag-locked foe: hit it, or walk to it (never swing at a nearer one instead)
+    if (LKf) {
+      inReach = Math.hypot(LKf.x - p.x, LKf.y - p.y) <= reach + (LKf.radius || 0.3) && (!H.los || H.los(e.world, p, LKf));
+      if (!inReach) { p.targetId = LKf.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: LKf.x, y: LKf.y, monsterUid: LKf.uid }); p.attackTimer = 0.12; e.input.attackLatch = false; return true; }
+    }
     if (!inReach && melee) {
       var far = H.near ? H.near(num(G().chaseRange, 7.5)) : null;
       if (far) { p.targetId = far.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: far.x, y: far.y, monsterUid: far.uid }); p.attackTimer = 0.18; e.input.attackLatch = false; return true; }

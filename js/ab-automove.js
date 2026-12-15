@@ -117,11 +117,13 @@
     if (CFG.blockWhileRooted !== false && rooted(s)) { stats.rootedSkips++; return; }
     if (A.cancelled) return;
     var cur = A.uid != null ? find(s, A.uid) : null;
-    if (A.uid != null && (!alive(cur) || dist(p, cur) > CFG.rangeTiles + (CFG.keepMarginTiles || 0))) { release(s, cur ? "left" : "dead"); cur = null; }
+    var LK = root.ABTarget && ABTarget.lockedFoe ? ABTarget.lockedFoe(s) : null;   /* v93h: a drag-locked foe beats the nearest one (js/ab-target.js) */
+    if (A.uid != null && (!alive(cur) || (dist(p, cur) > CFG.rangeTiles + (CFG.keepMarginTiles || 0) && !(LK && LK.uid === A.uid)))) { release(s, cur ? "left" : "dead"); cur = null; }
     if (!gen && !A.ownFocus) return;                               /* nothing asked for an attack */
+    if (LK && (!cur || cur.uid !== LK.uid)) { A.uid = LK.uid; cur = LK; A.best = dist(p, LK); A.bestT = A.clock; A.walk = null; stats.locks = (stats.locks || 0) + 1; }
     if (!cur && !gen) return;                                      /* a tap chase is over; only a fresh press or a held button picks again */
     var near = nearestInReach(s);
-    if (cur && !inReach(s, cur) && near) { A.uid = near.uid; cur = near; A.best = 0; stats.retargets++; }   /* a foe walked into reach on the way: fight it */
+    if (cur && !inReach(s, cur) && near && !(LK && LK.uid === cur.uid)) { A.uid = near.uid; cur = near; A.best = 0; stats.retargets++; }   /* a foe walked into reach on the way: fight it */
     if (!cur) {
       if (near) return;                                            /* something is already in reach: the normal attack hits it */
       cur = pick(s, null);

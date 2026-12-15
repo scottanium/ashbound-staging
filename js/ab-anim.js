@@ -195,8 +195,28 @@
     if (v == null && A.perBehavior && behavior != null) v = A.perBehavior[behavior];
     var mul = A.speedMul, dur = A.dur, lock = false;
     if (v != null) { if (typeof v === "object") { if (v.speedMul != null) mul = v.speedMul; if (v.dur != null) dur = v.dur; if (v.lockFacing) lock = true; } else mul = v; }
+    var rcv = (v && typeof v === "object" && v.recover) || null;   /* v93h recovery cancel (data perSkill.<id>.recover) */
+    if (RX) { if (rcv && rcv.after != null) RX.set(pl, { id: id, t0: C, open: C + (+rcv.after || 0), until: C + (+rcv.until || dur), blend: rcv.blend != null ? +rcv.blend : 0.06, by: rcv.by || ["skill", "dodge", "stick"] }); else RX.delete(pl); }
     if (!(mul < 1) || !(dur > 0)) return;
     CM.set(pl, { t0: C, until: C + dur, mul: mul, id: id, lock: lock });
+  }
+  /* v93h recovery cancel: Iron Call / Anvil Bash keep their full swing and hit timing, but once the blow has landed (recover.after) another skill,
+     a dodge or the stick ends the settle/recover at once (slow + facing lock off, swing pose cross-fades out over recover.blend s). */
+  var RX = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  var rstats = { cancels: 0, by: {}, last: null };
+  function recoverWindow(pl) {
+    var r = RX && pl && RX.get(pl); if (!r) return null;
+    if (C >= r.until || pl.hp <= 0) { RX.delete(pl); return null; }
+    return { id: r.id, open: C >= r.open - 1e-9, openIn: Math.max(0, r.open - C), left: r.until - C, since: C - r.t0, by: r.by.slice() };
+  }
+  function recoverCancel(pl, why) {
+    var r = RX && pl && RX.get(pl); if (!r) return false;
+    if (C >= r.until) { RX.delete(pl); return false; }
+    if (C < r.open - 1e-9 || (why && r.by.indexOf(why) < 0)) return false;
+    RX.delete(pl); if (CM) CM.delete(pl);
+    pl._cutBlend = r.blend; if (pl.fxPose) pl.fxPose = null;
+    rstats.cancels++; rstats.by[why || "?"] = (rstats.by[why || "?"] || 0) + 1; rstats.last = { id: r.id, why: why || null, at: +(C - r.t0).toFixed(4) };
+    return true;
   }
   function commitMul(pl) {
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return 1;
@@ -358,13 +378,14 @@
     /* transitions */
     if (S.name && name !== S.name) {
       var inst = (c.transition.instant || []).indexOf(name) >= 0, same = S.mode === mode && mode === "strike";
-      if (!inst && !same && S.phase != null && S.mode && GF[S.mode] != null) S.prev = { mode: S.mode, phase: S.phase, seq: S.seq, loop: S.loop, at: C, face: FACE };
+      if (!inst && !same && S.phase != null && S.mode && GF[S.mode] != null) { S.prev = { mode: S.mode, phase: S.phase, seq: S.seq, loop: S.loop, at: C, face: FACE, dur: (pl && ent._cutBlend > 0) ? ent._cutBlend : null }; }
+      if (pl && ent._cutBlend) ent._cutBlend = 0;
       else S.prev = null;
       S.since = C;
     }
     S.legs = msLegs ? msLegs.mode : null; S.name = name; S.mode = mode; S.phase = phase; S.seq = seq; S.loop = loop; S.xf = xf;
     if (S.prev) {
-      var ta = c.transition.alpha * (1 - (C - S.prev.at) / Math.max(1e-3, c.transition.dur));
+      var ta = c.transition.alpha * (1 - (C - S.prev.at) / Math.max(1e-3, S.prev.dur || c.transition.dur));
       if (ta > (c.transition.min || 0.05)) out.prev = { pose: { mode: S.prev.mode, phase: S.prev.phase, seq: S.prev.seq, loop: S.prev.loop, face: FACE, frame: frameOf(S.prev.mode, S.prev.phase, S.prev.loop), ghost: true }, a: ta };
       else S.prev = null;
     }
@@ -556,7 +577,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

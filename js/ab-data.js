@@ -113,6 +113,7 @@
     ["touchHold", "data/touch-hold.json", true],
     ["boot", "data/boot.json", true], // v92p: splash / update settings (js/ab-boot.js) // v91y: iPhone long-press fix + hold-to-repeat (js/ab-touch-hold.js)
     ["automove", "data/automove.json", true],
+    ["target", "data/target.json", true], // v93h: skills walk into range + drag-to-target lock (js/ab-target.js)
     ["tokenMerchant", "data/token-merchant.json", true],
     ["socketing", "data/socketing.json", true], // v92s: socket button / gem picker / Cube station (js/ab-socket.js) // v92q: class weapon token merchant (js/ab-tokens.js) // v92a: generator button auto-moves to the nearest foe (js/ab-automove.js)
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
@@ -244,6 +245,7 @@
     D.actions = bag.actions || null; // v89a
     D.touchHold = bag.touchHold || null; // v91y
     D.automove = bag.automove || null; // v92a
+    D.target = bag.target || null; // v93h
     D.tokenMerchant = bag.tokenMerchant || null;
     D.socketing = bag.socketing || null; // v92s // v92q
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
