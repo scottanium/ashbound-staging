@@ -108,7 +108,8 @@
     ["actions", "data/actions.json", true],
     ["touchHold", "data/touch-hold.json", true],
     ["boot", "data/boot.json", true], // v92p: splash / update settings (js/ab-boot.js) // v91y: iPhone long-press fix + hold-to-repeat (js/ab-touch-hold.js)
-    ["automove", "data/automove.json", true], // v92a: generator button auto-moves to the nearest foe (js/ab-automove.js)
+    ["automove", "data/automove.json", true],
+    ["tokenMerchant", "data/token-merchant.json", true], // v92q: class weapon token merchant (js/ab-tokens.js) // v92a: generator button auto-moves to the nearest foe (js/ab-automove.js)
     ["eventsCfg", "data/events.json", true], // v85 TTPC-84: cursed chest names by level
     // v82s: skill trees. Shared math in skilltrees-common.json, one file per class. All optional: a class with no file
     // (or the staging/test fallback ?skilltrees=off) keeps the old per-skill system.
@@ -236,6 +237,7 @@
     D.actions = bag.actions || null; // v89a
     D.touchHold = bag.touchHold || null; // v91y
     D.automove = bag.automove || null; // v92a
+    D.tokenMerchant = bag.tokenMerchant || null; // v92q
     D.dummy = bag.dummy || null; // v88c: data/dummy.json (js/ab-dummy.js)
     D.itemlook = bag.itemlook || null; // v84v: Diablo-style item cells (data/itemlook.json)
     D.forge = bag.forge || null; // v84v forge yard + Forge screen (data/forge.json)
