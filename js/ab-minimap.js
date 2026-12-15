@@ -22,6 +22,7 @@
 
   // ---- colour helpers (hex only is tinted; anything else is used as is) ----
   function hex(c) {
+    var rr = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(c || ""); if (rr) return [+rr[1], +rr[2], +rr[3]];
     var m = /^#([0-9a-f]{6})$/i.exec(c || ""); if (!m) return null;
     var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255];
   }
@@ -37,7 +38,208 @@
     var c = cfg(); if (!c || styleEl || !c.phoneSize || typeof document === "undefined") return;
     styleEl = document.createElement("style"); styleEl.id = "ab-minimap-css";
     styleEl.textContent = "@media (max-height: 430px) and (min-aspect-ratio: 1/1) { body #minimap { width: " + c.phoneSize.w + "px; height: " + c.phoneSize.h + "px; } }";
+    var F = c.painted && c.painted.frame;
+    if (painted(c) && F && F.enabled !== false && F.src) {
+      // v93d: painted gold/bronze frame (assets/minimap/frame.webp) replaces the thin iron hud_frame on the mini map only; same border/outset, so size and place stay
+      styleEl.textContent += "\nhtml.ua-ready.rk body #minimap, html body #minimap { border-style: solid !important; border-color: transparent !important; border-image: url('" + F.src + "') " + (F.slice || 26) + " / " + (F.border || 11) + "px / " + (F.outset == null ? 4 : F.outset) + "px stretch !important; border-radius: 3px !important; }";
+    }
     (document.head || document.documentElement).appendChild(styleEl);
+  }
+
+
+  // ---- v93d painted terrain ----
+  var paintImgs = {}, maskCv = null, tmpCv = null, iconCache = {};
+  function img(src) {
+    if (!src) return null;
+    var e = paintImgs[src];
+    if (e) return e.ok ? e.im : null;
+    e = paintImgs[src] = { im: new Image(), ok: false };
+    e.im.onload = function () { e.ok = true; layer.world = null; frameCache = {}; iconCache = {}; };
+    e.im.onerror = function () { e.bad = true; };
+    e.im.src = src; return null;
+  }
+  function painted(C) { return !!(C.painted && C.painted.enabled !== false); }
+  // colours: zone palette (Qa[palette]) blended into the painted base colours from data
+  function paintColours(pal, C, palName) {
+    var P = C.painted, base = (P.palettes && (P.palettes[palName || ""] || P.palettes["default"])) || {}, K = C.terrain, mx = P.paletteMix || {};
+    var o = {}, k;
+    for (k in K) o[k] = K[k];
+    for (k in base) o[k] = base[k];
+    if (pal) {
+      var pf = pal.floor && (pal.floor[1] || pal.floor[0]);
+      if (pf) { o.floor = mix(o.floor, pf, mx.floor || 0); o.floorLight = mix(o.floorLight, pf, mx.floor || 0); }
+      if (pal.path) o.path = mix(o.path, pal.path, mx.path || 0);
+      if (pal.wall) o.wallFill = mix(o.wall, pal.wall, mx.wall || 0);
+      if (pal.tree) o.tree = mix(o.tree, pal.tree, mx.tree || 0);
+      if (pal.tree2) o.treeCanopy = mix(o.treeCanopy, pal.tree2, mx.tree || 0);
+      if (pal.rock) { o.rock = mix(o.rock, pal.rock, mx.rock || 0); o.rockLight = mix(o.rockLight, pal.rock, (mx.rock || 0) * 0.6); }
+    }
+    return o;
+  }
+  function blurMask(src, W, H, r) {
+    // separable box blur, 2 passes ~ gaussian; src Float32 0..1. Running sums (cheap enough to rebuild while walking).
+    if (r < 1) return src;
+    var b = blurTmp && blurTmp.length >= W * H ? blurTmp : (blurTmp = new Float32Array(W * H)), x, y, sum, n = 2 * r + 1, pass, row, inv = 1 / n;
+    for (pass = 0; pass < 2; pass++) {
+      for (y = 0; y < H; y++) {
+        row = y * W; sum = src[row] * (r + 1);
+        for (x = 1; x <= r; x++) sum += src[row + (x < W ? x : W - 1)];
+        for (x = 0; x < W; x++) { b[row + x] = sum * inv; var xa = x + r + 1, xs = x - r; sum += src[row + (xa < W ? xa : W - 1)] - src[row + (xs > 0 ? xs : 0)]; }
+      }
+      for (x = 0; x < W; x++) {
+        sum = b[x] * (r + 1);
+        for (y = 1; y <= r; y++) sum += b[(y < H ? y : H - 1) * W + x];
+        for (y = 0; y < H; y++) {
+          src[y * W + x] = sum * inv;
+          var ya = y + r + 1, ys = y - r; sum += b[(ya < H ? ya : H - 1) * W + x] - b[(ys > 0 ? ys : 0) * W + x];
+        }
+      }
+    }
+    return src;
+  }
+  var blurTmp = null;
+  function smoothstep(e0, e1, v) { var t = (v - e0) / (e1 - e0); if (t <= 0) return 0; if (t >= 1) return 1; return t * t * (3 - 2 * t); }
+  // raw tile mask (1 inside tiles matching fn), optionally dilated by "close" px
+  function rawMask(w, h, pad, S, fn, close) {
+    var W = (w + 2 * pad) * S, H = (h + 2 * pad) * S, m = new Float32Array(W * H), x, y, i, j;
+    close = close || 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (!fn(x, y)) continue;
+      var x0 = Math.max(0, (x + pad) * S - close), y0 = Math.max(0, (y + pad) * S - close);
+      var x1 = Math.min(W, (x + pad + 1) * S + close), y1 = Math.min(H, (y + pad + 1) * S + close);
+      for (j = y0; j < y1; j++) { var o = j * W; for (i = x0; i < x1; i++) m[o + i] = 1; }
+    }
+    return m;
+  }
+  function tileMask(w, h, pad, S, fn, blurR) {
+    var m = rawMask(w, h, pad, S, fn, 0), any = false;
+    for (var i = 0; i < m.length; i++) if (m[i]) { any = true; break; }
+    if (!any) { m.empty = true; return m; }
+    return blurMask(m, (w + 2 * pad) * S, (h + 2 * pad) * S, blurR);
+  }
+  // trees are often planted on a checkerboard (T.T.T): close the gaps first (dilate by closeTiles), blur, then pull the edge back
+  function treeMask(w, h, pad, S, fn, blurR, TR) {
+    var W = (w + 2 * pad) * S, H = (h + 2 * pad) * S, i;
+    var m = rawMask(w, h, pad, S, fn, Math.round((TR.closeTiles == null ? 0.8 : TR.closeTiles) * S / 2)), has = false;
+    for (var k = 0; k < m.length; k++) if (m[k]) { has = true; break; }
+    if (!has) { m.empty = true; return m; }
+    blurMask(m, W, H, Math.max(1, blurR));
+    var grow = TR.grow == null ? 0.1 : TR.grow, thr = 0.5 - grow * 0.5;
+    for (i = 0; i < m.length; i++) m[i] = smoothstep(thr - 0.18, thr + 0.18, m[i]);
+    return m;
+  }
+  // ---- compositor: all terrain layers are blended into one pixel buffer, then one putImageData ----
+  var comp = { cv: null, img: null, buf: null };
+  function compStart(W, H) {
+    if (!comp.cv || comp.cv.width !== W || comp.cv.height !== H) { comp.cv = mk(W, H); comp.img = comp.cv.getContext("2d").createImageData(W, H); comp.buf = new Float32Array(W * H * 4); }
+    comp.buf.fill(0); comp.W = W; comp.H = H;
+  }
+  function rgb(c) { return hex(c) || [255, 0, 255]; }
+  function rgba(c) { var h = hex(c); if (h) return [h[0], h[1], h[2], 1]; var m = /rgba?\([^)]*,\s*([\d.]+)\s*\)/.exec(c || ""); var r = rgb(c); return [r[0], r[1], r[2], m ? +m[1] : 1]; }
+  function blend(buf, j, c, a) {
+    var da = buf[j + 3], oa = a + da * (1 - a); if (oa <= 0) return;
+    var k = da * (1 - a);
+    buf[j] = (c[0] * a + buf[j] * k) / oa; buf[j + 1] = (c[1] * a + buf[j + 1] * k) / oa; buf[j + 2] = (c[2] * a + buf[j + 2] * k) / oa; buf[j + 3] = oa;
+  }
+  // paint mask m in colour (alpha = smoothstep around 0.5), times fog, times kAlpha
+  function compMask(m, colour, soft, fog, kAlpha, e0, e1) {
+    var c = rgba(colour), buf = comp.buf, lo = e0 == null ? 0.5 - soft : e0, hi = e1 == null ? 0.5 + soft : e1, ka = (kAlpha == null ? 1 : kAlpha) * c[3];
+    if (ka <= 0) return;
+    for (var i = 0, j = 0; i < m.length; i++, j += 4) {
+      var a = smoothstep(lo, hi, m[i]) * ka; if (fog) a *= fog[i];
+      if (a <= 0.003) continue;
+      blend(buf, j, c, a);
+    }
+  }
+  // same, but the mask is shifted by (dx, dy) mask px and clipped to "clip" (canopy shading / lit crowns)
+  function compShift(m, colour, soft, fog, kAlpha, dx, dy, clip) {
+    var c = rgba(colour), buf = comp.buf, W = comp.W, H = comp.H, ka = (kAlpha == null ? 1 : kAlpha) * c[3];
+    if (ka <= 0) return;
+    for (var y = 0; y < H; y++) {
+      var sy = y - dy; if (sy < 0 || sy >= H) continue;
+      for (var x = 0; x < W; x++) {
+        var sx = x - dx; if (sx < 0 || sx >= W) continue;
+        var i = y * W + x, si = sy * W + sx;
+        var a = smoothstep(0.5 - soft, 0.5 + soft, m[si]) * ka * smoothstep(0.5 - soft, 0.5 + soft, clip[i]); if (fog) a *= fog[i];
+        if (a <= 0.003) continue;
+        blend(buf, i * 4, c, a);
+      }
+    }
+  }
+  function compEnd(g, pad, R, w, h) {
+    var d = comp.img.data, buf = comp.buf;
+    for (var j = 0; j < buf.length; j += 4) { d[j] = buf[j]; d[j + 1] = buf[j + 1]; d[j + 2] = buf[j + 2]; d[j + 3] = buf[j + 3] * 255; }
+    comp.cv.getContext("2d").putImageData(comp.img, 0, 0);
+    g.drawImage(comp.cv, -pad * R, -pad * R, (w + 2 * pad) * R, (h + 2 * pad) * R);
+  }
+
+  function buildPainted(g, cv, world, R, T, pal, C) {
+    var P = C.painted, K = paintColours(pal, C, world.palette), pad = layer.pad, w = world.w, h = world.h;
+    var S = Math.max(3, Math.min(12, P.maskPx || 8)), W = (w + 2 * pad) * S, H = (h + 2 * pad) * S;
+    var blurR = Math.max(1, Math.round((P.smoothTiles == null ? 0.55 : P.smoothTiles) * S)), soft = P.edgeSoft == null ? 0.12 : P.edgeSoft;
+    var all = revealAll(world), ex = world.explored, tiles = world.tiles;
+    function seen(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return false; return all || !!(ex && ex[y * w + x]); }
+    function tt(x, y) { return tiles[y * w + x]; }
+    function isFloor(t) { return t === T.FLOOR || t === T.PATH || t === T.EXIT; }
+    // fog of war: explored coverage, blurred so the edge fades out softly
+    var fog = null, q;
+    if (!all) {
+      fog = tileMask(w, h, pad, S, function (x, y) { return !!(ex && ex[y * w + x]); }, Math.max(1, Math.round((P.fogTiles || 1.6) * S / 2)));
+      var inner = P.fogInner == null ? 0.55 : P.fogInner;
+      for (q = 0; q < fog.length; q++) fog[q] = smoothstep(0.02, inner, fog[q]);
+    }
+    var M = {
+      seen: tileMask(w, h, pad, S, function (x, y) { return seen(x, y); }, blurR),
+      floor: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && (isFloor(tt(x, y)) || tt(x, y) === T.LAVA); }, blurR),
+      floorAlt: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && isFloor(tt(x, y)) && (x * 7 + y * 13) % 5 === 0; }, blurR + Math.round(S * 0.6)),
+      path: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && tt(x, y) === T.PATH; }, blurR),
+      exit: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && tt(x, y) === T.EXIT; }, blurR),
+      lava: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && tt(x, y) === T.LAVA; }, blurR),
+      tree: treeMask(w, h, pad, S, function (x, y) { return seen(x, y) && tt(x, y) === T.TREE; }, blurR, P.trees || {}),
+      rock: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && tt(x, y) === T.ROCK; }, blurR),
+      bld: tileMask(w, h, pad, S, function (x, y) { return seen(x, y) && tt(x, y) === T.BUILDING; }, Math.max(1, Math.round(blurR * 0.6)))
+    };
+    function any(m) { for (var i = 0; i < m.length; i++) if (m[i] > 0.5) return true; return false; }
+    compStart(W, H);
+    // explored ground mass (walls, trees, rocks, buildings sit in it as darker earth), then the walkable floor
+    compMask(M.seen, K.wallFill, soft, fog);
+    compMask(M.floor, K.floor, soft, fog);
+    if (!M.floorAlt.empty) compMask(M.floorAlt, K.floorLight, soft, fog, 0.55);
+    if (!M.path.empty) compMask(M.path, K.path, soft, fog);
+    if (!M.exit.empty && any(M.exit)) compMask(M.exit, K.exitFill, soft, fog, 0.85);
+    if (!M.lava.empty && any(M.lava)) { compMask(M.lava, K.lava, soft, fog); compMask(M.lava, K.lavaCore, soft, fog, 0.35); }
+    // soft dark edge where walkable ground meets walls / the outside, so paths read at a glance
+    var FE = P.floorEdge;
+    if (FE && FE.alpha !== 0) {
+      var em = new Float32Array(M.floor.length);
+      for (q = 0; q < em.length; q++) { var f0 = M.floor[q]; em[q] = 4 * f0 * (1 - f0); }
+      compMask(em, FE.colour || "rgba(20,12,6,0.55)", soft, fog, FE.alpha == null ? 0.7 : FE.alpha, 0.25, 0.9);
+    }
+    // trees: painted canopy clumps; a darker copy shifted down-right shows as shading, a lighter crown up-left
+    var TR = P.trees || {}, RK = P.rocks || {}, BD = P.buildings || {};
+    var sd = Math.round((TR.shadeShift == null ? 0.22 : TR.shadeShift) * S), cd = Math.round((TR.crownShift == null ? -0.18 : TR.crownShift) * S);
+    if (!M.tree.empty) {
+      compMask(M.tree, TR.base === "canopy" ? K.treeCanopy : K.tree, soft, fog);
+      compShift(M.tree, K.tree, soft, fog, TR.shadeAlpha == null ? 0.55 : TR.shadeAlpha, sd, sd, M.tree);
+      compShift(M.tree, mix(K.treeCanopy, "#ffffff", 0.22), soft, fog, TR.crownAlpha == null ? 0.5 : TR.crownAlpha, cd, cd, M.tree);
+    }
+    // rocks: grey boulders, shaded lower-right, lit upper-left
+    var rs = Math.round((RK.shadeShift == null ? 0.2 : RK.shadeShift) * S), rl = Math.round((RK.lightShift == null ? -0.2 : RK.lightShift) * S);
+    if (!M.rock.empty) {
+      compMask(M.rock, K.rock, soft, fog);
+      compShift(M.rock, mix(K.rock, "#000000", 0.45), soft, fog, RK.shadeAlpha == null ? 0.45 : RK.shadeAlpha, rs, rs, M.rock);
+      compShift(M.rock, K.rockLight, soft, fog, RK.lightAlpha == null ? 0.55 : RK.lightAlpha, rl, rl, M.rock);
+    }
+    // buildings: dark roof edge (eave) with a terracotta roof inside
+    if (!M.bld.empty) {
+      var bs = Math.round((BD.shadowShift == null ? 0.25 : BD.shadowShift) * S);
+      compShift(M.bld, BD.shadow || "#000000", soft, fog, BD.shadowAlpha == null ? 0.35 : BD.shadowAlpha, bs, bs, M.seen);
+      compMask(M.bld, K.buildingRoof, soft, fog);
+      var innerB = BD.inner || [0.74, 0.9];
+      compMask(M.bld, K.building, soft, fog, 1, innerB[0], innerB[1]);
+    }
+    compEnd(g, pad, R, w, h);
+    layer.paintMasks = null;
   }
 
   // ---- terrain layer ----
@@ -53,6 +255,7 @@
     var cv = (layer.canvas && layer.canvas.width === (w + 2 * pad) * R && layer.canvas.height === (h + 2 * pad) * R) ? layer.canvas : mk((w + 2 * pad) * R, (h + 2 * pad) * R);
     var g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     g.translate(pad * R, pad * R);
+    if (painted(C)) { buildPainted(g, cv, world, R, T, pal, C); layer.canvas = cv; layer.world = world; layer.res = R; layer.builds++; stat.builds++; return; }
     var all = revealAll(world), ex = world.explored, tiles = world.tiles;
     function seen(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return false; return all || !!(ex && ex[y * w + x]); }
     function tile(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return T.WALL; return tiles[y * w + x]; }
@@ -204,13 +407,45 @@
     var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   }
-  function marker(g, m, x, y, px, scale, pulse, fillOverride) {
+  var iconCtx = null; // {atlas, C, name} set while drawing markers in painted mode
+  function marker(g, m, x, y, px, scale, pulse, fillOverride, iconName) {
     var sz = (m.size || 4) * px * scale * (1 + (m.pulse ? m.pulse * pulse : 0));
+    if (iconCtx && iconName && !(fillOverride && iconName === "shrine")) {
+      var rc = iconRect(iconCtx.C, iconName);
+      if (rc) {
+        var I = iconCtx.C.painted.icons, isz = sz * (I.scale || 2.4) / 2 * 1.0;
+        if (m.glow) glow(g, x, y, sz * 2.1, m.glow);
+        drawIcon(g, iconCtx.atlas, rc, x, y, sz * (I.scale || 2.4) * 0.5, 0);
+        return;
+      }
+    } else if (iconCtx && iconName === "shrine" && fillOverride) {
+      var rc2 = iconRect(iconCtx.C, "shrineUsed");
+      if (rc2) { drawIcon(g, iconCtx.atlas, rc2, x, y, sz * (iconCtx.C.painted.icons.scale || 2.4) * 0.5, 0); return; }
+    }
     if (m.glow) glow(g, x, y, sz * 2.1, m.glow);
     g.save(); g.translate(x, y); g.scale(sz, sz);
     shapePath(g, m.shape, 0);
     g.lineJoin = "round"; g.lineWidth = 2.2 * px / sz; g.strokeStyle = m.stroke || "#000";
     g.stroke(); g.fillStyle = fillOverride || m.fill; g.fill("evenodd");
+    g.restore();
+  }
+
+
+  // ---- v93d painted marker sprites ----
+  function iconAtlas(C) {
+    var I = C.painted && C.painted.icons; if (!painted(C) || !I || I.enabled === false || !I.src) return null;
+    return img(I.src);
+  }
+  function iconRect(C, name) {
+    var I = C.painted.icons, key = (I.map && I.map[name]) || name;
+    return I.rects && I.rects[key];
+  }
+  // draws the sprite centred at x,y; size = marker radius in device px; rot in radians
+  function drawIcon(g, atlas, rc, x, y, size, rot, alpha) {
+    var h = size * 2, w = h * rc[2] / rc[3];
+    g.save(); g.translate(x, y); if (rot) g.rotate(rot);
+    if (alpha != null) g.globalAlpha = alpha;
+    g.drawImage(atlas, rc[0], rc[1], rc[2], rc[3], -w / 2, -h / 2, w, h);
     g.restore();
   }
 
@@ -293,7 +528,8 @@
     function toScreen(x, y) { var dx = x - fx, dy = y - fy; return [cx + (M.a * dx + M.c * dy) * s, cy + (M.b * dx + M.d * dy) * s]; }
     var inset = 3 * px;
     function vis(p, m) { return p[0] > inset && p[0] < mapW - inset && p[1] > inset && p[1] < H - inset; }
-    var used = {};
+    var used = {}, atlas = iconAtlas(C);
+    iconCtx = atlas ? { atlas: atlas, C: C } : null;
     var rev = revealAll(world), ex = world.explored, vs = world.visible;
     g.save(); g.beginPath(); g.rect(0, 0, mapW, H); g.clip();
     // props
@@ -309,7 +545,7 @@
       var m = C.markers[key];
       for (i = 0; i < list.length; i++) {
         u = list[i]; p = toScreen(u.x, u.y); if (!vis(p)) continue;
-        marker(g, m, p[0], p[1], px, scale, pulse, key === "shrine" && u.used ? m.usedFill : null);
+        marker(g, m, p[0], p[1], px, scale, pulse, key === "shrine" && u.used ? m.usedFill : null, key);
         used[key] = (used[key] || 0) + 1;
       }
     }
@@ -323,13 +559,13 @@
     }
     ["normal", "champion", "elite", "boss"].forEach(function (rk) {
       var mm = C.monsters[rk], L = rank[rk];
-      for (var j = 0; j < L.length; j++) { var pp = toScreen(L[j].x, L[j].y); if (!vis(pp)) continue; marker(g, mm, pp[0], pp[1], px, scale, pulse); used[rk] = (used[rk] || 0) + 1; }
+      for (var j = 0; j < L.length; j++) { var pp = toScreen(L[j].x, L[j].y); if (!vis(pp)) continue; marker(g, mm, pp[0], pp[1], px, scale, pulse, null, rk); used[rk] = (used[rk] || 0) + 1; }
     });
     // quest target: star on the map, or an arrow on the rim pointing at it
     var qt = root.ABQuestUi && ABQuestUi.minimapTarget && ABQuestUi.minimapTarget();
     if (qt && isFinite(qt.x) && isFinite(qt.y)) {
       var Q = C.quest, qp = toScreen(qt.x, qt.y), ins = (Q.edgeInset || 7) * px;
-      if (qp[0] > ins && qp[0] < mapW - ins && qp[1] > ins && qp[1] < H - ins) { marker(g, Q, qp[0], qp[1], px, scale, pulse); used.quest = 1; }
+      if (qp[0] > ins && qp[0] < mapW - ins && qp[1] > ins && qp[1] < H - ins) { marker(g, Q, qp[0], qp[1], px, scale, pulse, null, "quest"); used.quest = 1; }
       else {
         var ang = Math.atan2(qp[1] - cy, qp[0] - cx), ex2 = Math.cos(ang), ey2 = Math.sin(ang);
         var kx = ex2 ? (ex2 > 0 ? mapW - ins - cx : ins - cx) / ex2 : 1e9, ky = ey2 ? (ey2 > 0 ? H - ins - cy : ins - cy) / ey2 : 1e9, kk = Math.min(kx, ky);
@@ -344,6 +580,15 @@
     var sx = M.a * fdx + M.c * fdy, sy = M.b * fdx + M.d * fdy, sa = Math.atan2(sy, sx);
     glow(g, pp0[0], pp0[1], P.size * px * P.glowRadius, P.glow);
     if (P.ring) { g.lineWidth = 1.2 * px; g.strokeStyle = P.ring; g.beginPath(); g.arc(pp0[0], pp0[1], P.size * px * P.ringRadius * (1 + 0.05 * pulse), 0, TAU); g.stroke(); }
+    var prc = iconCtx && iconRect(C, "player");
+    if (prc) {
+      var psz = P.size * px * (C.painted.icons.playerScale || 1.25);
+      drawIcon(g, iconCtx.atlas, prc, pp0[0], pp0[1], psz, sa + Math.PI / 2);
+      g.restore(); iconCtx = null;
+      if (legendW) drawLegend(g, mapW, W, H, dpr, C, used);
+      finishStats(full, fit, used, s, dpr, W, H, fx, fy, pp0, legendW);
+      return;
+    }
     g.save(); g.translate(pp0[0], pp0[1]); g.rotate(sa + Math.PI / 2); var ps = P.size * px; g.scale(ps, ps);
     g.beginPath(); g.moveTo(0, -1.1); g.lineTo(0.78, 0.85); g.lineTo(0, 0.42); g.lineTo(-0.78, 0.85); g.closePath();
     g.lineJoin = "round"; g.lineWidth = P.strokeWidth * px / ps; g.strokeStyle = P.stroke; g.stroke(); g.fillStyle = P.fill; g.fill();
@@ -351,6 +596,10 @@
     g.restore();
 
     if (legendW) drawLegend(g, mapW, W, H, dpr, C, used);
+    iconCtx = null;
+    finishStats(full, fit, used, s, dpr, W, H, fx, fy, pp0, legendW);
+  }
+  function finishStats(full, fit, used, s, dpr, W, H, fx, fy, pp0, legendW) {
     var rec = full ? (stat.full = stat.full || {}) : stat;
     rec.mode = full ? "full" : (fit ? "fit" : "follow"); rec.markers = used; rec.s = s / dpr; rec.dpr = dpr; rec.w = W; rec.h = H; rec.focus = [fx, fy];
     rec.player = pp0.map(function (v) { return v / dpr; }); rec.legend = !!legendW;
@@ -358,6 +607,7 @@
 
   function drawLegend(g, x0, W, H, dpr, C, used) {
     var K = C.terrain, L = C.legend || [], T = C.text || {}, px = dpr, fs = (C.full.legendFont || 11.5) * px;
+    var atlasL = iconAtlas(C); iconCtx = atlasL ? { atlas: atlasL, C: C } : null;
     var rows = []; L.forEach(function (k) {
       if (k === "player") rows.push(["player", T.player || "You"]);
       else if (k === "unexplored") rows.push(["unexplored", T.unexplored || "Unexplored"]);
@@ -372,9 +622,11 @@
     rowH = Math.min(21 * px, (H - 2 * pad) / perCol);
     for (var i = 0; i < rows.length; i++) {
       var col = Math.floor(i / perCol), row = i % perCol, x = x0 + pad + col * colW, y = pad + rowH * (row + 0.5), k = rows[i][0], ix = x + 9 * px;
-      if (k === "player") { g.save(); g.translate(ix, y); g.scale(7.5 * px, 7.5 * px); g.beginPath(); g.moveTo(0, -1.1); g.lineTo(0.78, 0.85); g.lineTo(0, 0.42); g.lineTo(-0.78, 0.85); g.closePath(); g.lineJoin = "round"; g.lineWidth = 1.5 / 7.5; g.strokeStyle = C.player.stroke; g.stroke(); g.fillStyle = C.player.fill; g.fill(); g.restore(); }
+      var lrc = iconCtx && k !== "unexplored" && iconRect(C, k);
+      if (lrc) { drawIcon(g, iconCtx.atlas, lrc, ix, y, 8 * px, 0); }
+      else if (k === "player") { g.save(); g.translate(ix, y); g.scale(7.5 * px, 7.5 * px); g.beginPath(); g.moveTo(0, -1.1); g.lineTo(0.78, 0.85); g.lineTo(0, 0.42); g.lineTo(-0.78, 0.85); g.closePath(); g.lineJoin = "round"; g.lineWidth = 1.5 / 7.5; g.strokeStyle = C.player.stroke; g.stroke(); g.fillStyle = C.player.fill; g.fill(); g.restore(); }
       else if (k === "unexplored") { g.fillStyle = K.void; g.fillRect(ix - 8 * px, y - 6 * px, 16 * px, 12 * px); g.strokeStyle = K.frontier; g.lineWidth = px; g.strokeRect(ix - 8 * px, y - 6 * px, 16 * px, 12 * px); g.fillStyle = "#e9dcc3"; }
-      else { var m = k === "quest" ? C.quest : (C.monsters[k] || C.markers[k]); marker(g, m, ix, y, px, C.full.legendMarkerScale || 1.6, 0); }
+      else { var m = k === "quest" ? C.quest : (C.monsters[k] || C.markers[k]); marker(g, m, ix, y, px, C.full.legendMarkerScale || 1.6, 0, null, k); }
       g.fillStyle = "#e9dcc3"; g.fillText(rows[i][1], ix + 14 * px, y + 0.5 * px);
     }
     g.restore();
