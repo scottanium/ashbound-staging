@@ -6,6 +6,17 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93b": {
+   "title": "What's new in v93b",
+   "intro": "Every skill now has its own painted icon.",
+   "lookAt": [
+    {
+     "what": "Skill icons",
+     "where": "Open the skill trees for any class.",
+     "feel": "25 skills that used to borrow another skill's picture, such as Deep Brand, Iron Call, Open Vein, Resonance, Binding Shard and Barbs, now have their own painted icons."
+    }
+   ]
+  },
   "v93a": {
    "title": "What's new in v93a",
    "intro": "More placeholder figures now have real art: the Training Dummy, the Reed Caller's servants, and Voss the Test Vendor.",
