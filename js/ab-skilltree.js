@@ -1232,7 +1232,7 @@
   function rankLines(d, rank) {
     let lines = [];
     if (d.tree) { lines.push(fillParams(d, d.about || "", rank)); for (const n of d.notes || []) lines.push(fillParams(d, (root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n, rank)); }
-    else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } lines = (lines || []).map((l) => (typeof l === "string" && /\{(duration|radius|vigilAr)\}/.test(l)) ? fillParams(d, l, rank) : l); }
+    else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } lines = (lines || []).map((l) => (typeof l === "string" && /\{(duration|radius|vigilAr|every|holdSec|holdPct|holdSlowPct)\}/.test(l)) ? fillParams(d, l, rank) : l); }
     const p = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
     if (p && d && d.id) {
       const v = volleyLine(p, d.id);
