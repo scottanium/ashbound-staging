@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v92w", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v92x", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v92x: staging build = v92w + Hymn/Call own generator (The Swell / Whistle) so a 1-point dip no longer beats single-50. Saves and SAVE_VERSION 9 unchanged; testKit on. Rollback: rollback-v92w.
 // v92w: staging build = v92v + gem/socket tooltips show the value a gem really gives in that item (flat elemental adds capped at the weapon hit, gear +Focus capped at 25), cap named only when it bites; gem values unchanged (TTPC-217). Saves and SAVE_VERSION 9 unchanged; testKit on. Rollback: rollback-v92v.
 // v92v: staging build = v92s + class passives for the other four classes (Scott pt1692u), same data-driven mechanism as v92u. Saves and SAVE_VERSION 9 unchanged; testKit on. Stats/damage simmed (docs/CLASSPASS2-v92v.md). Rollback: rollback-v92s.
 // v92s: sockets and Cube (TTPC-165): Socket button on the item box of items with an open socket opens a gem/rune picker with each gem's effect for that item; socket row shows empty and filled sockets; tapping a filled socket takes the gem out (free). The Cube is its own station in every town; the Forge loses its Box tab. js/ab-socket.js, data/socketing.json. No stat or damage change to gem values. Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92s.
