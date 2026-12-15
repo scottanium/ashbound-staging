@@ -1,3 +1,4 @@
+// v92q: class weapon token merchant (Class Tokens tab at the town vendor; js/ab-tokens.js, data/token-merchant.json).
 // v92p: boot splash until UI skins, HUD art and HUD layout are ready; "Updating…" + one reload when a new version is found; files revalidated past the HTTP cache (js/ab-boot.js, data/boot.json, index.html). Bumps the sw cache via config.js VERSION v92p.
 // v92o: staging build = v92n + Chanter Hymn tree pass (Tink, docs/HYMN-v92o.md): Quiet Room rings lightning every 1s while it lasts (js/ab-tree-chanter.js, data/skills.json, data/tune.json coreSkillPct.quiet_room 130), Iron Hymn hold (less damage taken, more vs slowed foes; buff iron_hymn_hold, data/ui.json icon), Dirge Weight 80 -> 50 (data/skilltrees-chanter.json), skill notes fill {every}/{hold*} (js/ab-skilltree.js). Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92o. Rollback: rollback-v92n.
 // v92n: staging build = v92m1 hotfix + no movement speed ramp (data/feel.json movement.accel 100000; attack commit pause unchanged) + damage numbers restyle (data/hitfx.json numbers; js/ab-hitfx.js; index.html float spawn/draw + Settings Damage Numbers Full/Small/Off). Saves and SAVE_VERSION 9 unchanged. Bumps the sw cache via config.js VERSION v92n. Rollback: rollback-v92m1.
@@ -280,6 +281,8 @@ self.addEventListener('install', (event) => {
     './js/ab-hudarc.js',
     './js/ab-hudedit.js',
     './js/ab-repair.js',
+    './js/ab-tokens.js',
+    './data/token-merchant.json',
     './js/ab-questui.js',
     './js/ab-minimap.js',
     './js/ab-skillbar.js',
