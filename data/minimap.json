@@ -257,5 +257,231 @@
     "player": "You",
     "unexplored": "Unexplored",
     "caption": "Dark ground is still unknown."
+  },
+  "painted": {
+    "about": "v93d painted mini map. Terrain is painted from smoothed tile masks (round corners, soft edges, no tile grid), colours come from the zone palette (palettes), the unexplored edge fades like fog, and markers are painted icon sprites from assets/minimap/markers.webp (icons). Everything is baked once per zone / exploration change; each frame is still a few drawImage calls. enabled false = the v91j vector look.",
+    "enabled": true,
+    "maskPx": 5,
+    "smoothTiles": 0.55,
+    "edgeSoft": 0.12,
+    "fogTiles": 1.6,
+    "fogInner": 0.55,
+    "palettes": {
+      "default": {
+        "floor": "#8a765b",
+        "floorLight": "#96826a",
+        "path": "#b39a74",
+        "wall": "#2a2019",
+        "tree": "#2c4a35",
+        "treeCanopy": "#4d7a52",
+        "rock": "#6a645b",
+        "building": "#b5603c",
+        "buildingRoof": "#6a3626"
+      }
+    },
+    "paletteMix": {
+      "floor": 0.45,
+      "wall": 0.5,
+      "tree": 0.6,
+      "rock": 0.6,
+      "path": 0.5
+    },
+    "shade": {
+      "wallDrop": "rgba(0,0,0,0.45)",
+      "wallDropTiles": 0.35,
+      "buildingDrop": "rgba(0,0,0,0.4)"
+    },
+    "frame": {
+      "enabled": true,
+      "src": "assets/minimap/frame.webp",
+      "band": 7,
+      "corner": 18,
+      "slice": 26,
+      "border": 11,
+      "outset": 4
+    },
+    "trees": {
+      "base": "canopy",
+      "shade": "tree",
+      "shadeAlpha": 0.55,
+      "shadeShift": 0.22,
+      "crownAlpha": 0.5,
+      "crownShift": -0.18,
+      "blurExtra": 0.1,
+      "closeTiles": 0.8,
+      "grow": 0.1
+    },
+    "rocks": {
+      "lightAlpha": 0.55,
+      "lightShift": -0.2,
+      "shadeAlpha": 0.45,
+      "shadeShift": 0.2
+    },
+    "buildings": {
+      "shadowAlpha": 0.45,
+      "shadowShift": 0.25,
+      "inner": [
+        0.74,
+        0.9
+      ]
+    },
+    "floorEdge": {
+      "colour": "rgba(20,12,6,0.55)",
+      "width": 0.9,
+      "alpha": 0.7
+    },
+    "icons": {
+      "about": "Painted marker sprites in assets/minimap/markers.webp. icon = marker kind -> cell name; scale multiplies the marker size from the sections above. Missing atlas = the v91j vector shapes.",
+      "enabled": true,
+      "src": "assets/minimap/markers.webp",
+      "rects": {
+        "player": [
+          0,
+          0,
+          72,
+          72
+        ],
+        "exit": [
+          72,
+          0,
+          72,
+          72
+        ],
+        "gate": [
+          144,
+          0,
+          72,
+          72
+        ],
+        "entry": [
+          216,
+          0,
+          72,
+          72
+        ],
+        "waypoint": [
+          288,
+          0,
+          72,
+          72
+        ],
+        "stash": [
+          360,
+          0,
+          72,
+          72
+        ],
+        "vendor": [
+          0,
+          72,
+          72,
+          72
+        ],
+        "fountain": [
+          72,
+          72,
+          72,
+          72
+        ],
+        "rift": [
+          144,
+          72,
+          72,
+          72
+        ],
+        "kiln": [
+          216,
+          72,
+          72,
+          72
+        ],
+        "shrine": [
+          288,
+          72,
+          72,
+          72
+        ],
+        "shrineUsed": [
+          360,
+          72,
+          72,
+          72
+        ],
+        "npc": [
+          0,
+          144,
+          72,
+          72
+        ],
+        "quest": [
+          72,
+          144,
+          72,
+          72
+        ],
+        "event": [
+          144,
+          144,
+          72,
+          72
+        ],
+        "eventWarn": [
+          216,
+          144,
+          72,
+          72
+        ],
+        "boss": [
+          288,
+          144,
+          72,
+          72
+        ],
+        "elite": [
+          360,
+          144,
+          72,
+          72
+        ],
+        "champion": [
+          0,
+          216,
+          72,
+          72
+        ],
+        "normal": [
+          72,
+          216,
+          72,
+          72
+        ]
+      },
+      "scale": 3.7,
+      "map": {
+        "player": "player",
+        "exit": "exit",
+        "gate": "gate",
+        "entry": "entry",
+        "waypoint": "waypoint",
+        "stash": "stash",
+        "vendor": "vendor",
+        "fountain": "fountain",
+        "rift": "rift",
+        "kiln": "kiln",
+        "shrine": "shrine",
+        "shrineUsed": "shrineUsed",
+        "npc": "npc",
+        "quest": "quest",
+        "event": "event",
+        "eventWarn": "eventWarn",
+        "boss": "boss",
+        "elite": "elite",
+        "champion": "champion",
+        "normal": "normal"
+      },
+      "shadow": "rgba(0,0,0,0.45)",
+      "shadowOffset": 0.9,
+      "playerScale": 1.3
+    }
   }
 }

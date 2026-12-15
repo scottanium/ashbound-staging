@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93d": {
+   "title": "What's new in v93d",
+   "intro": "The mini map is redrawn in the painted style of the rest of the game.",
+   "lookAt": [
+    {
+     "what": "Mini map",
+     "where": "Look at the mini map in the top-right corner in town, in Cinderwood and in a rift.",
+     "feel": "Soft painted ground in each zone's colours, rounded roofs, trees and rocks, a soft fog edge where the land is still unknown, and a gold and bronze frame. Same size and corner as before."
+    },
+    {
+     "what": "Mini map markers",
+     "where": "Town: the stash, vendors, well, waypoint, rift portal and exits. Outside: shrines, the way back, monsters and the boss.",
+     "feel": "Each marker is a small painted icon: a chest for the stash, a coin for vendors, a stone well, gold arches for exits, a swirling portal, a horned skull for a boss. You are a painted arrow that points where you face."
+    },
+    {
+     "what": "Journal map",
+     "where": "Open Journal, then Map.",
+     "feel": "The whole zone uses the same painted terrain and the legend shows the painted icons."
+    }
+   ]
+  },
   "v93c": {
    "title": "What's new in v93c",
    "intro": "Ashen uniques now have their own burnt, ember-cracked item pictures.",
