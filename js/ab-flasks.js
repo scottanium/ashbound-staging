@@ -510,3 +510,257 @@
     tick: tick, ready: ready
   };
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* ===== v93f (TTPC-181): Diablo 3 style default cooldown potion. Data: data/potion.json. =====
+   When data/potion.json is present and enabled, the one HUD potion button (#flask-life) is a cooldown potion:
+   tap = heal healPct of max life at once, then cooldownSec cooldown (player.flaskCd.life, saved as before) with a clock sweep.
+   No charges: be() in index.html asks dropOff() and makes no potions, so nothing drops and stalls sell none; add() refuses potions.
+   Old saved potions are cashed for their sell value (belt, pack, stash, stash tabs, cube, shop, ground, shared stash).
+   Unique flasks (later): flaskSlot in data/potion.json; slotEffect() is the one place a flask can replace the default heal. */
+(function (root) {
+  "use strict";
+  var F = root.ABFlasks;
+  if (!F) return;
+  function P() { return (root.ASHBOUND_DATA && root.ASHBOUND_DATA.potion) || null; }
+  function on() { var p = P(); return !!(p && p.enabled !== false); }
+  function num(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function healPct() { var v = num(P() && P().healPct, 0.4); return v > 1 ? v / 100 : v; }
+  function cdSec() { return Math.max(0.5, num(P() && P().cooldownSec, 30)); }
+  function flaskMul() { try { return root.ABTtpc && ABTtpc.flaskMul ? (+ABTtpc.flaskMul() || 0) : 1; } catch (e) { return 1; } }
+  /* later unique flasks: returns the equipped flask's effect, or null for the default heal */
+  function slotEffect(player) {
+    var fs = P() && P().flaskSlot;
+    if (!fs || !fs.enabled) return null;
+    var id = (player && player.flaskSlot) || fs.default || null;
+    return id && fs.flasks && fs.flasks[id] ? fs.flasks[id] : null;
+  }
+  function healAmount(player, sheet) {
+    var fx = slotEffect(player);
+    var pct = fx && fx.healPct != null ? num(fx.healPct, healPct()) : healPct();
+    if (pct > 1) pct /= 100;
+    return Math.max(0, Math.round(pct * ((sheet && sheet.life) || 0) * flaskMul()));
+  }
+  function cdLeft(player) { return player && player.flaskCd && player.flaskCd.life > 0 ? player.flaskCd.life : 0; }
+  function fmtAmt(n) { n = Math.round(n); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function fmtPct(p) { var n = Math.round(p * 1000) / 10; return String(n); }
+  function fill(tpl, map) { return String(tpl || "").replace(/\{(\w+)\}/g, function (_, k) { return map[k] != null ? map[k] : ""; }); }
+  function txt(k, map) { var t = (P() && P().text) || {}; return fill(t[k] || "", map || {}); }
+
+  var orig = { use: F.use, paint: F.paint, migrate: F.migrate, add: F.add, takeLoot: F.takeLoot, fresh: F.fresh,
+    shouldAutoPick: F.shouldAutoPick, vacuumBag: F.vacuumBag, fillBelt: F.fill, room: F.room, cashMana: F.cashMana };
+
+  function cdUse(player, sheet) {
+    if (!player || !sheet || !(player.hp > 0)) return { ok: false };
+    var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
+    if (cd.life > 0) return { ok: false, reason: "cooldown", left: cd.life, toast: txt("notReady", { s: Math.ceil(cd.life) }) };
+    if (P().drinkAtFullLife === false && player.hp >= sheet.life) return { ok: false, reason: "full", toast: txt("fullLife") };
+    var amt = healAmount(player, sheet);
+    var before = player.hp;
+    player.hp = Math.min(sheet.life, player.hp + amt);
+    if (player.flaskHot) player.flaskHot.life = { left: 0, perSec: 0, overSec: 0 };
+    cd.life = cdSec();
+    player.potionCdTotal = cd.life;
+    return { ok: true, kind: "life", amount: amt, healed: Math.round(player.hp - before), instant: amt, over: 0, overSec: 0, cooldown: true };
+  }
+  F.use = function (player, sheet, index) {
+    if (!on()) return orig.use.apply(this, arguments);
+    var mana = (index === 2 || index === 3 || index === "2" || index === "3" || index === "mana");
+    if (mana) return { ok: false, reason: "off" };
+    return cdUse(player, sheet);
+  };
+
+  // ---- old potions -> sell value -------------------------------------------------------------------------------------
+  function isPot(it) { return !!(it && it.rarity === "potion"); }
+  function cashList(list) {
+    if (!Array.isArray(list)) return 0;
+    var gold = 0, keep = [], i;
+    for (i = 0; i < list.length; i++) { if (isPot(list[i])) gold += F.sellGold(list[i]); else keep.push(list[i]); }
+    if (keep.length !== list.length) { list.length = 0; for (i = 0; i < keep.length; i++) list.push(keep[i]); }
+    return gold;
+  }
+  function cashOld(player, world) {
+    if (!on() || !player) return { gold: 0 };
+    var gold = 0, i;
+    if (Array.isArray(player.belt)) for (i = 0; i < player.belt.length; i++) {
+      if (isPot(player.belt[i])) { gold += F.sellGold(player.belt[i]); player.belt[i] = null; }
+    }
+    if (player.inventory) gold += cashList(player.inventory.items);
+    if (player.stash) gold += cashList(player.stash.items);
+    if (player.stashTabs && Array.isArray(player.stashTabs.tabs)) player.stashTabs.tabs.forEach(function (tab) { if (tab && tab !== player.stash) gold += cashList(tab.items); });
+    if (player.cube) gold += cashList(player.cube.items);
+    if (Array.isArray(player.shop)) {
+      var keep = [];
+      for (i = 0; i < player.shop.length; i++) { var row = player.shop[i]; if (row && isPot(row.item)) continue; keep.push(row); }
+      player.shop = keep;
+    }
+    if (world && Array.isArray(world.loots)) {
+      var kl = [];
+      for (i = 0; i < world.loots.length; i++) { if (world.loots[i] && isPot(world.loots[i].item)) continue; kl.push(world.loots[i]); }
+      world.loots = kl;
+    }
+    if (gold > 0) player.gold = (player.gold || 0) + gold;
+    return { gold: gold };
+  }
+  F.cashOld = cashOld;
+  F.migrate = function (player) {
+    var r = orig.migrate.apply(this, arguments);
+    if (on()) cashOld(player, null);
+    return r;
+  };
+  F.cashMana = function (player, world) {
+    var r = orig.cashMana.apply(this, arguments);
+    if (on()) cashOld(player, world);
+    return r;
+  };
+  F.vacuumBag = function (player) {
+    if (!on()) return orig.vacuumBag.apply(this, arguments);
+    var c = cashOld(player, null);
+    return { moved: 0, dropped: 0, sold: c.gold };
+  };
+  /* shared stash (account-wide, its own store): potions there become gold for the hero that loads next */
+  function cashShared(sh) {
+    try {
+      var cfg = P() && P().oldPotions;
+      if (!on() || !sh || !Array.isArray(sh.items) || (cfg && cfg.sharedStash === false)) return sh;
+      var gold = 0, keep = [];
+      sh.items.forEach(function (it) { if (isPot(it)) gold += F.sellGold(it); else keep.push(it); });
+      if (keep.length !== sh.items.length) {
+        sh.items = keep;
+        var pl = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
+        if (gold > 0 && pl) pl.gold = (pl.gold || 0) + gold;
+        else if (gold > 0) sh.potionGoldOwed = (sh.potionGoldOwed || 0) + gold;
+      }
+      if (sh.potionGoldOwed > 0) {
+        var p2 = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
+        if (p2) { p2.gold = (p2.gold || 0) + sh.potionGoldOwed; delete sh.potionGoldOwed; }
+      }
+    } catch (e) { /* never break loading */ }
+    return sh;
+  }
+  F.cashShared = cashShared;
+  if (root.ABLeData && root.ABLeData.migrateShared && !root.ABLeData.__potion93f) {
+    var om = root.ABLeData.migrateShared;
+    root.ABLeData.migrateShared = function (sh) { var r = om.apply(this, arguments); return cashShared(r || sh); };
+    root.ABLeData.__potion93f = true;
+  }
+
+  F.add = function (player, potion) { if (on() && isPot(potion)) return false; return orig.add.apply(this, arguments); };
+  F.room = function (player, potion) { if (on() && isPot(potion)) return 0; return orig.room.apply(this, arguments); };
+  F.shouldAutoPick = function (player, sheet, it) { if (on() && isPot(it)) return false; return orig.shouldAutoPick.apply(this, arguments); };
+  F.takeLoot = function (player, sheet, it) { if (on() && isPot(it)) return { ok: false, how: "gone" }; return orig.takeLoot.apply(this, arguments); };
+  F.fill = function (player, take) { if (on()) { cashOld(player, null); return { toast: "", filled: 0 }; } return orig.fillBelt.apply(this, arguments); };
+  F.fresh = function (make) { if (on()) return [null, null, null, null]; return orig.fresh.apply(this, arguments); };
+  F.dropOff = function () { return on(); };
+  F.cooldownOn = on;
+
+  // ---- HUD paint: clock sweep + seconds, no charge count ---------------------------------------------------------------
+  var styled = false;
+  function style() {
+    if (styled || typeof document === "undefined") return;
+    styled = true;
+    var sw = (P() && P().sweep) || {};
+    var css = "body.potion-cd #flask-life{overflow:visible}" +
+      "body.potion-cd #flask-life .flask-count{display:none !important}" +
+      "body.potion-cd #flask-life .pot-sweep{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:3;overflow:hidden;" +
+      "-webkit-mask:radial-gradient(circle,#000 98%,transparent 100%);mask:radial-gradient(circle,#000 98%,transparent 100%)}" +
+      "body.potion-cd #flask-life .pot-sweep i{position:absolute;inset:0;display:block;background:conic-gradient(from 0deg," + (sw.shade || "rgba(6,4,3,.66)") + " 0 var(--pot-left,0deg),transparent var(--pot-left,0deg) 360deg)}" +
+      "body.potion-cd #flask-life .pot-sweep b{position:absolute;left:50%;top:50%;width:2px;height:50%;margin-left:-1px;transform-origin:50% 0;background:" + (sw.edge || "rgba(255,214,150,.85)") + ";transform:rotate(var(--pot-edge,0deg));opacity:.9}" +
+      "body.potion-cd #flask-life .pot-secs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none;" +
+      "font:700 15px/1 var(--ua-title),Georgia,serif;color:#fff3dc;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 2px #000}" +
+      "body.potion-cd #flask-life.is-ready .item-ico{filter:drop-shadow(0 0 5px rgba(255,110,70,.55)) drop-shadow(0 1px 1px #000)}" +
+      "#pot-tip{position:fixed;z-index:60;pointer-events:none;max-width:260px;padding:6px 10px 7px;border-radius:6px;white-space:nowrap;" +
+      "background:linear-gradient(#2a1a10,#140b07);border:1px solid #9a7040;box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,220,160,.18);" +
+      "font:500 12px/1.35 Georgia,serif;color:#f1e2c6;text-align:center}" +
+      "#pot-tip .pt-name{font:700 13px/1.3 var(--ua-title),Georgia,serif;color:#ffd9a0;margin-bottom:1px}" +
+      "#pot-tip .pt-state{color:#c9b48c;font-size:11px}";
+    var st = document.createElement("style"); st.id = "ab-potion-css"; st.textContent = css;
+    document.head.appendChild(st);
+  }
+  function paintCd(btn, player) {
+    style();
+    var left = cdLeft(player), total = (player && player.potionCdTotal) || cdSec();
+    if (!(total > 0)) total = cdSec();
+    var frac = left > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+    var cnt = btn.querySelector(".flask-count"); if (cnt) cnt.textContent = "";
+    var sweep = btn.querySelector(".pot-sweep");
+    if (!sweep) {
+      sweep = document.createElement("span"); sweep.className = "pot-sweep"; sweep.innerHTML = "<i></i><b></b>";
+      btn.appendChild(sweep);
+      var secs = document.createElement("span"); secs.className = "pot-secs"; btn.appendChild(secs);
+    }
+    var secEl = btn.querySelector(".pot-secs");
+    sweep.style.display = left > 0 ? "" : "none";
+    sweep.style.setProperty("--pot-left", (frac * 360).toFixed(1) + "deg");
+    sweep.style.setProperty("--pot-edge", (frac * 360).toFixed(1) + "deg");
+    var showSecs = !P().sweep || P().sweep.seconds !== false;
+    secEl.textContent = left > 0 && showSecs ? String(Math.ceil(left)) : "";
+    btn.classList.toggle("is-cd", left > 0);
+    btn.classList.toggle("is-ready", !(left > 0));
+    btn.classList.remove("is-empty");
+    btn.setAttribute("data-cd", left > 0 ? left.toFixed(2) : "0");
+    btn.setAttribute("data-charges", "");
+    btn.setAttribute("data-potion", "cooldown");
+    btn.title = tipText(player, root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet);
+  }
+  F.paint = function (rootEl, player, hooks) {
+    orig.paint.apply(this, arguments);
+    if (!on() || !rootEl || !player) return;
+    if (document.body) document.body.classList.add("potion-cd");
+    var btn = rootEl.querySelector("#flask-life") || rootEl.querySelector("#belt-right .flask.life");
+    if (btn) paintCd(btn, player);
+  };
+
+  function tipText(player, sheet) {
+    var t = (P() && P().tip) || {};
+    var amt = healAmount(player, sheet), mul = flaskMul();
+    var fx = slotEffect(player);
+    var pct = fx && fx.healPct != null ? num(fx.healPct, healPct()) : healPct();
+    if (pct > 1) pct /= 100;
+    var map = { pct: fmtPct(pct * mul), amount: fmtAmt(amt), cd: String(cdSec()), mul: fmtPct(mul) };
+    return fill(mul !== 1 && t.lineMul ? t.lineMul : (t.line || "Heals {pct}% of max life ({amount}). {cd} s cooldown."), map);
+  }
+  F.tipText = tipText;
+  F.healAmount = healAmount;
+  F.cdLeft = cdLeft;
+  F.cdSec = cdSec;
+
+  // ---- tooltip on press-and-hold (a tap still drinks on finger-down, as before) ---------------------------------------
+  var tipEl = null, holdT = 0, hideT = 0, downAt = null;
+  function hideTip() { if (tipEl) tipEl.style.display = "none"; clearTimeout(hideT); }
+  function showTip(btn) {
+    var S = root.ASHBOUND && root.ASHBOUND.state; if (!S || !S.player) return;
+    style();
+    if (!tipEl) { tipEl = document.createElement("div"); tipEl.id = "pot-tip"; document.body.appendChild(tipEl); }
+    var t = (P() && P().tip) || {};
+    var left = cdLeft(S.player);
+    var state = left > 0 ? fill(t.cdLine || "Ready in {s} s.", { s: Math.ceil(left) }) : (t.readyLine || "Ready.");
+    tipEl.innerHTML = '<div class="pt-name">' + (t.name || "Healing Potion") + '</div><div class="pt-line"></div><div class="pt-state"></div>';
+    tipEl.querySelector(".pt-line").textContent = tipText(S.player, S.sheet);
+    tipEl.querySelector(".pt-state").textContent = state;
+    tipEl.style.display = "block"; tipEl.style.visibility = "hidden";
+    var r = btn.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    var x = Math.min(window.innerWidth - w - 6, Math.max(6, r.right - w));
+    var y = r.top - h - 8; if (y < 4) y = r.bottom + 8;
+    tipEl.style.left = Math.round(x) + "px"; tipEl.style.top = Math.round(y) + "px";
+    tipEl.style.visibility = "";
+    clearTimeout(hideT); hideT = setTimeout(hideTip, num(t.showMs, 3600));
+  }
+  F.showTip = showTip; F.hideTip = hideTip;
+  if (typeof document !== "undefined") {
+    document.addEventListener("pointerdown", function (e) {
+      if (!on()) return;
+      var btn = e.target && e.target.closest && e.target.closest("#flask-life");
+      hideTip();
+      if (!btn) return;
+      downAt = [e.clientX, e.clientY];
+      clearTimeout(holdT);
+      holdT = setTimeout(function () { showTip(btn); }, num(P().tip && P().tip.holdMs, 420));
+    }, true);
+    document.addEventListener("pointermove", function (e) {
+      if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 12) { clearTimeout(holdT); downAt = null; }
+    }, true);
+    var end = function () { clearTimeout(holdT); downAt = null; };
+    document.addEventListener("pointerup", end, true);
+    document.addEventListener("pointercancel", end, true);
+  }
+})(typeof window !== "undefined" ? window : globalThis);

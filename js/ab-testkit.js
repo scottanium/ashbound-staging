@@ -1205,6 +1205,7 @@
       });
       return rows;
     }
+    if (cat === "potion" && root.ABFlasks && ABFlasks.dropOff && ABFlasks.dropOff()) return rows; /* v93f: cooldown potion, the Test Vendor sells no flasks */
     if (cat === "potion") {
       /* v91c: health flasks, same tiers the town stall and ground pickups use (data/ui.json flasks.heal.tiers). They go to the belt, never the bag. */
       ((root.ABFlasks && ABFlasks.healCfg && ABFlasks.healCfg().tiers) || []).forEach(function (t) {
