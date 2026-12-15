@@ -25,7 +25,7 @@
         },
         {
           "at": 5,
-          "skill": "second_voice"
+          "skill": "whistle"
         },
         {
           "at": 10,
@@ -66,7 +66,10 @@
         "sec": 6,
         "color": "#d7f4ff"
       },
-      "sigAbout": "Glassling points your servants at Prey: the foe in front of you when you call is marked, and you and your servants hurt it more."
+      "sigAbout": "Glassling points your servants at Prey: the foe in front of you when you call is marked, and you and your servants hurt it more.",
+      "classPassive": {
+        "skill": "second_voice"
+      }
     },
     {
       "id": "tide",
@@ -89,7 +92,7 @@
         },
         {
           "at": 5,
-          "skill": "undertow"
+          "skill": "ice_lance"
         },
         {
           "at": 10,
@@ -131,7 +134,10 @@
         "slow": true,
         "color": "#9fd4ea"
       },
-      "sigAbout": "Reed Bolt Rimes a foe (slowed, easier to hurt); Tide Ring spreads it, Black Glass spends it."
+      "sigAbout": "Reed Bolt Rimes a foe (slowed, easier to hurt); Tide Ring spreads it, Black Glass spends it.",
+      "classPassive": {
+        "skill": "undertow"
+      }
     },
     {
       "id": "bond",
@@ -154,7 +160,7 @@
         },
         {
           "at": 5,
-          "skill": "keepers_knot"
+          "skill": "knot_ward"
         },
         {
           "at": 10,
@@ -202,6 +208,9 @@
         "pctPerPoint": 1.0,
         "label": "Energy",
         "about": "Bond skills and servant bursts deal +{pctPerPoint}% damage per point of Energy."
+      },
+      "classPassive": {
+        "skill": "keepers_knot"
       }
     }
   ],
@@ -618,10 +627,158 @@
         0.35
       ],
       "cooldown": 5
+    },
+    {
+      "id": "whistle",
+      "damageKind": "spell",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
+      "name": "Whistle",
+      "branch": "call",
+      "type": "active",
+      "icon": "voice",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "command",
+      "about": "A sharp whistle: every servant you have snaps at foes beside it with cold and marks them as Prey.",
+      "notes": [],
+      "params": {
+        "radius": 1.6,
+        "cold": [
+          4,
+          7,
+          1.1,
+          1.4
+        ],
+        "sigApply": 2
+      },
+      "v92v": "Scott t1689u: Call 5-point active (replaces the Second Voice tile; Second Voice is now the Call class passive). FX and art from chorus.",
+      "kotoPolish": true
+    },
+    {
+      "id": "ice_lance",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
+      "name": "Ice Lance",
+      "branch": "tide",
+      "type": "active",
+      "icon": "bolt",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "projectile",
+      "about": "A lance of black ice that passes through {pierceN} foes in a line, leaving each one Rimed.",
+      "notes": [],
+      "params": {
+        "speed": 12,
+        "range": 8,
+        "radius": 0.2,
+        "pierce": 3,
+        "pierceN": 4,
+        "cold": [
+          8.5,
+          13.6,
+          2.4,
+          2.9
+        ],
+        "sigApply": 1
+      },
+      "v92v": "Scott t1689u: Tide 5-point active (replaces the Undertow tile; Undertow is now the Tide class passive). FX and art from reed_bolt.",
+      "kotoPolish": true
+    },
+    {
+      "id": "knot_ward",
+      "damageKind": "ward",
+      "usesWeapon": false,
+      "scaleStats": [
+        "vitality"
+      ],
+      "scaleVia": [
+        "vitality"
+      ],
+      "name": "Knot Ward",
+      "branch": "bond",
+      "type": "active",
+      "icon": "ward",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 8,
+      "behavior": "ward",
+      "about": "Tie a knot of glass around yourself that absorbs the next hits for {duration}s.",
+      "notes": [
+        "+{perRank.life@now} life while it lasts."
+      ],
+      "params": {
+        "absorb": [
+          14,
+          4
+        ],
+        "duration": 8,
+        "perRank": {
+          "life": 2
+        }
+      },
+      "v92v": "Scott t1689u: Bond 5-point active (replaces the Keeper's Knot tile; Keeper's Knot is now the Bond class passive). FX and art from brine_ward.",
+      "kotoPolish": true
     }
   ],
   "strings": {
     "notice": "The mere's trees have opened. Your points wait in the glass.",
     "noticeShort": "The mere's trees have opened. Your points wait in the glass."
+  },
+  "linear": {
+    "about": "v92v class passives: these trees are A A A P A P A P + ult (the 5-point tile is an active in every tree; the old 5-point passives are class passives above the board).",
+    "at": [
+      1,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40
+    ],
+    "kinds": [
+      "active",
+      "active",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "ult"
+    ],
+    "activesPerTree": 5,
+    "passivesPerTree": 3
   }
 }

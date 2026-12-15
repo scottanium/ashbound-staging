@@ -76,6 +76,12 @@
   "bossBurstAbout": "v91c: kill bursts (Brandfall and the other signature bursts, Ash Detonation's death burst) deal this share of their damage to a boss, so about 6 mobs dying beside a boss take roughly 9% of its life. Trash and elites are unchanged. 1 = off.",
   "corePoolCap": 2.5,
   "coreSkillPct": {
+    "ice_lance": 245,
+    "struck_bronze": 140,
+    "swell": 130,
+    "pounce": 500,
+    "two_beat": 535,
+    "salt_spray": 113,
     "ash_strike": 60,
     "anvil_bash": 380,
     "cinder_spark": 290,

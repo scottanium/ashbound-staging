@@ -25,7 +25,7 @@
         },
         {
           "at": 5,
-          "skill": "keen_edge"
+          "skill": "salt_spray"
         },
         {
           "at": 10,
@@ -66,7 +66,10 @@
         "sec": 5,
         "color": "#e8f0f4"
       },
-      "sigAbout": "Salt Cut rubs salt in: Salted foes take more from you; dashes add salt, Parting Cut spends it."
+      "sigAbout": "Salt Cut rubs salt in: Salted foes take more from you; dashes add salt, Parting Cut spends it.",
+      "classPassive": {
+        "skill": "keen_edge"
+      }
     },
     {
       "id": "tempo",
@@ -89,7 +92,7 @@
         },
         {
           "at": 5,
-          "skill": "quick_wrist"
+          "skill": "two_beat"
         },
         {
           "at": 10,
@@ -131,7 +134,10 @@
         "slow": true,
         "color": "#ffb0a0"
       },
-      "sigAbout": "Red Line knocks foes Off-Beat (slowed, easier to hurt); Spend the Pace cashes the beat in."
+      "sigAbout": "Red Line knocks foes Off-Beat (slowed, easier to hurt); Spend the Pace cashes the beat in.",
+      "classPassive": {
+        "skill": "quick_wrist"
+      }
     },
     {
       "id": "vein",
@@ -154,7 +160,7 @@
         },
         {
           "at": 5,
-          "skill": "blood_price"
+          "skill": "red_rush"
         },
         {
           "at": 10,
@@ -196,7 +202,10 @@
         "leech": 2,
         "color": "#d03838"
       },
-      "sigAbout": "Open Vein makes foes Bleed: every hit on a Bleeding foe heals you; Red Reckoning spends the wound."
+      "sigAbout": "Open Vein makes foes Bleed: every hit on a Bleeding foe heals you; Red Reckoning spends the wound.",
+      "classPassive": {
+        "skill": "blood_price"
+      }
     }
   ],
   "skills": [
@@ -662,10 +671,163 @@
         0.3
       ],
       "cooldown": 4
+    },
+    {
+      "id": "salt_spray",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
+      "name": "Salt Spray",
+      "branch": "edge",
+      "type": "active",
+      "icon": "dash",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "dash",
+      "about": "Skip through foes in a spray of salt, cutting each one you pass and leaving {sigApply} Salted stacks.",
+      "notes": [
+        "You cannot be hit for {num.dashIframeSec}s while you dash."
+      ],
+      "params": {
+        "distance": [
+          2.2,
+          0.04
+        ],
+        "range": 1.2,
+        "physMult": [
+          1.5,
+          0.05
+        ],
+        "sigApply": 2
+      },
+      "v92v": "Scott t1689u: Edge 5-point active (replaces the Keen Edge tile; Keen Edge is now the Edge class passive). FX and art from salt_feint.",
+      "kotoPolish": true
+    },
+    {
+      "id": "two_beat",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
+      "name": "Two-Beat",
+      "branch": "tempo",
+      "type": "active",
+      "icon": "slash",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "tree_flurry",
+      "about": "Two quick cuts on the beat. Each is a melee hit that knocks foes Off-Beat.",
+      "notes": [],
+      "params": {
+        "hits": 2,
+        "gap": 0.12,
+        "arc": 1.8,
+        "range": 1.6,
+        "physMult": [
+          0.45,
+          0.018
+        ],
+        "sigApply": 1
+      },
+      "v92v": "Scott t1689u: Tempo 5-point active (replaces the Quick Wrist tile; Quick Wrist is now the Tempo class passive). FX and art from brine_flurry.",
+      "kotoPolish": true
+    },
+    {
+      "id": "red_rush",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
+      "name": "Red Rush",
+      "branch": "vein",
+      "type": "active",
+      "icon": "dash",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "dash",
+      "about": "Dash through foes, cutting each one you pass and leaving it Bleeding.",
+      "notes": [
+        "You cannot be hit for {num.dashIframeSec}s while you dash."
+      ],
+      "params": {
+        "distance": [
+          2.8,
+          0.05
+        ],
+        "range": 1.25,
+        "physMult": [
+          1.6,
+          0.06
+        ],
+        "sigApply": 1
+      },
+      "v92v": "Scott t1689u: Vein 5-point active (replaces the Blood Price tile; Blood Price is now the Vein class passive). FX and art from glass_step.",
+      "kotoPolish": true
     }
   ],
   "strings": {
     "notice": "The blade's trees have opened. Your points wait in the salt.",
     "noticeShort": "The blade's trees have opened. Your points wait in the salt."
+  },
+  "linear": {
+    "about": "v92v class passives: these trees are A A A P A P A P + ult (the 5-point tile is an active in every tree; the old 5-point passives are class passives above the board).",
+    "at": [
+      1,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40
+    ],
+    "kinds": [
+      "active",
+      "active",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "ult"
+    ],
+    "activesPerTree": 5,
+    "passivesPerTree": 3
   }
 }

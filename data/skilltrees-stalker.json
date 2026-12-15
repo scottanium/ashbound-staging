@@ -25,7 +25,7 @@
         },
         {
           "at": 5,
-          "skill": "wider_net"
+          "skill": "tripwire"
         },
         {
           "at": 10,
@@ -67,7 +67,10 @@
         "slow": true,
         "color": "#c6e07a"
       },
-      "sigAbout": "Thorn Snare is the Stalker's trap: what it catches is Snared (slowed, easier to hurt); every trap adds to it."
+      "sigAbout": "Thorn Snare is the Stalker's trap: what it catches is Snared (slowed, easier to hurt); every trap adds to it.",
+      "classPassive": {
+        "skill": "wider_net"
+      }
     },
     {
       "id": "venom",
@@ -90,7 +93,7 @@
         },
         {
           "at": 5,
-          "skill": "deep_rot"
+          "skill": "gall_shot"
         },
         {
           "at": 10,
@@ -131,7 +134,10 @@
         "sec": 6,
         "color": "#9dce6a"
       },
-      "sigAbout": "Needle Envenoms at range; Spit and Miasma pile it on, Three Needles cashes it in."
+      "sigAbout": "Needle Envenoms at range; Spit and Miasma pile it on, Three Needles cashes it in.",
+      "classPassive": {
+        "skill": "deep_rot"
+      }
     },
     {
       "id": "hide",
@@ -154,7 +160,7 @@
         },
         {
           "at": 5,
-          "skill": "soft_step"
+          "skill": "pounce"
         },
         {
           "at": 10,
@@ -195,7 +201,10 @@
         "sec": 8,
         "color": "#d0b0ff"
       },
-      "sigAbout": "Mark the Quarry picks the kill; Out of Sight gets you there, From the Dark spends the mark in one blow."
+      "sigAbout": "Mark the Quarry picks the kill; Out of Sight gets you there, From the Dark spends the mark in one blow.",
+      "classPassive": {
+        "skill": "soft_step"
+      }
     }
   ],
   "skills": [
@@ -668,10 +677,134 @@
         0.25
       ],
       "cooldown": 4
+    },
+    {
+      "id": "gall_shot",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
+      "name": "Gall Pool",
+      "branch": "venom",
+      "type": "active",
+      "icon": "trap",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "trap",
+      "about": "Spill a pool of gall that sets in {arm}s. Foes who step in are poisoned and Envenomed.",
+      "notes": [],
+      "params": {
+        "max": [
+          2,
+          0.1
+        ],
+        "radius": [
+          1.4,
+          0.04
+        ],
+        "life": 14,
+        "arm": 0.3,
+        "poison": [
+          63,
+          103,
+          15.8,
+          20
+        ],
+        "phys": [
+          4,
+          8,
+          0.6,
+          1.0
+        ],
+        "sigApply": 2
+      },
+      "v92v": "Scott t1689u: Venom 5-point active (replaces the Deep Rot tile; Deep Rot is now the Venom class passive). FX and art from bramble_bed.",
+      "kotoPolish": true
+    },
+    {
+      "id": "pounce",
+      "damageKind": "attack",
+      "attackStyle": "melee",
+      "usesWeapon": true,
+      "scaleStats": [
+        "dexterity"
+      ],
+      "scaleVia": [
+        "weapon"
+      ],
+      "name": "Pounce",
+      "branch": "hide",
+      "type": "active",
+      "icon": "dash",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "dash",
+      "about": "Leap at your prey, cutting every foe on the way and marking it as Quarry.",
+      "notes": [
+        "You cannot be hit for {num.dashIframeSec}s while you leap."
+      ],
+      "params": {
+        "distance": [
+          3.2,
+          0.05
+        ],
+        "range": 1.3,
+        "physMult": [
+          1.3,
+          0.05
+        ],
+        "sigApply": 1
+      },
+      "v92v": "Scott t1689u: Hide 5-point active (replaces the Soft Step tile; Soft Step is now the Hide class passive). FX and art from vanish.",
+      "kotoPolish": true
     }
   ],
   "strings": {
     "notice": "The rows have new trees. Your points wait in the briar.",
     "noticeShort": "The rows have new trees. Your points wait in the briar."
+  },
+  "linear": {
+    "about": "v92v class passives: these trees are A A A P A P A P + ult (the 5-point tile is an active in every tree; the old 5-point passives are class passives above the board).",
+    "at": [
+      1,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40
+    ],
+    "kinds": [
+      "active",
+      "active",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "ult"
+    ],
+    "activesPerTree": 5,
+    "passivesPerTree": 3
   }
 }

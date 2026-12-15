@@ -25,7 +25,7 @@
         },
         {
           "at": 5,
-          "skill": "clear_tone"
+          "skill": "overtone"
         },
         {
           "at": 10,
@@ -66,7 +66,10 @@
         "sec": 5,
         "color": "#e6e38a"
       },
-      "sigAbout": "Bell Note leaves foes Ringing; more notes ring them louder and Three Tolls cashes it in."
+      "sigAbout": "Bell Note leaves foes Ringing; more notes ring them louder and Three Tolls cashes it in.",
+      "classPassive": {
+        "skill": "clear_tone"
+      }
     },
     {
       "id": "hymn",
@@ -89,7 +92,7 @@
         },
         {
           "at": 5,
-          "skill": "low_chord"
+          "skill": "swell"
         },
         {
           "at": 10,
@@ -137,6 +140,9 @@
         "pctPerPoint": 0.8,
         "label": "Energy",
         "about": "Hymn spells deal +{pctPerPoint}% damage per point of Energy."
+      },
+      "classPassive": {
+        "skill": "low_chord"
       }
     },
     {
@@ -160,7 +166,7 @@
         },
         {
           "at": 5,
-          "skill": "held_note"
+          "skill": "struck_bronze"
         },
         {
           "at": 10,
@@ -202,7 +208,10 @@
         "mana": 1.5,
         "color": "#7ab0ff"
       },
-      "sigAbout": "Draining Toll marks foes Drained: every hit on them gives Focus back; Spent Breath spends it."
+      "sigAbout": "Draining Toll marks foes Drained: every hit on them gives Focus back; Spent Breath spends it.",
+      "classPassive": {
+        "skill": "held_note"
+      }
     }
   ],
   "skills": [
@@ -692,10 +701,119 @@
         0.35
       ],
       "cooldown": 5
+    },
+    {
+      "id": "swell",
+      "damageKind": "spell",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
+      "name": "The Swell",
+      "branch": "hymn",
+      "type": "active",
+      "icon": "wave",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "nova",
+      "about": "The hymn swells out around you, striking every foe nearby with lightning.",
+      "notes": [],
+      "params": {
+        "radius": [
+          2.0,
+          0.03
+        ],
+        "light": [
+          6,
+          12,
+          1.7,
+          2.1
+        ],
+        "sigApply": 1
+      },
+      "v92v": "Scott t1689u: Hymn 5-point active (replaces the Low Chord tile; Low Chord is now the Hymn class passive). FX and art from peal.",
+      "kotoPolish": true
+    },
+    {
+      "id": "struck_bronze",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul"
+      ],
+      "name": "Struck Bronze",
+      "branch": "keep",
+      "type": "active",
+      "icon": "bolt",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "projectile",
+      "about": "Strike the bronze hard: a heavy note that leaves {sigApply} Drained stacks on the foe it hits.",
+      "notes": [],
+      "params": {
+        "speed": 9,
+        "range": 7,
+        "radius": 0.2,
+        "light": [
+          8,
+          13.5,
+          2.1,
+          2.9
+        ],
+        "sigApply": 2
+      },
+      "v92v": "Scott t1689u: Keep 5-point active (replaces the Held Note tile; Held Note is now the Keep class passive). FX and art from draining_toll.",
+      "kotoPolish": true
     }
   ],
   "strings": {
     "notice": "The hymns have new trees. Your points wait in the bronze.",
     "noticeShort": "The hymns have new trees. Your points wait in the bronze."
+  },
+  "linear": {
+    "about": "v92v class passives: these trees are A A A P A P A P + ult (the 5-point tile is an active in every tree; the old 5-point passives are class passives above the board).",
+    "at": [
+      1,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40
+    ],
+    "kinds": [
+      "active",
+      "active",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "ult"
+    ],
+    "activesPerTree": 5,
+    "passivesPerTree": 3
   }
 }

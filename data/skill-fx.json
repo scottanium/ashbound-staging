@@ -4487,6 +4487,558 @@
     "noBuff": true
    },
    "look": "dark red shell with a blood sigil underfoot"
+  },
+  "two_beat": {
+   "cls": "salt_reaver",
+   "pose": "flurry5",
+   "pal": "brine",
+   "shapes": [
+    {
+     "k": "slash",
+     "r": 1.5,
+     "arc": 1.4,
+     "w": 0.16,
+     "dur": 0.14,
+     "sweep": 1,
+     "delay": 0.0
+    },
+    {
+     "k": "slash",
+     "r": 1.5,
+     "arc": 1.4,
+     "w": 0.16,
+     "dur": 0.14,
+     "sweep": -1,
+     "delay": 0.09
+    },
+    {
+     "k": "slash",
+     "r": 1.5,
+     "arc": 1.4,
+     "w": 0.16,
+     "dur": 0.14,
+     "sweep": 1,
+     "delay": 0.18
+    },
+    {
+     "k": "slash",
+     "r": 1.5,
+     "arc": 1.4,
+     "w": 0.16,
+     "dur": 0.14,
+     "sweep": -1,
+     "delay": 0.27
+    },
+    {
+     "k": "slash",
+     "r": 1.5,
+     "arc": 1.4,
+     "w": 0.16,
+     "dur": 0.14,
+     "sweep": 1,
+     "delay": 0.36
+    }
+   ],
+   "impact": {
+    "emit": {
+     "n": 3,
+     "kind": "shard",
+     "speed": [
+      2,
+      4.5
+     ],
+     "up": [
+      0.5,
+      2
+     ],
+     "life": [
+      0.25,
+      0.5
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core"
+     ],
+     "gravity": 6
+    }
+   },
+   "window": 0.8,
+   "look": "five fast alternating blue cuts (v92v: Two-Beat reuses the brine_flurry look)"
+  },
+  "red_rush": {
+   "cls": "salt_reaver",
+   "pose": "dash",
+   "pal": "salt",
+   "shapes": [
+    {
+     "k": "streak",
+     "at": "path",
+     "w": 0.32,
+     "dur": 0.38,
+     "ghosts": 4
+    },
+    {
+     "k": "burst",
+     "r": 0.9,
+     "n": 8,
+     "dur": 0.3,
+     "emit": {
+      "n": 8,
+      "kind": "shard",
+      "speed": [
+       2,
+       4.5
+      ],
+      "up": [
+       0.5,
+       2
+      ],
+      "life": [
+       0.25,
+       0.5
+      ],
+      "size": [
+       2,
+       3.5
+      ],
+      "colors": [
+       "main",
+       "core",
+       "edge"
+      ],
+      "gravity": 6
+     }
+    }
+   ],
+   "impact": {
+    "emit": {
+     "n": 4,
+     "kind": "shard",
+     "speed": [
+      2,
+      4.5
+     ],
+     "up": [
+      0.5,
+      2
+     ],
+     "life": [
+      0.25,
+      0.5
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core",
+      "edge"
+     ],
+     "gravity": 6
+    }
+   },
+   "look": "white streak with four afterimages, shards where you stop (v92v: Red Rush reuses the glass_step look)"
+  },
+  "pounce": {
+   "cls": "briar_stalker",
+   "pose": "roll",
+   "pal": "shade",
+   "shapes": [
+    {
+     "k": "veil",
+     "at": "start",
+     "r": 0.9,
+     "dur": 0.6,
+     "emit": {
+      "n": 8,
+      "kind": "puff",
+      "speed": [
+       0.4,
+       1.4
+      ],
+      "up": [
+       0.2,
+       0.8
+      ],
+      "life": [
+       0.6,
+       1.1
+      ],
+      "size": [
+       6,
+       11
+      ],
+      "colors": [
+       "edge",
+       "main"
+      ],
+      "lit": false
+     }
+    },
+    {
+     "k": "streak",
+     "at": "path",
+     "w": 0.25,
+     "dur": 0.3,
+     "ghosts": 2
+    }
+   ],
+   "look": "smoke where you were and a faint roll trail (v92v: Pounce reuses the vanish look)"
+  },
+  "swell": {
+   "cls": "bell_chanter",
+   "pose": "slam",
+   "pal": "bell",
+   "shapes": [
+    {
+     "k": "zapring",
+     "r": 2.6,
+     "dur": 0.45,
+     "delay": 0.15,
+     "spokes": 6,
+     "emit": {
+      "n": 6,
+      "kind": "note",
+      "speed": [
+       0.3,
+       1
+      ],
+      "up": [
+       1.2,
+       2.2
+      ],
+      "life": [
+       0.6,
+       1
+      ],
+      "size": [
+       2.5,
+       3.5
+      ],
+      "colors": [
+       "main",
+       "core"
+      ],
+      "gravity": 0,
+      "ring": [
+       0.4,
+       1
+      ]
+     }
+    }
+   ],
+   "impact": {
+    "emit": {
+     "n": 4,
+     "kind": "zap",
+     "speed": [
+      1,
+      3
+     ],
+     "life": [
+      0.12,
+      0.28
+     ],
+     "size": [
+      3,
+      5
+     ],
+     "colors": [
+      "core",
+      "main"
+     ]
+    }
+   },
+   "ready": {
+    "foes": 3,
+    "r": 2.6
+   },
+   "look": "gold crackling ring with spokes and notes (v92v: The Swell reuses the peal look)"
+  },
+  "struck_bronze": {
+   "cls": "bell_chanter",
+   "pose": "cast",
+   "pal": "ironbell",
+   "shapes": [],
+   "impact": {
+    "emit": {
+     "n": 4,
+     "kind": "note",
+     "speed": [
+      2,
+      4
+     ],
+     "life": [
+      0.2,
+      0.45
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core"
+     ],
+     "up": [
+      1,
+      2
+     ],
+     "gravity": 0
+    },
+    "ring": 0.45
+   },
+   "proj": {
+    "head": "ring",
+    "r": 0.14,
+    "tw": 0.06
+   },
+   "look": "dull bronze ring that tolls on hit and drains (v92v: Struck Bronze reuses the draining_toll look)"
+  },
+  "whistle": {
+   "cls": "reed_caller",
+   "pose": "cast",
+   "pal": "tide",
+   "shapes": [
+    {
+     "k": "link",
+     "to": "friends",
+     "dur": 0.35
+    },
+    {
+     "k": "nova",
+     "at": "friends",
+     "r": 2.1,
+     "dur": 0.35,
+     "delay": 0.12,
+     "emit": {
+      "n": 5,
+      "kind": "shard",
+      "speed": [
+       2,
+       4.5
+      ],
+      "up": [
+       0.5,
+       2
+      ],
+      "life": [
+       0.25,
+       0.5
+      ],
+      "size": [
+       2,
+       3.5
+      ],
+      "colors": [
+       "main",
+       "core"
+      ],
+      "gravity": 6
+     }
+    }
+   ],
+   "impact": {
+    "emit": {
+     "n": 5,
+     "kind": "shard",
+     "speed": [
+      2,
+      4.5
+     ],
+     "up": [
+      0.5,
+      2
+     ],
+     "life": [
+      0.25,
+      0.5
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core",
+      "edge"
+     ],
+     "gravity": 6
+    }
+   },
+   "ready": {
+    "friends": 1,
+    "foes": 2,
+    "r": 6
+   },
+   "look": "water lines run to every servant and each one rings out (v92v: Whistle reuses the chorus look)"
+  },
+  "ice_lance": {
+   "cls": "reed_caller",
+   "pose": "cast",
+   "pal": "tide",
+   "shapes": [],
+   "impact": {
+    "emit": {
+     "n": 6,
+     "kind": "shard",
+     "speed": [
+      2,
+      4.5
+     ],
+     "up": [
+      0.5,
+      2
+     ],
+     "life": [
+      0.25,
+      0.5
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core",
+      "edge"
+     ],
+     "gravity": 6
+    }
+   },
+   "proj": {
+    "head": "shard",
+    "r": 0.12,
+    "tw": 0.08,
+    "trail": "edge"
+   },
+   "look": "frozen reed shard with a blue trail (v92v: Ice Lance reuses the reed_bolt look)"
+  },
+  "knot_ward": {
+   "cls": "reed_caller",
+   "pose": "channel",
+   "pal": "brine",
+   "shapes": [
+    {
+     "k": "dome",
+     "r": 0.85,
+     "dur": 0.5
+    },
+    {
+     "k": "ripple",
+     "r": 1.1,
+     "rings": 2,
+     "dur": 0.5
+    }
+   ],
+   "ready": {
+    "lifeBelow": 0.6,
+    "noBuff": true
+   },
+   "look": "sea-blue bubble with water rings (v92v: Knot Ward reuses the brine_ward look)"
+  },
+  "salt_spray": {
+   "cls": "salt_reaver",
+   "pose": "dash",
+   "pal": "brine",
+   "shapes": [
+    {
+     "k": "streak",
+     "at": "path",
+     "w": 0.22,
+     "dur": 0.3,
+     "ghosts": 1
+    },
+    {
+     "k": "flash",
+     "at": "start",
+     "r": 0.8,
+     "dur": 0.25
+    }
+   ],
+   "impact": {
+    "emit": {
+     "n": 3,
+     "kind": "shard",
+     "speed": [
+      2,
+      4.5
+     ],
+     "up": [
+      0.5,
+      2
+     ],
+     "life": [
+      0.25,
+      0.5
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core"
+     ],
+     "gravity": 6
+    }
+   },
+   "look": "thin blue streak, flash where you left (v92v: Salt Spray reuses the salt_feint look)"
+  },
+  "gall_shot": {
+   "cls": "briar_stalker",
+   "pose": "plant",
+   "pal": "briar",
+   "shapes": [
+    {
+     "k": "plant",
+     "at": "ahead",
+     "dist": 0.85,
+     "r": 1.1,
+     "spikes": 12,
+     "dur": 0.7
+    },
+    {
+     "k": "cloud",
+     "at": "ahead",
+     "dist": 0.85,
+     "r": 1.1,
+     "dur": 0.7
+    }
+   ],
+   "impact": {
+    "emit": {
+     "n": 8,
+     "kind": "thorn",
+     "speed": [
+      2,
+      4
+     ],
+     "up": [
+      0.5,
+      1.5
+     ],
+     "life": [
+      0.25,
+      0.45
+     ],
+     "size": [
+      2.5,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core"
+     ],
+     "gravity": 5
+    }
+   },
+   "look": "wide twelve-thorn bed with leaf haze (v92v: Gall Pool reuses the bramble_bed look)"
   }
  },
  "auras": {

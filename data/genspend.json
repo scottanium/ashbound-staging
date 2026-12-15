@@ -129,6 +129,66 @@
         "cooldown": 3.0,
         "impact": 1.5,
         "about": "v92u: Ember 5-point active. impact 1.5 (sim: at 1.0 it did 4.7% of boss damage for 5 Focus/s, less than Clinker Fall per Focus)."
+      },
+      "salt_spray": {
+        "cooldown": 3.0,
+        "impact": 1.5,
+        "about": "v92v: Edge 5-point active. impact 1.5 (sim)."
+      },
+      "two_beat": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Tempo 5-point active."
+      },
+      "red_rush": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Vein 5-point active."
+      },
+      "tripwire": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Snare 5-point active."
+      },
+      "gall_shot": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Venom 5-point active."
+      },
+      "pounce": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Hide 5-point active."
+      },
+      "overtone": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Bell 5-point active."
+      },
+      "swell": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Hymn 5-point active."
+      },
+      "struck_bronze": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Keep 5-point active."
+      },
+      "whistle": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Call 5-point active."
+      },
+      "ice_lance": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92v: Tide 5-point active."
+      },
+      "knot_ward": {
+        "cooldown": 8.0,
+        "impact": 1.0,
+        "about": "v92v: Bond 5-point active."
       }
     }
   },
@@ -258,7 +318,17 @@
         "twilight_veil": 60,
         "vanish": 20,
         "vigil": 35,
-        "coal_lance": 15
+        "coal_lance": 15,
+        "salt_spray": 15,
+        "two_beat": 15,
+        "red_rush": 15,
+        "gall_shot": 15,
+        "pounce": 15,
+        "swell": 15,
+        "struck_bronze": 15,
+        "whistle": 15,
+        "ice_lance": 15,
+        "knot_ward": 25
       }
     },
     "gain": {

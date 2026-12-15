@@ -102,6 +102,70 @@
       "defense": [
         "Defense",
         ""
+      ],
+      "critChance": [
+        "crit chance",
+        "%"
+      ],
+      "attackRating": [
+        "attack rating",
+        ""
+      ],
+      "attackSpeed": [
+        "attack speed",
+        "%"
+      ],
+      "lifeLeech": [
+        "of physical damage as life",
+        "%"
+      ],
+      "poisonResist": [
+        "poison resist",
+        "%"
+      ],
+      "poisonDamage": [
+        "poison damage",
+        ""
+      ],
+      "moveSpeed": [
+        "move speed",
+        "%"
+      ],
+      "lightningDamage": [
+        "lightning damage",
+        ""
+      ],
+      "life": [
+        "life",
+        ""
+      ],
+      "manaRegen": [
+        "Focus per second",
+        ""
+      ],
+      "castSpeed": [
+        "cast speed",
+        "%"
+      ],
+      "minionDamagePercent": [
+        "servant damage",
+        "%"
+      ],
+      "maxMinions": [
+        "servant cap",
+        ""
+      ],
+      "coldDamage": [
+        "cold damage",
+        ""
+      ],
+      "coldResist": [
+        "cold resist",
+        "%"
+      ],
+      "minionLife": [
+        "servant life",
+        ""
       ]
     },
     "dropPerRankLine": "^Each rank adds"

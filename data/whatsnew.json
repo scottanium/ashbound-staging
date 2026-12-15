@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92v": {
+   "title": "What's new in v92v",
+   "intro": "Every class now has class passives like the Cinder Warden: the old 5-point passive of each tree sits at the top of the tree and grows with every point you put there, and the 5-point tile is a new active.",
+   "lookAt": [
+    {
+     "what": "Class passive banners",
+     "where": "Skill trees of the Salt Reaver, Briar Stalker, Bell Chanter or Reed Caller.",
+     "feel": "Each tree shows a CLASS PASSIVE banner at the top, on from your first point. Its rank is half your points in that tree, up to 25 at 50 points."
+    },
+    {
+     "what": "New 5-point actives",
+     "where": "The 5-point tile of each tree (marked A).",
+     "feel": "Salt Spray, Two-Beat, Red Rush, Tripwire, Gall Pool, Pounce, Overtone, The Swell, Struck Bronze, Whistle, Ice Lance and Knot Ward. One tree can now fill your whole skill bar."
+    },
+    {
+     "what": "Your old heroes",
+     "where": "Load a Reaver, Stalker, Chanter or Caller save.",
+     "feel": "Tree points stay where they were; nothing to re-spend. Some icons are placeholders for now."
+    }
+   ]
+  },
   "v92s": {
    "title": "What's new in v92s",
    "intro": "Socketing gems is now one button on the item, and the Cube is its own station in town.",

@@ -99,7 +99,10 @@
         "last_reed",
         "third_voice",
         "rime",
-        "glass_heart"
+        "glass_heart",
+        "whistle",
+        "ice_lance",
+        "knot_ward"
       ],
       "skillDamageMul": 3.15
     },
@@ -151,7 +154,9 @@
         "last_briar",
         "tripwire",
         "spit",
-        "crouch"
+        "crouch",
+        "gall_shot",
+        "pounce"
       ],
       "skillDamageMul": 1.62,
       "weaponStat": "dexterity",
@@ -204,7 +209,10 @@
         "last_salt",
         "salt_feint",
         "measure",
-        "close_vein"
+        "close_vein",
+        "salt_spray",
+        "two_beat",
+        "red_rush"
       ],
       "skillDamageMul": 1.08,
       "weaponStat": "dexterity",
@@ -257,7 +265,9 @@
         "last_bell",
         "overtone",
         "rest_bar",
-        "wide_hymn"
+        "wide_hymn",
+        "swell",
+        "struck_bronze"
       ],
       "skillDamageMul": 4.2
     }

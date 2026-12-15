@@ -328,6 +328,10 @@
       },
       "exempt": [
         "furnace_flurry",
+        "salt_spray",
+        "pounce",
+        "red_rush",
+        "two_beat",
         "brine_flurry",
         "vanish",
         "rally",
