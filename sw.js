@@ -1,3 +1,4 @@
+// v93h: (on v93g / v93f) skills (attacks and spells) walk you into range of the nearest foe or your locked target before casting; drag from the generator button to pick a foe (Wild Rift style ring + aim line), release to lock it and attack; Iron Call / Anvil Bash: once the blow lands, a skill, dodge or the stick cuts the settle/recover short, and Iron Call creeps at 20% speed during the chop. js/ab-target.js, data/target.json, data/anim.json.
 // v93g: quieter ground item name plates (only uniques keep a frame, a thin painted gold one; other names are plain text in the painted UI serif with a soft shadow, smaller, long names cut short; shorter, softer drop beams; data/pickup.json groundLabels.look) and the ward amount inside the health orb with a soft white aura while ward is up (js/ab-wardhud.js, data/wardhud.json). Visual only.
 // v93f: Diablo 3 style cooldown potion: one HUD potion button, tap heals 40% of max life, then an 8 s cooldown with a clock sweep and seconds; potions no longer drop, sit in the belt or get sold; old saved potions are cashed for their sell value on load (js/ab-flasks.js, data/potion.json precached). SAVE_VERSION 9.
 // v93e: hero death burn-out on the 'You died' card (the portrait chars, flares with an ember rim and sheds rising embers and ash, like monster deaths) and a screen-edge ember wipe on arrival in a rift (js/ab-deathfx.js, data/deathfx.json hero + riftEntry). Visual only.
@@ -287,6 +288,7 @@ self.addEventListener('install', (event) => {
     './js/ab-hitfx.js',
     './js/ab-deathfx.js',
     './js/ab-wardhud.js',
+    './js/ab-target.js',
     './js/ab-impactfx.js',
     './js/ab-kilnflame.js',
     './js/ab-itemtip.js',
@@ -374,6 +376,7 @@ self.addEventListener('install', (event) => {
     './data/deathfx.json',
     './data/potion.json',
     './data/wardhud.json',
+    './data/target.json',
     './data/impactfx.json',
     './data/kilnflame.json',
     './data/uniques-r15.json',
