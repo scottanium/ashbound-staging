@@ -2318,6 +2318,11 @@ body[data-inv-profile="desktop"] #panel .gear-bag .row .btn { min-height: 44px; 
 .tt-node.tt-tile.is-ult.st-unlocked .tt-plate { border-color: #ffd27a; box-shadow: 0 0 0 1px rgba(255,210,122,.45), 0 0 14px rgba(255,170,70,.35); }
 .tt-node.tt-tile.is-sel .tt-plate { outline: 2px solid var(--ember-2); outline-offset: -2px; }
 /* v84n: trees are linear (no OR pairs). The signature node (A1) wears its tree's mark colour as a dot; the detail pane names the mark. */
+/* v92t (Scott pt1685u): Active / Passive badge on every tree tile, bottom-left of the plate (A in a warm square, P in a cool circle); knobs in data/skilltree-ui.json kindBadge */
+.tt-node.tt-tile .tt-plate .tt-kind { position: absolute; left: 2px; bottom: 2px; z-index: 3; min-width: 14px; height: 14px; padding: 0 2px; display: grid; place-items: center; font: 700 9px/12px var(--sans); color: var(--kb); background: var(--kbg); border: 1px solid var(--kb); box-shadow: 0 1px 2px rgba(0,0,0,.7); pointer-events: none; }
+.tt-node.tt-tile .tt-plate .tt-kind-active { border-radius: 2px; }
+.tt-node.tt-tile .tt-plate .tt-kind-passive { border-radius: 50%; }
+.tt-node.tt-tile.st-locked .tt-plate .tt-kind { opacity: .8; }
 .tt-node.tt-tile .tt-sig { position: absolute; right: 3px; top: 3px; z-index: 3; width: 9px; height: 9px; border-radius: 50%; background: var(--sig, #ffb067); box-shadow: 0 0 0 1px rgba(20,10,6,.9), 0 0 6px var(--sig, #ffb067); }
 .detail .tt-sigline { color: #e8c36a; margin-top: 2px; }
 .detail .tt-ultline { color: #ffd27a; }
