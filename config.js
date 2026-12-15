@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93n", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93o", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93o: staging build = v93n + rift ladder to 100 tiers (data/power.json endgame.riftCurve), Rift stone tier bands (js/ab-riftpick.js), open rift floors (js/ab-riftfloor.js, data/riftfloor.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93n.
 // v93n: staging build = v93m + % max life on gems, socketed runes, set bonuses and tree between-points (js/ab-lifepct.js, data/lifepct.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93m.
 // v93m: staging build = v93l + unique flasks and one flask slot (js/ab-flaskslot.js, data/flasks.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93l.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93l", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
