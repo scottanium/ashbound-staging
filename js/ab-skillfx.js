@@ -1080,7 +1080,97 @@
     }
     ctx.restore();
   }
+  /* v92t (Scott pt1685u): Iron Tithe shield on the hero. While the iron_tithe buff is up with absorb left, a translucent steel shell (painted Ash Ward dome
+     recoloured to steel once into an offscreen canvas, cached) hugs the hero, with a steel rim and a thin arc on the rim that fills with the shield (absorb / cap).
+     It gets stronger as the shield fills toward its cap, flashes when a cast tops it up, and cracks apart (short shard lines flying out) or fades when it breaks or runs out.
+     Knobs: data/skill-fx-art.json titheShell. Drawing only: reads the buff, never changes it. */
+  var TS_DEF = { enabled: true, id: "iron_tithe", sprite: "dome", tint: "#b9c9dc", tintMix: 0.82, rim: "#dfe9f5", rimDark: "#3a4656", arc: "#f3d59a",
+    alphaMin: 0.3, alphaMax: 0.78, rimAlphaMin: 0.45, rimAlphaMax: 0.95, rimW: 2.2, arcW: 3.2,
+    heightMul: 1.42, widthMul: 1.3, footPad: 0.14, groundBelow: 0.26, heroTiles: 1.33, breathe: 0.018, breatheRate: 2.2,
+    flashMs: 320, flashAlpha: 0.6, breakMs: 460, breakShards: 9, breakDist: 0.55, fadeMs: 380, lowFlickerBelow: 0.2 };
+  var titheCv = null, titheCvKey = "", titheSt = { live: false, abs: 0, frac: 0, flashAt: -1e9, endAt: -1e9, endKind: "", endFrac: 0, frames: 0, drawn: 0, breaks: 0, fades: 0, flashes: 0 };
+  function titheCfg() { var c = A && A.titheShell, o = {}, k; for (k in TS_DEF) o[k] = TS_DEF[k]; if (c) for (k in c) o[k] = c[k]; return o; }
+  function titheSprite(c) {
+    var rc = AOK && AIMG ? sprRect(c.sprite, 0) : null; if (!rc) return null;
+    var key = rc.join(",") + "|" + c.tint + "|" + c.tintMix;
+    if (titheCv && titheCvKey === key) return titheCv;
+    var cv = w.document.createElement("canvas"); cv.width = rc[2]; cv.height = rc[3];
+    var g = cv.getContext("2d"); g.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], 0, 0, rc[2], rc[3]);
+    g.globalCompositeOperation = "color"; g.globalAlpha = c.tintMix; g.fillStyle = c.tint; g.fillRect(0, 0, rc[2], rc[3]);
+    g.globalAlpha = 1; g.globalCompositeOperation = "destination-in"; g.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], 0, 0, rc[2], rc[3]);
+    titheCv = cv; titheCvKey = key; return cv;
+  }
+  function titheBox(c, base) {
+    var tiles = (w.abRealHeightTiles && w.abRealHeightTiles()) || c.heroTiles || 1.33;
+    var ht = S * tiles * c.heightMul, wd = S * tiles * c.widthMul, footIn = S * c.footPad;
+    var cy = base.y + S * c.groundBelow + ht * 0.05 - ht / 2;
+    return { x: base.x - wd / 2, y: cy - ht / 2, w: wd, h: ht, cx: base.x, cy: cy };
+  }
+  function drawTitheShell(ctx) {
+    var st = ST, pl = st && st.player; if (!pl) return;
+    var c = titheCfg(); if (c.enabled === false) return;
+    titheSt.frames++;
+    var bs = pl.buffs || [], b = null, i;
+    for (i = 0; i < bs.length; i++) if (bs[i].id === c.id && bs[i].remaining > 0 && bs[i].absorb > 0) { b = bs[i]; break; }
+    var base = scr(pl.x, pl.y, 0), bx = titheBox(c, base), low = level() < 2;
+    if (b) {
+      var frac = b.absorbMax > 0 ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : 1;
+      if (titheSt.live && b.absorb > titheSt.abs + 0.5) { titheSt.flashAt = now; titheSt.flashes++; }
+      if (!titheSt.live) { titheSt.flashAt = now; titheSt.flashes++; titheSt.endAt = -1e9; }
+      titheSt.live = true; titheSt.abs = b.absorb; titheSt.rem = b.remaining; titheSt.frac = frac; titheSt.drawn++;
+      var pulse = 0.92 + 0.08 * Math.sin(now * c.breatheRate * 2);
+      if (c.lowFlickerBelow && frac < c.lowFlickerBelow) pulse *= 0.75 + 0.25 * Math.sin(now * 0.017);
+      var al = (c.alphaMin + (c.alphaMax - c.alphaMin) * frac) * pulse;
+      var br = low ? 1 : 1 + Math.sin(now * c.breatheRate) * c.breathe;
+      var spr = titheSprite(c);
+      ctx.save();
+      if (spr) { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = Math.min(1, al); ctx.drawImage(spr, bx.cx - bx.w * br / 2, bx.cy - bx.h * br / 2, bx.w * br, bx.h * br); }
+      else { ctx.globalAlpha = al * 0.5; ctx.fillStyle = c.tint; ctx.beginPath(); ctx.ellipse(bx.cx, bx.cy, bx.w / 2, bx.h / 2, 0, 0, TAU); ctx.fill(); }
+      /* steel rim + the shield-fill arc (clockwise from the top) */
+      var rx = bx.w * 0.47, ry = bx.h * 0.47;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = c.rimAlphaMin + (c.rimAlphaMax - c.rimAlphaMin) * frac;
+      ctx.lineWidth = c.rimW + 1.2; ctx.strokeStyle = c.rimDark; ctx.beginPath(); ctx.ellipse(bx.cx, bx.cy, rx, ry, 0, 0, TAU); ctx.stroke();
+      ctx.lineWidth = c.rimW; ctx.strokeStyle = c.rim; ctx.beginPath(); ctx.ellipse(bx.cx, bx.cy, rx, ry, 0, 0, TAU); ctx.stroke();
+      ctx.lineWidth = c.arcW; ctx.strokeStyle = c.arc; ctx.lineCap = "round"; ctx.beginPath(); ctx.ellipse(bx.cx, bx.cy, rx * 1.06, ry * 1.05, 0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.001, frac)); ctx.stroke();
+      var fp = (now - titheSt.flashAt) / (c.flashMs / 1000);
+      if (fp >= 0 && fp < 1) { /* top-up flash: a bright rim that swells out and fades */
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = c.flashAlpha * (1 - fp);
+        ctx.lineWidth = c.rimW * (1.5 + 2 * fp); ctx.strokeStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(bx.cx, bx.cy, rx * (1 + 0.12 * fp), ry * (1 + 0.12 * fp), 0, 0, TAU); ctx.stroke();
+        if (spr && !low) { ctx.globalAlpha = c.flashAlpha * 0.7 * (1 - fp); ctx.drawImage(spr, bx.x, bx.y, bx.w, bx.h); }
+      }
+      ctx.restore();
+      return;
+    }
+    if (titheSt.live) { /* the shield just ended: broke (absorb used up) or ran out of time */
+      titheSt.live = false; titheSt.endAt = now; titheSt.endFrac = titheSt.frac;
+      titheSt.endKind = titheSt.rem > (c.fadeBelowSec == null ? 0.35 : c.fadeBelowSec) ? "break" : "fade"; /* used up while time was left = broken; otherwise it ran out */ if (titheSt.endKind === "break") titheSt.breaks++; else titheSt.fades++;
+    }
+    var dur = (titheSt.endKind === "break" ? c.breakMs : c.fadeMs) / 1000, ep = (now - titheSt.endAt) / dur;
+    if (!(ep >= 0 && ep < 1)) return;
+    var spr2 = titheSprite(c), rx2 = bx.w * 0.47, ry2 = bx.h * 0.47;
+    ctx.save();
+    if (titheSt.endKind === "fade") {
+      if (spr2) { ctx.globalAlpha = c.alphaMin * titheSt.endFrac * 0.6 * (1 - ep) + 0.1 * (1 - ep); ctx.drawImage(spr2, bx.x, bx.y - ep * S * 0.15, bx.w, bx.h); }
+      ctx.globalAlpha = 0.6 * (1 - ep); ctx.lineWidth = c.rimW; ctx.strokeStyle = c.rim; ctx.beginPath(); ctx.ellipse(bx.cx, bx.cy, rx2 * (1 + 0.08 * ep), ry2 * (1 + 0.08 * ep), 0, 0, TAU); ctx.stroke();
+    } else {
+      if (spr2) { ctx.globalAlpha = 0.7 * (1 - ep); ctx.drawImage(spr2, bx.cx - bx.w * (1 + 0.1 * ep) / 2, bx.cy - bx.h * (1 + 0.1 * ep) / 2, bx.w * (1 + 0.1 * ep), bx.h * (1 + 0.1 * ep)); }
+      var n = low ? Math.ceil(c.breakShards / 2) : c.breakShards;
+      ctx.globalAlpha = 0.95 * (1 - ep); ctx.strokeStyle = c.rim; ctx.lineWidth = Math.max(1.5, c.rimW);
+      ctx.beginPath();
+      for (i = 0; i < n; i++) {
+        var a0 = i / n * TAU + 0.35, d0 = 1 + c.breakDist * ep, d1 = d0 + 0.16 * (1 - ep) + 0.05;
+        var x0 = bx.cx + Math.cos(a0) * rx2 * d0, y0 = bx.cy + Math.sin(a0) * ry2 * d0 + ep * ep * S * 0.25;
+        var x1 = bx.cx + Math.cos(a0) * rx2 * d1, y1 = bx.cy + Math.sin(a0) * ry2 * d1 + ep * ep * S * 0.25;
+        ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        var am = a0 + 0.12; ctx.moveTo(bx.cx + Math.cos(a0) * rx2 * 0.6, bx.cy + Math.sin(a0) * ry2 * 0.6); ctx.lineTo(bx.cx + Math.cos(am) * rx2 * (0.8 + 0.2 * ep), bx.cy + Math.sin(am) * ry2 * (0.8 + 0.2 * ep));
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawAuras(ctx, layer) {
+    if (layer === "a") { try { drawTitheShell(ctx); } catch (e) { errs++; } }
     var st = ST, pl = st.player; if (!pl || !D.auras) return;
     var bs = pl.buffs || [];
     if (layer === "a") { for (var bid in plateBreak) drawShards(ctx, bid, pl, plateCfg(bid)); }
@@ -1437,6 +1527,7 @@
     hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
     hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
     auraBox: function () { return lastAuraBox; },
+    tithe: function () { return { rem: titheSt.rem, live: titheSt.live, frac: titheSt.frac, drawn: titheSt.drawn, frames: titheSt.frames, flashes: titheSt.flashes, breaks: titheSt.breaks, fades: titheSt.fades, endKind: titheSt.endKind, ending: (now - titheSt.endAt) < 1 }; },
     artReady: function () { return AOK; }, artData: function () { return A; },
     _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
   };

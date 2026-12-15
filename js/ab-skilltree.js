@@ -973,6 +973,14 @@
     const w = one(U.cols || 3), n = one(U.colsNarrow || 2);
     return `--sr:${w[0]};--sc:${w[1]};--snr:${n[0]};--snc:${n[1]}`;
   }
+  // v92t (Scott pt1685u): every tree tile says whether its skill is Active or Passive, from the skill's own type in the data
+  // (ultimates use the tile's kind). Look and letters live in data/skilltree-ui.json kindBadge.
+  function kindOf(n, d) { return n.ultimate ? ultKind(n) : ((d && d.type) || ""); }
+  function kindBadge(n, d) {
+    const K = treeUi().kindBadge || {}; if (K.enabled === false) return "";
+    const kind = kindOf(n, d), kb = K[kind]; if (!kb) return "";
+    return '<span class="tt-kind tt-kind-' + esc(kind) + '" aria-hidden="true" title="' + esc(kb.title || kind) + '" style="--kb:' + esc(kb.color || "#e8c890") + ';--kbg:' + esc(kb.bg || "rgba(10,7,5,.9)") + '">' + esc(kb.label || kind.charAt(0).toUpperCase()) + '</span>';
+  }
   function nodeHtml(e, t, n, pts, nx, tab, pos) {
     const d = skillDef(n.skill) || { name: n.skill, type: "", id: n.skill };
     const unlocked = pts >= n.at, isNext = nx && nx.at === n.at;
@@ -985,7 +993,7 @@
     const sigMark = n.signature && t.sig ? `<em class="tt-sig" title="${esc(t.sig.name)}" style="--sig:${esc(t.sig.color || "#ffb067")}"></em>` : "";
     const eqOk = e.ui.equipSlot != null && unlocked && d.type === "active" && !n.ultimate;
     return `<button type="button" class="tt-node tt-tile st-${st} ${n.ultimate ? "is-ult" : ""} ${n.signature ? "is-sig" : ""} ${eqOk ? "is-equippable" : ""} ${e.ui.skillId === n.skill ? "is-sel" : ""}" data-act="select-skill" ${pos ? `style="${pos}"` : ""} data-skill="${n.skill}" data-at="${n.at}" data-tree="${t.id}" data-kind="${n.ultimate ? "ult-" + ultKind(n) : d.type}" aria-label="${esc(d.name)}${unlocked ? " rank " + shown : " locked until " + n.at}">
-      <span class="tt-plate">${ico}${rankMark}${ult}${sigMark}<span class="tt-at">${n.at}</span></span>
+      <span class="tt-plate">${ico}${rankMark}${ult}${sigMark}${kindBadge(n, d)}<span class="tt-at">${n.at}</span></span>
       <span class="tt-nm">${esc(d.name)}</span>
     </button>`;
   }

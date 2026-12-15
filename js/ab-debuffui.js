@@ -112,6 +112,7 @@
       r = put(null, "b:" + b.id, nn, perm ? 0 : b.remaining, b.name || b.id, (o && o.color) || (bad ? dd.color : dflt.color), (o && o.glyph) || null, (o && o.short) || "", bad, 100 + i);
       r.art = (D.player.useSkillArt === false || (o && o.preferGlyph && o.glyph)) ? "" : artUrl(b.id); r.initials = ((o && o.glyph) || r.art) ? "" : initials(b.name || b.id);
       r.absorb = (b.absorbMax > 0) ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : -1;
+      r.amt = (o && o.showAmount && b.absorb > 0) ? Math.round(b.absorb) : -1; /* v92t: shield amount printed on the icon (playerBuffs.byId.<id>.showAmount) */
     }
     var pd = D.playerDebuffs || [];
     for (i = 0; i < pd.length; i++) {
@@ -123,7 +124,7 @@
   }
 
   /* ---------- trackers: pop on gain, flash when a stack is consumed, ghost of a spent icon ---------- */
-  function newItem(key) { return { key: key, def: null, n: 0, t: 0, peak: 0, lastN: 0, lastT: 0, live: false, popAt: 0, popAmt: 0, ghostAt: 0, ghostN: 0, color: "", glyph: "", short: "", name: "", bad: false, order: 0, absorb: -1, initials: "", noTimer: true, art: "" }; }
+  function newItem(key) { return { amt: -1, key: key, def: null, n: 0, t: 0, peak: 0, lastN: 0, lastT: 0, live: false, popAt: 0, popAmt: 0, ghostAt: 0, ghostN: 0, color: "", glyph: "", short: "", name: "", bad: false, order: 0, absorb: -1, initials: "", noTimer: true, art: "" }; }
   function trackerFor(ent, create) {
     var tr = trackers.get(ent);
     if (!tr && create) { tr = { items: [], frame: -1, seen: 0 }; trackers.set(ent, tr); }
@@ -149,7 +150,7 @@
       if (r.t > it.lastT + 0.05 || it.lastN === 0) it.peak = r.t;
       if (r.t > it.peak) it.peak = r.t;
       it.n = r.n; it.t = r.t; it.live = true; it.ghostAt = 0;
-      it.def = r.def; it.color = r.color; it.glyph = r.glyph; it.short = r.short; it.name = r.name; it.bad = r.bad; it.order = r.order; it.absorb = r.absorb; it.initials = r.initials || ""; it.noTimer = r.noTimer; it.art = r.art || "";
+      it.def = r.def; it.color = r.color; it.glyph = r.glyph; it.short = r.short; it.name = r.name; it.bad = r.bad; it.order = r.order; it.absorb = r.absorb; it.amt = r.amt == null ? -1 : r.amt; it.initials = r.initials || ""; it.noTimer = r.noTimer; it.art = r.art || "";
       it.lastN = r.n; it.lastT = r.t;
     }
     for (i = items.length - 1; i >= 0; i--) {
@@ -216,6 +217,15 @@
       e.fillStyle = L.bar.bg; e.fillRect(x + 1, y + 1, size - 2, ah);
       e.fillStyle = L.bar.absorb; e.fillRect(x + 1, y + 1, (size - 2) * it.absorb, ah);
     }
+    if (!ghost && it.amt >= 0) { /* v92t (Scott pt1685u): the shield amount, e.g. Iron Tithe, under the icon (below the time bar) */
+      var SA = (D.playerBuffs || {}).amount || {}, apx = Math.max(8, Math.round(size * (SA.px || 0.58)));
+      var as_ = numSprite(String(it.amt), apx, SA.fill || "#bfe6ff");
+      e.drawImage(as_.c, x + size / 2 - as_.w / 2, y + size + 1 + bh + 1);
+      if (it.t > 0 && SA.showSeconds !== false) {
+        var spx = Math.max(7, Math.round(size * (SA.secPx || 0.5))), ss = numSprite(String(Math.ceil(it.t)), spx, SA.secFill || "#ffffff");
+        e.drawImage(ss.c, x + size - 0.5 - (ss.w - ss.padX), y + size * 0.62 - ss.baseY, ss.w, ss.h);
+      }
+    }
     var n = ghost ? it.ghostN : it.n;
     if (n > 1) {
       var px = Math.max(7, Math.round(size * L.count.px)), ns = numSprite(String(n), px, L.count.fill);
@@ -268,6 +278,7 @@
     rectCache.at = now;
     var P = D.player, doc = root.document;
     var l = doc.querySelector(P.orb.lifeSelector), mm = doc.querySelector(P.orb.manaSelector), b = doc.querySelector(D.monster.bossBar.selector);
+    var sb = doc.getElementById("stam-bar"); rectCache.stam = sb && !sb.classList.contains("hidden") && sb.offsetParent !== null ? sb.getBoundingClientRect() : null;
     rectCache.life = l ? l.getBoundingClientRect() : null; rectCache.mana = mm ? mm.getBoundingClientRect() : null;
     rectCache.boss = (b && !b.classList.contains("hidden") && doc.body.classList.contains("boss-up")) ? b.getBoundingClientRect() : null;
     var v = doc.getElementById("view"), vr = v && v.getBoundingClientRect(); rectCache.view = vr || null;
@@ -292,6 +303,11 @@
           else {
             cr = rects(t0); var vr = cr.view || { left: 0, top: 0, width: W, height: H }, kx = W / Math.max(1, vr.width), ky = H / Math.max(1, vr.height);
             if (cr.life && cr.mana) { cx = ((cr.life.left + cr.mana.right) / 2 - vr.left) * kx; y = (Math.min(cr.life.top, cr.mana.top) - vr.top) * ky - P.orb.lift - size; }
+            if (P.orb.aboveStamina !== false && cr.stam && cr.stam.height > 0 && cr.stam.width > 0) { /* v92t: the stamina bar sits where the buff icons were drawn and hid them */
+              var syTop = (cr.stam.top - vr.top) * ky, sx0 = (cr.stam.left - vr.left) * kx, sx1 = (cr.stam.right - vr.left) * kx;
+              var ext = size + 2 + Math.max(1.5, size * D.look.bar.height) + 1 + Math.round(size * (((D.playerBuffs || {}).amount || {}).px || 0.58)) * 1.3;
+              if (cx + 60 > sx0 && cx - 60 < sx1 && y + ext > syTop - 2 && y < (cr.stam.bottom - vr.top) * ky + 2) y = syTop - 3 - ext;
+            }
             else { cx = W / 2; y = H - 90; }
           }
           PA = root.ABSkillFx && root.ABSkillFx.plateAlpha ? root.ABSkillFx.plateAlpha(o.player) : 1;
@@ -335,7 +351,7 @@
   /* ---------- test / debug access ---------- */
   function stateOf(ent) {
     var tr = trackers.get(ent); if (!tr) return [];
-    var out = [], i, it; for (i = 0; i < tr.items.length; i++) { it = tr.items[i]; out.push({ key: it.key, id: it.def ? it.def.id : it.key, n: it.n, t: it.t, peak: it.peak, live: it.live, ghost: !!it.ghostAt, ghostN: it.ghostN, flash: !!it.flash }); }
+    var out = [], i, it; for (i = 0; i < tr.items.length; i++) { it = tr.items[i]; out.push({ amt: it.amt, key: it.key, id: it.def ? it.def.id : it.key, n: it.n, t: it.t, peak: it.peak, live: it.live, ghost: !!it.ghostAt, ghostN: it.ghostN, flash: !!it.flash }); }
     return out;
   }
   function peek(ent) { // readings only, no tracker side effects: what the icons would show right now
