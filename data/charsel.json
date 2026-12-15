@@ -14,8 +14,8 @@
     "back": "Back",
     "level": "Lv {n}",
     "paragon": " P{n}",
-    "rift": "Best rift {n}",
-    "riftNone": "No rift cleared",
+    "rift": "Rift {n}",
+    "riftNone": "No rifts",
     "lastPlayed": "Played {t}",
     "justNow": "just now",
     "minutes": "{n}m ago",
@@ -58,5 +58,9 @@
     "cardW": 150,
     "cardGap": 10,
     "portrait": 64
+  },
+  "portrait": {
+    "about": "v92q1: Choose a Hero cards draw each saved hero with its worn gear (same renderer as in game) and never show the old pixel stand-in while the real art loads. incompleteGraceMs: if a worn gear layer still has not loaded after this, the card shows the hero without it rather than staying empty.",
+    "incompleteGraceMs": 2500
   }
 }

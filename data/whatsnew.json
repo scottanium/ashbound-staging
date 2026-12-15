@@ -6,6 +6,40 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92r": {
+   "title": "What's new in v92r",
+   "intro": "Choose a Hero now shows each hero in their real art, wearing their own gear, right away, and the card text fits on one line.",
+   "lookAt": [
+    {
+     "what": "Hero pictures",
+     "where": "Title screen, Continue, Choose a Hero.",
+     "feel": "Each card shows the real hero art from the start, dressed in that hero's own armor, helm, weapon and shield. The old blocky pixel hero should not appear. If the art is still loading on a slow connection, the card stays empty for a moment and then shows the real hero, without leaving the app."
+    },
+    {
+     "what": "Card text",
+     "where": "Choose a Hero, the line under the class name.",
+     "feel": "It reads 'Lv 50 P100 · Rift 32' or 'Lv 50 P0 · No rifts', all on one line."
+    }
+   ],
+   "items": [
+    {
+     "id": "v92r_art",
+     "text": "Choose a Hero: cards no longer show the old pixel stand-in while the real hero art loads. They wait for the real art and draw it as soon as it is ready."
+    },
+    {
+     "id": "v92r_gear",
+     "text": "Choose a Hero: each card shows that hero the way they look in game, with their saved worn gear, instead of a plain generic hero."
+    },
+    {
+     "id": "v92r_text",
+     "text": "Choose a Hero: the level and rift line now fits on one line ('Rift 32', 'No rifts')."
+    },
+    {
+     "id": "v92r_saves",
+     "text": "Saves are unchanged. Extra hero slots that were already there stay exactly as they were."
+    }
+   ]
+  },
   "v92q2": {
    "title": "What's new in v92q2",
    "intro": "The attack button is back to the smaller size you had before the loading-screen update, and it stays that size.",
