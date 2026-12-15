@@ -1,3 +1,4 @@
+// v92r: Choose a Hero cards show each saved hero in real art with its own worn gear, never the old pixel stand-in while art loads; card stat line on one line (index.html, js/ab-heroreal.js, js/ab-charsel.js, data/charsel.json). Bumps the sw cache via config.js VERSION v92r.
 // v92q2: attack button back to 61 px (data/ui.json arc.strikeScale 0.98); same size at cold start, in the HUD editor and after resume. Bumps the sw cache via config.js VERSION v92q2.
 // v92q: class weapon token merchant (Class Tokens tab at the town vendor; js/ab-tokens.js, data/token-merchant.json).
 // v92p: boot splash until UI skins, HUD art and HUD layout are ready; "Updating…" + one reload when a new version is found; files revalidated past the HTTP cache (js/ab-boot.js, data/boot.json, index.html). Bumps the sw cache via config.js VERSION v92p.
