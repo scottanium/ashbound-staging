@@ -1,0 +1,39 @@
+{
+  "about": "v93f (TTPC-181): Diablo 3 style default cooldown potion. One potion button on the HUD (#flask-life, same HUD editor slot flaskLife). Tap: heal healPct of max life at once (x class weapon flaskMul, none today), then cooldownSec cooldown with a clock sweep and seconds. No charges: potions no longer drop, no longer sit in the belt, and town stalls / Test Vendor stop selling them. Old saved potions (belt, pack, stash, stash tabs, cube, shared stash, shop, ground) are cashed for their sell value on load (SAVE_VERSION stays 9).",
+  "enabled": true,
+  "healPct": 0.4,
+  "cooldownSec": 8,
+  "drinkAtFullLife": false,
+  "sweep": {
+    "shade": "rgba(6,4,3,.66)",
+    "edge": "rgba(255,214,150,.85)",
+    "seconds": true,
+    "decimalsUnder": 0
+  },
+  "tip": {
+    "holdMs": 420,
+    "showMs": 3600,
+    "name": "Healing Potion",
+    "line": "Heals {pct}% of max life ({amount}). {cd} s cooldown.",
+    "lineMul": "Heals {pct}% of max life ({amount}), cut to {mul}% by your weapon. {cd} s cooldown.",
+    "readyLine": "Ready.",
+    "cdLine": "Ready in {s} s.",
+    "tutor": "The red potion sits next to Strike. Tap it when you are hurt. It takes {cd} seconds to refill.",
+    "tutorLoot": "Gold is picked up automatically. Walk over anything else you want."
+  },
+  "oldPotions": {
+    "convert": "sell",
+    "sharedStash": true
+  },
+  "flaskSlot": {
+    "about": "Later content (unique flasks): one flask slot. When a unique flask is equipped, its effect replaces the default heal (effect id + params live on the flask item / data here). v93f ships with nothing equipped, so the button always uses the default heal.",
+    "enabled": false,
+    "default": null,
+    "flasks": {}
+  },
+  "text": {
+    "notReady": "Potion ready in {s} s.",
+    "fullLife": "Life is already full.",
+    "converted": "Old potions sold for {gold} gold."
+  }
+}

@@ -6,6 +6,32 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93f": {
+   "title": "What's new in v93f",
+   "intro": "The potion is now one button on a cooldown, like Diablo 3.",
+   "lookAt": [
+    {
+     "what": "Potion button",
+     "where": "Look at the red potion button next to Strike.",
+     "feel": "It sits where the health potion was. There is no number on it any more."
+    },
+    {
+     "what": "Drink",
+     "where": "Get hurt, then tap the potion.",
+     "feel": "Life jumps up by 40% of your max life at once. Press and hold the button to see the exact amount."
+    },
+    {
+     "what": "Cooldown",
+     "where": "Tap the potion, then watch the button.",
+     "feel": "A dark sweep covers the button and counts down 8 seconds. Tapping again during the sweep does nothing."
+    },
+    {
+     "what": "No potion drops",
+     "where": "Kill monsters in a rift and visit the town stall.",
+     "feel": "Potions no longer drop and are not sold. Potions you already had were sold for gold when the save loaded."
+    }
+   ]
+  },
   "v93e": {
    "title": "What's new in v93e",
    "intro": "Dying and entering a rift now look like the rest of the game's fire and ash.",
