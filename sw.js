@@ -1,3 +1,4 @@
+// v93o: Ember Rift ladder to 100 tiers (data/power.json endgame.riftCurve: tiers 1-30 unchanged, gentle to 70, steep to 100; riftTiers 100; rift epic drop cap), Rift stone tier picker in bands of 10 (js/ab-riftpick.js, data/ui.json riftPanel.bands), fast clear under 10 s opens 5 tiers, open rift floors (~20% blocked instead of ~33%; js/ab-riftfloor.js, data/riftfloor.json).
 // v93n: % max life (Scott pt1710u/pt1711u): gems, socketed runes, set bonuses and tree between-points give +X% max life instead of small flat life; lines show the real life amount; set bonus rows on item boxes show the scaled bonus.
 // v93m: unique flasks + flask slot (TTPC-181 rest): one Flask slot on the paper doll; empty = the default potion; an equipped unique flask (Slowburn Phial, Ashguard Flask, Kilnward Flask, Emberwell Flask, Fleet Ash Flask) replaces it on the same HUD button and cooldown; unique flasks drop from bosses and rift bosses (js/ab-flaskslot.js, data/flasks.json precached). SAVE_VERSION 9.
 // v93l: Ember Tithe (Ashen belt) and The Unspent Cut now switch your toggle ultimate off after 20 s on and makes it wait 20 s, so it can't run forever while skills cost life; the ult tooltip shows it (js/ab-ttpc.js, js/ab-ulttoggle.js, data/uniques-ttpc120.json, data/unique-effects.json, data/ult-toggle.json).
@@ -309,6 +310,8 @@ self.addEventListener('install', (event) => {
     './js/ab-flasks.js',
     './js/ab-flaskslot.js',
     './js/ab-lifepct.js',
+    './js/ab-riftfloor.js',
+    './js/ab-riftpick.js',
     './js/ab-invpots.js',
     './js/ab-hudarc.js',
     './js/ab-hudedit.js',
@@ -388,6 +391,7 @@ self.addEventListener('install', (event) => {
     './data/flasks.json',
     './data/wardhud.json',
     './data/lifepct.json',
+    './data/riftfloor.json',
     './data/target.json',
     './data/impactfx.json',
     './data/kilnflame.json',
