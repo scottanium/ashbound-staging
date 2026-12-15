@@ -6,6 +6,45 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92t": {
+      "title": "What's new in v92t",
+      "intro": "Iron Tithe is easier to read: a steel shield shows around your hero while its shield is up, its buff icon shows how much shield you have, and every skill tree tile is marked Active or Passive.",
+      "lookAt": [
+        {
+          "what": "Iron Tithe shield",
+          "where": "Play as a Warden with Iron Tithe on the bar, then cast it.",
+          "feel": "A pale steel shell appears around your hero. It gets stronger with each cast up to the full shield, flashes when a cast adds to it, cracks apart if the shield is used up, and fades when it runs out of time."
+        },
+        {
+          "what": "Iron Tithe buff icon",
+          "where": "Above your life and Focus orbs, over the stamina bar.",
+          "feel": "The icon shows the shield amount under it and the seconds left in its corner. It is no longer hidden under the stamina bar."
+        },
+        {
+          "what": "Active / Passive tiles",
+          "where": "Skills, any class, any tree.",
+          "feel": "Each tile has a small badge at its bottom left: A in a warm square for an Active skill, P in a cool circle for a Passive. Iron Tithe shows A."
+        }
+      ],
+      "items": [
+        {
+          "id": "v92t_shell",
+          "text": "Iron Tithe: a steel shield shell shows on the hero while the shield is up."
+        },
+        {
+          "id": "v92t_icon",
+          "text": "Iron Tithe: the buff icon shows the shield amount and time left, and the hero buff row moved above the stamina bar."
+        },
+        {
+          "id": "v92t_tiles",
+          "text": "Skill trees: every tile in every class tree is marked Active or Passive."
+        },
+        {
+          "id": "v92t_same",
+          "text": "Iron Tithe itself is unchanged: an active skill, 20 Focus, no cooldown, on the 5-point Warden tile. Its tooltip shows the real shield, cap and time."
+        }
+      ]
+    },
   "v92r1": {
    "title": "What's new in v92r1",
    "intro": "Fix for the brown strip across the bottom of the screen that sometimes showed when you opened the game from the Home Screen.",

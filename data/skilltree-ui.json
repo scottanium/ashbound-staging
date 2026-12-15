@@ -1,5 +1,21 @@
 {
   "about": "v84h top-down skill-tree panel as compact icon tiles (D2-style). Three trees sit side by side; each packs its 9-node path (v84n: 1,5,...,40) into a 3-wide snake (pack snake3: 1 5 10 / 25 20 15 / 30 35 40) so the whole tree through the 40-point ultimate stays on screen in phone landscape. js/ab-skilltree.js reads this. Node costs stay in data/skilltrees-*.json. Icons come from the skill-button pixel art (Tn / skill id) when present.",
+  "kindBadge": {
+      "about": "v92t (Scott pt1685u): badge on every skill tree tile showing Active (A, warm square) or Passive (P, cool circle), from the skill's type in the data (ultimates from the tile's kind). enabled false hides it.",
+      "enabled": true,
+      "active": {
+        "label": "A",
+        "title": "Active",
+        "color": "#ffc27a",
+        "bg": "rgba(60,28,8,.92)"
+      },
+      "passive": {
+        "label": "P",
+        "title": "Passive",
+        "color": "#a9d4ff",
+        "bg": "rgba(10,22,40,.92)"
+      }
+    },
   "enabled": true,
   "direction": "down",
   "layout": "forest",

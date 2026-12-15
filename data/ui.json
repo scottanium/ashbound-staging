@@ -1705,6 +1705,7 @@
     "player": {
       "placement": "orb",
       "size": 19,
+      "aboveStaminaNote": "v92t: in orb placement the hero buff row is lifted above #stam-bar when that bar overlaps it (js/ab-debuffui.js; set player.orb.aboveStamina false to undo).",
       "max": 10,
       "gap": 3,
       "plusPx": 11,
@@ -2298,7 +2299,9 @@
         "iron_tithe": {
           "glyph": "shield",
           "color": "#e8c890",
-          "short": "Tithe"
+          "short": "Tithe",
+          "showAmount": true,
+          "showAmountAbout": "v92t (Scott pt1685u): the icon prints the shield amount under it and the seconds left in its corner (playerBuffs.amount)."
         },
         "iron_hymn_hold": {
           "glyph": "shield",
