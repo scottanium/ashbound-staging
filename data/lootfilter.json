@@ -2,6 +2,12 @@
   "about": "le-ui step 18 (UI-SPEC F18/F20): loot filter for ground names, kept in settings.leFilter = {on, rules:[{on, act, color, cond:{rankMin, family, slot, lvl:[a,b], t6}}]}; the top rule that matches wins. act: show = always name it, hide = no name, recolor = name in a colour, big = larger name. Separate from settings.lootFilter (the game's own pick-up setting). Labels: Koto's pass (lootfilter-koto.json) plus Scott's calls: title 'Loot Filter' (distinct from the pickup 'Loot' setting), 'Kind' for family, 'Top tier (T6+)' for the t6 condition.",
   "title": "Loot Filter",
   "help": "Rules for names on the ground. The first matching rule wins.",
+  "shortHelp": {
+    "about": "v93k (Scott Dec 15): one short help line under each Loot Filter row. Used by js/ab-lefilter.js instead of the long rowHelp texts in data/pickup.json.",
+    "min": "Gear below this stays on the ground. Uniques, sets, runes and gold always show.",
+    "charms": "Hide all charms on the ground, or only those below a rarity.",
+    "uniques": "Show every unique, only Ashen uniques, or only class weapons."
+  },
   "empty": "No rules yet. Names follow the Names setting.",
   "addLabel": "New rule",
   "editLabel": "Edit rule",

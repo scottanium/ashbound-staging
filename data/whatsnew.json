@@ -6,6 +6,23 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93k": {
+   "title": "What's new in v93k",
+   "intro": "The Loot Filter now closes with the Menu and opens cleanly.",
+   "lookAt": [
+    {
+     "what": "Loot Filter",
+     "where": "Menu > Loot Filter. Change a rarity, close the Menu with the X, open the Menu again, then open the Loot Filter again.",
+     "feel": "Closing the Menu also closes the filter. The Menu comes back as the Menu, and the filter opens from the top, scrolls if needed, and closes with Done or the X."
+    }
+   ],
+   "changes": [
+    "Loot Filter closes whenever the Menu closes (X, Resume, Esc or back gesture).",
+    "The filter sheet sits below the Menu header, so the X and Edit HUD stay visible and tappable.",
+    "The filter sheet scrolls when its content is taller than the screen, and keeps its place after a change.",
+    "Each filter row has one short help line."
+   ]
+  },
   "v93j": {
    "title": "What's new in v93j",
    "intro": "Gem and rune boxes now tell you what they do, and two unclear item box buttons are labelled.",
