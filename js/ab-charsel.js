@@ -109,7 +109,8 @@
     var rel = relTime(h.savedAt);
     return '<button type="button" class="cs-card' + (sel ? " is-sel" : "") + '" data-act="charsel-card" data-slot="' + h.slot + '" data-kind="hero" id="cs-card-' + h.slot + '" aria-pressed="' + (sel ? "true" : "false") + '">' +
       (isLast ? '<span class="cs-tag">' + esc(T("lastTag")) + "</span>" : "") +
-      '<canvas class="class-hero cs-portrait" data-class="' + esc(h.classId) + '" width="160" height="160"></canvas>' +
+      /* v92q1: data-slot lets the portrait draw this saved hero's own worn gear (index.html gc -> abRealPortrait) */
+      '<canvas class="class-hero cs-portrait" data-class="' + esc(h.classId) + '" data-slot="' + h.slot + '" width="160" height="160"></canvas>' +
       '<strong class="cs-name">' + esc(h.name) + "</strong>" +
       '<span class="cs-class">' + esc(className(h.classId)) + "</span>" +
       '<span class="cs-line">' + esc(levelText(h)) + " &middot; " + esc(h.riftBest > 0 ? fmt("rift", { n: h.riftBest }) : T("riftNone")) + "</span>" +
@@ -210,7 +211,7 @@
       ".cs-portrait{width:" + (S.portrait || 104) + "px;height:" + (S.portrait || 104) + "px;max-height:46%;object-fit:contain;pointer-events:none}",
       ".cs-name{font-family:var(--ua-title,var(--serif));font-weight:700;font-size:17px;letter-spacing:.04em;color:#f4e2c2;text-shadow:0 1px 2px #000;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".cs-class{font-family:var(--ua-label,var(--serif));font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#f0a35a}",
-      ".cs-line{font-family:var(--ua-label,var(--serif));font-size:12px;color:#d8c4a4}",
+      ".cs-line{font-family:var(--ua-label,var(--serif));font-size:12px;color:#d8c4a4;white-space:nowrap;max-width:100%}", /* v92q1: stat line stays on one line */
       ".cs-when{font-family:var(--ua-label,var(--serif));font-size:11px;color:#a8947a}",
       ".cs-tag{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-family:var(--ua-label,var(--serif));font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#2a1406;background:linear-gradient(#f0a860,#c8682a);border:1px solid #ffd6a0;border-radius:8px;padding:0 7px;white-space:nowrap;box-shadow:0 1px 3px #000}",
       ".cs-new{border-style:solid;opacity:.92}",

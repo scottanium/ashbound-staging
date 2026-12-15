@@ -26,7 +26,14 @@
   var activeGearPath = null; /* v90l: worn gear overlay layer (weapon) */
   var activeGearBase = null; /* v90l: the variant's main layer path (kept while a shield idle path is active) */
   var activeGear = { boots: null, set: null, chest: null, belt: null, gloves: null, helm: null, weapon: null }; var GEAR_ROLES = ["boots", "set", "chest", "belt", "gloves", "helm", "weapon"]; /* draw order */ /* v90l: role -> {path, base} of the worn gear layers */
-  function gearKeep(url) { var r, a; for (r in activeGear) { a = activeGear[r]; if (a && (url.indexOf(a.path) === 0 || url.indexOf(a.base) === 0)) return true; } return false; }
+  function gearKeep(url) { var r, a; for (r in activeGear) { a = activeGear[r]; if (a && (url.indexOf(a.path) === 0 || url.indexOf(a.base) === 0)) return true; } for (a of portraitKeep) { if (url.indexOf(a) === 0) return true; } return false; }
+  /* v92q1: hero-select cards draw each saved hero with its own worn gear (abRealPortrait). While cards are drawn, the gear
+     sheets of every card stay loaded (no prune thrash between cards), and a card waits for its gear layers instead of
+     drawing the body without them first. */
+  var portraitKeep = new Set();   /* gear layer paths drawn by cards recently */
+  var portraitKeepAt = 0;
+  var portrait = null;           /* { player } while a card is being drawn */
+  var portraitIncomplete = false;
   var lastGearKey = null, gearPruned = 0; /* v90l2: worn-only gear sheets */
   /* v90l2 (Scott: only load sheets for gear actually worn): when the worn gear changes, drop every gear atlas that is no longer worn so
      an unequipped / lower-stage / swapped layer never sits in memory (its manifest stays: it is tiny) */
@@ -158,9 +165,9 @@
   function baseLook(id) { var D = w.ASHBOUND_DATA, b = id && D && (D.itemBases || []).find(function (x) { return x.id === id; }); return (b && b.look) || null; }
   function lookFrom(t, cfg) {
     if (t !== "warden" && !cfg) return null;
-    var st = w.ASHBOUND && ASHBOUND.state, P = st && st.player;
+    var st = w.ASHBOUND && ASHBOUND.state, P = portrait ? portrait.player : (st && st.player);
     var mine = !!(P && (!P.classId || CLASS_OF[P.classId] === t || (!CLASS_OF[P.classId] && t === "warden")));
-    var eq = (mine && P && st.mode === "play" && P.equipment) || null;
+    var eq = (mine && P && (portrait || st.mode === "play") && P.equipment) || null; /* v92q1: a hero-select card reads its saved hero */
     var armorMap = cfgVal(cfg, "armorToTier", null) || { wander_wrap: "cloth", hide_coat: "leather", scale_hauberk: "scale", kiln_plate: "plate" };
     var helmMap = cfgVal(cfg, "helmToKind", null) || { cloth_hood: "hood", salt_cap: "cap", kiln_helm: "bascinet" };
     var armorId = eq && eq.armor && eq.armor.baseId;
@@ -432,13 +439,18 @@
     if (!look || !look.helm || look.helm === "none") activeHelmPath = null;
     var H = (typeof look === "object") ? helmFor(look, anim, cfg) : null;
     lastHelmKind = H ? H.kind : null;
+    if (portrait && !H && typeof look === "object" && look.helm && look.helm !== "none" && cfg && cfg.helms) {
+      var pk = (look.shield && anim === "idle" && cfg.helms[look.helm + "_shield"]) ? look.helm + "_shield" : look.helm;
+      if (cfg.helms[pk] && cfg.helms[pk].path) portraitIncomplete = true;
+    }
     var GL = [], gkey = "-"; /* v90l: worn gear layers in draw order (set armor, chest, helm, weapon) */
     if (typeof look === "object" && look.gear && look.gear.byRole) {
       gkey = look.gear.key;
-      GEAR_ROLES.forEach(function (r) { if (!look.gear.byRole[r]) { activeGear[r] = null; if (r === "weapon") activeGearPath = activeGearBase = null; return; } var L = gearFor(look, anim, r); if (L) GL.push(L); else gkey += "~" + r; });
+      GEAR_ROLES.forEach(function (r) { if (!look.gear.byRole[r]) { activeGear[r] = null; if (r === "weapon") activeGearPath = activeGearBase = null; return; } var L = gearFor(look, anim, r); if (L) GL.push(L); else gkey += "~" + r;
+        if (portrait) { var bp = look.gear.byRole[r].path; if (bp) { portraitKeep.add(bp); portraitKeepAt = performance.now(); } if (!L && bp && !gearFailed[bp]) portraitIncomplete = true; } });
     } else { GEAR_ROLES.forEach(function (r) { activeGear[r] = null; }); activeGearPath = activeGearBase = null; }
     var gk2 = (typeof look === "object" && look.gear && look.gear.key) || "-";
-    if (gk2 !== lastGearKey) { lastGearKey = gk2; pruneGear(); composites.clear(); compBytes = 0; } /* drop stale 2x composites with the unworn sheets */
+    if (gk2 !== lastGearKey && !portrait) { lastGearKey = gk2; pruneGear(); composites.clear(); compBytes = 0; } /* v92q1: cards never prune (their gear is kept in portraitKeep) */ /* drop stale 2x composites with the unworn sheets */
     var ol = outlineAlpha();
     var base = (cfg && cfg.baseDye) || "ashguard";
     var dkey = fac ? (maskEnt ? (dye || "custom") : base) : base;
@@ -662,6 +674,31 @@
     finally { lastPending = sv[0]; lastLook = sv[1]; w.abRealLast = sv[2]; activeNeedsMask = sv[3]; activePath = sv[4]; lastLoadedBy[t] = sv[5]; lastRawBy[t] = sv[6]; lastFallbackAnim = sv[7]; lastAnimDrawn = sv[8]; lastDirDrawn = sv[9]; }
   };
   w.abRealFrame = abRealFrame;
+  /* v92q1 hero-select card: draw `player` (a saved hero: classId, equipment, dye) with the same look, body, helm and worn-gear
+     layers the in-game hero uses. Returns {F, mir, complete} or null while the art is still loading (complete=false when the
+     body is drawn but a worn layer / helm is still loading). Never returns another hero's last frame. */
+  w.abRealPortrait = function (t, player, face, r) {
+    if (!enabled() || rootFailed) return null;
+    if (portraitKeep.size && performance.now() - portraitKeepAt > 20000) portraitKeep.clear(); /* cards not drawn for a while: let normal pruning resume */
+    var sv = [lastPending, lastLook, w.abRealLast, activeNeedsMask, activePath, lastLoadedBy[t], lastRawBy[t], lastFallbackAnim, lastAnimDrawn, lastDirDrawn, lastHelmKind];
+    var ag = {}, k; for (k in activeGear) ag[k] = activeGear[k];
+    var ahp = activeHelmPath, agp = activeGearPath, agb = activeGearBase;
+    portrait = { player: player || {} }; portraitIncomplete = false;
+    lastRawBy[t] = null; /* a card never borrows the in-game hero's (or another card's) last frame */
+    var out = null;
+    try {
+      var rf = abRealFrame0(t, "", "", { mode: "idle", frame: 0 }, face, r, false);
+      if (rf) out = { F: rf.F, mir: rf.mir, complete: !portraitIncomplete };
+    } catch (e) { out = null; }
+    finally {
+      portrait = null;
+      lastPending = sv[0]; lastLook = sv[1]; w.abRealLast = sv[2]; activeNeedsMask = sv[3]; activePath = sv[4]; lastLoadedBy[t] = sv[5]; lastRawBy[t] = sv[6]; lastFallbackAnim = sv[7]; lastAnimDrawn = sv[8]; lastDirDrawn = sv[9]; lastHelmKind = sv[10];
+      for (k in ag) activeGear[k] = ag[k];
+      activeHelmPath = ahp; activeGearPath = agp; activeGearBase = agb;
+    }
+    return out;
+  };
+  w.abRealPortraitKeep = function () { return Array.from(portraitKeep); };
   /* r15 skillfx: does the hero's current look have this baked anim (and how many frames)? */
   var FX_ANIMS = { slam: 1, throw: 1, dash: 1, hook: 1, cast: 1, plant: 1, roll: 1, heavy: 1 }; /* v90u heavy = Iron Call chop */
   function curManifest() { return activePath ? manifests.get(activePath) : null; }
