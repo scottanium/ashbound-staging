@@ -1,3 +1,4 @@
+// v93f: Diablo 3 style cooldown potion: one HUD potion button, tap heals 40% of max life, then an 8 s cooldown with a clock sweep and seconds; potions no longer drop, sit in the belt or get sold; old saved potions are cashed for their sell value on load (js/ab-flasks.js, data/potion.json precached). SAVE_VERSION 9.
 // v93e: hero death burn-out on the 'You died' card (the portrait chars, flares with an ember rim and sheds rising embers and ash, like monster deaths) and a screen-edge ember wipe on arrival in a rift (js/ab-deathfx.js, data/deathfx.json hero + riftEntry). Visual only.
 // v93d: painted mini map instead of the blocky tile look: terrain painted from smoothed shapes in each zone's palette, soft fog-of-war edge, painted gold/bronze frame and painted marker icons (js/ab-minimap.js, data/minimap.json painted, assets/minimap/). Same size and corner. Visual only.
 // v93c: every Ashen unique has its own ashen item picture (burnt, soot-cracked, ember-lit redraw of the picture it showed before; assets/awaken/, data/awaken-art.json), and the Shield Down buff icon shows its own shield_down art. Visual only.
@@ -369,6 +370,7 @@ self.addEventListener('install', (event) => {
     './data/anim.json',
     './data/hitfx.json',
     './data/deathfx.json',
+    './data/potion.json',
     './data/impactfx.json',
     './data/kilnflame.json',
     './data/uniques-r15.json',
