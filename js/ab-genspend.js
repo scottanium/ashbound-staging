@@ -87,7 +87,13 @@
     var picks = Array.isArray(p.genChain) ? p.genChain.filter(function (id, i, a) { return own.indexOf(id) >= 0 && a.indexOf(id) === i; }) : [];
     if (picks.length) return picks.slice(0, chainMax());
     var best = null, bestPts = -1;
-    for (var t of classTrees(p)) { var g = genOfTree(t); if (!g || own.indexOf(g) < 0) continue; var pts = (p.tree.pts[t.id] || 0); if (pts > bestPts) { best = g; bestPts = pts; } }
+    var bestTree = null;
+    for (var t of classTrees(p)) { var g = genOfTree(t); if (!g || own.indexOf(g) < 0) continue; var pts = (p.tree.pts[t.id] || 0); if (pts > bestPts) { best = g; bestPts = pts; bestTree = t; } }
+    /* v92x: a tree that borrows another tree's generator at 10+ points in it (generator.borrowFrom) keeps that borrowed generator on the big button */
+    var bw = bestTree && (G().borrowFrom || {})[bestTree.id];
+    if (bw && bw.length) { var ob = null, obPts = -1;
+      for (var t2 of classTrees(p)) { var g2 = genOfTree(t2); if (!g2 || t2 === bestTree || bw.indexOf(t2.id) < 0 || own.indexOf(g2) < 0) continue; var p2 = (p.tree.pts[t2.id] || 0); if (p2 > obPts) { ob = g2; obPts = p2; } }
+      if (ob && obPts >= num((G().borrowMinPts || {})[bestTree.id], 10)) return [ob]; }
     return best ? [best] : [];
   }
   function picked(p) { return !!(p && Array.isArray(p.genChain) && p.genChain.length); }
@@ -223,6 +229,7 @@
     var pr = def.params || {};
     if (def.behavior === "melee" || def.behavior === "dash") return (pr.range || 1.3) + (def.behavior === "dash" ? (Array.isArray(pr.distance) ? pr.distance[0] : (pr.distance || 0)) : 0);
     if (def.behavior === "projectile") return pr.range || 7;
+    var rb = (G().reach || {})[def.id]; if (rb > 0) return rb; /* v92x: a generator whose hit lands around its servants (Whistle) builds Focus out to this reach */
     if (pr.radius != null) return Array.isArray(pr.radius) ? pr.radius[0] : pr.radius;
     return pr.range || 3;
   }
