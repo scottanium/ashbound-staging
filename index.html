@@ -75,6 +75,12 @@ button, input, textarea { font: inherit; color: inherit; }
 input, textarea { user-select: text; -webkit-user-select: text; touch-action: auto; }
 button { cursor: pointer; }
 #app { position: fixed; inset: 0; }
+/* v92r1: iOS Home Screen short launch (WebKit 323403): js/ab-viewport.js stretches the game to the screen height
+   (--ab-fill-h) only when the strip below is really part of the page; the html background under any strip is the splash black */
+html { background: #0b0806; }
+html.ab-vp-fill, html.ab-vp-fill body { height: var(--ab-fill-h) !important; }
+html.ab-vp-fill body { bottom: auto !important; }
+html.ab-vp-fill #app { bottom: auto !important; height: var(--ab-fill-h) !important; }
 /* v88e: iPhone swipe-up dragged the page (brown bounce) and froze the stick: the document never scrolls or rubber-bands */
 html { overscroll-behavior: none; }
 body { position: fixed; inset: 0; width: 100%; overscroll-behavior: none; }
@@ -2769,6 +2775,7 @@ body[data-inv-profile="phoneLandscape"] #panel .gear-board {
     <div class="ab-boot-msg" style="font-size:14px;letter-spacing:.12em;color:#b6a48f;font-family:system-ui,sans-serif">Loading…</div>
   </div>
   <script src="js/ab-boot.js"></script>
+  <script src="js/ab-viewport.js"></script>
   <div id="ab-safe-probe" aria-hidden="true"></div>
   <div id="app">
     <canvas id="view"></canvas>

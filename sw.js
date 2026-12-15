@@ -1,3 +1,4 @@
+// v92r1: iPhone Home Screen short-launch fix (brown strip at the bottom): js/ab-viewport.js re-measures and re-lays out the page and HUD at boot, splash lift, resize, pageshow and resume; viewport tag nudge; full-height stretch when the strip is touchable; landscape top-inset cap; quest tracker below the hero panel (data/boot.json viewport, js/ab-hudedit.js, js/ab-hudarc.js, js/ab-safearea.js, index.html). Bumps the sw cache via config.js VERSION v92r1.
 // v92r: Choose a Hero cards show each saved hero in real art with its own worn gear, never the old pixel stand-in while art loads; card stat line on one line (index.html, js/ab-heroreal.js, js/ab-charsel.js, data/charsel.json). Bumps the sw cache via config.js VERSION v92r.
 // v92q2: attack button back to 61 px (data/ui.json arc.strikeScale 0.98); same size at cold start, in the HUD editor and after resume. Bumps the sw cache via config.js VERSION v92q2.
 // v92q: class weapon token merchant (Class Tokens tab at the town vendor; js/ab-tokens.js, data/token-merchant.json).
@@ -186,6 +187,7 @@ self.addEventListener('install', (event) => {
     './config.js',
     './js/ab-data.js',
     './js/ab-safearea.js',
+    './js/ab-viewport.js',
     './js/ab-ashen.js',
     './js/ab-lootpick.js',
     './js/ab-pickup.js',
