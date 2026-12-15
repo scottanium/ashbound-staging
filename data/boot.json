@@ -20,5 +20,39 @@
   },
   "hudLayout": {
     "measureUntransformed": true
+  },
+  "viewport": {
+    "about": "v92r1 (js/ab-viewport.js): some iPhone Home Screen launches start 62 px short with a stale 62 px top inset (WebKit bug 323403) and iOS does not always send a resize when it settles. The page re-measures at boot, when the splash lifts, on resize / visualViewport resize / orientationchange / pageshow / coming back to the app, and again at each settleMs after those; if the size or safe-area insets changed it re-runs the full resize relayout (safe area, HUD arc, HUD editor layout, quest tracker, canvas). nudge: a Home Screen launch that is still shorter than the screen rewrites the viewport meta tag once and back (maxTries per event). fill: if still short from afterMs on, the game is stretched to the screen height, only when the strip can really be touched (hitTest), and dropped again as soon as iOS reports the full height. landscapeTopCap: largest top safe-area inset allowed in landscape (iPhone landscape is 20 or less; 62 is the portrait status bar left over by the bug). null turns the cap off.",
+    "enabled": true,
+    "settleMs": [
+      0,
+      60,
+      160,
+      350,
+      700,
+      1200,
+      2000,
+      3200,
+      5000
+    ],
+    "splashPollMs": 120,
+    "landscapeTopCap": 24,
+    "nudge": {
+      "enabled": true,
+      "standaloneOnly": true,
+      "minGapPx": 8,
+      "maxTries": 2,
+      "restoreMs": 80,
+      "content": ""
+    },
+    "fill": {
+      "enabled": true,
+      "standaloneOnly": true,
+      "minGapPx": 8,
+      "maxGapPx": 120,
+      "hitTest": true,
+      "afterMs": 700
+    },
+    "log": 16
   }
 }

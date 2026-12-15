@@ -6,6 +6,40 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92r1": {
+   "title": "What's new in v92r1",
+   "intro": "Fix for the brown strip across the bottom of the screen that sometimes showed when you opened the game from the Home Screen.",
+   "lookAt": [
+    {
+     "what": "Full screen on open",
+     "where": "Close the game fully, then open it from the Home Screen icon a few times.",
+     "feel": "The game fills the whole screen down to the bottom edge. No brown or black strip under the bottom bar, and the quest box sits under your name and gold, not on top of them. If a strip ever shows, it should go away by itself within a second or two, without switching apps."
+    },
+    {
+     "what": "Coming back",
+     "where": "Leave the game for another app, then come back.",
+     "feel": "Same layout as before you left. The attack button is still 61 px and nothing jumps around."
+    }
+   ],
+   "items": [
+    {
+     "id": "v92r1_strip",
+     "text": "Opening from the Home Screen: iPhone sometimes starts the page 62 px short. The game now re-measures the screen at start, when the loading screen lifts and for a few seconds after, and lays the HUD out again as soon as the size settles, instead of waiting for an app switch."
+    },
+    {
+     "id": "v92r1_fill",
+     "text": "If the screen is still short after that, the game stretches itself to the full screen height (only when that part of the screen can really be tapped)."
+    },
+    {
+     "id": "v92r1_quest",
+     "text": "The quest box never sits on top of the hero name and gold panel."
+    },
+    {
+     "id": "v92r1_same",
+     "text": "No stat, damage, HUD size or save changes."
+    }
+   ]
+  },
   "v92r": {
    "title": "What's new in v92r",
    "intro": "Choose a Hero now shows each hero in their real art, wearing their own gear, right away, and the card text fits on one line.",
