@@ -1,3 +1,4 @@
+// v93j: gem and rune item boxes show what they give (gem: per socket slot type, rune: effect, runewords in order with their stats, Cube upgrade) and their tier; the roll-range button next to X gets an icon and a 'Rolls' label and shows only on items with roll ranges; the Keep lock checkbox gets a 'Lock' label (js/ab-gemcard.js, data/gemcard.json).
 // v93i: Iron Tithe spam fix (Scott pt1702u): while the painted Iron Tithe shell is up, the Blood for Iron iron-lame bubble / plates and their cast, ground ring, lock flash and break shards are not drawn over it, and the flat legacy Iron Tithe cast ring is no longer pushed (js/ab-skillfx.js, js/ab-skilltree.js, data/skill-fx-art.json titheShell). Drawing only.
 // v93h: (on v93g / v93f) skills (attacks and spells) walk you into range of the nearest foe or your locked target before casting; drag from the generator button to pick a foe (Wild Rift style ring + aim line), release to lock it and attack; Iron Call / Anvil Bash: once the blow lands, a skill, dodge or the stick cuts the settle/recover short, and Iron Call creeps at 20% speed during the chop. js/ab-target.js, data/target.json, data/anim.json.
 // v93g: quieter ground item name plates (only uniques keep a frame, a thin painted gold one; other names are plain text in the painted UI serif with a soft shadow, smaller, long names cut short; shorter, softer drop beams; data/pickup.json groundLabels.look) and the ward amount inside the health orb with a soft white aura while ward is up (js/ab-wardhud.js, data/wardhud.json). Visual only.
@@ -310,6 +311,8 @@ self.addEventListener('install', (event) => {
     './js/ab-socket.js',
     './data/token-merchant.json',
     './data/socketing.json',
+    './js/ab-gemcard.js',
+    './data/gemcard.json',
     './js/ab-questui.js',
     './js/ab-minimap.js',
     './js/ab-skillbar.js',
