@@ -64,9 +64,9 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+25 life, +12% fire resist",
+     "text": "+2.5% max life, +12% fire resist",
      "mods": {
-      "life": 25,
+      "lifePct": 2.5,
       "fireResist": 12
      },
      "effect": {
@@ -100,10 +100,10 @@
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+22% fire damage, +12 life",
+     "text": "+22% fire damage, +1.2% max life",
      "mods": {
-      "fireDamagePercent": 22,
-      "life": 12
+      "lifePct": 1.2,
+      "fireDamagePercent": 22
      },
      "effect": {
       "type": "kill_explode",
@@ -289,9 +289,9 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+20 life, +8 poison damage",
+     "text": "+2% max life, +8 poison damage",
      "mods": {
-      "life": 20,
+      "lifePct": 2.0,
       "poisonDamage": [
        4,
        8
@@ -316,13 +316,13 @@
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+4–8 poison damage, +10 life, +6% enhanced damage",
+     "text": "+4–8 poison damage, +1% max life, +6% enhanced damage",
      "mods": {
+      "lifePct": 1.0,
       "poisonDamage": [
        4,
        8
       ],
-      "life": 10,
       "enhancedDamage": 6
      }
     },
@@ -411,9 +411,9 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+20 life, +12% move speed, +10 fire resist",
+     "text": "+2% max life, +12% move speed, +10 fire resist",
      "mods": {
-      "life": 20,
+      "lifePct": 2.0,
       "moveSpeed": 12,
       "fireResist": 10
      },
@@ -427,19 +427,19 @@
     {
      "count": 3,
      "weight": 1.6,
-     "text": "+8% fire resist, +8 life",
+     "text": "+8% fire resist, +0.8% max life",
      "mods": {
-      "fireResist": 8,
-      "life": 8
+      "lifePct": 0.8,
+      "fireResist": 8
      }
     },
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+6% move speed, +10 life, +6% enhanced damage",
+     "text": "+6% move speed, +1% max life, +6% enhanced damage",
      "mods": {
+      "lifePct": 1.0,
       "moveSpeed": 6,
-      "life": 10,
       "enhancedDamage": 6
      }
     },
@@ -762,9 +762,9 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+30 life, +10% all resist",
+     "text": "+3% max life, +10% all resist",
      "mods": {
-      "life": 30,
+      "lifePct": 3.0,
       "allResist": 10
      },
      "effect": {
@@ -778,28 +778,28 @@
     {
      "count": 3,
      "weight": 1.6,
-     "text": "+16 life, +6% enhanced damage",
+     "text": "+1.6% max life, +6% enhanced damage",
      "mods": {
-      "life": 16,
+      "lifePct": 1.6,
       "enhancedDamage": 6
      }
     },
     {
      "count": 5,
      "weight": 2.5,
-     "text": "+20 life, +10% enhanced damage",
+     "text": "+2% max life, +10% enhanced damage",
      "mods": {
-      "life": 20,
+      "lifePct": 2.0,
       "enhancedDamage": 10
      }
     },
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+12% all resist, +24 life, +10% enhanced damage, 4% less damage taken",
+     "text": "+12% all resist, +2.4% max life, +10% enhanced damage, 4% less damage taken",
      "mods": {
+      "lifePct": 2.4,
       "allResist": 12,
-      "life": 24,
       "enhancedDamage": 10,
       "damageReduction": 4
      },
@@ -885,9 +885,9 @@
     {
      "count": 2,
      "weight": 1.0,
-     "text": "+24 life, +6 strength, +8 fire damage",
+     "text": "+2.4% max life, +6 strength, +8 fire damage",
      "mods": {
-      "life": 24,
+      "lifePct": 2.4,
       "strength": 6,
       "fireDamage": [
        4,
@@ -904,9 +904,9 @@
     {
      "count": 3,
      "weight": 1.6,
-     "text": "+10 life, +3 strength",
+     "text": "+1% max life, +3 strength",
      "mods": {
-      "life": 10,
+      "lifePct": 1.0,
       "strength": 3
      }
     },
@@ -926,9 +926,9 @@
     {
      "count": 6,
      "weight": 4.0,
-     "text": "+16 life, +8 fire damage, +10% enhanced damage",
+     "text": "+1.6% max life, +8 fire damage, +10% enhanced damage",
      "mods": {
-      "life": 16,
+      "lifePct": 1.6,
       "fireDamage": [
        4,
        8

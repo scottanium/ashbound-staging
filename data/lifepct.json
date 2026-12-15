@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "enabled": true,
+  "about": "v93n (Scott pt1710u/pt1711u: gems and the Warden set print double-digit life while every hero reaches tens of thousands of life by endgame). Flat +life on gems, socketed runes, set bonuses and tree between-points became '+X% max life' (lifePct). js/ab-lifepct.js adds the summed lifePct AFTER the Vitality % (tune.coreVitLifePct), so the two never multiply each other twice: life = life x (1 + lifePct / 100). lifePct never scales with item level, rarity or awaken; set bonuses still get the dormant / awakened x4. Gear life affixes, set and unique piece life, charms, runewords, Vitality and Paragon are unchanged. The real life amount shown next to a % is this source's share of the hero's current max life: max life x pct / (100 + total lifePct) when the source is worn, max life x pct / 100 when it is not.",
+  "text": {
+    "line": "+{pct}% max life",
+    "lineReal": "+{pct}% max life (+{amount})",
+    "treeName": "% max life"
+  }
+}

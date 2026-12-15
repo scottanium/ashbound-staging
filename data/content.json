@@ -885,7 +885,7 @@
       "name": "Bri",
       "tier": 2,
       "mods": {
-        "life": 8
+        "lifePct": 1.5
       }
     },
     {
@@ -948,7 +948,7 @@
       "elder": true,
       "mods": {
         "enhancedDamage": 14,
-        "life": 20
+        "lifePct": 3
       }
     },
     {

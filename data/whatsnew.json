@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93n": {
+   "title": "What's new in v93n",
+   "intro": "Gems, socketed runes, set bonuses and tree bonuses now give % max life, so they stay worth something as your life grows.",
+   "lookAt": [
+    {
+     "what": "Gems and runes",
+     "where": "Tap a Blood Garnet, Ember Shard, Bri or Kel in your pack.",
+     "feel": "The box reads '+3% max life (+1,760)' with the real life it adds for your hero, instead of a small flat '+12 to Life'. An item with one socketed shows the same line."
+    },
+    {
+     "what": "Set bonuses",
+     "where": "Tap a Pale Watch (Warden set) piece.",
+     "feel": "Set bonuses read '+0.8% max life (+448)' and the like (awakened sets give four times that), instead of small flat life."
+    },
+    {
+     "what": "Life totals",
+     "where": "Open the character sheet.",
+     "feel": "Max life stays about where it was on v93m, within a few percent."
+    }
+   ]
+  },
   "v93m": {
    "title": "What's new in v93m",
    "intro": "Unique flasks and a flask slot.",

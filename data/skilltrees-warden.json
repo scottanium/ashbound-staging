@@ -178,7 +178,7 @@
         "damagePct": 4,
         "stats": {
           "defense": 6,
-          "life": 3
+          "lifePct": 0.1
         },
         "areaPctPer2": 2.5,
         "label": "Warden"

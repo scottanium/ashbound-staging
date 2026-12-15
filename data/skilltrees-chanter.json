@@ -79,7 +79,7 @@
         "damagePct": 4,
         "stats": {
           "defense": 4,
-          "life": 2
+          "lifePct": 0.1
         },
         "areaPctPer2": 2.5,
         "label": "Hymn"

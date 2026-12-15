@@ -146,7 +146,7 @@
       "between": {
         "damagePct": 4,
         "stats": {
-          "life": 3,
+          "lifePct": 0.1,
           "vit": 1
         },
         "areaPctPer2": 2.5,

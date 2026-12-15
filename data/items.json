@@ -2644,9 +2644,9 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+25 life, +12% fire resist",
+          "text": "+2.5% max life, +12% fire resist",
           "mods": {
-            "life": 25,
+            "lifePct": 2.5,
             "fireResist": 12
           }
         },
@@ -2683,9 +2683,9 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+20 life, +8 poison damage",
+          "text": "+2% max life, +8 poison damage",
           "mods": {
-            "life": 20,
+            "lifePct": 2,
             "poisonDamage": [
               4,
               8
@@ -2708,9 +2708,9 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+20 life, +12% move speed, +10 fire resist",
+          "text": "+2% max life, +12% move speed, +10 fire resist",
           "mods": {
-            "life": 20,
+            "lifePct": 2,
             "moveSpeed": 12,
             "fireResist": 10
           }
@@ -2738,9 +2738,9 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+30 life, +10% all resist",
+          "text": "+3% max life, +10% all resist",
           "mods": {
-            "life": 30,
+            "lifePct": 3,
             "allResist": 10
           }
         }
@@ -2752,9 +2752,9 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+24 life, +6 strength, +8 fire damage",
+          "text": "+2.4% max life, +6 strength, +8 fire damage",
           "mods": {
-            "life": 24,
+            "lifePct": 2.4,
             "strength": 6,
             "fireDamage": [
               4,
@@ -3002,6 +3002,7 @@
     "vitality": "vit",
     "energy": "ene",
     "life": "life",
+    "lifePct": "lifePct",
     "mana": "mana",
     "defense": "defense",
     "attackRating": "ar",
@@ -3067,7 +3068,7 @@
           "fireResist": 10
         },
         "helm": {
-          "life": 12,
+          "lifePct": 2,
           "fireResist": 5
         },
         "offhand": {
@@ -3139,16 +3140,16 @@
           "lifeLeech": 3
         },
         "armor": {
-          "life": 18
+          "lifePct": 3
         },
         "helm": {
-          "life": 16
+          "lifePct": 2.5
         },
         "offhand": {
-          "life": 14
+          "lifePct": 2
         },
         "default": {
-          "life": 10
+          "lifePct": 1.5
         }
       }
     },

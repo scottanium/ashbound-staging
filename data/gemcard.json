@@ -32,7 +32,7 @@
         ]
       }
     ],
-    "scaleNote": "Above item level {lvl}, damage, life, Focus, defense and attack rating from gems grow with the item's level.",
+    "scaleNote": "Above item level {lvl}, damage, Focus, defense and attack rating from gems grow with the item's level. % max life stays as shown.",
     "cubeNote": "Cube: rerolls a magic item, or +{gold} gold makes a small {mote}.",
     "moteFallback": "charm"
   },
