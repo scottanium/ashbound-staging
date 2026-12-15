@@ -236,6 +236,10 @@
   /* life cost: rules.items[id].lifeCost = { pct, of: "current" | "max", focusFree } on any worn ttpc item (Unspent Cut, Ember Tithe).
      Every non-generator skill cast pays pct% of current life, never below 1 life; focusFree skills cost no Focus (costMul). */
   function lifeCostOf(p) { var w = W(p), best = null; for (var id in w) { var t0 = T(id), pc = +t0.lifeCostPct || 0; if (pc > 0 && (!best || pc > best.pct)) best = { pct: pc, of: t0.lifeCostOf || "current", focusFree: t0.lifeCostFocusFree !== false }; } return best; }
+  /* v93l (Scott pt1708u): a worn item's rule for the toggle ultimate (Ember Tithe: skills cost life, so all Focus went to the toggle ult and it never ran out).
+     rules.items[id]: ultMaxOnSec = it switches itself off after that many seconds on; ultRelockSec = wait after any switch-off (by hand, by Focus or by this limit).
+     Read by js/ab-ulttoggle.js (tick, setOn, tipLine). null = no worn item has one. */
+  function ultRule(p) { if (!on() || !p) return null; var w = W(p); for (var id in w) { var t = T(id), o = +t.ultMaxOnSec || 0, l = +t.ultRelockSec || 0; if (o > 0 || l > 0) return { onSec: o, lockSec: l, id: id, name: (w[id] && w[id].name) || id }; } return null; }
   function lifeCostApplies(id) { if (!id || isGenSkill(id)) return false; var d = skillById(id); return !(d && d.params && d.params.lifePct > 0); }
   function costMul(e, id) {
     var p = e && e.player; if (!on() || !p) return 1;
@@ -1155,7 +1159,7 @@
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
     dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon,
     lockClassWeapon: lockClassWeapon, vendorClassWeapon: vendorClassWeapon, sourceOf: sourceOf, pityChance: pityChance, pityGet: pityGet, resetClassWeaponPity: resetClassWeaponPity, isOwnClassWeapon: isOwnClassWeapon, cwIlvl: cwIlvl, onProjectileHit: onProjectileHit,
-    costMul: costMul, lifeCostOf: lifeCostOf, noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, alwaysOn: alwaysOn, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
+    costMul: costMul, lifeCostOf: lifeCostOf, ultRule: ultRule, noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, alwaysOn: alwaysOn, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,
     // test hook: record non-tree casts (called by skillSpeed detection)
     onCast: onCast

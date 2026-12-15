@@ -33,6 +33,9 @@
     var base = num(c && c.drain, 0), r = c && c.drainRamp; if (!r) return base;
     return Math.min(num(r.max, base), base + num(r.per, 0) * Math.floor(Math.max(0, t) / Math.max(0.1, num(r.everySec, 5)) + 1e-9));
   }
+  /* v93l: a worn item's toggle-ult rule (ABTtpc.ultRule: Ember Tithe): onSec = switches off after that long on, lockSec = wait after any switch-off. null = none */
+  function extra(p) { return root.ABTtpc && root.ABTtpc.ultRule ? root.ABTtpc.ultRule(p) : null; }
+  function lockFor(c, p) { var x = extra(p); return Math.max(lockOf(c), x ? x.lockSec : 0); }
   function isOn(p) { var d = D(); if (p && p.ultOn != null) return !!p.ultOn; return !!(d && d.defaultOn !== false); }
   // ramp at t seconds on: startPct .. 100 in stepSec steps over rampSec
   function rampAt(t) {
@@ -72,7 +75,7 @@
     var p = e.player, o = owned(p); if (!o) return false;
     var was = isOn(p);
     if (v && !was && run.lock > 0 && why !== "force") return false; /* v92b: still waiting after the last switch-off */
-    if (!v && was) { run.lock = lockOf(o.cfg); run.lockMax = run.lock; } else if (v) { run.lock = 0; run.lockMax = 0; }
+    if (!v && was) { run.lock = lockFor(o.cfg, p); run.lockMax = run.lock; } else if (v) { run.lock = 0; run.lockMax = 0; }
     p.ultOn = !!v; run.t = 0; run.step = -1; run.auto = why || null; run.id = o.id; if (v) run.ons++;
     if (e.ui) e.ui.rev = (e.ui.rev || 0) + 1;
     recalc(); refreshBuffs(p);
@@ -95,6 +98,7 @@
     if (!isOn(p)) { run.t = 0; run.step = -1; return; }
     if (e.mode && e.mode !== "play") return;
     run.t += dt; run.onSec += dt;
+    var lim = extra(p); if (lim && lim.onSec > 0 && run.t >= lim.onSec) { setOn(e, false, "limit"); say(e, txt("toastLimit", { name: nameOf(o.id), item: lim.name, on: fmt(lim.onSec) })); return; } /* v93l */
     var q = Math.max(0.05, num(d.stepSec, 1)), step = Math.floor(run.t / q + 1e-9), maxStep = Math.ceil(num(d.rampSec, 10) / q);
     if (step !== run.step) { var capped = Math.min(step, maxStep); if (capped !== Math.min(run.step, maxStep)) { recalc(); refreshBuffs(p); } run.step = step; }
     var per = drainAt(o.cfg, run.t); run.last = per; /* v92b: climbs while it stays on */
@@ -107,9 +111,9 @@
   // detail-window line for a toggleable ult id (real numbers), or "" when the toggle does not apply
   function tipLine(id) {
     var d = D(), c = cfgOf(id); if (!on() || !c) return "";
-    var rp = c.drainRamp, lk = lockOf(c);
+    var e = st(), p0 = e && e.player, rp = c.drainRamp, lk = lockFor(c, p0), x = extra(p0); /* v93l: a worn item's limit and its wait, with real numbers */
     var head = rp ? txt("tipLineRamp", { min: fmt(minOf(c)), drain: fmt(c.drain), per: fmt(rp.per), every: fmt(rp.everySec), max: fmt(rp.max), start: fmt(d.startPct), ramp: fmt(d.rampSec) }) : txt("tipLine", { drain: fmt(c.drain), start: fmt(d.startPct), ramp: fmt(d.rampSec) });
-    return head + " " + txt("tipAuto", { off: fmt(d.offBelowFocus) }) + (lk > 0 ? " " + txt("tipLock", { lock: fmt(lk) }) : "");
+    return head + " " + txt("tipAuto", { off: fmt(d.offBelowFocus) }) + (x && x.onSec > 0 ? " " + txt("tipLimit", { item: x.name, on: fmt(x.onSec), lock: fmt(lk) }) : lk > 0 ? " " + txt("tipLock", { lock: fmt(lk) }) : ""); /* v93l: one line for the limit and its wait (shorter than the plain wait line) */
   }
   // ULT button view for the hero's owned toggle ult, or null
   function view(p) {
@@ -120,5 +124,5 @@
     return { id: o.id, on: onn, pct: onn ? pct(p) : 0, lock: lk, lockPct: lk > 0 && run.lockMax > 0 ? Math.round(100 * run.lock / run.lockMax) : 0, label: lk > 0 ? String(lk) : txt(onn ? "on" : "off"), title: txt(tkey, vals),
       key: (onn ? "1" : "0") + ":" + (onn ? Math.round(pct(p) / 10) + ":" + fmt(now) : 0) + (lk > 0 ? ":L" + lk : "") };
   }
-  root.ABUltToggle = { on: on, owned: owned, isOn: isOn, press: press, tick: tick, gate: gate, f: f, live: live, val: val, tipLine: tipLine, view: view, setOn: setOn, txt: txt, run: run, rampAt: rampAt, refreshBuffs: refreshBuffs, drainAt: drainAt, minOf: minOf, lockOf: lockOf };
+  root.ABUltToggle = { on: on, owned: owned, isOn: isOn, press: press, tick: tick, gate: gate, f: f, live: live, val: val, tipLine: tipLine, view: view, setOn: setOn, txt: txt, run: run, rampAt: rampAt, refreshBuffs: refreshBuffs, drainAt: drainAt, minOf: minOf, lockOf: lockOf, lockFor: lockFor };
 })(typeof window !== "undefined" ? window : self);
