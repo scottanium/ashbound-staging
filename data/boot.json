@@ -1,0 +1,24 @@
+{
+  "about": "v92p boot / splash settings (js/ab-boot.js). splash: the loading screen stays until the UI skins, HUD art and the saved HUD layout are applied, so the first frame shown is the final UI. update: when a new service worker is found the splash says updatingText and the page reloads once into the new version.",
+  "splash": {
+    "enabled": true,
+    "maxWaitMs": 6000,
+    "minShowMs": 0,
+    "fadeMs": 160,
+    "settleFrames": 2,
+    "title": "ASHBOUND",
+    "loadingText": "Loading…",
+    "updatingText": "Updating…"
+  },
+  "update": {
+    "enabled": true,
+    "checkTimeoutMs": 800,
+    "activateTimeoutMs": 8000,
+    "reloadGuardMs": 20000,
+    "lateCheckMs": 15000,
+    "about": "checkTimeoutMs: how long the splash may wait for the service-worker update check before showing the game anyway (a slow check keeps going in the background up to lateCheckMs; if a new version then turns up on the title screen, the splash comes back with Updating… and the page reloads once). activateTimeoutMs: max wait for the new worker to activate. reloadGuardMs: no second update reload within this time."
+  },
+  "hudLayout": {
+    "measureUntransformed": true
+  }
+}
