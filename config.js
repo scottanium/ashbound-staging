@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93f", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93g", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93g: staging build = v93e + quieter ground item name plates and ward on the health orb (js/ab-groundlabels.js, js/ab-wardhud.js, data/pickup.json groundLabels.look, data/wardhud.json). Visual only: no stat, damage, drop or save change. SAVE_VERSION 9; testKit on. Rollback: rollback-v93e.
 // v93f: staging build = v93e + Diablo 3 style cooldown potion (js/ab-flasks.js v93f block, data/potion.json): one HUD potion button, tap heals 40% of max life, then 8 s cooldown with a clock sweep; potions no longer drop or sit in the belt; old saved potions are cashed for their sell value on load. SAVE_VERSION 9; testKit on. Rollback: rollback-v93e.
 // v93e: staging build = v93d + hero death burn-out on the You died card portrait and a rift entry ember wipe (js/ab-deathfx.js, data/deathfx.json). Visual only: no stat, damage, text or save change. SAVE_VERSION 9; testKit on. Rollback: rollback-v93d.
 // v93d: staging build = v93c + painted mini map (js/ab-minimap.js, data/minimap.json painted, assets/minimap/frame.webp + markers.webp): soft terrain from each zone palette, soft fog-of-war edge, gold/bronze frame, painted marker icons. Visual only.
