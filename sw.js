@@ -1,3 +1,4 @@
+// v93d: painted mini map instead of the blocky tile look: terrain painted from smoothed shapes in each zone's palette, soft fog-of-war edge, painted gold/bronze frame and painted marker icons (js/ab-minimap.js, data/minimap.json painted, assets/minimap/). Same size and corner. Visual only.
 // v93c: every Ashen unique has its own ashen item picture (burnt, soot-cracked, ember-lit redraw of the picture it showed before; assets/awaken/, data/awaken-art.json), and the Shield Down buff icon shows its own shield_down art. Visual only.
 // v93b: own painted icons for the 25 skills flagged placeholder in data/skill-art.json (24 tree skills + Shield Down), same painted style and gold frame as the other skill icons. Visual only.
 // v93a: real art for Voss the Test Vendor (painted town-NPC sprite), the Reed Caller servants Glassling, Salt Wisp and Lantern Keeper, and the Training Dummy (baked 8-direction sprites). Visual only.
@@ -275,6 +276,8 @@ self.addEventListener('install', (event) => {
     './data/guide.json',
     './data/questui.json',
     './data/minimap.json',
+    './assets/minimap/frame.webp',
+    './assets/minimap/markers.webp',
     './data/feel.json',
     './js/ab-feel.js',
     './js/ab-anim.js',
