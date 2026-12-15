@@ -58,7 +58,7 @@
   }
   function skillInfo(id) {
     var sk = (D().skills || []).find(function (x) { return x && x.id === id; });
-    var hit = allTrees().find(function (x) { return (x.t.nodes || []).some(function (n) { return n.skill === id; }); });
+    var hit = allTrees().find(function (x) { return (x.t.nodes || []).concat((function(t){var c=t&&t.classPassive;return c?[{skill:(typeof c==='string'?c:c.skill),classPassive:true}]:[]})(x.t)).some(function (n) { return n.skill === id; }); }); /* v92u */
     var tr = hit ? { id: hit.t.id, name: hit.t.name || hit.t.id, cls: hit.cls } : (sk && sk.branch ? treeInfo(sk.branch) : null);
     return { name: (sk && sk.name) || id, tree: tr };
   }

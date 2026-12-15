@@ -178,7 +178,7 @@
       treeMap = {};
       var trees = allTrees();
         for (var i = 0; i < trees.length; i++) {
-          var nodes = trees[i].nodes || [];
+          var nodes = (trees[i].nodes || []).concat((function(t){var c=t&&t.classPassive;return c?[{skill:(typeof c==='string'?c:c.skill),classPassive:true}]:[]})(trees[i])); /* v92u class passive */
           for (var j = 0; j < nodes.length; j++) if (nodes[j] && nodes[j].skill) treeMap[nodes[j].skill] = trees[i].id;
         }
     }
@@ -216,7 +216,7 @@
     var ts = allTrees();
       for (var i = 0; i < ts.length; i++) {
         if (trees.indexOf(ts[i].id) < 0) continue;
-        var nodes = ts[i].nodes || [];
+        var nodes = (ts[i].nodes || []).concat((function(t){var c=t&&t.classPassive;return c?[{skill:(typeof c==='string'?c:c.skill),classPassive:true}]:[]})(ts[i])); /* v92u class passive */
         for (var j = 0; j < nodes.length; j++) if (nodes[j] && nodes[j].skill && out.indexOf(nodes[j].skill) < 0) out.push(nodes[j].skill);
       }
     return out;

@@ -79,7 +79,20 @@
     for (const k of Object.keys(st)) out[k] = st[k] * n;
     return out;
   }
+  /* v92u class passives (Scott t1689u): a tree may name a classPassive skill in its data ({"classPassive":{"skill":id}}).
+     It is owned from the tree's first point, is not a tile, and its rank grows with every point in that tree up to treeMax:
+     rank = round(points / perRank), at least 1, at most max (data/skilltrees-common.json classPassive; 40 points = rank 20, 50 = rank 25). */
+  function cpCfg() { return (data() && data().classPassive) || {}; }
+  function cpNode(t) { const c = t && t.classPassive; if (!c) return null; const sk = typeof c === "string" ? c : c.skill; return sk ? { at: 1, skill: sk, classPassive: true } : null; }
+  function allNodes(t) { const c = cpNode(t), n = (t && t.nodes) || []; return c ? [c].concat(n) : n; }
+  function cpRank(pts) {
+    if (!(pts >= 1)) return 0; const C = cpCfg(), R = (data() && data().rank) || {};
+    const per = C.perRank || R.perRank || 2, max = C.max || 25;
+    return Math.max(1, Math.min(max, Math.round(Math.min(pts, treeMax()) / per)));
+  }
+  function classPassiveOf(p, treeId) { const t = treeDef(treeId); const c = cpNode(t); if (!c) return null; const pts = (p && p.tree && p.tree.pts && p.tree.pts[treeId]) || 0; return { tree: treeId, skill: c.skill, pts, rank: cpRank(pts), next: pts >= treeMax() ? null : cpRank(pts + 1) > cpRank(pts) ? 1 : 2 }; }
   function nodeRank(node, pts) {
+    if (node && node.classPassive) return cpRank(pts);
     if (pts < node.at) return 0;
     const R = (data() && data().rank) || {}, max = R.max || 20;
     const r = Math.max(1, Math.min(max, Math.round(Math.min(pts, ultAt()) / (R.perRank || 2))));
@@ -107,7 +120,7 @@
   // The HUD ult button shows only an owned ACTIVE ultimate (a passive ult is always on and needs no button).
   function ultOf(p) { const u = ultNodes(p).filter((x) => x.owned && x.kind === "active").sort((a, b) => a.at - b.at)[0]; return u ? u.skill : null; }
   function treeOfSkill(p, id) {
-    for (const t of slotTrees(p)) for (const n of t.nodes) if (n.skill === id) return t;
+    for (const t of slotTrees(p)) for (const n of allNodes(t)) if (n.skill === id) return t;
     return null;
   }
   function canSpend(p, treeId) {
@@ -125,7 +138,7 @@
     const cls = (D().classes || []).find((c) => c.id === p.classId);
     const sk = {};
     for (const id of (cls && cls.skills) || []) sk[id] = 0;
-    for (const t of slotTrees(p)) { const pts = p.tree.pts[t.id] || 0; for (const n of t.nodes) sk[n.skill] = nodeRank(n, pts); }
+    for (const t of slotTrees(p)) { const pts = p.tree.pts[t.id] || 0; for (const n of allNodes(t)) sk[n.skill] = nodeRank(n, pts); }
     p.skills = sk;
     // Bar slots 1-4 are for actives only; an ultimate lives on its own HUD button (ultOf), so it never sits here.
     if (Array.isArray(p.bar)) p.bar = p.bar.map((id) => (id && sk[id] > 0 && !isUltId(id) ? id : null));
@@ -233,6 +246,11 @@
       if (w > 0 && w >= (tp.brand || 0) && w >= (tp.ember || 0)) { sheet.coreRoleMul = T_().coreTankBaseMul; }
       else sheet.coreRoleMul = 1;
     } else sheet.coreRoleMul = 1;
+    /* v92u: class passives with params.perRankPct raise a sheet total by pct x rank % (Iron Oath: Defense) */
+    sheet.classPassivePct = {};
+    for (const t of slotTrees(p)) { const c = cpNode(t); if (!c) continue; const d = skillDef(c.skill), pr = d && d.params && d.params.perRankPct; if (!pr) continue;
+      const r = (sheet.ranks && sheet.ranks[c.skill]) || (p.skills && p.skills[c.skill]) || 0; if (!(r > 0)) continue;
+      for (const k of Object.keys(pr)) if (typeof sheet[k] === "number") { const add = Math.round(sheet[k] * pr[k] * r / 100); sheet[k] += add; sheet.classPassivePct[k] = (sheet.classPassivePct[k] || 0) + add; } }
     /* v90w (Scott, Dec 8 2:35 PM): Blood for Iron gives +defensePct % of total Defense while up; when it ends, Iron Spent cuts Defense dropPct % for dropSec s */
     const bfi = getBuff(p, "life_spite_bulwark"), isp = getBuff(p, "iron_spent");
     sheet.bfiDefenseBase = sheet.defense;
@@ -543,6 +561,11 @@
     const n = Math.floor((pr.pierce || 0) + (pr.piercePerRank || 0) * r);
     if (n > 0) e.projectiles[e.projectiles.length - 1].pierce = n;
   }
+  /* v92u: any projectile skill may pierce from its data (params.pierce = extra foes passed through) */
+  function tagPierce(e, def, n0) {
+    const n = Math.floor((def && def.params && def.params.pierce) || 0); if (!(n > 0) || !e || !e.projectiles) return;
+    for (let i = n0; i < e.projectiles.length; i++) { const q = e.projectiles[i]; if (q && q.owner === "player") q.pierce = Math.max(q.pierce || 0, n); }
+  }
   function tagVolleyHit(e, vol, volleyId) {
     const arr = e && e.projectiles; if (!arr || !arr.length) return;
     const last = arr[arr.length - 1], dmg = last.damage; if (!dmg) return;
@@ -562,7 +585,7 @@
     withSkill(def.id, () => {
       withMul(mul, () => {
         const fn = (k && k.behaviors && k.behaviors[def.behavior]) || BEHAVIORS[def.behavior];
-        const fire = () => { if (fn) fn(e, d2, rank, mul, raw); else raw(e, d2, rank); tagSparkPierce(e, def); };
+        const fire = () => { const n0 = (e.projectiles || []).length; if (fn) fn(e, d2, rank, mul, raw); else raw(e, d2, rank); tagSparkPierce(e, def); tagPierce(e, def, n0); };
         const vol = volleyOf(p, def.id);
         if (vol.n <= 1) fire();
         else {
@@ -665,13 +688,13 @@
   const DMG_KEYS = ["phys", "fire", "cold", "light", "poison", "holy", "magic"];
   function sigOf(t) { return (t && t.sig) || null; }
   function sigNodeOf(p, id) {
-    for (const t of slotTrees(p)) for (const n of t.nodes) if (n.skill === id) return { t, n };
+    for (const t of slotTrees(p)) for (const n of allNodes(t)) if (n.skill === id) return { t, n };
     return null;
   }
   function sigBoost(p, t) {
     const out = { pct: 0, stacks: 0, sec: 0, burst: null };
     const pts = p.tree.pts[t.id] || 0;
-    for (const n of t.nodes) {
+    for (const n of allNodes(t)) {
       if (pts < n.at) continue;
       const d = skillDef(n.skill), b = d && d.params && d.params.sigBoost; if (!b) continue;
       const r = (p.skills && p.skills[n.skill]) || 0; if (r <= 0) continue;
@@ -997,6 +1020,18 @@
       <span class="tt-nm">${esc(d.name)}</span>
     </button>`;
   }
+  /* v92u: the tree's class passive is a banner under the tree header (not a tile): icon, CLASS PASSIVE tag, name, rank.
+     Tap selects it, so the detail pane shows its live numbers. Owned from the first point. */
+  function cpHtml(e, t, pts) {
+    const c = cpNode(t); if (!c) return "";
+    const d = skillDef(c.skill) || { name: c.skill, id: c.skill }, on = pts >= 1, r = on ? Math.max(cpRank(pts), (e.sheet && e.sheet.ranks && e.sheet.ranks[c.skill]) || 0) : 0;
+    const lab = treeUiStr("classPassive") || "Class passive";
+    const st = on ? (treeUiStr("classPassiveRank", { rank: r }) || ("Rank " + r)) : (treeUiStr("classPassiveOff") || "1st point");
+    return `<button type="button" class="tt-cp ${on ? "is-on" : "is-off"} ${e.ui.skillId === c.skill ? "is-sel" : ""}" data-act="select-skill" data-skill="${esc(c.skill)}" data-tree="${esc(t.id)}" data-kind="class-passive" aria-label="${esc(lab + ": " + d.name + ", " + st)}"><span class="tt-cp-ico">${skillIco(d)}${kindBadge(c, d)}</span><span class="tt-cp-txt"><em class="tt-cp-tag">${esc(lab)}</em><b class="tt-cp-nm">${esc(d.name)}</b></span><span class="tt-cp-rk">${esc(on ? String(r) : st)}</span></button>`;
+  }
+  if (typeof document !== "undefined" && document.head && !document.getElementById("tt-cp-css")) { const st = document.createElement("style"); st.id = "tt-cp-css";
+    st.textContent = ".tt-cp{display:flex;align-items:center;gap:5px;width:100%;box-sizing:border-box;min-height:30px;margin:2px 0 3px;padding:2px 6px 2px 3px;border-radius:8px;border:1px solid rgba(255,190,110,.55);background:linear-gradient(90deg,rgba(120,52,14,.85),rgba(48,24,12,.85));color:#ffe2bf;font:inherit;text-align:left;cursor:pointer}.tt-cp.is-off{opacity:.55;border-style:dashed;filter:grayscale(.6)}.tt-cp.is-sel{box-shadow:0 0 0 2px #ffd28a inset}.tt-cp-ico{position:relative;overflow:visible!important;flex:0 0 24px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:5px}.tt-cp-ico>*{max-width:24px;max-height:24px}.tt-cp-txt{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.05}.tt-cp-tag{font-style:normal;font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:#ffb067}.tt-cp-nm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt-cp .tt-cp-ico .tt-kind{position:absolute;left:-3px;bottom:-3px;z-index:3;min-width:12px;height:12px;padding:0 1px;display:grid;place-items:center;font:700 8px/10px var(--sans);color:var(--kb);background:var(--kbg);border:1px solid var(--kb);border-radius:50%;box-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}.tt-cp-rk{flex:0 0 auto;min-width:18px;padding:1px 4px;border-radius:9px;background:#2a1408;border:1px solid #ffb067;font-size:10px;font-weight:700;text-align:center}";
+    document.head.appendChild(st); }
   function elbowPath(a, b, br) {
     const acx = a.left + a.width / 2 - br.left, acy = a.top + a.height / 2 - br.top;
     const bcx = b.left + b.width / 2 - br.left, bcy = b.top + b.height / 2 - br.top;
@@ -1156,6 +1191,7 @@
       const nodes = def.nodes.map((n, i) => nodeHtml(e, def, n, xp, nxCol, tab, snakePos(i, U))).join("");
       return `<section class="tt-col ${x.id === tab ? "is-on" : ""} ${ult ? "has-ult" : ""}" data-tree="${x.id}">
         ${hdrHtml(p, x, xp, tab, ult, U)}
+        ${cpHtml(e, def, xp)}
         <div class="tt-board"><div class="tt-spine"><svg class="tt-lines" aria-hidden="true"></svg><div class="tt-nodes">${nodes}</div></div></div>
       </section>`;
     }
@@ -1230,6 +1266,9 @@
       .replace(/\{missingFull\}/g, () => String(Math.round(((T_().coreTankLowLifeDmgMul || 1) - 1) * 100)))
       .replace(/\{bastionNow\}/g, () => { /* v90w: the live flat weapon damage The Wall That Burns adds (sheet.bastionFlat) */
       const A = root.ASHBOUND && root.ASHBOUND.state; return String(Math.round((A && A.sheet && A.sheet.bastionFlat) || 0));
+    }).replace(/\{pct(Now|Max)_([a-zA-Z]+)\}/g, (m, w, k) => { /* v92u class passive % per rank: {pctNow_defense} at this rank, {pctMax_defense} at the top rank */
+      const v = ((d.params || {}).perRankPct || {})[k]; if (typeof v !== "number") return m;
+      const r = w === "Max" ? (cpCfg().max || 25) : (rank || 1); return String(Math.round(v * r * 10) / 10);
     });
   }
   /* v91c: a tree mark's numbers in any skill text: {sigPct_brand} / {sigOther_brand} (data/skilltrees-*.json sig.pct / sig.pctOther) */
@@ -1250,7 +1289,21 @@
       const extra = scaleLine(p, d.id);
       if (extra && (lines || []).indexOf(extra) < 0) lines = (lines || []).concat([extra]);
     }
+    if (d && d.classPassive) lines = cpLines(d, rank, lines || []);
     return (lines || []).filter(Boolean).map(sigTokens);
+  }
+  /* v92u: class passive text gives the totals at this rank ("+20-40 fire damage now") instead of a per-rank line. Labels: data/skilltrees-common.json classPassive.labels. */
+  function cpLines(d, rank, lines) {
+    const pr = (d.params && d.params.perRank) || null, L = cpCfg().labels || {}, r = Math.max(1, rank || 1); if (!pr) return lines;
+    const parts = [];
+    for (const k of Object.keys(pr)) { const v = pr[k], lb = L[k]; if (!lb) continue;
+      if (Array.isArray(v)) parts.push("+" + Math.round(v[0] * r) + "–" + Math.round(v[1] * r) + " " + lb[0]);
+      else parts.push("+" + (Math.round(v * r * 10) / 10) + (lb[1] || "") + " " + lb[0]); }
+    if (!parts.length) return lines;
+    const drop = cpCfg().dropPerRankLine || "^Each rank adds", re = new RegExp(drop);
+    const out = lines.filter((l) => !(typeof l === "string" && re.test(l)));
+    const line = (str("cpTotal") || "Rank {rank}: {parts}.").replace("{rank}", String(r)).replace("{parts}", parts.join(", "));
+    const i = Math.max(0, out.indexOf(d.about)); out.splice(i + 1, 0, line); return out;
   }
   // v84k: each picker slot shows its number (1-4, left to right like the HUD) plus a small icon of the skill already in it;
   // the slot holding this skill is lit (is-on, aria-pressed). data/skillbar.json picker.showEquipped turns the icons off.
@@ -1271,7 +1324,7 @@
     if (!e.__pv) { const V = pvView(e); if (V) { const h = detailHtml(V), a = h.indexOf('<div class="tt-head tt-toolbar">'), hm = /<div class="detail-head[^"]*">/.exec(h), b = hm ? hm.index : -1; return a >= 0 && b > a ? h.slice(0, a) + pvBanner(V.__pv).replace('<div class="detail-head">', hm[0]) + h.slice(b + hm[0].length) : h; } }
     const p = e.player, id = e.ui.skillId, d = skillDef(id), t = treeOfSkill(p, id); strCls = p.classId;
     if (!d || !t) return "";
-    const node = t.nodes.find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
+    const node = allNodes(t).find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
     if (e.ui.treeDetail && (!e.ui.treeDetail.on || e.ui.treeDetail.skill !== id)) e.ui.treeDetail = null; // v90e: selecting another skill closes the tree window
     const unlocked = pts >= node.at;
     const baseRank = unlocked ? nodeRank(node, pts) : 0;
@@ -1297,7 +1350,7 @@
     const ultLine = node.ultimate ? ((ultKind(node) !== "active" && root.ABUltToggle && root.ABUltToggle.tipLine(node.skill)) || str(ultKind(node) === "active" ? "ultButton" : "ultPassive")) : "";
     // v90e: points until the next rank (rank = round(points / 2), capped at 40 points and the skill's max rank)
     let nextIn = 0, hasNext = false;
-    if (unlocked) { for (let q = pts + 1; q <= ultAt(); q++) { if (nodeRank(node, q) > baseRank) { nextIn = q - pts; hasNext = true; break; } } }
+    if (unlocked) { for (let q = pts + 1; q <= (node.classPassive ? treeMax() : ultAt()); q++) { if (nodeRank(node, q) > baseRank) { nextIn = q - pts; hasNext = true; break; } } }
     const onBar = treeUiStr("onBar") || "Put on the action bar";
     const slotLab = (n) => treeUiStr("slot", { n: n + 1 }) || ("Bar " + (n + 1));
     const free = freePoints(p), cs = canSpend(p, t.id), undo = (e.ui.treeUndo || []).length > 0;
@@ -1396,6 +1449,7 @@
     _pools: pools, _pending: pending, _kits: kits
   });
   Object.assign(api, { bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit });
+  Object.assign(api, { cpNode, cpRank, allNodes, classPassiveOf }); // v92u class passives
   Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul, rankLines }); // v90e: used by js/ab-skilltip.js (v92b: rankLines also for tests)
   root.ABTree = api;
 

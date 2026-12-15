@@ -449,7 +449,7 @@
       trees = (by[cls] && by[cls].trees) || [];
       for (i = 0; i < trees.length; i++) {
         t = trees[i];
-        if ((t.nodes || []).some(function (x) { return x && x.skill === id; })) return cls;
+        if ((t.nodes || []).concat((function(t){var c=t&&t.classPassive;return c?[{skill:(typeof c==='string'?c:c.skill),classPassive:true}]:[]})(t)).some(function (x) { return x && x.skill === id; })) return cls; /* v92u */
       }
     }
     var skills = D().skills || [];
