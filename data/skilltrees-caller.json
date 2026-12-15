@@ -651,7 +651,7 @@
       ],
       "cooldown": 3,
       "behavior": "command",
-      "about": "A sharp whistle: every servant you have snaps at foes beside it with cold and marks them as Prey.",
+      "about": "A sharp whistle: every servant you have snaps at foes beside it with cold.",
       "notes": [],
       "params": {
         "radius": 1.6,
@@ -661,10 +661,11 @@
           1.1,
           1.4
         ],
-        "sigApply": 2
+        "sigApply": 0
       },
       "v92v": "Scott t1689u: Call 5-point active (replaces the Second Voice tile; Second Voice is now the Call class passive). FX and art from chorus.",
-      "kotoPolish": true
+      "kotoPolish": true,
+      "v92x": "Call's generator (big button): no longer marks Prey, generator damage x0.05."
     },
     {
       "id": "ice_lance",

@@ -6,6 +6,32 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92x": {
+   "title": "What's new in v92x",
+   "intro": "The Hymn and Call trees now have their own Focus generator, so putting all 50 points in one of them is the strongest way to build it.",
+   "lookAt": [
+    {
+     "what": "Hymn generator: The Swell",
+     "where": "A Bell Chanter with 5 or more points in Hymn only.",
+     "feel": "At 5 points The Swell moves to the big attack button and builds 20 Focus per hit. From 1 to 4 points the big button is still Strike."
+    },
+    {
+     "what": "Call generator: Whistle",
+     "where": "A Reed Caller with 5 or more points in Call only.",
+     "feel": "At 5 points Whistle moves to the big attack button and builds 20 Focus per hit. It no longer marks Prey."
+    },
+    {
+     "what": "One point in another tree",
+     "where": "48 points in Hymn or Call plus 1 in each other tree.",
+     "feel": "The dip no longer beats putting all 50 points in Hymn or Call."
+    },
+    {
+     "what": "Mixed builds",
+     "where": "A saved Chanter or Caller with 10 or more points in Bell, Keep, Tide or Bond.",
+     "feel": "The big button keeps Bell Note or Binding Shard as before. A saved bar that held Whistle or The Swell loses it, and the slot refills."
+    }
+   ]
+  },
   "v92w": {
    "title": "What's new in v92w",
    "intro": "Socketed gems now show what they really give in that item.",

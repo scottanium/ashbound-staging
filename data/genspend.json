@@ -52,7 +52,9 @@
         "10": 3.3,
         "17": 3.1,
         "20": 2.1
-      }
+      },
+      "whistle": 0.05,
+      "swell": 0.12
     },
     "strike": {
       "about": "Plain Strike (no generator learned, or only support trees) builds gain = [base, perRank] x gainMul at the rank of your highest tree, so a support-only build is never stuck.",
@@ -63,15 +65,34 @@
       "gainMul": 3.5
     },
     "gainMulBy": {},
-    "_dmgMulNote": "dmgMul: number, or a rank curve {rank: mul} interpolated by the generator's rank. Curves are fitted to the v88z DPS sim (tools/genspend_compare.py) where a tree capstone makes a spammable generator scale much harder at rank 20."
+    "_dmgMulNote": "dmgMul: number, or a rank curve {rank: mul} interpolated by the generator's rank. Curves are fitted to the v88z DPS sim (tools/genspend_compare.py) where a tree capstone makes a spammable generator scale much harder at rank 20.",
+    "reach": {
+      "whistle": 7
+    },
+    "borrowFrom": {
+      "call": [
+        "tide",
+        "bond"
+      ],
+      "hymn": [
+        "bell",
+        "keep"
+      ]
+    },
+    "borrowMinPts": {
+      "call": 10,
+      "hymn": 10
+    }
   },
   "trees": {
     "about": "Per tree: support true = no generator (that tree's first skill stays a normal spender on the bar and the big button stays Strike unless another tree gives a generator). generator: override which skill is the tree's generator (default: the node at 1 point).",
     "call": {
-      "support": true
+      "support": false,
+      "generator": "whistle"
     },
     "hymn": {
-      "support": true
+      "support": false,
+      "generator": "swell"
     }
   },
   "spender": {
