@@ -1,3 +1,4 @@
+// v93n: % max life (Scott pt1710u/pt1711u): gems, socketed runes, set bonuses and tree between-points give +X% max life instead of small flat life; lines show the real life amount; set bonus rows on item boxes show the scaled bonus.
 // v93m: unique flasks + flask slot (TTPC-181 rest): one Flask slot on the paper doll; empty = the default potion; an equipped unique flask (Slowburn Phial, Ashguard Flask, Kilnward Flask, Emberwell Flask, Fleet Ash Flask) replaces it on the same HUD button and cooldown; unique flasks drop from bosses and rift bosses (js/ab-flaskslot.js, data/flasks.json precached). SAVE_VERSION 9.
 // v93l: Ember Tithe (Ashen belt) and The Unspent Cut now switch your toggle ultimate off after 20 s on and makes it wait 20 s, so it can't run forever while skills cost life; the ult tooltip shows it (js/ab-ttpc.js, js/ab-ulttoggle.js, data/uniques-ttpc120.json, data/unique-effects.json, data/ult-toggle.json).
 // v93k: loot filter closes with the Menu (X, Resume, Esc, back) and no longer sits stuck over it when the Menu is reopened; the sheet starts below the Menu header so the X stays tappable; the sheet body scrolls when its content is taller than the screen; one short help line per row (js/ab-lefilter.js, data/lootfilter.json shortHelp). No stat, damage or save change.
@@ -307,6 +308,7 @@ self.addEventListener('install', (event) => {
     './js/ab-charsheet.js',
     './js/ab-flasks.js',
     './js/ab-flaskslot.js',
+    './js/ab-lifepct.js',
     './js/ab-invpots.js',
     './js/ab-hudarc.js',
     './js/ab-hudedit.js',
@@ -385,6 +387,7 @@ self.addEventListener('install', (event) => {
     './data/potion.json',
     './data/flasks.json',
     './data/wardhud.json',
+    './data/lifepct.json',
     './data/target.json',
     './data/impactfx.json',
     './data/kilnflame.json',
