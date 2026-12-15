@@ -6,6 +6,17 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93l": {
+   "title": "What's new in v93l",
+   "intro": "Ember Tithe can no longer keep a toggle ultimate on forever.",
+   "lookAt": [
+    {
+     "what": "Ember Tithe",
+     "where": "Wear the Ember Tithe belt and switch on your toggle ultimate (the ULT button).",
+     "feel": "Skills still cost life instead of Focus, but the ultimate now switches itself off after 20 seconds on and needs 20 seconds before it can go back on. In a long boss fight it is on about half the time instead of all of it, and it reaches full strength every time. The ultimate's tooltip shows the limit."
+    }
+   ]
+  },
   "v93k": {
    "title": "What's new in v93k",
    "intro": "The Loot Filter now closes with the Menu and opens cleanly.",

@@ -101,6 +101,8 @@
  "text": {
   "tipLine": "Toggle on the ULT button. While on: drains {drain} Focus per second. Starts at {start}% strength and reaches full in {ramp}s; switching off resets it.",
   "tipAuto": "Switches itself off below {off} Focus.",
+  "tipLimit": "{item}: switches off after {on}s on, then wait {lock}s.",
+  "toastLimit": "{name} fades: {item} allows {on}s on.",
   "on": "On",
   "off": "Off",
   "btnOn": "{name} is on: {pct}% strength, draining {drain} Focus per second. Tap to switch it off.",

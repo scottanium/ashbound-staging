@@ -164,6 +164,9 @@
     "lifeCostPct": 5,
     "lifeCostOf": "current",
     "lifeCostFocusFree": true,
+    "ultMaxOnSec": 20,
+    "ultRelockSec": 20,
+    "ultAbout": "v93l (Tink, Dec 15): same toggle-ult limit as Ember Tithe (skills cost life, so all Focus went to the toggle ult). js/ab-ttpc.js ultRule. Sims: docs/EMBERTITHE-v93l.md.",
     "lifeCostAbout": "v91z: every skill cast except generators and skills that already cost life pays lifeCostPct % of CURRENT life (never below 1 life) and no Focus (js/ab-ttpc.js lifeCostOf / costMul).",
     "about": "Weapon mods use the Uncooled Fang band (ED 40, AS 14, crit 5). Skills are 25% faster (cooldown x0.75). Cost (v89e, was 20% less defense and 12% slower movement): you take 25% more damage. Leech, life on hit and regen are never cut. v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
     "penalty": {
@@ -171,7 +174,8 @@
     },
     "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
     "costLines": [
-     "Skills cost {lifeCostPct}% of current life, not Focus (never below 1 life)."
+     "Skills cost {lifeCostPct}% of current life, not Focus (never below 1 life).",
+     "Your toggle ultimate switches off after {ultMaxOnSec}s on, then waits {ultRelockSec}s."
     ]
    },
    "unrung": {
@@ -257,6 +261,9 @@
     "lifeCostPct": 10,
     "lifeCostOf": "current",
     "lifeCostFocusFree": true,
+    "ultMaxOnSec": 20,
+    "ultRelockSec": 20,
+    "ultAbout": "v93l (Scott pt1708u, Tink's call): skills cost life, so all Focus went to the toggle ultimate and it ran 88-100% of a 3-minute boss fight. While worn, the toggle ult switches itself off after ultMaxOnSec seconds on and, after any switch-off, waits ultRelockSec seconds (the longer of this and the ult's own wait). 20/20 = ~50-56% best-case uptime with full ramp each cycle. A flat +35 Focus/s drain hit 50% too but made the flat-drain ults (Venom, Tide) flicker at low strength (Venom DPS 69k -> 16k). js/ab-ttpc.js ultRule, js/ab-ulttoggle.js. Sims: docs/EMBERTITHE-v93l.md.",
     "about": "v91z (Scott pt1636u): the life-cost Ashen unique. Skills cost 10% of current life instead of Focus, never below 1 life. Built for The Wall That Burns (missing-life bonus); see r138-notes."
    },
    "graven_debt": {

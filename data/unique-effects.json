@@ -350,7 +350,7 @@
     {
       "id": "ember_tithe",
       "name": "Ember Tithe",
-      "text": "Skills cost {lifeCostPct}% of current life, not Focus (never below 1 life)."
+      "text": "Skills cost {lifeCostPct}% of current life, not Focus (never below 1 life). Your toggle ultimate switches off after {ultMaxOnSec}s on, then waits {ultRelockSec}s."
     },
     {
       "id": "graven_debt",
