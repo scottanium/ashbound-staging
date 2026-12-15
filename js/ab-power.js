@@ -215,7 +215,7 @@
     opts = opts || {};
     if (w && (w.kind === "rift" || w.id === "rift") && d.rift) {
       var r = d.rift, T0 = w.riftTier || 1, pr;
-      if (g === "epic") pr = (r.epicBase || 0) + (r.epicPerTier || 0) * T0;
+      if (g === "epic") { pr = (r.epicBase || 0) + (r.epicPerTier || 0) * T0; if (r.epicMax > 0) pr = Math.min(pr, r.epicMax); } /* v93o epicMax */
       else pr = Math.min((r.max || {})[g] || 1, ((r.per || {})[g] || 0) * Math.max(0, T0 - ((r.from || {})[g] || 1) + 1));
       pr *= 1 + (r.magicFindMul == null ? 1 : r.magicFindMul) * mf;
       if (opts.boss) pr *= r.bossMul || 1; else if (opts.elite || opts.champion) pr *= r.packMul || 1;
@@ -266,8 +266,22 @@
      caps at T31 (packs x8, bosses x12), so past T32 monster damage only grew by riftTierDmg (x1.07 a tier) while boss life grew x1.25.
      endgame.riftDmgPast adds perTier^(T - afterTier) for every rank above afterTier (32). T32 and below are unchanged. */
   function riftDmgPast(T) { var c = eg().riftDmgPast; if (!c || c.enabled === false || !(c.perTier > 0)) return 1; var a = c.afterTier || 32; return (T || 1) > a ? Math.pow(c.perTier, (T || 1) - a) : 1; }
+  /* v93o (rift ladder to 100): endgame.riftCurve. Tiers up to keepTo (30) use the v88i-v91k formula below unchanged. Above it, monster
+     life / damage = the keepTo value x the per-tier growth of each segment the tier passes through (segments[i] {from, to, hp:{pack, boss},
+     dmg:{pack, boss}}; boss = rift bosses, pack = everything else). riftDmgPast / riftHpExtra / riftDmgExtra only shape tiers <= keepTo. */
+  function riftCurveSeg(t) { var c = eg().riftCurve, S = (c && c.segments) || [], last = null; for (var i = 0; i < S.length; i++) { last = S[i]; if (t >= S[i].from && t <= S[i].to) return S[i]; } return last; }
+  function riftCurveOn() { var c = eg().riftCurve; return !!(c && c.enabled !== false && c.segments && c.segments.length); }
   function riftMul(T, kind, rank) {
     if (!on()) return 1;
+    var c = eg().riftCurve, k0 = (c && c.keepTo) || 30, t = Math.max(1, Math.round(T || 1));
+    if (riftCurveOn() && t > k0) {
+      var rk = rank === "boss" ? "boss" : "pack", m = riftMul0(k0, kind, rank), i;
+      for (i = k0 + 1; i <= t; i++) { var s = riftCurveSeg(i), g = s && s[kind === "dmg" ? "dmg" : "hp"]; m *= (g && g[rk]) || 1; }
+      return m;
+    }
+    return riftMul0(t, kind, rank);
+  }
+  function riftMul0(T, kind, rank) {
     var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp, m = g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1;
     /* v88i: late HP extra is mostly on bosses; packs use a trim curve. Damage extra is all ranks (endgame.riftDmgExtra). */
     if (kind === "dmg") { m *= riftExtraMul(eg().riftDmgExtra, T, rank); m *= riftDmgPast(T); }
@@ -371,5 +385,5 @@
   }
   root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);
