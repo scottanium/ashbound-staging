@@ -1,5 +1,5 @@
 {
-  "about": "v90a monster deaths (js/ab-deathfx.js). Draw-only: nothing here changes when a monster dies, what it drops or how long the body stays (the game still removes it at 0.9 s and fades it over 0.85 s). Times in seconds of death time (deathT). char: the body darkens to burnt black (colour, alpha reached by the end, start/full times). rim: a quick ember glow on the killing blow (lighter blend). embers: sparks and ash that lift off the body and drift up (n per body, n on Low graphics; size px; rise = tiles per second; spread = body width in tiles; colours picked per spark). scorch: a dark ground mark under the body. Low graphics / LOW_FX: lowEmbers sparks, no rim. embers.hot: colours from this index on are grey ash (drawn normally, not glowing).",
+  "about": "v90a monster deaths (js/ab-deathfx.js). Draw-only: nothing here changes when a monster dies, what it drops or how long the body stays (the game still removes it at 0.9 s and fades it over 0.85 s). Times in seconds of death time (deathT). char: the body darkens to burnt black (colour, alpha reached by the end, start/full times). rim: a quick ember glow on the killing blow (lighter blend). embers: sparks and ash that lift off the body and drift up (n per body, n on Low graphics; size px; rise = tiles per second; spread = body width in tiles; colours picked per spark). scorch: a dark ground mark under the body. Low graphics / LOW_FX: lowEmbers sparks, no rim. embers.hot: colours from this index on are grey ash (drawn normally, not glowing). v93e: hero = hero death burn-out on the 'You died' card portrait (the world hero is hidden under the dark death veil and the card, so the portrait is where the hero death is seen): the portrait chars to burnt black, flares with a quick ember rim, sheds rising embers and ash, and leaves a small scorch under the feet, on its own clock from the moment of death (dur seconds; hold = the char stays until Wake by the kiln). World = optional copy of the same burn-out on the world hero under the veil (off by default; it would change the saved hero object). riftEntry = screen-edge ember wipe on arrival in a rift: embers and a warm glow sweep in from the screen edges, then burn out toward the edges (dur seconds; once per arrival; never on loading into a town). Low graphics / LOW_FX: fewer embers. Draw-only: death, respawn and rift timing are untouched.",
   "enabled": true,
   "char": {
     "color": "#160a07",
@@ -45,5 +45,88 @@
   "boss": {
     "embersMul": 2.2,
     "sizeMul": 1.5
+  },
+  "hero": {
+    "enabled": true,
+    "portrait": true,
+    "world": false,
+    "dur": 1.6,
+    "hold": true,
+    "char": {
+      "color": "#120806",
+      "alpha": 0.9,
+      "from": 0.08,
+      "full": 0.9
+    },
+    "rim": {
+      "color": "#ff8a3c",
+      "alpha": 0.85,
+      "dur": 0.4
+    },
+    "embers": {
+      "n": 30,
+      "lowN": 8,
+      "size": [
+        2.0,
+        3.8
+      ],
+      "rise": [
+        16,
+        36
+      ],
+      "spread": 0.7,
+      "colors": [
+        "#ff8a3c",
+        "#ffb860",
+        "#ff5a24",
+        "#8a7a74",
+        "#6a5c58"
+      ],
+      "hot": 3,
+      "glow": 0.5,
+      "life": [
+        0.7,
+        1.1
+      ],
+      "every": 0.09
+    },
+    "scorch": {
+      "color": "#0a0504",
+      "alpha": 0.5,
+      "w": 0.7,
+      "h": 0.1
+    }
+  },
+  "riftEntry": {
+    "enabled": true,
+    "dur": 1.5,
+    "inFrac": 0.32,
+    "band": 0.24,
+    "edge": {
+      "color": "#1a0703",
+      "alpha": 0.55
+    },
+    "glow": {
+      "color": "#ff6a24",
+      "alpha": 0.5
+    },
+    "embers": {
+      "n": 120,
+      "lowN": 32,
+      "size": [
+        2.0,
+        4.2
+      ],
+      "colors": [
+        "#ff8a3c",
+        "#ffb860",
+        "#ff5a24",
+        "#ffd08a",
+        "#8a7a74"
+      ],
+      "hot": 4,
+      "glow": 0.55,
+      "drift": 0.06
+    }
   }
 }

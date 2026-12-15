@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93e": {
+   "title": "What's new in v93e",
+   "intro": "Dying and entering a rift now look like the rest of the game's fire and ash.",
+   "lookAt": [
+    {
+     "what": "Death",
+     "where": "Die once, for example in a rift or outside town, and look at the hero picture on the left of the 'You died' card.",
+     "feel": "The hero flares orange, burns to a dark charred shape and gives off rising embers and ash, like monsters do when they die. Wake by the kiln works as before."
+    },
+    {
+     "what": "Rift entry",
+     "where": "Enter a rift from town.",
+     "feel": "Embers and a warm glow sweep in from the edges of the screen, then burn away. It plays once each time you arrive."
+    }
+   ]
+  },
   "v93d": {
    "title": "What's new in v93d",
    "intro": "The mini map is redrawn in the painted style of the rest of the game.",
