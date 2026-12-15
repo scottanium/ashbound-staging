@@ -110,6 +110,8 @@
       (f.rules.length < (d.max || 20) ? '<button type="button" class="btn slim le-btn" data-act="le-filter-edit" data-i="new">' + esc(d.addLabel || "New rule") + "</button>" : "") +
       '<button type="button" class="btn slim primary le-btn" data-act="le-filter-close">Done</button></div></div></div>';
   }
+  /* v93k: one short help line per row (Scott Dec 15). Text lives in data/lootfilter.json shortHelp; falls back to the old pickup.json rowHelp. */
+  function shortHelp(k, old) { var t = (D().shortHelp || {})[k]; return t || old || ""; }
   // v87b TTPC-97: 'Show <rarity> and up' picker (data/pickup.json ground.min; state in settings via ABGround.setMin)
   function minRow() {
     var G = root.ABGround, m = G && G.minCfg && G.minCfg(); if (!m) return "";
@@ -118,7 +120,7 @@
     var ch = m.ladder.map(function (id) { var on = id === cur;
       return '<button type="button" class="le-fchip le-fminchip' + (on ? " is-on" : "") + '" data-act="le-filter-min" data-val="' + esc(id) + '" aria-pressed="' + on + '"' + (col(id) ? ' style="--rk:' + esc(col(id)) + '"' : "") + ">" + esc(G.rankName(id)) + "</button>"; }).join("");
     return '<div class="le-frow le-fmin" data-ground-min="' + esc(cur) + '" title="' + esc(m.rowHelp || "") + '"><span class="le-flab">' + esc(m.rowLabel || "Show") + '</span><div class="le-fchips">' + ch + '<span class="le-fminafter">' + esc(m.rowAfter || "and up") + "</span></div></div>" +
-      '<p class="le-fminhelp">' + esc(m.rowHelp || "") + "</p>";
+      '<p class="le-fminhelp">' + esc(shortHelp("min", m.rowHelp)) + "</p>";
   }
   // v87d (Scott t837u): 'Charms [Show all] [Rare+] .. [Hide all]' picker (data/pickup.json ground.charms; state in settings via ABGround.setCharms)
   function charmRow() {
@@ -128,7 +130,7 @@
     var ch = G.charmOpts().map(function (id) { var on = id === cur, c = col(id);
       return '<button type="button" class="le-fchip le-fcharmchip' + (on ? " is-on" : "") + '" data-act="le-filter-charms" data-val="' + esc(id) + '" aria-pressed="' + on + '"' + (c ? ' style="--rk:' + esc(c) + '"' : "") + ">" + esc(G.charmLabel(id)) + "</button>"; }).join("");
     return '<div class="le-frow le-fcharms" data-ground-charms="' + esc(cur) + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Charms") + '</span><div class="le-fchips">' + ch + "</div></div>" +
-      '<p class="le-fcharmhelp">' + esc(k.rowHelp || "") + "</p>";
+      '<p class="le-fcharmhelp">' + esc(shortHelp("charms", k.rowHelp)) + "</p>";
   }
   // v88m: 'Uniques [Show all] [Ashen only] [Class weapons only]' (data/pickup.json ground.uniqueKind)
   function uniqueKindRow() {
@@ -137,7 +139,7 @@
     var ch = G.uniqueKindOpts().map(function (id) { var on = id === cur;
       return '<button type="button" class="le-fchip le-fukchip' + (on ? " is-on" : "") + '" data-act="le-filter-uniquekind" data-val="' + esc(id) + '" aria-pressed="' + on + '">' + esc(G.uniqueKindLabel(id)) + "</button>"; }).join("");
     return '<div class="le-frow le-funiques" data-ground-uniquekind="' + esc(cur) + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Uniques") + '</span><div class="le-fchips">' + ch + "</div></div>" +
-      '<p class="le-fukhelp">' + esc(k.rowHelp || "") + "</p>";
+      '<p class="le-fukhelp">' + esc(shortHelp("uniques", k.rowHelp)) + "</p>";
   }
   function saveSettings(h) { bump(); try { h.o.ui.rev = (h.o.ui.rev || 0) + 1; } catch (e) {} return { save: false, le: "filter", settings: true }; }
   function install() {
@@ -186,8 +188,9 @@
     if (!root.document || root.document.getElementById("ab-lefilter-style")) return;
     var s = root.document.createElement("style"); s.id = "ab-lefilter-style";
     s.textContent = [
-      ".le-fsheet{position:absolute;z-index:40;inset:max(6px,var(--safe-t,0px)) max(6px,var(--safe-r,0px)) max(6px,var(--safe-b,0px)) max(6px,var(--safe-l,0px));display:flex;background:linear-gradient(180deg,#1a130e,#0e0a08);border:1px solid var(--line,#c8a46a);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.7)}",
-      ".le-fin{display:flex;flex-direction:column;gap:5px;padding:8px 10px;width:100%;min-width:0;overflow:hidden}",
+      ".le-fsheet{position:absolute;z-index:40;inset:var(--le-ftop,max(6px,var(--safe-t,0px))) max(6px,var(--safe-r,0px)) max(6px,var(--safe-b,0px)) max(6px,var(--safe-l,0px));display:flex;background:linear-gradient(180deg,#1a130e,#0e0a08);border:1px solid var(--line,#c8a46a);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.7)}",
+      ".le-fin{display:flex;flex-direction:column;gap:5px;padding:8px 10px;width:100%;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}",
+      ".le-fin>*{flex-shrink:0}",
       ".le-fhead{display:flex;align-items:baseline;gap:10px;font-size:11px;opacity:.95}.le-fhead b{font-size:14px;color:#ffe2a8;white-space:nowrap}.le-fhead span{opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".le-frules{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-height:0;overflow-y:auto}",
       ".le-frule{display:flex;align-items:center;gap:5px;min-height:38px;padding:0 4px;border:1px solid var(--line-dim,#5a4630);border-radius:5px;background:rgba(0,0,0,.3)}",
@@ -220,6 +223,39 @@
   }
   if (root.document) { if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", css); else css(); }
   install();
+  if (root.document) { if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", closeWithMenu); else closeWithMenu(); }
+  /* v93k (Scott Dec 15): closing the Menu while the Loot Filter is open left ui.leFilter set, so reopening the Menu
+     showed the filter again on top of it, and the sheet covered the menu X. The filter now closes with the Menu on every
+     close path (X, Resume, Esc, back gesture, leaving). Settings themselves stay saved. */
+  function closeWithMenu() {
+    var d = root.document; if (!d || !root.MutationObserver) return;
+    var panel = d.getElementById("panel"); if (!panel) { setTimeout(closeWithMenu, 50); return; } /* v93k: this script runs in <head>, before #panel exists and while readyState is still "loading" */
+    var wasOpen = false;
+    var check = function () {
+      var h = H(), ui = h && h.o && h.o.ui; if (!ui) return;
+      var open = ui.panel === "menu" && !panel.classList.contains("hidden");
+      if (wasOpen && !open && (ui.leFilter || ui.leFEdit)) {
+        ui.leFilter = false; ui.leFEdit = null; ui.leFDraft = null;
+      }
+      wasOpen = open;
+      placeBelowHead(panel);
+    };
+    new MutationObserver(check).observe(panel, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+    d.addEventListener("click", function () { setTimeout(check, 0); }, true);
+    root.addEventListener("popstate", function () { setTimeout(check, 0); });
+    root.addEventListener("resize", function () { setTimeout(check, 0); });
+    check();
+  }
+  /* sheet top = bottom of the panel header (relative to the panel padding box) + 4px, so the menu X stays tappable */
+  function placeBelowHead(panel) {
+    try {
+      if (!panel.querySelector(".le-fsheet")) return;
+      var head = panel.querySelector(".panel-head"); if (!head) return;
+      var pr = panel.getBoundingClientRect(), hr = head.getBoundingClientRect();
+      var top = Math.round(hr.bottom - pr.top - (panel.clientTop || 0) + 4);
+      if (top > 0 && panel.style.getPropertyValue("--le-ftop") !== top + "px") panel.style.setProperty("--le-ftop", top + "px");
+    } catch (e) {}
+  }
   /* hide rule on Kind Unique / Ashen also keeps the drop out of Pick up / E / taps (js/ab-ground.js hidden) */
   function kindHides(it) { var ak = D().ashenKind || {}; if (ak.hideHidesDrop === false) return false; var v = verdict(it); return !!(v && v.act === "hide" && v.cond && (v.cond.family === "ashen" || v.cond.family === "unique" || v.cond.family === "classWeapon")); }
   root.ABLeFilter = { kindHides: kindHides, isAshen: isAshen, isClassWeapon: isClassWeapon, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
