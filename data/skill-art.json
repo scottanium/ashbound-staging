@@ -788,6 +788,8 @@
    "placeholder": true,
    "from": "long_bite"
   },
+  "coal_lance": {"file": "coal_lance.webp", "class": "cinder_warden", "subject": "a white-hot coal lance boring through the air on a burning streak", "placeholder": true, "from": "cinder_spark", "v92u": "placeholder made from the Cinder Spark art (dimmed, white-hot streak); replace with a painted icon later"},
+  "iron_oath": {"file": "tempered_hide.webp", "class": "cinder_warden", "subject": "a thick riveted leather and iron pauldron glowing faintly with heat", "placeholder": true, "from": "tempered_hide", "v92u": "Iron Oath reuses the Tempered Hide art (that skill left the tree in v92b)"},
   "iron_tithe": {
    "file": "iron_tithe.webp",
    "class": "cinder_warden",

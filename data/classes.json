@@ -46,7 +46,9 @@
         "last_coal",
         "kiln_hook",
         "living_coal",
-        "ash_skin"
+        "ash_skin",
+        "coal_lance",
+        "iron_oath"
       ],
       "skillDamageMul": 1
     },

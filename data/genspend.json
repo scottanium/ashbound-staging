@@ -119,6 +119,16 @@
         "cooldown": 0,
         "impact": 1.0,
         "about": "v92b (Scott pt1640u): Iron Tithe has no cooldown; it costs 20 Focus (economy.flat.skills.iron_tithe) and is refused, at no cost, while its shield is full."
+      },
+      "pyre_arc": {
+        "cooldown": 3.0,
+        "impact": 1.0,
+        "about": "v92u: Brand 5-point active; spender floor 3 s."
+      },
+      "coal_lance": {
+        "cooldown": 3.0,
+        "impact": 1.5,
+        "about": "v92u: Ember 5-point active. impact 1.5 (sim: at 1.0 it did 4.7% of boss damage for 5 Focus/s, less than Clinker Fall per Focus)."
       }
     }
   },
@@ -247,7 +257,8 @@
         "tripwire": 15,
         "twilight_veil": 60,
         "vanish": 20,
-        "vigil": 35
+        "vigil": 35,
+        "coal_lance": 15
       }
     },
     "gain": {

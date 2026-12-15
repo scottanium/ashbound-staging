@@ -6,6 +6,50 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92u": {
+   "title": "What's new in v92u",
+   "intro": "Cinder Warden class passives: every tree now opens with three active skills, and Cinder Brand, Kindle and the new Iron Oath are class passives you get with your first point in a tree.",
+   "lookAt": [
+    {
+     "what": "Class passive banners",
+     "where": "Skills panel: the strip under each tree name (Brand, Ember, Warden).",
+     "feel": "Cinder Brand, Kindle and Iron Oath sit above the tiles with their rank. Tap one: the right side shows its real numbers now (e.g. Rank 20: +20-40 fire damage on weapon hits). The rank goes up with every point in that tree, all the way to 50."
+    },
+    {
+     "what": "Pyre Arc (Brand, 5 points)",
+     "where": "Put it on a bar slot and swing into a pack.",
+     "feel": "A wide fire sweep in front of you that brands every foe it hits (15 Focus, 3 s). Your Brand skills then hit the whole pack harder."
+    },
+    {
+     "what": "Coal Lance (Ember, 5 points)",
+     "where": "Put it on a bar slot and aim down a line of foes.",
+     "feel": "A white-hot coal that goes through 5 foes in a line and Kindles each one (15 Focus, 3 s)."
+    },
+    {
+     "what": "Iron Oath (Warden)",
+     "where": "Stats: Defense, with Warden points.",
+     "feel": "+1% total Defense per 2 Warden points: +20% at 40, +25% at 50. The Wall That Burns turns some of that armor into damage too."
+    }
+   ],
+   "items": [
+    {
+     "id": "v92u_cp",
+     "text": "Cinder Brand (Brand) and Kindle (Ember) are no longer tiles. Each is its tree's class passive: you get it with the first point in that tree, and it ranks up every 2 points up to rank 25 at 50 points (rank 20 at 40, same as before)."
+    },
+    {
+     "id": "v92u_oath",
+     "text": "New Warden class passive, Iron Oath: +1% total Defense per rank."
+    },
+    {
+     "id": "v92u_actives",
+     "text": "The 5-point tile is an active skill in every tree: Pyre Arc (Brand), Coal Lance (Ember), Iron Tithe (Warden, unchanged). Each tree has 5 actives: the generator plus enough to fill all 4 bar slots."
+    },
+    {
+     "id": "v92u_saves",
+     "text": "Saves keep every point where it was. Nothing to re-spend."
+    }
+   ]
+  },
   "v92t": {
       "title": "What's new in v92t",
       "intro": "Iron Tithe is easier to read: a steel shield shows around your hero while its shield is up, its buff icon shows how much shield you have, and every skill tree tile is marked Active or Passive.",

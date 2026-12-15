@@ -55,7 +55,9 @@
     "sigLine": "{name}: +{pct}% damage from you per stack (up to {max}).",
     "sigLineSplit": "Increases damage by {other}% per stack, {pct}% for {tree} abilities (up to {max}).",
     "ultButton": "Once learned, your ultimate uses its own button (5).",
-    "ultPassive": "A passive ultimate is always on once learned. It needs no button."
+    "ultPassive": "A passive ultimate is always on once learned. It needs no button.",
+    "classPassiveDetail": "Class passive: rank {rank} from {pts} points in {tree}.",
+    "cpTotal": "Rank {rank}: {parts}."
   },
   "linear": {
     "about": "v84n: every tree is 9 nodes in this order (kinds alternate active/passive, the last is the ultimate). tests/r16_lineartrees.py and tools/tree_budget_audit.py check it. Ult nodes carry kind active|passive (a later build may add a second ult node per tree).",
@@ -83,5 +85,25 @@
     ],
     "activesPerTree": 4,
     "passivesPerTree": 4
+  },
+  "classPassive": {
+    "about": "v92u (Scott t1689u): a tree may name a class passive ({\"classPassive\":{\"skill\":id}} in data/skilltrees-<cls>.json). It is not a tile: it is owned from the tree's first point and its rank = round(points in that tree / perRank), at least 1, at most max, growing through every point up to treeMax (40 points = rank 20, the old max; 50 points = rank 25). Read by js/ab-skilltree.js (cpNode / cpRank). Any class can use it with data only.",
+    "perRank": 2,
+    "max": 25,
+    "labels": {
+      "fireDamage": [
+        "fire damage on weapon hits",
+        ""
+      ],
+      "fireDamagePercent": [
+        "fire damage",
+        "%"
+      ],
+      "defense": [
+        "Defense",
+        ""
+      ]
+    },
+    "dropPerRankLine": "^Each rank adds"
   }
 }

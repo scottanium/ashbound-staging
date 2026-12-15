@@ -53,7 +53,7 @@
     "type": "passive",
     "icon": "brand",
     "reqLevel": 1,
-    "maxRank": 20,
+    "maxRank": 25,
     "requires": [],
     "behavior": "passive",
     "damageKind": "passive",
@@ -72,7 +72,9 @@
         ]
       }
     },
-    "kotoPolish": true
+    "kotoPolish": true,
+    "classPassive": true,
+    "v92u": "Class passive of its tree (v92u): owned from the first point, rank = points / 2, up to 25 at 50 points."
   },
   {
     "id": "sear_step",
@@ -135,14 +137,9 @@
     "branch": "brand",
     "type": "active",
     "icon": "arc",
-    "reqLevel": 6,
+    "reqLevel": 1,
     "maxRank": 20,
-    "requires": [
-      {
-        "id": "ash_strike",
-        "rank": 4
-      }
-    ],
+    "requires": [],
     "mana": [
       8,
       0.35
@@ -159,7 +156,7 @@
       "weapon",
       "skillMul"
     ],
-    "about": "A wide burning sweep. Less weapon damage, more fire, and it can hit more targets.",
+    "about": "A wide burning sweep in front of you that presses a Brand into every foe it hits.",
     "notes": [
       "Kindle also increases the fire damage on this sweep."
     ],
@@ -175,8 +172,10 @@
         9,
         1.5,
         1.9
-      ]
-    }
+      ],
+      "sigApply": 1
+    },
+    "v92u": "Scott t1689u: Brand 5-point active (replaces the Cinder Brand tile; Cinder Brand is now the Brand class passive). Role: the Brand tree's early pack skill: brands a whole arc at once (Searing Brand marks one foe)."
   },
   {
     "id": "cinder_spark",
@@ -230,8 +229,8 @@
     "branch": "ember",
     "type": "passive",
     "icon": "flame",
-    "reqLevel": 2,
-    "maxRank": 20,
+    "reqLevel": 1,
+    "maxRank": 25,
     "requires": [],
     "behavior": "passive",
     "damageKind": "passive",
@@ -250,7 +249,9 @@
         "pct": 1
       }
     },
-    "kotoPolish": true
+    "kotoPolish": true,
+    "classPassive": true,
+    "v92u": "Class passive of its tree (v92u): owned from the first point, rank = points / 2, up to 25 at 50 points."
   },
   {
     "id": "ash_ward",

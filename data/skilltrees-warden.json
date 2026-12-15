@@ -25,7 +25,7 @@
         },
         {
           "at": 5,
-          "skill": "cinder_brand"
+          "skill": "pyre_arc"
         },
         {
           "at": 10,
@@ -67,7 +67,10 @@
         "sec": 6,
         "color": "#ff8a3c"
       },
-      "sigAbout": "Ash Strike becomes Searing Brand: the cut presses a Brand into the foe. Branded foes take more damage from you; every Brand skill feeds or spends it."
+      "sigAbout": "Ash Strike becomes Searing Brand: the cut presses a Brand into the foe. Branded foes take more damage from you; every Brand skill feeds or spends it.",
+      "classPassive": {
+        "skill": "cinder_brand"
+      }
     },
     {
       "id": "ember",
@@ -92,7 +95,7 @@
         },
         {
           "at": 5,
-          "skill": "kindle"
+          "skill": "coal_lance"
         },
         {
           "at": 10,
@@ -162,6 +165,9 @@
           0,
           0
         ]
+      },
+      "classPassive": {
+        "skill": "kindle"
       }
     },
     {
@@ -234,6 +240,9 @@
         "pctPerPoint": 1.0,
         "label": "Strength",
         "about": "Warden skills deal +{pctPerPoint}% damage per point of Strength."
+      },
+      "classPassive": {
+        "skill": "iron_oath"
       }
     }
   ],
@@ -766,6 +775,77 @@
         0.25
       ],
       "cooldown": 3
+    },
+    {
+      "id": "coal_lance",
+      "name": "Coal Lance",
+      "branch": "ember",
+      "type": "active",
+      "icon": "spark",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.3
+      ],
+      "cooldown": 3,
+      "behavior": "projectile",
+      "damageKind": "spell",
+      "attackStyle": "ranged",
+      "usesWeapon": false,
+      "scaleStats": [
+        "energy"
+      ],
+      "scaleVia": [
+        "skillMul",
+        "tree.scaling"
+      ],
+      "about": "A white-hot coal that bores through {pierceN} foes in a line and Kindles each one.",
+      "notes": [
+        "Scales from Energy, not Strength."
+      ],
+      "params": {
+        "speed": 12,
+        "range": 8,
+        "radius": 0.3,
+        "pierce": 4,
+        "pierceN": 5,
+        "fire": [
+          12,
+          20,
+          1.8,
+          2.4
+        ],
+        "sigApply": 1
+      },
+      "v92u": "Scott t1689u: new Ember 5-point active (replaces the Kindle tile; Kindle is now the Ember class passive). Role: early ranged line hit that spreads Kindled through a pack (Cinder Spark marks one foe; Living Coal pierce comes at 15)."
+    },
+    {
+      "id": "iron_oath",
+      "name": "Iron Oath",
+      "branch": "warden",
+      "type": "passive",
+      "icon": "hide",
+      "reqLevel": 1,
+      "maxRank": 25,
+      "requires": [],
+      "behavior": "passive",
+      "damageKind": "passive",
+      "usesWeapon": false,
+      "scaleStats": [],
+      "scaleVia": [],
+      "classPassive": true,
+      "about": "Your total Defense is raised by {pctNow_defense}%.",
+      "notes": [
+        "Grows with every Warden point: +1% per 2 points, +{pctMax_defense}% at 50."
+      ],
+      "params": {
+        "perRankPct": {
+          "defense": 1
+        }
+      },
+      "v92u": "Scott t1689u: Warden class passive. +1% total Defense per rank (rank = Warden points / 2: +20% at 40, +25% at 50). Applied to the finished Defense (js/ab-skilltree.js postSheet), before Blood for Iron. Does not repeat Spiteplate (retaliation), Ash Skin (flat Defense + resists), Last Coal or Blood for Iron."
     }
   ],
   "strings": {
@@ -774,5 +854,32 @@
   },
   "spellBookHook": {
     "about": "Next phase. ABTree.replaceTree(player, slotIndex, treeId) swaps one of the 3 tree slots for another tree def (registered with ABTree.registerTree) and resets every tree point for free. Not reachable from the game yet."
+  },
+  "linear": {
+    "about": "v92u class passives: the Cinder Warden trees are A A A P A P A P + ult (the 5-point tile is an active in every tree; Cinder Brand, Kindle and Iron Oath are class passives above the board).",
+    "at": [
+      1,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40
+    ],
+    "kinds": [
+      "active",
+      "active",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "active",
+      "passive",
+      "ult"
+    ],
+    "activesPerTree": 5,
+    "passivesPerTree": 3
   }
 }
