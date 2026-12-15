@@ -1,0 +1,51 @@
+{
+ "about": "v92q (Scott's idea Dec 7, TTPC-169; Tink's design): class weapon token merchant at the town vendor (Senn, Brin, Vetch, Rook). A third tab 'Class Tokens' next to Stall / Your pack. Sell any class weapon from your pack or stash for sellTokens Class Tokens (asks first; equipped or Keep-locked weapons cannot be sold). buyCost Class Tokens buy the class weapon you pick (any class, any of its base types; today each class has one class weapon on one base). The bought weapon is made exactly like a normal class weapon drop at itemLevel: fresh random roll, Mythical, item level 80 (ABTtpc.lockClassWeapon), no hidden bonus. Buying your own class's weapon resets the bad-luck counter (resetPityOnOwnBuy), as the pity note in uniques-ttpc120.json planned. Tokens: player.classTokens (number, saved with the hero; missing = 0). SAVE_VERSION stays 9. enabled false = no tab.",
+ "enabled": true,
+ "sellTokens": 1,
+ "buyCost": 3,
+ "itemLevel": 80,
+ "resetPityOnOwnBuy": true,
+ "saveKey": "classTokens",
+ "tab": "tokens",
+ "classOrder": [
+  "cinder_warden",
+  "reed_caller",
+  "briar_stalker",
+  "salt_reaver",
+  "bell_chanter"
+ ],
+ "text": {
+  "tab": "Class Tokens",
+  "have": "Class Tokens: {n}",
+  "rules": "Sell a class weapon for {sell} token. {buy} tokens buy a class weapon of your choice.",
+  "sellHead": "Sell a class weapon",
+  "sellNone": "No class weapon in your pack or stash.",
+  "sellBtn": "Sell",
+  "wherePack": "Pack",
+  "whereStash": "Stash",
+  "kept": "Kept",
+  "confirmSell": "Sell {name} for {n} Class Token?",
+  "confirmYes": "Sell",
+  "confirmNo": "Cancel",
+  "sold": "Sold {name} for {n} Class Token. You have {have}.",
+  "blockedEquipped": "Unequip {name} before selling it.",
+  "blockedLocked": "{name} is kept (locked). Unlock it to sell it.",
+  "blockedGone": "That weapon is no longer there.",
+  "buyHead": "Buy a class weapon",
+  "buyPick": "Pick a class, then Buy.",
+  "buyPreview": "{name} · Mythical, item level {lvl}",
+  "buyBtn": "Buy ({n} tokens)",
+  "buyShort": "You need {n} Class Tokens.",
+  "bought": "Bought {name}. {left} Class Tokens left.",
+  "boughtStash": "Bought {name}. Your pack was full, so it went to your stash. {left} Class Tokens left.",
+  "noRoom": "No room in your pack or stash.",
+  "yours": "Your class",
+  "equipped": "Equipped"
+ },
+ "baseNames": {
+  "spire_blade": "Spire Blade",
+  "thorn_bow": "Thorn Bow",
+  "glass_dirk": "Glass Dirk",
+  "cinder_staff": "Cinder Staff"
+ }
+}

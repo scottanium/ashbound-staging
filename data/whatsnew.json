@@ -6,6 +6,41 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v92q": {
+   "title": "What's new in v92q",
+   "intro": "Class Tokens: sell a class weapon you don't need, and trade 3 tokens for a class weapon you pick.",
+   "lookAt": [
+    {
+     "what": "Class Tokens tab",
+     "where": "Any town vendor (Senn in Hearthveil). Third tab, next to Stall and Your pack.",
+     "feel": "Your Class Tokens count is at the top. Left: class weapons in your pack or stash, each with Sell. Right: the five classes with their class weapon."
+    },
+    {
+     "what": "Sell",
+     "where": "Class Tokens tab, Sell on a class weapon.",
+     "feel": "It asks first. Selling gives 1 Class Token. An equipped or kept (locked) class weapon is refused with a short reason."
+    },
+    {
+     "what": "Buy",
+     "where": "Class Tokens tab, pick a class, then Buy (3 tokens).",
+     "feel": "You get that class weapon as a fresh Mythical at item level 80, rolled like a drop. Buy is greyed out under 3 tokens."
+    }
+   ],
+   "items": [
+    {
+     "id": "v92q_tokens",
+     "text": "Any class weapon can be sold to a town vendor for 1 Class Token. 3 Class Tokens buy a class weapon of any class you choose."
+    },
+    {
+     "id": "v92q_roll",
+     "text": "A bought class weapon is Mythical at item level 80 with a fresh random roll, the same as a drop."
+    },
+    {
+     "id": "v92q_pity",
+     "text": "Buying your own class's weapon resets the bad-luck counter, like finding it."
+    }
+   ]
+  },
   "v92p": {"title": "What's new in v92p", "intro": "A short loading screen now covers the start, so the first thing you see is the finished look, and the HUD buttons are the same size on a fresh start as after you come back to the game.", "lookAt": [{"what": "Opening the game", "where": "Close Ashbound all the way, then open it again.", "feel": "You see a dark ASHBOUND loading screen for about a second, then the title with the new look. The old orange buttons and bubble icons should not flash first."}, {"what": "After an update", "where": "Open the game after a new update is on staging.", "feel": "The game no longer opens the previous version first. If a new version is found and the page is still the old one, the loading screen says Updating… and reloads once into the new version."}, {"what": "HUD size on a fresh start", "where": "Load your hero, dismiss the talk, then minimize the game and come back.", "feel": "The attack button and the bottom-bar buttons are the same size and in the same place before and after."}], "items": [{"id": "v92p_splash", "text": "Loading screen at start: it stays up until the new button and menu looks, the HUD art and your HUD layout are in place, then fades. It never waits more than 6 seconds."}, {"id": "v92p_update", "text": "Updates: the game fetches its files past the phone's saved copies, so it no longer opens the previous version first. If a new version is found while you are on the title screen and the page is still the old one, the loading screen says Updating… and reloads once into the new version."}, {"id": "v92p_hud", "text": "HUD layout: the skill arc and bottom bar no longer measure buttons that your HUD layout has already shrunk or moved, so a fresh start and a resume give the same sizes. The attack button is now 76 px on both (on a fresh start it was 95 px before your layout applied, and after a resume it was 61 px)."}]},
   "v92o": {"title": "What's new in v92o", "intro": "Hymn pass: the Chanter's Hymn tree now has its own damage and real defence.", "lookAt": [{"what": "Quiet Room", "where": "Chanter, Hymn tree (30 points), Quiet Room on your bar.", "feel": "While it lasts (10s) it rings every second: lightning hits every foe in the circle, slows and Hushes them. Card shows the hit per ring."}, {"what": "Iron Hymn", "where": "Hymn tree (20 points).", "feel": "Hold icon by your life orb for 8s: you take 40% less damage, 55% from slowed foes (rank 22). Card shows your numbers."}, {"what": "Hymn on a boss", "where": "Quick build Hymn, any tier 30+ boss.", "feel": "About 12k boss damage per second and roughly half the life loss of before. Bell and Keep feel the same as v92m."}], "items": [{"id": "v92o_quiet", "text": "Quiet Room rings with lightning every second while it lasts (cooldown 14s to 10s). It no longer adds defense or Focus per rank."}, {"id": "v92o_iron", "text": "Iron Hymn keeps its ward and adds a hold: less damage taken for 8s, more from slowed foes."}, {"id": "v92o_dirge", "text": "The Weight: slowed foes take +50% damage from you (was 80%). Quiet Room's own number carries that power now."}]},
   "v92n": {"title": "What's new in v92n", "intro": "Movement starts at full speed instantly, and damage numbers are smaller and out of the way.", "lookAt": [{"what": "Strafe walking", "where": "Hold the stick and keep attacking.", "feel": "The short pause on each attack stays, but between attacks you move at full speed right away instead of speeding up slowly."}, {"what": "Damage numbers", "where": "Fight a pack.", "feel": "Smaller numbers appear above each foe's head and float up and away from you, so your hero stays visible."}, {"what": "Damage Numbers setting", "where": "Menu > Settings > Damage Numbers.", "feel": "Switches Small (default), Full (old size, new placement) and Off. The choice is saved."}], "items": [{"id": "v92n_move", "text": "No more speed ramp: your hero moves at full speed from the first moment you push the stick, and right after each attack pause. The attack pause itself is unchanged."}, {"id": "v92n_dmgnum", "text": "Damage numbers are about 60% of their old size (crits about 75%), start above the target's head, drift up and away from your hero, and never cover your hero. They last about 40% less time and fade sooner. Fewer are shown at once, and rapid hits on the same foe merge into one number. Damage you take is smaller still and shown above your hero."}, {"id": "v92n_dmgnum_setting", "text": "New setting: Damage Numbers: Full / Small / Off (default Small)."}]},
