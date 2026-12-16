@@ -404,6 +404,7 @@
     var typ = resolvedFx.type;
     var name = (resolvedFx.spec && resolvedFx.spec.name) || typ.name || typ.id;
     var body = formatText(typ, shownNums(resolvedFx.nums, item));
+    if (!cap && root.ABConvert && typ.id === ABConvert.TYPE) body += ABConvert.cardNow(item); /* v93t (v90y): live conversion amounts */
     var idle = isIdle(item, resolvedFx);
     var peer = idle ? idlePeer(item, resolvedFx) : overridesPeer(item, resolvedFx);
     var cls = (cap ? "unique-sig capstone" : "unique-sig") + (idle ? " is-idle" : "");

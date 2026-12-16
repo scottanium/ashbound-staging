@@ -30,7 +30,7 @@
     if (!on()) return null;
     opts = opts || {};
     var lvl = Math.max(1, e | 0), win = cfg().baseWindow != null ? cfg().baseWindow : 10;
-    var list = bases().filter(function (b) { return b.ilvl <= lvl && (!opts.slot || b.slot === opts.slot); });
+    var list = bases().filter(function (b) { return !b.uniqueOnly && b.ilvl <= lvl && (!opts.slot || b.slot === opts.slot); });
     if (!list.length) return null;
     var gk = groupByKind(list, function (b) { return b.kind; });
     var kind = weighted(rng, gk.kinds, kindW);

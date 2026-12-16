@@ -379,11 +379,11 @@
     var want = slot === "ring1" || slot === "ring2" ? "ring" : slot, best = null, list = (B && B.bases) || [], i, b;
     for (i = 0; i < list.length; i++) {
       b = list[i];
-      if (b.slot !== want || (b.ilvl || 1) > ilvl) continue;
+      if (b.uniqueOnly || b.slot !== want || (b.ilvl || 1) > ilvl) continue;
       if (!best || (b.ilvl || 0) > (best.ilvl || 0)) best = b;
     }
     if (best) return best;
-    for (i = 0; i < list.length; i++) if (list[i].slot === want) {
+    for (i = 0; i < list.length; i++) if (list[i].slot === want && !list[i].uniqueOnly) {
       if (!best || (list[i].ilvl || 0) < (best.ilvl || 99)) best = list[i];
     }
     return best;
@@ -625,6 +625,7 @@
     list = uniques().concat(sets());
     for (i = 0; i < list.length; i++) {
       def = list[i];
+      if (def && def.quickBuildSkip) continue; /* v93t (v90y): opt-in gear (Kindling Heart) is never auto-picked; a preset can still name it */
       if (!defLegalFor(def, slot, ilvl, p.level)) continue;
       if (isClassWeaponDef(def) && def.classId && def.classId !== cls) continue;
       if (otherClassBlocked(def, p)) continue;
@@ -1239,6 +1240,7 @@
         if (cat === "weapon" && b.slot !== "weapon") return;
         if (cat === "armor" && armor.indexOf(b.slot) < 0) return;
         if (cat === "jewelry" && jew.indexOf(b.slot) < 0) return;
+        if (b.uniqueOnly) return; /* v93t (v90y): a unique-only base (Cinder Focus) is bought as its unique */
         add({ kind: "base", id: b.id, name: b.name, slot: b.slot, def: b });
       });
     }

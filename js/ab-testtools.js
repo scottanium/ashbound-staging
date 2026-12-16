@@ -121,7 +121,7 @@
   }
   function topWordIlvl() { var c = arCfg(); if (c.ilvl) return Math.max(1, c.ilvl | 0); var u = ubuild(); return Math.max(1, (u && u.ilvl) || 80); }
   function bestBase(slot, need) {
-    var list = (B.bases || []).filter(function (b) { return b.slot === slot && (b.maxSockets || 0) >= need; });
+    var list = (B.bases || []).filter(function (b) { return !b.uniqueOnly && b.slot === slot && (b.maxSockets || 0) >= need; });
     if (!list.length) return null;
     list.sort(function (a, b) { return (b.ilvl || 0) - (a.ilvl || 0) || (b.maxSockets || 0) - (a.maxSockets || 0) || String(a.id).localeCompare(String(b.id)); });
     return list[0];
@@ -263,7 +263,7 @@
       if (kind === "mythic") { def = pick(ashenUniques().length ? ashenUniques() : B.uniques); it = def ? buildUnique(def.id) : null; }
       else if (kind === "set") { def = pick(B.sets); it = makeSet(def); }
       else {
-        def = pick(B.bases);
+        def = pick(B.bases.filter(function (b) { return !b.uniqueOnly; }));
         it = def ? B._e(def.id) : null;
         if (it && (it.uniqueId || it.setId || it.setItemId || it.rarity === "unique" || it.rarity === "set")) it = null;
         if (it) { it.rarity = "mythical"; it.uniqueId = null; it.setId = null; it.setItemId = null; }
