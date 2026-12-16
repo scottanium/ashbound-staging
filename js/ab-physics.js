@@ -258,7 +258,14 @@
             let m = l - i, dx = (p.x - t.x) / i, dy = (p.y - t.y) / i;
             if (MT) {
               m *= num(MT.contactFrac, 0.5);
-              let bud = Math.max(0, num(MT.contactCap, 0.05) - (conUsed.get(t) || 0));
+              // v93q1: soft bodies (trash) use softContactCap when set, so the hero shoves trash less; hard bodies keep contactCap
+              let cc = num(MT.contactCap, 0.05);
+              if (MT.softContactCap != null && !(root.ABSlide.isHard && root.ABSlide.isHard(t))) {
+                // v93q1: softer push on trash, but a monster that has sunk deep inside the hero (below softDeepFrac of the radii sum) is eased out at the full contactCap, so nothing stacks on the hero
+                const deep = MT.softDeepFrac != null && i < num(MT.softDeepFrac, 0.7) * ((t.radius || 0.3) + (p.radius || 0.34));
+                if (!deep) cc = num(MT.softContactCap, cc);
+              }
+              let bud = Math.max(0, cc - (conUsed.get(t) || 0));
               if (m > bud) m = bud;
               conUsed.set(t, (conUsed.get(t) || 0) + m);
               if (m <= 0) continue;

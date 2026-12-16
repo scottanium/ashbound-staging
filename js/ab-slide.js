@@ -204,7 +204,10 @@
         if (!blocked(e, tx, ty, p.radius || 0.34)) { p.x = tx; p.y = ty; }
         continue;
       }
-      let k = Math.min(need, cap);
+      // v93q1: soft body sunk deep inside the hero (below monster.softDeepFrac of the radii sum): ease it out at the full v93q cap so nothing stacks on the hero
+      let capS = cap;
+      if (!hard && M.softDeepFrac != null && d < num(M.softDeepFrac, 0.7) * ((p.radius || 0.34) + (m.radius || 0.3))) capS = Math.max(cap, num(M.heroPushCapDeep, 0.06));
+      let k = Math.min(need, capS);
       const rm = room(e, m, nx, ny, k);
       const km = Math.min(k, rm);
       if (km > 1e-5) move(e, m, nx * km, ny * km);

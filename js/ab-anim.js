@@ -187,6 +187,18 @@
   function rootCancel(pl) { if (RC && pl) RC.delete(pl); }
   function rootInfo(pl) { var r = RC && pl && RC.get(pl); if (!r || C >= r.until) return null; return { id: r.id, sec: r.sec, left: r.until - C, frac: (C - r.t0) / r.sec }; }
   function commitStart(pl, id, behavior) {
+    if (pl) {
+      var A0 = L().attackCommit || {}, P0 = A0.plantNear || {}, ex0 = A0.exempt || [];
+      var v0 = A0.perSkill && id != null ? A0.perSkill[id] : null;
+      if (v0 == null && A0.perBehavior && behavior != null) v0 = A0.perBehavior[behavior];
+      if (v0 != null && typeof v0 === "object") v0 = v0.speedMul;
+      var isEx = (id && ex0.indexOf(id) >= 0) || (v0 != null && !(v0 < 1));
+      var basic = id === "basic" || id === "basic_ranged";
+      // an exempt movement skill keeps the plant off for plantNear.exemptHold s, even if basic swings restart meanwhile
+      if (isEx) EXEMPT_UNTIL = C + (P0.exemptHold != null ? +P0.exemptHold : 0.6);
+      if (!(basic && C < EXEMPT_UNTIL)) LASTC = { pl: pl, id: id, behavior: behavior, ex: isEx };
+      PLANT_OFF = false;
+    }   /* v93q1 attack plant: a new attack re-arms the plant after a dodge */
     rootStart(pl, id);
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return;
     var ex = A.exempt || []; if (id && ex.indexOf(id) >= 0) return;
@@ -218,15 +230,66 @@
     rstats.cancels++; rstats.by[why || "?"] = (rstats.by[why || "?"] || 0) + 1; rstats.last = { id: r.id, why: why || null, at: +(C - r.t0).toFixed(4) };
     return true;
   }
+  /* v93q1 attack plant (data/anim.json locomotion.attackCommit.plantNear): holding attack with a hostile in reach plants the feet
+     (speedMul, default 0), like the v93p1 body block that stopped the hero between swings next to a monster. Pushing the stick away from
+     every hostile in reach still walks off at the normal attack-slow speed. Dodge lifts it until the next attack; exempt movement skills
+     (attackCommit.exempt, or a skill whose multiplier is 1 or more) never plant. */
+  var LASTC = null, PLANT_OFF = false, EXEMPT_UNTIL = -1;
+  function plantMul(pl) {
+    var A = L().attackCommit, P = A && A.plantNear; if (!P || P.on === false || !pl || PLANT_OFF) return 1;
+    var g = game(); if (!g || g.player !== pl || !g.world || pl.dead || pl.hp <= 0) return 1;
+    var inp = g.input || {};
+    var held = !!(inp.attack || inp.attackLatch || pl.focusAttack);
+    var c = CM && CM.get(pl), swing = !!(c && C < c.until);
+    if (P.holdBetweenSwings === false ? !swing : !(held || swing)) return 1;
+    if (C < EXEMPT_UNTIL) return 1;
+    if (LASTC && LASTC.pl === pl) {
+      if (LASTC.ex) return 1;
+      var ex = A.exempt || []; if (LASTC.id && ex.indexOf(LASTC.id) >= 0) return 1;
+      var v = A.perSkill && LASTC.id != null ? A.perSkill[LASTC.id] : null;
+      if (v == null && A.perBehavior && LASTC.behavior != null) v = A.perBehavior[LASTC.behavior];
+      if (v != null && typeof v === "object") v = v.speedMul;
+      if (v != null && !(v < 1)) return 1;
+    }
+    var sh = g.sheet || {}, wr = (sh.weapon && sh.weapon.range) || 1.15, ranged = !!(sh.weapon && sh.weapon.ranged);
+    var tune = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {};
+    // v93q1: reachMode "melee" (default) = always melee reach, even with a ranged weapon, so archers / casters are not planted at shooting range
+    var meleeOnly = (P.reachMode || "melee") === "melee";
+    if (ranged && meleeOnly) wr = P.meleeRange != null ? +P.meleeRange : 1.15;
+    var reach = (ranged && !meleeOnly) ? wr + 0.05 : (wr + 0.05) * (tune.meleeReach || 1);
+    var margin = P.margin != null ? +P.margin : 0.35;
+    var near = [];
+    var ms = g.world.monsters || [];
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i]; if (!m || m.dead || m.friendly) continue;
+      var dx = m.x - pl.x, dy = m.y - pl.y, d = Math.hypot(dx, dy);
+      if (d <= reach + (m.radius || 0.3) + margin) near.push([dx, dy, d]);
+    }
+    if (!near.length) return 1;
+    var ix = inp.x || 0, iy = inp.y || 0;
+    if (Math.hypot(ix, iy) > 0.12) {
+      var w = root.ASHBOUND && root.ASHBOUND.isoDv ? root.ASHBOUND.isoDv(ix, iy) : { x: ix, y: iy };
+      var wl = Math.hypot(w.x, w.y) || 1, awayAll = true;
+      var thr = P.awayDot != null ? +P.awayDot : 0.3;
+      for (var k = 0; k < near.length; k++) {
+        var n = near[k]; if (n[2] < 1e-6) { awayAll = false; break; }
+        // stick points away from this monster when its direction opposes the direction to the monster
+        if ((w.x * n[0] + w.y * n[1]) / (wl * n[2]) > -thr) { awayAll = false; break; }
+      }
+      if (awayAll) return 1;
+    }
+    return P.speedMul != null ? +P.speedMul : 0;
+  }
   function commitMul(pl) {
-    var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return 1;
-    var c = CM.get(pl); if (!c) return 1;
-    if (C >= c.until) { CM.delete(pl); return 1; }
+    var pm = plantMul(pl);
+    var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return pm;
+    var c = CM.get(pl); if (!c) return pm;
+    if (C >= c.until) { CM.delete(pl); return pm; }
     var e = A.ease != null ? A.ease : 0.04, f = e > 0 ? Math.min(1, (C - c.t0) / e + 0.5, (c.until - C) / e) : 1;   /* soft edges: 50% in at once, easing out */
     if (f < 0) f = 0;
-    return 1 - (1 - c.mul) * f;
+    return Math.min(pm, 1 - (1 - c.mul) * f);
   }
-  function commitCancel(pl) { if (CM && pl) CM.delete(pl); }
+  function commitCancel(pl) { if (CM && pl) CM.delete(pl); PLANT_OFF = true; }   /* v93q1: a dodge also lifts the attack plant until the next attack */
   /* v90v: true while a commit with lockFacing (data/anim.json perSkill.<id>.lockFacing) is running. The stick then no longer re-aims the hero every frame,
      so a planted heavy (Iron Call) keeps facing the way it was cast instead of turning to the stick while the feet stay put. */
   function facingLocked(pl) { if (!CM || !pl) return false; var c = CM.get(pl); return !!(c && c.lock && C < c.until); }
