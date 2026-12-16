@@ -6,6 +6,15 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93w1": {
+   "title": "What's new in v93w1",
+   "intro": "Movement fix: the attack pause from v93q1 is gone.",
+   "changes": [
+    "Your hero walks all the way up to a monster you tap or auto-attack again, instead of stopping just short.",
+    "You can move freely between swings again. Attacks start as soon as a monster is in reach, with no wait.",
+    "You only hold still while a monster is actually touching you and you auto-attack without the stick. Any stick input walks you away."
+   ]
+  },
   "v93v": {
    "title": "What's new in v93v",
    "intro": "Small polish: a shorter Menu, and rifts start on the first tap.",
