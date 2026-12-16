@@ -258,15 +258,23 @@
     if (ranged && meleeOnly) wr = P.meleeRange != null ? +P.meleeRange : 1.15;
     var reach = (ranged && !meleeOnly) ? wr + 0.05 : (wr + 0.05) * (tune.meleeReach || 1);
     var margin = P.margin != null ? +P.margin : 0.35;
+    /* v93w1 (Scott pt1736u: the v93q1 plant stopped the walk-up, froze the hero between swings and stalled the first swing ~0.33 s):
+       mode "contact" (data/anim.json plantNear.mode) holds the feet only while a monster is actually touching the hero
+       (hero radius + monster radius + contactGap), like the v93p1 body block. No reach margin, no hold while walking up to a target. */
+    var contact = (P.mode || "reach") === "contact", gap = P.contactGap != null ? +P.contactGap : 0.08, pr = pl.radius || 0.34;
+    if (contact && pl.walkTo && pl.walkTo.monsterUid != null) return 1;
     var near = [];
     var ms = g.world.monsters || [];
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i]; if (!m || m.dead || m.friendly) continue;
       var dx = m.x - pl.x, dy = m.y - pl.y, d = Math.hypot(dx, dy);
-      if (d <= reach + (m.radius || 0.3) + margin) near.push([dx, dy, d]);
+      if (contact ? d <= pr + (m.radius || 0.3) + gap : d <= reach + (m.radius || 0.3) + margin) near.push([dx, dy, d]);
     }
     if (!near.length) return 1;
     var ix = inp.x || 0, iy = inp.y || 0;
+    /* v93w1 contact mode: any stick input walks you (at the normal attack slow), so a ring of trash never traps a hero who holds attack;
+       the hold is only for auto-attack with the stick at rest, which is what the v93p1 body block felt like */
+    if (contact && Math.hypot(ix, iy) > 0.12) return 1;
     if (Math.hypot(ix, iy) > 0.12) {
       var w = root.ASHBOUND && root.ASHBOUND.isoDv ? root.ASHBOUND.isoDv(ix, iy) : { x: ix, y: iy };
       var wl = Math.hypot(w.x, w.y) || 1, awayAll = true;
@@ -277,6 +285,7 @@
         if ((w.x * n[0] + w.y * n[1]) / (wl * n[2]) > -thr) { awayAll = false; break; }
       }
       if (awayAll) return 1;
+
     }
     return P.speedMul != null ? +P.speedMul : 0;
   }
