@@ -1,3 +1,4 @@
+// v93p: timed progress rifts (Scott chose 6:00): HUD timer + progress bar, kills fill the bar (champions/elites more), the rift guardian spawns near you at 100%, kill it to complete; beat the timer for tier-up / fast clear / ladder time, over time = no tier-up and half guardian loot; 2 levels of 34x34 linked by a Rift Portal; only the guardian drops items, trash drops health orbs and auto-picked gold (js/ab-riftrun.js, data/riftrun.json).
 // v93o: Ember Rift ladder to 100 tiers (data/power.json endgame.riftCurve: tiers 1-30 unchanged, gentle to 70, steep to 100; riftTiers 100; rift epic drop cap), Rift stone tier picker in bands of 10 (js/ab-riftpick.js, data/ui.json riftPanel.bands), fast clear under 10 s opens 5 tiers, open rift floors (~20% blocked instead of ~33%; js/ab-riftfloor.js, data/riftfloor.json).
 // v93n: % max life (Scott pt1710u/pt1711u): gems, socketed runes, set bonuses and tree between-points give +X% max life instead of small flat life; lines show the real life amount; set bonus rows on item boxes show the scaled bonus.
 // v93m: unique flasks + flask slot (TTPC-181 rest): one Flask slot on the paper doll; empty = the default potion; an equipped unique flask (Slowburn Phial, Ashguard Flask, Kilnward Flask, Emberwell Flask, Fleet Ash Flask) replaces it on the same HUD button and cooldown; unique flasks drop from bosses and rift bosses (js/ab-flaskslot.js, data/flasks.json precached). SAVE_VERSION 9.
@@ -311,6 +312,7 @@ self.addEventListener('install', (event) => {
     './js/ab-flaskslot.js',
     './js/ab-lifepct.js',
     './js/ab-riftfloor.js',
+    './js/ab-riftrun.js',
     './js/ab-riftpick.js',
     './js/ab-invpots.js',
     './js/ab-hudarc.js',
@@ -392,6 +394,7 @@ self.addEventListener('install', (event) => {
     './data/wardhud.json',
     './data/lifepct.json',
     './data/riftfloor.json',
+    './data/riftrun.json',
     './data/target.json',
     './data/impactfx.json',
     './data/kilnflame.json',
