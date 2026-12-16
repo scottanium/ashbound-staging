@@ -1,3 +1,4 @@
+// v93s: the item box shows which upgrades an item still has left (Rank Up, Temper, Awaken, Sockets chips with a ? note and Show me; js/ab-upgrades.js, data/ui.json itemUpgrades, on top of v93r).
 // v93r: bigger stash slots on phone landscape (stash tabs and +gold in the top bar; Search, Edit, Sort and Move in a slim right column) and a Move button to move items inside the stash by tapping (js/ab-stashbig.js, data/ui.json stashBig, on top of v93q1).
 // v93q1: you push small monsters around less and slide past them instead (Scott pt1733u): soft bodies are pushed by the hero's contact at monster.softContactCap 0.03 per frame instead of contactCap 0.05; bosses, minibosses and big elites unchanged; deep overlap eased out so trash does not sink into you (data/movement.json, js/ab-physics.js, js/ab-slide.js). Holding attack next to a monster stops you in place again, like v93p1 (attack plant, data/anim.json attackCommit.plantNear, js/ab-anim.js); push the stick away to walk off (on top of v93q). Bumps the sw cache via config.js VERSION.
 // v93q: bigger branching campaign zones (Scott: zones felt like a straight line + a small side area + a big dead wall area): wild zones and dungeons about 2.5-3x the open ground, built as branching paths with loops, side pockets and elite camps, no 1-tile gaps, every monster reachable (js/ab-zoneshape.js, data/zoneshape.json); the quest pointer waits 150 s of play in a new zone (data/questui.json pointerDelay); campaign monsters far below your level give less XP (data/progress.json overLevelXp); late act 3 / act 4 monsters a bit tougher (difficulty.json campaignIntro.hpBump). Saves made mid-zone on v93p1 reload into the new layout. Ember Rifts unchanged. Bumps the sw cache via config.js VERSION.
@@ -328,6 +329,7 @@ self.addEventListener('install', (event) => {
     './js/ab-repair.js',
     './js/ab-tokens.js',
     './js/ab-socket.js',
+    './js/ab-upgrades.js',
     './data/token-merchant.json',
     './data/socketing.json',
     './js/ab-gemcard.js',
