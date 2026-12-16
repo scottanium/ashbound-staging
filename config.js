@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93t", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93u", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93u: staging build = v93t + saved loadouts (NEXT 6): Gear panel > Loadouts tab, 3 slots per hero, save / wear gear, charms, trees and skill bar (js/ab-loadouts.js, data/loadouts.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93t.
 // v93t: staging build = v93s + Kindling Heart caster off-hand (TTPC-158). SAVE_VERSION 9; testKit on. Rollback: rollback-v93s.
 // v93s: staging build = v93r + the item box shows which upgrades an item still has left (TTPC-110; js/ab-upgrades.js, data/ui.json itemUpgrades). SAVE_VERSION 9; testKit on. Rollback: rollback-v93r.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93r", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
