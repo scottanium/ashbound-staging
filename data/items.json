@@ -15,6 +15,7 @@
     "belt": "Belt",
     "flask": "Flask",
     "shield": "Shield",
+    "focus": "Focus",
     "ring": "Ring",
     "amulet": "Amulet"
   },
@@ -811,6 +812,22 @@
       "ilvl": 40,
       "reqLevel": 40,
       "band": "ornate"
+    },
+    {
+      "id": "cinder_focus",
+      "name": "Cinder Focus",
+      "kind": "focus",
+      "slot": "offhand",
+      "hands": 1,
+      "w": 2,
+      "h": 2,
+      "reqLevel": 20,
+      "ilvl": 20,
+      "reqStr": 0,
+      "dur": 20,
+      "maxSockets": 2,
+      "uniqueOnly": true,
+      "about": "v90y (Scott t1484u): first caster off-hand base. No defense, no block. uniqueOnly: never rolled as a random drop, vendor or Quick build base; only the uniques built on it use it (Kindling Heart)."
     },
     {
       "id": "pewter_band",

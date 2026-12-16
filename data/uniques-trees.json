@@ -439,6 +439,44 @@
       },
       "trees": true,
       "kotoPolish": true
+    },
+    {
+      "id": "kindling_heart",
+      "name": "Kindling Heart",
+      "baseId": "cinder_focus",
+      "qlvl": 24,
+      "reqLevel": 24,
+      "classId": "cinder_warden",
+      "mods": {
+        "energy": 12,
+        "castSpeed": 10,
+        "life": 20
+      },
+      "ranges": {
+        "energy": [
+          10,
+          14
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "life": [
+          17,
+          23
+        ]
+      },
+      "flavor": "A coal held in an iron cradle. Steel that touches it learns to burn instead of swing.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "gear_convert",
+        "name": "Kindled Steel",
+        "strToEnergyPct": 100,
+        "iasToCastPct": 100,
+        "mainTree": "ember"
+      },
+      "quickBuildSkip": true,
+      "about": "v90y (Scott t1484u/t1485u): Ember off-hand. While worn, Strength printed on worn gear counts as Energy instead (1 to 1) and attack speed % printed on worn gear counts as cast speed % instead (1 to 1). Only the bags of worn items (affixes, fixed mods, implicit, sockets, runewords, awaken lines) convert; base stats, stat points, paragon, skill tree, set bonuses, charms and buffs do not. Weapon base attacks per second is not converted. Not scaled by item level or rank. quickBuildSkip keeps the Quick build from auto-equipping it. v90y step 5: mainTree ember = only works while Ember has the most tree points (a Warden wearing it got Faster Cast Rate, which shortens every cooldown, and beat the tank floor)."
     }
   ]
 }

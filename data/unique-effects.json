@@ -366,6 +366,23 @@
       "id": "deferred_coil",
       "name": "Deferred Coil",
       "text": "{sharePct}% of each hit you take is postponed and paid over the next {overSec}s."
+    },
+    {
+      "id": "gear_convert",
+      "name": "Kindled Steel",
+      "text": "While Ember is your main tree, Strength on your gear becomes Energy, and Increased Attack Speed becomes Faster Cast Rate, 1 to 1.",
+      "trigger": "passive",
+      "scale": [],
+      "flash": "#ff7a3a",
+      "about": "v90y (Scott t1484u): read by js/ab-convert.js (called from the sheet build us() in index.html). strToEnergyPct / iasToCastPct are % converted; not scaled by rarity or item level. The card adds the live amounts (cardLine). mainTree on the item spec: only while that tree has the most points (offTreeText on the card otherwise).",
+      "nowHead": "Now:",
+      "ifHead": "If worn:",
+      "strPart": "{n} Strength → {n} Energy",
+      "iasPart": "{n}% Attack Speed → {n}% Faster Cast Rate",
+      "noneText": "Your gear has no Strength or Attack Speed to convert.",
+      "noneIfText": "Your other gear has no Strength or Attack Speed to convert.",
+      "twoHandText": "Can't be worn with a two-handed weapon.",
+      "offTreeText": "Off: Ember isn't your main tree."
     }
   ],
   "classWeapon": {

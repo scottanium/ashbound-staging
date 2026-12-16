@@ -6,6 +6,16 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93t": {
+   "title": "What's new in v93t",
+   "intro": "Kindling Heart, a caster off-hand for Ember, can now drop.",
+   "changes": [
+    "Kindling Heart is a unique Focus for the off-hand. It drops as a unique from monster level 24, like other uniques.",
+    "While Ember is your main tree, Strength on your gear counts as Energy instead, and Increased Attack Speed counts as Faster Cast Rate instead, 1 to 1.",
+    "Its card shows how much it converts right now, or would convert if worn. It needs a one-handed weapon, and it does nothing while Ember is not your main tree.",
+    "It gives up the block and most of the defense of a shield, so it trades safety for casting."
+   ]
+  },
   "v93s": {
    "title": "What's new in v93s",
    "intro": "Item boxes now show which upgrades an item still has left.",
