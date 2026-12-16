@@ -1,3 +1,4 @@
+// v93q: bigger branching campaign zones (Scott: zones felt like a straight line + a small side area + a big dead wall area): wild zones and dungeons about 2.5-3x the open ground, built as branching paths with loops, side pockets and elite camps, no 1-tile gaps, every monster reachable (js/ab-zoneshape.js, data/zoneshape.json); the quest pointer waits 150 s of play in a new zone (data/questui.json pointerDelay); campaign monsters far below your level give less XP (data/progress.json overLevelXp); late act 3 / act 4 monsters a bit tougher (difficulty.json campaignIntro.hpBump). Saves made mid-zone on v93p1 reload into the new layout. Ember Rifts unchanged. Bumps the sw cache via config.js VERSION.
 // v93p2: hero slides around monsters instead of getting stuck (Scott pt1712u); only bosses, minibosses and big elites block; monsters no longer moonwalk or snap (js/ab-slide.js, data/movement.json, on top of v93p1).
 // v93p1: rift end card hotfix (Scott t1713u): the card and its buttons ignored taps (#hud * is pointer-events:none), so taps fell through to the Pick up / Back to Ashgate button under it; now one tap on Got it, the X or outside closes the card and you stay in the rift with the guardian pile on the ground; separate Leave rift button; smaller card at the top. Rifts have 4 levels of 34x34 (Scott pt1714u); a full clear of all 4 = 220%, so pushing forward reaches 100% around level 2-3 (data/riftrun.json). Boss-only items unchanged.
 // v93p: timed progress rifts (Scott chose 6:00): HUD timer + progress bar, kills fill the bar (champions/elites more), the rift guardian spawns near you at 100%, kill it to complete; beat the timer for tier-up / fast clear / ladder time, over time = no tier-up and half guardian loot; 2 levels of 34x34 linked by a Rift Portal; only the guardian drops items, trash drops health orbs and auto-picked gold (js/ab-riftrun.js, data/riftrun.json).
@@ -316,6 +317,7 @@ self.addEventListener('install', (event) => {
     './js/ab-lifepct.js',
     './js/ab-riftfloor.js',
     './js/ab-riftrun.js',
+    './js/ab-zoneshape.js',
     './js/ab-riftpick.js',
     './js/ab-invpots.js',
     './js/ab-hudarc.js',
@@ -398,6 +400,7 @@ self.addEventListener('install', (event) => {
     './data/lifepct.json',
     './data/riftfloor.json',
     './data/riftrun.json',
+    './data/zoneshape.json',
     './data/movement.json',
     './data/target.json',
     './data/impactfx.json',
