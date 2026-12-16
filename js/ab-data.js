@@ -83,6 +83,8 @@
     ["flasks", "data/flasks.json", true],
     // v93o: open rift floors (js/ab-riftfloor.js). Optional: missing = the v93n floors.
     ["riftfloor", "data/riftfloor.json", true], ["riftrun", "data/riftrun.json", true],
+    // v93r: hero slide / shove past monsters, smooth monster crowd (js/ab-slide.js). Optional: missing = v93p collision.
+    ["movement", "data/movement.json", true],
     // v93g: ward number + white aura on the health orb (js/ab-wardhud.js). Optional.
     ["wardhud", "data/wardhud.json", true],
     // v90a: ground marks where hits land (js/ab-impactfx.js). Optional.
@@ -234,7 +236,7 @@
     D.deathfx = bag.deathfx || null; // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.potion = bag.potion || null; // v93f: data/potion.json (js/ab-flasks.js)
     D.flasks = bag.flasks || null; // v93m: data/flasks.json (js/ab-flaskslot.js)
-    D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; // v93o: data/riftfloor.json (js/ab-riftfloor.js)
+    D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; D.movement = bag.movement || null; // v93r: data/movement.json (js/ab-slide.js) // v93o: data/riftfloor.json (js/ab-riftfloor.js)
     D.wardhud = bag.wardhud || null; // v93g // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
     D.kilnflame = bag.kilnflame || null; // v92e: data/kilnflame.json (js/ab-kilnflame.js)

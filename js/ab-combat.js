@@ -493,6 +493,7 @@
       }
       orig.call(this, st, dt, freeze);
       if (on()) { try { rolesTick(st, dt, freeze); } catch (e) { err("roles", e); } }
+      if (root.ABSlide && ABSlide.on && ABSlide.on() && st && st.world) { try { ABSlide.monsterFrame(st.world, st.player, dt); } catch (e) { err("slide", e); } } // v93r: facing follows role moves (kiter strafe / caster reposition) that run after the AI
     };
     ABAI.__cdWrapped = true;
   }

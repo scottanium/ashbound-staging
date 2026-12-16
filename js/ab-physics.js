@@ -214,26 +214,36 @@
     }
   }
 
+  function num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
   function abSeparate(e, p, dt, only) {
     if (!e) return;
     let T = tune();
     let doMon = only !== "player", doPlayer = only !== "mon";
     let shoveLeft = e._shoveLeft != null ? e._shoveLeft : (T.shoveFrameCap || 0.03);
     let padP = T.monsterPlayerPad != null ? T.monsterPlayerPad : 0.02;
+    let MT = root.ABSlide && root.ABSlide.on && root.ABSlide.on() ? root.ABSlide.monsterTune() : null;
+    let sepUsed = new Map(), conUsed = new Map();
     for (let iter = 0; iter < 3; iter++) {
       let hash = doMon ? abHashBuild(e, 1) : null;
       for (let t of e.monsters || []) {
         if (t.dead) continue;
         if (doMon) for (let s of hash.neighbors(t, 1.15)) {
-          let i = dist(t, s), l = (t.radius || 0.3) + (s.radius || 0.3) + 0.28;
+          let i = dist(t, s), l = (t.radius || 0.3) + (s.radius || 0.3) + (MT ? num(MT.separatePad, 0.18) : 0.28);
           if (i < 1e-4) {
             let ang = abUidAng(t.uid, s.uid);
             move(e, t, Math.cos(ang) * 0.18, Math.sin(ang) * 0.18);
             continue;
           }
           if (i >= l) continue;
-          let m = (l - i) * 0.55, dx = (t.x - s.x) / i, dy = (t.y - s.y) / i;
-          move(e, t, dx * m * 0.55, dy * m * 0.55);
+          let fr = MT ? num(MT.separateFrac, 0.3) : 0.55;
+          let m = (l - i) * fr, dx = (t.x - s.x) / i, dy = (t.y - s.y) / i;
+          let px = dx * m * fr, py = dy * m * fr;
+          if (MT && MT.separateCap != null) {
+            let bud = Math.max(0, num(MT.separateCap, 0.06) - (sepUsed.get(t) || 0)), pl = Math.hypot(px, py);
+            if (pl > bud) { if (bud <= 0) continue; px *= bud / pl; py *= bud / pl; }
+            sepUsed.set(t, (sepUsed.get(t) || 0) + Math.hypot(px, py));
+          }
+          move(e, t, px, py);
         }
         // Player contact: only undo overlap the monster walked into. The player is stopped by
         // abPlayerResolve at playerResolvePad, so a pad below that never fires from the player's
@@ -246,6 +256,13 @@
             move(e, t, Math.cos(ang) * 0.2, Math.sin(ang) * 0.2);
           } else if (i < l) {
             let m = l - i, dx = (p.x - t.x) / i, dy = (p.y - t.y) / i;
+            if (MT) {
+              m *= num(MT.contactFrac, 0.5);
+              let bud = Math.max(0, num(MT.contactCap, 0.05) - (conUsed.get(t) || 0));
+              if (m > bud) m = bud;
+              conUsed.set(t, (conUsed.get(t) || 0) + m);
+              if (m <= 0) continue;
+            }
             move(e, t, -dx * m, -dy * m);
           }
         }
