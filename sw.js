@@ -1,3 +1,4 @@
+// v93t: Kindling Heart caster off-hand (TTPC-158): Cinder Focus unique; while Ember is your main tree, worn-gear Strength counts as Energy and attack speed as Faster Cast Rate, 1 to 1 (js/ab-convert.js, data/uniques-trees.json, data/unique-effects.json). A non-shield off-hand gets no shield block or Dex block.
 // v93s: the item box shows which upgrades an item still has left (Rank Up, Temper, Awaken, Sockets chips with a ? note and Show me; js/ab-upgrades.js, data/ui.json itemUpgrades, on top of v93r).
 // v93r: bigger stash slots on phone landscape (stash tabs and +gold in the top bar; Search, Edit, Sort and Move in a slim right column) and a Move button to move items inside the stash by tapping (js/ab-stashbig.js, data/ui.json stashBig, on top of v93q1).
 // v93q1: you push small monsters around less and slide past them instead (Scott pt1733u): soft bodies are pushed by the hero's contact at monster.softContactCap 0.03 per frame instead of contactCap 0.05; bosses, minibosses and big elites unchanged; deep overlap eased out so trash does not sink into you (data/movement.json, js/ab-physics.js, js/ab-slide.js). Holding attack next to a monster stops you in place again, like v93p1 (attack plant, data/anim.json attackCommit.plantNear, js/ab-anim.js); push the stick away to walk off (on top of v93q). Bumps the sw cache via config.js VERSION.
@@ -415,6 +416,7 @@ self.addEventListener('install', (event) => {
     './data/uniques-ttpc120.json',
     './js/ab-sustain.js',
     './js/ab-effects.js',
+    './js/ab-convert.js',
     './js/ab-consume.js',
     './js/ab-compare.js',
     './js/ab-uroll.js',
