@@ -3,8 +3,8 @@
   "enabled": true,
   "timeLimit": 360,
   "timeLimitAbout": "seconds. Shown as a countdown on the rift HUD; past it the HUD shows +over time in red.",
-  "levels": 2,
-  "levelsAbout": "levels per rift, linked by a portal on each level's far arch. 2 x 34x34 = 2.95x the v93o 28x28 area.",
+  "levels": 4,
+  "levelsAbout": "levels per rift, linked by a portal on each level's far arch. v93p1: 4 x 34x34 (Scott pt1714u: more layers, no need to 90% clear every level).",
   "level": {
     "size": 34,
     "packMul": 1.25,
@@ -20,8 +20,8 @@
       "champion": 4,
       "elite": 7
     },
-    "fullClear": 1.25,
-    "about": "progress per kill by rank. need = (sum of weights of every monster on every level) / fullClear, so a full clear of all levels gives fullClear (125%). Monsters spawned mid-fight (splits, summons) give nothing."
+    "fullClear": 2.2,
+    "about": "progress per kill by rank. need = (sum of weights of every monster on every level) / fullClear, so a full clear of all levels gives fullClear (v93p1: 220%, so pushing forward and killing what is near the path reaches 100% around level 2-3). Monsters spawned mid-fight (splits, summons) give nothing."
   },
   "boss": {
     "telegraph": 1.4,
@@ -57,8 +57,8 @@
     "orbHealAbout": "fraction of max life healed by a health orb (walk over it; pulls in from orbPull tiles). Orbs fade after orbLife s.",
     "orbPull": 1.4,
     "orbLife": 45,
-    "bossCache": 21,
-    "bossCacheAbout": "extra elite-grade item rolls on the guardian (items only, no gold), on top of its normal boss loot, to replace the trash item drops. Sim (tools/r184_timedsim.py, 6 P100 presets, T40/T55, 2 seeds) vs v93o (13.8 items/min, 3 normal : 1 boss tier): 24 gave +12%, 21 lands within a few % (docs/TIMED-v93p.md).",
+    "bossCache": 28,
+    "bossCacheAbout": "extra elite-grade item rolls on the guardian (items only, no gold), on top of its normal boss loot, to replace the trash item drops. Sim (tools/r184_timedsim.py, 6 P100 presets, T40/T55, 2 seeds) vs v93o (13.8 items/min, 3 normal : 1 boss tier): 24 gave +12%, 21 lands within a few % (docs/TIMED-v93p.md). v93p1: 4 levels make rifts longer, so items/min fell to 11.5 (-16% vs v93o 13.8) with 21 rolls; 28 rolls (+19% pile) to bring items/min back within 5% of v93o. Same elite-grade rolls.",
     "overTimeLootMul": 0.5,
     "overTimeAbout": "over time: this fraction of the guardian's item drops are kept (half the rolls)."
   },
@@ -89,6 +89,8 @@
     "overLoot": "Guardian loot halved",
     "gold": "Gold +{g}",
     "items": "Items {n}",
-    "ok": "Got it"
+    "ok": "Got it",
+    "lootHint": "Your loot is on the ground. Pick it up, then leave.",
+    "leave": "Leave rift"
   }
 }

@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93p1": {
+   "title": "What's new in v93p1",
+   "intro": "The rift end card no longer gets in the way of your loot, and rifts have 4 levels.",
+   "lookAt": [
+    {
+     "what": "End card closes with one tap",
+     "where": "Finish a rift by killing the guardian.",
+     "feel": "Got it, the X or a tap outside only closes the card. You stay in the rift with the guardian's loot on the ground. The card sits smaller at the top, so you can see the pile. Leave with the Leave the Rift exit, the Town portal button, or the card's Leave rift button."
+    },
+    {
+     "what": "Four rift levels",
+     "where": "Enter any Ember Rift and look at the level on the rift strip (1/4).",
+     "feel": "Each rift has 4 levels of 34x34 linked by Rift Portals. The bar and the 6:00 timer carry across. A full clear of all 4 levels would fill the bar to about 220%, so pushing forward and killing what is near your path reaches 100% around level 2 or 3. The guardian still comes to you at 100%, and only the guardian drops items."
+    }
+   ]
+  },
   "v93p": {
    "title": "What's new in v93p",
    "intro": "Ember Rifts are timed now: 6 minutes, a progress bar, and a guardian at the end.",
