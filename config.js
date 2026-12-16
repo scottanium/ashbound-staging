@@ -3,7 +3,9 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93p", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93p1", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93p1: staging build = v93p + rift end card hotfix (Got it / X / tap outside only close the card; Leave rift is a separate button; card smaller at the top) and 4 rift levels with a full clear = 220%. SAVE_VERSION 9; testKit on. Rollback: rollback-v93p.
+// self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93p", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93p: staging build = v93o + timed progress rifts: 6:00 timer, progress bar, 2 levels linked by a portal, guardian at 100%, boss-only items (js/ab-riftrun.js, data/riftrun.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93o.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93o", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93o: staging build = v93n + rift ladder to 100 tiers (data/power.json endgame.riftCurve), Rift stone tier bands (js/ab-riftpick.js), open rift floors (js/ab-riftfloor.js, data/riftfloor.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93n.
