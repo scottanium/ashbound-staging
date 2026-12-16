@@ -181,11 +181,17 @@
       "#ab-rifthud .rr-lv{color:rgba(236,222,200,0.7);font-size:9px}",
       "body.boss-up #ab-rifthud{display:none}",
       "body.riftrun-up #staging-badge{visibility:hidden!important}",
-      "#ab-riftend{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80vw);box-sizing:border-box;padding:10px 14px 10px;background:rgba(18,12,10,0.94);border:1px solid #8d6840;border-radius:12px;color:#efe2cc;text-align:center;font-size:11.5px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.6)}",
-      "#ab-riftend h3{margin:0 0 6px;font-family:var(--serif,serif);font-size:16px;color:#ffd08a;font-weight:600}",
-      "#ab-riftend .rr-res{font-weight:700;font-size:12.5px;margin:2px 0 4px}#ab-riftend.beat .rr-res{color:#8be08a}#ab-riftend.over .rr-res{color:#ff7a5a}",
-      "#ab-riftend p{margin:2px 0}#ab-riftend .rr-sub{color:rgba(236,222,200,0.78)}",
-      "#ab-riftend button{margin-top:8px;min-height:30px;padding:4px 18px;border-radius:8px;border:1px solid #c9842a;background:#2a1a10;color:#ffd08a;font:inherit;font-weight:700}"
+      "#ab-riftend{position:absolute;z-index:8;pointer-events:auto;}#ab-riftend{left:50%;top:calc(24px + var(--safe-t,0px));transform:translateX(-50%);width:min(280px,70vw);max-height:calc(100% - 96px);box-sizing:border-box;padding:5px 30px 6px 12px;background:rgba(18,12,10,0.94);border:1px solid #8d6840;border-radius:12px;color:#efe2cc;text-align:center;font-size:11.5px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.6)}",
+      "#ab-riftend *{pointer-events:auto}",
+      "#ab-riftend h3{margin:0 0 3px;font-family:var(--serif,serif);font-size:14px;color:#ffd08a;font-weight:600}",
+      "#ab-riftend .rr-x{position:absolute;right:3px;top:2px;width:28px;height:28px;min-height:28px;margin:0;padding:0;border:0;background:none;color:#cbb89a;font-size:18px;line-height:28px;font-weight:700}",
+      "#ab-riftend .rr-btns{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:5px}",
+      "#ab-riftend .rr-btns button{margin-top:0}",
+      "#ab-riftend .rr-leave{border-color:#6a5030;background:rgba(20,14,10,0.6);color:#cbb89a;font-weight:600;font-size:10.5px;padding:4px 10px}",
+      "#ab-riftend .rr-hint{color:rgba(236,222,200,0.6);font-size:10px}",
+      "#ab-riftend .rr-res{font-weight:700;font-size:12px;margin:1px 0 2px}#ab-riftend.beat .rr-res{color:#8be08a}#ab-riftend.over .rr-res{color:#ff7a5a}",
+      "#ab-riftend p{margin:1px 0}#ab-riftend .rr-sub{color:rgba(236,222,200,0.78)}",
+      "#ab-riftend button{margin-top:5px;min-height:30px;padding:4px 18px;border-radius:8px;border:1px solid #c9842a;background:#2a1a10;color:#ffd08a;font:inherit;font-weight:700}"
     ].join("\n");
     document.head.appendChild(s);
   }
@@ -194,7 +200,7 @@
     if (!root.document || !document.body) return;
     var s = st(), w = s && s.world, run = runOf(w);
     var upNow = !!(run && on() && s.mode === "play" && !run.done); if (document.body.classList.contains("riftrun-up") !== upNow) document.body.classList.toggle("riftrun-up", upNow); /* the strip takes the staging badge slot, like the boss bar */
-    if (!run || !on() || s.mode !== "play") { if (hudEl) hudEl.style.display = "none"; if (endEl && !runOf(w)) { endEl.remove(); endEl = null; } return; }
+    if (!run || !on() || s.mode !== "play") { if (hudEl) hudEl.style.display = "none"; if (endEl && !runOf(w)) closeCard(); return; }
     css();
     var host = document.getElementById("hud") || document.body;
     if (!hudEl) { hudEl = document.createElement("div"); hudEl.id = "ab-rifthud"; hudEl.setAttribute("aria-label", "Rift timer and progress"); hudEl.innerHTML = '<span class="rr-time"></span><span class="rr-track"><span></span></span><span class="rr-pct"></span><span class="rr-lv"></span>'; }
@@ -213,23 +219,47 @@
     hudEl.children[3].textContent = run.levels.length > 1 ? (run.cur + 1) + "/" + run.levels.length : "";
   }
   function metaText(w) { var run = runOf(w); if (!run) return null; var left = run.limit - run.t; return left >= 0 ? fill(T("meta", "{left} left"), { left: fmt(left) }) : fill(T("metaOver", "+{over} over"), { over: fmt(-left) }); }
+  /* v93p1: the end card only reports the result. Got it, the X or a tap outside closes it and leaves the hero in the rift
+     with the guardian pile on the ground; leaving is the Leave the Rift exit, the Town portal button, or the card's Leave rift. */
+  var closedRun = null, outsideArm = null;
+  function closeCard() {
+    if (endEl) { closedRun = endEl._run || closedRun; endEl.remove(); endEl = null; }
+    if (outsideArm) { document.removeEventListener("pointerdown", outsideArm, true); outsideArm = null; }
+  }
+  function leaveRift() {
+    closeCard();
+    /* same as stepping on the Leave the Rift exit (instant), not the Town portal's 2.3 s channel that a hit cancels */
+    var w = st() && st().world; if (!w || w.kind !== "rift") return;
+    var ex = (w.props || []).find(function (q) { return q.uid === "rift-out"; });
+    try { if (ex && root.ABZones && ABZones._go && ABZones.riftReturn) { ABZones._go(ABZones.riftReturn("hearthveil"), "back"); return; } } catch (e) {}
+    var b = document.getElementById("btn-portal"); if (b) b.click();
+  }
   function endCard(run) {
     if (!root.document) return; css();
-    if (endEl) endEl.remove();
-    endEl = document.createElement("div"); endEl.id = "ab-riftend"; endEl.className = run.beat ? "beat" : "over";
+    closeCard();
+    endEl = document.createElement("div"); endEl._run = run; endEl.id = "ab-riftend"; endEl.className = run.beat ? "beat" : "over";
     var lines = [];
     if (run.beat) {
       lines.push(run.fk > 1 ? fill(T("beatFast", "Fast clear: +{n} tiers unlocked"), { n: run.fk }) : fill(T("beatTier", "Tier {next} unlocked"), { next: run.tier + 1 }));
       lines.push(T("beatBest", "Ladder time saved"));
     } else { lines.push(T("overNo", "No tier-up, no ladder time")); lines.push(T("overLoot", "Guardian loot halved")); }
     var res = run.beat ? fill(T("beat", "Beat the timer: {time} of {limit}"), { time: fmt(run.t), limit: fmt(run.limit) }) : fill(T("over", "Over time: {time} (limit {limit})"), { time: fmt(run.t), limit: fmt(run.limit) });
-    endEl.innerHTML = "<h3></h3><p class=rr-res></p>" + lines.map(function () { return "<p></p>"; }).join("") + "<p class=rr-sub></p><button type=button></button>";
+    endEl.innerHTML = "<h3></h3><p class=rr-res></p>" + lines.map(function () { return "<p></p>"; }).join("") + "<p class=rr-sub></p><p class=rr-hint></p><div class=rr-btns><button type=button class=rr-ok></button><button type=button class=rr-leave></button></div><button type=button class=rr-x aria-label=Close></button>";
     endEl.querySelector("h3").textContent = fill(T("endTitle", "Rift {tier} complete"), { tier: run.tier });
     endEl.querySelector(".rr-res").textContent = res;
     var ps = endEl.querySelectorAll("p:not(.rr-res):not(.rr-sub)"); lines.forEach(function (l, i) { ps[i].textContent = l; });
     endEl.querySelector(".rr-sub").textContent = fill(T("gold", "Gold +{g}"), { g: run.gold }) + " \u00b7 " + fill(T("items", "Items {n}"), { n: run.items });
-    var bt = endEl.querySelector("button"); bt.textContent = T("ok", "Got it");
-    bt.addEventListener("click", function (ev) { ev.stopPropagation(); if (endEl) { endEl.remove(); endEl = null; } });
+    var hint = endEl.querySelector(".rr-hint"); hint.textContent = T("lootHint", "Your loot is on the ground. Pick it up, then leave.");
+    var bt = endEl.querySelector(".rr-ok"); bt.textContent = T("ok", "Got it");
+    var lv = endEl.querySelector(".rr-leave"); lv.textContent = T("leave", "Leave rift");
+    var xb = endEl.querySelector(".rr-x"); xb.textContent = "\u00d7";
+    function swallow(ev) { ev.stopPropagation(); }
+    ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (t) { endEl.addEventListener(t, swallow); });
+    bt.addEventListener("click", function (ev) { ev.stopPropagation(); ev.preventDefault(); closeCard(); });
+    xb.addEventListener("click", function (ev) { ev.stopPropagation(); ev.preventDefault(); closeCard(); });
+    lv.addEventListener("click", function (ev) { ev.stopPropagation(); ev.preventDefault(); leaveRift(); });
+    outsideArm = function (ev) { if (endEl && !endEl.contains(ev.target)) closeCard(); };
+    setTimeout(function () { if (outsideArm && endEl) document.addEventListener("pointerdown", outsideArm, true); }, 0);
     (document.getElementById("hud") || document.body).appendChild(endEl);
   }
   function fastClear() { return on() ? (cfg().fastClear || null) : null; }
