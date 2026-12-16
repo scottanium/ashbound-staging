@@ -314,7 +314,23 @@
     return player.xp || 0;
   }
 
+  /* v93q: experience for one kill. Campaign monsters far below the hero give less (data/progress.json overLevelXp): every level
+     the hero is above the monster beyond freeLevels takes perLevel off, down to min. Rifts (and anything not campaign) are untouched
+     when campaignOnly. Paragon does not count, only the hero level. */
+  function overLevelMul(heroLevel, mlvl, kind) {
+    var c = cfg().overLevelXp; if (!c || c.enabled === false) return 1;
+    if (c.campaignOnly !== false && (kind === "rift" || kind === "town")) return 1;
+    var gap = (Number(heroLevel) || 1) - (Number(mlvl) || 0) - (c.freeLevels || 0);
+    if (!(gap > 0)) return 1;
+    return Math.max(c.min == null ? 0.25 : c.min, 1 - gap * (c.perLevel || 0));
+  }
+  function killXp(player, mon, kind) {
+    var x = (mon && mon.xp) || 0; if (!x || !player) return x;
+    return Math.max(1, Math.round(x * overLevelMul(player.level, mon.mlvl, kind)));
+  }
+
   root.ABProgress = {
+    overLevelMul, killXp,
     cfg, para, maxLevel, statPerLevel, skillPerLevel, skillPointsAtLevel1, skillMaxRank,
     monsterXpMul, monsterXpPerLevel, xpToNext, skillGrantAtLevel, legacySkillGrantAtLevel,
     monsterXp, paragonCap, paragonXpToNext, paragonStatPerLevel, paragonSkillEvery, paragonSkillAmount,

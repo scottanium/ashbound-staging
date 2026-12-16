@@ -57,6 +57,9 @@
     if (c.packSizeFixed) { ps0 = c.packSizeFixed[0]; ps1 = c.packSizeFixed[1]; }
     ps1 = Math.max(ps0, ps1);
     var baseMobs = nPacks * ((zps[0] || 2) + (zps[1] || 4)) / 2, target = Math.max(c.minMobs || 0, Math.round(baseMobs * mul));
+    // v93q: bigger branching zones (js/ab-zoneshape.js) get more monsters for their open ground; the XP total stays baseMobs (sweep)
+    var ZS = window.ABZoneShape;
+    if (ZS && ZS.on(t) && e.shape) { target = Math.round(target * ZS.mobMul(e, t)); var mx = ZS.maxMobs(t); if (mx) target = Math.min(target, mx); var zo = ZS.spawnCfg(t); if (zo) for (var zk in zo) c[zk] = zo[zk]; }
     var nStr = Math.round(target * (c.stragglerShare || 0)), sizes = [], left = target;
     var ss = c.stragglerSize || [1, 1], strag = [];
     while (nStr > 0 && left > 0) { var s1 = Math.min(left, ri(rng, ss[0], ss[1])); strag.push(s1); left -= s1; nStr -= s1; }
@@ -113,6 +116,19 @@
       }
       if (best) { best.size = sizes[nOn + j]; anchors.push(best); placed.push(best); }
     }
+    // v93q: elite camps (dead-end clearings / rooms from js/ab-zoneshape.js): the off-path pack nearest each camp moves into it
+    // and is marked camp (index.html hn makes a normal camp pack a champion pack, data/zoneshape.json campRank)
+    if (e.camps && e.camps.length) {
+      var offs = placed.slice(nOn);
+      for (var cq = 0; cq < e.camps.length; cq++) {
+        var cp = e.camps[cq], tx = Math.floor(cp.x), ty = Math.floor(cp.y), ci2 = ty * G.W + tx;
+        if (!G.ok[ci2] || G.dist[ci2] < 0 || inSafe(cp.x, cp.y)) continue;
+        var pick = null, pd = 1e9;
+        for (var oq = 0; oq < offs.length; oq++) { if (offs[oq].camp) continue; var dd = Math.hypot(offs[oq].x - cp.x, offs[oq].y - cp.y); if (dd < pd) { pd = dd; pick = offs[oq]; } }
+        if (!pick) continue;
+        pick.x = cp.x; pick.y = cp.y; pick.camp = true; pick.size = Math.max(pick.size, ps1);
+      }
+    }
     // stragglers: in the gaps along the path
     for (var st = 0; st < strag.length; st++) {
       var bs = null, bsd = -1;
@@ -155,6 +171,7 @@
     if (c.keepZoneXp !== false) {
       var pk = list.filter(function (m) { return m.packId && m.packId !== "named" && m.packId !== "mini" && !m.boss; });
       var ratio = pk.length ? Math.min(1, P.baseMobs / pk.length) : 1;
+      if (window.ABZoneShape && e.shape) ratio *= ABZoneShape.xpMul({ kind: e.kind, act: e.act, id: e.id }); // v93q: data/zoneshape.json xpByAct
       for (var j = 0; j < pk.length; j++) pk[j].xp = Math.max(1, Math.round((pk[j].xp || 0) * ratio));
       e.spawnXpRatio = +ratio.toFixed(3);
     }

@@ -213,9 +213,27 @@
     return null;
   }
 
+  /* v93q (Tink: Scott ran the line to the arrow in bigger zones too): the quest pointer (edge compass, ground beacon, minimap star)
+     waits pointerDelay.sec seconds of play in a new wild zone or dungeon before it shows, so the zone is explored first.
+     It shows at once when the far arch has been seen (explored) or the zone was already passed (its next zone is open). */
+  function held(world) {
+    var o = state(), w = world || (o && o.world), pl = o && o.player, d = cfg().pointerDelay;
+    if (!w || !pl || !d || d.enabled === false) return false;
+    if ((d.kinds || ["wild", "dungeon"]).indexOf(w.kind) < 0) return false;
+    var now = pl.playSeconds || 0;
+    if (w.qT0 == null || w.qT0 > now) w.qT0 = now;
+    if (now - w.qT0 >= (d.sec || 0)) return false;
+    if (d.liftOnExitSeen !== false && w.explored && w.exit && w.explored[Math.floor(w.exit.y) * w.w + Math.floor(w.exit.x)]) return false;
+    var here = zoneById(w.id), wp = (pl.progress && pl.progress.waypoints) || {};
+    if (d.liftIfPassed !== false && here && here.unlocks && wp[here.unlocks]) return false;
+    return true;
+  }
+  function heldLeft() { var o = state(), w = o && o.world, d = cfg().pointerDelay; if (!held()) return 0; return Math.max(0, (d.sec || 0) - ((o.player.playSeconds || 0) - w.qT0)); }
+
   function target(quest) {
     var o = state();
     if (!o || !o.world || !o.player) return null;
+    if (held(o.world)) return null;
     var w = o.world, pl = o.player, a = quest;
     if (!a || a.ui) return null;
     var props = w.props || [], n, i;
@@ -628,6 +646,8 @@
   }
   root.ABQuestUi = {
     pickHere: pickHere,
+    held: held,
+    heldLeft: heldLeft,
     hudCss: hudCss,
     cfg: cfg,
     showLabel: showLabel,
