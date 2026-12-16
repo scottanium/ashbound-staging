@@ -1,0 +1,96 @@
+{
+  "about": "v93q (Scott: zones felt like a straight line + a small side area + a big dead wall area; the 4 acts took under 30 minutes). Campaign wild zones and dungeons are built as branching maps by js/ab-zoneshape.js: a jittered grid of nodes (wild: clearings, dungeon: rooms) joined by a random spanning tree plus loop edges (loopShare of the node count), so every monster is reachable and there are several ways round. Leaf nodes (dead ends) become elite camps (bigger clearing / room, one pack forced to campRank); pocketShare of the branch corridors get a small side pocket. sideMul scales the zone's width / height from data/content.json (clamped to minSide..maxSide). cell = tiles per graph cell (smaller = more nodes). nodeR / campR = clearing radius (tiles), room / campRoom = room side (tiles), corridorR = corridor brush radius (1.2 = 3 wide, 2 = 5 wide), mainR = minimum brush on the road from the entry to the far arch, bend = how far a wild corridor bows out (share of its length). Wild blocked ground = a tree / rock rim (treeShare trees) along every open edge, deep wall behind it (drawn as the backdrop). After the zone is finished every 1-tile gap loses a blocker (chokePasses). Monsters: the zone's v93p mob budget x (open tiles / oldOpen) x density, between 1x and mobMulMax, at most maxMobs; the zone's total XP stays the v93p total (data/spawns.json keepZoneXp) and is then scaled by data/progress.json campaignXp. Boss arenas, towns and rifts are not touched. enabled:false = the v93p zones. Per-zone overrides go in zones {id: {...}}. spawns = data/spawns.json keys overridden on these zones (offPathShare: share of packs sent into the branches, pockets and camps instead of along the road). densityByAct multiplies the monster count per act (more fights early, where the campaign intro keeps packs thin); it does not add XP. xpByAct scales each campaign zone's XP total per act (1 = the v93p total; ab-spawns keepZoneXp spreads it over the bigger mob count, so each kill gives less).",
+  "enabled": true,
+  "seedSalt": 2654435761,
+  "chokePasses": 4,
+  "wild": {
+    "sideMul": 1.85,
+    "minSide": 44,
+    "maxSide": 68,
+    "cell": 12,
+    "jitter": 0.22,
+    "loopShare": 0.3,
+    "nodeR": [
+      3.5,
+      5
+    ],
+    "campR": [
+      4.5,
+      5.5
+    ],
+    "corridorR": [
+      1.5,
+      2.2
+    ],
+    "mainR": 1.6,
+    "bend": 0.25,
+    "blobAmp": 0.9,
+    "pocketShare": 0.6,
+    "campShare": 1,
+    "treeShare": 0.7,
+    "oldOpen": 760,
+    "density": 1.15,
+    "mobMulMax": 3,
+    "maxMobs": 180,
+    "campRank": "champion",
+    "spawns": {
+      "offPathShare": 0.5
+    }
+  },
+  "dungeon": {
+    "sideMul": 1.4,
+    "minSide": 44,
+    "maxSide": 60,
+    "cell": 11,
+    "jitter": 0.18,
+    "loopShare": 0.3,
+    "room": [
+      5,
+      8
+    ],
+    "campRoom": [
+      7,
+      9
+    ],
+    "corridorR": [
+      1.2
+    ],
+    "pocketShare": 0.5,
+    "campShare": 1,
+    "oldOpen": 560,
+    "density": 1.15,
+    "mobMulMax": 3,
+    "maxMobs": 180,
+    "campRank": "champion",
+    "spawns": {
+      "offPathShare": 0.55
+    }
+  },
+  "zones": {
+    "drowned_archive": {
+      "sideMul": 1.6
+    },
+    "bell_caverns": {
+      "sideMul": 1.6
+    },
+    "hush_galleries": {
+      "sideMul": 1.6
+    },
+    "root_nave": {
+      "sideMul": 1.6
+    }
+  },
+  "densityByAct": {
+    "1": 1.5,
+    "2": 1.3,
+    "3": 1.15,
+    "4": 1.0
+  },
+  "xpByAct": {
+    "1": 1,
+    "2": 1,
+    "3": 1,
+    "4": 1
+  },
+  "zonesAbout": "Per-zone overrides of the wild/dungeon block. The four 36-tile act 2-3 dungeons get sideMul 1.6 (58 tiles) so their open floor grows like the rest (about 2.5-3x v93p)."
+}

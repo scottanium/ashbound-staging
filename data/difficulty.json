@@ -36,7 +36,18 @@
       "minPacks": 2,
       "about": "Number of monster packs per zone, as a share of the zone's normal pack count: 25% in the first campaign fight zone, rising evenly by zone to 100% in the last. Never fewer than minPacks packs. Pack size, named monsters and mini-bosses are unchanged. Same zone list as above; towns, Ember Rifts and zones not on the list stay at 100%."
     },
-    "xpNote": "v69: xp is false, so experience is NOT scaled (x1.0 in every zone); only monster life follows startMul to endMul. The sentence above about experience is kept only because the text-pass test pins it. Pack count follows the density block."
+    "xpNote": "v69: xp is false, so experience is NOT scaled (x1.0 in every zone); only monster life follows startMul to endMul. The sentence above about experience is kept only because the text-pass test pins it. Pack count follows the density block.",
+    "hpBump": {
+      "hush_galleries": 1.1,
+      "root_nave": 1.15,
+      "heartwood": 1.3,
+      "pale_steps": 1.2,
+      "ember_tombs": 1.25,
+      "quiet_fields": 1.3,
+      "stair_of_names": 1.35,
+      "first_kiln": 1.4
+    },
+    "hpBumpAbout": "v93q (Tink, simmed in tools/r185_campaignsim.py): late act 3 and act 4 monster life x this on top of the startMul -> endMul ramp (boss arenas too), because level-appropriate casters killed every act boss in under 5 s. Life only; damage, experience, loot and gold unchanged. Ember Rifts are not on the zone list, so they are not touched."
   },
   "drops": {
     "about": "Campaign drop grades for a linear playthrough. Elite is a real drop grade (rank 4) so a one-clear of each zone can fill at least half of the 10 gear slots with level-appropriate Elite-or-better by Mael. Unique and set chances stay close to the legacy table. Magic Find scales the listed grades.",

@@ -102,5 +102,16 @@
       "minHeight": 0,
       "hit": 8
     }
+  },
+  "pointerDelay": {
+    "about": "v93q: in a new wild zone or dungeon the quest pointer (edge compass, ground beacon, minimap star) waits sec seconds of play (menus closed) before it shows, so the bigger branching zones get explored instead of followed. It shows at once when the far arch has been seen (liftOnExitSeen) or the zone's next zone is already open (liftIfPassed, e.g. coming back by waypoint). The objective line still shows. Boss arenas, towns and rifts are not held. enabled:false = pointer at once (v93p).",
+    "enabled": true,
+    "sec": 150,
+    "kinds": [
+      "wild",
+      "dungeon"
+    ],
+    "liftOnExitSeen": true,
+    "liftIfPassed": true
   }
 }

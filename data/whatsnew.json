@@ -6,6 +6,37 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93q": {
+   "title": "What's new in v93q",
+   "intro": "Campaign zones are much bigger and branch out, and the campaign takes longer to level through.",
+   "lookAt": [
+    {
+     "what": "Bigger zones that branch",
+     "where": "Walk into any wild zone or dungeon of the campaign (towns, boss arenas and Ember Rifts are unchanged).",
+     "feel": "Zones have about 2.5-3 times the open ground of v93p, with branching paths, loops back around, small side pockets and dead-end camps held by champions. More monsters, spread out in the branches."
+    },
+    {
+     "what": "Quest pointer waits",
+     "where": "Enter a new wild zone or dungeon.",
+     "feel": "The edge arrow and minimap star stay hidden for the first 2.5 minutes of play, so you can explore. They show sooner once you find the far arch, and at once in a zone you already finished."
+    },
+    {
+     "what": "Slower leveling for strong heroes",
+     "where": "Play the campaign with a hero well above the zone's level (after rifts, or a test hero).",
+     "feel": "Campaign monsters more than 5 levels below you give less experience (down to a quarter). A fresh hero levels as before and reaches about level 50 at the end of act 4. Ember Rift XP is unchanged."
+    },
+    {
+     "what": "Tougher late campaign",
+     "where": "Late act 3 and act 4 zones and bosses.",
+     "feel": "Monsters there have 10-40% more life, so strong builds no longer drop bosses in a hit or two."
+    },
+    {
+     "what": "Old saves",
+     "where": "Load a hero saved in the middle of a v93p zone.",
+     "feel": "The zone loads in its new layout: you start at the entry, monsters are fresh, and ground loot lies by the entry. Your hero, gear and progress are kept."
+    }
+   ]
+  },
   "v93p2": {
    "title": "What's new in v93p2",
    "intro": "You slide around monsters instead of getting stuck.",
