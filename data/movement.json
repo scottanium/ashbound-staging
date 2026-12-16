@@ -2,7 +2,7 @@
   "about": "v93r (Scott pt1712u 'Feels like I get caught on enemies too easily' + steering: monsters moonwalk/teleport when they cannot reach him, hit boxes too punishing up close, monsters lock him down up close even when not surrounded). js/ab-slide.js. Movement/collision only: no damage, reach, cooldown or stat number changes. on:false = v93p behaviour.",
   "on": true,
   "hero": {
-    "about": "Hero vs monster bodies. contact = hero radius x heroRadiusMul + monster body radius x softRadiusMul + pad. Trash / champions / small elites are soft: the hero slides along them (keeps the tangential part of the step) and shoves them aside at shoveSpeed (tiles/s) along the contact normal, capped by shoveRoomFrac of the free room behind the monster (a monster pinned to a wall is not pushed into it, the hero slides round instead). Only hard bodies block: bosses, minis, and big elites/champions (elite / champion whose radius >= bigRadius, or with a heavy shape in bigShapes). squeeze: when the hero wants to move but is held below stuckFrac of the wanted step for squeezeAfterSec, soft bodies stop blocking and the hero squeezes through at squeezeSpeedMul; hard bodies still block. pushOutSpeed: leftover overlap with a soft body (after a squeeze or a monster walking in) is eased apart at this many tiles/s, never snapped.",
+    "about": "Hero vs monster bodies. contact = hero radius x heroRadiusMul + monster body radius x softRadiusMul + pad. Trash / champions / small elites are soft: the hero slides along them (keeps the tangential part of the step) and shoves them aside at shoveSpeed (tiles/s) along the contact normal, capped by shoveRoomFrac of the free room behind the monster (a monster pinned to a wall is not pushed into it, the hero slides round instead). Only hard bodies block: bosses, minis, and big elites/champions (elite / champion whose radius >= bigRadius, or with a heavy shape in bigShapes). squeeze: when the hero wants to move but is held below stuckFrac of the wanted step for squeezeAfterSec, soft bodies stop blocking and the hero squeezes through at squeezeSpeedMul; hard bodies still block. pushOutSpeed: leftover overlap with a soft body (after a squeeze or a monster walking in) is eased apart at this many tiles/s, never snapped. v93q1 (Scott pt1733u 'reduce my ability to push back monsters'): shoveSpeed / pushOutSpeed unchanged; most of the hero's push on trash came from the monster-player contact push in js/ab-physics.js, now capped for soft bodies by monster.softContactCap.",
     "heroRadiusMul": 0.8,
     "pad": 0.0,
     "softRadiusMul": 0.85,
@@ -36,7 +36,7 @@
     "visualSepMul": 0.9
   },
   "monster": {
-    "about": "Monster crowd. separateFrac / separatePad: monster-monster separation per iteration (v93p: 0.55 of the overlap with pad 0.28, which popped crowded monsters). separateCap: max separation push per monster per frame (tiles). contactFrac / contactCap: push-out of a monster that walked into the hero, per frame (v93p: the full overlap at once = snap). blocked: a chasing monster that wants to move but moved < blockedFrac of its step for holdAfterSec stops shuffling and holds, facing the hero. faceMove: a monster pushed backwards relative to its facing (by the crowd) faces the way it moves.",
+    "about": "Monster crowd. separateFrac / separatePad: monster-monster separation per iteration (v93p: 0.55 of the overlap with pad 0.28, which popped crowded monsters). separateCap: max separation push per monster per frame (tiles). contactFrac / contactCap: push-out of a monster that walked into the hero, per frame (v93p: the full overlap at once = snap). blocked: a chasing monster that wants to move but moved < blockedFrac of its step for holdAfterSec stops shuffling and holds, facing the hero. faceMove: a monster pushed backwards relative to its facing (by the crowd) faces the way it moves. v93q1: softContactCap = per-frame cap of the contact push for soft bodies only (hard bodies keep contactCap 0.05). softDeepFrac / heroPushCapDeep: a soft body closer than softDeepFrac of the radii sum to the hero is eased out by ABSlide.separateHero at heroPushCapDeep, so trash does not sink into the hero.",
     "separateFrac": 0.3,
     "separatePad": 0.18,
     "separateCap": 0.06,
@@ -49,7 +49,10 @@
     },
     "faceMove": true,
     "heroPushCap": 0.06,
-    "heroPushFrac": 0.5
+    "heroPushFrac": 0.5,
+    "softContactCap": 0.03,
+    "softDeepFrac": 0.75,
+    "heroPushCapDeep": 0.15
   },
   "meleeReach": {
     "about": "v93r melee reach cap, OFF for v93p2: not verified in sim, and untested changes that affect monster hits do not ship. When on: melee monster attack reach (swing start + hit) is capped at monster radius x monsterRadiusMul + hero radius + slack, never below bodies touching + minSlack. v93p reach = monster range + hero radius + 0.12 (start) / + 0.2 (hit). Damage numbers unchanged.",

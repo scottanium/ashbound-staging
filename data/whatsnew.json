@@ -6,6 +6,14 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93q1": {
+   "title": "What's new in v93q1",
+   "intro": "You push small monsters around less, and attacking a monster up close plants your feet again.",
+   "changes": [
+    "You push small monsters around less and slide past them instead.",
+    "Holding attack next to a monster stops you in place again, like before. Push the stick away to walk off."
+   ]
+  },
   "v93q": {
    "title": "What's new in v93q",
    "intro": "Campaign zones are much bigger and branch out, and the campaign takes longer to level through.",
