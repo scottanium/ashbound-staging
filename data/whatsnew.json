@@ -6,6 +6,17 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93u": {
+   "title": "What's new in v93u",
+   "intro": "Saved loadouts: keep up to 3 setups on one hero and swap between them.",
+   "changes": [
+    "Open Gear and tap the Loadouts tab. Each of the 3 slots can Save what you wear now: your gear, flask, charms, trees and skill bar.",
+    "Tap Wear to switch to a saved loadout. Items come from your pack or stash, and the gear you take off goes to your pack or stash.",
+    "If a saved item is gone, the rest still swaps and the panel names the missing item.",
+    "If a loadout changes your trees, it costs the same gold as a respec. If you don't have enough gold, your trees stay as they are.",
+    "Save again replaces a slot. Clear (tap twice) empties it."
+   ]
+  },
   "v93t": {
    "title": "What's new in v93t",
    "intro": "Kindling Heart, a caster off-hand for Ember, can now drop.",
