@@ -81,6 +81,8 @@
     ["potion", "data/potion.json", true],
     // v93m: unique flasks + flask slot (js/ab-flaskslot.js). Optional: missing = default potion only.
     ["flasks", "data/flasks.json", true],
+    // v93u: saved loadouts (js/ab-loadouts.js). Optional: missing = built-in text.
+    ["loadouts", "data/loadouts.json", true],
     // v93o: open rift floors (js/ab-riftfloor.js). Optional: missing = the v93n floors.
     ["riftfloor", "data/riftfloor.json", true], ["riftrun", "data/riftrun.json", true],
     // v93q: branching campaign zones (js/ab-zoneshape.js). Optional: missing = the v93p zones.
@@ -237,7 +239,8 @@
     D.hitfx = bag.hitfx || null; // v88: data/hitfx.json (js/ab-hitfx.js)
     D.deathfx = bag.deathfx || null; // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.potion = bag.potion || null; // v93f: data/potion.json (js/ab-flasks.js)
-    D.flasks = bag.flasks || null; // v93m: data/flasks.json (js/ab-flaskslot.js)
+    D.flasks = bag.flasks || null;
+    D.loadouts = bag.loadouts || null; // v93u: data/loadouts.json (js/ab-loadouts.js) // v93m: data/flasks.json (js/ab-flaskslot.js)
     D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; D.zoneshape = bag.zoneshape || null; D.movement = bag.movement || null; // v93q: data/zoneshape.json (js/ab-zoneshape.js) // v93r: data/movement.json (js/ab-slide.js) // v93o: data/riftfloor.json (js/ab-riftfloor.js)
     D.wardhud = bag.wardhud || null; // v93g // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
