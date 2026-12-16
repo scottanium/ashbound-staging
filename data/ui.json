@@ -942,6 +942,27 @@
       "gap": 6
     }
   },
+  "stashBig": {
+    "about": "v93r (TTPC-112, js/ab-stashbig.js): on phone landscape the stash ribbon (tabs, +gold, search, Edit) moves into the panel top bar between the Gear tabs and the close button, and Search, Edit, Sort + Move sit in a slim right column (sideW; sideTools moves Search and Edit there), so the 10x8 stash grid uses the full body height. Cell = min(maxCell, width fit, (viewport height - safe top - safe bottom - chromeH) / rows). tapPick: the Move button turns on tap-to-pick, tap-to-place (tap the picked item again to cancel; an occupied slot swaps when the swap is legal).",
+    "enabled": true,
+    "profile": "phoneLandscape",
+    "maxCell": 46,
+    "chromeH": 62,
+    "sideW": 48,
+    "sideGap": 6,
+    "btnH": 44,
+    "btnGap": 6,
+    "headTop": 2,
+    "headH": 44,
+    "headGap": 10,
+    "closeGap": 8,
+    "sideTools": true,
+    "tapPick": true,
+    "moveLabel": "Move",
+    "doneLabel": "Done",
+    "hintPick": "Tap an item to pick it up.",
+    "hintPlace": "Tap a slot to put it down. Tap the item again to cancel."
+  },
   "invFull": {
     "about": "v84n (TTPC-52, js/ab-invfull.js): on phones in landscape the gear panel fills the whole screen; on the Pack tab Sort / Fill belt / Stow sit in one bottom row (rowH) beside the consume strip and the bag cells grow up to maxCell px into the freed room. Doll slots keep their size. Insets come from the safe area; pad / gap values in CSS px. Cell height = (screen - safe insets - padTop - padBottom - headH - 3*gap - rowH - slack) / rows; slack covers the grid border. artPad: px of padding around a bag item's art inside its 1px border (the art was 8px smaller than the cell, now 4px). Landscape only (portrait keeps the old panel). Makings chips (shards, runes, gems) ride in the bottom row as rowH squares, up to matsMaxW px wide, then scroll sideways.",
     "enabled": true,

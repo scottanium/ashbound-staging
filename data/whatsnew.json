@@ -6,6 +6,15 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93r": {
+   "title": "What's new in v93r",
+   "intro": "Stash slots are bigger and you can move items around in it.",
+   "changes": [
+    "Stash slots are bigger on your phone held sideways.",
+    "Tap Move, tap an item, then tap a slot to move it there. If something is in that slot, they swap.",
+    "Search, Edit, Sort and Move are now in a column on the right of the stash."
+   ]
+  },
   "v93q1": {
    "title": "What's new in v93q1",
    "intro": "You push small monsters around less, and attacking a monster up close plants your feet again.",
