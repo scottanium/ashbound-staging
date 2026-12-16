@@ -3,7 +3,9 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93v", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93w1", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93w1: staging hotfix = v93v + movement fix (Scott pt1736u): the v93q1 attack plant held the feet whenever a monster was within reach + 0.35 tiles, so the hero stopped short of tapped / auto-attack targets, froze between swings and waited for monsters to step in before the first swing. Now it holds only while a monster touches you during auto-attack with the stick at rest (data/anim.json plantNear.mode contact). No stat, damage, cooldown or save change. SAVE_VERSION 9; testKit on. Rollback: rollback-v93v.
+// self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93v", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93v: staging build = v93u + polish batch (NEXT 7): Menu declutter (TTPC-133: setting toggles two per row, How to play / Save text fold out), How to play shows the cooldown potion (data/ui.json menuHelp, menuPolish), rift tier enters on the first tap (stale "no life potion" check removed). No stat, damage or save change. SAVE_VERSION 9; testKit on. Rollback: rollback-v93u.
 // v93u: staging build = v93t + saved loadouts (NEXT 6): Gear panel > Loadouts tab, 3 slots per hero, save / wear gear, charms, trees and skill bar (js/ab-loadouts.js, data/loadouts.json). SAVE_VERSION 9; testKit on. Rollback: rollback-v93t.
 // v93t: staging build = v93s + Kindling Heart caster off-hand (TTPC-158). SAVE_VERSION 9; testKit on. Rollback: rollback-v93s.
