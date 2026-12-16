@@ -942,6 +942,96 @@
       "gap": 6
     }
   },
+  "itemUpgrades": {
+    "about": "v93s (TTPC-110, js/ab-upgrades.js): the item box ends with one compact row 'Upgrades left' of small chips, one per upgrade path the item still has: Rank Up (next rank gives a gain), Temper (Temper left and a Temper craft that can still change it), Awaken (below its rank's top stage), Sockets (empty socket, or a socket can still be punched). Each chip has a ? with a one-line note and Show me, which points the quest marker at the station. Ashmarks are shelved and Ashen is a drop kind, so neither is listed.",
+    "enabled": true,
+    "order": [
+      "rank",
+      "temper",
+      "awaken",
+      "sockets"
+    ],
+    "labels": {
+      "rank": "Rank Up",
+      "temper": "Temper",
+      "awaken": "Awaken",
+      "sockets": "Sockets"
+    },
+    "stations": {
+      "rank": "anvil",
+      "temper": "anvil",
+      "awaken": "altar",
+      "sockets": "runetable",
+      "punch": "anvil"
+    },
+    "matOrder": [
+      "rank_stone_1",
+      "rank_stone_2",
+      "rank_stone_3",
+      "rank_stone_4",
+      "ichor_shard",
+      "cinder_glass",
+      "ember_dust",
+      "gold"
+    ],
+    "useNames": {
+      "hone": "Hone",
+      "imbue": "Imbue",
+      "punch": "Punch a socket"
+    },
+    "text": {
+      "rowLabel": "Upgrades left",
+      "q": "?",
+      "qAria": "About {name}",
+      "showMe": "Show me",
+      "close": "Close",
+      "gold": "{n} gold",
+      "clear": "Clear",
+      "clearAria": "Stop showing the way",
+      "pill": "Showing: {name}",
+      "viaWaypoint": "Waypoint to {town}",
+      "viaWaypointHere": "Waypoint",
+      "viaPortal": "Town portal",
+      "viaBack": "Way back",
+      "inTown": " in {town}"
+    },
+    "tips": {
+      "rank": "Rank Up to {rank} at the {at}: {cost}.",
+      "rankFam": "Rank Up to {rank} at the {at}: {cost}.",
+      "craftLevel": "Needs crafting level {n}.",
+      "temper": "{uses} at the {at}. Temper left: {n}.",
+      "temperNoN": "{uses} at the {at}.",
+      "awaken": "Awaken to stage {stage} at the {at}. Wear it and kill for {ichor} more Ichor.",
+      "awakenReady": "Ready: awaken to stage {stage} at the {at}.",
+      "awakenIlvl": "Needs item level {n}.",
+      "socketFill1": "1 empty socket: tap Socket on this item and pick a gem.",
+      "socketFill": "{n} empty sockets: tap Socket on this item and pick a gem.",
+      "socketPunch": "Punch a socket at the {at} (spends Temper)."
+    },
+    "marker": {
+      "enabled": true,
+      "sec": 120,
+      "arriveTiles": 2.2,
+      "pill": true,
+      "pillPos": {
+        "top": 34,
+        "leftPct": 50,
+        "about": "below the staging banner / top edge, centred; the pill has a Clear button"
+      }
+    },
+    "sizes": {
+      "gap": 4,
+      "marginTop": 2,
+      "labelFont": 11,
+      "chipFont": 11,
+      "chipH": 16,
+      "qSize": 14,
+      "qFont": 10,
+      "tipZ": 95,
+      "tipFont": 12,
+      "tipMaxW": 300
+    }
+  },
   "stashBig": {
     "about": "v93r (TTPC-112, js/ab-stashbig.js): on phone landscape the stash ribbon (tabs, +gold, search, Edit) moves into the panel top bar between the Gear tabs and the close button, and Search, Edit, Sort + Move sit in a slim right column (sideW; sideTools moves Search and Edit there), so the 10x8 stash grid uses the full body height. Cell = min(maxCell, width fit, (viewport height - safe top - safe bottom - chromeH) / rows). tapPick: the Move button turns on tap-to-pick, tap-to-place (tap the picked item again to cancel; an occupied slot swaps when the swap is legal).",
     "enabled": true,

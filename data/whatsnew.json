@@ -6,6 +6,15 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93s": {
+   "title": "What's new in v93s",
+   "intro": "Item boxes now show which upgrades an item still has left.",
+   "changes": [
+    "An item's box shows an \"Upgrades left\" row: Rank Up, Temper, Awaken and Sockets, only the ones that item can still get.",
+    "Tap the ? on an upgrade to see where to go and what it needs.",
+    "Tap Show me and the quest arrow points the way there. Tap Clear to stop."
+   ]
+  },
   "v93r": {
    "title": "What's new in v93r",
    "intro": "Stash slots are bigger and you can move items around in it.",
