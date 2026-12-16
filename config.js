@@ -3,7 +3,9 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93q1", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93r", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93r: staging build = v93q1 + bigger stash slots on phone landscape and moving items inside the stash (Move button: tap an item, tap a slot; js/ab-stashbig.js, data/ui.json stashBig). SAVE_VERSION 9; testKit on. Rollback: rollback-v93q1.
+// self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93q1", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93q1: staging build = v93q + you push small monsters around less and slide past them instead (data/movement.json softContactCap; js/ab-physics.js, js/ab-slide.js). SAVE_VERSION 9; testKit on. Rollback: rollback-v93q.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93q", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93q: staging build = v93p2 + bigger branching campaign zones (loops, side pockets, elite camps; js/ab-zoneshape.js, data/zoneshape.json), quest pointer hidden for the first 150 s in a new zone, slower campaign leveling (over-level XP falloff), late act 3 / act 4 life bump. SAVE_VERSION 9; testKit on. Rollback: rollback-v93p2.
