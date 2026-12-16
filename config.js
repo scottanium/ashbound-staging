@@ -3,7 +3,9 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93p2", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93q", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93q: staging build = v93p2 + bigger branching campaign zones (loops, side pockets, elite camps; js/ab-zoneshape.js, data/zoneshape.json), quest pointer hidden for the first 150 s in a new zone, slower campaign leveling (over-level XP falloff), late act 3 / act 4 life bump. SAVE_VERSION 9; testKit on. Rollback: rollback-v93p2.
+// self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93p2", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93p2: staging build = v93p1 + hero slides around monsters instead of getting stuck; only bosses, minibosses and big elites block; monsters no longer moonwalk (js/ab-slide.js, data/movement.json). Melee reach cap off. SAVE_VERSION 9; testKit on. Rollback: rollback-v93p1.
 // v93p1: staging build = v93p + rift end card hotfix (Got it / X / tap outside only close the card; Leave rift is a separate button; card smaller at the top) and 4 rift levels with a full clear = 220%. SAVE_VERSION 9; testKit on. Rollback: rollback-v93p.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93p", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
