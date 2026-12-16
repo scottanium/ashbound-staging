@@ -1,0 +1,94 @@
+{
+  "about": "v93p timed progress rifts (js/ab-riftrun.js). Scott chose the 6-minute timer. Every rift is levels x (size x size) tiles linked by a portal; kills fill one progress bar across all levels (elites and champions fill more); at 100% the rift guardian spawns near the hero after a short telegraph; killing it completes the rift. Beat timeLimit = tier-up, fast-clear skip, ladder time, full boss loot. Over time = rift still completes, no tier-up, no ladder time, boss loot x overTimeLootMul. Only the guardian drops items; trash drops health orbs and auto-picked gold. enabled:false = v93o rifts.",
+  "enabled": true,
+  "timeLimit": 360,
+  "timeLimitAbout": "seconds. Shown as a countdown on the rift HUD; past it the HUD shows +over time in red.",
+  "levels": 2,
+  "levelsAbout": "levels per rift, linked by a portal on each level's far arch. 2 x 34x34 = 2.95x the v93o 28x28 area.",
+  "level": {
+    "size": 34,
+    "packMul": 1.25,
+    "packSize": [
+      3,
+      4
+    ],
+    "about": "size: tiles per side (34x34 = 1.47x the 28x28 v93o floor). packMul x the v93o pack count; packSize = monsters per pack (v93o [2,4]). The v93o open-floor pass (data/riftfloor.json) runs on every level."
+  },
+  "progress": {
+    "weights": {
+      "normal": 1,
+      "champion": 4,
+      "elite": 7
+    },
+    "fullClear": 1.25,
+    "about": "progress per kill by rank. need = (sum of weights of every monster on every level) / fullClear, so a full clear of all levels gives fullClear (125%). Monsters spawned mid-fight (splits, summons) give nothing."
+  },
+  "boss": {
+    "telegraph": 1.4,
+    "near": [
+      3,
+      5.5
+    ],
+    "about": "the guardian spawns telegraph seconds after the bar hits 100%, on open floor the hero can walk to, near[0]-near[1] tiles from the hero, on whatever level the hero is on. Every tier has a guardian (boss tiers use their own; other tiers use the T4 / T8 / T12 rift bosses in turn)."
+  },
+  "fastClear": {
+    "steps": [
+      {
+        "under": 180,
+        "tiers": 3
+      },
+      {
+        "under": 270,
+        "tiers": 2
+      }
+    ],
+    "about": "beat the timer: +1 tier, or +tiers when the clear takes under this many seconds. Replaces power.endgame.riftFastClear steps while timed rifts are on."
+  },
+  "loot": {
+    "trashItems": false,
+    "goldMul": 0.3,
+    "goldMulAbout": "trash still rolls its v93o gold, x goldMul (about 2.7x the monsters per rift), so gold per rift (trash + guardian) stays about the v93o amount. Auto-picked, no toast spam; total shown on the end card.",
+    "orbChance": {
+      "normal": 0.05,
+      "champion": 0.3,
+      "elite": 0.6
+    },
+    "orbHeal": 0.18,
+    "orbHealAbout": "fraction of max life healed by a health orb (walk over it; pulls in from orbPull tiles). Orbs fade after orbLife s.",
+    "orbPull": 1.4,
+    "orbLife": 45,
+    "bossCache": 21,
+    "bossCacheAbout": "extra elite-grade item rolls on the guardian (items only, no gold), on top of its normal boss loot, to replace the trash item drops. Sim (tools/r184_timedsim.py, 6 P100 presets, T40/T55, 2 seeds) vs v93o (13.8 items/min, 3 normal : 1 boss tier): 24 gave +12%, 21 lands within a few % (docs/TIMED-v93p.md).",
+    "overTimeLootMul": 0.5,
+    "overTimeAbout": "over time: this fraction of the guardian's item drops are kept (half the rolls)."
+  },
+  "hud": {
+    "widthPct": 0.36,
+    "maxW": 300,
+    "minW": 170,
+    "top": 2,
+    "warnAt": 60,
+    "about": "rift HUD strip: top-centre in the gap between the hero strip and the minimap (the same slot the boss bar uses). Timer + progress bar + %. While the guardian is up the boss bar takes the slot and its meta line shows the timer. warnAt: seconds left when the timer turns amber."
+  },
+  "text": {
+    "level": "Level {a}/{b}",
+    "portal": "Step through the portal",
+    "portalName": "Rift Portal",
+    "portalLocked": "",
+    "bossComing": "The rift guardian is coming!",
+    "bossHere": "{name} has arrived.",
+    "meta": "{left} left",
+    "metaOver": "+{over} over",
+    "endTitle": "Rift {tier} complete",
+    "beat": "Beat the timer: {time} of {limit}",
+    "over": "Over time: {time} (limit {limit})",
+    "beatTier": "Tier {next} unlocked",
+    "beatFast": "Fast clear: +{n} tiers unlocked",
+    "beatBest": "Ladder time saved",
+    "overNo": "No tier-up, no ladder time",
+    "overLoot": "Guardian loot halved",
+    "gold": "Gold +{g}",
+    "items": "Items {n}",
+    "ok": "Got it"
+  }
+}

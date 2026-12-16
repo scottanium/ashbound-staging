@@ -6,6 +6,37 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93p": {
+   "title": "What's new in v93p",
+   "intro": "Ember Rifts are timed now: 6 minutes, a progress bar, and a guardian at the end.",
+   "lookAt": [
+    {
+     "what": "Rift timer and progress bar",
+     "where": "Enter any Ember Rift and look at the top of the screen.",
+     "feel": "A small strip between your hero strip and the minimap counts down from 6:00 (amber in the last minute, red +time past it) next to a purple bar and %. Kills fill the bar; champions and elites fill it more. A full clear of both levels gives about 125%."
+    },
+    {
+     "what": "Two levels and a portal",
+     "where": "Clear toward the far arch of level 1.",
+     "feel": "Each rift has 2 levels (each about 1.5x the old floor, packs of 3-4), linked by a Rift Portal (purple ring at the arch). The bar and timer carry over. Floors stay as open as v93o."
+    },
+    {
+     "what": "The rift guardian",
+     "where": "Fill the bar to 100%.",
+     "feel": "A red ring marks the spot near you for about 1.4 s, then the guardian arrives on open floor you can reach, on whatever level you are on. Kill it to finish the rift. The boss bar shows the time left."
+    },
+    {
+     "what": "Beat the timer or not",
+     "where": "Kill the guardian.",
+     "feel": "Inside 6:00: the next tier opens (under 3:00 opens 3, under 4:30 opens 2) and your ladder time is saved. Over 6:00: the rift still completes, but no tier-up, no ladder time and half the guardian's items. The end card says which, in green or red."
+    },
+    {
+     "what": "Loot",
+     "where": "Kill trash, then the guardian.",
+     "feel": "Trash drops no items now: gold goes straight into your purse and red health orbs heal you when you walk over them. The guardian drops a big pile instead (about as many items per minute as before)."
+    }
+   ]
+  },
   "v93o": {
    "title": "What's new in v93o",
    "intro": "The Ember Rift ladder now goes to Tier 100, and rift floors are more open.",
