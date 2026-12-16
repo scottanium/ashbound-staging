@@ -6,6 +6,27 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93p2": {
+   "title": "What's new in v93p2",
+   "intro": "You slide around monsters instead of getting stuck.",
+   "lookAt": [
+    {
+     "what": "Slide around monsters",
+     "where": "Walk into a pack of monsters in a rift or zone.",
+     "feel": "You slide around monsters instead of getting stuck on them, and you nudge small monsters aside as you go."
+    },
+    {
+     "what": "Only big monsters block you",
+     "where": "Walk into bosses, minibosses and big elites, then into champions and normal monsters.",
+     "feel": "Only bosses, minibosses and big elites block you. If monsters surround you, keep holding the stick and you squeeze out."
+    },
+    {
+     "what": "Monsters no longer moonwalk",
+     "where": "Watch monsters that crowd around you or cannot reach you.",
+     "feel": "Monsters no longer moonwalk or jump around; they turn and face the way they move."
+    }
+   ]
+  },
   "v93p1": {
    "title": "What's new in v93p1",
    "intro": "The rift end card no longer gets in the way of your loot, and rifts have 4 levels.",
