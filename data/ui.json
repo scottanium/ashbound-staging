@@ -2490,5 +2490,23 @@
       "reasonPx": 8.5,
       "pollMs": 250
     }
+  },
+  "menuHelp": {
+    "about": "v93v: Menu > How to play lines (index.html fc). {stick}/{skills} = thumb sides from the Hands setting; {pct} and {cd} come from data/potion.json (healPct, cooldownSec), so the potion line always shows the real numbers. The old text said 'health potion (2 charges)', stale since the v93f cooldown potion.",
+    "hold": "Hold the phone sideways. The stick is under your {stick} thumb. Strike and skills are under your {skills}.",
+    "potion": "The potion next to Strike heals {pct}% of max life, then refills in {cd} s. Tap a foe to chase it, and tap loot to pick it up.",
+    "keys": "Keyboard: WASD, J or Space to strike, 1-4 skills, Q drinks the potion, E to talk, I gear, K skills, Esc closes."
+  },
+  "menuPolish": {
+    "about": "v93v (TTPC-133 menu declutter): in the Menu the setting toggles (Bars over head ... Player buff icons) sit two per row (columns), and How to play / Save text are fold-out sections, closed by default unless howToOpen / saveTextOpen. Nothing is removed. index.html fc.",
+    "enabled": true,
+    "columns": 2,
+    "gap": 8,
+    "howToOpen": false,
+    "saveTextOpen": false,
+    "labels": {
+      "howTo": "How to play",
+      "saveText": "Save text"
+    }
   }
 }

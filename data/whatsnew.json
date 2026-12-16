@@ -6,6 +6,16 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93v": {
+   "title": "What's new in v93v",
+   "intro": "Small polish: a shorter Menu, and rifts start on the first tap.",
+   "changes": [
+    "Menu: the setting buttons now sit two per row, so the list is about half as long.",
+    "Menu: How to play and Save text are folded away. Tap either one to open it.",
+    "How to play now describes the potion correctly: it heals 40% of max life, then refills in 8 s.",
+    "Rift stone: tapping a tier now takes you into the rift right away. The old \"You have no life potion\" warning is gone."
+   ]
+  },
   "v93u": {
    "title": "What's new in v93u",
    "intro": "Saved loadouts: keep up to 3 setups on one hero and swap between them.",
