@@ -1,3 +1,4 @@
+// v93u: saved loadouts (NEXT 6): Gear panel > Loadouts tab with 3 slots per hero. Save stores what you wear (gear, flask, charms), your trees and skill bar; Wear swaps back, pulling items from your pack or stash. Missing items are named. Changing trees costs the normal respec price (js/ab-loadouts.js, data/loadouts.json).
 // v93t: Kindling Heart caster off-hand (TTPC-158): Cinder Focus unique; while Ember is your main tree, worn-gear Strength counts as Energy and attack speed as Faster Cast Rate, 1 to 1 (js/ab-convert.js, data/uniques-trees.json, data/unique-effects.json). A non-shield off-hand gets no shield block or Dex block.
 // v93s: the item box shows which upgrades an item still has left (Rank Up, Temper, Awaken, Sockets chips with a ? note and Show me; js/ab-upgrades.js, data/ui.json itemUpgrades, on top of v93r).
 // v93r: bigger stash slots on phone landscape (stash tabs and +gold in the top bar; Search, Edit, Sort and Move in a slim right column) and a Move button to move items inside the stash by tapping (js/ab-stashbig.js, data/ui.json stashBig, on top of v93q1).
@@ -402,6 +403,7 @@ self.addEventListener('install', (event) => {
     './data/deathfx.json',
     './data/potion.json',
     './data/flasks.json',
+    './data/loadouts.json',
     './data/wardhud.json',
     './data/lifepct.json',
     './data/riftfloor.json',
@@ -417,6 +419,7 @@ self.addEventListener('install', (event) => {
     './js/ab-sustain.js',
     './js/ab-effects.js',
     './js/ab-convert.js',
+    './js/ab-loadouts.js',
     './js/ab-consume.js',
     './js/ab-compare.js',
     './js/ab-uroll.js',
