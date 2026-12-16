@@ -3,7 +3,8 @@
 // Staging uses its own prefix so existing ashbound-staging: keys are left in place and unused.
 // No secrets belong here.
 // LOW_FX: true trims skill effects (fewer particles, no glow sprites) for slow phones; players can also pick Particles: Low.
-self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93s", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93t", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
+// v93t: staging build = v93s + Kindling Heart caster off-hand (TTPC-158). SAVE_VERSION 9; testKit on. Rollback: rollback-v93s.
 // v93s: staging build = v93r + the item box shows which upgrades an item still has left (TTPC-110; js/ab-upgrades.js, data/ui.json itemUpgrades). SAVE_VERSION 9; testKit on. Rollback: rollback-v93r.
 // self.ASHBOUND_CONFIG = { STAGING: true, VERSION: "v93r", STORAGE_PREFIX: "ashbound-staging-v71:", LOW_FX: false };
 // v93r: staging build = v93q1 + bigger stash slots on phone landscape and moving items inside the stash (Move button: tap an item, tap a slot; js/ab-stashbig.js, data/ui.json stashBig). SAVE_VERSION 9; testKit on. Rollback: rollback-v93q1.
