@@ -243,7 +243,7 @@
   }
   /* tiers a clear in `secs` unlocks: the first step whose `under` beats the time (steps sorted fastest first), else 1 */
   function riftFastTiers(secs) {
-    var c = eg().riftFastClear || {}; if (!on() || c.enabled === false) return 1;
+    var c = eg().riftFastClear || {}; var rr = root.ABRiftRun && ABRiftRun.fastClear && ABRiftRun.fastClear(); if (rr) c = rr; /* v93p timed rifts: data/riftrun.json fastClear */ if (!on() || c.enabled === false) return 1;
     var st = (c.steps || []).slice().sort(function (a, b) { return a.under - b.under; });
     for (var i = 0; i < st.length; i++) if (secs < st[i].under) return Math.max(1, st[i].tiers | 0);
     return 1;

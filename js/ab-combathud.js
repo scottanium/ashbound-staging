@@ -71,6 +71,7 @@
     if (clockEl.parentNode !== zone.parentNode && zone.parentNode) zone.parentNode.appendChild(clockEl);
   }
   function fmtMeta(w) {
+    var rt = root.ABRiftRun && ABRiftRun.on() && ABRiftRun.metaText && ABRiftRun.metaText(w); if (rt) return rt; /* v93p: timer while the guardian is up */
     var C = cfg(), tpl = (C.boss && C.boss.meta) || "{n} left · {t}s";
     var n = 0, mons = (w && w.monsters) || [], i;
     for (i = 0; i < mons.length; i++) if (mons[i] && !mons[i].dead && !mons[i].friendly) n++;
@@ -152,7 +153,7 @@
       if (clockEl) {
         var w2 = world();
         clockEl.textContent = w2 ? Math.floor(w2.riftTime || 0) + "s" : "";
-        clockEl.hidden = boss || !w2;
+        clockEl.hidden = boss || !w2 || !!(w2 && w2.riftRun && root.ABRiftRun && ABRiftRun.on());
       }
     } else if (clockEl) clockEl.hidden = true;
 
