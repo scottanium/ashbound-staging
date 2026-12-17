@@ -6,6 +6,38 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93x": {
+   "title": "What's new in v93x",
+   "intro": "Sockets on uniques, sets and jewelry, Forge on their rolled lines, and Mimic Strike fixed.",
+   "lookAt": [
+    {
+     "what": "Punch a socket into a unique, a set piece and a ring",
+     "where": "Forge: pick the item, Sockets card, Punch, then Socket gem",
+     "feel": "Unique / set weapon, off-hand, chest: up to 2. Helm, gloves, belt, boots: 1. Ring, amulet: 1. No Temper needed."
+    },
+    {
+     "what": "Socket pips and the Sockets line",
+     "where": "Gear and Pack tiles; tap an item",
+     "feel": "Pips in the tile corner are easy to see; filled ones take the gem's colour. The item box says Sockets 1 / 2, or Sockets 0 / 2 - Punch at the Forge."
+    },
+    {
+     "what": "Reforge / Hone on a unique or set piece",
+     "where": "Forge, pick a unique or set piece",
+     "feel": "Its rolled lines have Hone and Reforge; fixed lines are not listed and never change."
+    },
+    {
+     "what": "Mimic Strike",
+     "where": "Rift pack or Test Grounds (spawned pack or Training Dummy) with a Stage 5 unique",
+     "feel": "Every 8 s a fire hit with its number while you fight or stand in a pack. The dummy readout lists Mimic Strike. Hunger does not drop in Test Grounds."
+    }
+   ],
+   "changes": [
+    "Uniques, set pieces, rings and amulets take sockets for gems and single runes. Runewords still only form on normal weapons and armor.",
+    "Reforge and Hone work on the rolled lines of uniques and set pieces, with no Temper. Fixed lines stay locked; a line budget keeps them in check.",
+    "Clearer socket pips on item tiles, a Sockets x / y line on item boxes, and a Sockets card with a Socket gem button at the Forge.",
+    "Mimic Strike now keeps its 8 s timer running while you stand in a pack (before, it froze about 4 s after your last hit and often never fired). It also works in Test Grounds and on the Training Dummy, where hunger stays frozen."
+   ]
+  },
   "v93w2": {
    "title": "What's new in v93w2",
    "intro": "The white circle with lines over your hero is gone.",

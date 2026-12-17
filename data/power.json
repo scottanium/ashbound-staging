@@ -402,7 +402,16 @@
    "everySec": 8,
    "weaponPct": 3.0,
    "range": 4.5,
-   "inCombatOnly": true
+   "inCombatOnly": true,
+   "about": "v93x TTPC-244 (Scott t1744u/t1746u/t1747u): the 8 s timer runs while a hit landed either way within combatWindowSec (real zones, rifts, Test Grounds and the Training Dummy; never plain town) or a live awake foe stands within range (nearFoeCounts). Hunger and starving still use awaken.combatWindowSec and stay frozen in town, Test Grounds and on the dummy. The hit equals the card number (weaponPct x average weapon damage x core proc multiplier), tagged for the dummy readout.",
+   "combatWindowSec": 10,
+   "nearFoeCounts": true,
+   "tag": "Mimic Strike",
+   "fx": {
+    "radius": 1.0,
+    "t": 0.4,
+    "color": "#ff6a3c"
+   }
   },
   "combatWindowSec": 4,
   "matDrops": {
@@ -961,7 +970,36 @@
     },
     "xp": 1
    },
-   "about": "Punch adds one socket up to the base's max; Seal removes one empty socket. So you can make an exact count for a runeword. Not on uniques, sets or finished runewords."
+   "about": "Punch adds one socket up to the item's max; Seal removes one empty socket. Normal weapons/armor: the base's maxSockets (runewords live here). v93x TTPC-243 (Scott t1741u/t1742u): uniques and set pieces take min(base maxSockets, caps.uniqueSet[slot]); jewelry (ring, amulet, any rank) takes caps.jewelry[slot]. Those hold gems and single runes only, never a runeword (data/socketing.json runewords.normalOnly). No Temper on uniques/sets: Punch/Seal just cost the materials. Not on finished runewords.",
+   "jewelrySlots": [
+    "ring",
+    "amulet"
+   ],
+   "caps": {
+    "about": "v93x socket caps. uniqueSet is per slot and never above the base's maxSockets: big pieces (weapon, offhand, chest) 2, small pieces (helm, gloves, belt, boots) 1. jewelry: 1 for any rank. Gem share stays under data/power-budget.json systemShares.gems.",
+    "uniqueSet": {
+     "weapon": 2,
+     "offhand": 2,
+     "armor": 2,
+     "helm": 1,
+     "gloves": 1,
+     "belt": 1,
+     "boots": 1
+    },
+    "jewelry": {
+     "ring": 1,
+     "amulet": 1
+    }
+   },
+   "text": {
+    "label": "Sockets",
+    "head": "{used} / {n} filled · max {max}",
+    "socketBtn": "Socket gem",
+    "gemsOnly": "Gems and runes; runewords need a normal weapon or armor.",
+    "notGear": "Only gear takes sockets.",
+    "noSockets": "This item can't hold sockets.",
+    "atMax": "Already at this item's max ({max})."
+   }
   },
   "rankUpFamily": {
    "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold). v87h: the Mythical step is 3 Rank Stone IV (was 7; Stone IV was too grindy), so in stones it is now under a normal item's expected 6.7, but it still costs 30 Ichor Shards + 300000 gold.",
@@ -1287,7 +1325,21 @@
    "legendary",
    "fabled",
    "mythical"
-  ]
+  ],
+  "famAffixForge": {
+   "enabled": true,
+   "about": "v93x TTPC-243 (Scott t1738u/t1742u): Reforge and Hone work on the ROLLED lines (item.affixes) of uniques and set pieces, with the same material cost as normal items and no Temper. Fixed lines (fixedMods, unique effects, set bonuses, class weapons) stay locked. Power budget: a line may only be honed or reforged while the item's line score (forge famScore) stays within famBudget(rank) x (1 + budgetSlack); budgetSlack matches data/power-budget.json systemShares.hone. A reforge rolls up to reforgeTries times to fit, else the weakest try is trimmed to fit. Reforge never picks a stat the item already has as a fixed line.",
+   "budgetSlack": 0.15,
+   "reforgeTries": 8,
+   "text": {
+    "honeOnly": "Only rolled lines can be honed.",
+    "reforgeOnly": "Only rolled lines can be reforged.",
+    "budgetFull": "Line budget full ({cap} for {rank}).",
+    "rolledHead": "Rolled lines: Reforge / Hone (no Temper). Fixed lines stay locked.",
+    "noRolled": "No rolled lines to Reforge or Hone. Fixed lines stay locked.",
+    "setNoRanges": "Set pieces have no ranged stats to reroll."
+   }
+  }
  },
  "runewords": {
   "about": "v84q runeword overhaul (power-notes/DESIGN.md 2e, js/ab-runes.js). Word stats (and rune stats in sockets) scale with the base's Item Power (js/ab-power.js). Normal words awaken to stage 3 at most (Fabled); Elder words (4 sockets, Elder runes Kel/Mor/Ost/Vael T9-12) may go on Mythical bases to stage 5. A runeword keeps its base's affixes but loses affixLoss affix slots for imbue.",

@@ -90,7 +90,9 @@
         "text": "Normal item with a set base."
       }
     ],
-    "transmute": "Transmute"
+    "transmute": "Transmute",
+    "socketsHead": "Sockets {used} / {n}",
+    "socketsNone": "Sockets 0 / {max} · Punch at the Forge"
   },
   "gemTips": {
     "about": "v92w TTPC-217 (Scott: a tooltip shows what it really gives). The socket picker, its confirm step and the socket lines on the item box show the value a gem or rune really gives in THIS item: flat elemental adds are cut when all flat elemental adds together pass coreFlatCapPct % of the weapon hit, and flat +Focus from gear counts only up to gearCap. Shown = printed x the share that survives, measured with this item worn. The cap is named only when it bites. Gem values unchanged.",
@@ -99,5 +101,23 @@
     "flatCapPct": "capped at {pct}% of weapon hit",
     "focusCap": "Focus from gear caps at {cap}",
     "dropZeroLines": true
+  },
+  "runewords": {
+    "about": "v93x: a runeword only forms on a normal (not unique, not set) weapon or armor. Jewelry, uniques and set pieces hold gems and single runes as plain socket fills.",
+    "normalOnly": true
+  },
+  "jewelrySlots": [
+    "ring",
+    "amulet"
+  ],
+  "pips": {
+    "about": "v93x (Scott t1739u): bag / gear tile socket pips. Size in px; empty = dark centre + light ring, filled = the gem's colour (runes orange) with a light ring.",
+    "size": 7,
+    "gap": 2,
+    "ring": "#f6e6c8",
+    "empty": "#140e09",
+    "filled": "#ffc65a",
+    "inset": 2,
+    "showUnsocketed": true
   }
 }
