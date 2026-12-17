@@ -32,6 +32,26 @@
   function isGear(it) { return !!(it && it.slot && it.baseId && !it.matId && !it.charm && ["rune", "gem", "currency", "potion", "charm"].indexOf(it.rarity) < 0 && ["rune", "gem", "potion", "mat", "charm"].indexOf(it.kind) < 0); }
   function isNormal(it) { return isGear(it) && !isUniq(it) && !isSet(it) && Array.isArray(it.affixes); }
   function isCharm(it) { return !!(it && (it.charm || it.rarity === "charm" || it.kind === "charm")); }
+  /* v93x TTPC-243 (Scott t1738u-t1742u): sockets on uniques, sets and jewelry (gems and single runes; runewords stay on normal
+     weapons/armor, js/ab-socket.js wordHost). Caps: data/power.json crafting.sockets.caps. Reforge / Hone open on the ROLLED lines
+     (item.affixes) of uniques and sets (crafting.famAffixForge); fixed lines (fixedMods, effects, set bonuses) stay locked. */
+  function SK() { return C().sockets || {}; }
+  function SKT(k, d) { return (SK().text || {})[k] || d; }
+  function jewelSlots() { return SK().jewelrySlots || ["ring", "amulet"]; }
+  function isJewel(it) { return !!(it && (it.jewelry || jewelSlots().indexOf(it.slot) >= 0)); }
+  function maxSockets(it) {
+    if (!isGear(it)) return 0;
+    var cp = SK().caps || {};
+    if (isJewel(it)) return ((cp.jewelry || {})[it.slot] | 0);
+    var b = baseMaxSockets(it);
+    if (isUniq(it) || isSet(it)) return Math.min(b, ((cp.uniqueSet || {})[it.slot] | 0));
+    return b;
+  }
+  function famForge() { var f = C().famAffixForge || {}; return f.enabled === false ? null : f; }
+  function FFT(k, d) { return ((famForge() || {}).text || {})[k] || d; }
+  function affixForgeable(it) { return isNormal(it) || (isFam(it) && !!famForge() && Array.isArray(it.affixes) && !isClassWeaponIt(it)); }
+  function famCap(it) { var f = famForge() || {}, sl = f.budgetSlack == null ? 0.15 : f.budgetSlack; return Math.round(famBudget(famRank(it)) * (1 + sl) * 100) / 100; }
+  function famFits(it, idx, a) { var cp = JSON.parse(JSON.stringify(it)); cp.affixes[idx] = a; return famScore(cp) <= famCap(it) + 1e-9; }
   function temperOn() { var u = (D().ui || {}).leui || {}; return u.temperSpend === true; }
   function tcost(k) { return (C().temperCost || {})[k] || 0; }
   function temperOk(it, k) { if (!temperOn() || !isNormal(it)) return true; var t = it.temper == null ? Infinity : it.temper; return t >= tcost(k); }
@@ -77,10 +97,12 @@
   }
   function honeCost(t) { var h = C().hone || {}; return t.tier >= (h.highFromTier || 4) ? (h.cost || {}).high : (h.cost || {}).low; }
   function canHone(p, it, idx) {
-    if (!isNormal(it)) return { ok: false, reason: "Only normal items can be honed." };
+    if (!affixForgeable(it) || !(it.affixes || [])[idx]) return { ok: false, reason: FFT("honeOnly", "Only rolled lines can be honed.") };
     var t = honeTarget(it, idx); if (!t) return { ok: false, reason: "Already T7." };
     if (t.tier > ilvlTier(it)) return { ok: false, reason: "T" + t.tier + " needs a higher item level.", to: t };
     var need = ((C().hone || {}).craftLevelForTier || {})[String(t.tier)]; if (need && craftLevel(p) < need) return { ok: false, reason: "T" + t.tier + " needs crafting level " + need + ".", to: t };
+    if (!isNormal(it)) { var ho = it.affixes[idx], hs = (C().hone || {}).stepPct == null ? 0.15 : (C().hone || {}).stepPct, ha = t.swap ? mkAffix(t.swap, ho.prefix, ho.roll || 1) : Object.assign({}, ho, { mods: scaleBag(t.def.mods, ((ho.honeMul || 1) + hs) * (ho.roll || 1)) });
+      if (!famFits(it, idx, ha)) return { ok: false, reason: tfmt(FFT("budgetFull", "Line budget full ({cap} for {rank})."), { cap: famCap(it), rank: rankName(famRank(it)) }), to: t }; }
     if (!t.swap && root.ABBudget) { var hr = ABBudget.honeRoom(it, idx); if (!hr.ok) return { ok: false, reason: hr.reason, to: t, budget: hr }; } /* v84w power budget (data/power-budget.json systemShares.hone) */
     if (!temperOk(it, "hone")) return { ok: false, reason: temperRefusal(it, "hone"), to: t };
     var cost = honeCost(t); if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost, to: t };
@@ -117,10 +139,11 @@
   }
   function reforgePool(it, idx) {
     var a = it.affixes[idx], used = groupsUsed(it, idx), pool = a.prefix ? pools().pre : pools().suf;
-    return pool.filter(function (x) { return x.id !== a.id && (x.level || 1) <= (it.ilvl || 1) && !used[x.group] && fits(it, x); });
+    var fk = {}; if (!isNormal(it)) { var fm = it.fixedMods || {}; for (var q in fm) fk[q] = 1; } /* v93x: never a stat a unique / set already has as a fixed line (famAddLines rule) */
+    return pool.filter(function (x) { if (x.id === a.id || (x.level || 1) > (it.ilvl || 1) || used[x.group] || !fits(it, x)) return false; for (var k in x.mods || {}) if (fk[k]) return false; return true; });
   }
   function canReforge(p, it, idx) {
-    if (!isNormal(it) || !(it.affixes || [])[idx]) return { ok: false, reason: "Pick an affix on a normal item." };
+    if (!affixForgeable(it) || !(it.affixes || [])[idx]) return { ok: false, reason: FFT("reforgeOnly", "Only rolled lines can be reforged.") };
     if (!reforgePool(it, idx).length) return { ok: false, reason: "Nothing else can roll there." };
     if (!temperOk(it, "reforge")) return { ok: false, reason: temperRefusal(it, "reforge") };
     var cost = (C().reforge || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
@@ -128,8 +151,14 @@
   }
   function reforge(p, it, idx) {
     var c = canReforge(p, it, idx); if (!c.ok) return c;
-    var l = reforgePool(it, idx), d = l[Math.floor(rng()() * l.length)], old = it.affixes[idx];
-    W().pay(p, c.cost); spendTemper(it, "reforge"); it.affixes[idx] = mkAffix(d, old.prefix); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
+    var l = reforgePool(it, idx), d = l[Math.floor(rng()() * l.length)], old = it.affixes[idx], na = null;
+    if (!isNormal(it)) { /* v93x: a unique / set line re-rolls until it fits the item's line budget (famCap); else the weakest try is kept */
+      var tries = (famForge() || {}).reforgeTries || 8, best = null, bs = Infinity;
+      for (var tr = 0; tr < tries; tr++) { var dd = l[Math.floor(rng()() * l.length)], aa = mkAffix(dd, old.prefix), cp = JSON.parse(JSON.stringify(it)); cp.affixes[idx] = aa; var sc = famScore(cp);
+        if (sc <= famCap(it) + 1e-9) { d = dd; na = aa; break; } if (sc < bs) { bs = sc; best = { d: dd, a: aa }; } }
+      if (!na && best) { d = best.d; na = best.a; var lq = lineQ(it, na.mods, famRank(it)), room = famCap(it) - (bs - Math.min(2, lq || 0)); if (lq > 0 && room > 0 && room < lq) na.mods = scaleBag(na.mods, room / lq); }
+    }
+    W().pay(p, c.cost); spendTemper(it, "reforge"); it.affixes[idx] = na || mkAffix(d, old.prefix); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
     addXp(p, (C().reforge || {}).xp || 3); recalc();
     return { ok: true, toast: old.name + " became " + d.name + "." };
   }
@@ -567,10 +596,10 @@
   function baseMaxSockets(it) { var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; }); return (b && b.maxSockets) || 0; }
   function socketsBusy(it) { return !!(it.runeword) ; }
   function canPunch(p, it) {
-    if (!isGear(it) || isUniq(it) || isSet(it) || it.jewelry) return { ok: false, reason: "Only normal weapons and armor take sockets." };
+    if (!isGear(it)) return { ok: false, reason: SKT("notGear", "Only gear takes sockets.") };
     if (socketsBusy(it)) return { ok: false, reason: "A finished runeword can't change its sockets." };
-    var mx = baseMaxSockets(it); if (!mx) return { ok: false, reason: "This base can't hold sockets." };
-    if ((it.socketMax || 0) >= mx) return { ok: false, reason: "Already at the base's max (" + mx + ")." };
+    var mx = maxSockets(it); if (!mx) return { ok: false, reason: SKT("noSockets", "This item can't hold sockets.") };
+    if ((it.socketMax || 0) >= mx) return { ok: false, reason: tfmt(SKT("atMax", "Already at this item's max ({max})."), { max: mx }) };
     if (!temperOk(it, "punch")) return { ok: false, reason: temperRefusal(it, "punch") };
     var cost = ((C().sockets || {}).punch || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
     return { ok: true, cost: cost, max: mx };
@@ -952,6 +981,29 @@
     return '<div class="mut" style="margin-bottom:4px">Crafting level <b style="color:#ffcf96">' + l + "</b>" + (nx != null ? " \u00b7 " + fmt(xp) + " / " + fmt(nx) + " XP" : " \u00b7 max") + "</div>";
   }
   function btn(act, label, c, extra) { return '<button type="button" class="btn2' + (c && c.ok ? " pri" : "") + '" data-bench-act="' + act + '"' + (extra || "") + (c && c.ok ? "" : " disabled") + ">" + label + "</button>"; }
+  /* v93x: rolled-line rows (Hone / Reforge) for normal items and the rolled lines of uniques / sets; Sockets card for any gear. */
+  function affixRowsHtml(p, it) {
+    var h = "";
+    (it.affixes || []).forEach(function (a, i) {
+        var ch = canHone(p, it, i), cr = canReforge(p, it, i), to = ch.to || honeTarget(it, i);
+        h += '<div class="fa" data-forge-affix="' + i + '"><div class="t"><span class="tchip">T' + (a.tier || tierFor(defOf(a) || a)) + "</span>" + esc(modLines(root.ABPower ? ABPower.scaleMods(it, a.mods) : a.mods).join(", ")) +
+          '<div class="c">' + (to ? "Hone \u2192 T" + to.tier + (honeChance(it, to) < 1 ? " \u00b7 " + Math.round(100 * honeChance(it, to)) + "%" : "") + ": " + costHtml(p, honeCost(to)) + (ch.ok || !ch.reason || ch.reason === "Missing materials." ? "" : " \u00b7 " + esc(ch.reason)) : "Top tier") + " \u00b7 Reforge: " + costHtml(p, (C().reforge || {}).cost) + "</div></div>" +
+          btn("hone", "Hone", ch, ' data-i="' + i + '"') + btn("reforge", "Reforge", cr, ' data-i="' + i + '"') + "</div>";
+      });
+    return h;
+  }
+  function sockCardHtml(p, it) {
+    var cp = canPunch(p, it), cs = canSeal(p, it), mx = maxSockets(it), n = it.socketMax || 0, used = (it.sockets || []).filter(Boolean).length;
+    var head = tfmt(SKT("head", "{used} / {n} filled · max {max}"), { used: used, n: n, max: mx });
+    var open = n > 0 && used < n && root.ABSocket && ABSocket.open;
+    var note = isJewel(it) || isUniq(it) || isSet(it) ? ' <span class="mut">' + esc(SKT("gemsOnly", "Gems and runes; runewords need a normal weapon or armor.")) + "</span>" : "";
+    return '<div class="card" data-forge-sockets="' + esc(it.uid) + '"><div class="t"><b>' + esc(SKT("label", "Sockets")) + '</b> <span class="mut fsk-head">' + esc(head) + '</span><div class="mut">Punch: ' + (cp.ok || cp.reason === "Missing materials." ? costHtml(p, ((C().sockets || {}).punch || {}).cost) : esc(cp.reason)) + note + "</div></div>" +
+      btn("punch", "Punch", cp) + btn("seal", "Seal", cs) + (open ? '<button type="button" class="btn2 pri" data-abs-act="open" data-uid="' + esc(it.uid) + '">' + esc(SKT("socketBtn", "Socket gem")) + "</button>" : "") + "</div>";
+  }
+  function famForgeHtml(p, it) {
+    if (!affixForgeable(it) || !(it.affixes || []).length) return '<div class="mut">' + esc(FFT("noRolled", "No rolled lines to Reforge or Hone. Fixed lines stay locked.")) + "</div>";
+    return '<div class="mut">' + esc(FFT("rolledHead", "Rolled lines (Reforge / Hone, no Temper). Fixed lines stay locked.")) + "</div>" + affixRowsHtml(p, it);
+  }
   function forgeHtml(s, st) {
     css(); var p = s.player, l = list(p);
     if (st && st.uid && l.some(function (r) { return r.it.uid === st.uid; })) { sel = st.uid; st.uid = null; }
@@ -963,12 +1015,7 @@
     var temper = isNormal(it) && it.temperMax ? ' \u00b7 Temper <b style="color:' + (it.temper ? "#ffcf96" : "#ff9a8a") + '">' + (it.temper | 0) + "</b> / " + it.temperMax + (it.temper ? "" : " (" + spentLabel + ")") : (isNormal(it) ? "" : " \u00b7 no Temper");
     h += '<div class="card" data-forge-item="' + esc(it.uid) + '"><div class="nm"><span class="fnm" style="color:' + esc(root.ABCraft && ABCraft.nameColor ? ABCraft.nameColor(it) : "#efe4d2") + '">' + esc(it.name) + '</span> <span class="mut">' + esc(root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : rankName(it.rarity)) + " \u00b7 item level " + (it.ilvl || 1) + temper + "</span></div>";
     if (isNormal(it)) {
-      (it.affixes || []).forEach(function (a, i) {
-        var ch = canHone(p, it, i), cr = canReforge(p, it, i), to = ch.to || honeTarget(it, i);
-        h += '<div class="fa" data-forge-affix="' + i + '"><div class="t"><span class="tchip">T' + (a.tier || tierFor(defOf(a) || a)) + "</span>" + esc(modLines(root.ABPower ? ABPower.scaleMods(it, a.mods) : a.mods).join(", ")) +
-          '<div class="c">' + (to ? "Hone \u2192 T" + to.tier + (honeChance(it, to) < 1 ? " \u00b7 " + Math.round(100 * honeChance(it, to)) + "%" : "") + ": " + costHtml(p, honeCost(to)) + (ch.ok || !ch.reason || ch.reason === "Missing materials." ? "" : " \u00b7 " + esc(ch.reason)) : "Top tier") + " \u00b7 Reforge: " + costHtml(p, (C().reforge || {}).cost) + "</div></div>" +
-          btn("hone", "Hone", ch, ' data-i="' + i + '"') + btn("reforge", "Reforge", cr, ' data-i="' + i + '"') + "</div>";
-      });
+      h += affixRowsHtml(p, it);
       var ci = canImbue(p, it), cu = canRankUp(p, it), cp = canPunch(p, it), cs = canSeal(p, it), nr = nextRank(it);
       var pv = cu.preview || (nr ? rankPreview(it) : null);
       var chanceTxt = (nr && (cu.chance != null || (pv && pv.chance != null))) ? " \u00b7 " + Math.round(100 * (cu.chance != null ? cu.chance : pv.chance)) + "%" : "";
@@ -982,9 +1029,9 @@
       h += '<div class="facts">' +
         '<div class="card"><div class="t"><b>Imbue</b> <span class="mut">' + esc(imbueCapNote(it)) + '</span><div class="mut">' + (ci.ok || ci.reason === "Missing materials." ? costHtml(p, (C().imbue || {}).cost) : esc(ci.reason)) + "</div></div>" + btn("imbue", "Imbue", ci) + "</div>" +
         '<div class="card"><div class="t"><b>Rank Up</b> <span class="mut">' + ruHead + '</span><div class="mut">' + ruBody + "</div></div>" + btn("rankup", "Rank Up", cu) + "</div>" +
-        '<div class="card"><div class="t"><b>Sockets</b> <span class="mut">' + (it.socketMax || 0) + " / " + baseMaxSockets(it) + '</span><div class="mut">Punch: ' + (cp.ok || cp.reason === "Missing materials." ? costHtml(p, ((C().sockets || {}).punch || {}).cost) : esc(cp.reason)) + "</div></div>" + btn("punch", "Punch", cp) + btn("seal", "Seal", cs) + "</div></div>";
+        sockCardHtml(p, it) + "</div>";
     } else if (isUniq(it)) {
-      h += famCardHtml(p, it);
+      h += famCardHtml(p, it) + famForgeHtml(p, it) + '<div class="facts">' + sockCardHtml(p, it) + "</div>";
       var keys = rangeKeys(it), roll = it.uniqueRoll || {};
       if (!keys.length) h += '<div class="mut">This unique has no ranged stats to reroll.</div>';
       keys.forEach(function (k) {
@@ -995,7 +1042,7 @@
         var rr = Array.isArray(r[0]) ? U(r[0]).join("\u2013") + " to " + U(r[1]).join("\u2013") : [U(r[0]), U(r[1])].join("\u2013");
         h += '<div class="fa" data-forge-range="' + esc(k) + '"><div class="t">' + esc(modLines(m).join(", ")) + ' <span class="mut">(' + esc(rr) + ')</span><div class="c">Reroll: ' + costHtml(p, (C().uniqueReroll || {}).cost) + "</div></div>" + btn("reroll", "Reroll", cr, ' data-k="' + esc(k) + '"') + "</div>";
       });
-    } else h += famCardHtml(p, it);
+    } else h += famCardHtml(p, it) + famForgeHtml(p, it) + '<div class="facts">' + sockCardHtml(p, it) + "</div>" + (isSet(it) ? '<div class="mut">' + esc(FFT("setNoRanges", "Set pieces have no ranged stats to reroll.")) + "</div>" : "");
     return h + '<div class="mut" style="margin-top:4px">' + esc(((C().temperCost && temperOn()) ? (C().temperFoot || "Each action except Rank Up spends Temper from the item; at 0 it is Spent.") : "")) + "</div></div></div></div>";
   }
   /* v87f: Rank Up card for a unique or set piece (data/power.json crafting.rankUpFamily) */
@@ -1099,7 +1146,7 @@
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   root.ABForge = { on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear, isCharm: isCharm,
     honeTarget: honeTarget, canHone: canHone, hone: hone, honeChance: honeChance, honeStep: honeStep, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
-    themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
+    themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, maxSockets: maxSockets, isJewel: isJewel, affixForgeable: affixForgeable, famCap: famCap, famScore: famScore, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, salvageBelow: salvageBelow, salvageCharms: salvageCharms, previewBelow: previewBelow, previewCharms: previewCharms, ranksBelow: ranksBelow, getBelow: getBelow, setBelow: setBelow, protectWhy: protectWhy, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     temperOn: temperOn, isKept: isKept, salvageRows: salvageRows, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };

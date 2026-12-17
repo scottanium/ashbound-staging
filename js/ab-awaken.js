@@ -11,7 +11,7 @@
      floor(consumeLevel / 4) (capped by rarity); Remnants stay. Stage 5 items can be put to Sleep for a Remnant. */
 (function (root) {
   "use strict";
-  var lastCombat = -1e9, mimicT = {}, cssDone = false, bound = false;
+  var lastCombat = -1e9, lastMimicCombat = -1e9, mimicFired = 0, mimicT = {}, cssDone = false, bound = false;
   function D() { return root.ASHBOUND_DATA || {}; }
   function P() { return D().power || {}; }
   function C() { return P().awaken || {}; }
@@ -81,6 +81,21 @@
   function worn(p) { var out = []; var eq = (p && p.equipment) || {}; for (var k in eq) { var it = eq[k]; if (it && eligible(it)) out.push(it); } return out; }
   function nowT() { var s = S(); return (s && s.time) || 0; }
   function inCombat() { return nowT() - lastCombat < (C().combatWindowSec || 4); }
+  /* v93x TTPC-244 (Scott t1744u/t1746u/t1747u): Mimic Strike has its own combat clock. Root cause of "it never fires": its 8 s timer only
+     ran while inCombat() (4 s window, hits only, not in Test Grounds, not on the dummy), so a few swings then standing in a pack (block,
+     dodge, shields or iframes = no playerHurt) froze the timer at about 4 s and it never reached 8. Now the timer runs while a hit landed
+     either way within mimicStrike.combatWindowSec (Test Grounds and the dummy count; plain town never does) OR a live awake foe is within
+     range; hunger still uses inCombat() only, so Test Grounds and the dummy never drain or starve. */
+  function groundsWorld(s) { var w = s && s.world, g = (root.ASHBOUND_DATA || {}).testGrounds || {}; return !!(w && w.id === (g.id || "test_grounds")); }
+  function mimicFight(s) {
+    var ms = C().mimicStrike || {}, w = s && s.world; if (!w || !s.player) return false;
+    if (w.kind === "town" && !groundsWorld(s)) return false;
+    if (nowT() - lastMimicCombat < (ms.combatWindowSec || 10)) return true;
+    if (ms.nearFoeCounts === false) return false;
+    var p = s.player, r = ms.range || 4.5, list = w.monsters || [];
+    for (var i = 0; i < list.length; i++) { var m = list[i]; if (!m || m.dead || m.dummy || m.npc) continue; if ((m.state === "chase" || m.state === "attack" || m.aggro) && Math.hypot(m.x - p.x, m.y - p.y) < r) return true; }
+    return false;
+  }
   function canAwaken(p, item) {
     if (!eligible(item)) return { ok: false, reason: "Only a weapon, body armor, helm or shield of Elite rank or better can awaken." };
     var a = ensure(item), s = (a.stage || 0) + 1;
@@ -291,13 +306,14 @@
   }
   function onCombat(pl) {
     if (!pl || !pl.state) return;
+    if (!(pl.state.world && pl.state.world.kind === "town") || groundsWorld(pl.state)) lastMimicCombat = pl.state.time || 0; /* v93x: Mimic clock (Test Grounds + dummy count) */
     if (pl.target && pl.target.dummy) return;                       /* v88e: hitting the unkillable training dummy is not combat (it can never feed) */
     if (pl.state.world && pl.state.world.kind === "town") return;   /* v88e: nothing hungers in town */
     lastCombat = pl.state.time || 0;
   }
   function tick(dt, s) {
     if (!on() || !s || !s.player || s.mode !== "play") return;
-    var p = s.player, h = C().hunger || {}, inTown = !!(s.world && s.world.kind === "town"), fight = inCombat() && !inTown, changed = false;
+    var p = s.player, h = C().hunger || {}, inTown = !!(s.world && s.world.kind === "town"), fight = inCombat() && !inTown, mf = mimicFight(s), changed = false;
     worn(p).forEach(function (it) {
       var a = it.awaken; if (!a) return;
       var hs = held(it);
@@ -310,22 +326,28 @@
           p.hp = h.lethal ? p.hp - bite : Math.max(1, p.hp - bite);
         }
       } else if (a.starved) { a.starved = false; changed = true; }
-      if (active(it) >= 5) mimic(s, it, dt, fight);
+      if (active(it) >= 5) mimic(s, it, dt, mf);
     });
     if (changed) recalc();
     hud(s);
   }
-  function mimic(s, it, dt, fight) {
+  function mimic(s, it, dt, fight) { /* v93x: fight = mimicFight(s) */
     var ms = C().mimicStrike || {}; if (ms.inCombatOnly !== false && !fight) return;
     var k = it.uid; mimicT[k] = (mimicT[k] || 0) + dt; if (mimicT[k] < (ms.everySec || 8)) return;
     var p = s.player, list = (s.world && s.world.monsters) || [], best = null, bd = ms.range || 4.5;
     for (var i = 0; i < list.length; i++) { var m = list[i]; if (m.dead) continue; var d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; best = m; } }
     if (!best || !root.ABEffects || !ABEffects.applyHit) return;
     mimicT[k] = 0;
+    /* v93x: tagged so the Training Dummy readout lists it as its own line. The packet is weaponPct x average weapon damage; the
+       damage code adds the core proc multiplier on effect hits, so what lands (before enemy resist) is the card number (mimicNow). */
     var sh = s.sheet || {}, avg = ((sh.physMin || 1) + (sh.physMax || 3)) / 2, dmg = Math.round(avg * (ms.weaponPct || 3));
     var el = { fire: "fire", cold: "cold", lightning: "lightning", poison: "poison" }[theme(it)] || "phys";
-    ABEffects.applyHit(s, best, ABEffects.elemPacket ? ABEffects.elemPacket(el === "phys" ? "fire" : el, dmg) : { amount: dmg });
-    if (s.effects) s.effects.push({ type: "ring", x: best.x, y: best.y, radius: 1.0, t: 0.4, max: 0.4, color: "#ff6a3c" });
+    var pk = ABEffects.elemPacket ? ABEffects.elemPacket(el === "phys" ? "fire" : el, dmg) : { amount: dmg };
+    pk.tag = ms.tag || "Mimic Strike"; pk.kind = "effect";
+    ABEffects.applyHit(s, best, pk);
+    var fx = ms.fx || {};
+    if (s.effects) s.effects.push({ type: "ring", x: best.x, y: best.y, radius: fx.radius || 1.0, t: fx.t || 0.4, max: fx.t || 0.4, color: fx.color || "#ff6a3c" });
+    mimicFired++;
   }
   /* ---------- HUD hunger chip (only when an item hungers) ---------- */
   function hud(s) {
@@ -649,6 +671,6 @@
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { wrapArt(); wrapCanvas(); });
   root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
     canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, cardFold: cardFold, mimicNow: mimicNow, onKill: onKill, tick: tick, inCombat: inCombat,
-    markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
+    markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, mimicFight: mimicFight, mimicFired: function () { return mimicFired; }, mimicNow: mimicNow, mimicTimer: function () { return mimicT; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };
 })(typeof window !== "undefined" ? window : self);

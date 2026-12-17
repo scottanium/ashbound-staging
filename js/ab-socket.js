@@ -24,6 +24,15 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sockCfg() { return (C() || {}).socket || {}; }
   function cubeCfg() { return (C() || {}).cube || {}; }
+  /* v93x TTPC-243: runewords only on normal weapons/armor (data/socketing.json runewords.normalOnly); uniques, sets and jewelry keep
+     gems and single runes as plain fills. Tile pips (pips) and the "Sockets 1 / 2" head come from data too. */
+  function isJewel(it) { return !!(it && (it.jewelry || ((C() || {}).jewelrySlots || ["ring", "amulet"]).indexOf(it.slot) >= 0)); }
+  function wordHost(it) {
+    if (!it) return false; var rw = (C() || {}).runewords || {}; if (rw.normalOnly === false) return true;
+    return !(it.rarity === "unique" || it.uniqueId || it.rarity === "set" || it.setId || it.setItemId || isJewel(it));
+  }
+  function pipCfg() { return (C() || {}).pips || {}; }
+  function pipColor(f) { return f ? (f.gemId || f.color ? gemColor(f) : (f.runeId ? "#ff8a4a" : (pipCfg().filled || "#ffc65a"))) : ""; }
   function cubeSep() { return on() && cubeCfg().separate !== false; }
   function refresh() { var s = S(); if (s) { s.pendingSave = true; if (s.ui) s.ui.rev++; } if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc(); else if (root.ASHBOUND && ASHBOUND.refresh) ASHBOUND.refresh(); }
   function toast(text, kind) { var s = S(); if (s && s.toasts) s.toasts.push({ text: text, t: 3, kind: kind || "" }); }
@@ -243,7 +252,7 @@
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="#0a0705" stroke="#9a8262" stroke-width="1.6" stroke-dasharray="3 2.2"/></svg>';
   }
   function rowHtml(it) {
-    var socks = it.sockets || [], n = it.socketMax || 0, h = '<div class="abs-row" data-abs-row="' + esc(it.uid) + '"><span class="abs-lab">' + esc(T("socketsLabel", "Sockets")) + '</span><span class="abs-cells">';
+    var socks = it.sockets || [], n = it.socketMax || 0, h = '<div class="abs-row" data-abs-row="' + esc(it.uid) + '"><span class="abs-lab">' + esc(fill(T("socketsHead", "Sockets {used} / {n}"), { used: socks.filter(Boolean).length, n: n })) + '</span><span class="abs-cells">';
     for (var i = 0; i < n; i++) {
       var f = socks[i];
       if (f) h += '<button type="button" class="abs-cell full" data-abs-act="remove" data-i="' + i + '" aria-label="' + esc(f.name + ", " + T("filledTap", "tap to take out")) + '" title="' + esc(f.name) + '">' + gemSvg(gemColor(f), true) + "</button>";
@@ -261,8 +270,16 @@
     if (!on() || !root.document) return;
     css();
     var card = mainCard(), it = selectedItem();
-    if (!card || !it || !(it.socketMax > 0) || !it.slot) return;
+    if (!card || !it || !it.slot) return;
     var scroll = card.querySelector(".detail-scroll") || card;
+    if (!(it.socketMax > 0)) { /* v93x: a socketable item with 0 sockets gets one quiet line naming its max (Punch at the Forge) */
+      var mx = pipCfg().showUnsocketed !== false && root.ABForge && ABForge.maxSockets ? ABForge.maxSockets(it) : 0, ex = scroll.querySelector("[data-abs-none]");
+      if (!mx || it.runeword) { if (ex) ex.remove(); return; }
+      var tx = fill(T("socketsNone", "Sockets 0 / {max} · Punch at the Forge"), { max: mx });
+      if (ex) { if (ex.textContent !== tx) { ex.textContent = tx; refit(card); } return; }
+      var nb = document.createElement("div"); nb.className = "abs-none"; nb.setAttribute("data-abs-none", "1"); nb.textContent = tx; scroll.appendChild(nb); refit(card); return;
+    }
+    var exn = scroll.querySelector("[data-abs-none]"); if (exn) exn.remove();
     var old = scroll.querySelector(".sockets");
     var mine = scroll.querySelector("[data-abs-row]");
     var html = rowHtml(it);
@@ -301,6 +318,7 @@
     if (!f || !f.runeId || it.runeword) return null;
     var socks = (it.sockets || []).slice(), ix = openIndex(it); if (ix < 0) return null;
     socks[ix] = f;
+    if (!wordHost(it)) return null;
     var ids = socks.map(function (x) { return x && x.runeId || null; }); if (ids.some(function (x) { return !x; })) return null;
     return (D().runewords || []).find(function (w) { return w.runes.length === (it.socketMax || 0) && (w.slots || []).indexOf(it.slot) >= 0 && w.runes.every(function (r, i) { return r === ids[i]; }); }) || null;
   }
@@ -451,16 +469,22 @@
       ".abs-hide{display:none !important}",
       ".item-side-strip [data-act=insert],.item-side-strip [data-act=pry]{display:none !important}",
       ".detail-scroll .sockets.abs-hide{display:none !important}",
-      ".abs-socks{margin:3px 0 2px}",
-      ".abs-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}",
-      ".abs-lab{font-size:11px;color:#c9b79c;letter-spacing:.03em}",
+      ".abs-socks{margin:1px 0 1px}",
+      ".abs-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;line-height:1}",
+      ".abs-lab{font-size:11.5px;color:#e8d6b4;letter-spacing:.03em;font-weight:700}",
+      ".abs-none{font-size:10.5px;color:#a8977c;text-align:center;margin:2px 0 0}",
+      (function () { var q = pipCfg(), z = q.size || 7, g = q.gap == null ? 2 : q.gap, ins = q.inset == null ? 2 : q.inset;
+        return ".sockdots{bottom:" + ins + "px !important;right:" + ins + "px !important;gap:" + g + "px !important;z-index:2;padding:1px;border-radius:" + z + "px;background:rgba(0,0,0,.55)}" +
+          ".sockdots i{width:" + z + "px !important;height:" + z + "px !important;box-sizing:border-box;border-radius:50%;background:" + (q.empty || "#140e09") + " !important;box-shadow:none !important;border:1.5px solid " + (q.ring || "#f6e6c8") + "}" +
+          ".sockdots i.on{background:" + (q.filled || "#ffc65a") + " !important;box-shadow:0 0 3px rgba(255,210,140,.8) !important}" +
+          ".sockdots i.on[data-c]{background:var(--pc) !important}"; })(),
       ".abs-cells{display:inline-flex;gap:5px;align-items:center}",
-      ".abs-cell{width:26px;height:26px;min-width:0;min-height:0;padding:0;border:0;background:none;display:inline-grid;place-items:center}",
-      ".abs-cell svg{width:24px;height:24px;display:block}",
+      ".abs-cell{width:20px;height:20px;min-width:0;min-height:0;padding:0;border:0;background:none;display:inline-grid;place-items:center}",
+      ".abs-cell svg{width:18px;height:18px;display:block}",
       ".abs-cell.full{cursor:pointer;filter:drop-shadow(0 0 3px rgba(255,200,120,.35))}",
-      ".abs-socket-btn{min-height:32px;padding:3px 16px;border-radius:8px;border:1px solid #ffb060;background:linear-gradient(#5a3418,#3a2010);color:#ffd9a6;font:700 13px/1 'Noto Sans',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 0 8px rgba(255,150,60,.25)}",
-      ".abs-lines{margin-top:2px;display:flex;flex-direction:column;align-items:center;gap:1px}",
-      ".abs-line{font-size:11.5px;color:#e8dcc4;line-height:1.25;text-align:center}",
+      ".abs-socket-btn{min-height:26px;padding:2px 14px;border-radius:8px;border:1px solid #ffb060;background:linear-gradient(#5a3418,#3a2010);color:#ffd9a6;font:700 13px/1 'Noto Sans',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 0 8px rgba(255,150,60,.25)}",
+      ".abs-lines{margin-top:1px;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:12px;row-gap:0}",
+      ".abs-line{font-size:11px;color:#e8dcc4;line-height:1.2;text-align:center}",
       ".abs-line i{display:inline-block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg);margin-right:5px;vertical-align:middle}",
       ".rw-sockline{max-width:100%}",
       ".rw-sockline .bench-gated{max-width:100%;white-space:normal}",
@@ -520,5 +544,5 @@
     else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   }
   if (root.document) boot();
-  root.ABSocket = { open: openPicker, close: closePicker, socketInto: socketInto, removeAt: removeAt, owned: function () { return owned(S().player); }, effectText: effectText, effective: effective, fillMods: fillMods, openCube: openCube, view: V, locate: locate };
+  root.ABSocket = { wordHost: wordHost, pipColor: pipColor, isJewel: isJewel, open: openPicker, close: closePicker, socketInto: socketInto, removeAt: removeAt, owned: function () { return owned(S().player); }, effectText: effectText, effective: effective, fillMods: fillMods, openCube: openCube, view: V, locate: locate };
 })(typeof window !== "undefined" ? window : self);

@@ -154,7 +154,7 @@
   }
   function spelling(it) {
     var filled = (it.sockets || []).map(function (x) { return x && x.runeId || null; }), n = filled.filter(Boolean).length;
-    var cand = words().filter(function (w) { return w.runes.length === (it.socketMax || 0) && w.slots.indexOf(it.slot) >= 0 && filled.every(function (r, i) { return !r || r === w.runes[i]; }) && filled.slice(0, n).every(Boolean); });
+    var cand = words().filter(function (w) { return w.runes.length === (it.socketMax || 0) && fits(w, it) && (!root.ABSocket || !ABSocket.wordHost || ABSocket.wordHost(it)) && filled.every(function (r, i) { return !r || r === w.runes[i]; }) && filled.slice(0, n).every(Boolean); });
     return { n: n, cand: cand, done: it.runeword ? word(it.runeword) : null, gap: filled.slice(0, n).some(function (x) { return !x; }) };
   }
   function nextIndex(it) { return (it.sockets || []).findIndex(function (x) { return !x; }); }
