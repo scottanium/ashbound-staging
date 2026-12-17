@@ -6,6 +6,15 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93w2": {
+   "title": "What's new in v93w2",
+   "intro": "The white circle with lines over your hero is gone.",
+   "changes": [
+    "Shield Down (the Anvil Bash drawback, red cracked-shield icon): the white circle with crack lines around you is removed. Cracked iron plate shards fall at the cast, a few small fragments circle low near your feet, and a faint cracked red mark shows on the ground.",
+    "Iron Tithe: the pale steel circle around you is now a warm ember dome that hugs your hero.",
+    "Vigil: the big orange ring is now one faint thin ring on the ground."
+   ]
+  },
   "v93w1": {
    "title": "What's new in v93w1",
    "intro": "Movement fix: the attack pause from v93q1 is gone.",
