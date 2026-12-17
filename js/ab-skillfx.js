@@ -1118,8 +1118,300 @@
     var cy = base.y + S * c.groundBelow + ht * 0.05 - ht / 2;
     return { x: base.x - wd / 2, y: cy - ht / 2, w: wd, h: ht, cx: base.x, cy: cy };
   }
+  /* v93r (Scott t1719u / t1721u): "the small white bubble ... doesn't look like it belongs" = the Iron Tithe shield's flat pale-steel circle outline
+     (titheShell rim #dfe9f5 + dark rim). New look: a warm ember energy dome hugging the hero. And "the big orange circle also needs some work" = the
+     Vigil range ring (painted vigil_ring sprite: bright line + inner band, read as stacked rings). Knobs: data/skill-fx-art.json shieldFx. Drawing only. */
+  var SF_TITHE_DEF = { id: "iron_tithe", widthMul: 1.18, heightMul: 1.36, groundBelow: 0.2, heroTiles: 1.33, groundRx: 1.0,
+    fillRgb: "255,150,64", fillAlphaMin: 0.05, fillAlphaMax: 0.2, edgeRgb: "255,176,92", edgeAlphaMin: 0.12, edgeAlphaMax: 0.34,
+    rimRgb: "255,206,140", rimHotRgb: "255,236,200", rimAlphaMin: 0.22, rimAlphaMax: 0.78, rimW: 2.0, rimTopFade: 0.85,
+    innerGlowRgb: "255,170,90", innerGlowAlpha: 0.16, hexAlpha: 0.2, glowW: 5.0, glowAlpha: 0.22, groundRgb: "255,170,90", groundFillAlpha: 0.16, groundRimAlpha: 0.55, hexSize: 0.17, hexSpin: 0.05, pulse: 0.025, pulseRate: 2.0, alphaPulse: 0.08,
+    flashMs: 420, flashAlpha: 0.55, hitMs: 460, hitAlpha: 0.7, breakMs: 560, breakShards: 12, breakDist: 0.6, fadeMs: 420, lowFlickerBelow: 0.2, fadeBelowSec: 0.35 };
+  var SF_VIGIL_DEF = { id: "vigil", rgb: "236,184,104", alpha: 0.22, widthTiles: 0.045, glowRgb: "230,160,80", glowAlpha: 0.07, glowWidthTiles: 0.55,
+    innerRgb: "226,170,96", innerAlpha: 0.05, castPulseSec: 0.55, castPulseAlpha: 0.3, fadeIn: 0.35, fadeLast: 1.0 };
+  function shieldFxOn() { var F = A && A.shieldFx; return !!(F && F.enabled !== false); }
+  function sfCfg(key, def) { var F = (A && A.shieldFx && A.shieldFx[key]) || {}, o = {}, k; for (k in def) o[k] = def[k]; for (k in F) o[k] = F[k]; return o; }
+  function rgba(rgb, a) { return "rgba(" + rgb + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")"; }
+  var domeSt = { live: false, abs: 0, frac: 0, rem: 0, flashAt: -1e9, hitAt: -1e9, hitAng: 0.6, endAt: -1e9, endKind: "", endFrac: 0, tracked: -1,
+    drawn: 0, groundDrawn: 0, flashes: 0, hits: 0, breaks: 0, fades: 0, box: null, vigilDrawn: 0, vigilR: 0, vigilMaxR: 0 };
+  function domeBox(c, pl, br) {
+    var base = scr(pl.x, pl.y, 0), tiles = (w.abRealHeightTiles && w.abRealHeightTiles()) || c.heroTiles || 1.33;
+    var ht = S * tiles * c.heightMul * br, wd = S * tiles * c.widthMul * br;
+    var gy = base.y + S * c.groundBelow;           /* ground point under the feet = bottom of the dome */
+    /* r189: a dome standing on the ground: equator at gy, top gy - ht. baseRy = iso squash of the ground circle. */
+    var fl = c.baseFlatten;
+    if (fl == null) { var L1 = Math.hypot(B.ex, B.fx), L2 = Math.hypot(B.ey, B.fy); fl = L1 && L2 ? L2 / L1 : 0.5; /* screen y/x extent of a ground circle */ }
+    return { cx: base.x, cy: gy, rx: wd / 2, ry: ht, gy: gy, baseRy: wd / 2 * fl, tiles: tiles };
+  }
+  /* v93r: Shield Down (the Anvil Bash drawback) uses the same dome painter with its own state; domeSt points at the active one. */
+  var titheSt_ = domeSt, sdMode = false;
+  var sdSt = { live: false, abs: 0, frac: 1, rem: 0, maxRem: 0, flashAt: -1e9, hitAt: -1e9, hitAng: 0.6, endAt: -1e9, endKind: "fade", endFrac: 1, tracked: -1,
+    drawn: 0, groundDrawn: 0, flashes: 0, hits: 0, breaks: 0, fades: 0, box: null };
+  function domeBuff(pl, c) { var bs = pl.buffs || []; for (var i = 0; i < bs.length; i++) if (bs[i].id === c.id && bs[i].remaining > 0 && (sdMode || bs[i].absorb > 0)) return bs[i]; return null; }
+  function sdCfg() { return sfCfg("shieldDown", SF_SD_DEF); }
+  function sdTrack(pl, c) {
+    if (sdSt.tracked === titheSt_.frameId) return; sdSt.tracked = titheSt_.frameId;
+    var b = null, bs = pl.buffs || []; for (var i = 0; i < bs.length; i++) if (bs[i].id === c.id && bs[i].remaining > 0) b = bs[i];
+    if (b) {
+      if (!sdSt.live || b.remaining > sdSt.rem + 0.05) { sdSt.flashAt = now; sdSt.flashes++; sdSt.endAt = -1e9; sdSt.maxRem = b.remaining; }
+      sdSt.maxRem = Math.max(sdSt.maxRem, b.remaining);
+      sdSt.live = true; sdSt.rem = b.remaining;
+      var life = Math.max(0, Math.min(1, b.remaining / Math.max(0.01, sdSt.maxRem)));
+      sdSt.frac = c.lifeFade === false ? 1 : (c.lifeFloor == null ? 0.45 : c.lifeFloor) + (1 - (c.lifeFloor == null ? 0.45 : c.lifeFloor)) * life;
+    } else if (sdSt.live) { sdSt.live = false; sdSt.endAt = now; sdSt.endFrac = sdSt.frac; sdSt.endKind = "break"; sdSt.breaks++; }
+  }
+  function domeTrack(pl, c) { /* once per frame (ground pass): apply / top-up flash, hit ripple, break / expire */
+    if (domeSt.tracked === domeSt.frameId) return; domeSt.tracked = domeSt.frameId;
+    var b = domeBuff(pl, c);
+    if (b) {
+      var frac = b.absorbMax > 0 ? Math.max(0, Math.min(1, b.absorb / b.absorbMax)) : 1;
+      if (!domeSt.live) { domeSt.flashAt = now; domeSt.flashes++; domeSt.endAt = -1e9; }
+      else if (b.absorb > domeSt.abs + 0.5) { domeSt.flashAt = now; domeSt.flashes++; }
+      else if (b.absorb < domeSt.abs - 0.5) { domeSt.hitAt = now; domeSt.hits++; domeSt.hitAng = (domeSt.hits * 2.39996 + 0.5) % TAU; }
+      domeSt.live = true; domeSt.abs = b.absorb; domeSt.rem = b.remaining; domeSt.frac = frac;
+    } else if (domeSt.live) {
+      domeSt.live = false; domeSt.endAt = now; domeSt.endFrac = domeSt.frac;
+      domeSt.endKind = domeSt.rem > c.fadeBelowSec ? "break" : "fade"; if (domeSt.endKind === "break") domeSt.breaks++; else domeSt.fades++;
+    }
+  }
+  function domeEndP(c) { var dur = (domeSt.endKind === "break" ? c.breakMs : c.fadeMs) / 1000, ep = (now - domeSt.endAt) / dur; return ep >= 0 && ep < 1 ? ep : -1; }
+  function flash0(c, b) { var fp = (now - domeSt.flashAt) / (c.flashMs / 1000); return b && fp >= 0 && fp < 1 ? c.flashAlpha * (1 - fp) * 0.5 : 0; }
+  function domeGround(ctx) { /* iso ground ellipse under the feet, drawn under the units */
+    if (!shieldFxOn()) return;
+    var st = ST, pl = st && st.player; if (!pl) return;
+    if (!sdMode) { var tc = titheCfg(); if (tc.enabled === false) return; }
+    var c = sdMode ? sdCfg() : sfCfg("tithe", SF_TITHE_DEF), b = domeBuff(pl, c); if (sdMode) sdTrack(pl, c); else domeTrack(pl, c);
+    var a, grow = 1, frac = domeSt.frac;
+    if (b) { a = (c.edgeAlphaMin + (c.edgeAlphaMax - c.edgeAlphaMin) * frac) * (1 + Math.sin(now * c.pulseRate) * c.alphaPulse); }
+    else { var ep = domeEndP(c); if (ep < 0) return; a = (c.edgeAlphaMin + 0.1) * (1 - ep); grow = 1 + 0.3 * ep; frac = domeSt.endFrac; }
+    var fp = (now - domeSt.flashAt) / (c.flashMs / 1000); if (b && fp >= 0 && fp < 1) a = Math.min(1, a + c.flashAlpha * (1 - fp) * 0.5);
+    var tiles = (w.abRealHeightTiles && w.abRealHeightTiles()) || c.heroTiles || 1.33;
+    var R = tiles * c.widthMul / 2 * c.groundRx * grow;  /* tiles */
+    var ga = Math.min(1, a / Math.max(0.01, c.edgeAlphaMax));  /* 0..1 with shield fill */
+    gBegin(ctx, pl.x, pl.y, 0);
+    ctx.globalCompositeOperation = "lighter";
+    var g = ctx.createRadialGradient(0, 0, R * 0.45, 0, 0, R * 1.12);
+    g.addColorStop(0, rgba(c.groundRgb, 0)); g.addColorStop(0.78, rgba(c.groundRgb, c.groundFillAlpha * ga * 0.6)); g.addColorStop(0.92, rgba(c.groundRgb, c.groundFillAlpha * ga)); g.addColorStop(1, rgba(c.groundRgb, 0));
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.12, 0, TAU); ctx.fill();
+    ctx.globalAlpha = Math.min(1, c.groundRimAlpha * ga + (flash0(c, b))); ctx.strokeStyle = "rgb(" + c.rimRgb + ")"; ctx.lineWidth = c.rimW * 0.8 / S; ctx.beginPath(); ctx.arc(0, 0, R * 0.92, 0, TAU); ctx.stroke();
+    ctx.restore(); domeSt.groundDrawn++;
+  }
+  /* cached hex lattice: PAD px margin on every side so the slow drift never shows an edge. Cells fade toward the middle (none over the hero). */
+  var hexCv = null, hexKey = "", HPAD = 24;
+  function hexCanvas(bx, c, hs) {
+    var rx = Math.round(bx.rx), ry = Math.round(bx.ry), key = rx + "|" + ry + "|" + hs.toFixed(1) + "|" + c.rimRgb;
+    if (hexCv && hexKey === key) return hexCv;
+    var cv = w.document.createElement("canvas"); cv.width = rx * 2 + HPAD * 2; cv.height = Math.round(ry * 1.5) + HPAD * 2;
+    var g = cv.getContext("2d"), cx = rx + HPAD, cy = ry + HPAD;
+    var rows = Math.ceil(cv.height / (hs * 0.866)) + 1, cols = Math.ceil(cv.width / (hs * 1.5)) + 2;
+    g.lineWidth = 1;
+    for (var r0 = 0; r0 < rows; r0++) for (var c0 = 0; c0 < cols; c0++) {
+      var hx = c0 * hs * 1.5 - hs, hy = r0 * hs * 0.866 - hs + (c0 % 2 ? hs * 0.433 : 0);
+      var d = Math.hypot((hx - cx) / rx, (hy - (cy - ry * 0.45)) / (ry * 0.75));
+      var al = Math.max(0, Math.min(1, (d - (c.hexInner == null ? 0.62 : c.hexInner)) / 0.36));
+      al *= Math.max(0.15, Math.min(1, (cy + HPAD * 0 - hy) / (ry * 0.9) + 0.35)); /* fainter toward the base clutter */
+      if (al <= 0.02) continue; /* only near the rim */
+      g.strokeStyle = rgba(c.rimRgb, al); g.beginPath();
+      for (var v = 0; v < 6; v++) { var an = v / 6 * TAU, px_ = hx + Math.cos(an) * hs * 0.5, py_ = hy + Math.sin(an) * hs * 0.5; v ? g.lineTo(px_, py_) : g.moveTo(px_, py_); }
+      g.closePath(); g.stroke();
+    }
+    hexCv = cv; hexKey = key; return cv;
+  }
+  /* silhouette: upper half-ellipse over the top + the FRONT half of the iso ground ellipse (the near rim), so it reads as a dome, not an egg */
+  function domePath(ctx, bx, k) {
+    k = k || 1; var rx = bx.rx * k, ry = bx.ry * k, by = bx.baseRy * k;
+    ctx.beginPath();
+    ctx.ellipse(bx.cx, bx.gy, rx, ry, 0, Math.PI, TAU, false);
+    ctx.ellipse(bx.cx, bx.gy, rx, by, 0, 0, Math.PI, false);
+    ctx.closePath();
+  }
+  function drawDome(ctx) {
+    var st = ST, pl = st && st.player; if (!pl) return;
+    var c = sdMode ? sdCfg() : sfCfg("tithe", SF_TITHE_DEF), low = level() < 2;
+    var b = domeBuff(pl, c); if (sdMode) sdTrack(pl, c); else domeTrack(pl, c);
+    var pulse = low ? 1 : 1 + Math.sin(now * c.pulseRate) * c.pulse;
+    var bx = domeBox(c, pl, pulse); domeSt.box = bx;
+    var frac = domeSt.frac, alphaK = 1, grow = 1;
+    if (!b) {
+      var ep = domeEndP(c); if (ep < 0) { domeSt.box = null; return; }
+      if (domeSt.endKind === "break") { drawDomeBreak(ctx, bx, c, ep, low); return; }
+      alphaK = 1 - ep; grow = 1 + 0.05 * ep; bx = domeBox(c, pl, pulse * grow);
+    }
+    if (b && c.lowFlickerBelow && frac < c.lowFlickerBelow) alphaK *= 0.7 + 0.3 * Math.sin(now * 17);
+    var ap = low ? 1 : 1 + Math.sin(now * c.pulseRate) * c.alphaPulse;
+    var fillA = (c.fillAlphaMin + (c.fillAlphaMax - c.fillAlphaMin) * frac) * alphaK * ap;
+    var edgeA = (c.edgeAlphaMin + (c.edgeAlphaMax - c.edgeAlphaMin) * frac) * alphaK * ap;
+    var rimA = (c.rimAlphaMin + (c.rimAlphaMax - c.rimAlphaMin) * frac) * alphaK * ap;
+    var fp = (now - domeSt.flashAt) / (c.flashMs / 1000), flash = b && fp >= 0 && fp < 1 ? (1 - fp) : 0;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    /* dome fill: almost clear over the hero, warming toward the rim (bottom a little stronger, so it sits on the ground) */
+    var gcy = bx.gy - bx.ry * 0.45;
+    var g = ctx.createRadialGradient(bx.cx, gcy, bx.rx * 0.3, bx.cx, gcy, bx.rx * 1.05);
+    var cA = (c.centerAlphaMin + (c.centerAlphaMax - c.centerAlphaMin) * frac) * alphaK * ap;
+    g.addColorStop(0, rgba(c.fillRgb, cA)); g.addColorStop(0.62, rgba(c.fillRgb, cA + (fillA - cA) * 0.45)); g.addColorStop(0.9, rgba(c.edgeRgb, edgeA)); g.addColorStop(1, rgba(c.edgeRgb, edgeA * 0.5));
+    ctx.save(); domePath(ctx, bx, 1); ctx.clip(); ctx.fillStyle = g; ctx.globalAlpha = 1;
+    ctx.fillRect(bx.cx - bx.rx, bx.cy - bx.ry, bx.rx * 2, bx.ry * 2);
+    var vg = ctx.createLinearGradient(0, bx.gy - bx.ry, 0, bx.gy + bx.baseRy); vg.addColorStop(0, rgba(c.fillRgb, 0)); vg.addColorStop(1, rgba(c.edgeRgb, edgeA * (c.bottomWarm == null ? 0.25 : c.bottomWarm) * alphaK));
+    ctx.fillStyle = vg; ctx.fillRect(bx.cx - bx.rx, bx.cy - bx.ry, bx.rx * 2, bx.ry * 2); ctx.restore();
+    /* soft inner glow low on the dome */
+    if (!low) {
+      var ig = ctx.createRadialGradient(bx.cx, bx.gy - bx.baseRy * 0.3, 0, bx.cx, bx.gy - bx.baseRy * 0.3, bx.rx * 0.9);
+      ig.addColorStop(0, rgba(c.innerGlowRgb, c.innerGlowAlpha * (0.35 + 0.65 * frac) * alphaK)); ig.addColorStop(1, rgba(c.innerGlowRgb, 0));
+      ctx.save(); domePath(ctx, bx, 0.98); ctx.clip(); ctx.fillStyle = ig; ctx.fillRect(bx.cx - bx.rx, bx.cy - bx.ry, bx.rx * 2, bx.ry * 2); ctx.restore();
+    }
+    /* faint hex cells on the shell, drifting slowly. Built once per size into a small cached canvas (perf), drawn clipped to the dome. */
+    if (!low && c.hexAlpha > 0) {
+      var hs = Math.max(5, bx.rx * c.hexSize * 2), per = hs * 1.5, dx = ((now * c.hexSpin * hs * 4) % per);
+      var hc = hexCanvas(bx, c, hs), hrx = Math.round(bx.rx), hry = Math.round(bx.ry);
+      var hp2 = (now - domeSt.hitAt) / (c.hitMs / 1000), hitK = b && hp2 >= 0 && hp2 < 1 ? (1 - hp2) * (c.hexHitBoost == null ? 2.5 : c.hexHitBoost) : 0;
+      var shim = 0.75 + 0.25 * Math.sin(now * 2.3);
+      ctx.save(); domePath(ctx, bx, 0.97); ctx.clip();
+      ctx.globalAlpha = Math.min(1, c.hexAlpha * (0.4 + 0.6 * frac) * alphaK * shim * (1 + hitK));
+      ctx.drawImage(hc, bx.cx - hrx - HPAD + dx - per, bx.gy - hry - HPAD);
+      ctx.restore();
+    }
+    /* faint back half of the base ellipse, behind the hero's feet */
+    if (c.baseBackAlpha > 0) { ctx.globalAlpha = rimA * c.baseBackAlpha; ctx.strokeStyle = "rgb(" + c.rimRgb + ")"; ctx.lineWidth = Math.max(1, c.rimW * 0.7);
+      ctx.beginPath(); ctx.ellipse(bx.cx, bx.gy, bx.rx, bx.baseRy, 0, Math.PI, TAU, false); ctx.stroke(); ctx.globalAlpha = 1; }
+    /* thin rim, bright low down and fading toward the top: no hard flat line */
+    var lg = ctx.createLinearGradient(0, bx.gy - bx.ry, 0, bx.gy + bx.baseRy * 0.6);
+    lg.addColorStop(0, rgba(c.rimRgb, rimA * (1 - c.rimTopFade))); lg.addColorStop(0.35, rgba(c.rimRgb, rimA * 0.12)); lg.addColorStop(0.7, rgba(c.rimRgb, rimA * 0.5)); lg.addColorStop(1, rgba(c.rimHotRgb, Math.min(1, rimA * 1.05)));
+    ctx.globalAlpha = 1; ctx.strokeStyle = lg; ctx.lineWidth = c.rimW; domePath(ctx, bx, 1); ctx.stroke();
+    if (!low) { ctx.globalAlpha = Math.min(1, rimA * c.glowAlpha / 0.22) * 0.9; ctx.strokeStyle = lg; ctx.lineWidth = c.glowW; domePath(ctx, bx, 1); ctx.stroke(); ctx.globalAlpha = 1; }
+    /* apply / top-up: the dome lights up from the ground */
+    if (flash > 0) {
+      ctx.globalAlpha = c.flashAlpha * flash; ctx.strokeStyle = "rgb(" + c.rimHotRgb + ")"; ctx.lineWidth = c.rimW * (1.2 + 1.6 * (1 - flash)); domePath(ctx, bx, 1 + 0.06 * (1 - flash)); ctx.stroke();
+      ctx.globalAlpha = c.flashAlpha * 0.35 * flash; domePath(ctx, bx, 0.98); ctx.fillStyle = rgba(c.rimHotRgb, 1); ctx.fill();
+    }
+    /* hit ripple: a bright arc spreading from the impact point on the shell */
+    var hp = (now - domeSt.hitAt) / (c.hitMs / 1000);
+    if (b && hp >= 0 && hp < 1) {
+      ctx.globalAlpha = c.hitAlpha * (1 - hp); ctx.strokeStyle = "rgb(" + c.rimHotRgb + ")"; ctx.lineWidth = c.rimW * (1.8 - hp);
+      var span = 0.35 + 0.9 * hp, ha = domeSt.hitAng; if (Math.sin(ha) > 0) ha = -ha; /* impacts show on the dome wall */
+      ctx.beginPath(); ctx.ellipse(bx.cx, bx.gy, bx.rx * 1.01, bx.ry * 1.01, 0, ha - span, ha + span); ctx.stroke();
+      if (!low) { var ix = bx.cx + Math.cos(ha) * bx.rx, iy = bx.gy + Math.sin(ha) * bx.ry, rr = bx.rx * (0.12 + 0.35 * hp);
+        var hg = ctx.createRadialGradient(ix, iy, 0, ix, iy, rr); hg.addColorStop(0, rgba(c.rimHotRgb, 0.55 * (1 - hp))); hg.addColorStop(1, rgba(c.rimHotRgb, 0));
+        ctx.globalAlpha = 1; ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ix, iy, rr, 0, TAU); ctx.fill(); }
+    }
+    ctx.restore(); domeSt.drawn++;
+  }
+  function drawDomeBreak(ctx, bx, c, ep, low) {
+    var n = low ? Math.ceil(c.breakShards / 2) : c.breakShards, fr = domeSt.endFrac;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.35 * (1 - ep) * (0.4 + 0.6 * fr); ctx.fillStyle = rgba(c.edgeRgb, 1); domePath(ctx, bx, 1 + 0.12 * ep); ctx.fill();
+    ctx.globalAlpha = 0.9 * (1 - ep); ctx.strokeStyle = "rgb(" + c.rimHotRgb + ")"; ctx.lineWidth = Math.max(1.2, c.rimW);
+    ctx.beginPath();
+    for (var i = 0; i < n; i++) {
+      var a0 = Math.PI + (i + 0.5) / n * Math.PI + 0.1, d0 = 1 + c.breakDist * ep, len = 0.2 * (1 - ep) + 0.04;
+      var x0 = bx.cx + Math.cos(a0) * bx.rx * d0, y0 = bx.cy + Math.sin(a0) * bx.ry * d0 + ep * ep * S * 0.35;
+      var x1 = bx.cx + Math.cos(a0) * bx.rx * (d0 + len), y1 = bx.cy + Math.sin(a0) * bx.ry * (d0 + len) + ep * ep * S * 0.35;
+      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      if (!low && i % 2 === 0) { var a1 = a0 + 0.22; ctx.moveTo(bx.cx + Math.cos(a0) * bx.rx * (0.75 + 0.3 * ep), bx.cy + Math.sin(a0) * bx.ry * (0.75 + 0.3 * ep)); ctx.lineTo(bx.cx + Math.cos(a1) * bx.rx * (0.95 + 0.3 * ep), bx.cy + Math.sin(a1) * bx.ry * (0.95 + 0.3 * ep)); }
+    }
+    ctx.stroke();
+    ctx.restore(); domeSt.drawn++;
+  }
+  /* Vigil: ONE faint thin ground ring exactly on the real aura radius, with a soft glow band just inside and a faint inner gradient; quick pulse on cast. */
+  function vigilGround(ctx, b, R, pl) {
+    var c = sfCfg("vigil", SF_VIGIL_DEF), low = level() < 2;
+    if (b._fxT0 == null || b.remaining > (b._fxRem || 0) + 0.3) b._fxT0 = now; b._fxRem = b.remaining;
+    var age = now - b._fxT0, fa = Math.min(1, b.remaining / c.fadeLast) * Math.min(1, age / Math.max(0.01, c.fadeIn));
+    var cp = Math.max(0, 1 - age / Math.max(0.01, c.castPulseSec));
+    gBegin(ctx, pl.x, pl.y, 0); ctx.globalCompositeOperation = "lighter";
+    if (!low) {
+      var g = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R); g.addColorStop(0, rgba(c.innerRgb, 0)); g.addColorStop(1, rgba(c.innerRgb, c.innerAlpha * fa));
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+      ctx.globalAlpha = c.glowAlpha * fa; ctx.strokeStyle = "rgb(" + c.glowRgb + ")"; ctx.lineWidth = c.glowWidthTiles; ctx.beginPath(); ctx.arc(0, 0, R - c.glowWidthTiles * 0.5, 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = Math.min(1, c.alpha * fa + c.castPulseAlpha * cp * cp); ctx.strokeStyle = "rgb(" + c.rgb + ")"; ctx.lineWidth = c.widthTiles * (1 + 0.8 * cp);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+    if (cp > 0 && !low) { ctx.globalAlpha = c.castPulseAlpha * 0.6 * cp; ctx.lineWidth = c.widthTiles * 2; ctx.beginPath(); ctx.arc(0, 0, R * (1 - 0.12 * cp), 0, TAU); ctx.stroke(); }
+    ctx.restore(); domeSt.vigilDrawn++; domeSt.vigilR = R; domeSt.vigilMaxR = R;
+    return true;
+  }
+  /* v93r (parent design call 23:18): Shield Down is a DRAWBACK, so no bubble. Old thin white circle is skipped; instead:
+     cast: a few small cracked shield-plate shards (dull iron, faint red-ember edge) break off and drift down around the hero;
+     hold: 2-3 small fragments slowly orbit low near the ground, fading as the 3 s run out; end: they drop and fade.
+     Ground: faint cracked dark-red iso mark under the feet, under the units, fading with time. Hero stays fully readable. */
+  var SF_SD_DEF = { id: "shield_down", enabled: true, heroTiles: 1.33, groundBelow: 0.2,
+    shardCount: 6, shardLowCount: 3, shardSec: 0.95, shardSize: 0.11, shardSpeed: 0.55, shardUp: 0.35, shardGravity: 1.6, shardAlpha: 0.85,
+    orbitCount: 3, orbitLowCount: 2, orbitRx: 0.5, orbitRate: 0.9, orbitSize: 0.1, orbitAlpha: 0.75, orbitBob: 0.03,
+    ironRgb: "92,88,86", ironDarkRgb: "48,44,44", edgeRgb: "214,84,52", edgeAlpha: 0.55,
+    markRx: 0.62, markRgb: "150,40,30", markAlpha: 0.22, markCrackAlpha: 0.3, endSec: 0.35 };
+  function sdCfg() { return sfCfg("shieldDown", SF_SD_DEF); }
+  function sdOn() { return shieldFxOn() && sdCfg().enabled !== false; }
+  function sdRnd(i, k) { var v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }
+  function sdHero(c) { var st = ST, pl = st && st.player; if (!pl) return null; var base = scr(pl.x, pl.y, 0);
+    var tiles = (w.abRealHeightTiles && w.abRealHeightTiles()) || c.heroTiles || 1.33; return { pl: pl, x: base.x, gy: base.y + S * (c.groundBelow || 0), H: S * tiles }; }
+  function sdPlate(ctx, x, y, sz, rot, a, c, crack) { /* small dull iron plate shard with a faint red-ember edge */
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalCompositeOperation = "source-over";
+    ctx.beginPath(); ctx.moveTo(-sz * 0.55, -sz * 0.35); ctx.lineTo(sz * 0.15, -sz * 0.6); ctx.lineTo(sz * 0.6, -sz * 0.05); ctx.lineTo(sz * 0.3, sz * 0.55); ctx.lineTo(-sz * 0.45, sz * 0.4); ctx.closePath();
+    ctx.globalAlpha = a; ctx.fillStyle = "rgb(" + c.ironRgb + ")"; ctx.fill();
+    ctx.globalAlpha = a * 0.6; ctx.fillStyle = "rgb(" + c.ironDarkRgb + ")"; ctx.beginPath(); ctx.moveTo(-sz * 0.55, -sz * 0.35); ctx.lineTo(-sz * 0.45, sz * 0.4); ctx.lineTo(sz * 0.05, sz * 0.1); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = a * c.edgeAlpha; ctx.strokeStyle = "rgb(" + c.edgeRgb + ")"; ctx.lineWidth = Math.max(1, sz * 0.12); ctx.beginPath();
+    ctx.moveTo(-sz * 0.55, -sz * 0.35); ctx.lineTo(sz * 0.15, -sz * 0.6); ctx.lineTo(sz * 0.6, -sz * 0.05); ctx.stroke();
+    if (crack) { ctx.globalAlpha = a * 0.7; ctx.strokeStyle = "rgb(" + c.ironDarkRgb + ")"; ctx.lineWidth = Math.max(1, sz * 0.08); ctx.beginPath(); ctx.moveTo(-sz * 0.1, -sz * 0.45); ctx.lineTo(sz * 0.02, -sz * 0.05); ctx.lineTo(-sz * 0.12, sz * 0.35); ctx.stroke(); }
+    ctx.restore();
+  }
+  function sdGround(ctx) {
+    var st = ST, pl = st && st.player; if (!pl || !sdOn()) return;
+    var c = sdCfg(); sdTrack(pl, c);
+    var life = -1, endP = -1;
+    if (sdSt.live) life = Math.max(0, Math.min(1, sdSt.rem / Math.max(0.01, sdSt.maxRem)));
+    else { endP = (now - sdSt.endAt) / (c.endSec || 0.35); if (!(endP >= 0 && endP < 1)) return; life = 0; }
+    var fade = sdSt.live ? 0.35 + 0.65 * life : (1 - endP) * 0.35;
+    var tiles = (w.abRealHeightTiles && w.abRealHeightTiles()) || c.heroTiles || 1.33, R = tiles * c.markRx;
+    gBegin(ctx, pl.x, pl.y, 0);
+    ctx.globalCompositeOperation = "source-over";
+    var g = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R);
+    g.addColorStop(0, rgba(c.markRgb, c.markAlpha * fade)); g.addColorStop(0.7, rgba(c.markRgb, c.markAlpha * 0.6 * fade)); g.addColorStop(1, rgba(c.markRgb, 0));
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+    ctx.globalAlpha = c.markCrackAlpha * fade; ctx.strokeStyle = "rgb(" + c.markRgb + ")"; ctx.lineWidth = 0.035; ctx.beginPath();
+    for (var i = 0; i < 5; i++) { var a0 = i * 1.2566 + 0.4, r1 = R * (0.35 + 0.2 * sdRnd(i, 1)), r2 = R * (0.8 + 0.15 * sdRnd(i, 2));
+      ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a0) * r1, Math.sin(a0) * r1); ctx.lineTo(Math.cos(a0 + 0.35) * r2, Math.sin(a0 + 0.35) * r2); }
+    ctx.stroke(); ctx.restore(); sdSt.groundDrawn++;
+  }
+  function drawSdFx(ctx) {
+    var st = ST, pl = st && st.player; if (!pl || !sdOn()) return;
+    var c = sdCfg(), low = level() < 2; sdTrack(pl, c);
+    var h = sdHero(c); if (!h) return;
+    var castP = (now - sdSt.flashAt) / (c.shardSec || 0.95);
+    var endP = sdSt.live ? -1 : (now - sdSt.endAt) / (c.endSec || 0.35);
+    if (!sdSt.live && !(endP >= 0 && endP < 1) && !(castP >= 0 && castP < 1)) return;
+    var life = sdSt.live ? Math.max(0, Math.min(1, sdSt.rem / Math.max(0.01, sdSt.maxRem))) : 0;
+    ctx.save();
+    /* cast: shards break off near the shield arm / waist and drift down to the ground */
+    if (castP >= 0 && castP < 1) {
+      var n = low ? c.shardLowCount : c.shardCount, t = castP * (c.shardSec || 0.95);
+      for (var i = 0; i < n; i++) {
+        var side = i % 2 ? 1 : -1, r1 = sdRnd(i, 3), r2 = sdRnd(i, 4);
+        var x0 = h.x + side * h.H * (0.12 + 0.1 * r1), y0 = h.gy - h.H * (0.42 + 0.18 * r2);
+        var vx = side * h.H * c.shardSpeed * (0.5 + 0.7 * r1), vy = -h.H * c.shardUp * (0.4 + 0.6 * r2), g = h.H * c.shardGravity;
+        var x = x0 + vx * t * (1 - 0.4 * castP), y = y0 + vy * t + 0.5 * g * t * t;
+        var floor = h.gy - h.H * 0.02; if (y > floor) y = floor;
+        var a = c.shardAlpha * (castP < 0.6 ? 1 : 1 - (castP - 0.6) / 0.4);
+        sdPlate(ctx, x, y, h.H * c.shardSize * (0.75 + 0.5 * r2), (r1 - 0.5) * 2 + t * side * (3 + 3 * r2), a, c, i % 2 === 0);
+      }
+      sdSt.shards = n;
+    }
+    /* hold: small fragments slowly orbit low near the ground, fading as the time runs out */
+    if (sdSt.live || (endP >= 0 && endP < 1)) {
+      var m = low ? c.orbitLowCount : c.orbitCount, rx = h.H * c.orbitRx, ry = rx * 0.5;
+      var cy = h.gy - h.H * 0.04 + (endP >= 0 ? h.H * 0.05 * endP : 0);
+      var a2 = c.orbitAlpha * (sdSt.live ? 0.25 + 0.75 * life : (1 - endP) * 0.25);
+      var appear = Math.min(1, (now - sdSt.flashAt) / 0.35);
+      for (var j = 0; j < m; j++) {
+        var an = now * c.orbitRate * TAU * 0.25 + j / m * TAU + sdSt.flashes * 0.7;
+        var ox = h.x + Math.cos(an) * rx, oy = cy + Math.sin(an) * ry + Math.sin(now * 2.1 + j) * h.H * c.orbitBob;
+        sdPlate(ctx, ox, oy, h.H * c.orbitSize * (0.85 + 0.3 * sdRnd(j, 7)), an * 0.5 + j, a2 * appear, c, true);
+      }
+      sdSt.orbit = m;
+    }
+    ctx.restore(); sdSt.drawn++;
+  }
   function drawTitheShell(ctx) {
     var st = ST, pl = st && st.player; if (!pl) return;
+    if (shieldFxOn()) { try { drawDome(ctx); } catch (e) { errs++; } try { drawSdFx(ctx); } catch (e) { errs++; } return; } /* v93r ember dome */
     var c = titheCfg(); if (c.enabled === false) return;
     titheSt.frames++;
     var bs = pl.buffs || [], b = null, i;
@@ -1182,6 +1474,7 @@
     ctx.restore();
   }
   function drawAuras(ctx, layer) {
+    if (layer === "g") { try { domeGround(ctx); } catch (e) { errs++; } try { sdGround(ctx); } catch (e) { errs++; } } /* v93r dome ground ellipse under the units */
     if (layer === "a") { try { drawTitheShell(ctx); } catch (e) { errs++; } }
     var st = ST, pl = st.player; if (!pl || !D.auras) return;
     var bs = pl.buffs || [];
@@ -1210,6 +1503,7 @@
         }
         if (k === "ring" || k === "blood" || k === "calm") {
           var R = a.r === "aura" ? (b.aura && b.aura.radius || 4) : (a.r || 1);
+          if (k === "ring" && b.id === "vigil" && shieldFxOn() && vigilGround(ctx, b, R, pl)) continue; /* v93r: one faint Vigil ring */
           if (k === "ring" && artGroundAura(ctx, b, R, pulse, pl)) continue; /* v91n painted Vigil ring */
           gBegin(ctx, pl.x, pl.y, 0); ctx.rotate(now * (a.spin || 0.4));
           ctx.globalAlpha = 0.18 * pulse; ctx.fillStyle = col(p, "edge"); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
@@ -1252,6 +1546,7 @@
         }
         continue;
       }
+      if (k === "shell" && b.id === "shield_down" && sdOn()) { sdSt.skippedOld = (sdSt.skippedOld || 0) + 1; continue; } /* v93r: old thin white Shield Down circle replaced by falling/orbiting cracked plate shards */
       if (k === "shell" && artAuraDraw(ctx, b, base, pulse)) continue;
       if (k === "shell") {
         var rs = S * (a.r || 0.75); ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * pulse; ctx.fillStyle = col(p, "edge"); ctx.beginPath(); ctx.ellipse(base.x, base.y - S * 0.55, rs, rs * 1.05, 0, 0, TAU); ctx.fill();
@@ -1496,6 +1791,7 @@
     var t = performance.now() / 1000; if (!lastNow) lastNow = t;
     dt = Math.min(0.1, Math.max(0, t - lastNow)) * SCALE; lastNow = t; now = now ? now + dt : t;
     LV = -1; hitBudget = caps().impactsPerFrame;
+    domeSt.frameId = (domeSt.frameId || 0) + 1;
   }
   function ground(ctx, g, s, st) {
     if (!on() || !st || !st.player || !st.world) return;
@@ -1542,6 +1838,8 @@
     hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
     auraBox: function () { return lastAuraBox; },
     tithePainted: tithePainted, titheCovers: titheCovers, /* v93i */
+    shieldFx: function () { return { on: shieldFxOn(), live: domeSt.live, frac: domeSt.frac, drawn: domeSt.drawn, groundDrawn: domeSt.groundDrawn, flashes: domeSt.flashes, hits: domeSt.hits, breaks: domeSt.breaks, fades: domeSt.fades, endKind: domeSt.endKind, box: domeSt.box, sd: { drawn: sdSt.drawn, groundDrawn: sdSt.groundDrawn, live: sdSt.live, frac: sdSt.frac, flashes: sdSt.flashes, breaks: sdSt.breaks, skippedOld: sdSt.skippedOld || 0 }, vigilDrawn: domeSt.vigilDrawn, vigilR: domeSt.vigilR, S: S, cfg: A && A.shieldFx }; }, /* v93r test hook */
+    legacyVigilRing: function () { return !(shieldFxOn() && level() > 0); }, /* v93r: index.html skips its old vigil ellipse while the faint ring is on */
     titheHidden: function () { return { plate: titheHide.plate, bloodplate: titheHide.bloodplate, shards: titheHide.shards }; },
     tithe: function () { return { rem: titheSt.rem, live: titheSt.live, frac: titheSt.frac, drawn: titheSt.drawn, frames: titheSt.frames, flashes: titheSt.flashes, breaks: titheSt.breaks, fades: titheSt.fades, endKind: titheSt.endKind, ending: (now - titheSt.endAt) < 1 }; },
     artReady: function () { return AOK; }, artData: function () { return A; },
