@@ -1619,7 +1619,7 @@
     },
     "defense": {
       "title": "Defense",
-      "text": "Defense is checked against attack rating. A higher number means enemies miss more often. Armor, your level, and a little Dexterity raise it."
+      "text": "Defense is checked against attack rating. A higher number means enemies miss more often (Dodge), up to 80%. Armor, your level, and a little Dexterity raise it."
     },
     "attack": {
       "title": "Attack rating",

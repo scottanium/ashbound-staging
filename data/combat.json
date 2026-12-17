@@ -156,5 +156,12 @@
       "replaceInstantEmber": true,
       "color": "#ff5a2a"
     }
+  },
+  "hitCurve": {
+    "about": "v93y TTPC-71 (Scott design): chance a melee attack lands = 0.55 + (AR - Defense) / (AR + Defense + 120), capped at top 0.94. At or above knee 0.50 nothing changed. Below 0.50 (Defense past the old floor) it now eases down toward floor 0.20 instead of stopping at 0.50: hit = floor + (knee - floor) * exp(-k * (knee - raw)). Dodge = 1 - hit, so Dodge caps at 80%. k sets how fast it approaches the floor.",
+    "floor": 0.2,
+    "knee": 0.5,
+    "top": 0.94,
+    "k": 3.2
   }
 }

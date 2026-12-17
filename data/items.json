@@ -3044,6 +3044,7 @@
     "areaOfEffect": "area",
     "blockChance": "blockAdd",
     "damageReduction": "dr",
+    "physicalDamageReduction": "physDR",
     "lifeOnKill": "lifeOnKill",
     "manaOnKill": "manaOnKill"
   },
@@ -4412,6 +4413,28 @@
       "added": "v87"
     },
     {
+      "id": "of_stoneward",
+      "name": "of Stoneward",
+      "group": "physdr",
+      "level": 35,
+      "tier": 6,
+      "slots": ["armor", "helm", "offhand", "belt", "amulet", "ring"],
+      "mods": {"physicalDamageReduction": 8},
+      "weight": 0.2,
+      "added": "v93y"
+    },
+    {
+      "id": "of_the_bulwark",
+      "name": "of the Bulwark",
+      "group": "physdr",
+      "level": 45,
+      "tier": 7,
+      "slots": ["armor", "helm", "offhand", "belt", "amulet", "ring"],
+      "mods": {"physicalDamageReduction": 12},
+      "weight": 0.2,
+      "added": "v93y"
+    },
+    {
       "id": "of_spikes",
       "name": "of Spikes",
       "group": "thorns",
@@ -4450,7 +4473,7 @@
       "critDamage": 100,
       "cooldownReduction": 30,
       "areaOfEffect": 30,
-      "damageReduction": 25,
+      "damageReduction": 25, "physicalDamageReduction": 50,
       "blockMax": 42
     },
     "modText": {
@@ -4464,7 +4487,7 @@
       "cooldownReduction": "{v}% Faster Cooldowns",
       "areaOfEffect": "+{v}% Skill Area",
       "blockChance": "+{v}% Chance to Block",
-      "damageReduction": "{v}% Less Physical Damage Taken",
+      "damageReduction": "{v}% Less Physical Damage Taken", "physicalDamageReduction": "Physical damage reduced by {v}%",
       "lifeOnKill": "+{v} Life per Kill",
       "manaOnKill": "+{v} Focus per Kill",
       "minionDamagePercent": "+{v}% Minion Damage",
@@ -4481,6 +4504,7 @@
       "cdr": "faster cooldowns %",
       "area": "skill area %",
       "dr": "less physical damage %",
+      "physDR": "physical damage reduced %",
       "lifeOnKill": "life per kill",
       "manaOnKill": "Focus per kill"
     },
@@ -4568,6 +4592,7 @@
       "thorns": "defense",
       "block": "defense",
       "dr": "defense",
+      "physdr": "defense",
       "vit": "attribute",
       "lok": "defense",
       "mana": "resource",

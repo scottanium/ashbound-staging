@@ -498,6 +498,14 @@
             "metric": "thorns",
             "dp": 0,
             "hideZero": true
+          },
+          {
+            "label": "Physical damage reduced",
+            "metric": "physDR",
+            "unit": "%",
+            "dp": 0,
+            "cap": 50,
+            "hideZero": true
           }
         ]
       },
@@ -570,7 +578,7 @@
       },
       {
         "title": "Chance to be hit",
-        "note": "Armor against a foe's attack rating. Never below 50% or above 94%.",
+        "note": "Melee attacks only; spells and ground blasts always land. Chance to be hit stays between 20% and 94%, so Dodge caps at 80%.",
         "rows": [
           {
             "metric": "hit",

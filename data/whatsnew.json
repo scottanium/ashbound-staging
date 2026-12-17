@@ -6,6 +6,22 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93y": {
+   "title": "What's new in v93y",
+   "intro": "Defense keeps helping past the old 50% floor: Dodge can reach 80%. Rare high-level gear can roll Physical damage reduced by X%.",
+   "lookAt": [
+    {
+     "what": "Dodge from Defense",
+     "where": "Character sheet, Chance to be hit card",
+     "feel": "Each foe line shows the chance to be hit and your Dodge. Past the old 50% floor more Defense still raises Dodge, with smaller gains, up to 80%."
+    },
+    {
+     "what": "Physical damage reduced by X%",
+     "where": "Magic, rare and higher armor, helm, off-hand, belt, amulet and ring of item level 35+",
+     "feel": "of Stoneward (6-8%) and of the Bulwark (10-12%). Lines add up across gear, up to 50%. Only physical hits are reduced."
+    }
+   ]
+  },
   "v93x": {
    "title": "What's new in v93x",
    "intro": "Sockets on uniques, sets and jewelry, Forge on their rolled lines, and Mimic Strike fixed.",

@@ -46,7 +46,7 @@
   "cooldownReduction",
   "areaOfEffect",
   "blockChance",
-  "damageReduction"
+  "damageReduction", "physicalDamageReduction"
  ],
  "attributeStats": [
   "strength",
