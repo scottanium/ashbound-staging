@@ -3,7 +3,7 @@
   "enabled": true,
   "resource": {
     "about": "regenMul scales the old passive mana regen (gear, Energy, tree stats still count, just slower). leech / per-kill / tree mana gains are unchanged. gainRange: a generator only builds the resource while a foe (or the training dummy) is within this many tiles, so swinging at air in town does nothing.",
-    "regenMul": 1.0,
+    "regenMul": 1,
     "gainRange": 8,
     "orbClass": "res-genspend"
   },
@@ -42,7 +42,7 @@
         "20": 0.1
       },
       "open_vein": 0.93,
-      "thorn_snare": 1.0,
+      "thorn_snare": 1,
       "needle": {
         "10": 1.75,
         "17": 1.5,
@@ -101,114 +101,114 @@
     "skills": {
       "about": "v89a cooldown retune: every damage spender that could be pressed back to back (under 3 s) now has at least a 3 s cooldown; impact (damage per cast) and costMul rise with it so its damage per second is about the same but each press matters. Generators (first skill of each combat tree) have no cooldown of their own: the big button paces them.",
       "kiln_hook": {
-        "cooldown": 3.0,
-        "impact": 2.0,
+        "cooldown": 3,
+        "impact": 2,
         "costMul": 1.6,
         "was": 1.4
       },
       "glass_step": {
-        "cooldown": 3.0,
+        "cooldown": 3,
         "impact": 1.2,
         "costMul": 1.25,
         "was": 2.4
       },
       "counterpoint": {
-        "cooldown": 3.0,
+        "cooldown": 3,
         "impact": 1.3,
         "costMul": 1.2,
         "was": 2.2
       },
       "spit": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "costMul": 1.2,
         "was": 1.3
       },
       "fang_volley": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "costMul": 1.1,
         "was": 1.5
       },
       "salt_feint": {
-        "cooldown": 3.0,
+        "cooldown": 3,
         "impact": 1.8,
         "costMul": 1.85,
         "was": 1.6
       },
       "iron_tithe": {
         "cooldown": 0,
-        "impact": 1.0,
+        "impact": 1,
         "about": "v92b (Scott pt1640u): Iron Tithe has no cooldown; it costs 20 Focus (economy.flat.skills.iron_tithe) and is refused, at no cost, while its shield is full."
       },
       "pyre_arc": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92u: Brand 5-point active; spender floor 3 s."
       },
       "coal_lance": {
-        "cooldown": 3.0,
+        "cooldown": 3,
         "impact": 1.5,
         "about": "v92u: Ember 5-point active. impact 1.5 (sim: at 1.0 it did 4.7% of boss damage for 5 Focus/s, less than Clinker Fall per Focus)."
       },
       "salt_spray": {
-        "cooldown": 3.0,
+        "cooldown": 3,
         "impact": 1.5,
         "about": "v92v: Edge 5-point active. impact 1.5 (sim)."
       },
       "two_beat": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Tempo 5-point active."
       },
       "red_rush": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Vein 5-point active."
       },
       "tripwire": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Snare 5-point active."
       },
       "gall_shot": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Venom 5-point active."
       },
       "pounce": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Hide 5-point active."
       },
       "overtone": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Bell 5-point active."
       },
       "swell": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Hymn 5-point active."
       },
       "struck_bronze": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Keep 5-point active."
       },
       "whistle": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Call 5-point active."
       },
       "ice_lance": {
-        "cooldown": 3.0,
-        "impact": 1.0,
+        "cooldown": 3,
+        "impact": 1,
         "about": "v92v: Tide 5-point active."
       },
       "knot_ward": {
-        "cooldown": 8.0,
-        "impact": 1.0,
+        "cooldown": 8,
+        "impact": 1,
         "about": "v92v: Bond 5-point active."
       }
     }
@@ -266,11 +266,11 @@
           15
         ],
         [
-          6.0,
+          6,
           20
         ],
         [
-          10.0,
+          10,
           25
         ],
         [
@@ -302,13 +302,13 @@
         "garden_of_thorns": 60,
         "glass_offering": 20,
         "glass_step": 15,
-        "glassling": 20,
+        "glassling": 30,
         "grand_silence": 60,
         "hush": 20,
         "iron_hymn": 25,
         "iron_tithe": 20,
         "kiln_hook": 20,
-        "lantern_pact": 25,
+        "lantern_pact": 35,
         "life_spite_bulwark": 0,
         "mere_colossus": 60,
         "miasma": 20,
@@ -324,7 +324,7 @@
         "salt_feint": 15,
         "salt_guard": 25,
         "salt_storm": 60,
-        "salt_wisp": 20,
+        "salt_wisp": 32,
         "sear_step": 15,
         "seed_scatter": 20,
         "slag_rain": 25,
@@ -359,7 +359,7 @@
     },
     "genCap": {
       "perSec": 24,
-      "burstSec": 1.0
+      "burstSec": 1
     },
     "regen": {
       "base": 0.3,
@@ -367,7 +367,7 @@
       "energyPer": 0.03
     },
     "regenCapPerSec": 1.5,
-    "impactMul": 1.0,
+    "impactMul": 1,
     "other": {
       "capPerSec": 3,
       "burstSec": 2

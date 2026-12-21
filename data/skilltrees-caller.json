@@ -205,7 +205,7 @@
       "sigAbout": "Binding Shard ties a foe to you: hits on it heal you; Pull the Knot spends the bond.",
       "scaling": {
         "stat": "ene",
-        "pctPerPoint": 1.0,
+        "pctPerPoint": 1,
         "label": "Energy",
         "about": "Bond skills and servant bursts deal +{pctPerPoint}% damage per point of Energy."
       },
@@ -614,7 +614,7 @@
         ],
         "cold": [
           8.4,
-          14.0,
+          14,
           2.24,
           2.8
         ],
@@ -651,7 +651,7 @@
       ],
       "cooldown": 3,
       "behavior": "command",
-      "about": "A sharp whistle: every servant you have snaps at foes beside it with cold.",
+      "about": "A sharp whistle: pulses cold around you and every servant you have. Each foe is hit at most once per cast.",
       "notes": [],
       "params": {
         "radius": 1.6,
@@ -661,7 +661,8 @@
           1.1,
           1.4
         ],
-        "sigApply": 0
+        "sigApply": 0,
+        "heroPulse": true
       },
       "v92v": "Scott t1689u: Call 5-point active (replaces the Second Voice tile; Second Voice is now the Call class passive). FX and art from chorus.",
       "kotoPolish": true,

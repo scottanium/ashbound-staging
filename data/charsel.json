@@ -27,7 +27,12 @@
     "emptySlot": "Empty slot",
     "imported": "Imported",
     "lastTag": "Last played",
-    "slotCount": "{n} / {max} heroes"
+    "slotCount": "{n} / {max} heroes",
+    "brokenName": "Damaged save",
+    "brokenSlot": "Slot {n}",
+    "brokenKept": "Kept, not deleted",
+    "brokenLoad": "That save is damaged and could not be read. It has not been deleted or changed.",
+    "slotTaken": "That slot still holds a saved hero. Go back and pick an empty slot."
   },
   "style": {
     "cardMaxW": 210,
@@ -36,21 +41,35 @@
     "portraitSmall": 88
   },
   "storage": {
-    "about": "v92l: hero saves live in IndexedDB (memory mirror for the synchronous save code), copied once from localStorage; localStorage keeps small settings plus rollback/unload copies of saves. indexedDB:false or ?savestore=local = old localStorage-only saves. legacyImport* = where build-code imports lived before v92l (moved to data/buildcode.json importSlotBase).",
+    "about": "v92l: hero saves live in IndexedDB (memory mirror for the synchronous save code), copied once from localStorage; localStorage keeps small settings plus rollback/unload copies of saves. indexedDB:false or ?savestore=local = old localStorage-only saves. legacyImport* = where build-code imports lived before v92l (moved to data/buildcode.json importSlotBase). v93z: bootTimeoutMs 4000 -> 12000 (slow iOS cold wake); late IndexedDB arrival folds in and refreshes the hero list; closed connections reopen and replay queued writes; persistent NOT SAVING banner; status line in Menu.",
     "indexedDB": true,
     "dbName": "ashbound-saves",
     "storeName": "saves",
     "journalKey": "ashbound.savejournal",
     "movedKey": "ashbound.imports.moved",
-    "bootTimeoutMs": 4000,
+    "bootTimeoutMs": 12000,
     "requestPersist": true,
     "legacyImportBase": 10,
     "legacyImportCount": 5,
     "warnEveryMs": 15000,
     "text": {
       "saveFailed": "Could not save: this phone's storage is full or blocked. Your last saved progress is safe. Export your save from Settings before clearing anything.",
-      "idbFailed": "Could not save to this phone's storage. Your last saved progress is safe. Export your save from Settings."
-    }
+      "idbFailed": "Could not save to this phone's storage. Your last saved progress is safe. Export your save from Settings.",
+      "notSaving": "Could not save. NOT SAVING: this phone's storage is not keeping your progress. Your last saved progress is safe. Export your save from Settings before closing the game.",
+      "recovered": "Saves are working again.",
+      "statusOk": "Saves: {store} · last saved {t}",
+      "statusNone": "Saves: {store} · not saved yet",
+      "statusBad": "NOT SAVING · last saved {t}",
+      "storeIdb": "phone storage",
+      "storeLocal": "browser storage",
+      "justNow": "just now",
+      "secsAgo": "{n} s ago",
+      "minsAgo": "{n} min ago"
+    },
+    "idbConfirmMs": 8000,
+    "reopenDelayMs": 400,
+    "reopenMaxMs": 8000,
+    "statusEveryMs": 1000
   },
   "grid": {
     "about": "v92l: with more than manyFrom cards the select becomes a 2-row grid that scrolls sideways (working window, scroll kept across re-renders).",

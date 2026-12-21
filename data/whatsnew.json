@@ -6,6 +6,32 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v93z": {
+   "title": "What's new in v93z",
+   "intro": "iOS save reliability fix plus six urgent playability fixes: first-tap item cards, Reed Caller summons & Whistle, dual-ring compare & red lines, Vetch's stall, skill detail Energy tag, and slower gear wear.",
+   "lookAt": [
+    {
+     "what": "First-tap item card",
+     "where": "Pack, Gear, Stash, or Vendor on phone",
+     "feel": "The very first tap on any item opens the real Equip/Drop item card immediately with no phantom tooltip."
+    },
+    {
+     "what": "Summon leash, recall/rally & Whistle",
+     "where": "Reed Caller in wild zones or rifts",
+     "feel": "Servants stay leashed, teleport back if far or stuck, and stop targeting through walls. Summon cooldowns are shorter (3/3.5/4.5s) with higher Focus cost (30/32/35); recasting at max summons recalls & heals them with +30% damage and +25% attack speed for 4s. Whistle pulses around you too (each foe hit at most once per cast)."
+    },
+    {
+     "what": "Ring compare & red lines",
+     "where": "Tap a ring in your Pack while wearing two rings",
+     "feel": "Ring 1 is on the left and Ring 2 on the right. Tap Ring 1 / Ring 2 on the Equipped card to compare against either worn ring. LOSE lines and off-class skill lines are full red."
+    },
+    {
+     "what": "Vetch's stall, Skill Energy tag & Durability",
+     "where": "Vesper Orchard vendor, Skills screen, and combat",
+     "feel": "Vetch's full stock list is visible and scrollable. Skill details no longer flash or drop the blue Energy tag. Armor wears out ~2.75x slower (20% per hit vs 55%) and weapons ~1.75x slower (4% vs 7%)."
+    }
+   ]
+  },
   "v93y": {
    "title": "What's new in v93y",
    "intro": "Defense keeps helping past the old 50% floor: Dodge can reach 80%. Rare high-level gear can roll Physical damage reduced by X%.",

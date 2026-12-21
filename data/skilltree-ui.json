@@ -1,21 +1,21 @@
 {
   "about": "v84h top-down skill-tree panel as compact icon tiles (D2-style). Three trees sit side by side; each packs its 9-node path (v84n: 1,5,...,40) into a 3-wide snake (pack snake3: 1 5 10 / 25 20 15 / 30 35 40) so the whole tree through the 40-point ultimate stays on screen in phone landscape. js/ab-skilltree.js reads this. Node costs stay in data/skilltrees-*.json. Icons come from the skill-button pixel art (Tn / skill id) when present.",
   "kindBadge": {
-      "about": "v92t (Scott pt1685u): badge on every skill tree tile showing Active (A, warm square) or Passive (P, cool circle), from the skill's type in the data (ultimates from the tile's kind). enabled false hides it.",
-      "enabled": true,
-      "active": {
-        "label": "A",
-        "title": "Active",
-        "color": "#ffc27a",
-        "bg": "rgba(60,28,8,.92)"
-      },
-      "passive": {
-        "label": "P",
-        "title": "Passive",
-        "color": "#a9d4ff",
-        "bg": "rgba(10,22,40,.92)"
-      }
+    "about": "v92t (Scott pt1685u): badge on every skill tree tile showing Active (A, warm square) or Passive (P, cool circle), from the skill's type in the data (ultimates from the tile's kind). enabled false hides it.",
+    "enabled": true,
+    "active": {
+      "label": "A",
+      "title": "Active",
+      "color": "#ffc27a",
+      "bg": "rgba(60,28,8,.92)"
     },
+    "passive": {
+      "label": "P",
+      "title": "Passive",
+      "color": "#a9d4ff",
+      "bg": "rgba(10,22,40,.92)"
+    }
+  },
   "enabled": true,
   "direction": "down",
   "layout": "forest",
@@ -102,7 +102,6 @@
       "^Next rank"
     ],
     "levels": {
-      "about": "Cumulative. 1 = tighter spacing and line gaps. 2 = notes without numbers (cross-references, flavor) are hidden. 3 = the attribute tag, the signature repeat and the toolbar hint line are hidden. 4 = text 10.5px. 5 = the Includes line 9.5px. After level 5, if the pane still does not fit, numbered notes are hidden one at a time (chain lines first, then notes from the bottom, scaling lines last) until it does; the description, the number chips, the rank line and the buttons are never hidden.",
       "1": {
         "gap": 2,
         "lineHeight": 1.15,
@@ -112,7 +111,6 @@
         "hideTier": 3
       },
       "3": {
-        "hideTag": true,
         "hideSig": true,
         "hideHint": true
       },
@@ -124,14 +122,17 @@
         "mathPx": 9.5,
         "mathLineHeight": 1.04,
         "about": "v90w r97: the Includes line (every modifier with its size) gets smaller text before any note is hidden."
-      }
+      },
+      "about": "Cumulative. 1 = tighter spacing and line gaps. 2 = notes without numbers (cross-references, flavor) are hidden. 3 = the signature repeat and the toolbar hint line are hidden. 4 = text 10.5px. 5 = the Includes line 9.5px. After level 5, if the pane still does not fit, numbered notes are hidden one at a time (chain lines first, then notes from the bottom, scaling lines last) until it does; the description, the number chips, the rank line and the buttons are never hidden."
     },
     "type": {
       "descPx": 12,
       "chipLabelPx": 9.5,
       "chipValuePx": 13,
       "notePx": 11,
-      "deltaPx": 11.5, "hitPx": 14, "kindPx": 10.5
+      "deltaPx": 11.5,
+      "hitPx": 14,
+      "kindPx": 10.5
     },
     "progressive": true,
     "numbers": {
@@ -144,7 +145,12 @@
   "fullscreen": {
     "about": "v90i (Scott): the skills panel runs edge to edge inside the safe area (notch side respected through --safe-*), with tighter padding. panelPad = top,right,bottom,left px inside the frame; gap = px between the header and body. headH/titlePx tighten the SKILLS header.",
     "enabled": true,
-    "panelPad": [3, 4, 3, 4],
+    "panelPad": [
+      3,
+      4,
+      3,
+      4
+    ],
     "gap": 2,
     "headH": true,
     "titlePx": 18

@@ -475,7 +475,7 @@
       12,
       0.4
     ],
-    "cooldown": 5,
+    "cooldown": 3,
     "behavior": "summon",
     "damageKind": "summon",
     "usesWeapon": false,
@@ -485,7 +485,7 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "Call a small glass servant. The foe in front of you becomes Prey: you and your servants deal +6% damage to Prey per stack (up to 3).",
+    "about": "Call a small glass servant (marks front foe as Prey: +6% damage per stack, max 3). At max summons, recalls all Glasslings to you, heals them, and grants +30% damage and +25% attack speed for 4s.",
     "notes": [
       "Prey lasts {sig.sec}s.",
       "Calls a glassling",
@@ -498,7 +498,10 @@
         0.18
       ],
       "sigOnCast": 1.6,
-      "sigApply": 1
+      "sigApply": 1,
+      "rallyDur": 4,
+      "rallyDmgPct": 30,
+      "rallyApsPct": 25
     },
     "kotoPolish": true
   },
@@ -550,7 +553,7 @@
       14,
       0.35
     ],
-    "cooldown": 6,
+    "cooldown": 3.5,
     "behavior": "summon",
     "damageKind": "summon",
     "usesWeapon": false,
@@ -560,7 +563,7 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "Call a pale wisp that stays behind you and throws salt sparks.",
+    "about": "Call a pale wisp that stays behind you and throws salt sparks (marks front foe as Prey). At max summons, recalls all Salt Wisps to you, heals them, and grants +30% damage and +25% attack speed for 4s.",
     "notes": [
       "Second Voice increases its damage too.",
       "This marks the foe in front of you as Prey."
@@ -572,7 +575,10 @@
         0.12
       ],
       "sigOnCast": 1.6,
-      "sigApply": 1
+      "sigApply": 1,
+      "rallyDur": 4,
+      "rallyDmgPct": 30,
+      "rallyApsPct": 25
     },
     "kotoPolish": true
   },
@@ -852,7 +858,7 @@
       14,
       0.3
     ],
-    "cooldown": 8,
+    "cooldown": 4.5,
     "behavior": "summon",
     "damageKind": "summon",
     "usesWeapon": false,
@@ -862,7 +868,7 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "A lantern-bearer answers: a sturdy servant that holds the front. Glass Offering and Shatter Bond burst servants like this one.",
+    "about": "Call a sturdy lantern-bearer that holds the front. At max summons, recalls all Lantern-Bearers to you, heals them, and grants +30% damage and +25% attack speed for 4s.",
     "notes": [
       "Keeper's Knot adds to its life."
     ],
@@ -871,7 +877,10 @@
       "max": [
         1,
         0.1
-      ]
+      ],
+      "rallyDur": 4,
+      "rallyDmgPct": 30,
+      "rallyApsPct": 25
     }
   },
   {
@@ -938,11 +947,11 @@
         38.4,
         62.4,
         9.6,
-        12.0
+        12
       ],
       "phys": [
         7.2,
-        12.0,
+        12,
         1.2,
         1.68
       ],
@@ -1028,7 +1037,7 @@
       "life": 16,
       "arm": 0.55,
       "poison": [
-        48.0,
+        48,
         76.8,
         10.6,
         13.4
@@ -1078,7 +1087,7 @@
     ],
     "params": {
       "poisonMul": [
-        3.0,
+        3,
         0.2
       ]
     }
@@ -1199,7 +1208,7 @@
         25.6,
         44.8,
         6.4,
-        8.0
+        8
       ],
       "sigApply": 1
     },
@@ -1904,7 +1913,7 @@
       "radius": 0.2,
       "light": [
         3.6,
-        6.0,
+        6,
         0.9,
         1.08
       ],
@@ -2033,14 +2042,14 @@
       "duration": 10,
       "radius": 5.4,
       "slow": 0.36,
-      "every": 1.0,
+      "every": 1,
       "light": [
-        14.0,
-        28.0,
+        14,
+        28,
         3.85,
         4.9
       ],
-      "sigOnCast": 4.0,
+      "sigOnCast": 4,
       "sigApply": 1
     },
     "kotoPolish": true,
@@ -2068,7 +2077,7 @@
         "life": 5,
         "lightningDamage": [
           2,
-          3.0
+          3
         ]
       }
     },
@@ -2405,7 +2414,7 @@
         0.1
       ],
       "radius": [
-        1.0,
+        1,
         0.03
       ],
       "life": 14,
@@ -2469,7 +2478,7 @@
         22.4,
         38.4,
         5.8,
-        7.0
+        7
       ],
       "sigApply": 2
     },
