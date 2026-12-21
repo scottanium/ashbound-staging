@@ -7,7 +7,14 @@
   },
   "procKills": {
     "about": "r107 (Scott pt1543u: Emberstride Taken Breath 'doesn't seem to work'). v88v stops proc damage (kind effect, thorns, dot, lava, explode) from triggering other signature effects, and that also covered combat:killed, so a foe finished by a proc, a damage-over-time tick, a Brandfall/explode burst or thorns gave no on-kill reward. Non-damage on-kill rewards now count every kill: on a proc kill only the types in allowTypes fire. kill_explode stays blocked on proc kills, so procs still never chain damage.",
-    "allowTypes": ["life_on_kill", "mana_on_kill", "haste_on_kill"]
+    "allowTypes": [
+      "life_on_kill",
+      "mana_on_kill",
+      "haste_on_kill",
+      "ashen_life_on_kill",
+      "ashen_mana_on_kill",
+      "ashen_haste_on_kill"
+    ]
   },
   "duplicates": {
     "about": "v88u (Scott t1132u): two worn items with the same effect type do not stack. Only the strongest copy fires or counts (score = the first number found in scoreKeys; a damage proc is weighed by its chance). The other copy is idle while both are worn. Idle lines are dimmed and spell out the effect type and the item that is winning. The winning item is marked with overrideText. The same notes show on a bag item in compare view (as if you equipped it in its slot). mode 'stack' restores the old behaviour.",
@@ -29,13 +36,13 @@
   },
   "notes": "Reusable unique signature effects. Names and text are first drafts for Koto to polish (no tags in player text). Numbers on each unique are Epic-base values; ABEffects scales them by rarity and optional enchant milestones.",
   "rarityMul": {
-    "epic": 1.0,
+    "epic": 1,
     "legendary": 1.35,
     "fabled": 1.8,
     "mythical": 2.2
   },
   "statMul": {
-    "epic": 1.0,
+    "epic": 1,
     "legendary": 1.12,
     "fabled": 1.25,
     "mythical": 1.35
@@ -383,6 +390,254 @@
       "noneIfText": "Your other gear has no Strength or Attack Speed to convert.",
       "twoHandText": "Can't be worn with a two-handed weapon.",
       "offTreeText": "Off: Ember isn't your main tree."
+    },
+    {
+      "id": "pyre_zombie",
+      "name": "Pyre Zombie",
+      "text": "Glasslings become sprinting Pyre Zombies (+{speedPct}% speed) that explode for {damage} fire damage in {radius} tiles (Cold % converts to Fire).",
+      "trigger": "passive",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff7a3a"
+    },
+    {
+      "id": "rally_extend",
+      "name": "Conducting Rod",
+      "text": "Summon Rally lasts +{extraDur}s longer and grants +{extraDmgPct}% more minion damage.",
+      "trigger": "passive",
+      "scale": [],
+      "flash": "#9fd4ea"
+    },
+    {
+      "id": "ashen_hit_burst",
+      "name": "Cinder Cascade",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff7a3a",
+      "text": "{chance}% on hit: burst for {damage} {element} in a ring and gain {manaGain} Focus per foe (max {manaCap}).",
+      "textPct": "{chance}% on hit: burst for {pct}% hit ({damage} {element}) in a ring and gain {manaGain} Focus per foe (max {manaCap})."
+    },
+    {
+      "id": "ashen_kill_explode",
+      "name": "Pyre Chain",
+      "trigger": "combat:killed",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff5c2a",
+      "text": "On kill: blast nearby foes for {damage} {element}, chill {chillSec}s & heal {healPct}% max life/foe (max {healCapPct}%).",
+      "textPct": "On kill: blast nearby foes for {pct}% hit or {lifePct}% foe life ({damage} {element}), chill {chillSec}s & heal {healPct}%/foe."
+    },
+    {
+      "id": "ashen_low_life_shield",
+      "name": "Kiln Aegis",
+      "trigger": "combat:playerHurt",
+      "scale": [
+        "absorb"
+      ],
+      "flash": "#ffd38a",
+      "text": "Below {hpPct}% life: {absorb} shield, chill foes in {radius} tiles ({chillSec}s) & cut cooldowns {cdCut}s ({cooldown}s cd).",
+      "textPct": "Below {hpPct}% life: {pct}% max-life shield ({absorb}), chill foes in {radius} tiles ({chillSec}s) & cut cooldowns {cdCut}s ({cooldown}s cd)."
+    },
+    {
+      "id": "ashen_nth_strike",
+      "name": "Resonant Peal",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#a6e0ff",
+      "text": "Every {every}th hit chains {damage} {element} to {chains} foes, -{cdCut}s cds & +{manaGain} Focus.",
+      "textPct": "Every {every}th hit chains {pct}% ({damage} {element}) to {chains} foes, -{cdCut}s cds & +{manaGain} Focus."
+    },
+    {
+      "id": "ashen_freeze_attackers",
+      "name": "Glacial Bulwark",
+      "trigger": "combat:playerHurt",
+      "scale": [
+        "duration",
+        "damage"
+      ],
+      "flash": "#7ad6ff",
+      "text": "Attackers are chilled {duration}s, take {damage} cold in {radius} tiles & grant {manaGain} Focus ({cooldown}s cd).",
+      "textPct": "Attackers are chilled {duration}s, take {pct}% weapon hit ({damage} cold) in {radius} tiles & grant {manaGain} Focus ({cooldown}s cd)."
+    },
+    {
+      "id": "ashen_thorns_nova",
+      "name": "Searing Reprisal",
+      "trigger": "combat:playerHurt",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff8c5a",
+      "text": "When hit: deal {damage} {element} to nearby foes, -{cdCut}s cooldowns & +{manaGain} Focus.",
+      "textPct": "When hit: deal {pct}% weapon hit ({damage} {element}) to nearby foes, -{cdCut}s cooldowns & +{manaGain} Focus."
+    },
+    {
+      "id": "ashen_life_on_hit",
+      "name": "Blood Kiln",
+      "trigger": "combat:hit",
+      "scale": [
+        "heal"
+      ],
+      "flash": "#ff6b7a",
+      "text": "Hits restore {heal} life; overhealing becomes a ward up to {overhealMaxPct}% max life for {duration}s.",
+      "textPct": "Hits restore {pct}% max life ({heal}); overhealing becomes a ward up to {overhealMaxPct}% max life for {duration}s."
+    },
+    {
+      "id": "ashen_mana_on_kill",
+      "name": "Ash Siphon",
+      "trigger": "combat:killed",
+      "scale": [
+        "mana"
+      ],
+      "flash": "#7ea7ff",
+      "text": "Kills restore {mana} Focus and grant +{fcr}% cast speed & +{crit}% crit chance for {duration}s.",
+      "textPct": "Kills restore {pct}% max Focus ({mana}) and grant +{fcr}% cast speed & +{crit}% crit chance for {duration}s."
+    },
+    {
+      "id": "ashen_haste_on_kill",
+      "name": "Cinder Rush",
+      "trigger": "combat:killed",
+      "scale": [
+        "move",
+        "ias",
+        "duration"
+      ],
+      "flash": "#ffbe6b",
+      "text": "Kills grant +{move}% move, +{ias}% attack & +{fcr}% cast speed for {duration}s and cut cooldowns {cdCut}s."
+    },
+    {
+      "id": "ashen_crit_ignite",
+      "name": "White-Hot Crit",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff6e2b",
+      "text": "Crits ignite for {damage} fire, splash {splashPct}% in {radius} tiles & grant +{ias}% attack/cast speed ({duration}s).",
+      "textPct": "Crits ignite for {pct}% hit ({damage} fire), splash {splashPct}% in {radius} tiles & grant +{ias}% attack/cast speed ({duration}s)."
+    },
+    {
+      "id": "ashen_brand",
+      "name": "Ashen Stigma",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#b482ff",
+      "text": "Hits stack a stigma; at {stacks} it erupts for {damage} {element} and spreads {spreadStacks} stacks to {spreadTargets} foes.",
+      "textPct": "Hits stack a stigma; at {stacks} it erupts for {pct}% hit ({damage} {element}) and spreads {spreadStacks} stacks to {spreadTargets} foes."
+    },
+    {
+      "id": "ashen_frost_on_hit",
+      "name": "Rime Shatter",
+      "trigger": "combat:hit",
+      "scale": [
+        "duration",
+        "damage"
+      ],
+      "flash": "#8be0ff",
+      "text": "Hits chill for {duration}s; hitting chilled foes shatters for {damage} cold in {radius} tiles ({cooldown}s cd).",
+      "textPct": "Hits chill for {duration}s; hitting chilled foes shatters for {pct}% hit ({damage} cold) in {radius} tiles ({cooldown}s cd)."
+    },
+    {
+      "id": "ashen_execute",
+      "name": "Final Toll",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff5a6e",
+      "text": "Hits on foes below {hpPct}% life deal {damage} {element} and restore {healPct}% max life ({cooldown}s cd).",
+      "textPct": "Hits on foes below {hpPct}% life deal {pct}% hit ({damage} {element}) and restore {healPct}% max life ({cooldown}s cd)."
+    },
+    {
+      "id": "ashen_ward_on_hit",
+      "name": "Aegis Pulse",
+      "trigger": "combat:hit",
+      "scale": [
+        "absorb",
+        "absorbMax"
+      ],
+      "flash": "#b8e6ff",
+      "text": "Hits grant {absorb} ward (max {absorbMax}); at full ward, pulse {pulsePct}% weapon hit ({element}) in {radius} tiles ({cooldown}s cd).",
+      "textPct": "Hits grant {pct}% max-life ward ({absorb}, max {maxPct}%); at full ward, pulse {pulsePct}% weapon hit ({element}) in {radius} tiles ({cooldown}s cd)."
+    },
+    {
+      "id": "ashen_life_on_kill",
+      "name": "Reaper's Draught",
+      "trigger": "combat:killed",
+      "scale": [
+        "heal"
+      ],
+      "flash": "#8be89a",
+      "text": "Kills restore {heal} life & {manaPct}% max Focus, and grant +{dr}% damage reduction for {duration}s.",
+      "textPct": "Kills restore {pct}% max life ({heal}) & {manaPct}% max Focus, and grant +{dr}% damage reduction for {duration}s."
+    },
+    {
+      "id": "ashen_spark_coal",
+      "name": "Twinflame Volley",
+      "baseType": "spark_coal",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff7a3a",
+      "text": "Cinder Spark fires +{projectiles} coal. Every {every}th spell hit arcs {damage} fire to a nearby foe.",
+      "textPct": "Cinder Spark fires +{projectiles} coal. Every {every}th spell hit arcs {pct}% hit ({damage} fire) to a nearby foe."
+    },
+    {
+      "id": "ashen_kindled_mana",
+      "name": "Ashdraught Surge",
+      "baseType": "kindled_mana",
+      "trigger": "combat:hit",
+      "scale": [
+        "mana"
+      ],
+      "flash": "#ff9b42",
+      "text": "Spell hits on Kindled foes restore {mana} Focus & grant +{fcr}% cast speed ({duration}s). Cinder Bloom +{bloomRadius}% radius.",
+      "textPct": "Spell hits on Kindled foes restore {pct}% max Focus ({mana}) & grant +{fcr}% cast speed ({duration}s). Cinder Bloom +{bloomRadius}% radius."
+    },
+    {
+      "id": "ashen_slag_rock",
+      "name": "Slagfall Tremor",
+      "baseType": "slag_rock",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#ff6629",
+      "text": "Clinker Fall drops +{rocks} rock ({sameTargetPct}% same spot). Spell crits trigger a {damage} fire tremor in {radius} tiles ({cooldown}s cd).",
+      "textPct": "Clinker Fall drops +{rocks} rock ({sameTargetPct}% same spot). Spell crits trigger a {pct}% hit ({damage} fire) tremor in {radius} tiles ({cooldown}s cd)."
+    },
+    {
+      "id": "ashen_rally_extend",
+      "baseType": "rally_extend",
+      "name": "Kiln Conductor",
+      "on": "passive",
+      "text": "Summon Rally lasts +{extraDur}s, grants +{extraDmgPct}% minion damage, +{extraApsPct}% minion speed & +{fcr}% cast speed ({duration}s).",
+      "scaleKeys": [
+        "extraDmgPct",
+        "extraApsPct",
+        "fcr"
+      ],
+      "color": "#9fd4ea"
+    },
+    {
+      "id": "ashen_pyre_zombie",
+      "baseType": "pyre_zombie",
+      "name": "Cinder Legion",
+      "on": "passive",
+      "text": "Glasslings sprint (+{speedPct}% speed), explode for {damage} fire in {radius} tiles (Cold % -> Fire), restore {manaGain} Focus & -{cdCut}s cds.",
+      "scaleKeys": [
+        "damage",
+        "manaGain"
+      ],
+      "color": "#ff7a3a"
     }
   ],
   "classWeapon": {

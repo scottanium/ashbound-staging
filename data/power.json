@@ -1,1604 +1,1660 @@
 {
- "version": 1,
- "enabled": true,
- "about": "v84q item power (Scott approved the power-notes design Nov 27 2026). Item Power = levelPower(ilvl) x rarityPower[tier] x awaken stagePower x budget. Power stats are multiplied by Item Power; utility stats only by utilityMul (their caps stay). Turn the whole system off with enabled:false or ?power=off (staging test flag).",
- "powerStats": [
-  "dmg",
-  "defense",
-  "fireDamage",
-  "coldDamage",
-  "lightningDamage",
-  "poisonDamage",
-  "life",
-  "mana",
-  "thorns",
-  "lifeRegen",
-  "attackRating",
-  "effectDamage",
-  "physicalDamage",
-  "lifeOnKill",
-  "manaOnKill"
- ],
- "utilityStats": [
-  "attackSpeed",
-  "castSpeed",
-  "critChance",
-  "moveSpeed",
-  "lifeLeech",
-  "manaLeech",
-  "magicFind",
-  "fireResist",
-  "coldResist",
-  "lightningResist",
-  "poisonResist",
-  "allResist",
-  "allSkills",
-  "skills",
-  "enhancedDamage",
-  "fireDamagePercent",
-  "elementalDamagePercent",
-  "minionDamagePercent",
-  "coldDamagePercent",
-  "lightningDamagePercent",
-  "poisonDamagePercent",
-  "dotDamagePercent",
-  "critDamage",
-  "cooldownReduction",
-  "areaOfEffect",
-  "blockChance",
-  "damageReduction", "physicalDamageReduction"
- ],
- "attributeStats": [
-  "strength",
-  "dexterity",
-  "vitality",
-  "energy"
- ],
- "attributeFactor": 0.5,
- "attributeNote": "v84v (Scott Nov 28): attributes get half the gain of the power stats: mult = 1 + (ItemPower - 1) x attributeFactor. Unchanged while levelPower x rarityPower x stagePower is 1 (Act 1, Epic and below).",
- "levelPower": {
-  "anchorIlvl": 14,
-  "growth": 1.045,
-  "minPower": 1.0,
-  "about": "levelPower(L) = max(1, 1.045^(L-14)). Nothing changes at or below level 14 (Act 1). L30 = 2.02, L40 = 3.14, L50 = 4.88."
- },
- "rarityPower": {
-  "common": 1.0,
-  "magic": 1.0,
-  "rare": 1.0,
-  "elite": 1.0,
-  "epic": 1.0,
-  "legendary": 1.8,
-  "fabled": 3.5,
-  "mythical": 7.0
- },
- "rarityPowerNote": "Common..Epic stay 1.0 so Act 1 and early drops are unchanged (the design table had 0.8-0.96; changed so nothing gets weaker).",
- "utilityMul": {
-  "common": 1.0,
-  "magic": 1.0,
-  "rare": 1.0,
-  "elite": 1.0,
-  "epic": 1.0,
-  "legendary": 1.1,
-  "fabled": 1.2,
-  "mythical": 1.35
- },
- "affixCount": {
-  "magic": 0,
-  "rare": 0,
-  "elite": 4,
-  "epic": 4,
-  "legendary": 5,
-  "fabled": 5,
-  "mythical": 6
- },
- "affixCountNote": "Top-up target after the normal roll; 0 = leave the old roll (magic 1-2, rare 3-4). Limited by the affix groups that fit the slot.",
- "budget": {
-  "unique": 1.2,
-  "ashen": 1.25,
-  "ashenDividesOutAshenScale": true,
-  "ashenScaleCap": 1.15,
-  "ashenScaleCapAbout": "v88h (Scott: fully awakened Searmark ~12k vs Uncooled Fang ~50k). When ashenDividesOutAshenScale is on, a 1-hand ashen weapon's ashenScale is capped at this value (Uncooled Fang's scale) before it divides item budget. Early epic twins (Searmark, Dawnkiln Brand) had ashenScale ~1.8–1.9, which crushed item power on Act 1 bases. 2-hand weapons already sit in or above Fang's sheet band (bigger bases) and are not capped. Fang (scale 1.15) is unchanged. Saved items pick this up on recalc; it never lowers a scale already at or below the cap.",
-  "twoHandDmgMul": 1.5,
-  "twoHandDmgMulAbout": "v88h (Scott: Uncooled Fang 1H, no off-hand, top ~42k vs Crackvow 2H ~43k). A two-hand weapon's base damage is multiplied by this after item power (js/ab-power.js num, key dmg), so 2H clearly beats a comparable 1H with an empty off-hand and sits near 1H + a good off-hand. 1.5 is in the 1.4–1.6 band. Item power, budget, and awaken stage still use the same curve as 1H; this is the 2H premium. Saved items pick it up on recalc."
- },
- "effect": {
-  "useLevelPower": true,
-  "useStagePower": true,
-  "sigBonusFromStage": 3,
-  "sigBonus": 1.5
- },
- "monsterScale": {
-  "anchorLevel": 14,
-  "hpGrowth": 1.035,
-  "dmgGrowth": 1.025,
-  "about": "Above level 14 monsters get hpGrowth^(L-14) life and dmgGrowth^(L-14) damage on top of hp + hpLvl*L (L50: x3.45 life, x2.43 damage). Gentler than item levelPower (1.045) because skill base damage does not scale with gear."
- },
- "drops": {
-  "about": "Scott Nov 27 10:45 PM: the campaign ends mostly Elite/Epic with a rare lucky Legendary; more Legendary, then Fabled and Mythical, come from Ember Rifts and harder difficulty, scaled by rift tier and difficulty rather than monster level. Grades are rolled top-down (order); p = base + MF% x magicFind + the champion/elitePack/boss bump, then x ramp (campaign) or the rift formula (in a rift), then x the difficulty multiplier. Elite/rare/magic/unique/set come from data/difficulty.json drops; this adds epic, legendary, fabled, mythical.",
-  "order": [
-   "unique",
-   "set",
-   "mythical",
-   "fabled",
-   "legendary",
-   "epic",
-   "elite",
-   "rare",
-   "magic",
-   "common"
+  "version": 1,
+  "enabled": true,
+  "about": "v84q item power (Scott approved the power-notes design Nov 27 2026). Item Power = levelPower(ilvl) x rarityPower[tier] x awaken stagePower x budget. Power stats are multiplied by Item Power; utility stats only by utilityMul (their caps stay). Turn the whole system off with enabled:false or ?power=off (staging test flag).",
+  "powerStats": [
+    "dmg",
+    "defense",
+    "fireDamage",
+    "coldDamage",
+    "lightningDamage",
+    "poisonDamage",
+    "thorns",
+    "attackRating",
+    "effectDamage",
+    "physicalDamage"
   ],
-  "base": {
-   "epic": 0.05,
-   "legendary": 0.0015,
-   "fabled": 0,
-   "mythical": 0
+  "utilityStats": [
+    "attackSpeed",
+    "castSpeed",
+    "critChance",
+    "moveSpeed",
+    "lifeLeech",
+    "manaLeech",
+    "magicFind",
+    "fireResist",
+    "coldResist",
+    "lightningResist",
+    "poisonResist",
+    "allResist",
+    "allSkills",
+    "skills",
+    "enhancedDamage",
+    "fireDamagePercent",
+    "elementalDamagePercent",
+    "minionDamagePercent",
+    "coldDamagePercent",
+    "lightningDamagePercent",
+    "poisonDamagePercent",
+    "dotDamagePercent",
+    "critDamage",
+    "cooldownReduction",
+    "areaOfEffect",
+    "blockChance",
+    "damageReduction",
+    "physicalDamageReduction"
+  ],
+  "attributeStats": [
+    "strength",
+    "dexterity",
+    "vitality",
+    "energy"
+  ],
+  "attributeFactor": 0.5,
+  "attributeNote": "v84v (Scott Nov 28): attributes get half the gain of the power stats: mult = 1 + (ItemPower - 1) x attributeFactor. Unchanged while levelPower x rarityPower x stagePower is 1 (Act 1, Epic and below).",
+  "levelPower": {
+    "anchorIlvl": 14,
+    "growth": 1.045,
+    "minPower": 1,
+    "about": "levelPower(L) = max(1, 1.045^(L-14)). Nothing changes at or below level 14 (Act 1). L30 = 2.02, L40 = 3.14, L50 = 4.88."
   },
-  "magicFind": {
-   "epic": 0.03,
-   "legendary": 0.002,
-   "fabled": 0,
-   "mythical": 0
+  "rarityPower": {
+    "common": 1,
+    "magic": 1,
+    "rare": 1,
+    "elite": 1,
+    "epic": 1,
+    "legendary": 1.8,
+    "fabled": 3.5,
+    "mythical": 7
   },
-  "champion": {
-   "epic": 0.03,
-   "legendary": 0.001
+  "rarityPowerNote": "Common..Epic stay 1.0 so Act 1 and early drops are unchanged (the design table had 0.8-0.96; changed so nothing gets weaker).",
+  "utilityMul": {
+    "common": 1,
+    "magic": 1,
+    "rare": 1,
+    "elite": 1,
+    "epic": 1,
+    "legendary": 1.1,
+    "fabled": 1.2,
+    "mythical": 1.35
   },
-  "elitePack": {
-   "epic": 0.06,
-   "legendary": 0.004
-  },
-  "boss": {
-   "epic": 0.18,
-   "legendary": 0.02
-  },
-  "minMlvl": {
-   "epic": 20,
-   "legendary": 40
-  },
-  "ramp": {
-   "about": "campaign only: the chance grows linearly from 25% at the gate level to 100% at full",
-   "epic": [
-    20,
-    40
-   ],
-   "legendary": [
-    40,
-    54
-   ]
-  },
-  "rift": {
-   "about": "In an Ember Rift of tier T (1-100) these replace the campaign chances for the top grades: p = per[g] x max(0, T - from[g] + 1), capped at max[g]; bosses x bossMul; champion/elite packs x packMul; MF adds magicFindMul x MF% x p. Epic in rifts: epicBase + epicPerTier x T. v93o: epic is capped at epicMax (reached at T50); legendary caps at T42, fabled at T34, mythical at T43, so past ~T50 the reward is the climb itself and the ladder record.",
-   "per": {
-    "legendary": 0.0012,
-    "fabled": 0.0005,
-    "mythical": 0.00012
-   },
-   "from": {
-    "legendary": 1,
+  "affixCount": {
+    "magic": 0,
+    "rare": 0,
+    "elite": 4,
+    "epic": 4,
+    "legendary": 5,
     "fabled": 5,
-    "mythical": 10
-   },
-   "max": {
-    "legendary": 0.05,
-    "fabled": 0.015,
-    "mythical": 0.004
-   },
-   "epicBase": 0.08,
-   "epicPerTier": 0.004,
-   "bossMul": 6,
-   "packMul": 2,
-   "magicFindMul": 1.0,
-   "epicMax": 0.28
+    "mythical": 6
   },
-  "difficulty": {
-   "about": "multiplier on the top grades by difficulty (campaign and rifts). White Ash opens a sliver of Fabled in the campaign (fabledCampaign) from mlvl 50.",
-   "normal": {
-    "legendary": 1,
-    "fabled": 1,
-    "mythical": 1
-   },
-   "kindled": {
-    "legendary": 1.6,
-    "fabled": 1.3,
-    "mythical": 1.2,
-    "epic": 1.2
-   },
-   "whiteash": {
-    "legendary": 2.5,
-    "fabled": 1.8,
-    "mythical": 1.5,
-    "epic": 1.4,
-    "fabledCampaign": 0.0003,
-    "fabledCampaignMinMlvl": 50
-   }
-  }
- },
- "awaken": {
-  "slots": [
-   "weapon",
-   "armor",
-   "helm",
-   "offhand"
-  ],
-  "maxStageByRarity": {
-   "common": 0,
-   "magic": 0,
-   "rare": 0,
-   "elite": 1,
-   "epic": 1,
-   "legendary": 2,
-   "fabled": 3,
-   "mythical": 5
+  "affixCountNote": "Top-up target after the normal roll; 0 = leave the old roll (magic 1-2, rare 3-4). Limited by the affix groups that fit the slot.",
+  "budget": {
+    "unique": 1.2,
+    "ashen": 1.25,
+    "ashenDividesOutAshenScale": true,
+    "ashenScaleCap": 1.15,
+    "ashenScaleCapAbout": "v88h (Scott: fully awakened Searmark ~12k vs Uncooled Fang ~50k). When ashenDividesOutAshenScale is on, a 1-hand ashen weapon's ashenScale is capped at this value (Uncooled Fang's scale) before it divides item budget. Early epic twins (Searmark, Dawnkiln Brand) had ashenScale ~1.8–1.9, which crushed item power on Act 1 bases. 2-hand weapons already sit in or above Fang's sheet band (bigger bases) and are not capped. Fang (scale 1.15) is unchanged. Saved items pick this up on recalc; it never lowers a scale already at or below the cap.",
+    "twoHandDmgMul": 1.5,
+    "twoHandDmgMulAbout": "v88h (Scott: Uncooled Fang 1H, no off-hand, top ~42k vs Crackvow 2H ~43k). A two-hand weapon's base damage is multiplied by this after item power (js/ab-power.js num, key dmg), so 2H clearly beats a comparable 1H with an empty off-hand and sits near 1H + a good off-hand. 1.5 is in the 1.4–1.6 band. Item power, budget, and awaken stage still use the same curve as 1H; this is the 2H premium. Saved items pick it up on recalc."
   },
-  "stagePower": [
-   1.0,
-   1.12,
-   1.25,
-   1.45,
-   1.7,
-   2.0
-  ],
-  "stageNames": [
-   "Dormant",
-   "Stirring",
-   "Watching",
-   "Hungry",
-   "Ravenous",
-   "Awake"
-  ],
-  "artStage": [
-   0,
-   1,
-   2,
-   3,
-   4,
-   5
-  ],
-  "ichorToStage": [
-   0,
-   400,
-   1200,
-   3200,
-   8000,
-   20000
-  ],
-  "ichorPerKill": {
-   "normal": 1,
-   "champion": 4,
-   "elite": 10,
-   "boss": 120,
-   "levelBonusPer10": 0.25
+  "effect": {
+    "useLevelPower": true,
+    "useStagePower": true,
+    "sigBonusFromStage": 3,
+    "sigBonus": 1.5
   },
-  "gateMats": [
-   null,
-   {
-    "wake_oil": 1
-   },
-   {
-    "wake_oil": 2
-   },
-   {
-    "heart_cinder": 1,
-    "wake_oil": 3
-   },
-   {
-    "heart_cinder": 2,
-    "mimic_heart": 1
-   },
-   {
-    "mimic_heart": 3,
-    "gold": 50000
-   }
-  ],
-  "hunger": {
-   "fromStage": 3,
-   "max": 100,
-   "drainPerSecInCombat": [
-    0,
-    0,
-    0,
-    0.6,
-    1.0,
-    1.5
-   ],
-   "perKill": 4,
-   "perEliteKill": 15,
-   "starved": {
-    "selfDamagePctPerSec": 1.0,
-    "dropStages": 1,
-    "about": "At 0 Hunger the item bites: 1% max life per second and it fights one stage lower until fed."
-   },
-   "lethal": false,
-   "about": "From stage 3 each awakened item has a Hunger bar that drains in combat and fills on kills. At 0 it is Starved: it bites for 1% max life a second (never below 1 life) and fights one stage lower until fed."
+  "monsterScale": {
+    "anchorLevel": 14,
+    "hpGrowth": 1.035,
+    "dmgGrowth": 1.025,
+    "about": "Above level 14 monsters get hpGrowth^(L-14) life and dmgGrowth^(L-14) damage on top of hp + hpLvl*L (L50: x3.45 life, x2.43 damage). Gentler than item levelPower (1.045) because skill base damage does not scale with gear."
   },
-  "suppress": {
-   "free": true,
-   "raiseDelaySec": 6,
-   "outOfCombatToRaise": true,
-   "leashBonusPerStageSuppressed": {
-    "allResist": 3
-   }
-  },
-  "about": "Awaken (v84q): items in the 4 main slots earn Ichor from kills while worn, then finish each stage at the Bench with a gate cost. Stage art 1..5 reads data/awaken-art.json (per item), falling back to the item's normal icon. Folds the old Consume slot in (Remnants kept).",
-  "stageLines": [
-   "",
-   "Its best affix grows by 20%.",
-   "A hidden affix opens, themed to what the item does.",
-   "Its signature effect is 50% stronger. It starts to hunger.",
-   "It grows into its power (item power up again).",
-   "It moves on its own: Mimic Strike."
-  ],
-  "runewordMaxStage": 3,
-  "bestAffixBonus": 0.2,
-  "themeAffix": {
-   "weapon": {
-    "fire": {
-     "fireDamage": [
-      6,
-      12
-     ]
+  "drops": {
+    "about": "v94a (Scott t1874u-t1875u): Normal (Banked Fire) = mostly Elite & Epic, no Legendary until Act 4 Normal, no Fabled/Mythical anywhere in Normal. Nightmare (Kindled) = mostly Epic with some Elite & Legendary, no Fabled until Act 3/4 Nightmare, no Mythical in Nightmare. Final (White Ash) = mostly Legendary with some Fabled; Act 4 final boss Mael drops 1 guaranteed class Mythical; all other Mythical drops come ONLY from Rifts, raid boss, or side areas (never regular campaign mobs/chests).",
+    "order": [
+      "unique",
+      "set",
+      "mythical",
+      "fabled",
+      "legendary",
+      "epic",
+      "elite",
+      "rare",
+      "magic",
+      "common"
+    ],
+    "base": {
+      "epic": 0.14,
+      "legendary": 0.04,
+      "fabled": 0,
+      "mythical": 0
     },
-    "cold": {
-     "coldDamage": [
-      5,
-      10
-     ]
+    "magicFind": {
+      "epic": 0.04,
+      "legendary": 0.015,
+      "fabled": 0,
+      "mythical": 0
     },
-    "lightning": {
-     "lightningDamage": [
-      2,
-      16
-     ]
+    "champion": {
+      "epic": 0.05,
+      "legendary": 0.015
     },
-    "poison": {
-     "poisonDamage": [
-      6,
-      14
-     ]
+    "elitePack": {
+      "epic": 0.08,
+      "legendary": 0.03
     },
-    "phys": {
-     "attackRating": 60,
-     "life": 12
-    }
-   },
-   "default": {
-    "fire": {
-     "fireResist": 10,
-     "life": 18
-    },
-    "cold": {
-     "coldResist": 10,
-     "life": 18
-    },
-    "lightning": {
-     "lightningResist": 10,
-     "life": 18
-    },
-    "poison": {
-     "poisonResist": 10,
-     "life": 18
-    },
-    "phys": {
-     "defense": 20,
-     "life": 18
-    }
-   },
-   "items": {
-    "mereheart": {
-     "minionLife": 12
-    }
-   },
-   "itemsAbout": "v89g: per-uniqueId Stage 2 theme, used before the slot/element bag. Class weapons get a line that fits the class. Mereheart is Minion Life sized like one rolled line, not the phys Attack Rating + life bag (and not cold damage, even though the weapon has a cold line)."
-  },
-  "themeNames": {
-   "fire": "Ember",
-   "cold": "Rime",
-   "lightning": "Storm",
-   "poison": "Rot",
-   "phys": "Iron"
-  },
-  "mimicStrike": {
-   "everySec": 8,
-   "weaponPct": 3.0,
-   "range": 4.5,
-   "inCombatOnly": true,
-   "about": "v93x TTPC-244 (Scott t1744u/t1746u/t1747u): the 8 s timer runs while a hit landed either way within combatWindowSec (real zones, rifts, Test Grounds and the Training Dummy; never plain town) or a live awake foe stands within range (nearFoeCounts). Hunger and starving still use awaken.combatWindowSec and stay frozen in town, Test Grounds and on the dummy. The hit equals the card number (weaponPct x average weapon damage x core proc multiplier), tagged for the dummy readout.",
-   "combatWindowSec": 10,
-   "nearFoeCounts": true,
-   "tag": "Mimic Strike",
-   "fx": {
-    "radius": 1.0,
-    "t": 0.4,
-    "color": "#ff6a3c"
-   }
-  },
-  "combatWindowSec": 4,
-  "matDrops": {
-   "wake_oil": {
-    "elite": 0.01,
-    "champion": 0.003,
-    "boss": 1,
-    "minMlvl": 1
-   },
-   "heart_cinder": {
-    "boss": 0.5,
-    "elite": 0.0015,
-    "minMlvl": 20,
-    "riftPerTier": 0.0001
-   },
-   "mimic_heart": {
-    "boss": 0.25,
-    "elite": 0.0008,
-    "minMlvl": 45,
-    "eliteRiftFrom": 10,
-    "riftPerTier": 5e-05
-   }
-  },
-  "sleep": {
-   "fromStage": 5,
-   "about": "Put a stage-5 item to sleep for good: it leaves a Remnant (data/consume.json remnantMul) on the hero and goes back to Dormant, locked."
-  },
-  "consumeFold": {
-   "levelsPerStage": 4
-  },
-  "gateMatNames": {
-   "wake_oil": "Wake-Oil",
-   "heart_cinder": "Heart-Cinder",
-   "mimic_heart": "Mimic Heart",
-   "gold": "gold"
-  },
-  "craftLevelForStage": [
-   0,
-   0,
-   0,
-   0,
-   4,
-   6
-  ],
-  "groundArt": true,
-  "groundMaxPx": 64,
-  "groundArtAbout": "v84q1: ground drops use the item's awaken-stage art when it is already known (lazy, baked to groundMaxPx, cached per path). Falls back to the normal icon until the image is ready. Cheap: only items on the ground, one small canvas each.",
-  "testMax": {
-   "about": "v88f (Scott pt982u): STAGING-only test control. Adds a 'Max awaken (test)' button to each item card on the Bench Awaken page. It sets that item to its maximum stage (rank and item-level cap) with full Ichor and Hunger and clears Starved / asleep / dormant, so any main-slot item (a freshly generated Crackvow too) can be tried at full power without Wake-Oil or kills. Needs a STAGING build AND data/forge.json testKit.enabled, so it never shows on live. enabled:false hides it.",
-   "enabled": true,
-   "label": "Max awaken (test)",
-   "toast": "{name}: stage {stage} (max), Ichor full, fed.",
-   "none": "{name} cannot awaken (needs a weapon, body armor, helm or shield of Elite rank or better)."
-  },
-  "confirm": {
-   "about": "v88f (Scott pt982u): Bench Awaken spends gate materials and Sleep wipes an item's stage and Ichor, so each needs a second tap on the same button within windowSec seconds (the button turns into the confirm label first). Nothing changes on the first tap. Suppress and Wake + stay one tap (they only hold a stage back).",
-   "enabled": true,
-   "windowSec": 6,
-   "awaken": {
-    "label": "Confirm awaken",
-    "toast": "{name}: spends {cost}. Tap Confirm awaken to go ahead."
-   },
-   "sup-down": {
-    "label": "Confirm suppress",
-    "toast": "{name} fights one stage lower (its stage and Ichor are kept). Tap Confirm suppress to go ahead."
-   },
-   "sleep": {
-    "label": "Confirm sleep",
-    "toast": "{name} goes back to stage 0 and loses all its Ichor (a Remnant stays). Tap Confirm sleep to go ahead."
-   }
-  },
-  "clarity": {
-   "about": "v88f (Scott pt982u): plain words for how awakening works. An item earns Ichor only from kills while it is worn; each stage is finished separately at the Bench (gate cost); the bar shows every stage. toGo = Ichor still missing for the next stage while it fills; ready = the stage is full and waits for the Bench; toast and chip fire once when a worn item's stage becomes ready. Tokens: {n} Ichor, {stage} number, {name} stage name, {item} item name.",
-   "help": "Ichor comes only from kills while the item is worn. When the bar for a stage is full, finish that stage here and pay its gate cost. Every stage is finished separately. From Hungry on it must keep killing.",
-   "toGo": "{n} Ichor to Stage {stage} ({name})",
-   "ready": "Stage {stage} ready — finish at the Bench",
-   "readyBench": "Stage {stage} ready — tap Awaken",
-   "full": "Fully awake for its rank",
-   "cardLine": "{n} Ichor to Stage {stage}",
-   "cardReady": "ready at the Bench",
-   "cardFull": "",
-   "cardIlvl": "needs item level {ilvl}",
-   "cardFold": "Awake bonus included: {list}",
-   "cardFoldTagBest": "awake +{pct}%",
-   "cardFoldTagTheme": "awake {theme}",
-   "cardFoldTagBoth": "awake +{pct}%, {theme}",
-   "cardMimic": "Mimic Strike: every {every}s, {pct}% weapon damage ({n} {element}).",
-   "cardFoldBest": "best line +{pct}%",
-   "cardFoldTheme": "{theme} line",
-   "cardFoldLeash": "held-back bonus x{n}",
-   "cardAbout": "v89g (Scott, after stage-5 shot): item cards keep a bigger bubble row with the stage word only and a small muted Ichor line. Per-stage reward lines are never listed on the card (they already show in the stats / signature); the full breakdown stays on the Bench.",
-   "stages": "Stages",
-   "toast": "{item}: Stage {stage} ready. Finish it at the Bench.",
-   "chip": "{item}: Stage {stage} ready · Bench",
-   "chipMax": 2,
-   "rewardHead": "What each stage gives on this item (scaled for it)",
-   "rewardRow": "Stage {n} · {name}: {line}",
-   "rewardStat": "→ {stat}",
-   "rewardPower": "all its lines grow x{ratio} (item power x{from} → x{to})",
-   "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power for its slot; v88g: attributes ignore stage power and the stage 2 themed affix scales like a stage 0 rolled affix). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number."
-  },
-  "stagePowerBySlot": {
-   "about": "v88g (Scott t1014u): flatter awaken curve, split by slot. Weapons rise less because the weapon line multiplies every hit. Index = active stage 0-5.",
-   "weapon": [
-    1.0,
-    1.1,
-    1.2,
-    1.35,
-    1.55,
-    1.8
-   ],
-   "default": [
-    1.0,
-    1.12,
-    1.25,
-    1.45,
-    1.7,
-    2.0
-   ]
-  },
-  "stagePowerNote": "v88g: fallback only; the live curve is stagePowerBySlot (weapon / default). v84q-v88f was [1.0,1.3,1.7,2.3,3.1,4.3]."
- },
- "endgame": {
-  "riftTierHp": 1.16,
-  "riftTierDmg": 1.07,
-  "riftTiers": 100,
-  "riftCurve": {
-   "about": "v93o (rift ladder to 100, Tink): tiers 1-keepTo (30) keep the v88i-v91k curve exactly (riftTierHp 1.16 / riftTierDmg 1.07 a tier plus riftHpExtra / riftDmgExtra from T20). Above keepTo, monster life and damage = the T30 value x the per-tier growth of every segment passed (js/ab-power.js riftMul). boss = rift bosses, pack = every other monster. T31-70 is gentle (a P100 build climbs it), T71-100 is steep (T100 is for near-perfect builds; the top tiers may go uncleared). Sims: docs/RIFTS-v93o.md.",
-   "keepTo": 30,
-   "segments": [
-    {
-     "from": 31,
-     "to": 70,
-     "hp": {
-      "pack": 1.04,
-      "boss": 1.05
-     },
-     "dmg": {
-      "pack": 1.025,
-      "boss": 1.025
-     }
-    },
-    {
-     "from": 71,
-     "to": 100,
-     "hp": {
-      "pack": 1.055,
-      "boss": 1.06
-     },
-     "dmg": {
-      "pack": 1.06,
-      "boss": 1.06
-     }
-    }
-   ]
-  },
-  "riftFastClear": {
-   "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1. v93o (100 tiers): a clear in under 10 s opens 5 tiers, so a strong hero is not made to replay trivial low tiers one by one on the way up the longer ladder.",
-   "enabled": true,
-   "steps": [
-    {
-     "under": 10,
-     "tiers": 5
-    },
-    {
-     "under": 15,
-     "tiers": 3
-    },
-    {
-     "under": 30,
-     "tiers": 2
-    }
-   ],
-   "toast": "Rift {tier} cleared in {s}s! +{n} tiers unlocked."
-  },
-  "difficultyAdd": {
-   "kindled": {
-    "hpMul": 2.5,
-    "dmgMul": 1.8
-   },
-   "whiteash": {
-    "hpMul": 6.0,
-    "dmgMul": 3.0
-   }
-  },
-  "about": "v93o: 100 tiers (riftCurve above T30); the last tier is a boss (bossEvery 4). v88b (Scott t920u): 32 tiers. v84q Ember Rift ladder (DESIGN.md 2d). Monster life x riftTierHp^T and damage x riftTierDmg^T on top of the level scale; the rift's monster level is riftMlvl.base + perTier x T, capped at riftMlvl.max so item levels stay in the campaign's range (power comes from the tier, not from ilvl). Bosses every bossEvery tiers (the 3 rift bosses cycle past T12). difficultyAdd replaces the Kindled / White Ash life and damage multipliers (data/content.json difficulties) while power is on.",
-  "riftMlvl": {
-   "base": 32,
-   "perTier": 3,
-   "max": 54
-  },
-  "bossEvery": 4,
-  "riftHpExtra": {
-   "about": "v88i: late-tier HP from fromTier onward (mul = perTier^(tier-fromTier), capped at maxMul). v88h applied x3.90 at T32 to every monster, which made elites/trash spongy and the boss a long, low-threat slog. Extra HP is now mostly on bosses (byRank.boss). Packs (normal/champion/elite, byRank.pack) are trimmed below the plain riftTierHp curve so a maxed L50 / Paragon 100 Pyre build kills T32 elites in about 3-5s and the T32 boss in about 12-15s (same loadout unawakened, boss about 35-45s). Early tiers unchanged. Player power is unchanged.",
-   "fromTier": 20,
-   "byRank": {
     "boss": {
-     "about": "perTier 1.08 => x2.52 at T32 (12 steps from 20). Aimed at a 12-15s maxed T32 boss (unawakened about 35s, low end of 35-45; the maxed/unawakened power ratio does not comfortably reach both middles).",
-     "perTier": 1.08,
-     "maxMul": 4
+      "epic": 0.16,
+      "legendary": 0.08
     },
-    "pack": {
-     "about": "perTier 0.934 => x0.44 at T32. Used for normal, champion and elite (anything that is not a boss). Elites target about 3-5s; trash dies faster.",
-     "perTier": 0.934
+    "minMlvl": {
+      "epic": 6,
+      "legendary": 36
+    },
+    "ramp": {
+      "about": "campaign only: chance grows smoothly across the act range",
+      "epic": [
+        6,
+        28
+      ],
+      "legendary": [
+        36,
+        52
+      ]
+    },
+    "rift": {
+      "about": "In an Ember Rift of tier T (1-100) these replace the campaign chances for the top grades: p = per[g] x max(0, T - from[g] + 1), capped at max[g]; bosses x bossMul; champion/elite packs x packMul; MF adds magicFindMul x MF% x p. Epic in rifts: epicBase + epicPerTier x T. v93o: epic is capped at epicMax (reached at T50); legendary caps at T42, fabled at T34, mythical at T43, so past ~T50 the reward is the climb itself and the ladder record.",
+      "per": {
+        "legendary": 0.0012,
+        "fabled": 0.0005,
+        "mythical": 0.00012
+      },
+      "from": {
+        "legendary": 1,
+        "fabled": 5,
+        "mythical": 10
+      },
+      "max": {
+        "legendary": 0.05,
+        "fabled": 0.015,
+        "mythical": 0.004
+      },
+      "epicBase": 0.08,
+      "epicPerTier": 0.004,
+      "bossMul": 6,
+      "packMul": 2,
+      "magicFindMul": 1,
+      "epicMax": 0.28
+    },
+    "difficulty": {
+      "about": "v94a difficulty rarity gates (Normal / Kindled / White Ash). Mythical is 0 in Normal and Kindled everywhere, and 0 in regular White Ash campaign (only White Ash Rifts, raid boss, side areas, and Act 4 final boss Mael guaranteed class Mythical).",
+      "normal": {
+        "elite": 1.35,
+        "epic": 1,
+        "legendary": 0.45,
+        "legendaryMinAct": 4,
+        "fabled": 0,
+        "mythical": 0,
+        "allowMythical": false
+      },
+      "kindled": {
+        "elite": 1.15,
+        "epic": 2.1,
+        "legendary": 1.6,
+        "legendaryMinAct": 1,
+        "fabled": 0,
+        "fabledCampaign": 0.035,
+        "fabledMinAct": 3,
+        "mythical": 0,
+        "allowMythical": false
+      },
+      "whiteash": {
+        "elite": 0.6,
+        "epic": 0.75,
+        "legendary": 6.5,
+        "legendaryMinAct": 1,
+        "fabled": 1.8,
+        "fabledCampaign": 0.11,
+        "fabledMinAct": 1,
+        "mythical": 1.5,
+        "mythicalSideBase": 0.004,
+        "mythicalRaidBase": 0.06,
+        "allowMythical": true,
+        "maelGuaranteedMythical": true
+      }
     }
-   }
   },
-  "riftDmgExtra": {
-   "about": "v88i: late-tier extra monster damage (mul = min(perTier^(tier-fromTier), maxMul)) from fromTier onward, on top of riftTierDmg. Tuned so a maxed T32 player is under real pressure: dangerous and survivable with dodging and heals, not a one-shot. Bosses use a higher curve than packs so a frenzied elite is scary but not a 2-second melt. Early tiers unchanged. maxMul keeps a hypothetical T50 from stacking unbounded extra (T50 still hits much harder than T32 because the base riftTierDmg curve keeps growing).",
-   "fromTier": 20,
-   "byRank": {
-    "boss": {
-     "about": "perTier 1.26, maxMul 12 => x12 at T32 (raw 1.26^12 is x16, capped). About 22% of a maxed Mara's life per boss swing, ~12s unhealed time-to-kill.",
-     "perTier": 1.26,
-     "maxMul": 12
-    },
-    "pack": {
-     "about": "perTier 1.20, maxMul 8 => x8 at T32. Elites hit hard (~25-30% life) but give a few seconds to dodge or drink, not a two-second melt.",
-     "perTier": 1.2,
-     "maxMul": 8
-    }
-   }
-  },
-  "riftDmgPast": {
-   "about": "v91k (Scott: the tank should start taking real damage from about T35 up while T32 stays comfortable). riftDmgExtra reaches its maxMul caps at T31 (packs x8, bosses x12), so above T32 monster damage only grew x1.07 a tier (riftTierDmg) while boss life grew about x1.25 a tier, and a Kiln's Due tank lost almost no life even at T40. Every monster (pack and boss) above afterTier now also hits perTier^(tier - afterTier) harder: x1.40 at T35, x1.57 at T36, x2.48 at T40 on top of the old curve. T32 and below are unchanged (js/ab-power.js riftDmgPast).",
-   "enabled": true,
-   "afterTier": 32,
-   "perTier": 1.12,
-   "aboutV93o": "v93o: only shapes tiers <= riftCurve.keepTo (30), where it is x1 (afterTier 32). Above T30 riftCurve decides."
-  },
-  "riftBossLife": {
-   "about": "v91k (Scott): even out the rift bosses that cycle past tier 12 (every bossEvery tiers: Cinder Maw, Bell Warden, Unbanked Shade). Their base life differs (level 54: Maw 960, Warden 1208, Shade 1476), so boss life jumped at T36 (Shade 4.04M, x2.9 over T32) and then barely grew to T40 (Maw 5.76M, x1.4) instead of rising smoothly. From fromTier up, each cycled rift boss's life is multiplied by ref base life / its own base life (js/ab-power.js riftBossLifeMul): Shade x0.818, Maw x1.258, Bell Warden x1. Damage, speed and skills are untouched. T32 (Bell Warden) is unchanged. Boss life after (map affix included): T28 0.55M, T32 1.39M, T36 3.31M, T40 7.25M, T44 12.67M.",
-   "enabled": true,
-   "fromTier": 13,
-   "ref": "bell_warden"
-  },
-  "riftReachFix": true,
-  "riftReachFixAbout": "v91k: after a rift is built, any monster standing where the hero cannot walk from the spawn (a walled-off pocket; about 1 rift in 11 before) is moved to the nearest tile the hero can reach (js/ab-move.js fixReach), so every rift can be cleared."
- },
- "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
- "crafting": {
-  "about": "v84y Bench crafting (js/ab-forge.js). Every forge action except Rank Up spends Temper from the item (data/ui.json leui.temperSpend:true; labels in data/items.json temper). At 0 Temper it is Spent and those crafts can't run. Rank Up costs no Temper and, on a hit, adds temperGain and may grant a free affix for each newly opened slot. Affix caps are maxAffixesByRank, limited by maxAffixesByIlvl. Materials sit in the hero's wallet (player.craftMats, no bag space). Crafting XP from every Bench action; levels gate Hone T6/T7, Rank Up to Fabled/Mythical and Awaken stages 4-5. Uniques and set pieces have no Temper: only the unique range reroll works on them (costs no Temper).",
-  "materials": {
-   "ember_dust": {
-    "name": "Ember Dust",
-    "about": "Salvaged from Common and Magic gear."
-   },
-   "cinder_glass": {
-    "name": "Cinder Glass",
-    "about": "Salvaged from Rare, Elite and Epic gear."
-   },
-   "ichor_shard": {
-    "name": "Ichor Shards",
-    "about": "Salvaged from Legendary and better gear and uniques."
-   },
-   "charm_dust": {
-    "name": "Charm Dust",
-    "about": "Salvaged from charms by size and rarity (data/salvage-protect.json charmMat). Temporary name; Koto names later. Not used for crafting yet."
-   },
-   "rank_stone_1": {
-    "name": "Rank Stone I",
-    "about": "Raises an item to Rare, Elite or Epic."
-   },
-   "rank_stone_2": {
-    "name": "Rank Stone II",
-    "about": "Raises an Epic to Legendary."
-   },
-   "rank_stone_3": {
-    "name": "Rank Stone III",
-    "about": "Raises a Legendary to Fabled."
-   },
-   "rank_stone_4": {
-    "name": "Rank Stone IV",
-    "about": "Raises a Fabled to Mythical."
-   }
-  },
-  "matOrder": [
-   "ember_dust",
-   "cinder_glass",
-   "ichor_shard",
-   "charm_dust",
-   "rank_stone_1",
-   "rank_stone_2",
-   "rank_stone_3",
-   "rank_stone_4"
-  ],
-  "salvage": {
-   "byRank": {
-    "common": {
-     "ember_dust": [
-      1,
-      2
-     ]
-    },
-    "magic": {
-     "ember_dust": [
-      1,
-      3
-     ]
-    },
-    "rare": {
-     "cinder_glass": [
-      1,
-      1
-     ],
-     "ember_dust": [
-      1,
-      2
-     ]
-    },
-    "elite": {
-     "cinder_glass": [
-      1,
-      2
-     ]
-    },
-    "epic": {
-     "cinder_glass": [
-      2,
-      3
-     ]
-    },
-    "legendary": {
-     "ichor_shard": [
-      1,
-      1
-     ],
-     "cinder_glass": [
-      1,
-      2
-     ]
-    },
-    "fabled": {
-     "ichor_shard": [
-      1,
-      2
-     ],
-     "cinder_glass": [
-      2,
-      3
-     ]
-    },
-    "mythical": {
-     "ichor_shard": [
-      2,
-      4
-     ]
-    }
-   },
-   "unique": {
-    "ichor_shard": [
-     2,
-     3
-    ]
-   },
-   "set": {
-    "ichor_shard": [
-     1,
-     2
-    ]
-   },
-   "rankStoneChance": {
-    "legendary": {
-     "rank_stone_2": 0.1
-    },
-    "fabled": {
-     "rank_stone_3": 0.08
-    },
-    "mythical": {
-     "rank_stone_4": 0.04
-    }
-   },
-   "xp": 2,
-   "about": "Salvage destroys a bag item for materials. Salvage all uses one Below-rarity dropdown and one button; it salvages bag gear and unslotted bag charms strictly below that rarity (All = every eligible rarity), after one confirm showing the count and materials. It never touches equipped items, Keep, Ashen uniques, set pieces, class weapons, socketed or runeword items, stash, the charm pouch, or the consume slot (data/salvage-protect.json). Charms in the bag can be salvaged one at a time, in Salvage all, or with Clear charms, and yield Charm Dust (amounts by size and rarity). Runes in sockets come back first.",
-   "reasons": {
-    "gear": "Only gear can be salvaged.",
-    "worn": "Take it off first.",
-    "pouch": "It's in your charm pouch.",
-    "consume": "That unique is being consumed.",
-    "locked": "It's locked.",
-    "bag": "Only items in your bag."
-   }
-  },
-  "temperCost": {
-   "hone": 4,
-   "reforge": 3,
-   "imbue": 6,
-   "rankUp": 0,
-   "rankUpFail": 0,
-   "punch": 3,
-   "seal": 1
-  },
-  "temperFoot": "Each action except Rank Up spends Temper from the item; at 0 it is Spent. Rank Up costs no Temper and adds Temper on a success.",
-  "hone": {
-   "cost": {
-    "low": {
-     "ember_dust": 3,
-     "gold": 200
-    },
-    "high": {
-     "cinder_glass": 2,
-     "gold": 800
-    }
-   },
-   "highFromTier": 4,
-   "craftLevelForTier": {
-    "6": 4,
-    "7": 6
-   },
-   "xp": 4,
-   "about": "Raise one affix one tier (T1-T7). If its group has a bigger affix the item level allows, it becomes that one; otherwise its numbers grow by stepPct (15%) of the pool values per hone. Capped by the item level's tier; T6/T7 need crafting level 4/6.",
-   "stepPct": 0.15,
-   "rng": {
-    "about": "v88k (from held v87i TTPC-108, kept): tier upgrades on Fabled and Mythical gear are a gamble. chance[rank][targetTier] = hit chance for a Hone to that tier (a missing tier or rank is certain). A miss spends the mats and Temper (crafting.temperCost.hone) and leaves the affix as it was; crafting XP is still earned. A hit grows the affix by a rolled step between stepMin and stepPct (15%) of its pool value instead of the flat 15%. enabled:false restores the old certain hone. Chance is the same for an unawakened or maxed item (hone is a craft rule, not combat).",
-    "enabled": true,
-    "chance": {
-     "fabled": {
-      "5": 0.85,
-      "6": 0.65,
-      "7": 0.45
-     },
-     "mythical": {
-      "4": 0.85,
-      "5": 0.7,
-      "6": 0.5,
-      "7": 0.3
-     }
-    },
-    "stepMin": 0.06,
-    "strings": {
-     "miss": "The hone slipped. {name} stays T{tier}.",
-     "chance": "{pct}%"
-    }
-   }
-  },
-  "reforge": {
-   "cost": {
-    "cinder_glass": 1,
-    "gold": 300
-   },
-   "xp": 3,
-   "about": "Reroll one affix into a different one the item can roll (same prefix/suffix side)."
-  },
-  "imbue": {
-   "cost": {
-    "cinder_glass": 2,
-    "ichor_shard": 1,
-    "gold": 1500
-   },
-   "xp": 6,
-   "about": "Add an affix, up to the cap for the rank and item level (maxAffixesByRank, limited by maxAffixesByIlvl). Imbue fills slots the item dropped without. A Rank Up that raises the cap grants a free affix for each new slot.",
-   "maxAffixes": {
-    "magic": 2,
-    "rare": 4,
-    "elite": 5,
-    "epic": 6,
-    "legendary": 6,
-    "fabled": 6,
-    "mythical": 6
-   },
-   "maxAffixesByRank": {
-    "magic": 2,
-    "rare": 4,
-    "elite": 5,
-    "epic": 6,
-    "legendary": 6,
-    "fabled": 6,
-    "mythical": 6
-   },
-   "maxAffixesByIlvl": [
-    [
-     1,
-     4
-    ],
-    [
-     5,
-     5
-    ],
-    [
-     10,
-     6
-    ]
-   ],
-   "maxAffixesByIlvlAbout": "Item level caps how many affixes an item can hold, on top of the rank cap. Levels 1-4 stay at 4 (what Act 1 drops already roll); 5-9 open a 5th; 10 and up open a 6th. Imbue and Rank Up never raise an item past this. Existing items that already have more keep them.",
-   "strings": {
-    "count": "Affixes {n} / {cap}",
-    "ilvlCap": "item level {ilvl} cap"
-   }
-  },
-  "rankUp": {
-   "stoneFor": {
-    "rare": "rank_stone_1",
-    "elite": "rank_stone_1",
-    "epic": "rank_stone_1",
-    "legendary": "rank_stone_2",
-    "fabled": "rank_stone_3",
-    "mythical": "rank_stone_4"
-   },
-   "chance": {
-    "rare": 1.0,
-    "elite": 0.85,
-    "epic": 0.75,
-    "legendary": 0.6,
-    "fabled": 0.35,
-    "mythical": 0.15
-   },
-   "gold": {
-    "rare": 300,
-    "elite": 800,
-    "epic": 1500,
-    "legendary": 4000,
-    "fabled": 12000,
-    "mythical": 40000
-   },
-   "craftLevelFor": {
-    "mythical": 6,
-    "fabled": 3
-   },
-   "xp": 10,
-   "about": "+1 rank with a Rank Stone and gold. A miss still spends the stone and the gold and keeps the item, but costs no Temper. A hit costs no Temper, adds temperGain to Temper and Temper max, and if the affix cap rises the item gains one random legal affix per newly opened slot (Imbue is only for slots it dropped without). Disabled when the rank-up would not raise the cap or item power (for example below item level 14, where the rarity bonus has not started).",
-   "temperGain": {
-    "rare": 10,
-    "elite": 10,
-    "epic": 10,
-    "legendary": 15,
-    "fabled": 15,
-    "mythical": 20
-   },
-   "strings": {
-    "to": "→ {name}",
-    "affixCap": "Affix cap {from} → {to}",
-    "affixCapSame": "Affix cap {n}",
-    "ilvlCap": "item level {ilvl} cap",
-    "freeAffix": "+{n} random affix",
-    "freeAffixes": "+{n} random affixes",
-    "power": "Item power ×{from} → ×{to}",
-    "powerSame": "Item power unchanged",
-    "awaken": "Awaken cap {from} → {to}",
-    "chance": "{pct}%",
-    "noGainRarity": "No gain at item level {ilvl}: rarity bonus starts at item level {fromIlvl}.",
-    "noGain": "No gain at item level {ilvl}."
-   }
-  },
-  "sockets": {
-   "punch": {
-    "cost": {
-     "cinder_glass": 2,
-     "gold": 500
-    },
-    "xp": 3
-   },
-   "seal": {
-    "cost": {
-     "ember_dust": 2,
-     "gold": 100
-    },
-    "xp": 1
-   },
-   "about": "Punch adds one socket up to the item's max; Seal removes one empty socket. Normal weapons/armor: the base's maxSockets (runewords live here). v93x TTPC-243 (Scott t1741u/t1742u): uniques and set pieces take min(base maxSockets, caps.uniqueSet[slot]); jewelry (ring, amulet, any rank) takes caps.jewelry[slot]. Those hold gems and single runes only, never a runeword (data/socketing.json runewords.normalOnly). No Temper on uniques/sets: Punch/Seal just cost the materials. Not on finished runewords.",
-   "jewelrySlots": [
-    "ring",
-    "amulet"
-   ],
-   "caps": {
-    "about": "v93x socket caps. uniqueSet is per slot and never above the base's maxSockets: big pieces (weapon, offhand, chest) 2, small pieces (helm, gloves, belt, boots) 1. jewelry: 1 for any rank. Gem share stays under data/power-budget.json systemShares.gems.",
-    "uniqueSet": {
-     "weapon": 2,
-     "offhand": 2,
-     "armor": 2,
-     "helm": 1,
-     "gloves": 1,
-     "belt": 1,
-     "boots": 1
-    },
-    "jewelry": {
-     "ring": 1,
-     "amulet": 1
-    }
-   },
-   "text": {
-    "label": "Sockets",
-    "head": "{used} / {n} filled · max {max}",
-    "socketBtn": "Socket gem",
-    "gemsOnly": "Gems and runes; runewords need a normal weapon or armor.",
-    "notGear": "Only gear takes sockets.",
-    "noSockets": "This item can't hold sockets.",
-    "atMax": "Already at this item's max ({max})."
-   }
-  },
-  "rankUpFamily": {
-   "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold). v87h: the Mythical step is 3 Rank Stone IV (was 7; Stone IV was too grindy), so in stones it is now under a normal item's expected 6.7, but it still costs 30 Ichor Shards + 300000 gold.",
-   "kotoPolish": true,
-   "enabled": true,
-   "cost": {
-    "elite": {
-     "rank_stone_1": 2,
-     "ichor_shard": 3,
-     "gold": 2000
-    },
-    "epic": {
-     "rank_stone_1": 2,
-     "ichor_shard": 4,
-     "gold": 4000
-    },
-    "legendary": {
-     "rank_stone_2": 2,
-     "ichor_shard": 8,
-     "gold": 12000
-    },
-    "fabled": {
-     "rank_stone_3": 3,
-     "ichor_shard": 15,
-     "gold": 50000
-    },
-    "mythical": {
-     "rank_stone_4": 3,
-     "ichor_shard": 30,
-     "gold": 300000
-    }
-   },
-   "chance": {
-    "elite": 1.0,
-    "epic": 1.0,
-    "legendary": 1.0,
-    "fabled": 1.0,
-    "mythical": 1.0
-   },
-   "craftLevelFor": {
-    "fabled": 3,
-    "mythical": 6
-   },
-   "xp": 25,
-   "blendForged": true,
-   "lineFloor": {
-    "elite": 0.6,
-    "epic": 0.65,
-    "legendary": 0.75,
-    "fabled": 0.9,
-    "mythical": 1.0
-   },
-   "lineFloorMax": 8,
-   "forgedQ": {
-    "min": 0.35,
-    "max": 0.95
-   },
-   "forgedPickOf": 4,
-   "budgetMul": 1.0,
-   "effectMul": {
-    "mythical": 1.2
-   },
-   "strings": {
-    "title": "Rank Up",
-    "button": "Rank Up",
-    "note": "Keeps its name and stats. Certain, no Temper.",
-    "lines": "Stat lines {from} → {to}",
-    "linesSame": "Stat lines {n}",
-    "power": "Item power ×{from} → ×{to}",
-    "floor": "Weak stat lines lifted to {pct}% of a top {rank} line",
-    "awaken": "Awaken cap {from} → {to}",
-    "capstone": "Wakes the capstone: {name}",
-    "setBonus": "Set bonuses grow with the set's average rank",
-    "level": "{rank} needs crafting level {n}.",
-    "top": "Already the top rank.",
-    "off": "Uniques and set pieces keep their rank.",
-    "miss": "The rank didn't take. {name} is unchanged ({pct}% chance).",
-    "done": "{name} is now {rank}.",
-    "added": "New lines: {lines}.",
-    "woke": "Capstone awake: {name}."
-   }
-  },
-  "uniqueDrops": {
-   "about": "v87h. capstoneMythical (Scott t858u: 'make the capstones drop mythical'): the listed capstone uniques (the Fabled-base campaign/rift uniques, the intended best-in-slot items) always drop at Mythical with the capstone awake. On drop they get exactly what a Forge Rank Up from Fabled to Mythical gives (js/ab-forge.js famApplyRank: weak lines lifted to lineFloor.mythical, forged lines up to the Mythical line count, effectMul) and stay level-gated: the premium above Fabled is blended by item level (js/ab-budget.js, item.forgeRank.from = fabled, item.forgeRank.drop = 1). Existing Fabled copies are unchanged and can still be ranked up at the Forge. lineLift (Scott's call after v87f): naturally dropped uniques get the Rank Up weak-line lift at their own rank (ranks: share of a top pool line for that stat at the item's level on a normal item of that rank); never lowers a number; saved uniques get it on load (item.lineLiftV). enabled:false turns each off.",
-   "capstoneMythical": {
-    "dropWeight": 0.6,
-    "dropWeightAbout": "v88k (from held v87i TTPC-109, changed from 0.35): when a unique drops, a capstone unique is picked at this weight against 1 for any other unique (js/ab-lootpick.js pickUnique). 1 = as common as the rest. v87i's 0.35 made capstones about 3.7% of unique drops in a ~80-item pool, too scarce while the pool is still small and Scott is chasing items; 0.6 keeps them a bit rarer than other uniques (~6%) so new uniques have room without starving the capstone chase.",
-    "enabled": true,
-    "tier": "mythical",
-    "ids": [
-     "sallow_crown",
-     "unbanked_loop",
-     "banked_coal",
-     "pale_note",
-     "mawglass",
-     "stillbell",
-     "shadechord",
-     "kilntooth"
-    ],
-    "version": 1,
-    "upgradeSaved": true,
-    "upgradeSavedAbout": "v88a (Scott): every capstone stands at Mythical with full stat lines (6 at item level 10+) + effect + capstone. On load, a saved Fabled (or lower) capstone is raised to Mythical exactly as a capstone drop (level-gated, item.forgeRank.drop), and a Mythical one missing lines gets them (item.capFillV). false = saved Fabled copies stay Fabled for the Forge Rank Up."
-   },
-   "lineLift": {
-    "enabled": true,
-    "version": 1,
-    "ranks": {
-     "legendary": 0.75,
-     "fabled": 0.9,
-     "mythical": 1.0
-    },
-    "roll": {
-     "mythical": [
-      0.85,
-      1.0
-     ]
-    },
-    "rollAbout": "v88g (Scott t1040u): a Mythical unique's fixed lines land on a random 85-100% of the top pool line (per stat, seeded by item uid), not a flat 100%. Only new lifts use it; saved items keep their stored factors (never lowered; lineLift.version unchanged). Remove a rank to go back to the flat share."
-   },
-   "setLift": {
-    "about": "v88a (Scott: Pale Belt Mythical set vs Senn's Last Count, set lines looked unscaled by rank). Set pieces get the unique weak-line lift (lineLift.ranks) at mul x line strength: fixed set lines via item.lineFloor and rolled set lines scaled up to the same share of a top pool line at the item's level for its rank. On drop, after a Forge Rank Up, and once on load (item.setLiftV = version). Never lowers a number. enabled:false turns it off.",
-    "enabled": true,
-    "version": 1,
-    "mul": 0.85,
-    "capOfBudget": 0.87,
-    "capAbout": "a single set piece stays a bit below the unique: the lift stops when the piece's line score reaches capOfBudget x the rank's unique budget (0.87 x 7.2 = 6.26 at Mythical; Ashen uniques median ~7.7, ranked-up uniques ~6.8). The set bonuses carry the full set past them."
-   },
-   "ashen": {
-    "about": "v87h (Scott t862u: Its Own Shadow far worse than his forged Shadechord). An Ashen unique gets what a forged original gets, plus a premium, so at the same rank it always beats its original. On drop and once on load (item.ashenFillV = version; lines seeded by the item's uid): fixed lines lifted to premium x lineLift.ranks[rank] of a top line AND to premium x the original's line (budgets compared); forged lines added up to the rank's line count (like Rank Up) aiming at premium x the rank's line budget; effect and capstone numbers (effectKeys, default the Ashen rules' effectScaleKeys) at least premium x the original's Forge-ranked numbers (js/ab-power.js effectMul, capped at effectFloorMax). Durations stay on the durationScale cap. Never lowers a number. enabled:false turns it off.",
-    "enabled": true,
-    "version": 1,
-    "premium": 1.12,
-    "beatOriginal": true,
-    "fill": true,
-    "effectFloor": true,
-    "effectFloorMax": 6
-   },
-   "themeLines": {
-    "about": "v88g (Scott t1040u): fill lines on uniques (Rank Up / capstone / Ashen fill to 6) and rolled set-piece lines lean toward the item's theme. items = affix groups per unique or set item id (an ashen_ id falls back to its original); otherwise the element from ABAwaken.theme picks a list (weapon or default). offTheme = chance a line is picked from the rest of the legal pool when on-theme lines are available. enabled:false = old uniform pick.",
-    "enabled": true,
-    "offTheme": 0.12,
-    "items": {
-     "kilntooth": [
-      "elempct",
-      "dot",
-      "crit",
-      "critdmg",
-      "ed",
-      "ias"
-     ]
-    },
-    "weapon": {
-     "fire": [
-      "elempct",
-      "fire",
-      "dot",
-      "ed",
-      "crit",
-      "critdmg",
-      "ias"
-     ],
-     "cold": [
-      "elempct",
-      "cold",
-      "ed",
-      "crit",
-      "critdmg",
-      "ias",
-      "ar"
-     ],
-     "lightning": [
-      "elempct",
-      "light",
-      "ed",
-      "crit",
-      "critdmg",
-      "ias",
-      "ar"
-     ],
-     "poison": [
-      "elempct",
-      "poison",
-      "dot",
-      "ed",
-      "crit",
-      "ias"
-     ],
-     "phys": [
-      "ed",
-      "phys",
-      "crit",
-      "critdmg",
-      "ias",
-      "ar",
-      "leech",
-      "str"
-     ]
-    },
-    "default": {
-     "fire": [
-      "elempct",
-      "fire",
-      "fres",
-      "crit",
-      "critdmg",
-      "ias",
-      "life",
-      "str"
-     ],
-     "cold": [
-      "elempct",
-      "cold",
-      "cres",
-      "crit",
-      "critdmg",
-      "ias",
-      "life",
-      "dex"
-     ],
-     "lightning": [
-      "elempct",
-      "light",
-      "lres",
-      "crit",
-      "critdmg",
-      "ias",
-      "life",
-      "ene"
-     ],
-     "poison": [
-      "elempct",
-      "poison",
-      "pres",
-      "dot",
-      "crit",
-      "ias",
-      "life",
-      "dex"
-     ],
-     "phys": [
-      "life",
-      "def",
+  "awaken": {
+    "slots": [
+      "weapon",
       "armor",
-      "allres",
-      "dr",
-      "regen",
-      "block",
-      "vit",
-      "str",
-      "thorns"
-     ]
+      "helm",
+      "offhand"
+    ],
+    "maxStageByRarity": {
+      "common": 0,
+      "magic": 0,
+      "rare": 0,
+      "elite": 1,
+      "epic": 1,
+      "legendary": 2,
+      "fabled": 3,
+      "mythical": 5
+    },
+    "stagePower": [
+      1,
+      1.12,
+      1.25,
+      1.45,
+      1.7,
+      2
+    ],
+    "stageNames": [
+      "Dormant",
+      "Stirring",
+      "Watching",
+      "Hungry",
+      "Ravenous",
+      "Awake"
+    ],
+    "artStage": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "ichorToStage": [
+      0,
+      400,
+      1200,
+      3200,
+      8000,
+      20000
+    ],
+    "ichorPerKill": {
+      "normal": 1,
+      "champion": 4,
+      "elite": 10,
+      "boss": 120,
+      "levelBonusPer10": 0.25
+    },
+    "gateMats": [
+      null,
+      {
+        "wake_oil": 1
+      },
+      {
+        "wake_oil": 2
+      },
+      {
+        "heart_cinder": 1,
+        "wake_oil": 3
+      },
+      {
+        "heart_cinder": 2,
+        "mimic_heart": 1
+      },
+      {
+        "mimic_heart": 3,
+        "gold": 50000
+      }
+    ],
+    "hunger": {
+      "fromStage": 3,
+      "max": 100,
+      "drainPerSecInCombat": [
+        0,
+        0,
+        0,
+        0.6,
+        1,
+        1.5
+      ],
+      "perKill": 4,
+      "perEliteKill": 15,
+      "starved": {
+        "selfDamagePctPerSec": 1,
+        "dropStages": 1,
+        "about": "At 0 Hunger the item bites: 1% max life per second and it fights one stage lower until fed."
+      },
+      "lethal": false,
+      "about": "From stage 3 each awakened item has a Hunger bar that drains in combat and fills on kills. At 0 it is Starved: it bites for 1% max life a second (never below 1 life) and fights one stage lower until fed."
+    },
+    "suppress": {
+      "free": true,
+      "raiseDelaySec": 6,
+      "outOfCombatToRaise": true,
+      "leashBonusPerStageSuppressed": {
+        "allResist": 3
+      }
+    },
+    "about": "Awaken (v84q): items in the 4 main slots earn Ichor from kills while worn, then finish each stage at the Bench with a gate cost. Stage art 1..5 reads data/awaken-art.json (per item), falling back to the item's normal icon. Folds the old Consume slot in (Remnants kept).",
+    "stageLines": [
+      "",
+      "Its best affix grows by 20%.",
+      "A hidden affix opens, themed to what the item does.",
+      "Its signature effect is 50% stronger. It starts to hunger.",
+      "It grows into its power (item power up again).",
+      "It moves on its own: Mimic Strike."
+    ],
+    "runewordMaxStage": 3,
+    "bestAffixBonus": 0.2,
+    "themeAffix": {
+      "weapon": {
+        "fire": {
+          "fireDamage": [
+            6,
+            12
+          ]
+        },
+        "cold": {
+          "coldDamage": [
+            5,
+            10
+          ]
+        },
+        "lightning": {
+          "lightningDamage": [
+            2,
+            16
+          ]
+        },
+        "poison": {
+          "poisonDamage": [
+            6,
+            14
+          ]
+        },
+        "phys": {
+          "attackRating": 60,
+          "life": 12
+        }
+      },
+      "default": {
+        "fire": {
+          "fireResist": 10,
+          "life": 18
+        },
+        "cold": {
+          "coldResist": 10,
+          "life": 18
+        },
+        "lightning": {
+          "lightningResist": 10,
+          "life": 18
+        },
+        "poison": {
+          "poisonResist": 10,
+          "life": 18
+        },
+        "phys": {
+          "defense": 20,
+          "life": 18
+        }
+      },
+      "items": {
+        "mereheart": {
+          "minionLife": 12
+        }
+      },
+      "itemsAbout": "v89g: per-uniqueId Stage 2 theme, used before the slot/element bag. Class weapons get a line that fits the class. Mereheart is Minion Life sized like one rolled line, not the phys Attack Rating + life bag (and not cold damage, even though the weapon has a cold line)."
+    },
+    "themeNames": {
+      "fire": "Ember",
+      "cold": "Rime",
+      "lightning": "Storm",
+      "poison": "Rot",
+      "phys": "Iron"
+    },
+    "mimicStrike": {
+      "everySec": 8,
+      "weaponPct": 3,
+      "range": 4.5,
+      "inCombatOnly": true,
+      "about": "v93x TTPC-244 (Scott t1744u/t1746u/t1747u): the 8 s timer runs while a hit landed either way within combatWindowSec (real zones, rifts, Test Grounds and the Training Dummy; never plain town) or a live awake foe stands within range (nearFoeCounts). Hunger and starving still use awaken.combatWindowSec and stay frozen in town, Test Grounds and on the dummy. The hit equals the card number (weaponPct x average weapon damage x core proc multiplier), tagged for the dummy readout.",
+      "combatWindowSec": 10,
+      "nearFoeCounts": true,
+      "tag": "Mimic Strike",
+      "fx": {
+        "radius": 1,
+        "t": 0.4,
+        "color": "#ff6a3c"
+      }
+    },
+    "combatWindowSec": 4,
+    "matDrops": {
+      "wake_oil": {
+        "elite": 0.01,
+        "champion": 0.003,
+        "boss": 1,
+        "minMlvl": 1
+      },
+      "heart_cinder": {
+        "boss": 0.5,
+        "elite": 0.0015,
+        "minMlvl": 20,
+        "riftPerTier": 0.0001
+      },
+      "mimic_heart": {
+        "boss": 0.25,
+        "elite": 0.0008,
+        "minMlvl": 45,
+        "eliteRiftFrom": 10,
+        "riftPerTier": 0.00005
+      }
+    },
+    "sleep": {
+      "fromStage": 5,
+      "about": "Put a stage-5 item to sleep for good: it leaves a Remnant (data/consume.json remnantMul) on the hero and goes back to Dormant, locked."
+    },
+    "consumeFold": {
+      "levelsPerStage": 4
+    },
+    "gateMatNames": {
+      "wake_oil": "Wake-Oil",
+      "heart_cinder": "Heart-Cinder",
+      "mimic_heart": "Mimic Heart",
+      "gold": "gold"
+    },
+    "craftLevelForStage": [
+      0,
+      0,
+      0,
+      0,
+      4,
+      6
+    ],
+    "groundArt": true,
+    "groundMaxPx": 64,
+    "groundArtAbout": "v84q1: ground drops use the item's awaken-stage art when it is already known (lazy, baked to groundMaxPx, cached per path). Falls back to the normal icon until the image is ready. Cheap: only items on the ground, one small canvas each.",
+    "testMax": {
+      "about": "v88f (Scott pt982u): STAGING-only test control. Adds a 'Max awaken (test)' button to each item card on the Bench Awaken page. It sets that item to its maximum stage (rank and item-level cap) with full Ichor and Hunger and clears Starved / asleep / dormant, so any main-slot item (a freshly generated Crackvow too) can be tried at full power without Wake-Oil or kills. Needs a STAGING build AND data/forge.json testKit.enabled, so it never shows on live. enabled:false hides it.",
+      "enabled": true,
+      "label": "Max awaken (test)",
+      "toast": "{name}: stage {stage} (max), Ichor full, fed.",
+      "none": "{name} cannot awaken (needs a weapon, body armor, helm or shield of Elite rank or better)."
+    },
+    "confirm": {
+      "about": "v88f (Scott pt982u): Bench Awaken spends gate materials and Sleep wipes an item's stage and Ichor, so each needs a second tap on the same button within windowSec seconds (the button turns into the confirm label first). Nothing changes on the first tap. Suppress and Wake + stay one tap (they only hold a stage back).",
+      "enabled": true,
+      "windowSec": 6,
+      "awaken": {
+        "label": "Confirm awaken",
+        "toast": "{name}: spends {cost}. Tap Confirm awaken to go ahead."
+      },
+      "sup-down": {
+        "label": "Confirm suppress",
+        "toast": "{name} fights one stage lower (its stage and Ichor are kept). Tap Confirm suppress to go ahead."
+      },
+      "sleep": {
+        "label": "Confirm sleep",
+        "toast": "{name} goes back to stage 0 and loses all its Ichor (a Remnant stays). Tap Confirm sleep to go ahead."
+      }
+    },
+    "clarity": {
+      "about": "v88f (Scott pt982u): plain words for how awakening works. An item earns Ichor only from kills while it is worn; each stage is finished separately at the Bench (gate cost); the bar shows every stage. toGo = Ichor still missing for the next stage while it fills; ready = the stage is full and waits for the Bench; toast and chip fire once when a worn item's stage becomes ready. Tokens: {n} Ichor, {stage} number, {name} stage name, {item} item name.",
+      "help": "Ichor comes only from kills while the item is worn. When the bar for a stage is full, finish that stage here and pay its gate cost. Every stage is finished separately. From Hungry on it must keep killing.",
+      "toGo": "{n} Ichor to Stage {stage} ({name})",
+      "ready": "Stage {stage} ready — finish at the Bench",
+      "readyBench": "Stage {stage} ready — tap Awaken",
+      "full": "Fully awake for its rank",
+      "cardLine": "{n} Ichor to Stage {stage}",
+      "cardReady": "ready at the Bench",
+      "cardFull": "",
+      "cardIlvl": "needs item level {ilvl}",
+      "cardFold": "Awake bonus included: {list}",
+      "cardFoldTagBest": "awake +{pct}%",
+      "cardFoldTagTheme": "awake {theme}",
+      "cardFoldTagBoth": "awake +{pct}%, {theme}",
+      "cardMimic": "Mimic Strike: every {every}s, {pct}% weapon damage ({n} {element}).",
+      "cardFoldBest": "best line +{pct}%",
+      "cardFoldTheme": "{theme} line",
+      "cardFoldLeash": "held-back bonus x{n}",
+      "cardAbout": "v89g (Scott, after stage-5 shot): item cards keep a bigger bubble row with the stage word only and a small muted Ichor line. Per-stage reward lines are never listed on the card (they already show in the stats / signature); the full breakdown stays on the Bench.",
+      "stages": "Stages",
+      "toast": "{item}: Stage {stage} ready. Finish it at the Bench.",
+      "chip": "{item}: Stage {stage} ready · Bench",
+      "chipMax": 2,
+      "rewardHead": "What each stage gives on this item (scaled for it)",
+      "rewardRow": "Stage {n} · {name}: {line}",
+      "rewardStat": "→ {stat}",
+      "rewardPower": "all its lines grow x{ratio} (item power x{from} → x{to})",
+      "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power for its slot; v88g: attributes ignore stage power and the stage 2 themed affix scales like a stage 0 rolled affix). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number."
+    },
+    "stagePowerBySlot": {
+      "about": "v88g (Scott t1014u): flatter awaken curve, split by slot. Weapons rise less because the weapon line multiplies every hit. Index = active stage 0-5.",
+      "weapon": [
+        1,
+        1.1,
+        1.2,
+        1.35,
+        1.55,
+        1.8
+      ],
+      "default": [
+        1,
+        1.12,
+        1.25,
+        1.45,
+        1.7,
+        2
+      ]
+    },
+    "stagePowerNote": "v88g: fallback only; the live curve is stagePowerBySlot (weapon / default). v84q-v88f was [1.0,1.3,1.7,2.3,3.1,4.3]."
+  },
+  "endgame": {
+    "riftTierHp": 1.16,
+    "riftTierDmg": 1.07,
+    "riftTiers": 100,
+    "riftCurve": {
+      "about": "v93o (rift ladder to 100, Tink): tiers 1-keepTo (30) keep the v88i-v91k curve exactly (riftTierHp 1.16 / riftTierDmg 1.07 a tier plus riftHpExtra / riftDmgExtra from T20). Above keepTo, monster life and damage = the T30 value x the per-tier growth of every segment passed (js/ab-power.js riftMul). boss = rift bosses, pack = every other monster. T31-70 is gentle (a P100 build climbs it), T71-100 is steep (T100 is for near-perfect builds; the top tiers may go uncleared). Sims: docs/RIFTS-v93o.md.",
+      "keepTo": 30,
+      "segments": [
+        {
+          "from": 31,
+          "to": 70,
+          "hp": {
+            "pack": 1.04,
+            "boss": 1.05
+          },
+          "dmg": {
+            "pack": 1.025,
+            "boss": 1.025
+          }
+        },
+        {
+          "from": 71,
+          "to": 100,
+          "hp": {
+            "pack": 1.055,
+            "boss": 1.06
+          },
+          "dmg": {
+            "pack": 1.06,
+            "boss": 1.06
+          }
+        }
+      ]
+    },
+    "riftFastClear": {
+      "about": "v87h (Scott t866u): a fast rift clear opens more than the next tier. steps: a clear in under `under` seconds opens `tiers` tiers above the one cleared (+1 is the normal rule), capped at riftTiers. The extra opening is kept on the ladder board (board.unlocked) so the best-tier record stays honest. toast: {tier}, {s} seconds, {n} tiers opened. enabled:false = always +1. v93o (100 tiers): a clear in under 10 s opens 5 tiers, so a strong hero is not made to replay trivial low tiers one by one on the way up the longer ladder.",
+      "enabled": true,
+      "steps": [
+        {
+          "under": 10,
+          "tiers": 5
+        },
+        {
+          "under": 15,
+          "tiers": 3
+        },
+        {
+          "under": 30,
+          "tiers": 2
+        }
+      ],
+      "toast": "Rift {tier} cleared in {s}s! +{n} tiers unlocked."
+    },
+    "difficultyAdd": {
+      "kindled": {
+        "hpMul": 2.5,
+        "dmgMul": 1.8
+      },
+      "whiteash": {
+        "hpMul": 6,
+        "dmgMul": 3
+      }
+    },
+    "about": "v93o: 100 tiers (riftCurve above T30); the last tier is a boss (bossEvery 4). v88b (Scott t920u): 32 tiers. v84q Ember Rift ladder (DESIGN.md 2d). Monster life x riftTierHp^T and damage x riftTierDmg^T on top of the level scale; the rift's monster level is riftMlvl.base + perTier x T, capped at riftMlvl.max so item levels stay in the campaign's range (power comes from the tier, not from ilvl). Bosses every bossEvery tiers (the 3 rift bosses cycle past T12). difficultyAdd replaces the Kindled / White Ash life and damage multipliers (data/content.json difficulties) while power is on.",
+    "riftMlvl": {
+      "base": 49,
+      "perTier": 1,
+      "max": 54
+    },
+    "bossEvery": 4,
+    "riftHpExtra": {
+      "about": "v88i: late-tier HP from fromTier onward (mul = perTier^(tier-fromTier), capped at maxMul). v88h applied x3.90 at T32 to every monster, which made elites/trash spongy and the boss a long, low-threat slog. Extra HP is now mostly on bosses (byRank.boss). Packs (normal/champion/elite, byRank.pack) are trimmed below the plain riftTierHp curve so a maxed L50 / Paragon 100 Pyre build kills T32 elites in about 3-5s and the T32 boss in about 12-15s (same loadout unawakened, boss about 35-45s). Early tiers unchanged. Player power is unchanged.",
+      "fromTier": 20,
+      "byRank": {
+        "boss": {
+          "about": "perTier 1.08 => x2.52 at T32 (12 steps from 20). Aimed at a 12-15s maxed T32 boss (unawakened about 35s, low end of 35-45; the maxed/unawakened power ratio does not comfortably reach both middles).",
+          "perTier": 1.08,
+          "maxMul": 4
+        },
+        "pack": {
+          "about": "perTier 0.934 => x0.44 at T32. Used for normal, champion and elite (anything that is not a boss). Elites target about 3-5s; trash dies faster.",
+          "perTier": 0.934
+        }
+      }
+    },
+    "riftDmgExtra": {
+      "about": "v88i: late-tier extra monster damage (mul = min(perTier^(tier-fromTier), maxMul)) from fromTier onward, on top of riftTierDmg. Tuned so a maxed T32 player is under real pressure: dangerous and survivable with dodging and heals, not a one-shot. Bosses use a higher curve than packs so a frenzied elite is scary but not a 2-second melt. Early tiers unchanged. maxMul keeps a hypothetical T50 from stacking unbounded extra (T50 still hits much harder than T32 because the base riftTierDmg curve keeps growing).",
+      "fromTier": 20,
+      "byRank": {
+        "boss": {
+          "about": "perTier 1.26, maxMul 12 => x12 at T32 (raw 1.26^12 is x16, capped). About 22% of a maxed Mara's life per boss swing, ~12s unhealed time-to-kill.",
+          "perTier": 1.26,
+          "maxMul": 12
+        },
+        "pack": {
+          "about": "perTier 1.20, maxMul 8 => x8 at T32. Elites hit hard (~25-30% life) but give a few seconds to dodge or drink, not a two-second melt.",
+          "perTier": 1.2,
+          "maxMul": 8
+        }
+      }
+    },
+    "riftDmgPast": {
+      "about": "v91k (Scott: the tank should start taking real damage from about T35 up while T32 stays comfortable). riftDmgExtra reaches its maxMul caps at T31 (packs x8, bosses x12), so above T32 monster damage only grew x1.07 a tier (riftTierDmg) while boss life grew about x1.25 a tier, and a Kiln's Due tank lost almost no life even at T40. Every monster (pack and boss) above afterTier now also hits perTier^(tier - afterTier) harder: x1.40 at T35, x1.57 at T36, x2.48 at T40 on top of the old curve. T32 and below are unchanged (js/ab-power.js riftDmgPast).",
+      "enabled": true,
+      "afterTier": 32,
+      "perTier": 1.12,
+      "aboutV93o": "v93o: only shapes tiers <= riftCurve.keepTo (30), where it is x1 (afterTier 32). Above T30 riftCurve decides."
+    },
+    "riftBossLife": {
+      "about": "v91k (Scott): even out the rift bosses that cycle past tier 12 (every bossEvery tiers: Cinder Maw, Bell Warden, Unbanked Shade). Their base life differs (level 54: Maw 960, Warden 1208, Shade 1476), so boss life jumped at T36 (Shade 4.04M, x2.9 over T32) and then barely grew to T40 (Maw 5.76M, x1.4) instead of rising smoothly. From fromTier up, each cycled rift boss's life is multiplied by ref base life / its own base life (js/ab-power.js riftBossLifeMul): Shade x0.818, Maw x1.258, Bell Warden x1. Damage, speed and skills are untouched. T32 (Bell Warden) is unchanged. Boss life after (map affix included): T28 0.55M, T32 1.39M, T36 3.31M, T40 7.25M, T44 12.67M.",
+      "enabled": true,
+      "fromTier": 13,
+      "ref": "bell_warden"
+    },
+    "riftReachFix": true,
+    "riftReachFixAbout": "v91k: after a rift is built, any monster standing where the hero cannot walk from the spawn (a walled-off pocket; about 1 rift in 11 before) is moved to the nearest tile the hero can reach (js/ab-move.js fixReach), so every rift can be cleared."
+  },
+  "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
+  "crafting": {
+    "about": "v84y Bench crafting (js/ab-forge.js). Every forge action except Rank Up spends Temper from the item (data/ui.json leui.temperSpend:true; labels in data/items.json temper). At 0 Temper it is Spent and those crafts can't run. Rank Up costs no Temper and, on a hit, adds temperGain and may grant a free affix for each newly opened slot. Affix caps are maxAffixesByRank, limited by maxAffixesByIlvl. Materials sit in the hero's wallet (player.craftMats, no bag space). Crafting XP from every Bench action; levels gate Hone T6/T7, Rank Up to Fabled/Mythical and Awaken stages 4-5. Uniques and set pieces have no Temper: only the unique range reroll works on them (costs no Temper).",
+    "materials": {
+      "ember_dust": {
+        "name": "Ember Dust",
+        "about": "Salvaged from Common and Magic gear."
+      },
+      "cinder_glass": {
+        "name": "Cinder Glass",
+        "about": "Salvaged from Rare, Elite and Epic gear."
+      },
+      "ichor_shard": {
+        "name": "Ichor Shards",
+        "about": "Salvaged from Legendary and better gear and uniques."
+      },
+      "charm_dust": {
+        "name": "Charm Dust",
+        "about": "Salvaged from charms by size and rarity (data/salvage-protect.json charmMat). Temporary name; Koto names later. Not used for crafting yet."
+      },
+      "rank_stone_1": {
+        "name": "Rank Stone I",
+        "about": "Raises an item to Rare, Elite or Epic."
+      },
+      "rank_stone_2": {
+        "name": "Rank Stone II",
+        "about": "Raises an Epic to Legendary."
+      },
+      "rank_stone_3": {
+        "name": "Rank Stone III",
+        "about": "Raises a Legendary to Fabled."
+      },
+      "rank_stone_4": {
+        "name": "Rank Stone IV",
+        "about": "Raises a Fabled to Mythical."
+      },
+      "mythic_ember": {
+        "name": "Mythic Ember",
+        "about": "Salvaged exclusively from Mythical items. Required to upgrade a Fabled item to Mythical."
+      }
+    },
+    "matOrder": [
+      "ember_dust",
+      "cinder_glass",
+      "ichor_shard",
+      "charm_dust",
+      "rank_stone_1",
+      "rank_stone_2",
+      "rank_stone_3",
+      "rank_stone_4",
+      "mythic_ember"
+    ],
+    "salvage": {
+      "byRank": {
+        "common": {
+          "ember_dust": [
+            1,
+            2
+          ]
+        },
+        "magic": {
+          "ember_dust": [
+            1,
+            3
+          ]
+        },
+        "rare": {
+          "cinder_glass": [
+            1,
+            1
+          ],
+          "ember_dust": [
+            1,
+            2
+          ]
+        },
+        "elite": {
+          "cinder_glass": [
+            1,
+            2
+          ]
+        },
+        "epic": {
+          "cinder_glass": [
+            2,
+            3
+          ]
+        },
+        "legendary": {
+          "ichor_shard": [
+            1,
+            1
+          ],
+          "cinder_glass": [
+            1,
+            2
+          ]
+        },
+        "fabled": {
+          "ichor_shard": [
+            1,
+            2
+          ],
+          "cinder_glass": [
+            2,
+            3
+          ]
+        },
+        "mythical": {
+          "ichor_shard": [
+            2,
+            4
+          ]
+        }
+      },
+      "unique": {
+        "ichor_shard": [
+          2,
+          3
+        ]
+      },
+      "set": {
+        "ichor_shard": [
+          1,
+          2
+        ]
+      },
+      "rankStoneChance": {
+        "legendary": {
+          "rank_stone_2": 0.1
+        },
+        "fabled": {
+          "rank_stone_3": 0.08
+        },
+        "mythical": {
+          "rank_stone_4": 0.04
+        }
+      },
+      "xp": 2,
+      "about": "Salvage turns bag gear and charms into materials. Socketed gems and runes come back. Bulk salvage skips locked items, uniques and sets.",
+      "reasons": {
+        "gear": "Only gear can be salvaged.",
+        "worn": "Take it off first.",
+        "pouch": "It's in your charm pouch.",
+        "consume": "That unique is being consumed.",
+        "locked": "It's locked.",
+        "bag": "Only items in your bag."
+      },
+      "mythicalMat": {
+        "id": "mythic_ember",
+        "amount": [
+          1,
+          1
+        ]
+      }
+    },
+    "temperCost": {
+      "hone": 4,
+      "reforge": 3,
+      "imbue": 6,
+      "rankUp": 0,
+      "rankUpFail": 0,
+      "punch": 3,
+      "seal": 1
+    },
+    "temperFoot": "Each action except Rank Up spends Temper from the item; at 0 it is Spent. Rank Up costs no Temper and adds Temper on a success.",
+    "hone": {
+      "cost": {
+        "low": {
+          "ember_dust": 3,
+          "gold": 200
+        },
+        "high": {
+          "cinder_glass": 2,
+          "gold": 800
+        }
+      },
+      "highFromTier": 4,
+      "craftLevelForTier": {
+        "6": 4,
+        "7": 6
+      },
+      "xp": 4,
+      "about": "Raise one affix one tier (T1-T7). If its group has a bigger affix the item level allows, it becomes that one; otherwise its numbers grow by stepPct (15%) of the pool values per hone. Capped by the item level's tier; T6/T7 need crafting level 4/6.",
+      "stepPct": 0.15,
+      "rng": {
+        "about": "v88k (from held v87i TTPC-108, kept): tier upgrades on Fabled and Mythical gear are a gamble. chance[rank][targetTier] = hit chance for a Hone to that tier (a missing tier or rank is certain). A miss spends the mats and Temper (crafting.temperCost.hone) and leaves the affix as it was; crafting XP is still earned. A hit grows the affix by a rolled step between stepMin and stepPct (15%) of its pool value instead of the flat 15%. enabled:false restores the old certain hone. Chance is the same for an unawakened or maxed item (hone is a craft rule, not combat).",
+        "enabled": true,
+        "chance": {
+          "fabled": {
+            "5": 0.85,
+            "6": 0.65,
+            "7": 0.45
+          },
+          "mythical": {
+            "4": 0.85,
+            "5": 0.7,
+            "6": 0.5,
+            "7": 0.3
+          }
+        },
+        "stepMin": 0.06,
+        "strings": {
+          "miss": "The hone slipped. {name} stays T{tier}.",
+          "chance": "{pct}%"
+        }
+      }
+    },
+    "reforge": {
+      "cost": {
+        "cinder_glass": 1,
+        "gold": 300
+      },
+      "xp": 3,
+      "about": "Reroll one affix into a different one the item can roll (same prefix/suffix side)."
+    },
+    "imbue": {
+      "cost": {
+        "cinder_glass": 2,
+        "ichor_shard": 1,
+        "gold": 1500
+      },
+      "xp": 6,
+      "about": "Add an affix, up to the cap for the rank and item level (maxAffixesByRank, limited by maxAffixesByIlvl). Imbue fills slots the item dropped without. A Rank Up that raises the cap grants a free affix for each new slot.",
+      "maxAffixes": {
+        "magic": 2,
+        "rare": 4,
+        "elite": 5,
+        "epic": 6,
+        "legendary": 6,
+        "fabled": 6,
+        "mythical": 6
+      },
+      "maxAffixesByRank": {
+        "magic": 2,
+        "rare": 4,
+        "elite": 5,
+        "epic": 6,
+        "legendary": 6,
+        "fabled": 6,
+        "mythical": 6
+      },
+      "maxAffixesByIlvl": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "maxAffixesByIlvlAbout": "Item level caps how many affixes an item can hold, on top of the rank cap. Levels 1-4 stay at 4 (what Act 1 drops already roll); 5-9 open a 5th; 10 and up open a 6th. Imbue and Rank Up never raise an item past this. Existing items that already have more keep them.",
+      "strings": {
+        "count": "Affixes {n} / {cap}",
+        "ilvlCap": "item level {ilvl} cap"
+      }
+    },
+    "rankUp": {
+      "stoneFor": {
+        "rare": "rank_stone_1",
+        "elite": "rank_stone_1",
+        "epic": "rank_stone_1",
+        "legendary": "rank_stone_2",
+        "fabled": "rank_stone_3",
+        "mythical": "rank_stone_4"
+      },
+      "chance": {
+        "rare": 1,
+        "elite": 0.85,
+        "epic": 0.75,
+        "legendary": 0.6,
+        "fabled": 0.35,
+        "mythical": 0.15
+      },
+      "gold": {
+        "rare": 300,
+        "elite": 800,
+        "epic": 1500,
+        "legendary": 4000,
+        "fabled": 12000,
+        "mythical": 40000
+      },
+      "craftLevelFor": {
+        "mythical": 6,
+        "fabled": 3
+      },
+      "xp": 10,
+      "about": "+1 rank with a Rank Stone and gold. A miss still spends the stone and the gold and keeps the item, but costs no Temper. A hit costs no Temper, adds temperGain to Temper and Temper max, and if the affix cap rises the item gains one random legal affix per newly opened slot (Imbue is only for slots it dropped without). Disabled when the rank-up would not raise the cap or item power (for example below item level 14, where the rarity bonus has not started).",
+      "temperGain": {
+        "rare": 10,
+        "elite": 10,
+        "epic": 10,
+        "legendary": 15,
+        "fabled": 15,
+        "mythical": 20
+      },
+      "strings": {
+        "to": "→ {name}",
+        "affixCap": "Affix cap {from} → {to}",
+        "affixCapSame": "Affix cap {n}",
+        "ilvlCap": "item level {ilvl} cap",
+        "freeAffix": "+{n} random affix",
+        "freeAffixes": "+{n} random affixes",
+        "power": "Item power ×{from} → ×{to}",
+        "powerSame": "Item power unchanged",
+        "awaken": "Awaken cap {from} → {to}",
+        "chance": "{pct}%",
+        "noGainRarity": "No gain at item level {ilvl}: rarity bonus starts at item level {fromIlvl}.",
+        "noGain": "No gain at item level {ilvl}."
+      },
+      "extraCost": {
+        "mythical": {
+          "mythic_ember": 1
+        }
+      }
+    },
+    "sockets": {
+      "punch": {
+        "cost": {
+          "cinder_glass": 2,
+          "gold": 500
+        },
+        "xp": 3
+      },
+      "seal": {
+        "cost": {
+          "ember_dust": 2,
+          "gold": 100
+        },
+        "xp": 1
+      },
+      "about": "Punch adds one socket up to the item's max; Seal removes one empty socket. Runewords work in any socketed item rarity (Common-Fabled, Set, Unique). Mythical items cap at 0-1 sockets. Not on finished runewords.",
+      "jewelrySlots": [
+        "ring",
+        "amulet"
+      ],
+      "caps": {
+        "about": "v94a socket caps: Mythicals (unique/ashen/normal) cap at 1 socket so capstone Mythicals cannot stack 2+ rune runewords. Non-Mythical uniques/sets take min(base maxSockets, caps.uniqueSet[slot]); jewelry takes caps.jewelry[slot]; Common-Fabled weapons/armor take base maxSockets.",
+        "uniqueSet": {
+          "weapon": 2,
+          "offhand": 2,
+          "armor": 2,
+          "helm": 1,
+          "gloves": 1,
+          "belt": 1,
+          "boots": 1
+        },
+        "jewelry": {
+          "ring": 1,
+          "amulet": 1
+        },
+        "mythical": 1
+      },
+      "text": {
+        "label": "Sockets",
+        "head": "{used} / {n} filled · max {max}",
+        "socketBtn": "Socket gem",
+        "gemsOnly": "Gems, runes, or runewords (Mythicals cap at 1 socket).",
+        "notGear": "Only gear takes sockets.",
+        "noSockets": "This item can't hold sockets.",
+        "atMax": "Already at this item's max ({max}).",
+        "mythicalCap": "Mythical items cap at {max} socket."
+      }
+    },
+    "rankUpFamily": {
+      "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold). v87h: the Mythical step is 3 Rank Stone IV (was 7; Stone IV was too grindy), so in stones it is now under a normal item's expected 6.7, but it still costs 30 Ichor Shards + 300000 gold.",
+      "kotoPolish": true,
+      "enabled": true,
+      "cost": {
+        "elite": {
+          "rank_stone_1": 2,
+          "ichor_shard": 3,
+          "gold": 2000
+        },
+        "epic": {
+          "rank_stone_1": 2,
+          "ichor_shard": 4,
+          "gold": 4000
+        },
+        "legendary": {
+          "rank_stone_2": 2,
+          "ichor_shard": 8,
+          "gold": 12000
+        },
+        "fabled": {
+          "rank_stone_3": 3,
+          "ichor_shard": 15,
+          "gold": 50000
+        },
+        "mythical": {
+          "rank_stone_4": 3,
+          "ichor_shard": 30,
+          "gold": 300000,
+          "mythic_ember": 1
+        }
+      },
+      "chance": {
+        "elite": 1,
+        "epic": 1,
+        "legendary": 1,
+        "fabled": 1,
+        "mythical": 1
+      },
+      "craftLevelFor": {
+        "fabled": 3,
+        "mythical": 6
+      },
+      "xp": 25,
+      "blendForged": true,
+      "lineFloor": {
+        "elite": 0.6,
+        "epic": 0.65,
+        "legendary": 0.75,
+        "fabled": 0.9,
+        "mythical": 1
+      },
+      "lineFloorMax": 8,
+      "forgedQ": {
+        "min": 0.35,
+        "max": 0.95
+      },
+      "forgedPickOf": 4,
+      "budgetMul": 1,
+      "effectMul": {
+        "mythical": 1.2
+      },
+      "strings": {
+        "title": "Rank Up",
+        "button": "Rank Up",
+        "note": "Keeps its name and stats. Certain, no Temper.",
+        "lines": "Stat lines {from} → {to}",
+        "linesSame": "Stat lines {n}",
+        "power": "Item power ×{from} → ×{to}",
+        "floor": "Weak stat lines lifted to {pct}% of a top {rank} line",
+        "awaken": "Awaken cap {from} → {to}",
+        "capstone": "Wakes the capstone: {name}",
+        "setBonus": "Set bonuses grow with the set's average rank",
+        "level": "{rank} needs crafting level {n}.",
+        "top": "Already the top rank.",
+        "off": "Uniques and set pieces keep their rank.",
+        "miss": "The rank didn't take. {name} is unchanged ({pct}% chance).",
+        "done": "{name} is now {rank}.",
+        "added": "New lines: {lines}.",
+        "woke": "Capstone awake: {name}."
+      }
+    },
+    "uniqueDrops": {
+      "about": "v87h. capstoneMythical (Scott t858u: 'make the capstones drop mythical'): the listed capstone uniques (the Fabled-base campaign/rift uniques, the intended best-in-slot items) always drop at Mythical with the capstone awake. On drop they get exactly what a Forge Rank Up from Fabled to Mythical gives (js/ab-forge.js famApplyRank: weak lines lifted to lineFloor.mythical, forged lines up to the Mythical line count, effectMul) and stay level-gated: the premium above Fabled is blended by item level (js/ab-budget.js, item.forgeRank.from = fabled, item.forgeRank.drop = 1). Existing Fabled copies are unchanged and can still be ranked up at the Forge. lineLift (Scott's call after v87f): naturally dropped uniques get the Rank Up weak-line lift at their own rank (ranks: share of a top pool line for that stat at the item's level on a normal item of that rank); never lowers a number; saved uniques get it on load (item.lineLiftV). enabled:false turns each off.",
+      "capstoneMythical": {
+        "dropWeight": 0.6,
+        "dropWeightAbout": "v88k (from held v87i TTPC-109, changed from 0.35): when a unique drops, a capstone unique is picked at this weight against 1 for any other unique (js/ab-lootpick.js pickUnique). 1 = as common as the rest. v87i's 0.35 made capstones about 3.7% of unique drops in a ~80-item pool, too scarce while the pool is still small and Scott is chasing items; 0.6 keeps them a bit rarer than other uniques (~6%) so new uniques have room without starving the capstone chase.",
+        "enabled": true,
+        "tier": "mythical",
+        "ids": [
+          "sallow_crown",
+          "unbanked_loop",
+          "banked_coal",
+          "pale_note",
+          "mawglass",
+          "stillbell",
+          "shadechord",
+          "kilntooth"
+        ],
+        "version": 1,
+        "upgradeSaved": true,
+        "upgradeSavedAbout": "v88a (Scott): every capstone stands at Mythical with full stat lines (6 at item level 10+) + effect + capstone. On load, a saved Fabled (or lower) capstone is raised to Mythical exactly as a capstone drop (level-gated, item.forgeRank.drop), and a Mythical one missing lines gets them (item.capFillV). false = saved Fabled copies stay Fabled for the Forge Rank Up."
+      },
+      "lineLift": {
+        "enabled": true,
+        "version": 1,
+        "ranks": {
+          "legendary": 0.75,
+          "fabled": 0.9,
+          "mythical": 1
+        },
+        "roll": {
+          "mythical": [
+            0.85,
+            1
+          ]
+        },
+        "rollAbout": "v88g (Scott t1040u): a Mythical unique's fixed lines land on a random 85-100% of the top pool line (per stat, seeded by item uid), not a flat 100%. Only new lifts use it; saved items keep their stored factors (never lowered; lineLift.version unchanged). Remove a rank to go back to the flat share."
+      },
+      "setLift": {
+        "about": "v88a (Scott: Pale Belt Mythical set vs Senn's Last Count, set lines looked unscaled by rank). Set pieces get the unique weak-line lift (lineLift.ranks) at mul x line strength: fixed set lines via item.lineFloor and rolled set lines scaled up to the same share of a top pool line at the item's level for its rank. On drop, after a Forge Rank Up, and once on load (item.setLiftV = version). Never lowers a number. enabled:false turns it off.",
+        "enabled": true,
+        "version": 1,
+        "mul": 0.85,
+        "capOfBudget": 0.87,
+        "capAbout": "a single set piece stays a bit below the unique: the lift stops when the piece's line score reaches capOfBudget x the rank's unique budget (0.87 x 7.2 = 6.26 at Mythical; Ashen uniques median ~7.7, ranked-up uniques ~6.8). The set bonuses carry the full set past them."
+      },
+      "ashen": {
+        "about": "v87h (Scott t862u: Its Own Shadow far worse than his forged Shadechord). An Ashen unique gets what a forged original gets, plus a premium, so at the same rank it always beats its original. On drop and once on load (item.ashenFillV = version; lines seeded by the item's uid): fixed lines lifted to premium x lineLift.ranks[rank] of a top line AND to premium x the original's line (budgets compared); forged lines added up to the rank's line count (like Rank Up) aiming at premium x the rank's line budget; effect and capstone numbers (effectKeys, default the Ashen rules' effectScaleKeys) at least premium x the original's Forge-ranked numbers (js/ab-power.js effectMul, capped at effectFloorMax). Durations stay on the durationScale cap. Never lowers a number. enabled:false turns it off.",
+        "enabled": true,
+        "version": 1,
+        "premium": 1.12,
+        "beatOriginal": true,
+        "fill": true,
+        "effectFloor": true,
+        "effectFloorMax": 6
+      },
+      "themeLines": {
+        "about": "v88g (Scott t1040u): fill lines on uniques (Rank Up / capstone / Ashen fill to 6) and rolled set-piece lines lean toward the item's theme. items = affix groups per unique or set item id (an ashen_ id falls back to its original); otherwise the element from ABAwaken.theme picks a list (weapon or default). offTheme = chance a line is picked from the rest of the legal pool when on-theme lines are available. enabled:false = old uniform pick.",
+        "enabled": true,
+        "offTheme": 0.12,
+        "items": {
+          "kilntooth": [
+            "elempct",
+            "dot",
+            "crit",
+            "critdmg",
+            "ed",
+            "ias"
+          ]
+        },
+        "weapon": {
+          "fire": [
+            "elempct",
+            "fire",
+            "dot",
+            "ed",
+            "crit",
+            "critdmg",
+            "ias"
+          ],
+          "cold": [
+            "elempct",
+            "cold",
+            "ed",
+            "crit",
+            "critdmg",
+            "ias",
+            "ar"
+          ],
+          "lightning": [
+            "elempct",
+            "light",
+            "ed",
+            "crit",
+            "critdmg",
+            "ias",
+            "ar"
+          ],
+          "poison": [
+            "elempct",
+            "poison",
+            "dot",
+            "ed",
+            "crit",
+            "ias"
+          ],
+          "phys": [
+            "ed",
+            "phys",
+            "crit",
+            "critdmg",
+            "ias",
+            "ar",
+            "leech",
+            "str"
+          ]
+        },
+        "default": {
+          "fire": [
+            "elempct",
+            "fire",
+            "fres",
+            "crit",
+            "critdmg",
+            "ias",
+            "life",
+            "str"
+          ],
+          "cold": [
+            "elempct",
+            "cold",
+            "cres",
+            "crit",
+            "critdmg",
+            "ias",
+            "life",
+            "dex"
+          ],
+          "lightning": [
+            "elempct",
+            "light",
+            "lres",
+            "crit",
+            "critdmg",
+            "ias",
+            "life",
+            "ene"
+          ],
+          "poison": [
+            "elempct",
+            "poison",
+            "pres",
+            "dot",
+            "crit",
+            "ias",
+            "life",
+            "dex"
+          ],
+          "phys": [
+            "life",
+            "def",
+            "armor",
+            "allres",
+            "dr",
+            "regen",
+            "block",
+            "vit",
+            "str",
+            "thorns"
+          ]
+        }
+      }
+    },
+    "uniqueReroll": {
+      "cost": {
+        "cinder_glass": 2,
+        "ichor_shard": 1,
+        "gold": 1000
+      },
+      "xp": 5,
+      "about": "Reroll one of a unique's ranged stats inside its range (js/ab-uroll.js). Uniques have no Temper, so this costs only materials."
+    },
+    "level": {
+      "xpToLevel": [
+        0,
+        0,
+        30,
+        80,
+        160,
+        280,
+        450,
+        700,
+        1000,
+        1400,
+        1900
+      ],
+      "max": 10,
+      "about": "Crafting XP from every Bench action (awaken 8). xpToLevel[n] is the total XP for level n."
+    },
+    "awakenXp": 8,
+    "matDrops": {
+      "rank_stone_1": {
+        "elite": 0.02,
+        "champion": 0.006,
+        "boss": 0.5
+      },
+      "rank_stone_2": {
+        "elite": 0.008,
+        "boss": 0.25,
+        "minMlvl": 20
+      },
+      "rank_stone_3": {
+        "elite": 0.003,
+        "boss": 0.12,
+        "minMlvl": 32
+      },
+      "rank_stone_4": {
+        "elite": 0.002,
+        "boss": 0.1,
+        "minMlvl": 44,
+        "about": "v87h: boss 0.05 -> 0.10, elite 0.001 -> 0.002 (Rank Stone IV was too grindy)."
+      },
+      "ember_dust": {
+        "normal": 0.02,
+        "champion": 0.1,
+        "elite": 0.3,
+        "boss": 1
+      },
+      "cinder_glass": {
+        "champion": 0.03,
+        "elite": 0.1,
+        "boss": 1,
+        "minMlvl": 8
+      }
+    },
+    "ranks": [
+      "common",
+      "magic",
+      "rare",
+      "elite",
+      "epic",
+      "legendary",
+      "fabled",
+      "mythical"
+    ],
+    "famAffixForge": {
+      "enabled": true,
+      "about": "v93x TTPC-243 (Scott t1738u/t1742u): Reforge and Hone work on the ROLLED lines (item.affixes) of uniques and set pieces, with the same material cost as normal items and no Temper. Fixed lines (fixedMods, unique effects, set bonuses, class weapons) stay locked. Power budget: a line may only be honed or reforged while the item's line score (forge famScore) stays within famBudget(rank) x (1 + budgetSlack); budgetSlack matches data/power-budget.json systemShares.hone. A reforge rolls up to reforgeTries times to fit, else the weakest try is trimmed to fit. Reforge never picks a stat the item already has as a fixed line.",
+      "budgetSlack": 0.15,
+      "reforgeTries": 8,
+      "text": {
+        "honeOnly": "Only rolled lines can be honed.",
+        "reforgeOnly": "Only rolled lines can be reforged.",
+        "budgetFull": "Line budget full ({cap} for {rank}).",
+        "rolledHead": "Rolled lines: Reforge / Hone (no Temper). Fixed lines stay locked.",
+        "noRolled": "No rolled lines to Reforge or Hone. Fixed lines stay locked.",
+        "setNoRanges": "Set pieces have no ranged stats to reroll."
+      }
     }
-   }
   },
-  "uniqueReroll": {
-   "cost": {
-    "cinder_glass": 2,
-    "ichor_shard": 1,
-    "gold": 1000
-   },
-   "xp": 5,
-   "about": "Reroll one of a unique's ranged stats inside its range (js/ab-uroll.js). Uniques have no Temper, so this costs only materials."
+  "runewords": {
+    "about": "v94a D4-style runewords (TTPC-111): runewords activate in ANY socketed item rarity (Common through Fabled, Set, or Unique) with matching slot and exact socket count, adding their exact printed stats and signature effect on top of the host item without wiping or downgrading host rank/affixes. Zero hidden host multipliers (ec293914). Runes are organized into Low (T1-T4, Lv 1-12), Mid (T5-T8, Lv 18-34), and High/Elder (T9-T12, Lv 40-50) tiers with clean level gating. Mythicals cap at 0-1 sockets.",
+    "tabLabel": "Runewords",
+    "how": "Put runes in any socketed item rarity (Common–Fabled, Set, or Unique) in the right order. Keeps all host stats and adds the runeword's exact printed bonuses on top. Mythicals cap at 1 socket. Runes can always be taken back out.",
+    "filters": [
+      [
+        "make",
+        "Can make now"
+      ],
+      [
+        "close",
+        "Close"
+      ],
+      [
+        "weapon",
+        "Weapon"
+      ],
+      [
+        "armor",
+        "Body / Shield"
+      ],
+      [
+        "elder",
+        "Elder"
+      ],
+      [
+        "all",
+        "All"
+      ],
+      [
+        "runes",
+        "Runes"
+      ]
+    ],
+    "elderMinMlvl": 40,
+    "elderLabel": "Elder",
+    "affixLoss": 2,
+    "drop": {
+      "normal": 0.05,
+      "pinnedWeight": 2,
+      "bossRunes": 2,
+      "bossMaxTier": 6,
+      "bossElderFromMlvl": 44,
+      "bossElderChance": 0.15
+    },
+    "where": {
+      "1": "Low (Lv 1+) · Act 1 monsters",
+      "2": "Low (Lv 2+) · Act 1 monsters",
+      "3": "Low (Lv 6+) · Act 1+ monsters",
+      "4": "Low (Lv 12+) · Act 1+ monsters",
+      "5": "Mid (Lv 18+) · Act 2+ monsters",
+      "6": "Mid (Lv 22+) · Act 2+ monsters, bosses",
+      "7": "Mid (Lv 28+) · Act 3+ monsters",
+      "8": "Mid (Lv 34+) · Act 3+ monsters",
+      "9": "High · Elder (Lv 40+) · monsters level 40+, rifts",
+      "10": "High · Elder (Lv 44+) · monsters level 42+, rifts",
+      "11": "High · Elder (Lv 47+) · monsters level 44+, rifts",
+      "12": "High · Elder (Lv 50+) · monsters level 46+, rifts",
+      "upgrade": "or 3 of the rune below in the Cube"
+    },
+    "signatures": {
+      "ashbrand": {
+        "name": "Brand Strike",
+        "type": "hit_burst",
+        "chance": 25,
+        "damage": 18,
+        "element": "fire",
+        "radius": 1.2
+      },
+      "hearthwall": {
+        "name": "Ember Ward",
+        "type": "low_life_shield",
+        "hpPct": 40,
+        "absorb": 45,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "glasspath": {
+        "name": "Glass Step",
+        "type": "haste_on_kill",
+        "move": 10,
+        "ias": 10,
+        "duration": 3
+      },
+      "coalfire": {
+        "name": "Coal Heart",
+        "type": "crit_ignite",
+        "damage": 24
+      },
+      "reedwalk": {
+        "name": "Reed Wake",
+        "type": "frost_on_hit",
+        "duration": 1.5
+      },
+      "briarbind": {
+        "name": "Briar Mark",
+        "type": "brand",
+        "stacks": 5,
+        "damage": 24,
+        "element": "poison"
+      },
+      "siltward": {
+        "name": "Silt Skin",
+        "type": "ward_on_hit",
+        "absorb": 6,
+        "absorbMax": 24,
+        "duration": 6
+      },
+      "lantern_oath": {
+        "name": "Lamp Light",
+        "type": "life_on_hit",
+        "heal": 5
+      },
+      "rootking": {
+        "name": "Root Rot",
+        "type": "execute",
+        "hpPct": 30,
+        "damage": 26,
+        "element": "poison"
+      },
+      "saltedge": {
+        "name": "Salt Spray",
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 12,
+        "element": "cold"
+      },
+      "bellnote": {
+        "name": "Bell Peal",
+        "type": "nth_strike",
+        "every": 5,
+        "damage": 20,
+        "element": "lightning"
+      },
+      "palestep": {
+        "name": "Pale Step",
+        "type": "freeze_attackers",
+        "duration": 1.5
+      },
+      "maelbank": {
+        "name": "Banked Fire",
+        "type": "kill_explode",
+        "damage": 30,
+        "element": "fire",
+        "radius": 1.6
+      },
+      "emberwake": {
+        "name": "Ember Wake",
+        "type": "hit_burst",
+        "chance": 25,
+        "damage": 20,
+        "element": "fire",
+        "radius": 1.3
+      },
+      "stillchord": {
+        "name": "Still Chord",
+        "type": "mana_on_kill",
+        "mana": 10
+      },
+      "kilnheart": {
+        "name": "Kiln Heart",
+        "type": "hit_burst",
+        "chance": 35,
+        "damage": 40,
+        "element": "fire",
+        "radius": 1.6
+      },
+      "ashen_vow": {
+        "name": "Vow of Ash",
+        "type": "thorns_nova",
+        "damage": 40,
+        "element": "fire",
+        "radius": 1.6
+      },
+      "last_ember": {
+        "name": "Last Ember",
+        "type": "kill_explode",
+        "damage": 60,
+        "element": "fire",
+        "radius": 2
+      }
+    },
+    "firstWord": {
+      "npcRole": "lye",
+      "minLevel": 2,
+      "runes": [
+        "an",
+        "bri"
+      ],
+      "base": "ashwood_knife",
+      "sockets": 2,
+      "word": "saltedge",
+      "rewardGold": 150,
+      "title": "A first word",
+      "offer": "Two runes and a knife with two holes. Put An first, then Bri. That spells Saltedge.",
+      "take": "Take the runes and knife",
+      "done": "You spelled your first word. The book has more of them.",
+      "track": "Put An, then Bri, in the 2-socket Ashwood Knife (Bench > Sockets)."
+    },
+    "socketTab": {
+      "label": "Sockets",
+      "help": "Tap a rune to put it in the next empty socket. Runes can always be taken back out."
+    },
+    "firstSetToast": "You hold every rune for {word}. Check the Runewords codex.",
+    "groundSockets": true,
+    "pinNote": "Pinned: its runes and bases get a mark in your bag, and its runes drop twice as often.",
+    "normalRankCap": null,
+    "sockLineWhen": "spelling",
+    "d4Style": true,
+    "tierLabels": {
+      "low": "Low",
+      "mid": "Mid",
+      "high": "High · Elder"
+    }
   },
-  "level": {
-   "xpToLevel": [
-    0,
-    0,
-    30,
-    80,
-    160,
-    280,
-    450,
-    700,
-    1000,
-    1400,
-    1900
-   ],
-   "max": 10,
-   "about": "Crafting XP from every Bench action (awaken 8). xpToLevel[n] is the total XP for level n."
+  "bench": {
+    "about": "v84q1: list icons on the Bench (Awaken, Salvage) match the compact doll slot for that item (weapon/offhand 58x116, armor 92x116, others 58x56). Forge/Sockets picker buttons use the same widths and a slightly shorter tall size (88px) so the tab's actions still fit on phone landscape. Stage art and rarity glow still draw. Sizes in px.",
+    "icon": {
+      "default": [
+        58,
+        56
+      ],
+      "slots": {
+        "weapon": [
+          58,
+          116
+        ],
+        "offhand": [
+          58,
+          116
+        ],
+        "armor": [
+          92,
+          116
+        ],
+        "helm": [
+          58,
+          56
+        ]
+      },
+      "pick": {
+        "default": [
+          58,
+          56
+        ],
+        "weapon": [
+          58,
+          88
+        ],
+        "offhand": [
+          58,
+          88
+        ],
+        "armor": [
+          68,
+          88
+        ],
+        "helm": [
+          58,
+          56
+        ]
+      }
+    }
   },
-  "awakenXp": 8,
-  "matDrops": {
-   "rank_stone_1": {
-    "elite": 0.02,
-    "champion": 0.006,
-    "boss": 0.5
-   },
-   "rank_stone_2": {
-    "elite": 0.008,
-    "boss": 0.25,
-    "minMlvl": 20
-   },
-   "rank_stone_3": {
-    "elite": 0.003,
-    "boss": 0.12,
-    "minMlvl": 32
-   },
-   "rank_stone_4": {
-    "elite": 0.002,
-    "boss": 0.1,
-    "minMlvl": 44,
-    "about": "v87h: boss 0.05 -> 0.10, elite 0.001 -> 0.002 (Rank Stone IV was too grindy)."
-   },
-   "ember_dust": {
-    "normal": 0.02,
-    "champion": 0.1,
-    "elite": 0.3,
-    "boss": 1
-   },
-   "cinder_glass": {
-    "champion": 0.03,
-    "elite": 0.1,
-    "boss": 1,
-    "minMlvl": 8
-   }
-  },
-  "ranks": [
-   "common",
-   "magic",
-   "rare",
-   "elite",
-   "epic",
-   "legendary",
-   "fabled",
-   "mythical"
+  "stageAttributeFactor": 0,
+  "stageAttributeNote": "v88g (Scott t1014u): attributes (str/dex/vit/ene) do not grow with awaken stage (0 = ignore stage power; 1 = full). Stops an awakened offhand or weapon from adding hundreds of Strength.",
+  "vitalStats": [
+    "life",
+    "mana",
+    "lifeRegen",
+    "lifeOnKill",
+    "manaOnKill"
   ],
-  "famAffixForge": {
-   "enabled": true,
-   "about": "v93x TTPC-243 (Scott t1738u/t1742u): Reforge and Hone work on the ROLLED lines (item.affixes) of uniques and set pieces, with the same material cost as normal items and no Temper. Fixed lines (fixedMods, unique effects, set bonuses, class weapons) stay locked. Power budget: a line may only be honed or reforged while the item's line score (forge famScore) stays within famBudget(rank) x (1 + budgetSlack); budgetSlack matches data/power-budget.json systemShares.hone. A reforge rolls up to reforgeTries times to fit, else the weakest try is trimmed to fit. Reforge never picks a stat the item already has as a fixed line.",
-   "budgetSlack": 0.15,
-   "reforgeTries": 8,
-   "text": {
-    "honeOnly": "Only rolled lines can be honed.",
-    "reforgeOnly": "Only rolled lines can be reforged.",
-    "budgetFull": "Line budget full ({cap} for {rank}).",
-    "rolledHead": "Rolled lines: Reforge / Hone (no Temper). Fixed lines stay locked.",
-    "noRolled": "No rolled lines to Reforge or Hone. Fixed lines stay locked.",
-    "setNoRanges": "Set pieces have no ranged stats to reroll."
-   }
-  }
- },
- "runewords": {
-  "about": "v84q runeword overhaul (power-notes/DESIGN.md 2e, js/ab-runes.js). Word stats (and rune stats in sockets) scale with the base's Item Power (js/ab-power.js). Normal words awaken to stage 3 at most (Fabled); Elder words (4 sockets, Elder runes Kel/Mor/Ost/Vael T9-12) may go on Mythical bases to stage 5. A runeword keeps its base's affixes but loses affixLoss affix slots for imbue.",
-  "tabLabel": "Runewords",
-  "how": "Put runes in a socketed item in the right order. The item needs exactly as many sockets as the word has runes, and the right slot. Runes can always be taken back out.",
-  "filters": [
-   [
-    "make",
-    "Can make now"
-   ],
-   [
-    "close",
-    "Close"
-   ],
-   [
-    "weapon",
-    "Weapon"
-   ],
-   [
-    "armor",
-    "Body / Shield"
-   ],
-   [
-    "elder",
-    "Elder"
-   ],
-   [
-    "all",
-    "All"
-   ],
-   [
-    "runes",
-    "Runes"
-   ]
-  ],
-  "elderMinMlvl": 40,
-  "elderLabel": "Elder",
-  "affixLoss": 2,
-  "drop": {
-   "normal": 0.05,
-   "pinnedWeight": 2,
-   "bossRunes": 2,
-   "bossMaxTier": 6,
-   "bossElderFromMlvl": 44,
-   "bossElderChance": 0.15
+  "vitalStatsAbout": "v94a (Scott t1904u): flat pool/sustain stats scale with levelPower x vitalRarityMul x vitalStage x budget instead of the 7x Mythical damage curve, preventing +1,475 Life / +737 Focus blowups on Mythical uniques like Unbanked Loop.",
+  "vitalRarityMul": {
+    "common": 1,
+    "magic": 1,
+    "rare": 1,
+    "elite": 1,
+    "epic": 1,
+    "legendary": 1.2,
+    "fabled": 1.4,
+    "mythical": 1.65
   },
-  "where": {
-   "1": "Act 1 monsters",
-   "2": "Act 1 monsters",
-   "3": "Act 1+ monsters",
-   "4": "Act 1+ monsters",
-   "5": "Act 2+ monsters",
-   "6": "Act 2+ monsters, bosses",
-   "7": "Act 3+ monsters",
-   "8": "Act 3+ monsters",
-   "9": "Elder: monsters level 40+, rifts",
-   "10": "Elder: monsters level 40+, rifts",
-   "11": "Elder: monsters level 40+, rifts",
-   "12": "Elder: monsters level 40+, rifts",
-   "upgrade": "or 3 of the rune below at the Bench box"
-  },
-  "signatures": {
-   "ashbrand": {
-    "name": "Brand Strike",
-    "type": "hit_burst",
-    "chance": 25,
-    "damage": 18,
-    "element": "fire",
-    "radius": 1.2
-   },
-   "hearthwall": {
-    "name": "Ember Ward",
-    "type": "low_life_shield",
-    "hpPct": 40,
-    "absorb": 45,
-    "cooldown": 12,
-    "duration": 6
-   },
-   "glasspath": {
-    "name": "Glass Step",
-    "type": "haste_on_kill",
-    "move": 10,
-    "ias": 10,
-    "duration": 3
-   },
-   "coalfire": {
-    "name": "Coal Heart",
-    "type": "crit_ignite",
-    "damage": 24
-   },
-   "reedwalk": {
-    "name": "Reed Wake",
-    "type": "frost_on_hit",
-    "duration": 1.5
-   },
-   "briarbind": {
-    "name": "Briar Mark",
-    "type": "brand",
-    "stacks": 5,
-    "damage": 24,
-    "element": "poison"
-   },
-   "siltward": {
-    "name": "Silt Skin",
-    "type": "ward_on_hit",
-    "absorb": 6,
-    "absorbMax": 24,
-    "duration": 6
-   },
-   "lantern_oath": {
-    "name": "Lamp Light",
-    "type": "life_on_hit",
-    "heal": 5
-   },
-   "rootking": {
-    "name": "Root Rot",
-    "type": "execute",
-    "hpPct": 30,
-    "damage": 26,
-    "element": "poison"
-   },
-   "saltedge": {
-    "name": "Salt Spray",
-    "type": "nth_strike",
-    "every": 4,
-    "damage": 12,
-    "element": "cold"
-   },
-   "bellnote": {
-    "name": "Bell Peal",
-    "type": "nth_strike",
-    "every": 5,
-    "damage": 20,
-    "element": "lightning"
-   },
-   "palestep": {
-    "name": "Pale Step",
-    "type": "freeze_attackers",
-    "duration": 1.5
-   },
-   "maelbank": {
-    "name": "Banked Fire",
-    "type": "kill_explode",
-    "damage": 30,
-    "element": "fire",
-    "radius": 1.6
-   },
-   "emberwake": {
-    "name": "Ember Wake",
-    "type": "hit_burst",
-    "chance": 25,
-    "damage": 20,
-    "element": "fire",
-    "radius": 1.3
-   },
-   "stillchord": {
-    "name": "Still Chord",
-    "type": "mana_on_kill",
-    "mana": 10
-   },
-   "kilnheart": {
-    "name": "Kiln Heart",
-    "type": "hit_burst",
-    "chance": 35,
-    "damage": 40,
-    "element": "fire",
-    "radius": 1.6
-   },
-   "ashen_vow": {
-    "name": "Vow of Ash",
-    "type": "thorns_nova",
-    "damage": 40,
-    "element": "fire",
-    "radius": 1.6
-   },
-   "last_ember": {
-    "name": "Last Ember",
-    "type": "kill_explode",
-    "damage": 60,
-    "element": "fire",
-    "radius": 2.0
-   }
-  },
-  "firstWord": {
-   "npcRole": "lye",
-   "minLevel": 2,
-   "runes": [
-    "an",
-    "bri"
-   ],
-   "base": "ashwood_knife",
-   "sockets": 2,
-   "word": "saltedge",
-   "rewardGold": 150,
-   "title": "A first word",
-   "offer": "Two runes and a knife with two holes. Put An first, then Bri. That spells Saltedge.",
-   "take": "Take the runes and knife",
-   "done": "You spelled your first word. The book has more of them.",
-   "track": "Put An, then Bri, in the 2-socket Ashwood Knife (Bench > Sockets)."
-  },
-  "socketTab": {
-   "label": "Sockets",
-   "help": "Tap a rune to put it in the next empty socket. Runes can always be taken back out."
-  },
-  "firstSetToast": "You hold every rune for {word}. Check the Runewords codex.",
-  "groundSockets": true,
-  "pinNote": "Pinned: its runes and bases get a mark in your bag, and its runes drop twice as often.",
-  "normalRankCap": "fabled",
-  "sockLineWhen": "spelling"
- },
- "bench": {
-  "about": "v84q1: list icons on the Bench (Awaken, Salvage) match the compact doll slot for that item (weapon/offhand 58x116, armor 92x116, others 58x56). Forge/Sockets picker buttons use the same widths and a slightly shorter tall size (88px) so the tab's actions still fit on phone landscape. Stage art and rarity glow still draw. Sizes in px.",
-  "icon": {
-   "default": [
-    58,
-    56
-   ],
-   "slots": {
-    "weapon": [
-     58,
-     116
-    ],
-    "offhand": [
-     58,
-     116
-    ],
-    "armor": [
-     92,
-     116
-    ],
-    "helm": [
-     58,
-     56
-    ]
-   },
-   "pick": {
-    "default": [
-     58,
-     56
-    ],
-    "weapon": [
-     58,
-     88
-    ],
-    "offhand": [
-     58,
-     88
-    ],
-    "armor": [
-     68,
-     88
-    ],
-    "helm": [
-     58,
-     56
-    ]
-   }
-  }
- },
- "stageAttributeFactor": 0,
- "stageAttributeNote": "v88g (Scott t1014u): attributes (str/dex/vit/ene) do not grow with awaken stage (0 = ignore stage power; 1 = full). Stops an awakened offhand or weapon from adding hundreds of Strength."
+  "stageVitalFactor": 0.25
 }

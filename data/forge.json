@@ -740,7 +740,7 @@
     "salvAskWorn": "Are you sure? Salvage {name}?",
     "wornOff": "Take it off first.",
     "inPouch": "It's in your charm pouch.",
-    "salvWarn": "It will be destroyed. Runes in its sockets come back.",
+    "salvWarn": "It will be destroyed. Gems and runes in its sockets come back.",
     "salvGet": "You get:",
     "salvYes": "Salvage it",
     "cancel": "Cancel",

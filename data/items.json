@@ -1,7 +1,54 @@
 {
-  "affixRoll": {"about": "v86 (bug: two identical Elite belts). Every newly rolled affix rolls its value inside its tier: roll is picked between min and max and stored on the affix (roll), then applied to the table numbers (whole numbers stay whole, never below 1; decimals keep one place; skill grants are never scaled). max is 1 so the table value stays the top of the tier and the power budget (tests/power_budget.py, which models table values) cannot be exceeded. Hone keeps the roll (honeMul x roll). Affixes saved before v86 have no roll and keep their numbers. The belt pool also gained defense (of_stone), the three resists (amber, pale, arc, of_embers) and mana (vivid): it had only life, regen, Strength and Vitality, so a 4-affix belt had about 9 possible outcomes.", "enabled": true, "min": 0.8, "max": 1.0},
-  "temper": {"about": "v84y Temper (TTPC-80). temperMax = base[rank] + round(ilvl * perIlvl) + a stable jitter of -jitter..+jitter from the item's id; temper starts full. Uniques and set pieces have none. On a successful Rank Up the item also gains crafting.rankUp.temperGain (js/ab-forge.js). version stamps the formula so old saves top up (spent Temper is kept; never reduced). Names are Koto's; labels were changed so empty Temper is Spent, never Set.","version": 2,"name": "Temper","spentLabel": "Spent","need": "Needs {need} Temper ({left} left).","none": "No Temper left.","help": "How much more working this piece can take. Each craft spends some. At 0 it is Spent and those crafts can't run. Rank Up costs no Temper and adds Temper when it succeeds.","base": {"common": 28,"magic": 32,"rare": 36,"elite": 40,"epic": 44,"legendary": 48,"fabled": 52,"mythical": 56},"perIlvl": 1.2,"jitter": 2, "rankRoll": {"about": "v88k (from held v87i TTPC-108, kept with a tighter Mythical range): Temper on a new Fabled or Mythical piece is rolled, not fixed. temperMax = the formula above x a roll between lo and hi, stable per item (from its id, so a reload never rerolls it). Only new stamps roll; old items are never reduced. A missing rank keeps the formula. Mythical was 0.55-1.35 in v87i (too swingy on a baseline); v88k uses 0.75-1.25 so a new Mythical is not starved of crafts.", "fabled": [0.8, 1.2], "mythical": [0.75, 1.25]}},
-  "ashmarks": {"about": "le-ui step 17 (UI-SPEC 5.3): uniques and set pieces roll 0-4 empty Ashmarks at drop with these weights; display only in Phase 2.", "name": "Ashmarks", "help": "Empty marks on this unique. Each one can hold an affix taken from gear you consume.", "weights": [50, 30, 14, 5, 1]},
+  "affixRoll": {
+    "about": "v86 (bug: two identical Elite belts). Every newly rolled affix rolls its value inside its tier: roll is picked between min and max and stored on the affix (roll), then applied to the table numbers (whole numbers stay whole, never below 1; decimals keep one place; skill grants are never scaled). max is 1 so the table value stays the top of the tier and the power budget (tests/power_budget.py, which models table values) cannot be exceeded. Hone keeps the roll (honeMul x roll). Affixes saved before v86 have no roll and keep their numbers. The belt pool also gained defense (of_stone), the three resists (amber, pale, arc, of_embers) and mana (vivid): it had only life, regen, Strength and Vitality, so a 4-affix belt had about 9 possible outcomes.",
+    "enabled": true,
+    "min": 0.8,
+    "max": 1
+  },
+  "temper": {
+    "about": "v84y Temper (TTPC-80). temperMax = base[rank] + round(ilvl * perIlvl) + a stable jitter of -jitter..+jitter from the item's id; temper starts full. Uniques and set pieces have none. On a successful Rank Up the item also gains crafting.rankUp.temperGain (js/ab-forge.js). version stamps the formula so old saves top up (spent Temper is kept; never reduced). Names are Koto's; labels were changed so empty Temper is Spent, never Set.",
+    "version": 2,
+    "name": "Temper",
+    "spentLabel": "Spent",
+    "need": "Needs {need} Temper ({left} left).",
+    "none": "No Temper left.",
+    "help": "How much more working this piece can take. Each craft spends some. At 0 it is Spent and those crafts can't run. Rank Up costs no Temper and adds Temper when it succeeds.",
+    "base": {
+      "common": 28,
+      "magic": 32,
+      "rare": 36,
+      "elite": 40,
+      "epic": 44,
+      "legendary": 48,
+      "fabled": 52,
+      "mythical": 56
+    },
+    "perIlvl": 1.2,
+    "jitter": 2,
+    "rankRoll": {
+      "about": "v88k (from held v87i TTPC-108, kept with a tighter Mythical range): Temper on a new Fabled or Mythical piece is rolled, not fixed. temperMax = the formula above x a roll between lo and hi, stable per item (from its id, so a reload never rerolls it). Only new stamps roll; old items are never reduced. A missing rank keeps the formula. Mythical was 0.55-1.35 in v87i (too swingy on a baseline); v88k uses 0.75-1.25 so a new Mythical is not starved of crafts.",
+      "fabled": [
+        0.8,
+        1.2
+      ],
+      "mythical": [
+        0.75,
+        1.25
+      ]
+    }
+  },
+  "ashmarks": {
+    "about": "le-ui step 17 (UI-SPEC 5.3): uniques and set pieces roll 0-4 empty Ashmarks at drop with these weights; display only in Phase 2.",
+    "name": "Ashmarks",
+    "help": "Empty marks on this unique. Each one can hold an affix taken from gear you consume.",
+    "weights": [
+      50,
+      30,
+      14,
+      5,
+      1
+    ]
+  },
   "slotNames": {
     "dagger": "Dagger",
     "sword": "Sword",
@@ -17,7 +64,8 @@
     "shield": "Shield",
     "focus": "Focus",
     "ring": "Ring",
-    "amulet": "Amulet"
+    "amulet": "Amulet",
+    "wand": "Wand"
   },
   "itemBasesNote": "v85 TTPC-84: the last 24 bases (band sturdy L15 / fine L25 / ornate L40, names by Koto r11) are level-gated by ilvl+reqLevel (ABLootPick baseWindow picks near the top base under the item level). Defense is the old top base x1.08/1.16/1.25 only, because item defense is already scaled by level power x rarity. `look` is the hero armor/helm look (js/ab-heroreal.js falls back to it). Rings/amulets copy the plain ring/amulet, gated only.",
   "itemBases": [
@@ -108,6 +156,89 @@
         "fireDamage": [
           2,
           5
+        ],
+        "energy": 3
+      }
+    },
+    {
+      "id": "spire_wand",
+      "name": "Spire Wand",
+      "kind": "wand",
+      "slot": "weapon",
+      "hands": 1,
+      "w": 1,
+      "h": 2,
+      "dmg": [
+        6,
+        12
+      ],
+      "aps": 1.38,
+      "range": 6.2,
+      "ranged": true,
+      "reqLevel": 36,
+      "ilvl": 36,
+      "reqStr": 0,
+      "reqDex": 0,
+      "dur": 32,
+      "maxSockets": 3,
+      "band": "ornate",
+      "implicit": {
+        "energy": 10,
+        "elementalDamagePercent": 16
+      }
+    },
+    {
+      "id": "glass_wand",
+      "name": "Glassmere Wand",
+      "kind": "wand",
+      "slot": "weapon",
+      "hands": 1,
+      "w": 1,
+      "h": 2,
+      "dmg": [
+        4,
+        9
+      ],
+      "aps": 1.36,
+      "range": 6.2,
+      "ranged": true,
+      "reqLevel": 18,
+      "ilvl": 18,
+      "reqStr": 0,
+      "reqDex": 0,
+      "dur": 28,
+      "maxSockets": 2,
+      "band": "sturdy",
+      "implicit": {
+        "energy": 6,
+        "elementalDamagePercent": 10
+      }
+    },
+    {
+      "id": "reed_wand",
+      "name": "Reed Wand",
+      "kind": "wand",
+      "slot": "weapon",
+      "hands": 1,
+      "w": 1,
+      "h": 2,
+      "dmg": [
+        2,
+        5
+      ],
+      "aps": 1.35,
+      "range": 6.2,
+      "ranged": true,
+      "reqLevel": 1,
+      "ilvl": 1,
+      "reqStr": 0,
+      "reqDex": 0,
+      "dur": 24,
+      "maxSockets": 2,
+      "implicit": {
+        "coldDamage": [
+          1,
+          3
         ],
         "energy": 3
       }
@@ -912,6 +1043,68 @@
       "ilvl": 40,
       "reqLevel": 40,
       "band": "ornate"
+    },
+    {
+      "id": "reed_orb",
+      "name": "Reed Orb",
+      "kind": "focus",
+      "slot": "offhand",
+      "hands": 1,
+      "w": 2,
+      "h": 2,
+      "reqLevel": 1,
+      "ilvl": 1,
+      "reqStr": 0,
+      "dur": 18,
+      "maxSockets": 2,
+      "implicit": {
+        "energy": 3,
+        "manaRegen": 0.4
+      },
+      "about": "v94a: universal caster off-hand, early tier. Pairs with the 1-handed Reed Wand. No defense, no block. Any class that can hold a 1-handed weapon can wear it."
+    },
+    {
+      "id": "glassmere_orb",
+      "name": "Glassmere Orb",
+      "kind": "focus",
+      "slot": "offhand",
+      "hands": 1,
+      "w": 2,
+      "h": 2,
+      "reqLevel": 18,
+      "ilvl": 18,
+      "reqStr": 0,
+      "dur": 22,
+      "maxSockets": 2,
+      "band": "sturdy",
+      "implicit": {
+        "energy": 6,
+        "elementalDamagePercent": 8,
+        "castSpeed": 5
+      },
+      "about": "v94a: universal caster off-hand, mid tier. Pairs with the Glassmere Wand."
+    },
+    {
+      "id": "spire_grimoire",
+      "name": "Spire Grimoire",
+      "kind": "focus",
+      "slot": "offhand",
+      "hands": 1,
+      "w": 2,
+      "h": 2,
+      "reqLevel": 36,
+      "ilvl": 36,
+      "reqStr": 0,
+      "dur": 26,
+      "maxSockets": 3,
+      "band": "ornate",
+      "implicit": {
+        "energy": 9,
+        "elementalDamagePercent": 12,
+        "castSpeed": 8,
+        "manaRegen": 0.6
+      },
+      "about": "v94a: universal caster off-hand, endgame tier. Pairs with the Spire Wand."
     }
   ],
   "affixNames": {
@@ -967,7 +1160,26 @@
           "ash_strike": 1
         }
       },
-      "ranges": {"enhancedDamage": [33, 47], "fireDamage": [[4, 6], [10, 14]], "attackSpeed": [8, 12]},
+      "ranges": {
+        "enhancedDamage": [
+          33,
+          47
+        ],
+        "fireDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            10,
+            14
+          ]
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ]
+      },
       "flavor": "Warmed each dawn in the public kiln until the steel remembered fire.",
       "baseRarity": "epic",
       "effect": {
@@ -995,7 +1207,24 @@
         "defense": 10,
         "moveSpeed": 8
       },
-      "ranges": {"life": [25, 35], "allResist": [8, 12], "defense": [8, 12], "moveSpeed": [7, 9]},
+      "ranges": {
+        "life": [
+          25,
+          35
+        ],
+        "allResist": [
+          8,
+          12
+        ],
+        "defense": [
+          8,
+          12
+        ],
+        "moveSpeed": [
+          7,
+          9
+        ]
+      },
       "flavor": "The watch cap from the last shift on the Spire stair.",
       "baseRarity": "epic",
       "effect": {
@@ -1022,7 +1251,20 @@
         "fireResist": 22,
         "life": 16
       },
-      "ranges": {"moveSpeed": [17, 23], "fireResist": [18, 26], "life": [13, 19]},
+      "ranges": {
+        "moveSpeed": [
+          17,
+          23
+        ],
+        "fireResist": [
+          18,
+          26
+        ],
+        "life": [
+          13,
+          19
+        ]
+      },
       "flavor": "Soot baked into the seams. The floor never quite burns.",
       "baseRarity": "epic",
       "effect": {
@@ -1047,7 +1289,24 @@
         "life": 22,
         "fireResist": 10
       },
-      "ranges": {"defense": [23, 33], "thorns": [10, 14], "life": [18, 26], "fireResist": [8, 12]},
+      "ranges": {
+        "defense": [
+          23,
+          33
+        ],
+        "thorns": [
+          10,
+          14
+        ],
+        "life": [
+          18,
+          26
+        ],
+        "fireResist": [
+          8,
+          12
+        ]
+      },
       "flavor": "Hung for years on a broken beam, and still keeping watch.",
       "baseRarity": "epic",
       "effect": {
@@ -1072,7 +1331,20 @@
         "lifeRegen": 1.3,
         "magicFind": 10
       },
-      "ranges": {"vitality": [4, 6], "life": [15, 21], "magicFind": [8, 12]},
+      "ranges": {
+        "vitality": [
+          4,
+          6
+        ],
+        "life": [
+          15,
+          21
+        ],
+        "magicFind": [
+          8,
+          12
+        ]
+      },
       "flavor": "Senn says it counts fair. Count it yourself.",
       "baseRarity": "epic",
       "effect": {
@@ -1098,7 +1370,30 @@
           9
         ]
       },
-      "ranges": {"critChance": [7, 9], "attackSpeed": [12, 18], "dexterity": [7, 9], "coldDamage": [[3, 5], [7, 11]]},
+      "ranges": {
+        "critChance": [
+          7,
+          9
+        ],
+        "attackSpeed": [
+          12,
+          18
+        ],
+        "dexterity": [
+          7,
+          9
+        ],
+        "coldDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            11
+          ]
+        ]
+      },
       "flavor": "A thin glass promise. You can see through it.",
       "baseRarity": "epic",
       "effect": {
@@ -1129,7 +1424,30 @@
         ],
         "life": 22
       },
-      "ranges": {"energy": [8, 12], "fireResist": [21, 29], "fireDamage": [[3, 5], [7, 11]], "life": [18, 26]},
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "fireResist": [
+          21,
+          29
+        ],
+        "fireDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            11
+          ]
+        ],
+        "life": [
+          18,
+          26
+        ]
+      },
       "flavor": "The collar cracked when the tyrant did. The heat stayed.",
       "baseRarity": "legendary",
       "effect": {
@@ -1160,7 +1478,30 @@
         "attackSpeed": 12,
         "dexterity": 4
       },
-      "ranges": {"enhancedDamage": [23, 33], "poisonDamage": [[3, 5], [7, 11]], "attackSpeed": [10, 14], "dexterity": [3, 5]},
+      "ranges": {
+        "enhancedDamage": [
+          23,
+          33
+        ],
+        "poisonDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            11
+          ]
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "dexterity": [
+          3,
+          5
+        ]
+      },
       "flavor": "Snapped from a snare that had already caught something. The sap never dried.",
       "baseRarity": "epic",
       "effect": {
@@ -1187,7 +1528,20 @@
         "magicFind": 8,
         "energy": 3
       },
-      "ranges": {"mana": [15, 21], "fireResist": [10, 14], "magicFind": [7, 9]},
+      "ranges": {
+        "mana": [
+          15,
+          21
+        ],
+        "fireResist": [
+          10,
+          14
+        ],
+        "magicFind": [
+          7,
+          9
+        ]
+      },
       "flavor": "A hood scorched from the inside, as if a small fire had lived there and left.",
       "baseRarity": "epic",
       "effect": {
@@ -1211,7 +1565,20 @@
         "coldResist": 14,
         "dexterity": 4
       },
-      "ranges": {"moveSpeed": [13, 19], "coldResist": [12, 16], "dexterity": [3, 5]},
+      "ranges": {
+        "moveSpeed": [
+          13,
+          19
+        ],
+        "coldResist": [
+          12,
+          16
+        ],
+        "dexterity": [
+          3,
+          5
+        ]
+      },
       "flavor": "The salt ate the stitching and then, politely, held the boot together anyway.",
       "baseRarity": "epic",
       "effect": {
@@ -1235,7 +1602,16 @@
         "attackRating": 24,
         "lifeLeech": 3
       },
-      "ranges": {"attackSpeed": [12, 16], "attackRating": [20, 28]},
+      "ranges": {
+        "attackSpeed": [
+          12,
+          16
+        ],
+        "attackRating": [
+          20,
+          28
+        ]
+      },
       "flavor": "Wrapped for a watch that ended at dawn. The grip stayed warm.",
       "baseRarity": "epic",
       "effect": {
@@ -1263,7 +1639,30 @@
         "strength": 8,
         "life": 16
       },
-      "ranges": {"enhancedDamage": [30, 42], "fireDamage": [[5, 7], [12, 16]], "strength": [7, 9], "life": [13, 19]},
+      "ranges": {
+        "enhancedDamage": [
+          30,
+          42
+        ],
+        "fireDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "strength": [
+          7,
+          9
+        ],
+        "life": [
+          13,
+          19
+        ]
+      },
       "flavor": "Sworn on the public kiln. The oath cracked. The maul did not.",
       "baseRarity": "epic",
       "effect": {
@@ -1297,7 +1696,30 @@
           "reed_bolt": 1
         }
       },
-      "ranges": {"enhancedDamage": [20, 28], "coldDamage": [[3, 5], [8, 12]], "attackRating": [30, 42], "energy": [5, 7]},
+      "ranges": {
+        "enhancedDamage": [
+          20,
+          28
+        ],
+        "coldDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            8,
+            12
+          ]
+        ],
+        "attackRating": [
+          30,
+          42
+        ],
+        "energy": [
+          5,
+          7
+        ]
+      },
       "flavor": "Strung with a reed from the mere. It hums when the air is wet.",
       "baseRarity": "epic",
       "effect": {
@@ -1310,7 +1732,7 @@
         "damage": 20,
         "element": "cold",
         "chains": 1,
-        "radius": 2.0
+        "radius": 2
       }
     },
     {
@@ -1330,7 +1752,30 @@
           "hush": 2
         }
       },
-      "ranges": {"energy": [7, 9], "mana": [20, 28], "lightningDamage": [[3, 3], [7, 9]], "castSpeed": [7, 9]},
+      "ranges": {
+        "energy": [
+          7,
+          9
+        ],
+        "mana": [
+          20,
+          28
+        ],
+        "lightningDamage": [
+          [
+            3,
+            3
+          ],
+          [
+            7,
+            9
+          ]
+        ],
+        "castSpeed": [
+          7,
+          9
+        ]
+      },
       "flavor": "The galleries asked for quiet. The staff agreed, and then it did not.",
       "baseRarity": "epic",
       "effect": {
@@ -1355,7 +1800,24 @@
         "allResist": 8,
         "critChance": 4
       },
-      "ranges": {"enhancedDamage": [28, 40], "attackSpeed": [10, 14], "allResist": [7, 9], "critChance": [3, 5]},
+      "ranges": {
+        "enhancedDamage": [
+          28,
+          40
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "allResist": [
+          7,
+          9
+        ],
+        "critChance": [
+          3,
+          5
+        ]
+      },
       "flavor": "A watch blade left point-down in a cracked step. It is still on duty.",
       "baseRarity": "epic",
       "effect": {
@@ -1387,7 +1849,30 @@
         "life": 28,
         "thorns": 6
       },
-      "ranges": {"enhancedDamage": [35, 49], "fireDamage": [[7, 9], [15, 21]], "life": [23, 33], "thorns": [5, 7]},
+      "ranges": {
+        "enhancedDamage": [
+          35,
+          49
+        ],
+        "fireDamage": [
+          [
+            7,
+            9
+          ],
+          [
+            15,
+            21
+          ]
+        ],
+        "life": [
+          23,
+          33
+        ],
+        "thorns": [
+          5,
+          7
+        ]
+      },
       "flavor": "Used to pin a kiln door that would not stay shut. The door lost.",
       "baseRarity": "epic",
       "effect": {
@@ -1415,7 +1900,24 @@
         "life": 30,
         "thorns": 8
       },
-      "ranges": {"defense": [30, 42], "fireResist": [17, 23], "life": [25, 35], "thorns": [7, 9]},
+      "ranges": {
+        "defense": [
+          30,
+          42
+        ],
+        "fireResist": [
+          17,
+          23
+        ],
+        "life": [
+          25,
+          35
+        ],
+        "thorns": [
+          7,
+          9
+        ]
+      },
       "flavor": "The last shift wore this until the stairs gave. The plate came back. They did not.",
       "baseRarity": "epic",
       "effect": {
@@ -1443,7 +1945,20 @@
         "fireResist": 10,
         "thorns": 3
       },
-      "ranges": {"defense": [12, 16], "life": [13, 19], "fireResist": [8, 12]},
+      "ranges": {
+        "defense": [
+          12,
+          16
+        ],
+        "life": [
+          13,
+          19
+        ],
+        "fireResist": [
+          8,
+          12
+        ]
+      },
       "flavor": "A prayer woven in, then smoked over the kiln until the words went black.",
       "baseRarity": "epic",
       "effect": {
@@ -1476,7 +1991,28 @@
           "anvil_bash": 1
         }
       },
-      "ranges": {"defense": [25, 35], "fireResist": [18, 26], "thorns": [8, 12], "life": [15, 21], "strength": [7, 9]},
+      "ranges": {
+        "defense": [
+          25,
+          35
+        ],
+        "fireResist": [
+          18,
+          26
+        ],
+        "thorns": [
+          8,
+          12
+        ],
+        "life": [
+          15,
+          21
+        ],
+        "strength": [
+          7,
+          9
+        ]
+      },
       "flavor": "A slice of the kiln door, still convinced it is a door.",
       "baseRarity": "epic",
       "effect": {
@@ -1504,7 +2040,20 @@
           "open_vein": 1
         }
       },
-      "ranges": {"life": [17, 23], "dexterity": [3, 5], "fireResist": [7, 9]},
+      "ranges": {
+        "life": [
+          17,
+          23
+        ],
+        "dexterity": [
+          3,
+          5
+        ],
+        "fireResist": [
+          7,
+          9
+        ]
+      },
       "flavor": "Cut from a garnet that sat too long in the heat. It is still warm.",
       "baseRarity": "epic",
       "effect": {
@@ -1527,7 +2076,24 @@
         "energy": 5,
         "magicFind": 10
       },
-      "ranges": {"mana": [22, 30], "coldResist": [13, 19], "energy": [4, 6], "magicFind": [8, 12]},
+      "ranges": {
+        "mana": [
+          22,
+          30
+        ],
+        "coldResist": [
+          13,
+          19
+        ],
+        "energy": [
+          4,
+          6
+        ],
+        "magicFind": [
+          8,
+          12
+        ]
+      },
       "flavor": "Fished out of still water. It has the same look as the mere.",
       "baseRarity": "epic",
       "effect": {
@@ -1550,7 +2116,24 @@
         "attackRating": 20,
         "dexterity": 5
       },
-      "ranges": {"defense": [10, 14], "coldResist": [13, 19], "attackRating": [17, 23], "dexterity": [4, 6]},
+      "ranges": {
+        "defense": [
+          10,
+          14
+        ],
+        "coldResist": [
+          13,
+          19
+        ],
+        "attackRating": [
+          17,
+          23
+        ],
+        "dexterity": [
+          4,
+          6
+        ]
+      },
       "flavor": "A cap glazed with salt until it rang. That ring is your warning.",
       "baseRarity": "epic",
       "effect": {
@@ -1575,7 +2158,24 @@
         "life": 24,
         "thorns": 6
       },
-      "ranges": {"defense": [27, 37], "poisonResist": [20, 28], "life": [20, 28], "thorns": [5, 7]},
+      "ranges": {
+        "defense": [
+          27,
+          37
+        ],
+        "poisonResist": [
+          20,
+          28
+        ],
+        "life": [
+          20,
+          28
+        ],
+        "thorns": [
+          5,
+          7
+        ]
+      },
       "flavor": "Plates from a press beetle that would not stop pushing. The mail still leans forward.",
       "baseRarity": "epic",
       "effect": {
@@ -1604,7 +2204,24 @@
         "life": 26,
         "allSkills": 1
       },
-      "ranges": {"defense": [18, 26], "coldResist": [17, 23], "poisonResist": [13, 19], "life": [22, 30]},
+      "ranges": {
+        "defense": [
+          18,
+          26
+        ],
+        "coldResist": [
+          17,
+          23
+        ],
+        "poisonResist": [
+          13,
+          19
+        ],
+        "life": [
+          22,
+          30
+        ]
+      },
       "flavor": "Morra wore the water. What dried on this coat is not quite mud.",
       "baseRarity": "legendary",
       "effect": {
@@ -1635,7 +2252,30 @@
         ],
         "allSkills": 1
       },
-      "ranges": {"defense": [20, 28], "allResist": [10, 14], "life": [30, 42], "poisonDamage": [[5, 7], [10, 14]]},
+      "ranges": {
+        "defense": [
+          20,
+          28
+        ],
+        "allResist": [
+          10,
+          14
+        ],
+        "life": [
+          30,
+          42
+        ],
+        "poisonDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            10,
+            14
+          ]
+        ]
+      },
       "flavor": "Grown, not forged. It fits whoever cut the first tree, and it is still angry.",
       "baseRarity": "fabled",
       "effect": {
@@ -1662,7 +2302,20 @@
         "poisonResist": 14,
         "lifeRegen": 1.6
       },
-      "ranges": {"vitality": [7, 9], "life": [23, 33], "poisonResist": [12, 16]},
+      "ranges": {
+        "vitality": [
+          7,
+          9
+        ],
+        "life": [
+          23,
+          33
+        ],
+        "poisonResist": [
+          12,
+          16
+        ]
+      },
       "flavor": "A root that decided to be a belt. It tightens when you are afraid.",
       "baseRarity": "epic",
       "effect": {
@@ -1691,7 +2344,30 @@
         "critChance": 6,
         "attackSpeed": 10
       },
-      "ranges": {"enhancedDamage": [22, 30], "poisonDamage": [[5, 7], [12, 16]], "critChance": [5, 7], "attackSpeed": [8, 12]},
+      "ranges": {
+        "enhancedDamage": [
+          22,
+          30
+        ],
+        "poisonDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "critChance": [
+          5,
+          7
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ]
+      },
       "flavor": "Used on fruit that should not have been red. The edge still smells sweet and wrong.",
       "baseRarity": "legendary",
       "effect": {
@@ -1724,7 +2400,26 @@
         },
         "fireDamagePercent": 12
       },
-      "ranges": {"enhancedDamage": [29, 41], "fireDamage": [[7, 9], [13, 19]], "fireDamagePercent": [10, 14]},
+      "ranges": {
+        "enhancedDamage": [
+          29,
+          41
+        ],
+        "fireDamage": [
+          [
+            7,
+            9
+          ],
+          [
+            13,
+            19
+          ]
+        ],
+        "fireDamagePercent": [
+          10,
+          14
+        ]
+      },
       "flavor": "The brand it leaves does not wash off. It was made for Searing Brand.",
       "baseRarity": "epic",
       "effect": {
@@ -1756,7 +2451,22 @@
         },
         "manaRegen": 1.4
       },
-      "ranges": {"mana": [25, 35], "coldDamage": [[3, 5], [7, 9]]},
+      "ranges": {
+        "mana": [
+          25,
+          35
+        ],
+        "coldDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            9
+          ]
+        ]
+      },
       "flavor": "Tied while the glass was still wet. More Focus, and stronger bolts.",
       "baseRarity": "epic",
       "effect": {
@@ -1788,7 +2498,26 @@
         },
         "life": 16
       },
-      "ranges": {"moveSpeed": [15, 21], "poisonDamage": [[4, 6], [8, 12]], "life": [13, 19]},
+      "ranges": {
+        "moveSpeed": [
+          15,
+          21
+        ],
+        "poisonDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            8,
+            12
+          ]
+        ],
+        "life": [
+          13,
+          19
+        ]
+      },
       "flavor": "The rows do not catch these. The snares do the catching.",
       "baseRarity": "epic",
       "effect": {
@@ -1815,7 +2544,20 @@
         "life": 20,
         "mana": 20
       },
-      "ranges": {"allResist": [10, 14], "life": [17, 23], "mana": [17, 23]},
+      "ranges": {
+        "allResist": [
+          10,
+          14
+        ],
+        "life": [
+          17,
+          23
+        ],
+        "mana": [
+          17,
+          23
+        ]
+      },
       "flavor": "One rank in every skill you have. The kiln does not get a vote.",
       "baseRarity": "fabled",
       "effect": {
@@ -1844,7 +2586,24 @@
           "red_line": 1
         }
       },
-      "ranges": {"critChance": [7, 9], "lifeLeech": [3, 5], "attackSpeed": [12, 18], "dexterity": [5, 7]},
+      "ranges": {
+        "critChance": [
+          7,
+          9
+        ],
+        "lifeLeech": [
+          3,
+          5
+        ],
+        "attackSpeed": [
+          12,
+          18
+        ],
+        "dexterity": [
+          5,
+          7
+        ]
+      },
       "flavor": "A cut that returns a little life. Do not stand still to collect.",
       "baseRarity": "epic",
       "effect": {
@@ -1873,7 +2632,26 @@
         "castSpeed": 12,
         "mana": 24
       },
-      "ranges": {"lightningDamage": [[5, 7], [15, 21]], "castSpeed": [10, 14], "mana": [20, 28]},
+      "ranges": {
+        "lightningDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            15,
+            21
+          ]
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "mana": [
+          20,
+          28
+        ]
+      },
       "flavor": "Wrapped, then unwrapped. The note is yours now.",
       "baseRarity": "legendary",
       "effect": {
@@ -1906,7 +2684,22 @@
           "sear_step": 2
         }
       },
-      "ranges": {"attackSpeed": [10, 14], "fireDamage": [[3, 3], [7, 9]]},
+      "ranges": {
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "fireDamage": [
+          [
+            3,
+            3
+          ],
+          [
+            7,
+            9
+          ]
+        ]
+      },
       "flavor": "Sear Step hits harder with this on.",
       "baseRarity": "epic",
       "effect": {
@@ -1936,7 +2729,20 @@
           "vigil": 2
         }
       },
-      "ranges": {"defense": [8, 12], "fireResist": [12, 16], "life": [12, 16]},
+      "ranges": {
+        "defense": [
+          8,
+          12
+        ],
+        "fireResist": [
+          12,
+          16
+        ],
+        "life": [
+          12,
+          16
+        ]
+      },
       "flavor": "Worn for a watch that did not end. Vigil still holds.",
       "baseRarity": "epic",
       "effect": {
@@ -1966,7 +2772,20 @@
           "cinder_spark": 1
         }
       },
-      "ranges": {"mana": [13, 19], "fireDamagePercent": [8, 12], "energy": [6, 10]},
+      "ranges": {
+        "mana": [
+          13,
+          19
+        ],
+        "fireDamagePercent": [
+          8,
+          12
+        ],
+        "energy": [
+          6,
+          10
+        ]
+      },
       "flavor": "A ring that helps you throw Cinder Spark.",
       "baseRarity": "epic",
       "effect": {
@@ -1993,7 +2812,16 @@
         "energy": 14,
         "castSpeed": 14
       },
-      "ranges": {"energy": [11, 17], "castSpeed": [11, 17]},
+      "ranges": {
+        "energy": [
+          11,
+          17
+        ],
+        "castSpeed": [
+          11,
+          17
+        ]
+      },
       "flavor": "A kiln poker that never cooled. It throws two coals where you meant one.",
       "baseRarity": "legendary",
       "effect": {
@@ -2020,7 +2848,20 @@
           "cinder_bloom": 2
         }
       },
-      "ranges": {"energy": [8, 12], "mana": [25, 35], "fireResist": [12, 18]},
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "mana": [
+          25,
+          35
+        ],
+        "fireResist": [
+          12,
+          18
+        ]
+      },
       "flavor": "Soot-lined, warm at the brow. It drinks the heat of anything already burning.",
       "baseRarity": "epic",
       "effect": {
@@ -2047,7 +2888,20 @@
         "castSpeed": 10,
         "fireDamagePercent": 10
       },
-      "ranges": {"energy": [8, 12], "castSpeed": [8, 12], "fireDamagePercent": [8, 12]},
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "fireDamagePercent": [
+          8,
+          12
+        ]
+      },
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
       "baseRarity": "legendary",
       "effect": {
@@ -2078,7 +2932,20 @@
           "brine_ward": 2
         }
       },
-      "ranges": {"defense": [18, 26], "coldResist": [15, 21], "life": [13, 19]},
+      "ranges": {
+        "defense": [
+          18,
+          26
+        ],
+        "coldResist": [
+          15,
+          21
+        ],
+        "life": [
+          13,
+          19
+        ]
+      },
       "flavor": "A board from a stilt house, made to keep the cold off.",
       "baseRarity": "epic",
       "effect": {
@@ -2107,7 +2974,22 @@
           "second_voice": 1
         }
       },
-      "ranges": {"mana": [23, 33], "coldDamage": [[3, 3], [7, 9]]},
+      "ranges": {
+        "mana": [
+          23,
+          33
+        ],
+        "coldDamage": [
+          [
+            3,
+            3
+          ],
+          [
+            7,
+            9
+          ]
+        ]
+      },
       "flavor": "Lets you keep one more servant. The coat holds them together.",
       "baseRarity": "legendary",
       "effect": {
@@ -2136,7 +3018,26 @@
           "bramble_bed": 1
         }
       },
-      "ranges": {"life": [18, 26], "poisonDamage": [[3, 5], [8, 12]], "dexterity": [4, 6]},
+      "ranges": {
+        "life": [
+          18,
+          26
+        ],
+        "poisonDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            8,
+            12
+          ]
+        ],
+        "dexterity": [
+          4,
+          6
+        ]
+      },
       "flavor": "Tied so the snares close when you say so, not when they feel like it.",
       "baseRarity": "legendary",
       "effect": {
@@ -2167,7 +3068,22 @@
           "needle": 2
         }
       },
-      "ranges": {"attackSpeed": [8, 12], "poisonDamage": [[4, 6], [10, 14]]},
+      "ranges": {
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "poisonDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            10,
+            14
+          ]
+        ]
+      },
       "flavor": "The point was already in the glove. You just give it a direction.",
       "baseRarity": "legendary",
       "effect": {
@@ -2193,7 +3109,16 @@
           "vanish": 2
         }
       },
-      "ranges": {"moveSpeed": [13, 19], "poisonResist": [12, 16]},
+      "ranges": {
+        "moveSpeed": [
+          13,
+          19
+        ],
+        "poisonResist": [
+          12,
+          16
+        ]
+      },
       "flavor": "Other boots get heard in the rows. These stay quiet.",
       "baseRarity": "legendary",
       "effect": {
@@ -2219,7 +3144,16 @@
           "last_coal": 1
         }
       },
-      "ranges": {"life": [20, 28], "allResist": [8, 12]},
+      "ranges": {
+        "life": [
+          20,
+          28
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
       "flavor": "One coal kept back from the kiln. It is meant to be spent once, and to count.",
       "baseRarity": "fabled",
       "effect": {
@@ -2253,7 +3187,26 @@
           "thunder_toll": 1
         }
       },
-      "ranges": {"lightningDamage": [[5, 7], [13, 19]], "castSpeed": [8, 12], "mana": [17, 23]},
+      "ranges": {
+        "lightningDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            13,
+            19
+          ]
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "mana": [
+          17,
+          23
+        ]
+      },
       "flavor": "A note cut into the stair and then pulled back out. It still rings.",
       "baseRarity": "fabled",
       "effect": {
@@ -2283,7 +3236,26 @@
         "life": 28,
         "fireResist": 16
       },
-      "ranges": {"fireDamage": [[7, 9], [15, 21]], "life": [23, 33], "fireResist": [13, 19]},
+      "ranges": {
+        "fireDamage": [
+          [
+            7,
+            9
+          ],
+          [
+            15,
+            21
+          ]
+        ],
+        "life": [
+          23,
+          33
+        ],
+        "fireResist": [
+          13,
+          19
+        ]
+      },
       "flavor": "The ring sweats when the floor opens.",
       "baseRarity": "fabled",
       "effect": {
@@ -2311,7 +3283,20 @@
         "allResist": 12,
         "life": 20
       },
-      "ranges": {"mana": [25, 35], "allResist": [10, 14], "life": [17, 23]},
+      "ranges": {
+        "mana": [
+          25,
+          35
+        ],
+        "allResist": [
+          10,
+          14
+        ],
+        "life": [
+          17,
+          23
+        ]
+      },
       "flavor": "A bell that was wrapped before it could finish the note.",
       "baseRarity": "fabled",
       "effect": {
@@ -2320,7 +3305,7 @@
         "damage": 20,
         "element": "light",
         "chains": 1,
-        "radius": 2.0
+        "radius": 2
       },
       "capstone": {
         "type": "freeze_attackers",
@@ -2342,7 +3327,30 @@
         "mana": 18,
         "moveSpeed": 8
       },
-      "ranges": {"coldDamage": [[5, 7], [12, 16]], "energy": [10, 14], "mana": [15, 21], "moveSpeed": [7, 9]},
+      "ranges": {
+        "coldDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "energy": [
+          10,
+          14
+        ],
+        "mana": [
+          15,
+          21
+        ],
+        "moveSpeed": [
+          7,
+          9
+        ]
+      },
       "flavor": "Worn by something that stepped out of its own shadow.",
       "baseRarity": "fabled",
       "effect": {
@@ -2371,7 +3379,30 @@
         "attackSpeed": 9,
         "critChance": 4
       },
-      "ranges": {"enhancedDamage": [22, 32], "fireDamage": [[4, 6], [9, 13]], "attackSpeed": [7, 11], "critChance": [3, 5]},
+      "ranges": {
+        "enhancedDamage": [
+          22,
+          32
+        ],
+        "fireDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            9,
+            13
+          ]
+        ],
+        "attackSpeed": [
+          7,
+          11
+        ],
+        "critChance": [
+          3,
+          5
+        ]
+      },
       "flavor": "A tooth of the kiln. It stays sharp because the fire never left it.",
       "baseRarity": "fabled",
       "effect": {
@@ -2385,6 +3416,592 @@
         "element": "fire",
         "radius": 1.2
       }
+    },
+    {
+      "id": "chorus_twig",
+      "name": "Chorus Twig",
+      "baseId": "reed_wand",
+      "qlvl": 12,
+      "mods": {
+        "energy": 8,
+        "minionDamagePercent": 16,
+        "minionLife": 28,
+        "maxMinions": 1,
+        "skills": {
+          "glassling": 1,
+          "salt_wisp": 1
+        }
+      },
+      "ranges": {
+        "energy": [
+          6,
+          10
+        ],
+        "minionDamagePercent": [
+          13,
+          19
+        ],
+        "minionLife": [
+          22,
+          34
+        ]
+      },
+      "flavor": "Cut from the first reed to answer a three-part call.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "rally_extend",
+        "name": "Conducting Rod",
+        "extraDur": 1.5,
+        "extraDmgPct": 10
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 10
+      }
+    },
+    {
+      "id": "rime_spindle",
+      "name": "Rime Spindle",
+      "baseId": "glass_wand",
+      "qlvl": 22,
+      "mods": {
+        "energy": 11,
+        "coldDamagePercent": 22,
+        "castSpeed": 12,
+        "skills": {
+          "whistle": 2,
+          "ice_lance": 2
+        }
+      },
+      "ranges": {
+        "energy": [
+          9,
+          13
+        ],
+        "coldDamagePercent": [
+          18,
+          26
+        ],
+        "castSpeed": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Spun from lake ice that refuses to thaw even beside the kiln.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "frost_on_hit",
+        "duration": 2.5
+      },
+      "capstone": {
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 26,
+        "element": "cold",
+        "chains": 2,
+        "radius": 2.4
+      }
+    },
+    {
+      "id": "pyre_reed",
+      "name": "Pyre-Reed",
+      "baseId": "glass_wand",
+      "qlvl": 24,
+      "mods": {
+        "energy": 12,
+        "coldDamagePercent": 16,
+        "minionDamagePercent": 18,
+        "skills": {
+          "glassling": 2
+        }
+      },
+      "ranges": {
+        "energy": [
+          10,
+          14
+        ],
+        "coldDamagePercent": [
+          13,
+          19
+        ],
+        "minionDamagePercent": [
+          15,
+          21
+        ]
+      },
+      "flavor": "Kiln-dipped reed. Your Glasslings burn fast and leave ash.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "pyre_zombie",
+        "name": "Pyre Zombie",
+        "damage": 28,
+        "radius": 2.2,
+        "speedPct": 45
+      },
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 30,
+        "element": "fire",
+        "radius": 1.8
+      }
+    },
+    {
+      "id": "ember_stylus",
+      "name": "Ember Stylus",
+      "baseId": "spire_wand",
+      "qlvl": 30,
+      "mods": {
+        "energy": 14,
+        "elementalDamagePercent": 20,
+        "castSpeed": 12,
+        "critChance": 6
+      },
+      "ranges": {
+        "energy": [
+          11,
+          17
+        ],
+        "elementalDamagePercent": [
+          16,
+          24
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "critChance": [
+          5,
+          7
+        ]
+      },
+      "flavor": "Used to score runes into hot clay. Still writes in sparks.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "crit_ignite",
+        "damage": 24
+      },
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 28,
+        "element": "fire",
+        "radius": 1.8
+      }
+    },
+    {
+      "id": "peal_baton",
+      "name": "Peal Baton",
+      "baseId": "spire_wand",
+      "qlvl": 34,
+      "mods": {
+        "energy": 15,
+        "lightningDamagePercent": 24,
+        "castSpeed": 15,
+        "skills": {
+          "bell_note": 2,
+          "peal": 2
+        }
+      },
+      "ranges": {
+        "energy": [
+          12,
+          18
+        ],
+        "lightningDamagePercent": [
+          20,
+          28
+        ],
+        "castSpeed": [
+          12,
+          18
+        ]
+      },
+      "flavor": "Strike the air once and the whole gallery hums back.",
+      "baseRarity": "fabled",
+      "effect": {
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 30,
+        "element": "light",
+        "chains": 2,
+        "radius": 2.4
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 16
+      }
+    },
+    {
+      "id": "choirglass_orb",
+      "name": "Choirglass Orb",
+      "baseId": "glassmere_orb",
+      "qlvl": 20,
+      "mods": {
+        "energy": 11,
+        "castSpeed": 10,
+        "elementalDamagePercent": 14,
+        "manaRegen": 1.2
+      },
+      "ranges": {
+        "energy": [
+          9,
+          13
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "elementalDamagePercent": [
+          11,
+          17
+        ],
+        "manaRegen": [
+          1,
+          1.4
+        ]
+      },
+      "flavor": "Blown around a choir note. It hums whenever a spell leaves your hand.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "ward_on_hit",
+        "absorb": 6,
+        "absorbMax": 20,
+        "duration": 6
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 10
+      }
+    },
+    {
+      "id": "cantor_codex",
+      "name": "Cantor's Codex",
+      "baseId": "spire_grimoire",
+      "qlvl": 34,
+      "mods": {
+        "energy": 14,
+        "minionDamagePercent": 18,
+        "cooldownReduction": 6
+      },
+      "ranges": {
+        "energy": [
+          11,
+          17
+        ],
+        "minionDamagePercent": [
+          15,
+          21
+        ],
+        "cooldownReduction": [
+          5,
+          7
+        ]
+      },
+      "flavor": "Every page is a part written for a voice that is not yours.",
+      "baseRarity": "fabled",
+      "effect": {
+        "type": "nth_strike",
+        "every": 5,
+        "damage": 28,
+        "element": "light",
+        "chains": 2,
+        "radius": 2.4
+      },
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 40,
+        "cooldown": 12,
+        "duration": 6
+      }
+    },
+    {
+      "id": "emberglass_buckler",
+      "name": "Emberglass Buckler",
+      "baseId": "wicker_shield",
+      "qlvl": 14,
+      "mods": {
+        "energy": 10,
+        "castSpeed": 8,
+        "elementalDamagePercent": 10,
+        "blockChance": 6,
+        "allResist": 8
+      },
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "castSpeed": [
+          6,
+          10
+        ],
+        "elementalDamagePercent": [
+          8,
+          12
+        ],
+        "blockChance": [
+          5,
+          7
+        ],
+        "allResist": [
+          6,
+          10
+        ]
+      },
+      "flavor": "Wicker faced with kiln glass. It turns blows and keeps the spell warm.",
+      "baseRarity": "epic",
+      "effect": {
+        "type": "crit_ignite",
+        "damage": 18
+      },
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 7,
+        "absorbMax": 22,
+        "duration": 6
+      }
+    },
+    {
+      "id": "chorus_aegis",
+      "name": "Chorus Aegis",
+      "baseId": "wicker_shield",
+      "qlvl": 28,
+      "mods": {
+        "energy": 12,
+        "minionDamagePercent": 16,
+        "minionLife": 26,
+        "castSpeed": 8,
+        "blockChance": 6,
+        "allResist": 10
+      },
+      "ranges": {
+        "energy": [
+          10,
+          14
+        ],
+        "minionDamagePercent": [
+          13,
+          19
+        ],
+        "minionLife": [
+          20,
+          32
+        ],
+        "castSpeed": [
+          6,
+          10
+        ],
+        "blockChance": [
+          5,
+          7
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Your summons answer it like a struck bell, and it answers for them.",
+      "baseRarity": "legendary",
+      "effect": {
+        "type": "freeze_attackers",
+        "duration": 2
+      },
+      "capstone": {
+        "type": "life_on_kill",
+        "heal": 14
+      }
+    },
+    {
+      "id": "kiln_echo_crown",
+      "name": "Kiln-Echo Crown",
+      "baseId": "haloed_greathelm",
+      "qlvl": 32,
+      "baseRarity": "fabled",
+      "mods": {
+        "life": 24,
+        "vitality": 6,
+        "fireResist": 14
+      },
+      "ranges": {
+        "life": [
+          20,
+          28
+        ],
+        "vitality": [
+          5,
+          7
+        ],
+        "fireResist": [
+          12,
+          16
+        ]
+      },
+      "allowDupes": {
+        "enabled": true,
+        "bonusCount": 3,
+        "dupeWeight": 4.0,
+        "dupePool": [
+          "life",
+          "vit"
+        ],
+        "maxPerStat": 3,
+        "allowFixedOverlap": true
+      },
+      "flavor": "Fired thrice in the same flue; every crack remembers the last heat."
+    },
+    {
+      "id": "cinder_refrain",
+      "name": "Cinder Refrain",
+      "baseId": "crowned_band",
+      "qlvl": 30,
+      "baseRarity": "legendary",
+      "mods": {
+        "critChance": 5,
+        "castSpeed": 8,
+        "energy": 6
+      },
+      "ranges": {
+        "critChance": [
+          4,
+          6
+        ],
+        "castSpeed": [
+          7,
+          9
+        ],
+        "energy": [
+          5,
+          7
+        ]
+      },
+      "allowDupes": {
+        "enabled": true,
+        "bonusCount": 3,
+        "dupeWeight": 4.0,
+        "dupePool": [
+          "crit",
+          "critdmg",
+          "fcr",
+          "ene"
+        ],
+        "maxPerStat": 3,
+        "allowFixedOverlap": true
+      },
+      "flavor": "A ring cast from a bell's rim that never stops humming."
+    },
+    {
+      "id": "saltkiln_bulwark",
+      "name": "Saltkiln Bulwark",
+      "baseId": "sunwrought_aegis",
+      "qlvl": 45,
+      "baseRarity": "fabled",
+      "mods": {
+        "vitality": 8,
+        "fireResist": 16
+      },
+      "ranges": {
+        "vitality": [
+          7,
+          9
+        ],
+        "fireResist": [
+          14,
+          18
+        ]
+      },
+      "doubleSlot": {
+        "enabled": true,
+        "slots": 2,
+        "stat": "physicalDamageReduction",
+        "group": "physdr",
+        "mult": 1.85,
+        "rollMin": 0.85,
+        "rollMax": 1.0,
+        "tag": "2×",
+        "extraSlots": 1
+      },
+      "flavor": "Two plates fused in brine and ash—half a wall worn on the ribs."
+    },
+    {
+      "id": "slagheart_torc",
+      "name": "Slagheart Torc",
+      "baseId": "hallowed_torc",
+      "qlvl": 36,
+      "baseRarity": "fabled",
+      "mods": {
+        "life": 22,
+        "energy": 8
+      },
+      "ranges": {
+        "life": [
+          19,
+          25
+        ],
+        "energy": [
+          7,
+          9
+        ]
+      },
+      "doubleSlot": {
+        "enabled": true,
+        "slots": 2,
+        "rarePool": [
+          "allSkills",
+          "allResist",
+          "critDamage"
+        ],
+        "mult": 1.9,
+        "rollMin": 0.85,
+        "rollMax": 1.0,
+        "tag": "2×",
+        "extraSlots": 1
+      },
+      "flavor": "A heavy collar of kiln-slag; one vow burned twice as deep."
+    },
+    {
+      "id": "ashglass_spire",
+      "name": "Ashglass Spire",
+      "baseId": "spire_wand",
+      "qlvl": 36,
+      "baseRarity": "fabled",
+      "mods": {
+        "energy": 10,
+        "castSpeed": 10
+      },
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "castSpeed": [
+          8,
+          12
+        ]
+      },
+      "doubleSlot": {
+        "enabled": true,
+        "slots": 2,
+        "stat": "elementalDamagePercent",
+        "group": "elempct",
+        "mult": 1.9,
+        "rollMin": 0.85,
+        "rollMax": 1.0,
+        "tag": "2×"
+      },
+      "allowDupes": {
+        "enabled": true,
+        "bonusCount": 2,
+        "dupeWeight": 4.0,
+        "dupePool": [
+          "elempct",
+          "crit",
+          "critdmg",
+          "fcr"
+        ],
+        "maxPerStat": 3,
+        "allowFixedOverlap": true
+      },
+      "flavor": "Drawn twice from molten ash; the core doubles every spark."
     }
   ],
   "setItems": [
@@ -2445,7 +4062,8 @@
         "attackRating": 30
       },
       "flavor": "An edge that spent a winter in the salt. It cuts cleaner when the air is cold.",
-      "baseRarity": "epic"
+      "baseRarity": "epic",
+      "legacy": true
     },
     {
       "id": "saltglass_band",
@@ -2507,7 +4125,8 @@
         "attackSpeed": 8
       },
       "flavor": "The short tooth of the set. It prefers to be left behind in something living.",
-      "baseRarity": "epic"
+      "baseRarity": "epic",
+      "legacy": true
     },
     {
       "id": "bell_loop",
@@ -2653,6 +4272,40 @@
       },
       "flavor": "Worn by someone who climbed and came back down without their name.",
       "baseRarity": "fabled"
+    },
+    {
+      "id": "saltglass_grips",
+      "name": "Saltglass Grips",
+      "setId": "saltglass_pair",
+      "baseId": "wrap_gloves",
+      "qlvl": 8,
+      "mods": {
+        "attackSpeed": 8,
+        "coldDamage": [
+          3,
+          7
+        ],
+        "attackRating": 24
+      },
+      "flavor": "Salt-stiffened wraps that never slip on wet steel.",
+      "baseRarity": "epic"
+    },
+    {
+      "id": "briar_band",
+      "name": "Briar Band",
+      "setId": "briar_three",
+      "baseId": "copper_ring",
+      "qlvl": 10,
+      "mods": {
+        "poisonDamage": [
+          3,
+          7
+        ],
+        "attackSpeed": 8,
+        "dexterity": 4
+      },
+      "flavor": "A braided thorn loop that draws blood before the fight begins.",
+      "baseRarity": "epic"
     }
   ],
   "setBonuses": {
@@ -3074,6 +4727,15 @@
     {
       "id": "ember_shard",
       "name": "Ember Shard",
+      "family": "ember_shard",
+      "tier": 1,
+      "tierName": "Shard",
+      "reqLevel": 1,
+      "dropMinMlvl": 1,
+      "dropMaxMlvl": 24,
+      "upgradeTo": "cut_ember_shard",
+      "upgradeGold": 100,
+      "price": 90,
       "color": "#e25822",
       "modsBySlot": {
         "weapon": {
@@ -3098,8 +4760,122 @@
       }
     },
     {
+      "id": "cut_ember_shard",
+      "name": "Cut Ember Shard",
+      "family": "ember_shard",
+      "tier": 2,
+      "tierName": "Cut",
+      "reqLevel": 15,
+      "dropMinMlvl": 14,
+      "dropMaxMlvl": 38,
+      "upgradeTo": "flawless_ember_shard",
+      "upgradeGold": 300,
+      "price": 220,
+      "color": "#e9662c",
+      "modsBySlot": {
+        "weapon": {
+          "fireDamage": [
+            6,
+            12
+          ]
+        },
+        "armor": {
+          "fireResist": 14
+        },
+        "helm": {
+          "lifePct": 3,
+          "fireResist": 8
+        },
+        "offhand": {
+          "fireResist": 16
+        },
+        "default": {
+          "fireResist": 9
+        }
+      }
+    },
+    {
+      "id": "flawless_ember_shard",
+      "name": "Flawless Ember Shard",
+      "family": "ember_shard",
+      "tier": 3,
+      "tierName": "Flawless",
+      "reqLevel": 30,
+      "dropMinMlvl": 28,
+      "dropMaxMlvl": 999,
+      "upgradeTo": "radiant_ember_shard",
+      "upgradeGold": 750,
+      "price": 520,
+      "color": "#f27838",
+      "modsBySlot": {
+        "weapon": {
+          "fireDamage": [
+            10,
+            18
+          ]
+        },
+        "armor": {
+          "fireResist": 18
+        },
+        "helm": {
+          "lifePct": 4,
+          "fireResist": 11
+        },
+        "offhand": {
+          "fireResist": 21
+        },
+        "default": {
+          "fireResist": 12
+        }
+      }
+    },
+    {
+      "id": "radiant_ember_shard",
+      "name": "Radiant Ember Shard",
+      "family": "ember_shard",
+      "tier": 4,
+      "tierName": "Radiant",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "dropMaxMlvl": 999,
+      "upgradeTo": null,
+      "upgradeGold": 0,
+      "price": 1100,
+      "color": "#ff9248",
+      "modsBySlot": {
+        "weapon": {
+          "fireDamage": [
+            14,
+            26
+          ]
+        },
+        "armor": {
+          "fireResist": 24
+        },
+        "helm": {
+          "lifePct": 5,
+          "fireResist": 14
+        },
+        "offhand": {
+          "fireResist": 26
+        },
+        "default": {
+          "fireResist": 16
+        }
+      }
+    },
+    {
       "id": "frostglass",
       "name": "Frostglass",
+      "family": "frostglass",
+      "tier": 1,
+      "tierName": "Shard",
+      "reqLevel": 1,
+      "dropMinMlvl": 1,
+      "dropMaxMlvl": 24,
+      "upgradeTo": "cut_frostglass",
+      "upgradeGold": 100,
+      "price": 90,
       "color": "#8fd4e8",
       "modsBySlot": {
         "weapon": {
@@ -3124,8 +4900,122 @@
       }
     },
     {
+      "id": "cut_frostglass",
+      "name": "Cut Frostglass",
+      "family": "frostglass",
+      "tier": 2,
+      "tierName": "Cut",
+      "reqLevel": 15,
+      "dropMinMlvl": 14,
+      "dropMaxMlvl": 38,
+      "upgradeTo": "flawless_frostglass",
+      "upgradeGold": 300,
+      "price": 220,
+      "color": "#9cdeef",
+      "modsBySlot": {
+        "weapon": {
+          "coldDamage": [
+            6,
+            12
+          ]
+        },
+        "armor": {
+          "coldResist": 14
+        },
+        "helm": {
+          "mana": 18,
+          "coldResist": 8
+        },
+        "offhand": {
+          "coldResist": 16
+        },
+        "default": {
+          "coldResist": 9
+        }
+      }
+    },
+    {
+      "id": "flawless_frostglass",
+      "name": "Flawless Frostglass",
+      "family": "frostglass",
+      "tier": 3,
+      "tierName": "Flawless",
+      "reqLevel": 30,
+      "dropMinMlvl": 28,
+      "dropMaxMlvl": 999,
+      "upgradeTo": "radiant_frostglass",
+      "upgradeGold": 750,
+      "price": 520,
+      "color": "#b0e8f8",
+      "modsBySlot": {
+        "weapon": {
+          "coldDamage": [
+            10,
+            18
+          ]
+        },
+        "armor": {
+          "coldResist": 18
+        },
+        "helm": {
+          "mana": 24,
+          "coldResist": 11
+        },
+        "offhand": {
+          "coldResist": 21
+        },
+        "default": {
+          "coldResist": 12
+        }
+      }
+    },
+    {
+      "id": "radiant_frostglass",
+      "name": "Radiant Frostglass",
+      "family": "frostglass",
+      "tier": 4,
+      "tierName": "Radiant",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "dropMaxMlvl": 999,
+      "upgradeTo": null,
+      "upgradeGold": 0,
+      "price": 1100,
+      "color": "#ccf3ff",
+      "modsBySlot": {
+        "weapon": {
+          "coldDamage": [
+            14,
+            26
+          ]
+        },
+        "armor": {
+          "coldResist": 24
+        },
+        "helm": {
+          "mana": 30,
+          "coldResist": 14
+        },
+        "offhand": {
+          "coldResist": 26
+        },
+        "default": {
+          "coldResist": 16
+        }
+      }
+    },
+    {
       "id": "storm_quartz",
       "name": "Storm Quartz",
+      "family": "storm_quartz",
+      "tier": 1,
+      "tierName": "Shard",
+      "reqLevel": 1,
+      "dropMinMlvl": 1,
+      "dropMaxMlvl": 24,
+      "upgradeTo": "cut_storm_quartz",
+      "upgradeGold": 100,
+      "price": 90,
       "color": "#d6de4a",
       "modsBySlot": {
         "weapon": {
@@ -3150,8 +5040,122 @@
       }
     },
     {
+      "id": "cut_storm_quartz",
+      "name": "Cut Storm Quartz",
+      "family": "storm_quartz",
+      "tier": 2,
+      "tierName": "Cut",
+      "reqLevel": 15,
+      "dropMinMlvl": 14,
+      "dropMaxMlvl": 38,
+      "upgradeTo": "flawless_storm_quartz",
+      "upgradeGold": 300,
+      "price": 220,
+      "color": "#e0e85c",
+      "modsBySlot": {
+        "weapon": {
+          "lightningDamage": [
+            2,
+            22
+          ]
+        },
+        "armor": {
+          "lightningResist": 14
+        },
+        "helm": {
+          "attackRating": 38,
+          "lightningResist": 8
+        },
+        "offhand": {
+          "lightningResist": 16
+        },
+        "default": {
+          "lightningResist": 9
+        }
+      }
+    },
+    {
+      "id": "flawless_storm_quartz",
+      "name": "Flawless Storm Quartz",
+      "family": "storm_quartz",
+      "tier": 3,
+      "tierName": "Flawless",
+      "reqLevel": 30,
+      "dropMinMlvl": 28,
+      "dropMaxMlvl": 999,
+      "upgradeTo": "radiant_storm_quartz",
+      "upgradeGold": 750,
+      "price": 520,
+      "color": "#ecf274",
+      "modsBySlot": {
+        "weapon": {
+          "lightningDamage": [
+            3,
+            34
+          ]
+        },
+        "armor": {
+          "lightningResist": 18
+        },
+        "helm": {
+          "attackRating": 58,
+          "lightningResist": 11
+        },
+        "offhand": {
+          "lightningResist": 21
+        },
+        "default": {
+          "lightningResist": 12
+        }
+      }
+    },
+    {
+      "id": "radiant_storm_quartz",
+      "name": "Radiant Storm Quartz",
+      "family": "storm_quartz",
+      "tier": 4,
+      "tierName": "Radiant",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "dropMaxMlvl": 999,
+      "upgradeTo": null,
+      "upgradeGold": 0,
+      "price": 1100,
+      "color": "#f8ff96",
+      "modsBySlot": {
+        "weapon": {
+          "lightningDamage": [
+            5,
+            48
+          ]
+        },
+        "armor": {
+          "lightningResist": 24
+        },
+        "helm": {
+          "attackRating": 80,
+          "lightningResist": 14
+        },
+        "offhand": {
+          "lightningResist": 26
+        },
+        "default": {
+          "lightningResist": 16
+        }
+      }
+    },
+    {
       "id": "blood_garnet",
       "name": "Blood Garnet",
+      "family": "blood_garnet",
+      "tier": 1,
+      "tierName": "Shard",
+      "reqLevel": 1,
+      "dropMinMlvl": 1,
+      "dropMaxMlvl": 24,
+      "upgradeTo": "cut_blood_garnet",
+      "upgradeGold": 100,
+      "price": 90,
       "color": "#c4303a",
       "modsBySlot": {
         "weapon": {
@@ -3172,8 +5176,110 @@
       }
     },
     {
+      "id": "cut_blood_garnet",
+      "name": "Cut Blood Garnet",
+      "family": "blood_garnet",
+      "tier": 2,
+      "tierName": "Cut",
+      "reqLevel": 15,
+      "dropMinMlvl": 14,
+      "dropMaxMlvl": 38,
+      "upgradeTo": "flawless_blood_garnet",
+      "upgradeGold": 300,
+      "price": 220,
+      "color": "#d43c48",
+      "modsBySlot": {
+        "weapon": {
+          "lifeLeech": 4
+        },
+        "armor": {
+          "lifePct": 4.5
+        },
+        "helm": {
+          "lifePct": 3.5
+        },
+        "offhand": {
+          "lifePct": 3
+        },
+        "default": {
+          "lifePct": 2.5
+        }
+      }
+    },
+    {
+      "id": "flawless_blood_garnet",
+      "name": "Flawless Blood Garnet",
+      "family": "blood_garnet",
+      "tier": 3,
+      "tierName": "Flawless",
+      "reqLevel": 30,
+      "dropMinMlvl": 28,
+      "dropMaxMlvl": 999,
+      "upgradeTo": "radiant_blood_garnet",
+      "upgradeGold": 750,
+      "price": 520,
+      "color": "#e64a58",
+      "modsBySlot": {
+        "weapon": {
+          "lifeLeech": 5
+        },
+        "armor": {
+          "lifePct": 6
+        },
+        "helm": {
+          "lifePct": 5
+        },
+        "offhand": {
+          "lifePct": 4
+        },
+        "default": {
+          "lifePct": 3.5
+        }
+      }
+    },
+    {
+      "id": "radiant_blood_garnet",
+      "name": "Radiant Blood Garnet",
+      "family": "blood_garnet",
+      "tier": 4,
+      "tierName": "Radiant",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "dropMaxMlvl": 999,
+      "upgradeTo": null,
+      "upgradeGold": 0,
+      "price": 1100,
+      "color": "#ff5e6e",
+      "modsBySlot": {
+        "weapon": {
+          "lifeLeech": 6
+        },
+        "armor": {
+          "lifePct": 8
+        },
+        "helm": {
+          "lifePct": 6.5
+        },
+        "offhand": {
+          "lifePct": 5.5
+        },
+        "default": {
+          "lifePct": 4.5
+        }
+      }
+    },
+    {
       "id": "sky_pearl",
       "name": "Sky Pearl",
+      "family": "sky_pearl",
+      "tier": 1,
+      "tierName": "Shard",
+      "reqLevel": 1,
+      "dropMinMlvl": 1,
+      "dropMaxMlvl": 24,
+      "upgradeTo": "cut_sky_pearl",
+      "upgradeGold": 100,
+      "price": 90,
       "color": "#d7e6ff",
       "modsBySlot": {
         "weapon": {
@@ -3192,18 +5298,132 @@
           "mana": 12
         }
       }
+    },
+    {
+      "id": "cut_sky_pearl",
+      "name": "Cut Sky Pearl",
+      "family": "sky_pearl",
+      "tier": 2,
+      "tierName": "Cut",
+      "reqLevel": 15,
+      "dropMinMlvl": 14,
+      "dropMaxMlvl": 38,
+      "upgradeTo": "flawless_sky_pearl",
+      "upgradeGold": 300,
+      "price": 220,
+      "color": "#e0ecff",
+      "modsBySlot": {
+        "weapon": {
+          "manaLeech": 4
+        },
+        "armor": {
+          "mana": 30
+        },
+        "helm": {
+          "mana": 26
+        },
+        "offhand": {
+          "mana": 24
+        },
+        "default": {
+          "mana": 18
+        }
+      }
+    },
+    {
+      "id": "flawless_sky_pearl",
+      "name": "Flawless Sky Pearl",
+      "family": "sky_pearl",
+      "tier": 3,
+      "tierName": "Flawless",
+      "reqLevel": 30,
+      "dropMinMlvl": 28,
+      "dropMaxMlvl": 999,
+      "upgradeTo": "radiant_sky_pearl",
+      "upgradeGold": 750,
+      "price": 520,
+      "color": "#eaf3ff",
+      "modsBySlot": {
+        "weapon": {
+          "manaLeech": 5
+        },
+        "armor": {
+          "mana": 42
+        },
+        "helm": {
+          "mana": 36
+        },
+        "offhand": {
+          "mana": 32
+        },
+        "default": {
+          "mana": 24
+        }
+      }
+    },
+    {
+      "id": "radiant_sky_pearl",
+      "name": "Radiant Sky Pearl",
+      "family": "sky_pearl",
+      "tier": 4,
+      "tierName": "Radiant",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "dropMaxMlvl": 999,
+      "upgradeTo": null,
+      "upgradeGold": 0,
+      "price": 1100,
+      "color": "#f5f9ff",
+      "modsBySlot": {
+        "weapon": {
+          "manaLeech": 6
+        },
+        "armor": {
+          "mana": 55
+        },
+        "helm": {
+          "mana": 48
+        },
+        "offhand": {
+          "mana": 42
+        },
+        "default": {
+          "mana": 32
+        }
+      }
     }
   ],
   "affixTiers": {
     "about": "v84w (TTPC-76 power budget): the tier table is level-gated. A pool affix's tier comes from its level (the highest row whose level is <= the affix level), and the item's level sets the highest tier Hone can reach. T1-T5 open inside Act 1 as before (levels 1-9), T6 opens at item level 30 and T7 at item level 45, so the top tiers are late-game hones, not level-14 rolls. The level-12/14 pool rolls (searing, of_cinders, of_the_colossus) are T5 now; same numbers. Rolled affixes store the tier; js/ab-budget.js fixItem relabels and re-caps hones on load (originals kept in affix.overBudget). Before v84w: [[1,1],[3,2],[5,3],[7,4],[9,5],[12,6],[14,7]] (T7 at item level 14).",
     "byLevel": [
-      [1, 1],
-      [3, 2],
-      [5, 3],
-      [7, 4],
-      [9, 5],
-      [30, 6],
-      [45, 7]
+      [
+        1,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        5,
+        3
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        9,
+        5
+      ],
+      [
+        30,
+        6
+      ],
+      [
+        45,
+        7
+      ]
     ]
   },
   "prefixes": [
@@ -3311,7 +5531,13 @@
       ],
       "mods": {
         "attackRating": 28
-      }
+      },
+      "excludeKinds": [
+        "wand",
+        "staff",
+        "focus"
+      ],
+      "excludeNote": "v94a: dead physical-attack line on caster weapons and foci. excludeKinds keeps it off Wands, Staves and Foci (drops, Forge crafts, set pieces); it still rolls on other weapons."
     },
     {
       "id": "hale",
@@ -3361,7 +5587,9 @@
       ],
       "mods": {
         "mana": 16
-      }
+      },
+      "retired": true,
+      "retiredNote": "v94a (Scott Dec 21, t1915u-t1916u): flat +Focus is out of the random affix pool. Max Focus is 100 + up to 25 from gear (data/genspend.json economy.pool), so a flat +Focus line is mostly wasted. The row stays here so saved items that already rolled it keep their name, tier, Hone and numbers; retired:true stops it rolling on new drops, Forge crafts (Imbue / Reforge / fill lines) and set pieces. Caster resource rolls use Focus per second (manaRegen) instead."
     },
     {
       "id": "amber",
@@ -3561,7 +5789,12 @@
         "helm",
         "amulet",
         "ring",
-        "weapon"
+        "weapon",
+        "gloves",
+        "offhand",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "energy": 4
@@ -3582,7 +5815,13 @@
           3
         ]
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeKinds": [
+        "wand",
+        "staff",
+        "focus"
+      ],
+      "excludeNote": "v94a: dead physical-attack line on caster weapons and foci. excludeKinds keeps it off Wands, Staves and Foci (drops, Forge crafts, set pieces); it still rolls on other weapons."
     },
     {
       "id": "barbed",
@@ -3599,7 +5838,13 @@
           7
         ]
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeKinds": [
+        "wand",
+        "staff",
+        "focus"
+      ],
+      "excludeNote": "v94a: dead physical-attack line on caster weapons and foci. excludeKinds keeps it off Wands, Staves and Foci (drops, Forge crafts, set pieces); it still rolls on other weapons."
     },
     {
       "id": "serrated",
@@ -3616,7 +5861,13 @@
           14
         ]
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeKinds": [
+        "wand",
+        "staff",
+        "focus"
+      ],
+      "excludeNote": "v94a: dead physical-attack line on caster weapons and foci. excludeKinds keeps it off Wands, Staves and Foci (drops, Forge crafts, set pieces); it still rolls on other weapons."
     },
     {
       "id": "venomous",
@@ -3675,7 +5926,8 @@
       "slots": [
         "weapon",
         "amulet",
-        "offhand"
+        "offhand",
+        "gloves"
       ],
       "mods": {
         "elementalDamagePercent": 8
@@ -3727,7 +5979,10 @@
         "staff",
         "ring",
         "amulet",
-        "gloves"
+        "gloves",
+        "wand",
+        "offhand",
+        "armor"
       ],
       "mods": {
         "castSpeed": 10
@@ -3793,7 +6048,12 @@
         "ring",
         "amulet",
         "helm",
-        "offhand"
+        "offhand",
+        "wand",
+        "gloves",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "manaRegen": 0.8
@@ -3845,7 +6105,12 @@
       "slots": [
         "amulet",
         "offhand",
-        "helm"
+        "helm",
+        "wand",
+        "gloves",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "minionDamagePercent": 10
@@ -3930,7 +6195,13 @@
       ],
       "mods": {
         "lifeLeech": 4
-      }
+      },
+      "excludeKinds": [
+        "wand",
+        "staff",
+        "focus"
+      ],
+      "excludeNote": "v94a: dead physical-attack line on caster weapons and foci. excludeKinds keeps it off Wands, Staves and Foci (drops, Forge crafts, set pieces); it still rolls on other weapons."
     },
     {
       "id": "of_precision",
@@ -3942,7 +6213,8 @@
         "weapon",
         "gloves",
         "amulet",
-        "ring"
+        "ring",
+        "offhand"
       ],
       "mods": {
         "critChance": 5
@@ -4007,7 +6279,12 @@
         "helm",
         "amulet",
         "ring",
-        "weapon"
+        "weapon",
+        "gloves",
+        "offhand",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "energy": 6
@@ -4086,7 +6363,9 @@
       ],
       "mods": {
         "mana": 22
-      }
+      },
+      "retired": true,
+      "retiredNote": "v94a (Scott Dec 21, t1915u-t1916u): flat +Focus is out of the random affix pool. Max Focus is 100 + up to 25 from gear (data/genspend.json economy.pool), so a flat +Focus line is mostly wasted. The row stays here so saved items that already rolled it keep their name, tier, Hone and numbers; retired:true stops it rolling on new drops, Forge crafts (Imbue / Reforge / fill lines) and set pieces. Caster resource rolls use Focus per second (manaRegen) instead."
     },
     {
       "id": "of_thorns",
@@ -4127,7 +6406,8 @@
       "slots": [
         "amulet",
         "helm",
-        "weapon"
+        "weapon",
+        "offhand"
       ],
       "mods": {
         "allSkills": 1
@@ -4180,7 +6460,13 @@
       "mods": {
         "attackRating": 20
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeKinds": [
+        "wand",
+        "staff",
+        "focus"
+      ],
+      "excludeNote": "v94a: dead physical-attack line on caster weapons and foci. excludeKinds keeps it off Wands, Staves and Foci (drops, Forge crafts, set pieces); it still rolls on other weapons."
     },
     {
       "id": "of_slaughter",
@@ -4286,7 +6572,12 @@
         "staff",
         "helm",
         "ring",
-        "amulet"
+        "amulet",
+        "wand",
+        "gloves",
+        "offhand",
+        "armor",
+        "belt"
       ],
       "mods": {
         "castSpeed": 12
@@ -4319,7 +6610,12 @@
         "helm",
         "ring",
         "amulet",
-        "offhand"
+        "offhand",
+        "wand",
+        "gloves",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "manaRegen": 1.2
@@ -4353,7 +6649,12 @@
         "amulet",
         "helm",
         "staff",
-        "offhand"
+        "offhand",
+        "wand",
+        "gloves",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "areaOfEffect": 8
@@ -4369,7 +6670,12 @@
       "slots": [
         "helm",
         "amulet",
-        "ring"
+        "ring",
+        "gloves",
+        "offhand",
+        "armor",
+        "boots",
+        "belt"
       ],
       "mods": {
         "cooldownReduction": 4
@@ -4386,7 +6692,8 @@
         "weapon",
         "gloves",
         "amulet",
-        "ring"
+        "ring",
+        "offhand"
       ],
       "mods": {
         "critChance": 8
@@ -4418,8 +6725,17 @@
       "group": "physdr",
       "level": 35,
       "tier": 6,
-      "slots": ["armor", "helm", "offhand", "belt", "amulet", "ring"],
-      "mods": {"physicalDamageReduction": 8},
+      "slots": [
+        "armor",
+        "helm",
+        "offhand",
+        "belt",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "physicalDamageReduction": 8
+      },
       "weight": 0.2,
       "added": "v93y"
     },
@@ -4429,8 +6745,17 @@
       "group": "physdr",
       "level": 45,
       "tier": 7,
-      "slots": ["armor", "helm", "offhand", "belt", "amulet", "ring"],
-      "mods": {"physicalDamageReduction": 12},
+      "slots": [
+        "armor",
+        "helm",
+        "offhand",
+        "belt",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "physicalDamageReduction": 12
+      },
       "weight": 0.2,
       "added": "v93y"
     },
@@ -4473,7 +6798,8 @@
       "critDamage": 100,
       "cooldownReduction": 30,
       "areaOfEffect": 30,
-      "damageReduction": 25, "physicalDamageReduction": 50,
+      "damageReduction": 25,
+      "physicalDamageReduction": 50,
       "blockMax": 42
     },
     "modText": {
@@ -4487,7 +6813,8 @@
       "cooldownReduction": "{v}% Faster Cooldowns",
       "areaOfEffect": "+{v}% Skill Area",
       "blockChance": "+{v}% Chance to Block",
-      "damageReduction": "{v}% Less Physical Damage Taken", "physicalDamageReduction": "Physical damage reduced by {v}%",
+      "damageReduction": "{v}% Less Physical Damage Taken",
+      "physicalDamageReduction": "Physical damage reduced by {v}%",
       "lifeOnKill": "+{v} Life per Kill",
       "manaOnKill": "+{v} Focus per Kill",
       "minionDamagePercent": "+{v}% Minion Damage",
@@ -4529,19 +6856,19 @@
       "weapon": {
         "offense": 2.2,
         "defense": 0.4,
-        "utility": 1.0,
+        "utility": 1,
         "attribute": 0.8,
         "resource": 0.5
       },
       "armor": {
         "offense": 0.5,
-        "defense": 2.0,
-        "utility": 1.0,
+        "defense": 2,
+        "utility": 1,
         "attribute": 0.9,
         "resource": 0.7
       },
       "jewelry": {
-        "offense": 1.0,
+        "offense": 1,
         "defense": 0.9,
         "utility": 1.8,
         "attribute": 0.9,
@@ -4551,8 +6878,8 @@
         "gloves": {
           "offense": 1.4,
           "defense": 1.3,
-          "utility": 1.0,
-          "attribute": 1.0,
+          "utility": 1,
+          "attribute": 1,
           "resource": 0.6
         },
         "boots": {
@@ -4635,7 +6962,15 @@
       "countForgedNoFx": "{l} rolled lines",
       "countForgedCap": "{l} rolled lines + effect + capstone",
       "countForgedAbout": "v88a (Scott: a dropped Mythical Shadechord read '4 stats + 2 forged' though he never forged it). Lines added by a Rank Up, a Mythical capstone drop or the Ashen fill roll like any other line, so the card counts every stat line as rolled: {l} = stat lines (fixed + added), {n} = all lines, {s} = fixed stats, {a} = added lines.",
-      "kotoPolishV87f": ["lockedHint", "countForged", "countForgedNoFx"]
+      "kotoPolishV87f": [
+        "lockedHint",
+        "countForged",
+        "countForgedNoFx"
+      ]
+    },
+    "rules": {
+      "about": "v94a caster loot & affix parity. retired:true on an affix row = it never rolls again (new drops, set pieces, Forge Imbue / Reforge / fill lines) but stays in the table so saved items keep it. excludeKinds on an affix row = it cannot roll on items of those kinds. Checked by ABAffix.allowed (js/ab-affixes.js), used by every roll path.",
+      "enabled": true
     }
   }
 }

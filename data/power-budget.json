@@ -25,7 +25,7 @@
     "setBinding": 0.15,
     "gems": 0.1,
     "runewords": 0.25,
-    "combinedCap": 1.0,
+    "combinedCap": 1,
     "enforce": {
       "hone": true,
       "gems": false,
@@ -122,12 +122,12 @@
     },
     "neverNerf": true,
     "familyMul": {
-      "unique": 1.0,
+      "unique": 1,
       "ashen": 0.7,
       "runeword": 1.7,
       "elder": 0.4,
       "setTwo": 3.6,
-      "setFull": 1.0
+      "setFull": 1
     },
     "familyAbout": "unique = non-Ashen uniques. ashen = Ashen uniques. runeword = normal runeword signatures (rank capped at Fabled). elder = Elder runeword signatures. setTwo = a set's 2-piece effect row. setFull = the full-set effect row. Sets have no awaken stage, so the 2-piece row needs the larger familyMul to be felt; a maxed unique effect still stays ahead of it.",
     "percent": {
@@ -140,7 +140,7 @@
       "maxPct": 250,
       "weaponIncludesElements": true,
       "familyMul": {
-        "unique": 1.0,
+        "unique": 1,
         "ashen": 1.2,
         "runeword": 0.8,
         "elder": 1.15,
@@ -224,6 +224,78 @@
         "feintboard": {
           "of": "hit",
           "pct": 80
+        },
+        "ashen_hit_burst": {
+          "of": "hit",
+          "pct": 50
+        },
+        "ashen_kill_explode": {
+          "of": "kill",
+          "pct": 85,
+          "monsterLifePct": 5,
+          "combine": "max",
+          "capOfHit": 160
+        },
+        "ashen_low_life_shield": {
+          "of": "life",
+          "pct": 18
+        },
+        "ashen_nth_strike": {
+          "of": "hit",
+          "pct": 75
+        },
+        "ashen_freeze_attackers": {
+          "of": "weapon",
+          "pct": 35
+        },
+        "ashen_thorns_nova": {
+          "of": "weapon",
+          "pct": 40
+        },
+        "ashen_life_on_hit": {
+          "of": "life",
+          "pct": 2
+        },
+        "ashen_mana_on_kill": {
+          "of": "mana",
+          "pct": 20
+        },
+        "ashen_crit_ignite": {
+          "of": "hit",
+          "pct": 22
+        },
+        "ashen_brand": {
+          "of": "hit",
+          "pct": 65
+        },
+        "ashen_frost_on_hit": {
+          "of": "hit",
+          "pct": 35
+        },
+        "ashen_execute": {
+          "of": "hit",
+          "pct": 50
+        },
+        "ashen_ward_on_hit": {
+          "of": "life",
+          "pct": 3.6,
+          "maxPct": 10
+        },
+        "ashen_life_on_kill": {
+          "of": "life",
+          "pct": 6
+        },
+        "ashen_spark_coal": {
+          "of": "hit",
+          "pct": 40
+        },
+        "ashen_kindled_mana": {
+          "of": "mana",
+          "pct": 6.5
+        },
+        "ashen_slag_rock": {
+          "of": "hit",
+          "pct": 45
         }
       },
       "critProcBasis": "preCrit",

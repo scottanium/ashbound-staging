@@ -25,7 +25,7 @@
       "formula": "1.15 + 0.85 * (48 - origQlvl) / 45",
       "lowQlvl": 3,
       "highQlvl": 48,
-      "lowMul": 2.0,
+      "lowMul": 2,
       "highMul": 1.15
     },
     "effectScaleKeys": [
@@ -53,7 +53,7 @@
     ],
     "outlierNote": "Ashen Mythical signature, capstone, and Last Watch absorb are trimmed so each of the five outliers stays within ~15% of its slot's next-best Ashen Mythical. Ordinary mods still use the full ashen scale. Campaign (non-Ashen) uniques are not trimmed and cap at Fabled.",
     "campaignTarget": "Original uniques cap at Fabled and are tuned for the campaign. The light 4% boss heal cap only stops on-hit heals and life steal from fully cancelling incoming damage. There is no Mael-difficulty floor for a unique kit: Mael is paced separately against level-appropriate Elite gear.",
-    "endgameTarget": "Ashen L50 uniques can be Mythical and are stronger (x1.15\u2013x2.00 by original qlvl) for rifts and later First Kiln / White Ash Mael. The same heal cap applies so they can still be threatened. Outlier signatures stay within ~15% of the slot's next-best Ashen."
+    "endgameTarget": "Ashen L50 uniques can be Mythical and are stronger (x1.15–x2.00 by original qlvl) for rifts and later First Kiln / White Ash Mael. The same heal cap applies so they can still be threatened. Outlier signatures stay within ~15% of the slot's next-best Ashen."
   },
   "uniques": [
     {
@@ -73,7 +73,26 @@
           "ash_strike": 3
         }
       },
-      "ranges": {"enhancedDamage": [23, 33], "fireDamage": [[3, 5], [7, 9]], "attackSpeed": [6, 8]},
+      "ranges": {
+        "enhancedDamage": [
+          23,
+          33
+        ],
+        "fireDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            9
+          ]
+        ],
+        "attackSpeed": [
+          6,
+          8
+        ]
+      },
       "flavor": "Warmed each dawn in the public kiln until the steel remembered fire.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -91,11 +110,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "hit_burst",
+        "type": "ashen_hit_burst",
         "chance": 30,
         "damage": 11,
         "element": "fire",
-        "radius": 1.2
+        "radius": 1.2,
+        "manaGain": 3,
+        "manaCap": 12
       },
       "capstone": {
         "type": "kill_explode",
@@ -117,7 +138,24 @@
         "defense": 19,
         "moveSpeed": 15
       },
-      "ranges": {"life": [47, 67], "allResist": [16, 22], "defense": [16, 22], "moveSpeed": [12, 18]},
+      "ranges": {
+        "life": [
+          47,
+          67
+        ],
+        "allResist": [
+          16,
+          22
+        ],
+        "defense": [
+          16,
+          22
+        ],
+        "moveSpeed": [
+          12,
+          18
+        ]
+      },
       "flavor": "The watch cap from the last shift on the Spire stair.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -135,11 +173,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "low_life_shield",
+        "type": "ashen_low_life_shield",
         "hpPct": 35,
         "absorb": 76,
+        "duration": 6,
         "cooldown": 12,
-        "duration": 6
+        "radius": 2.6,
+        "chillSec": 2.5,
+        "cdCut": 2
       },
       "capstone": {
         "type": "ward_on_hit",
@@ -159,7 +200,20 @@
         "fireResist": 41,
         "life": 30
       },
-      "ranges": {"moveSpeed": [31, 43], "fireResist": [34, 48], "life": [25, 35]},
+      "ranges": {
+        "moveSpeed": [
+          31,
+          43
+        ],
+        "fireResist": [
+          34,
+          48
+        ],
+        "life": [
+          25,
+          35
+        ]
+      },
       "flavor": "Soot baked into the seams. The floor never quite burns.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -177,10 +231,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "haste_on_kill",
+        "type": "ashen_haste_on_kill",
         "move": 22,
         "ias": 15,
-        "duration": 3
+        "fcr": 12,
+        "duration": 3,
+        "cdCut": 0.5
       },
       "capstone": {
         "type": "life_on_kill",
@@ -199,7 +255,24 @@
         "life": 40,
         "fireResist": 18
       },
-      "ranges": {"defense": [42, 60], "thorns": [18, 26], "life": [33, 47], "fireResist": [15, 21]},
+      "ranges": {
+        "defense": [
+          42,
+          60
+        ],
+        "thorns": [
+          18,
+          26
+        ],
+        "life": [
+          33,
+          47
+        ],
+        "fireResist": [
+          15,
+          21
+        ]
+      },
       "flavor": "Hung for years on a broken beam, and still keeping watch.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -217,10 +290,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "thorns_nova",
+        "type": "ashen_thorns_nova",
         "damage": 26,
         "element": "phys",
-        "radius": 1.3
+        "radius": 1.3,
+        "cdCut": 0.5,
+        "manaGain": 4
       },
       "capstone": {
         "type": "freeze_attackers",
@@ -233,17 +308,41 @@
       "baseId": "chain_girdle",
       "qlvl": 50,
       "reqLevel": 50,
-      "mods": {"strength": 10, "vitality": 10, "life": 36},
-      "ranges": {"strength": [8, 12], "vitality": [8, 12], "life": [30, 42]},
+      "mods": {
+        "strength": 10,
+        "vitality": 10,
+        "life": 36
+      },
+      "ranges": {
+        "strength": [
+          8,
+          12
+        ],
+        "vitality": [
+          8,
+          12
+        ],
+        "life": [
+          30,
+          42
+        ]
+      },
       "flavor": "The kiln takes its due in blood, and the wall burns hotter for it.",
       "baseRarity": "epic",
       "tier": "mythical",
       "ashen": true,
       "dropMinLevel": 45,
-      "lateZones": ["quiet_fields", "stair_of_names", "first_kiln"],
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
       "craftable": false,
       "cubable": false,
-      "effect": {"type": "ember_tithe", "name": "Ember Tithe"},
+      "effect": {
+        "type": "ember_tithe",
+        "name": "Ember Tithe"
+      },
       "v91z": "Scott pt1636u: the life-cost Ashen unique (skills cost 10% of current life, no Focus, can't kill). Mechanic in js/ab-ttpc.js (rules.items.ashen_ember_tithe in data/uniques-ttpc120.json). Stats copy the Senn's Last Count belt band. No new art: art reuses Deferred Coil's (data/awaken-art.json). Name is a placeholder for Koto."
     },
     {
@@ -258,7 +357,20 @@
         "lifeRegen": 2.58,
         "magicFind": 20
       },
-      "ranges": {"vitality": [8, 12], "life": [30, 42], "magicFind": [17, 23]},
+      "ranges": {
+        "vitality": [
+          8,
+          12
+        ],
+        "life": [
+          30,
+          42
+        ],
+        "magicFind": [
+          17,
+          23
+        ]
+      },
       "flavor": "Senn says it counts fair. Count it yourself.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -276,8 +388,10 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "life_on_hit",
-        "heal": 8
+        "type": "ashen_life_on_hit",
+        "heal": 8,
+        "overhealMaxPct": 12,
+        "duration": 5
       },
       "capstone": {
         "type": "life_on_kill",
@@ -299,7 +413,30 @@
           11
         ]
       },
-      "ranges": {"critChance": [8, 12], "attackSpeed": [15, 21], "dexterity": [8, 12], "coldDamage": [[4, 6], [9, 13]]},
+      "ranges": {
+        "critChance": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          15,
+          21
+        ],
+        "dexterity": [
+          8,
+          12
+        ],
+        "coldDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            9,
+            13
+          ]
+        ]
+      },
       "flavor": "A thin glass promise. You can see through it.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -317,8 +454,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "frost_on_hit",
-        "duration": 2
+        "type": "ashen_frost_on_hit",
+        "duration": 2,
+        "damage": 16,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "crit_ignite",
@@ -345,7 +485,30 @@
         ],
         "life": 38
       },
-      "ranges": {"energy": [6, 10], "fireResist": [36, 50], "fireDamage": [[6, 8], [12, 18]], "life": [32, 44]},
+      "ranges": {
+        "energy": [
+          6,
+          10
+        ],
+        "fireResist": [
+          36,
+          50
+        ],
+        "fireDamage": [
+          [
+            6,
+            8
+          ],
+          [
+            12,
+            18
+          ]
+        ],
+        "life": [
+          32,
+          44
+        ]
+      },
       "flavor": "The collar cracked when the tyrant did. The heat stayed.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -364,11 +527,13 @@
       "cubable": false,
       "bossOnly": true,
       "effect": {
-        "type": "hit_burst",
+        "type": "ashen_hit_burst",
         "chance": 25,
         "damage": 22,
         "element": "fire",
-        "radius": 1.3
+        "radius": 1.3,
+        "manaGain": 3,
+        "manaCap": 12
       },
       "capstone": {
         "type": "execute",
@@ -393,15 +558,38 @@
         "attackSpeed": 24,
         "dexterity": 8
       },
-      "ranges": {"enhancedDamage": [46, 66], "poisonDamage": [[7, 9], [15, 21]], "attackSpeed": [20, 28], "dexterity": [7, 9]},
+      "ranges": {
+        "enhancedDamage": [
+          46,
+          66
+        ],
+        "poisonDamage": [
+          [
+            7,
+            9
+          ],
+          [
+            15,
+            21
+          ]
+        ],
+        "attackSpeed": [
+          20,
+          28
+        ],
+        "dexterity": [
+          7,
+          9
+        ]
+      },
       "flavor": "Snapped from a snare that had already caught something. The sap never dried.",
       "baseRarity": "epic",
       "tier": "mythical",
       "ashen": true,
       "ashenOf": "briar_tooth",
       "origQlvl": 3,
-      "ashenScale": 2.0,
-      "effectScale": 2.0,
+      "ashenScale": 2,
+      "effectScale": 2,
       "dropMinLevel": 45,
       "lateZones": [
         "quiet_fields",
@@ -411,10 +599,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 5,
         "damage": 52,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "kill_explode",
@@ -435,7 +626,24 @@
         "magicFind": 16,
         "energy": 6
       },
-      "ranges": {"mana": [29, 41], "fireResist": [20, 28], "magicFind": [13, 19], "energy": [5, 7]},
+      "ranges": {
+        "mana": [
+          29,
+          41
+        ],
+        "fireResist": [
+          20,
+          28
+        ],
+        "magicFind": [
+          13,
+          19
+        ],
+        "energy": [
+          5,
+          7
+        ]
+      },
       "flavor": "A hood scorched from the inside, as if a small fire had lived there and left.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -453,8 +661,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "mana_on_kill",
-        "mana": 16
+        "type": "ashen_mana_on_kill",
+        "mana": 16,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
       },
       "capstone": {
         "type": "ward_on_hit",
@@ -474,7 +685,20 @@
         "coldResist": 28,
         "dexterity": 8
       },
-      "ranges": {"moveSpeed": [27, 37], "coldResist": [23, 33], "dexterity": [7, 9]},
+      "ranges": {
+        "moveSpeed": [
+          27,
+          37
+        ],
+        "coldResist": [
+          23,
+          33
+        ],
+        "dexterity": [
+          7,
+          9
+        ]
+      },
       "flavor": "The salt ate the stitching and then, politely, held the boot together anyway.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -492,8 +716,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "frost_on_hit",
-        "duration": 1.5
+        "type": "ashen_frost_on_hit",
+        "duration": 1.5,
+        "damage": 16,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "haste_on_kill",
@@ -513,7 +740,20 @@
         "attackRating": 47,
         "lifeLeech": 6
       },
-      "ranges": {"attackSpeed": [22, 32], "attackRating": [39, 55], "lifeLeech": [5, 7]},
+      "ranges": {
+        "attackSpeed": [
+          22,
+          32
+        ],
+        "attackRating": [
+          39,
+          55
+        ],
+        "lifeLeech": [
+          5,
+          7
+        ]
+      },
       "flavor": "Wrapped for a watch that ended at dawn. The grip stayed warm.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -531,8 +771,10 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "life_on_hit",
-        "heal": 10
+        "type": "ashen_life_on_hit",
+        "heal": 10,
+        "overhealMaxPct": 12,
+        "duration": 5
       },
       "capstone": {
         "type": "haste_on_kill",
@@ -556,7 +798,30 @@
         "strength": 5,
         "life": 30
       },
-      "ranges": {"enhancedDamage": [18, 26], "fireDamage": [[3, 5], [7, 9]], "strength": [4, 6], "life": [25, 35]},
+      "ranges": {
+        "enhancedDamage": [
+          18,
+          26
+        ],
+        "fireDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            9
+          ]
+        ],
+        "strength": [
+          4,
+          6
+        ],
+        "life": [
+          25,
+          35
+        ]
+      },
       "flavor": "Sworn on the public kiln. The oath cracked. The maul did not.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -574,11 +839,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "hit_burst",
+        "type": "ashen_hit_burst",
         "chance": 28,
         "damage": 14,
         "element": "fire",
-        "radius": 1.3
+        "radius": 1.3,
+        "manaGain": 3,
+        "manaCap": 12
       },
       "capstone": {
         "type": "kill_explode",
@@ -606,7 +873,30 @@
           "reed_bolt": 3
         }
       },
-      "ranges": {"enhancedDamage": [27, 37], "coldDamage": [[5, 7], [11, 15]], "attackRating": [57, 81], "energy": [7, 9]},
+      "ranges": {
+        "enhancedDamage": [
+          27,
+          37
+        ],
+        "coldDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            11,
+            15
+          ]
+        ],
+        "attackRating": [
+          57,
+          81
+        ],
+        "energy": [
+          7,
+          9
+        ]
+      },
       "flavor": "Strung with a reed from the mere. It hums when the air is wet.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -624,8 +914,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "frost_on_hit",
-        "duration": 2
+        "type": "ashen_frost_on_hit",
+        "duration": 2,
+        "damage": 16,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "nth_strike",
@@ -633,7 +926,7 @@
         "damage": 26,
         "element": "cold",
         "chains": 1,
-        "radius": 2.0
+        "radius": 2
       },
       "dpsTrim": 0.696
     },
@@ -655,7 +948,30 @@
           "hush": 3
         }
       },
-      "ranges": {"energy": [8, 12], "mana": [38, 54], "lightningDamage": [[3, 5], [8, 12]], "castSpeed": [8, 12]},
+      "ranges": {
+        "energy": [
+          8,
+          12
+        ],
+        "mana": [
+          38,
+          54
+        ],
+        "lightningDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            8,
+            12
+          ]
+        ],
+        "castSpeed": [
+          8,
+          12
+        ]
+      },
       "flavor": "The galleries asked for quiet. The staff agreed, and then it did not.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -673,10 +989,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 5,
         "damage": 29,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "mana_on_kill",
@@ -696,7 +1015,24 @@
         "allResist": 14,
         "critChance": 6
       },
-      "ranges": {"enhancedDamage": [44, 62], "attackSpeed": [16, 22], "allResist": [12, 16], "critChance": [5, 7]},
+      "ranges": {
+        "enhancedDamage": [
+          44,
+          62
+        ],
+        "attackSpeed": [
+          16,
+          22
+        ],
+        "allResist": [
+          12,
+          16
+        ],
+        "critChance": [
+          5,
+          7
+        ]
+      },
       "flavor": "A watch blade left point-down in a cracked step. It is still on duty.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -714,10 +1050,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "execute",
+        "type": "ashen_execute",
         "hpPct": 30,
         "damage": 37,
-        "element": "phys"
+        "element": "phys",
+        "healPct": 4,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "nth_strike",
@@ -744,7 +1082,30 @@
         "life": 49,
         "thorns": 10
       },
-      "ranges": {"enhancedDamage": [21, 29], "fireDamage": [[4, 6], [9, 13]], "life": [41, 57], "thorns": [8, 12]},
+      "ranges": {
+        "enhancedDamage": [
+          21,
+          29
+        ],
+        "fireDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            9,
+            13
+          ]
+        ],
+        "life": [
+          41,
+          57
+        ],
+        "thorns": [
+          8,
+          12
+        ]
+      },
       "flavor": "Used to pin a kiln door that would not stay shut. The door lost.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -762,10 +1123,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "kill_explode",
+        "type": "ashen_kill_explode",
         "damage": 19,
         "element": "fire",
-        "radius": 1.7
+        "radius": 1.7,
+        "chillSec": 2,
+        "healPct": 1.5,
+        "healCapPct": 6
       },
       "capstone": {
         "type": "hit_burst",
@@ -788,7 +1152,24 @@
         "life": 53,
         "thorns": 14
       },
-      "ranges": {"defense": [52, 74], "fireResist": [29, 41], "life": [44, 62], "thorns": [12, 16]},
+      "ranges": {
+        "defense": [
+          52,
+          74
+        ],
+        "fireResist": [
+          29,
+          41
+        ],
+        "life": [
+          44,
+          62
+        ],
+        "thorns": [
+          12,
+          16
+        ]
+      },
       "flavor": "The last shift wore this until the stairs gave. The plate came back. They did not.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -806,11 +1187,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "low_life_shield",
+        "type": "ashen_low_life_shield",
         "hpPct": 35,
         "absorb": 34,
+        "duration": 6,
         "cooldown": 12,
-        "duration": 6
+        "radius": 2.6,
+        "chillSec": 2.5,
+        "cdCut": 2
       },
       "capstone": {
         "type": "thorns_nova",
@@ -818,7 +1202,7 @@
         "element": "phys",
         "radius": 1.4
       },
-      "effectTrim": 1.0,
+      "effectTrim": 1,
       "absorbTrim": 0.4107
     },
     {
@@ -833,7 +1217,24 @@
         "fireResist": 20,
         "thorns": 6
       },
-      "ranges": {"defense": [22, 32], "life": [26, 36], "fireResist": [17, 23], "thorns": [5, 7]},
+      "ranges": {
+        "defense": [
+          22,
+          32
+        ],
+        "life": [
+          26,
+          36
+        ],
+        "fireResist": [
+          17,
+          23
+        ],
+        "thorns": [
+          5,
+          7
+        ]
+      },
       "flavor": "A prayer woven in, then smoked over the kiln until the words went black.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -851,10 +1252,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "ward_on_hit",
+        "type": "ashen_ward_on_hit",
         "absorb": 12,
         "absorbMax": 39,
-        "duration": 6
+        "duration": 6,
+        "pulsePct": 45,
+        "element": "fire",
+        "radius": 2.2,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "low_life_shield",
@@ -881,7 +1286,24 @@
           "anvil_bash": 3
         }
       },
-      "ranges": {"defense": [45, 63], "fireResist": [33, 47], "thorns": [15, 21], "life": [27, 39]},
+      "ranges": {
+        "defense": [
+          45,
+          63
+        ],
+        "fireResist": [
+          33,
+          47
+        ],
+        "thorns": [
+          15,
+          21
+        ],
+        "life": [
+          27,
+          39
+        ]
+      },
       "flavor": "A slice of the kiln door, still convinced it is a door.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -899,10 +1321,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "thorns_nova",
+        "type": "ashen_thorns_nova",
         "damage": 7,
         "element": "phys",
-        "radius": 1.4
+        "radius": 1.4,
+        "cdCut": 0.5,
+        "manaGain": 4
       },
       "capstone": {
         "type": "freeze_attackers",
@@ -925,7 +1349,24 @@
           "open_vein": 3
         }
       },
-      "ranges": {"life": [32, 44], "dexterity": [7, 9], "lifeLeech": [5, 7], "fireResist": [12, 18]},
+      "ranges": {
+        "life": [
+          32,
+          44
+        ],
+        "dexterity": [
+          7,
+          9
+        ],
+        "lifeLeech": [
+          5,
+          7
+        ],
+        "fireResist": [
+          12,
+          18
+        ]
+      },
       "flavor": "Cut from a garnet that sat too long in the heat. It is still warm.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -943,8 +1384,10 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "life_on_hit",
-        "heal": 10
+        "type": "ashen_life_on_hit",
+        "heal": 10,
+        "overhealMaxPct": 12,
+        "duration": 5
       },
       "capstone": {
         "type": "crit_ignite",
@@ -963,7 +1406,24 @@
         "energy": 8,
         "magicFind": 18
       },
-      "ranges": {"mana": [40, 56], "coldResist": [24, 34], "energy": [6, 10], "magicFind": [15, 21]},
+      "ranges": {
+        "mana": [
+          40,
+          56
+        ],
+        "coldResist": [
+          24,
+          34
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "magicFind": [
+          15,
+          21
+        ]
+      },
       "flavor": "Fished out of still water. It has the same look as the mere.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -981,8 +1441,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "mana_on_kill",
-        "mana": 18
+        "type": "ashen_mana_on_kill",
+        "mana": 18,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
       },
       "capstone": {
         "type": "frost_on_hit",
@@ -1001,7 +1464,24 @@
         "attackRating": 37,
         "dexterity": 9
       },
-      "ranges": {"defense": [18, 26], "coldResist": [25, 35], "attackRating": [31, 43], "dexterity": [7, 11]},
+      "ranges": {
+        "defense": [
+          18,
+          26
+        ],
+        "coldResist": [
+          25,
+          35
+        ],
+        "attackRating": [
+          31,
+          43
+        ],
+        "dexterity": [
+          7,
+          11
+        ]
+      },
       "flavor": "A cap glazed with salt until it rang. That ring is your warning.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1019,8 +1499,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "frost_on_hit",
-        "duration": 2
+        "type": "ashen_frost_on_hit",
+        "duration": 2,
+        "damage": 16,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "execute",
@@ -1041,7 +1524,24 @@
         "life": 43,
         "thorns": 11
       },
-      "ranges": {"defense": [47, 67], "poisonResist": [36, 50], "life": [36, 50], "thorns": [9, 13]},
+      "ranges": {
+        "defense": [
+          47,
+          67
+        ],
+        "poisonResist": [
+          36,
+          50
+        ],
+        "life": [
+          36,
+          50
+        ],
+        "thorns": [
+          9,
+          13
+        ]
+      },
       "flavor": "Plates from a press beetle that would not stop pushing. The mail still leans forward.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1059,10 +1559,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 5,
         "damage": 43,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "thorns_nova",
@@ -1084,7 +1587,24 @@
         "life": 44,
         "allSkills": 1
       },
-      "ranges": {"defense": [31, 43], "coldResist": [28, 40], "poisonResist": [22, 32], "life": [37, 51]},
+      "ranges": {
+        "defense": [
+          31,
+          43
+        ],
+        "coldResist": [
+          28,
+          40
+        ],
+        "poisonResist": [
+          22,
+          32
+        ],
+        "life": [
+          37,
+          51
+        ]
+      },
       "flavor": "Morra wore the water. What dried on this coat is not quite mud.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1103,8 +1623,11 @@
       "cubable": false,
       "bossOnly": true,
       "effect": {
-        "type": "frost_on_hit",
-        "duration": 2
+        "type": "ashen_frost_on_hit",
+        "duration": 2,
+        "damage": 16,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "low_life_shield",
@@ -1130,7 +1653,30 @@
         ],
         "allSkills": 1
       },
-      "ranges": {"defense": [31, 43], "allResist": [15, 21], "life": [46, 64], "poisonDamage": [[7, 11], [15, 21]]},
+      "ranges": {
+        "defense": [
+          31,
+          43
+        ],
+        "allResist": [
+          15,
+          21
+        ],
+        "life": [
+          46,
+          64
+        ],
+        "poisonDamage": [
+          [
+            7,
+            11
+          ],
+          [
+            15,
+            21
+          ]
+        ]
+      },
       "flavor": "Grown, not forged. It fits whoever cut the first tree, and it is still angry.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -1149,10 +1695,13 @@
       "cubable": false,
       "bossOnly": true,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 4,
         "damage": 12,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "kill_explode",
@@ -1174,7 +1723,20 @@
         "poisonResist": 24,
         "lifeRegen": 2.75
       },
-      "ranges": {"vitality": [9, 11], "life": [40, 56], "poisonResist": [20, 28]},
+      "ranges": {
+        "vitality": [
+          9,
+          11
+        ],
+        "life": [
+          40,
+          56
+        ],
+        "poisonResist": [
+          20,
+          28
+        ]
+      },
       "flavor": "A root that decided to be a belt. It tightens when you are afraid.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1192,8 +1754,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "life_on_kill",
-        "heal": 24
+        "type": "ashen_life_on_kill",
+        "heal": 24,
+        "manaPct": 8,
+        "dr": 10,
+        "duration": 4
       },
       "capstone": {
         "type": "low_life_shield",
@@ -1218,7 +1783,30 @@
         "critChance": 10,
         "attackSpeed": 17
       },
-      "ranges": {"enhancedDamage": [37, 51], "poisonDamage": [[8, 12], [20, 28]], "critChance": [8, 12], "attackSpeed": [14, 20]},
+      "ranges": {
+        "enhancedDamage": [
+          37,
+          51
+        ],
+        "poisonDamage": [
+          [
+            8,
+            12
+          ],
+          [
+            20,
+            28
+          ]
+        ],
+        "critChance": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          14,
+          20
+        ]
+      },
       "flavor": "Used on fruit that should not have been red. The edge still smells sweet and wrong.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1236,10 +1824,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 5,
         "damage": 48,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "execute",
@@ -1266,7 +1857,26 @@
         },
         "fireDamagePercent": 6
       },
-      "ranges": {"enhancedDamage": [15, 21], "fireDamage": [[3, 5], [7, 9]], "fireDamagePercent": [5, 7]},
+      "ranges": {
+        "enhancedDamage": [
+          15,
+          21
+        ],
+        "fireDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            9
+          ]
+        ],
+        "fireDamagePercent": [
+          5,
+          7
+        ]
+      },
       "flavor": "The brand it leaves does not wash off. It was made for Searing Brand.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1284,11 +1894,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "hit_burst",
+        "type": "ashen_hit_burst",
         "chance": 30,
         "damage": 9,
         "element": "fire",
-        "radius": 1.2
+        "radius": 1.2,
+        "manaGain": 3,
+        "manaCap": 12
       },
       "capstone": {
         "type": "crit_ignite",
@@ -1314,7 +1926,22 @@
         },
         "manaRegen": 2.46
       },
-      "ranges": {"mana": [44, 62], "coldDamage": [[6, 8], [12, 16]]},
+      "ranges": {
+        "mana": [
+          44,
+          62
+        ],
+        "coldDamage": [
+          [
+            6,
+            8
+          ],
+          [
+            12,
+            16
+          ]
+        ]
+      },
       "flavor": "Tied while the glass was still wet. More Focus, and stronger bolts.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1332,8 +1959,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "mana_on_kill",
-        "mana": 21
+        "type": "ashen_mana_on_kill",
+        "mana": 21,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
       },
       "capstone": {
         "type": "nth_strike",
@@ -1361,7 +1991,26 @@
         },
         "life": 28
       },
-      "ranges": {"moveSpeed": [27, 37], "poisonDamage": [[7, 11], [15, 21]], "life": [23, 33]},
+      "ranges": {
+        "moveSpeed": [
+          27,
+          37
+        ],
+        "poisonDamage": [
+          [
+            7,
+            11
+          ],
+          [
+            15,
+            21
+          ]
+        ],
+        "life": [
+          23,
+          33
+        ]
+      },
       "flavor": "The rows do not catch these. The snares do the catching.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1379,10 +2028,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 5,
         "damage": 39,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "haste_on_kill",
@@ -1403,7 +2055,20 @@
         "life": 32,
         "mana": 32
       },
-      "ranges": {"allResist": [16, 22], "life": [27, 37], "mana": [27, 37]},
+      "ranges": {
+        "allResist": [
+          16,
+          22
+        ],
+        "life": [
+          27,
+          37
+        ],
+        "mana": [
+          27,
+          37
+        ]
+      },
       "flavor": "One rank in every skill you have. The kiln does not get a vote.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -1421,10 +2086,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "ward_on_hit",
+        "type": "ashen_ward_on_hit",
         "absorb": 13,
         "absorbMax": 45,
-        "duration": 6
+        "duration": 6,
+        "pulsePct": 45,
+        "element": "fire",
+        "radius": 2.2,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "mana_on_kill",
@@ -1447,7 +2116,24 @@
           "red_line": 3
         }
       },
-      "ranges": {"critChance": [12, 16], "lifeLeech": [6, 8], "attackSpeed": [22, 30], "dexterity": [8, 12]},
+      "ranges": {
+        "critChance": [
+          12,
+          16
+        ],
+        "lifeLeech": [
+          6,
+          8
+        ],
+        "attackSpeed": [
+          22,
+          30
+        ],
+        "dexterity": [
+          8,
+          12
+        ]
+      },
       "flavor": "A cut that returns a little life. Do not stand still to collect.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1465,8 +2151,10 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "life_on_hit",
-        "heal": 10
+        "type": "ashen_life_on_hit",
+        "heal": 10,
+        "overhealMaxPct": 12,
+        "duration": 5
       },
       "capstone": {
         "type": "crit_ignite",
@@ -1491,7 +2179,26 @@
         "castSpeed": 11,
         "mana": 40
       },
-      "ranges": {"lightningDamage": [[5, 7], [14, 20]], "castSpeed": [9, 13], "mana": [33, 47]},
+      "ranges": {
+        "lightningDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            14,
+            20
+          ]
+        ],
+        "castSpeed": [
+          9,
+          13
+        ],
+        "mana": [
+          33,
+          47
+        ]
+      },
       "flavor": "Wrapped, then unwrapped. The note is yours now.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1509,12 +2216,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "nth_strike",
+        "type": "ashen_nth_strike",
         "every": 5,
         "damage": 11,
         "element": "light",
-        "chains": 1,
-        "radius": 2.2
+        "chains": 2,
+        "radius": 2.2,
+        "cdCut": 0.6,
+        "manaGain": 6
       },
       "capstone": {
         "type": "kill_explode",
@@ -1541,7 +2250,22 @@
           "sear_step": 3
         }
       },
-      "ranges": {"attackSpeed": [19, 27], "fireDamage": [[5, 7], [12, 18]]},
+      "ranges": {
+        "attackSpeed": [
+          19,
+          27
+        ],
+        "fireDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            18
+          ]
+        ]
+      },
       "flavor": "Sear Step hits harder with this on.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1559,11 +2283,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "hit_burst",
+        "type": "ashen_hit_burst",
         "chance": 25,
         "damage": 26,
         "element": "fire",
-        "radius": 1.1
+        "radius": 1.1,
+        "manaGain": 3,
+        "manaCap": 12
       },
       "capstone": {
         "type": "haste_on_kill",
@@ -1586,7 +2312,20 @@
           "vigil": 3
         }
       },
-      "ranges": {"defense": [16, 22], "fireResist": [22, 32], "life": [22, 32]},
+      "ranges": {
+        "defense": [
+          16,
+          22
+        ],
+        "fireResist": [
+          22,
+          32
+        ],
+        "life": [
+          22,
+          32
+        ]
+      },
       "flavor": "Worn for a watch that did not end. Vigil still holds.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1604,11 +2343,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "low_life_shield",
+        "type": "ashen_low_life_shield",
         "hpPct": 35,
         "absorb": 69,
+        "duration": 6,
         "cooldown": 12,
-        "duration": 6
+        "radius": 2.6,
+        "chillSec": 2.5,
+        "cdCut": 2
       },
       "capstone": {
         "type": "ward_on_hit",
@@ -1631,7 +2373,20 @@
           "cinder_spark": 3
         }
       },
-      "ranges": {"mana": [26, 36], "fireDamagePercent": [16, 22], "energy": [6, 10]},
+      "ranges": {
+        "mana": [
+          26,
+          36
+        ],
+        "fireDamagePercent": [
+          16,
+          22
+        ],
+        "energy": [
+          6,
+          10
+        ]
+      },
       "flavor": "A ring that helps you throw Cinder Spark.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1649,8 +2404,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "crit_ignite",
-        "damage": 31
+        "type": "ashen_crit_ignite",
+        "damage": 31,
+        "splashPct": 60,
+        "radius": 1.8,
+        "ias": 8,
+        "duration": 3
       },
       "capstone": {
         "type": "hit_burst",
@@ -1674,7 +2433,20 @@
         "castSpeed": 24,
         "enhancedDamage": 8
       },
-      "ranges": {"enhancedDamage": [7, 8], "energy": [8, 12], "castSpeed": [19, 29]},
+      "ranges": {
+        "enhancedDamage": [
+          7,
+          8
+        ],
+        "energy": [
+          8,
+          12
+        ],
+        "castSpeed": [
+          19,
+          29
+        ]
+      },
       "flavor": "A kiln poker that never cooled. It throws two coals where you meant one.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1692,8 +2464,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "spark_coal",
-        "projectiles": 1
+        "type": "ashen_spark_coal",
+        "projectiles": 1,
+        "every": 4,
+        "damage": 18,
+        "radius": 3
       },
       "capstone": {
         "type": "crit_ignite",
@@ -1716,7 +2491,20 @@
           "cinder_bloom": 3
         }
       },
-      "ranges": {"energy": [6, 10], "mana": [45, 63], "fireResist": [22, 32]},
+      "ranges": {
+        "energy": [
+          6,
+          10
+        ],
+        "mana": [
+          45,
+          63
+        ],
+        "fireResist": [
+          22,
+          32
+        ]
+      },
       "flavor": "Soot-lined, warm at the brow. It drinks the heat of anything already burning.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1734,9 +2522,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "kindled_mana",
+        "type": "ashen_kindled_mana",
         "mana": 5,
-        "bloomRadius": 35
+        "bloomRadius": 35,
+        "fcr": 12,
+        "duration": 3
       },
       "capstone": {
         "type": "ward_on_hit",
@@ -1758,7 +2548,20 @@
         "castSpeed": 16,
         "fireDamagePercent": 16
       },
-      "ranges": {"energy": [6, 10], "castSpeed": [13, 19], "fireDamagePercent": [13, 19]},
+      "ranges": {
+        "energy": [
+          6,
+          10
+        ],
+        "castSpeed": [
+          13,
+          19
+        ],
+        "fireDamagePercent": [
+          13,
+          19
+        ]
+      },
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1776,9 +2579,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "slag_rock",
+        "type": "ashen_slag_rock",
         "rocks": 1,
-        "sameTargetPct": 60
+        "sameTargetPct": 60,
+        "damage": 22,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "hit_burst",
@@ -1804,7 +2610,20 @@
           "brine_ward": 3
         }
       },
-      "ranges": {"defense": [32, 44], "coldResist": [26, 36], "life": [22, 32]},
+      "ranges": {
+        "defense": [
+          32,
+          44
+        ],
+        "coldResist": [
+          26,
+          36
+        ],
+        "life": [
+          22,
+          32
+        ]
+      },
       "flavor": "A board from a stilt house, made to keep the cold off.",
       "baseRarity": "epic",
       "tier": "mythical",
@@ -1822,8 +2641,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "freeze_attackers",
-        "duration": 2
+        "type": "ashen_freeze_attackers",
+        "duration": 2,
+        "damage": 14,
+        "radius": 1.8,
+        "manaGain": 5,
+        "cooldown": 1
       },
       "capstone": {
         "type": "ward_on_hit",
@@ -1848,7 +2671,22 @@
           "second_voice": 2
         }
       },
-      "ranges": {"mana": [39, 55], "coldDamage": [[4, 6], [11, 15]]},
+      "ranges": {
+        "mana": [
+          39,
+          55
+        ],
+        "coldDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            11,
+            15
+          ]
+        ]
+      },
       "flavor": "Lets you keep one more servant. The coat holds them together.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1866,8 +2704,11 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "mana_on_kill",
-        "mana": 17
+        "type": "ashen_mana_on_kill",
+        "mana": 17,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
       },
       "capstone": {
         "type": "life_on_kill",
@@ -1892,7 +2733,26 @@
           "bramble_bed": 2
         }
       },
-      "ranges": {"life": [29, 41], "poisonDamage": [[5, 7], [13, 19]], "dexterity": [7, 9]},
+      "ranges": {
+        "life": [
+          29,
+          41
+        ],
+        "poisonDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            13,
+            19
+          ]
+        ],
+        "dexterity": [
+          7,
+          9
+        ]
+      },
       "flavor": "Tied so the snares close when you say so, not when they feel like it.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1910,10 +2770,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 4,
         "damage": 42,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "execute",
@@ -1938,7 +2801,22 @@
           "needle": 3
         }
       },
-      "ranges": {"attackSpeed": [13, 19], "poisonDamage": [[7, 9], [17, 23]]},
+      "ranges": {
+        "attackSpeed": [
+          13,
+          19
+        ],
+        "poisonDamage": [
+          [
+            7,
+            9
+          ],
+          [
+            17,
+            23
+          ]
+        ]
+      },
       "flavor": "The point was already in the glove. You just give it a direction.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1956,10 +2834,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "brand",
+        "type": "ashen_brand",
         "stacks": 5,
         "damage": 39,
-        "element": "poison"
+        "element": "poison",
+        "spreadStacks": 2,
+        "spreadTargets": 2,
+        "radius": 2.5
       },
       "capstone": {
         "type": "life_on_hit",
@@ -1979,7 +2860,16 @@
           "vanish": 3
         }
       },
-      "ranges": {"moveSpeed": [22, 30], "poisonResist": [19, 27]},
+      "ranges": {
+        "moveSpeed": [
+          22,
+          30
+        ],
+        "poisonResist": [
+          19,
+          27
+        ]
+      },
       "flavor": "Other boots get heard in the rows. These stay quiet.",
       "baseRarity": "legendary",
       "tier": "mythical",
@@ -1997,10 +2887,12 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "haste_on_kill",
+        "type": "ashen_haste_on_kill",
         "move": 23,
         "ias": 10,
-        "duration": 3
+        "fcr": 12,
+        "duration": 3,
+        "cdCut": 0.5
       },
       "capstone": {
         "type": "frost_on_hit",
@@ -2020,7 +2912,16 @@
           "last_coal": 2
         }
       },
-      "ranges": {"life": [29, 41], "allResist": [12, 18]},
+      "ranges": {
+        "life": [
+          29,
+          41
+        ],
+        "allResist": [
+          12,
+          18
+        ]
+      },
       "flavor": "One coal kept back from the kiln. It is meant to be spent once, and to count.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2038,10 +2939,13 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "kill_explode",
+        "type": "ashen_kill_explode",
         "damage": 44,
         "element": "fire",
-        "radius": 1.7
+        "radius": 1.7,
+        "chillSec": 2,
+        "healPct": 1.5,
+        "healCapPct": 6
       },
       "capstone": {
         "type": "low_life_shield",
@@ -2069,7 +2973,26 @@
           "thunder_toll": 2
         }
       },
-      "ranges": {"lightningDamage": [[3, 5], [10, 14]], "castSpeed": [7, 9], "mana": [23, 33]},
+      "ranges": {
+        "lightningDamage": [
+          [
+            3,
+            5
+          ],
+          [
+            10,
+            14
+          ]
+        ],
+        "castSpeed": [
+          7,
+          9
+        ],
+        "mana": [
+          23,
+          33
+        ]
+      },
       "flavor": "A note cut into the stair and then pulled back out. It still rings.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2087,12 +3010,14 @@
       "craftable": false,
       "cubable": false,
       "effect": {
-        "type": "nth_strike",
+        "type": "ashen_nth_strike",
         "every": 5,
         "damage": 17,
         "element": "light",
-        "chains": 1,
-        "radius": 2.2
+        "chains": 2,
+        "radius": 2.2,
+        "cdCut": 0.6,
+        "manaGain": 6
       },
       "capstone": {
         "type": "mana_on_kill",
@@ -2114,7 +3039,26 @@
         "life": 39,
         "fireResist": 22
       },
-      "ranges": {"fireDamage": [[5, 7], [12, 16]], "life": [32, 46], "fireResist": [18, 26]},
+      "ranges": {
+        "fireDamage": [
+          [
+            5,
+            7
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "life": [
+          32,
+          46
+        ],
+        "fireResist": [
+          18,
+          26
+        ]
+      },
       "flavor": "The ring sweats when the floor opens.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2133,11 +3077,13 @@
       "cubable": false,
       "riftOnly": true,
       "effect": {
-        "type": "hit_burst",
+        "type": "ashen_hit_burst",
         "chance": 30,
         "damage": 10,
         "element": "fire",
-        "radius": 1.3
+        "radius": 1.3,
+        "manaGain": 3,
+        "manaCap": 12
       },
       "capstone": {
         "type": "kill_explode",
@@ -2159,7 +3105,20 @@
         "allResist": 16,
         "life": 26
       },
-      "ranges": {"mana": [32, 46], "allResist": [13, 19], "life": [22, 30]},
+      "ranges": {
+        "mana": [
+          32,
+          46
+        ],
+        "allResist": [
+          13,
+          19
+        ],
+        "life": [
+          22,
+          30
+        ]
+      },
       "flavor": "A bell that was wrapped before it could finish the note.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2178,12 +3137,14 @@
       "cubable": false,
       "riftOnly": true,
       "effect": {
-        "type": "nth_strike",
+        "type": "ashen_nth_strike",
         "every": 5,
         "damage": 26,
         "element": "light",
-        "chains": 1,
-        "radius": 2.0
+        "chains": 2,
+        "radius": 2,
+        "cdCut": 0.6,
+        "manaGain": 6
       },
       "capstone": {
         "type": "freeze_attackers",
@@ -2205,7 +3166,30 @@
         "mana": 22,
         "moveSpeed": 10
       },
-      "ranges": {"coldDamage": [[4, 6], [9, 13]], "energy": [6, 10], "mana": [18, 26], "moveSpeed": [8, 12]},
+      "ranges": {
+        "coldDamage": [
+          [
+            4,
+            6
+          ],
+          [
+            9,
+            13
+          ]
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "mana": [
+          18,
+          26
+        ],
+        "moveSpeed": [
+          8,
+          12
+        ]
+      },
       "flavor": "Worn by something that stepped out of its own shadow.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2224,8 +3208,11 @@
       "cubable": false,
       "riftOnly": true,
       "effect": {
-        "type": "frost_on_hit",
-        "duration": 2.5
+        "type": "ashen_frost_on_hit",
+        "duration": 2.5,
+        "damage": 16,
+        "radius": 1.8,
+        "cooldown": 1.5
       },
       "capstone": {
         "type": "execute",
@@ -2250,7 +3237,26 @@
         "attackSpeed": 5,
         "critChance": 2
       },
-      "ranges": {"enhancedDamage": [12, 16], "fireDamage": [[3, 3], [5, 7]], "attackSpeed": [4, 6]},
+      "ranges": {
+        "enhancedDamage": [
+          12,
+          16
+        ],
+        "fireDamage": [
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            7
+          ]
+        ],
+        "attackSpeed": [
+          4,
+          6
+        ]
+      },
       "flavor": "A tooth of the kiln. It stays sharp because the fire never left it.",
       "baseRarity": "fabled",
       "tier": "mythical",
@@ -2269,8 +3275,12 @@
       "cubable": false,
       "riftOnly": true,
       "effect": {
-        "type": "crit_ignite",
-        "damage": 9
+        "type": "ashen_crit_ignite",
+        "damage": 9,
+        "splashPct": 60,
+        "radius": 1.8,
+        "ias": 8,
+        "duration": 3
       },
       "capstone": {
         "type": "hit_burst",
@@ -2280,6 +3290,575 @@
         "radius": 1.2
       },
       "dpsTrim": 0.46
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_chorus_twig",
+      "name": "Three-Part Reed",
+      "baseId": "reed_wand",
+      "ashenOf": "chorus_twig",
+      "origQlvl": 12,
+      "ashenScale": 1.83,
+      "effectScale": 1.83,
+      "mods": {
+        "energy": 8,
+        "minionDamagePercent": 26,
+        "minionLife": 46,
+        "maxMinions": 1,
+        "skills": {
+          "glassling": 2,
+          "salt_wisp": 2
+        }
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "minionDamagePercent": [
+          22,
+          30
+        ],
+        "minionLife": [
+          38,
+          54
+        ]
+      },
+      "flavor": "Cut from a kiln-fired reed that still answers a three-part call.",
+      "effect": {
+        "type": "ashen_rally_extend",
+        "extraDur": 2.2,
+        "extraDmgPct": 18,
+        "extraApsPct": 15,
+        "fcr": 12,
+        "duration": 4
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 18
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "legendary",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_rime_spindle",
+      "name": "Unthawed Spindle",
+      "baseId": "glass_wand",
+      "ashenOf": "rime_spindle",
+      "origQlvl": 22,
+      "ashenScale": 1.64,
+      "effectScale": 1.64,
+      "mods": {
+        "energy": 8,
+        "coldDamagePercent": 32,
+        "castSpeed": 16,
+        "skills": {
+          "whistle": 3,
+          "ice_lance": 3
+        }
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "coldDamagePercent": [
+          26,
+          38
+        ],
+        "castSpeed": [
+          13,
+          19
+        ]
+      },
+      "flavor": "Lake ice spun beside the First Kiln. Still cold enough to crack glass.",
+      "effect": {
+        "type": "ashen_frost_on_hit",
+        "duration": 2.5,
+        "damage": 20,
+        "radius": 1.8,
+        "cooldown": 1.5
+      },
+      "capstone": {
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 38,
+        "element": "cold",
+        "chains": 2,
+        "radius": 2.4
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "legendary",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_pyre_reed",
+      "name": "Ash-Dipped Reed",
+      "baseId": "glass_wand",
+      "ashenOf": "pyre_reed",
+      "origQlvl": 24,
+      "ashenScale": 1.6,
+      "effectScale": 1.6,
+      "mods": {
+        "energy": 8,
+        "coldDamagePercent": 24,
+        "minionDamagePercent": 28,
+        "skills": {
+          "glassling": 3
+        }
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "coldDamagePercent": [
+          20,
+          28
+        ],
+        "minionDamagePercent": [
+          24,
+          32
+        ]
+      },
+      "flavor": "Dipped twice in white ash. Your Glasslings burn brighter and return the spark.",
+      "effect": {
+        "type": "ashen_pyre_zombie",
+        "damage": 38,
+        "radius": 2.4,
+        "speedPct": 55,
+        "manaGain": 8,
+        "cdCut": 0.6
+      },
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 42,
+        "element": "fire",
+        "radius": 2
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "legendary",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_ember_stylus",
+      "name": "White-Clay Stylus",
+      "baseId": "spire_wand",
+      "ashenOf": "ember_stylus",
+      "origQlvl": 30,
+      "ashenScale": 1.49,
+      "effectScale": 1.49,
+      "mods": {
+        "energy": 8,
+        "elementalDamagePercent": 30,
+        "castSpeed": 16,
+        "critChance": 8
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "elementalDamagePercent": [
+          25,
+          35
+        ],
+        "castSpeed": [
+          13,
+          19
+        ],
+        "critChance": [
+          6,
+          10
+        ]
+      },
+      "flavor": "Scored runes into white-hot clay; every spark still writes twice.",
+      "effect": {
+        "type": "ashen_crit_ignite",
+        "damage": 32,
+        "splashPct": 45,
+        "radius": 1.6,
+        "ias": 12,
+        "duration": 4
+      },
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 40,
+        "element": "fire",
+        "radius": 2
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "fabled",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_peal_baton",
+      "name": "Gallery Baton",
+      "baseId": "spire_wand",
+      "ashenOf": "peal_baton",
+      "origQlvl": 34,
+      "ashenScale": 1.41,
+      "effectScale": 1.41,
+      "mods": {
+        "energy": 8,
+        "lightningDamagePercent": 34,
+        "castSpeed": 18,
+        "skills": {
+          "bell_note": 3,
+          "peal": 3
+        }
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "lightningDamagePercent": [
+          28,
+          40
+        ],
+        "castSpeed": [
+          15,
+          21
+        ]
+      },
+      "flavor": "One stroke in the gallery and every bell answers in unison.",
+      "effect": {
+        "type": "ashen_nth_strike",
+        "every": 4,
+        "damage": 38,
+        "element": "light",
+        "chains": 2,
+        "radius": 2.4,
+        "cdCut": 0.6,
+        "manaGain": 6
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 22
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "legendary",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_choirglass_orb",
+      "name": "Kilnglass Orb",
+      "baseId": "glassmere_orb",
+      "ashenOf": "choirglass_orb",
+      "origQlvl": 20,
+      "ashenScale": 1.68,
+      "effectScale": 1.68,
+      "mods": {
+        "energy": 8,
+        "castSpeed": 15,
+        "elementalDamagePercent": 22,
+        "manaRegen": 1.8
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "castSpeed": [
+          12,
+          18
+        ],
+        "elementalDamagePercent": [
+          18,
+          26
+        ],
+        "manaRegen": [
+          1.5,
+          2.1
+        ]
+      },
+      "flavor": "Blown around an unbroken chord; when its ward fills, the air sings back.",
+      "effect": {
+        "type": "ashen_ward_on_hit",
+        "absorb": 10,
+        "absorbMax": 32,
+        "duration": 6,
+        "pulsePct": 80,
+        "element": "light",
+        "radius": 2.2,
+        "cooldown": 1.5
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 16
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "fabled",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_cantor_codex",
+      "name": "Ash-Scored Codex",
+      "baseId": "spire_grimoire",
+      "ashenOf": "cantor_codex",
+      "origQlvl": 34,
+      "ashenScale": 1.41,
+      "effectScale": 1.41,
+      "mods": {
+        "energy": 8,
+        "minionDamagePercent": 26,
+        "cooldownReduction": 8,
+        "castSpeed": 12
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "minionDamagePercent": [
+          22,
+          30
+        ],
+        "cooldownReduction": [
+          7,
+          9
+        ],
+        "castSpeed": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Margins scored in white ash; every fifth line rings across the chorus.",
+      "effect": {
+        "type": "ashen_nth_strike",
+        "every": 5,
+        "damage": 36,
+        "element": "light",
+        "chains": 2,
+        "radius": 2.4,
+        "cdCut": 0.6,
+        "manaGain": 6
+      },
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 52,
+        "cooldown": 12,
+        "duration": 6
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_emberglass_buckler",
+      "name": "Kilnglass Buckler",
+      "baseId": "wicker_shield",
+      "ashenOf": "emberglass_buckler",
+      "origQlvl": 14,
+      "ashenScale": 1.79,
+      "effectScale": 1.79,
+      "mods": {
+        "energy": 8,
+        "castSpeed": 12,
+        "elementalDamagePercent": 18,
+        "blockChance": 9,
+        "allResist": 13
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "elementalDamagePercent": [
+          15,
+          21
+        ],
+        "blockChance": [
+          7,
+          11
+        ],
+        "allResist": [
+          11,
+          15
+        ]
+      },
+      "flavor": "Wicker fused under kiln glass. Turns steel and splashes fire.",
+      "effect": {
+        "type": "ashen_crit_ignite",
+        "damage": 28,
+        "splashPct": 45,
+        "radius": 1.6,
+        "ias": 10,
+        "duration": 4
+      },
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 10,
+        "absorbMax": 32,
+        "duration": 6
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "legendary",
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "riftOnly": true,
+      "id": "ashen_chorus_aegis",
+      "name": "Answered Aegis",
+      "baseId": "wicker_shield",
+      "ashenOf": "chorus_aegis",
+      "origQlvl": 28,
+      "ashenScale": 1.53,
+      "effectScale": 1.53,
+      "mods": {
+        "energy": 8,
+        "minionDamagePercent": 24,
+        "minionLife": 40,
+        "castSpeed": 12,
+        "blockChance": 9,
+        "allResist": 14
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "minionDamagePercent": [
+          20,
+          28
+        ],
+        "minionLife": [
+          34,
+          46
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "blockChance": [
+          7,
+          11
+        ],
+        "allResist": [
+          12,
+          16
+        ]
+      },
+      "flavor": "Struck once, it answers in frost for every summon on the field.",
+      "effect": {
+        "type": "ashen_freeze_attackers",
+        "duration": 2.5,
+        "damage": 24,
+        "radius": 2.2,
+        "manaGain": 6,
+        "cooldown": 1.2
+      },
+      "capstone": {
+        "type": "life_on_kill",
+        "heal": 20
+      }
     }
   ],
   "trim": [
@@ -2288,9 +3867,9 @@
       "trim": 0.2674,
       "absorbTrim": null,
       "off": 35.5,
-      "def": 151.0,
+      "def": 151,
       "offNext": "shadechord",
-      "offNextScore": 31.0,
+      "offNextScore": 31,
       "offPct": 14.5,
       "defNext": "last_vigil",
       "defNextScore": 218.3,
@@ -2301,12 +3880,12 @@
       "trim": 0.6607,
       "absorbTrim": null,
       "off": 94.6,
-      "def": 53.0,
+      "def": 53,
       "offNext": "spark_band",
       "offNextScore": 82.5,
       "offPct": 14.6,
       "defNext": "garnet_loop",
-      "defNextScore": 51.0,
+      "defNextScore": 51,
       "defPct": 3.9
     },
     {
@@ -2314,7 +3893,7 @@
       "trim": 0.7258,
       "absorbTrim": null,
       "off": 76.8,
-      "def": 51.0,
+      "def": 51,
       "offNext": "banked_coal",
       "offNextScore": 67.9,
       "offPct": 13.1,
@@ -2324,7 +3903,7 @@
     },
     {
       "id": "last_watch_plate",
-      "trim": 1.0,
+      "trim": 1,
       "absorbTrim": 0.4107,
       "off": 55.4,
       "def": 262.9,
@@ -2333,19 +3912,19 @@
       "offPct": -36.5,
       "defNext": "silt_shroud",
       "defNextScore": 228.7,
-      "defPct": 15.0
+      "defPct": 15
     },
     {
       "id": "kept_bell",
       "trim": 0.4875,
       "absorbTrim": null,
       "off": 114.3,
-      "def": 0.0,
+      "def": 0,
       "offNext": "pale_note",
       "offNextScore": 99.7,
       "offPct": 14.7,
       "defNext": "pale_note",
-      "defNextScore": 0.0,
+      "defNextScore": 0,
       "defPct": null
     }
   ],
@@ -3251,6 +4830,129 @@
       ],
       "craftable": false,
       "cubable": false
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_cinder_folio",
+      "name": "The Cinder Folio",
+      "baseId": "spire_grimoire",
+      "slot": "offhand",
+      "mods": {
+        "energy": 8,
+        "elementalDamagePercent": 24,
+        "castSpeed": 14,
+        "allResist": 12
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "elementalDamagePercent": [
+          20,
+          28
+        ],
+        "castSpeed": [
+          11,
+          17
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Pages of kiln-baked vellum that shed sparks with every turn.",
+      "forBuilds": "universal casters (any class)",
+      "effect": {
+        "type": "ashen_hit_burst",
+        "chance": 18,
+        "damage": 28,
+        "element": "fire",
+        "radius": 2,
+        "manaGain": 4,
+        "manaCap": 16
+      },
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 48,
+        "cooldown": 12,
+        "duration": 6
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_bellglass_orb",
+      "name": "The Bellglass Orb",
+      "baseId": "glassmere_orb",
+      "slot": "offhand",
+      "mods": {
+        "energy": 8,
+        "coldDamagePercent": 24,
+        "cooldownReduction": 8,
+        "manaRegen": 1.8
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "coldDamagePercent": [
+          20,
+          28
+        ],
+        "cooldownReduction": [
+          7,
+          9
+        ],
+        "manaRegen": [
+          1.5,
+          2.1
+        ]
+      },
+      "flavor": "Clear as winter glass; every fallen foe rings it full again.",
+      "forBuilds": "universal casters (any class)",
+      "effect": {
+        "type": "ashen_mana_on_kill",
+        "mana": 18,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
+      },
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 9,
+        "absorbMax": 28,
+        "duration": 6
+      }
     }
   ],
   "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",
@@ -3990,6 +5692,310 @@
       ],
       "craftable": false,
       "cubable": false
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_kiln_conductor",
+      "name": "The Kiln Conductor",
+      "baseId": "spire_wand",
+      "slot": "weapon",
+      "weaponKind": "wand",
+      "mods": {
+        "energy": 8,
+        "elementalDamagePercent": 28,
+        "castSpeed": 15,
+        "cooldownReduction": 8
+      },
+      "ranges": {
+        "energy": [
+          6,
+          8
+        ],
+        "elementalDamagePercent": [
+          24,
+          32
+        ],
+        "castSpeed": [
+          12,
+          18
+        ],
+        "cooldownReduction": [
+          7,
+          9
+        ]
+      },
+      "flavor": "Points once at the kiln door and the mark spreads down the row.",
+      "forBuilds": "universal 1H casters (any class)",
+      "effect": {
+        "type": "ashen_brand",
+        "stacks": 4,
+        "damage": 36,
+        "element": "fire",
+        "spreadStacks": 2,
+        "spreadTargets": 2
+      },
+      "capstone": {
+        "type": "haste_on_kill",
+        "move": 12,
+        "ias": 14,
+        "duration": 4
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_cinder_notch",
+      "name": "The Cinder Notch",
+      "baseId": "thorn_bow",
+      "slot": "weapon",
+      "weaponKind": "bow",
+      "mods": {
+        "dexterity": 10,
+        "enhancedDamage": 30,
+        "attackSpeed": 14,
+        "critChance": 6
+      },
+      "ranges": {
+        "dexterity": [
+          8,
+          10
+        ],
+        "enhancedDamage": [
+          25,
+          35
+        ],
+        "attackSpeed": [
+          11,
+          17
+        ],
+        "critChance": [
+          5,
+          7
+        ]
+      },
+      "flavor": "A charred arrow-rest that lights every volley on the draw.",
+      "forBuilds": "ranged crit & burst",
+      "effect": {
+        "type": "ashen_hit_burst",
+        "chance": 18,
+        "damage": 30,
+        "element": "fire",
+        "radius": 2,
+        "manaGain": 4,
+        "manaCap": 16
+      },
+      "capstone": {
+        "type": "execute",
+        "hpPct": 30,
+        "damage": 28,
+        "element": "fire"
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_slag_needle",
+      "name": "The Slag Needle",
+      "baseId": "glass_dirk",
+      "slot": "weapon",
+      "weaponKind": "dagger",
+      "mods": {
+        "dexterity": 10,
+        "enhancedDamage": 28,
+        "attackSpeed": 15,
+        "critChance": 7
+      },
+      "ranges": {
+        "dexterity": [
+          8,
+          10
+        ],
+        "enhancedDamage": [
+          24,
+          32
+        ],
+        "attackSpeed": [
+          12,
+          18
+        ],
+        "critChance": [
+          6,
+          8
+        ]
+      },
+      "flavor": "Thin as a glassblower's thread; finishes what the kiln started.",
+      "forBuilds": "fast melee finisher",
+      "effect": {
+        "type": "ashen_execute",
+        "hpPct": 30,
+        "damage": 34,
+        "element": "fire",
+        "healPct": 4,
+        "cooldown": 1
+      },
+      "capstone": {
+        "type": "life_on_hit",
+        "heal": 8
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_kiln_crozier",
+      "name": "The Kiln Crozier",
+      "baseId": "cinder_staff",
+      "slot": "weapon",
+      "weaponKind": "staff",
+      "mods": {
+        "energy": 10,
+        "elementalDamagePercent": 32,
+        "castSpeed": 15,
+        "cooldownReduction": 8
+      },
+      "ranges": {
+        "energy": [
+          8,
+          10
+        ],
+        "elementalDamagePercent": [
+          26,
+          38
+        ],
+        "castSpeed": [
+          12,
+          18
+        ],
+        "cooldownReduction": [
+          7,
+          9
+        ]
+      },
+      "flavor": "Hooked to pull red pots from the arch; leaves frost and ash in its wake.",
+      "forBuilds": "2H pack-clear casters",
+      "effect": {
+        "type": "ashen_kill_explode",
+        "damage": 44,
+        "element": "fire",
+        "radius": 2.2,
+        "chillSec": 2,
+        "healPct": 2,
+        "healCapPct": 8
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 20
+      }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.6,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_ember_edge",
+      "name": "The Ember Edge",
+      "baseId": "spire_blade",
+      "slot": "weapon",
+      "weaponKind": "sword",
+      "mods": {
+        "strength": 10,
+        "enhancedDamage": 30,
+        "attackSpeed": 14,
+        "life": 44
+      },
+      "ranges": {
+        "strength": [
+          8,
+          10
+        ],
+        "enhancedDamage": [
+          25,
+          35
+        ],
+        "attackSpeed": [
+          11,
+          17
+        ],
+        "life": [
+          38,
+          50
+        ]
+      },
+      "flavor": "Quenched in warm brine so the edge keeps its heat through the fight.",
+      "forBuilds": "frontline sustain melee",
+      "effect": {
+        "type": "ashen_life_on_hit",
+        "heal": 10,
+        "overhealMaxPct": 12,
+        "duration": 5
+      },
+      "capstone": {
+        "type": "crit_ignite",
+        "damage": 30
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "about": "v86 skill books (backbone). js/ab-books.js. A hero has 3 skill trees. Reading a book swaps ONE tree slot for the book's tree (the player picks which) and refunds every tree point for free. Books never add points: the total stays level-based (data/skilltrees-common.json points) and two trees at 40 stay impossible (ABTree canSpend). Lye the Archivist (town scribe) restores a slot's original class tree for gold. Each book has a tier (Worn .. Forbidden); higher tiers add small passive bonuses to the tree it was read into, each gated by hero level (tiers[].bonuses[].level). Only three book types are built: codex (an alternate tree for your own class), grimoire (borrow another class's tree; that class's kit runs for it), crown (rewrites the 40-point ultimate of one tree). Bargain Codex and Apocrypha are not built. All text and numbers live here.",
-  "enabled": true,
+  "enabled": false,
   "budget": {
     "about": "Ceiling for tier bonuses (checked by tests/r48_books.py): the Forbidden tier at max level may add at most maxTreeDamagePct to its tree and maxStat of any one stat.",
     "maxTreeDamagePct": 15,

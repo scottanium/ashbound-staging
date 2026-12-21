@@ -63,7 +63,7 @@
         "spellDamage"
       ],
       "stars": 3,
-      "pitch": "Call glasslings, then shoot from behind them.",
+      "pitch": "Call glasslings, then cast from behind them.",
       "blurb": "A ranged binder who calls glasslings out of still water. Frail in a straight fight, dangerous once the chorus is up.",
       "base": {
         "strength": 12,
@@ -83,7 +83,7 @@
       "baseAttack": 36,
       "baseMove": 4.6,
       "vision": 7.2,
-      "weapon": "thorn_bow",
+      "weapon": "reed_wand",
       "skills": [
         "glassling",
         "second_voice",

@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "about": "v94a (TTPC-230): Slot-targeted gambling at the town vendor. Pick a specific slot or weapon/off-hand kind. Gold cost scales by slot and hero level (+ Paragon surcharge) as a real endgame gold sink while monster/Rift drops stay better per hour. Live drop odds shown in the UI are computed from this table and drive the exact roll (zero hidden odds). Mythical normal drops are always 0%; Ashen uniques unlock ONLY at Level 50 + Paragon 100+.",
+  "ashenGate": {
+    "minLevel": 50,
+    "minParagon": 100,
+    "chance": 0.004,
+    "lockNote": "Requires Lv 50 + Paragon 100"
+  },
+  "price": {
+    "baseFlat": 120,
+    "perLevel": 55,
+    "curveFromLevel": 10,
+    "curveExp": 2.15,
+    "curveMul": 4.5,
+    "paragonStep": 25,
+    "paragonStepMul": 0.125,
+    "paragonMaxExtraMul": 1.5
+  },
+  "odds": {
+    "unique": 0.025,
+    "set": 0.015,
+    "fabled": {
+      "normal": 0,
+      "kindled": 0.015,
+      "kindledMinLevel": 36,
+      "whiteash": 0.035
+    },
+    "legendary": {
+      "normal": 0.02,
+      "normalMinLevel": 36,
+      "kindled": 0.06,
+      "whiteash": 0.12
+    },
+    "epic": {
+      "normalHigh": 0.08,
+      "normalHighMinLevel": 18,
+      "normalLow": 0.04,
+      "normalLowMinLevel": 12,
+      "kindled": 0.16,
+      "whiteash": 0.18
+    },
+    "elite": {
+      "high": 0.14,
+      "highMinLevel": 8,
+      "low": 0.08
+    },
+    "rare": 0.26,
+    "commonNonJewelry": 0.08
+  },
+  "categories": [
+    {
+      "id": "weapons",
+      "label": "Weapons"
+    },
+    {
+      "id": "offhand",
+      "label": "Off-hand"
+    },
+    {
+      "id": "armor",
+      "label": "Armor"
+    },
+    {
+      "id": "jewelry",
+      "label": "Jewelry"
+    }
+  ],
+  "slots": [
+    {
+      "id": "wand",
+      "label": "Wand",
+      "cat": "weapons",
+      "slot": "weapon",
+      "kinds": [
+        "wand"
+      ],
+      "hands": 1,
+      "priceMul": 1.55
+    },
+    {
+      "id": "staff",
+      "label": "Staff",
+      "cat": "weapons",
+      "slot": "weapon",
+      "kinds": [
+        "staff"
+      ],
+      "hands": 2,
+      "priceMul": 1.75
+    },
+    {
+      "id": "bow",
+      "label": "Bow",
+      "cat": "weapons",
+      "slot": "weapon",
+      "kinds": [
+        "bow"
+      ],
+      "hands": 2,
+      "priceMul": 1.75
+    },
+    {
+      "id": "melee1h",
+      "label": "1H Melee",
+      "cat": "weapons",
+      "slot": "weapon",
+      "kinds": [
+        "sword",
+        "dagger"
+      ],
+      "hands": 1,
+      "priceMul": 1.55
+    },
+    {
+      "id": "melee2h",
+      "label": "2H Melee",
+      "cat": "weapons",
+      "slot": "weapon",
+      "kinds": [
+        "mace"
+      ],
+      "hands": 2,
+      "priceMul": 1.75
+    },
+    {
+      "id": "focus",
+      "label": "Focus / Orb",
+      "cat": "offhand",
+      "slot": "offhand",
+      "kinds": [
+        "focus"
+      ],
+      "priceMul": 1.35
+    },
+    {
+      "id": "shield",
+      "label": "Shield",
+      "cat": "offhand",
+      "slot": "offhand",
+      "kinds": [
+        "shield"
+      ],
+      "priceMul": 1.35
+    },
+    {
+      "id": "helm",
+      "label": "Helm",
+      "cat": "armor",
+      "slot": "helm",
+      "kinds": [
+        "helm"
+      ],
+      "priceMul": 1.05
+    },
+    {
+      "id": "armor",
+      "label": "Armor",
+      "cat": "armor",
+      "slot": "armor",
+      "kinds": [
+        "armor"
+      ],
+      "priceMul": 1.15
+    },
+    {
+      "id": "gloves",
+      "label": "Gloves",
+      "cat": "armor",
+      "slot": "gloves",
+      "kinds": [
+        "gloves"
+      ],
+      "priceMul": 1
+    },
+    {
+      "id": "boots",
+      "label": "Boots",
+      "cat": "armor",
+      "slot": "boots",
+      "kinds": [
+        "boots"
+      ],
+      "priceMul": 1
+    },
+    {
+      "id": "belt",
+      "label": "Belt",
+      "cat": "armor",
+      "slot": "belt",
+      "kinds": [
+        "belt"
+      ],
+      "priceMul": 1
+    },
+    {
+      "id": "ring",
+      "label": "Ring",
+      "cat": "jewelry",
+      "slot": "ring",
+      "kinds": [
+        "ring"
+      ],
+      "priceMul": 1.65
+    },
+    {
+      "id": "amulet",
+      "label": "Amulet",
+      "cat": "jewelry",
+      "slot": "amulet",
+      "kinds": [
+        "amulet"
+      ],
+      "priceMul": 1.85
+    }
+  ]
+}

@@ -483,6 +483,16 @@
         "haloAlpha": 0.3
       },
       "minHitH": 28,
+      "pill": {
+        "about": "v94a (Scott Dec 21: ground item names are hard to read on the ground). Every label that had no backing (common..mythical gear, sets, potions, books, gold) gets the same dark rounded shadowed pill the rune / gem / charm cue uses (kinds.rune.plate by default). Text keeps its rarity / type colour. Uniques keep their gold-framed plate; runes, gems and charms keep their tinted cue backing. enabled:false = v93g text-only look.",
+        "enabled": true,
+        "plate": "rgba(30,16,6,0.62)",
+        "radius": 3,
+        "shadow": "rgba(0,0,0,0.9)",
+        "shadowAlpha": 0.45,
+        "shadowDx": 0,
+        "shadowDy": 1.5
+      },
       "beam": {
         "about": "multipliers on the drop light beams: height and alpha. unique* applies to uniques, set* to the set special beam.",
         "heightMul": 0.5,

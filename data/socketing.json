@@ -12,19 +12,19 @@
     "separate": true,
     "extraTownSpots": {
       "about": {
-        "x": 25.0,
+        "x": 25,
         "y": 10.6
       },
       "brinehollow": {
-        "x": 25.0,
+        "x": 25,
         "y": 10.6
       },
       "vesper_orchard": {
-        "x": 25.0,
+        "x": 25,
         "y": 10.6
       },
       "ashgate": {
-        "x": 25.0,
+        "x": 25,
         "y": 10.6
       }
     },
@@ -85,6 +85,11 @@
         "text": "3 of the same rune."
       },
       {
+        "id": "stack_gems",
+        "name": "Upgrade a gem",
+        "text": "3 of the same gem + gold (100 / 300 / 750g)."
+      },
+      {
         "id": "bind_set",
         "name": "Bind as a set piece",
         "text": "Normal item with a set base."
@@ -103,8 +108,8 @@
     "dropZeroLines": true
   },
   "runewords": {
-    "about": "v93x: a runeword only forms on a normal (not unique, not set) weapon or armor. Jewelry, uniques and set pieces hold gems and single runes as plain socket fills.",
-    "normalOnly": true
+    "about": "v94a TTPC-111 D4-style runewords: runewords form in ANY socketed item rarity (Common through Fabled, Set, or Unique) with matching slot and exact socket count. Jewelry and Mythicals cap at 1 socket (hold gems and single runes).",
+    "normalOnly": false
   },
   "jewelrySlots": [
     "ring",

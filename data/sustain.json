@@ -6,7 +6,7 @@
   "killSkipsBossCap": true,
   "display": {
     "about": "r107 (owner decision): the boss sustain cap is shown with its real number wherever the character sheet or an item card describes on-hit healing or life steal. {pct} = bossHealPerSec x 100. On-kill healing is not capped, so it gets no note.",
-    "bossCapNote": "capped at {pct}% of max life per second while a boss is alive",
+    "bossCapNote": "{pct}%/s boss cap",
     "sheetMetrics": [
       "leech"
     ],

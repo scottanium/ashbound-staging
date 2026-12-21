@@ -6,6 +6,170 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94a": {
+   "title": "What's new in v94a",
+   "intro": "1-handed Caster Wands & uniques (Reed Wand, Glassmere Wand, Spire Wand + 5 caster/summoner wand uniques), Reed Caller starter wand, skill books turned off behind flag, item box affix/Upgrades left fit, and salvaging unlocked set pieces, socketed items salvageable with gems and runes returned, gem and rune drops cut about in half, and dark shadowed pills behind every ground item name, and a cleaned-up Loot Filter: one Menu button opens one Loot Filter sheet, and each character keeps its own filter. Also caster loot parity: 3 universal caster off-hands (Reed Orb, Glassmere Orb, Spire Grimoire), 4 caster off-hand uniques, caster/summoner affixes on every slot, flat +Focus out of the random affix pool, and a gentle class lean on drops. Plus endgame rarity & Rift pass: fixed flat Life/Focus blowups on Mythical uniques (Unbanked Loop) and one-per-line compare LOSE lines with zero card overflow, difficulty rarity gates (Normal/Kindled/White Ash + Act 4 White Ash Mael guaranteed class Mythical), Mythic Ember salvage material gating Fabled-to-Mythical upgrades, Rift Tier 1 starting at level 50 with boss death clearing all remaining enemies, and all weapon pieces removed from sets. Plus per-difficulty campaign progress: Banked Fire (Normal), Kindled and White Ash each keep their own waypoints, quests, boss kills and zone unlocks, so the campaign can be replayed from Act 1 on each difficulty. Plus a calmer stride: the up-and-down bob while walking and running is about 60% smaller, so characters move grounded instead of bouncy. Switching difficulty in the Waypoint panel no longer covers the difficulty buttons with the toast. Plus slot-targeted gambling at the town vendor: pick any of 14 specific slots or weapon/off-hand kinds (Wand, Staff, Bow, 1H/2H Melee, Focus/Orb, Shield, Helm, Armor, Gloves, Boots, Belt, Ring, Amulet), see exact live drop odds with zero hidden rates, and unlock Ashen unique gambling at Level 50 + Paragon 100+. Plus D4-style Runewords: runewords now activate in any socketed item rarity (Common through Fabled, Set, or Unique) while keeping all host stats, affixes and unique effects and adding exact printed runeword bonuses on top (zero hidden host multipliers); runes are grouped into Low (Lv 1–12), Mid (Lv 18–34) and High · Elder (Lv 40–50) tiers with clean level gating; and Mythical items cap at 0–1 sockets so capstones can't stack 2+ rune runewords. Plus 4-tier Gems & 3-to-1 Cube Gem Upgrading: every gem family now scales across 4 tiers (Shard Lv 1, Cut Lv 15, Flawless Lv 30, Radiant Lv 45) with exact 1:1 printed stats (zero hidden host multipliers), level-gated drops and socketing/equipping, and 3-to-1 Cube upgrading (100g / 300g / 750g). Plus distinct Ashen unique twists: all 50 Ashen counterparts of regular uniques (including Its Own Shadow / Ashen Shadechord) now carry their own engine-backed mechanical twist (18 distinct Ashen effects: Rime Shatter, Cinder Cascade, Ashen Stigma, Kiln Aegis, Blood Kiln, Aegis Pulse, Twinflame Volley, Slagfall Tremor, and more) instead of cloning their base unique.",
+   "lookAt": [
+    {
+     "what": "1-handed Caster Wands & Reed Caller starter weapon",
+     "where": "Create a new Reed Caller or spawn wands in the Test Kit",
+     "feel": "Starts with a 1-handed Reed Wand (ranged caster bolts, +3 Energy, +1-3 cold) so you can pair wands with a shield or Cinder Focus. Three progression wand bases (Reed Wand, Glassmere Wand, Spire Wand) plus 5 caster/summoner wand uniques including Pyre-Reed (sprinting cold-to-fire exploding Pyre Zombies)."
+    },
+    {
+     "what": "Skill books turned off",
+     "where": "Drops and Lye the Archivist",
+     "feel": "Skill books no longer drop and Lye's book-restore panel is hidden until post-launch; any saved books on existing heroes stay intact."
+    },
+    {
+     "what": "Item box affix wrapping & Upgrades left",
+     "where": "Tap any gear item with Life Stolen or all 4 upgrades left",
+     "feel": "Life Stolen shows a concise (4%/s boss cap) note, arrows and [T#] badges stay locked inline with their text, and the Upgrades left chips fit cleanly inside the box with zero edge clipping."
+    },
+    {
+     "what": "Salvage unlocked set pieces",
+     "where": "The Forge → Crucible → Salvage",
+     "feel": "Unlocked set pieces can now be salvaged one at a time (with confirmation) into Ichor Shards, while Keep/Lock and bulk Salvage all still protect them."
+    },
+    {
+     "what": "Salvage socketed items",
+     "where": "The Forge → Crucible → Salvage",
+     "feel": "Socketed items and runewords can be salvaged one at a time or by bulk Salvage all (locked ones stay protected). Every gem and rune in the sockets comes back to your bag, or stash if the bag is full. If there is no room anywhere, salvage is refused and nothing is lost."
+    },
+    {
+     "what": "Fewer gem and rune drops",
+     "where": "Kills in any zone, elites, champions and bosses",
+     "feel": "Gems and runes drop about half as often as before, so finding one feels rewarding instead of filling the bag."
+    },
+    {
+     "what": "Ground item name backgrounds",
+     "where": "Any dropped item on the ground",
+     "feel": "Every ground item name sits on the same dark shadowed pill runes use, and keeps its rarity colour, so names read cleanly over terrain."
+    },
+    {
+     "what": "One Loot Filter, saved per character",
+     "where": "Menu -> Loot Filter",
+     "feel": "The old Loot, Names and Ground buttons are gone; one Loot Filter button opens a sheet with Show and up, Charms, Uniques, Names and Custom rules. Each character keeps its own filter, and changes show on the ground right away."
+    },
+    {
+     "what": "Caster off-hands for any caster",
+     "where": "Drops from about level 1 (Reed Orb), level 18 (Glassmere Orb) and level 36 (Spire Grimoire); pair with a 1-handed Wand",
+     "feel": "Three universal caster off-hand bases with Energy, Elemental Damage, Cast Speed and Focus per second implicits. Cinder Focus stays unique-only for Kindling Heart."
+    },
+    {
+     "what": "4 caster off-hand uniques",
+     "where": "Unique drops",
+     "feel": "Choirglass Orb and Cantor's Codex (caster off-hands), Emberglass Buckler and Chorus Aegis (caster shields). No class lock, and the shields need only 10 Strength."
+    },
+    {
+     "what": "Caster affixes on every slot",
+     "where": "Drops and the Forge (Imbue / Reforge)",
+     "feel": "Gloves, off-hands, armor, boots and belts can now roll Energy, Focus per second, Faster Cooldowns, Minion Damage, Skill Area and Cast Speed. Flat +Focus no longer rolls (it was mostly wasted past the 25 Focus gear cap); saved items that already have it keep it. Wands, Staves and Foci no longer roll Adds Physical Damage, Attack Rating or Life Stolen."
+    },
+    {
+     "what": "Gentle class lean on drops",
+     "where": "Drops while playing any class",
+     "feel": "Reed Caller and Bell Chanter see caster wands, off-hands and caster affixes a bit more often; other classes still find them."
+    },
+    {
+     "what": "Unbanked Loop & Mythical Life/Focus scaling + compare LOSE layout",
+     "where": "Inspect Unbanked Loop (ilvl 50 Mythical) and compare against any equipped amulet",
+     "feel": "Flat Life and Focus now use a clean vitality curve instead of the 7x Mythical damage multiplier (+300-354 Life and +177-220 Focus instead of +1,475/+737). Every LOSE line sits one per row, never side by side, and long cards fit 874x402 and 844x390 with zero overflow."
+    },
+    {
+     "what": "Difficulty rarity gates & Mythical drop rules",
+     "where": "Drops across Banked Fire (Normal), Kindled (Nightmare), White Ash, and Ember Rifts",
+     "feel": "Normal drops mostly Elite & Epic with no Legendary until Act 4 and no Mythicals anywhere; Kindled drops mostly Epic with some Elite & Legendary, no Fabled until Act 3/4, and no Mythicals; White Ash drops mostly Legendary & Fabled, Act 4 Mael drops 1 guaranteed class Mythical, and all other Mythicals drop only from Rifts, raid boss, or side areas."
+    },
+    {
+     "what": "Mythic Ember for Fabled-to-Mythical upgrades",
+     "where": "The Forge -> Crucible -> Salvage & Rank Up",
+     "feel": "Salvaging any Mythical item yields Mythic Ember (exclusive to Mythical salvage), which is required to upgrade a Fabled item to Mythical."
+    },
+    {
+     "what": "Rift Tier 1 starts at Level 50 + boss death clears the Rift",
+     "where": "Enter Ember Rift Tier 1 and defeat the Rift Guardian",
+     "feel": "Rift Tier 1 monsters start at level 50 and scale upward cleanly; the moment the Rift Guardian dies, all remaining enemies and hostile projectiles vanish cleanly with no lingering hits or loot spam."
+    },
+    {
+     "what": "Weapon-free sets",
+     "where": "Saltglass Pair, Briar Three, and Name Oath",
+     "feel": "All three weapon pieces (Saltglass Edge, Briar Fang, Oath Blade) have been replaced with non-weapon pieces (Saltglass Grips, Briar Band, Oath Gauntlets) so sets never compete with class or caster unique weapons. Existing saved legacy pieces stay safe."
+    },
+    {
+     "what": "Each difficulty keeps its own campaign progress",
+     "where": "Waypoint panel (tap the town waypoint) -> Difficulty: Banked Fire / Kindled / White Ash",
+     "feel": "Switching to Kindled or White Ash the first time starts a fresh Act 1 campaign (only the Hearthveil waypoint, no bosses down, quests from the start) and puts you in Hearthveil. Switching back to Banked Fire brings back all your Normal waypoints, quests and boss kills. Unlocked difficulties never re-lock. Existing heroes keep their progress (on Normal, and on the difficulty they were playing). White Ash Act 4 Mael still drops the guaranteed class Mythical even if you already beat Mael on Normal."
+    },
+    {
+     "where": "Gear: a Mythical item level 50 weapon or armor with sockets (item box -> Socket), and the gem box of any gem",
+     "feel": "An An rune reads +3 to Strength on its line and adds exactly 3 Strength, whether it sits in an item level 1 Common dagger or an item level 50 Mythical two-handed maul. Runeword lines such as Hearthwall +40 Defense add 40. Later bonuses like % elemental damage still apply on top."
+    },
+    {
+     "what": "Calmer walking and running",
+     "where": "Anywhere: walk (light stick tilt) or run (full stick tilt) with any class",
+     "feel": "The stride still steps and the body still moves, but the up-and-down bounce is about 60% smaller (walk bob 0.02 to 0.008, run bob 0.026 to 0.010 of sprite size), so you, your summons and monsters move grounded instead of hoppy."
+    },
+    {
+     "what": "Waypoint difficulty buttons stay visible",
+     "where": "Waypoint panel (tap the town waypoint) -> Difficulty: Banked Fire / Kindled / White Ash",
+     "feel": "Right after switching difficulty, the difficulty message no longer covers the Banked Fire / Kindled / White Ash buttons, so you can read and tap them straight away."
+    },
+    {
+     "what": "Slot-targeted gambling at the town vendor",
+     "where": "Any town stall (Senn / Brin / Vetch / Rook) → Gamble tab",
+     "feel": "Pick the exact slot or weapon/off-hand kind you want (all 14 slots, including Wand and Focus/Orb). Prices scale cleanly by slot and hero level, exact live drop odds are shown right below the grid (0% Mythical normal drops, Set 0% on weapons/off-hands), and Ashen uniques unlock only at Level 50 + Paragon 100+."
+    },
+    {
+     "what": "D4-style Runewords, rune tiers & Mythical 1-socket cap",
+     "where": "Journal -> Runewords, Bench -> Sockets, item boxes & Forge socket punching",
+     "feel": "Socket a runeword into any Rare, Epic, Legendary, Fabled, Set or Unique piece with the right socket count—keeps all host stats and unique effects and adds the runeword's exact printed bonuses on top. Low/Mid/High runes gate cleanly by hero level, and Mythicals cap at 0–1 sockets."
+    },
+    {
+     "what": "4-tier Gems & 3-to-1 Cube Gem Upgrading",
+     "where": "Monster/boss drops across Normal/Kindled/White Ash, Gem item cards, and the town Cube",
+     "feel": "Gems now drop in 4 clean tiers (Shard Lv 1, Cut Lv 15, Flawless Lv 30, Radiant Lv 45) with exact printed stats and zero hidden host multipliers. Combine 3 identical Tier 1–3 gems + gold (100g / 300g / 750g) in the Cube to upgrade to the next tier; salvaging socketed gear returns your exact tiered gems."
+    },
+    {
+     "what": "Distinct Ashen unique twists",
+     "where": "Inspect or equip any Ashen unique (e.g. Its Own Shadow / Ashen Shadechord, Dawnkiln Brand, Twinflame Rod) in Test Vendor or drops",
+     "feel": "Every Ashen counterpart now has its own mechanical twist instead of cloning the base unique — Its Own Shadow shatters already-chilled foes in a cold AoE ring, Dawnkiln Brand restores Focus per foe hit in its burst, Blood Kiln converts overhealing into a ward, and all 50 fit on phone cards with zero scrolling."
+    },
+    {
+     "what": "Wacky uniques (Echo stacking & Heavy 2x affixes)",
+     "where": "Spawn or drop Kiln-Echo Crown, Cinder Refrain, Saltkiln Bulwark, Slagheart Torc, or Ashglass Spire",
+     "feel": "Echo uniques can roll the same stat multiple times and stack it 1:1 (e.g. stacked Life on Kiln-Echo Crown or Crit on Cinder Refrain). Heavy uniques spend 2 affix slots on a single oversized [2x] line (e.g. massive Physical DR on Saltkiln Bulwark or +2 All Skills / amplified All Resist on Slagheart Torc). Both rules are generic building blocks ready for future procedural unique crafting."
+    },
+    {
+     "what": "Ashen uniques to 6 per slot (Wands & Caster Off-hands)",
+     "where": "Inspect or gamble Wand, Focus / Orb, or Shield at Level 50 + Paragon 100+, or drop Ashen Mythicals in White Ash Rifts / Act 4 Mael",
+     "feel": "Every weapon kind (including 1H Wands) and every gear slot (including universal Caster Off-hands / Shields) now has 6+ Ashen uniques with distinct mechanical twists — including Kiln Conductor (Summon Rally speed + hero cast-speed surge) and Cinder Legion (Pyre Zombie blasts restore Focus and shave cooldowns) — with zero class locks on caster off-hands and 0px overflow on phone cards."
+    }
+   ],
+   "changes": [
+    "Added 1-handed ranged Caster Wand weapon family (Reed Wand, Glassmere Wand, Spire Wand) with 5 caster/summoner wand uniques (Chorus Twig, Rime Spindle, Pyre-Reed, Ember Stylus, Peal Baton) and updated Reed Caller's starter weapon to Reed Wand.",
+    "Socketed items and runewords can be salvaged; socketed gems and runes are returned to the bag or stash, and salvage is refused if there is no room for them.",
+    "Gem and rune drop rates lowered by about 50% for normal, champion, elite and boss kills (data/difficulty.json drops.socketables).",
+    "All ground item names now have the rune-style dark shadowed background pill.",
+    "Loot filter cleaned up: one Loot Filter button in the Menu replaces the overlapping Loot / Names / Ground buttons; the sheet holds Show and up, Charms, Uniques, Names and Custom rules.",
+    "Loot filter settings (ground rarity, charms, uniques, names, custom rules) are saved per character; older saves take over the old shared settings once.",
+    "Custom Hide rules now hide the drop itself (icon, name, tap, Pick up / E and door guard), not just its name. Fixed the rules list collapsing so rules could not be seen or tapped, and a leftover old Ground preset overriding the Show and up choice.",
+    "Socketed gems, runes and runeword bonuses now add exactly the number printed on them, in any item: the hidden host item level / rarity / awaken / utility multipliers no longer change socket stats. The gem box no longer says gem values grow with item level. Compare cards now count socketed gems, runes and runeword bonuses.",
+    "Movement bob trimmed: walking and running bob about 60% smaller (walk 0.02 to 0.008, run 0.026 to 0.010), for the hero, summons and monsters.",
+    "Waypoint panel: the difficulty toast after a difficulty switch now sits behind the open panel instead of covering the difficulty buttons.",
+    "Slot-targeted gambling at the town vendor: pick from 14 specific slots/weapon kinds with slot- and level-scaled gold prices, exact live drop odds shown in the UI (zero hidden odds; 0% Mythical normal drops), and Ashen unique gambling gated strictly to Level 50 + Paragon 100+ (0.4% when unlocked for slots with Ashen uniques).",
+    "D4-style Runewords: runewords work in any socketed item rarity (Common–Fabled, Set, Unique) while preserving host rank, affixes, and unique effects, with exact printed stats (zero hidden host multipliers); Low/Mid/High rune tiers enforce level gating on socketing, equipping, and drops; Mythical items cap at 0–1 sockets across drops, Forge punching, and the Cube.",
+    {
+     "id": "gem_tiers_cube_upgrade",
+     "text": "4-tier Gems (Shard Lv 1, Cut Lv 15, Flawless Lv 30, Radiant Lv 45) across all 5 gem families with exact 1:1 printed stats (zero hidden host multipliers), mlvl-gated drops (keeping the halved overall drop rate), socket/equip level gating, and 3-to-1 Cube upgrading (100g / 300g / 750g)."
+    },
+    {
+     "id": "ashen_distinct_twists",
+     "text": "Distinct Ashen unique twists: all 50 Ashen counterparts of regular uniques now have 18 dedicated mechanical twists (Rime Shatter, Cinder Cascade, Ashen Stigma, Kiln Aegis, Cinder Rush, Searing Reprisal, Blood Kiln, Ash Siphon, Final Toll, Pyre Chain, Aegis Pulse, Reaper's Draught, Resonant Peal, White-Hot Crit, Twinflame Volley, Ashdraught Surge, Slagfall Tremor, Glacial Bulwark) with accurate tooltips and 0px phone card overflow."
+    },
+    "Added generic data-driven allowDupes (Echo stacking) and doubleSlot (Heavy 2x double-slot) affix rules in js/ab-affixes.js + 5 signature wacky uniques (Kiln-Echo Crown, Cinder Refrain, Saltkiln Bulwark, Slagheart Torc, Ashglass Spire) with exact 1:1 stat parity, Forge/Socket/Salvage/Compare support, and 0px overflow on phone cards.",
+    "Ashen uniques to 6 per slot: added 6 Ashen 1H Wands (Three-Part Reed, Unthawed Spindle, Ash-Dipped Reed, White-Clay Stylus, Gallery Baton, The Kiln Conductor), 6 universal Ashen Caster Off-hands / Shields (Kilnglass Orb, Ash-Scored Codex, Kilnglass Buckler, Answered Aegis, The Cinder Folio, The Bellglass Orb), and 4 weapon-kind top-ups (bow, dagger, staff, sword) bringing data/uniques-ashen.json to 92 Ashen uniques (>=6 in every slot and weapon kind), plus Kiln Conductor and Cinder Legion engine-backed twists and full L50/P100+ Gamble support."
+   ]
+  },
   "v93z": {
    "title": "What's new in v93z",
    "intro": "iOS save reliability fix plus six urgent playability fixes: first-tap item cards, Reed Caller summons & Whistle, dual-ring compare & red lines, Vetch's stall, skill detail Energy tag, and slower gear wear.",

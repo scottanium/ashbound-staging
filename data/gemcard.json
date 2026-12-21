@@ -3,8 +3,8 @@
   "enabled": true,
   "about": "v93j (Scott pt1703u/pt1704u: a gem box shows nothing about what the gem does or its tier; runes are not clear; the button next to X and the lock checkbox are unclear). js/ab-gemcard.js: gem and rune item boxes get a clear type/tier line and the real values they give when socketed. Gem and rune values are unchanged; only the boxes change. Also: the roll-range button next to X gets an icon and a tiny label and shows only on items that have roll ranges; the Keep lock checkbox gets a 'Lock' label on every item box.",
   "gem": {
-    "kind": "Gem",
-    "socketHead": "Socket it in an item to gain:",
+    "kind": "Gem · {tierName} · T{tier}",
+    "socketHead": "Socket (Requires level {lvl}) to gain:",
     "slots": [
       {
         "slot": "weapon",
@@ -32,15 +32,18 @@
         ]
       }
     ],
-    "scaleNote": "Above item level {lvl}, damage, Focus, defense and attack rating from gems grow with the item's level. % max life stays as shown.",
-    "cubeNote": "Cube: rerolls a magic item, or +{gold} gold makes a small {mote}.",
-    "moteFallback": "charm"
+    "cubeNote": "Also in Cube: + magic item rerolls it; + {gold}g presses a {mote} charm.",
+    "moteFallback": "charm",
+    "exactNote": "v94a (Scott, Dec 18 2026): gem numbers are exact; no host item level / rarity multiplier. The old scaleNote line is removed.",
+    "thumbTier": "T{tier}",
+    "upgrade": "Cube: 3 {name} + {gold}g make 1 {next}.",
+    "upgradeTop": "Max tier (Radiant) — cannot be upgraded further."
   },
   "rune": {
-    "kind": "Rune · Tier {tier}",
-    "kindElder": "Rune · Tier {tier} · Elder",
+    "kind": "Rune · {band} · T{tier}",
+    "kindElder": "Rune · {band} · T{tier}",
     "thumbTier": "T{tier}",
-    "wordsHead": "Runewords (put the runes in this order):",
+    "wordsHead": "Runewords (any socketed rarity, in order):",
     "wordLine": "{runes} · {slots}",
     "gives": "gives {mods}",
     "upgrade": "Cube: 3 {name} runes make 1 {next} rune.",
@@ -53,7 +56,8 @@
       "gloves": "Gloves",
       "boots": "Boots",
       "belt": "Belt"
-    }
+    },
+    "reqLine": "Requires level {lvl}"
   },
   "ranges": {
     "enabled": true,

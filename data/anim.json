@@ -71,12 +71,12 @@
       "breathe": 0.018
     },
     "walk": {
-      "bob": 0.02,
+      "bob": 0.008,
       "lean": 0.05,
       "leanSpeed": 3
     },
     "run": {
-      "bob": 0.026,
+      "bob": 0.01,
       "lean": 0.09,
       "leanSpeed": 5
     },

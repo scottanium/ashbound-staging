@@ -94,6 +94,13 @@
       "about": "v85 TTPC-87 (Scott: too much loot clutter). After a monster's random gear drop rolls its grade, a Common item is kept with chance common and a Magic item with chance magic; otherwise that drop is skipped (nothing falls). Rare and up, uniques, sets and runewords are never skipped, so their chance per kill is unchanged. Only the per-kill gear roll of normal and champion monsters (index.html ds) uses this; elite monsters (always one gear piece), bosses, shops, chests and gambling do not. Rough cut, tune here. 1 = old behaviour.",
       "common": 0.3,
       "magic": 0.7
+    },
+    "socketables": {
+      "about": "v94a (Scott Dec 21): gem and rune drops cut by about half (45-55%) so they feel rewarding instead of flooding the bag. index.html ds reads these for every kill (normal, champion, elite, boss, rift guardian). Before v94a: rune normal 0.05 / champion 0.09 / elite 0.16, boss 2 runes (+Elder rune chance 0.15 from mlvl 44); gem normal 0.045 / champion 0.09 / elite 0.14 / boss 0.55. Shop stock is not affected. Remove this block to restore the old numbers.",
+      "rune": { "normal": 0.025, "champion": 0.045, "elite": 0.08 },
+      "gem": { "normal": 0.0225, "champion": 0.045, "elite": 0.07, "boss": 0.275 },
+      "bossRunes": 1,
+      "bossElderChance": 0.075
     }
   },
   "bosses": {
