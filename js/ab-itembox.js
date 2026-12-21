@@ -126,6 +126,12 @@
     return [
       Pfx + " .detail-scroll .le-base{font-size:" + S + "px !important;font-weight:" + Sw + " !important;color:" + Sc + " !important;line-height:1.3 !important}",
       Pfx + " .detail-scroll .affix{font-size:" + A + "px !important;font-weight:" + Aw + " !important;color:" + Ac + " !important;line-height:1.3 !important;min-height:" + (A + 6) + "px}",
+      Pfx + " .detail-scroll .affix.cmp-lost," + Pfx + " .detail-scroll .affix.cmp-lost *{color:#ff6a5a !important}",
+      Pfx + " .detail-scroll .affix.skill-other," + Pfx + " .detail-scroll .affix.skill-other *{color:#ff6a5a !important}",
+      Pfx + " .detail-scroll .affix.skill-match{color:#6fdc7a !important}",
+      ".item-pop-compare .cmp-ring-tabs{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}",
+      ".item-pop-compare .cmp-ring-tab{padding:1px 6px;min-height:20px;font-size:10px;font-weight:700;border-radius:4px;border:1px solid rgba(232,168,92,.45);background:rgba(24,18,12,.85);color:#d7c7ad;cursor:pointer}",
+      ".item-pop-compare .cmp-ring-tab.is-on{background:rgba(224,138,60,.32);border-color:#ffd27a;color:#ffe7b8}",
       Pfx + " .unique-sig," + Pfx + " .unique-sig.capstone{font-size:" + Sp + "px !important;font-weight:" + Sv + " !important;line-height:1.35 !important;margin:6px 0 3px}",
       Pfx + " .unique-sig .unique-sig-name{display:block;font-size:" + Nm + "px !important;font-weight:" + Nw + " !important;letter-spacing:.01em;line-height:1.2 !important;margin:0 0 2px}",
       Pfx + " .le-flavor," + Pfx + " .ttpc-tag," + Pfx + " .ttpc-cost," + Pfx + " .aw-card-line .aw-ichor{font-size:" + I + "px !important;font-weight:" + Iw + " !important;line-height:1.2 !important;color:" + Ic + " !important}",
@@ -577,10 +583,10 @@
     }
     if (row && oneRow) {
       var keep = row.querySelector(".keep-lock");
-      var pri = row.querySelector(".btn[data-act=equip], .btn[data-act=buy], .btn[data-act=tt-tv-bag], .btn[data-act=tt-tv-equip], .btn[data-charm-move], .btn[data-card-primary]");
+      var pris = [].slice.call(row.querySelectorAll(".btn[data-act=equip], .btn[data-act=buy], .btn[data-act=tt-tv-bag], .btn[data-act=tt-tv-equip], .btn[data-charm-move], .btn[data-card-primary]"));
       var bits = [];
       if (keep) bits.push(keep);
-      if (pri) bits.push(pri);
+      pris.forEach(function (p0) { bits.push(p0); });
       if (uneqBtn) bits.push(uneqBtn);
       if (xferBtn) bits.push(xferBtn);
       if (dropBtn) bits.push(dropBtn);

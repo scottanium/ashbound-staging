@@ -30,9 +30,18 @@
     indexedDB: true, dbName: "ashbound-saves", storeName: "saves", journalKey: "ashbound.savejournal",
     movedKey: "ashbound.imports.moved", bootTimeoutMs: 4000, requestPersist: true,
     legacyImportBase: 10, legacyImportCount: 5, warnEveryMs: 15000,
+    // v93z: IDB writes not confirmed within this long after the synchronous mirror also failed count as failed (banner)
+    idbConfirmMs: 8000, reopenDelayMs: 400, reopenMaxMs: 8000, statusEveryMs: 1000,
     text: {
       saveFailed: "Could not save: this phone's storage is full or blocked. Your last saved progress is safe. Free space or export your save from Settings.",
-      idbFailed: "Could not save to this phone's storage. Your last saved progress is safe. Export your save from Settings."
+      idbFailed: "Could not save to this phone's storage. Your last saved progress is safe. Export your save from Settings.",
+      notSaving: "Could not save. NOT SAVING: this phone's storage is not keeping your progress. Your last saved progress is safe. Export your save from Settings before closing the game.",
+      recovered: "Saves are working again.",
+      statusOk: "Saves: {store} · last saved {t}",
+      statusNone: "Saves: {store} · not saved yet",
+      statusBad: "NOT SAVING · last saved {t}",
+      storeIdb: "phone storage", storeLocal: "browser storage",
+      justNow: "just now", secsAgo: "{n} s ago", minsAgo: "{n} min ago"
     }
   };
   var cfgCache = null;
@@ -79,7 +88,17 @@
   var mode = "pending";         // pending | idb | local
   var db = null;
   var moved = false;            // legacy imports already moved
-  var stats = { writes: 0, idbWrites: 0, idbErrors: 0, lsMirrorFails: 0, journalWrites: 0, evicted: 0, migrated: 0, importsMoved: 0, failures: 0, lastError: null, bootMs: 0 };
+  var stats = { writes: 0, idbWrites: 0, idbErrors: 0, lsMirrorFails: 0, journalWrites: 0, evicted: 0, migrated: 0, importsMoved: 0, failures: 0, lastError: null, bootMs: 0,
+    reopens: 0, reopenFails: 0, queuedWrites: 0, recovered: 0, unconfirmed: 0, journalReplayed: 0, lateMerges: 0, conflictsKept: 0, idbUnconfirmedFails: 0 };
+  // v93z save reliability state
+  var queue = {};               // key -> latest value (null = delete) not yet confirmed written to IndexedDB
+  var sent = {};                // key -> value handed to an IndexedDB transaction that has not completed yet
+  var reopening = false, reopenDelay = 0, reopenTimer = null, connClosed = false;
+  var confirmed = {};           // key -> value known to be stored durably (IndexedDB commit, or localStorage mirror)
+  var unconfirmed = {};         // key -> { v, at } writes that reached neither localStorage nor the journal; waiting on IndexedDB
+  var failing = false, failSince = 0, lastDurableAt = 0, lateIdb = false, bootedLocalWhy = null;
+  function now() { return Date.now(); }
+
   var booted = false, lastWarn = 0;
 
   // rollback copies = localStorage save keys whose content is also safely in the mirror (so dropping them loses nothing in this build)
@@ -95,16 +114,59 @@
     return out;
   }
 
+  function dbName() { return cfg().dbName + ":" + (prefix() || "live"); }
   function openDb() {
     return new Promise(function (resolve, reject) {
       var idb = root.indexedDB; if (!idb) return reject(new Error("no IndexedDB"));
       var c = cfg(), req;
-      try { req = idb.open(c.dbName + ":" + (prefix() || "live"), 1); } catch (e) { return reject(e); }
+      try { req = idb.open(dbName(), 1); } catch (e) { return reject(e); }
       req.onupgradeneeded = function () { var d = req.result; if (!d.objectStoreNames.contains(c.storeName)) d.createObjectStore(c.storeName); };
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { reject(req.error || new Error("IndexedDB open failed")); };
       req.onblocked = function () { reject(new Error("IndexedDB blocked")); };
     });
+  }
+  // v93z: watch the connection. iOS WebKit can close an IndexedDB connection while the Home Screen app is backgrounded
+  // (storage pressure, process suspension). Before, the closed handle stayed in `db`, every later write threw
+  // InvalidStateError and was dropped. Now the handle is dropped, reopened, and queued writes are replayed.
+  function attachDb(d) {
+    db = d; connClosed = false;
+    try {
+      d.onversionchange = function () { try { d.close(); } catch (e) {} if (db === d) { db = null; connClosed = true; scheduleReopen(); } };
+      d.onclose = function () { if (db === d) { db = null; connClosed = true; stats.connClosed = (stats.connClosed || 0) + 1; scheduleReopen(); } };
+    } catch (e) {}
+  }
+  function scheduleReopen() {
+    if (reopening || reopenTimer || mode !== "idb") return;
+    var c = cfg();
+    reopenDelay = reopenDelay ? Math.min(c.reopenMaxMs, reopenDelay * 2) : c.reopenDelayMs;
+    reopenTimer = setTimeout(function () { reopenTimer = null; reopen(); }, reopenDelay);
+  }
+  function reopen() {
+    if (mode !== "idb" || db) return;
+    reopening = true;
+    openDb().then(function (d) {
+      reopening = false;
+      if (mode !== "idb") { try { d.close(); } catch (e) {} return; }
+      attachDb(d); stats.reopens++; reopenDelay = 0;
+      // other tabs may have written meanwhile: fold in anything newer, then replay our unconfirmed writes
+      return dbAll().then(function (all) {
+        for (var k in all) {
+          if (queue.hasOwnProperty(k)) continue;
+          var cur = mem.has(k) ? mem.get(k) : null;
+          if (all[k] != null && (cur == null || savedAt(all[k]) > savedAt(cur))) mem.set(k, all[k]);
+        }
+        flushQueue();
+      }, function () { flushQueue(); });
+    }).catch(function (e) {
+      reopening = false; stats.reopenFails++; stats.lastError = String(e && e.message || e);
+      scheduleReopen();
+    });
+  }
+  function flushQueue() {
+    if (!db) return;
+    var ks = Object.keys(queue);
+    for (var i = 0; i < ks.length; i++) dbPut(ks[i], queue[ks[i]], true);
   }
   function dbAll() {
     return new Promise(function (resolve, reject) {
@@ -114,23 +176,131 @@
       tx.onerror = function () { reject(tx.error); }; tx.onabort = function () { reject(tx.error); };
     });
   }
-  function dbPut(k, v) {
-    if (!db) return;
+  function dbPut(k, v, fromQueue) {
+    queue[k] = v; if (!fromQueue) stats.queuedWrites++;
+    if (!db) { if (mode === "idb") { if (connClosed || !reopening) scheduleReopen(); } return; }
     try {
       var tx = db.transaction(cfg().storeName, "readwrite"), st = tx.objectStore(cfg().storeName);
       if (v == null) st.delete(k); else st.put(v, k);
-      tx.oncomplete = function () { stats.idbWrites++; };
-      tx.onerror = tx.onabort = function () { stats.idbErrors++; stats.lastError = String((tx.error && tx.error.name) || "idb write"); idbWriteFailed(k); };
-    } catch (e) { stats.idbErrors++; stats.lastError = String(e && e.name || e); idbWriteFailed(k); }
+      sent[k] = v;
+      tx.oncomplete = function () {
+        stats.idbWrites++;
+        if (sent[k] === v) delete sent[k];
+        if (queue[k] === v) delete queue[k];
+        if (v != null) durable(k, v);
+      };
+      tx.onerror = tx.onabort = function () {
+        stats.idbErrors++; stats.lastError = String((tx.error && tx.error.name) || "idb write");
+        if (sent[k] === v) delete sent[k];
+        idbWriteFailed(k);
+      };
+    } catch (e) {
+      stats.idbErrors++; stats.lastError = String(e && e.name || e);
+      // InvalidStateError: the connection was closed under us (iOS). Drop it, reopen, replay the queue.
+      var nm = String(e && e.name || "");
+      if (nm === "InvalidStateError" || nm === "InvalidAccessError" || nm === "TransactionInactiveError" || nm === "UnknownError" || nm === "AbortError") {
+        try { db.close(); } catch (e2) {}
+        db = null; connClosed = true; scheduleReopen();
+      }
+      idbWriteFailed(k);
+    }
   }
   // an IndexedDB write failed: make sure the localStorage mirror / journal holds it, else warn
   function idbWriteFailed(k) {
-    var v = mem.get(k); if (v == null) return;
-    if (lsGet(k) === v) return;
-    if (lsPut(k, v)) return;
-    warn(cfg().text.idbFailed);
+    var v = mem.get(k); if (v == null) { if (queue[k] == null) delete queue[k]; return; }
+    if (lsGet(k) === v) { durable(k, v); return; }
+    if (lsPut(k, v)) { durable(k, v); return; }
+    var c = cfg();
+    try { var j = lsGet(c.journalKey); if (j) { var o = JSON.parse(j); if (o && o.k === k && o.v === v) { durable(k, v); return; } } } catch (e) {}
+    if (lsPut(c.journalKey, JSON.stringify({ k: k, v: v, at: Date.now() }))) { durable(k, v); return; }
+    fail(c.text.notSaving);
   }
 
+  // ---- v93z: durable tracking + persistent warning ----
+  function durable(k, v) {
+    confirmed[k] = v; lastDurableAt = now();
+    if (unconfirmed[k]) delete unconfirmed[k]; // a newer save of this slot is now stored durably
+    if (failing && !Object.keys(unconfirmed).length) recover();
+    paintStatus();
+  }
+  function fail(msg) {
+    stats.failures++;
+    if (!failing) { failing = true; failSince = now(); }
+    showBanner(msg || cfg().text.notSaving, true);
+    paintStatus();
+  }
+  function recover() {
+    failing = false; stats.recovered++;
+    hideBanner();
+  }
+  function banner() {
+    var el = root.document.getElementById("ab-save-warn");
+    if (!el) {
+      el = root.document.createElement("div"); el.id = "ab-save-warn"; el.setAttribute("role", "alert");
+      el.style.cssText = "position:fixed;left:50%;top:calc(6px + var(--safe-t,0px));transform:translateX(-50%);z-index:9999;max-width:86vw;padding:7px 12px;background:rgba(120,14,8,.97);color:#fff1e8;border:2px solid #ff8a5a;border-radius:8px;font:13px var(--serif,serif);text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.6)";
+      el.hidden = true;
+      root.document.body.appendChild(el);
+    }
+    return el;
+  }
+  // persistent: stays until a later save is stored durably (old banner hid itself after 6 s)
+  function showBanner(msg, sticky) {
+    try {
+      var el = banner();
+      el.textContent = msg; el.hidden = false; el.dataset.sticky = sticky ? "1" : "";
+      clearTimeout(el._t);
+      if (!sticky) el._t = setTimeout(function () { if (!failing) el.hidden = true; }, 6000);
+    } catch (e) {}
+  }
+  function hideBanner() { try { var el = root.document.getElementById("ab-save-warn"); if (el) { clearTimeout(el._t); el.hidden = true; } } catch (e) {} }
+  function warn(msg) { // legacy entry point: now persistent while saves are failing
+    var t = Date.now(); if (!failing && t - lastWarn < cfg().warnEveryMs) { lastWarn = t; }
+    lastWarn = t; fail(msg);
+  }
+  // writes that reached neither localStorage nor the journal wait for the IndexedDB commit; if it does not come, warn
+  function checkUnconfirmed() {
+    var c = cfg(), t = now(), bad = false;
+    for (var k in unconfirmed) {
+      var u = unconfirmed[k];
+      if (confirmed[k] === u.v) { delete unconfirmed[k]; continue; }
+      if (t - u.at >= c.idbConfirmMs) { bad = true; }
+    }
+    if (bad && !failing) { stats.idbUnconfirmedFails++; fail(c.text.notSaving); }
+    // queued IndexedDB writes stuck for a long time while the mirror holds them: keep retrying quietly
+    if (mode === "idb" && !db && Object.keys(queue).length) scheduleReopen();
+    paintStatus();
+  }
+  function ago(t) {
+    var c = cfg(), d = Math.max(0, now() - t) / 1000;
+    if (d < 10) return c.text.justNow;
+    if (d < 90) return c.text.secsAgo.replace("{n}", Math.round(d));
+    return c.text.minsAgo.replace("{n}", Math.round(d / 60));
+  }
+  function statusText() {
+    var c = cfg(), store = mode === "idb" ? c.text.storeIdb : c.text.storeLocal;
+    if (failing) return c.text.statusBad.replace("{t}", lastDurableAt ? ago(lastDurableAt) : "never");
+    if (!lastDurableAt) return c.text.statusNone.replace("{store}", store);
+    return c.text.statusOk.replace("{store}", store).replace("{t}", ago(lastDurableAt));
+  }
+  function paintStatus() {
+    try {
+      var els = root.document.querySelectorAll("[data-ab-save-status]");
+      if (!els.length) return;
+      var txt = statusText();
+      for (var i = 0; i < els.length; i++) { if (els[i].textContent !== txt) els[i].textContent = txt; els[i].style.color = failing ? "#ff8a7a" : ""; }
+    } catch (e) {}
+  }
+  // page going away: (re)issue every unconfirmed IndexedDB write now, while the page can still run
+  function flush() {
+    try {
+      if (mode === "idb") {
+        if (!db) { if (reopenTimer) { clearTimeout(reopenTimer); reopenTimer = null; } reopen(); }
+        for (var k in sent) { if (!queue.hasOwnProperty(k)) queue[k] = sent[k]; }
+        flushQueue();
+      }
+    } catch (e) {}
+    checkUnconfirmed();
+  }
   function warn(msg) {
     stats.failures++;
     var now = Date.now(); if (now - lastWarn < cfg().warnEveryMs) return; lastWarn = now;
@@ -191,9 +361,25 @@
   }
 
   // localStorage mode: move imported test heroes 10-14 -> 100-104 inside localStorage (copy first, then drop the old key)
+  // v93z: the journal holds the newest save written when localStorage was full. The IndexedDB boot replays it (mergeLocal),
+  // but the localStorage fallback never did, so that save was invisible (and could be overwritten) after an IDB timeout.
+  function replayJournalLocal() {
+    var c = cfg(), j = lsGet(c.journalKey);
+    if (!j) return;
+    try {
+      var o = JSON.parse(j);
+      if (!o || !isSaveKey(o.k) || typeof o.v !== "string") return;
+      var cur = lsGet(o.k);
+      if (cur != null && savedAt(o.v) <= savedAt(cur)) return;
+      mem.set(o.k, o.v); // readable even if localStorage cannot take it (getItem falls back to mem)
+      lsPut(o.k, o.v);
+      stats.journalReplayed++;
+    } catch (e) {}
+  }
   function startLocal(why) {
     mode = "local"; stats.localWhy = why;
     try { moveImportsLocal(); } catch (e) { stats.lastError = String(e && e.message || e); }
+    try { replayJournalLocal(); } catch (e) { stats.lastError = String(e && e.message || e); }
   }
   function moveImportsLocal() {
     var c = cfg();
@@ -219,21 +405,17 @@
       if (done) return; done = true; booted = true; stats.bootMs = Date.now() - t0; stats.bootWhy = why;
       try { cb(); } catch (e) { setTimeout(function () { throw e; }, 0); }
       flushReady();
+      startWatch();
     }
     var forceLocal = false; try { forceLocal = /(?:^|[?&])savestore=local(?:&|$)/.test(root.location.search || ""); } catch (e) {}
     if (!c.indexedDB || forceLocal || !root.indexedDB) { startLocal("local"); finish("local"); return; }
-    var timer = setTimeout(function () { if (!done) { startLocal("timeout"); finish("timeout"); } }, c.bootTimeoutMs);
+    var timer = setTimeout(function () { if (!done) { lateIdb = true; startLocal("timeout"); finish("timeout"); } }, c.bootTimeoutMs);
     openDb().then(function (d) {
-      db = d;
-      db.onversionchange = function () { try { db.close(); } catch (e) {} db = null; };
+      attachDb(d);
       return dbAll();
     }).then(function (all) {
       clearTimeout(timer);
-      if (done) { // timed out earlier and the game booted on localStorage: fold IndexedDB in without losing newer local writes
-        for (var k in all) { var cur = mem.has(k) ? mem.get(k) : lsGet(k); if (cur == null || savedAt(all[k]) > savedAt(cur)) mem.set(k, all[k]); else if (cur !== all[k]) dbPut(k, cur); }
-        mode = "idb"; mergeLocal();
-        return;
-      }
+      if (done) { lateArrive(all); return; }
       mode = "idb";
       for (var k2 in all) mem.set(k2, all[k2]);
       mergeLocal();
@@ -243,8 +425,80 @@
       finish("idb");
     }).catch(function (e) {
       clearTimeout(timer); stats.lastError = String(e && e.message || e);
+      if (db) { try { db.close(); } catch (e3) {} db = null; }
+      lateIdb = false;
       if (!done) { startLocal("idb-unavailable"); finish("idb-unavailable"); }
     });
+  }
+
+  // v93z: IndexedDB finished opening after the boot timeout (slow iOS cold wake). Saves that live only in IndexedDB were
+  // missing from the hero list, and a new hero could be started in their slot. Fold them in, protect any slot written
+  // meanwhile (keep the displaced copy in a free slot or a backup key, never drop it), then refresh the hero list.
+  function lateArrive(all) {
+    lateIdb = false; stats.lateMerges++;
+    mode = "idb";
+    for (var k in all) {
+      var idbv = all[k]; if (idbv == null) continue;
+      var wrote = memWrites.hasOwnProperty(k);
+      var cur = wrote ? memWrites[k] : (mem.has(k) && mem.get(k) != null ? mem.get(k) : lsGet(k));
+      if (wrote && cur == null) { // deleted during the fallback
+        if (!isImportedRaw(idbv)) keepAside(k, idbv);
+        mem.set(k, null); dbPut(k, null); continue;
+      }
+      if (cur == null) { mem.set(k, idbv); continue; }
+      if (cur === idbv) { mem.set(k, cur); continue; }
+      if (savedAt(idbv) > savedAt(cur)) {
+        if (wrote && !sameHero(cur, idbv)) keepAside(k, cur);
+        mem.set(k, idbv);
+      } else {
+        if (!sameHero(cur, idbv)) keepAside(k, idbv);
+        mem.set(k, cur); dbPut(k, cur);
+      }
+    }
+    // local-mode writes to slots IndexedDB never had
+    for (var wk in memWrites) {
+      if (all.hasOwnProperty(wk) && all[wk] != null) continue;
+      if (memWrites[wk] == null) continue;
+      mem.set(wk, memWrites[wk]); dbPut(wk, memWrites[wk]);
+    }
+    mergeLocal();
+    flushQueue();
+    notifyChange();
+  }
+  var memWrites = {};
+  function sameHero(a, b) {
+    try { var x = JSON.parse(a), y = JSON.parse(b); return !!x && !!y && !!x.player && !!y.player && x.player.name === y.player.name && (x.player.classId || "") === (y.player.classId || ""); } catch (e) { return false; }
+  }
+  function keepAside(k, v) {
+    var n = heroSlots();
+    for (var i = 0; i < n; i++) {
+      var fk = SAVE_PREFIX + i;
+      if (fk === k) continue;
+      var mv = mem.has(fk) ? mem.get(fk) : null, lv = lsGet(fk);
+      if (mv == null && lv == null && queue[fk] == null && !memWrites.hasOwnProperty(fk)) {
+        mem.set(fk, v); dbPut(fk, v); lsPut(fk, v); stats.conflictsKept++;
+        return fk;
+      }
+    }
+    var bk = "ashbound.recovered." + slotOf(k) + "." + Date.now();
+    dbPut(bk, v); stats.conflictsKept++;
+    return bk;
+  }
+  function notifyChange() {
+    try { root.dispatchEvent(new CustomEvent("ab-saves-changed")); } catch (e) { try { var ev = root.document.createEvent("Event"); ev.initEvent("ab-saves-changed", false, false); root.dispatchEvent(ev); } catch (e2) {} }
+  }
+  var watching = false;
+  function startWatch() {
+    if (watching) return; watching = true;
+    try {
+      setInterval(checkUnconfirmed, cfg().statusEveryMs);
+      root.addEventListener("pagehide", flush);
+      root.document.addEventListener("visibilitychange", function () {
+        if (root.document.visibilityState === "hidden") flush();
+        else if (mode === "idb" && !db) { if (reopenTimer) { clearTimeout(reopenTimer); reopenTimer = null; } reopen(); }
+      });
+      root.addEventListener("pageshow", function () { if (mode === "idb" && !db) reopen(); });
+    } catch (e) {}
   }
 
   // ---- sync API used by the game's storage wrapper ----
@@ -259,6 +513,10 @@
       return lsGet(k);
     }
     // localStorage mode: a moved import's backup copy left in 10-14 is not a hero
+    if (mem.has(k) && mem.get(k) != null) {
+      var mv = mem.get(k), lv0 = lsGet(k);
+      if (lv0 == null || savedAt(mv) > savedAt(lv0)) return mv;
+    }
     var l2 = lsGet(k);
     if (l2 != null && isLegacyImportSlot(n) && moved && isImportedRaw(l2) && n < heroSlots()) return null;
     return l2;
@@ -268,25 +526,34 @@
     if (!active() || !isSaveKey(k)) return false; // not handled
     stats.writes++;
     if (mode === "local") {
-      if (lsPut(k, v)) return true;
-      stats.lsMirrorFails++; warn(cfg().text.saveFailed);
-      var qe = new Error(cfg().text.saveFailed); qe.name = "QuotaExceededError"; qe.abHandled = true; throw qe;
+      memWrites[k] = v;
+      if (lsPut(k, v)) { mem.set(k, v); durable(k, v); return true; }
+      // v93z: localStorage full. Keep the newest save in the journal (replayed on the next boot) before giving up.
+      var cj = cfg(), jok0 = false;
+      try { jok0 = lsPut(cj.journalKey, JSON.stringify({ k: k, v: v, at: Date.now() })); } catch (e) { jok0 = false; }
+      mem.set(k, v);
+      if (jok0) { stats.journalWrites++; durable(k, v); return true; }
+      stats.lsMirrorFails++; fail(cj.text.notSaving);
+      var qe = new Error(cj.text.saveFailed); qe.name = "QuotaExceededError"; qe.abHandled = true; throw qe;
     }
     mem.set(k, v);
     dbPut(k, v);
     // synchronous mirror for unload safety + rollback backup
-    if (!lsPut(k, v)) {
-      stats.lsMirrorFails++;
-      var c = cfg(), jok = false;
-      try { jok = lsPut(c.journalKey, JSON.stringify({ k: k, v: v, at: Date.now() })); } catch (e) { jok = false; }
-      if (jok) stats.journalWrites++;
-      else if (!db) { if (prev !== undefined) mem.set(k, prev); warn(c.text.saveFailed); }
-    }
+    if (lsPut(k, v)) { durable(k, v); return true; }
+    stats.lsMirrorFails++;
+    var c = cfg(), jok = false;
+    try { jok = lsPut(c.journalKey, JSON.stringify({ k: k, v: v, at: Date.now() })); } catch (e) { jok = false; }
+    if (jok) { stats.journalWrites++; durable(k, v); return true; }
+    // v93z: neither localStorage nor the journal holds it. Only the IndexedDB commit can keep it; wait for that commit
+    // and warn if it does not arrive (before, this branch read an undefined `prev` and only warned when `db` was null).
+    unconfirmed[k] = { v: v, at: now() }; stats.unconfirmed++;
+    if (!db) scheduleReopen();
     return true;
   }
   function removeItem(k) {
     if (!active() || !isSaveKey(k)) return false;
-    mem.set(k, null); if (mode === "idb") dbPut(k, null); lsDel(k);
+    mem.set(k, null); if (mode === "idb") dbPut(k, null); else mem.delete(k);
+    delete confirmed[k]; delete unconfirmed[k]; delete memWrites[k]; lsDel(k);
     return true;
   }
 
@@ -310,7 +577,9 @@
   root.ABSaveStore = {
     boot: boot, whenReady: whenReady, active: active, isSaveKey: isSaveKey, getItem: getItem, setItem: setItem, removeItem: removeItem,
     heroSlots: heroSlots, legacyImportSlots: legacyImportSlots,
-    mode: function () { return mode; }, stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.mode = mode; o.keys = Array.from(mem.keys()).filter(function (k) { return mem.get(k) != null; }); return o; },
+    mode: function () { return mode; }, flush: flush, failing: function () { return failing; }, statusText: statusText,
+    health: function () { return { mode: mode, failing: failing, lastDurableAt: lastDurableAt, queued: Object.keys(queue).length, unconfirmed: Object.keys(unconfirmed).length, dbOpen: !!db, lateIdb: lateIdb }; },
+    stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.mode = mode; o.keys = Array.from(mem.keys()).filter(function (k) { return mem.get(k) != null; }); return o; },
     _mem: mem
   };
 })(typeof window !== "undefined" ? window : globalThis);

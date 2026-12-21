@@ -208,6 +208,9 @@
       return;
     }
     if (fine()) return;
+    /* v93z (Scott t1765u): ABItemBox opens the real skinned item card with Equip/Drop on tap 1;
+       never flash or open the old plain touch tooltip ahead of it. */
+    if (root.ABItemBox) { hide(); return; }
     showTouch(el);
   }
 

@@ -323,7 +323,7 @@
       var self = gte.join(",");
       if (L.gap != null) o.push(self + "{--sk-gap:" + L.gap + "px;--sk-lh:" + (L.lineHeight || 1.2) + ";--sk-hgap:" + (L.headGap == null ? 1 : L.headGap) + "px}");
       if (L.hideTier) o.push(sel(".sk-note.t" + L.hideTier) + "," + sel(".sk-scale-gone") + "{display:none !important}");
-      if (L.hideTag) o.push(sel(".sk-head .ab-scale-tag") + "{display:none !important}");
+      /* v93z (Scott t1760u-t1764u): never hide .ab-scale-tag (keeps Energy tag visible & prevents flash) */
       if (L.hideSig) o.push(sel(".sk-sig") + "{display:none !important}");
       if (L.hideHint) o.push(sel(".tt-toolbar .tt-next") + "{display:none !important}");
       if (L.fontPx) o.push(sel(".sk-desc") + "," + sel(".sk-note") + "," + sel(".sk-up p") + "," + sel(".sk-rank") + "{font-size:" + L.fontPx + "px !important}");

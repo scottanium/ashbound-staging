@@ -14,7 +14,9 @@
     continue: "Continue", newHero: "New hero", telling: "The telling", settings: "Settings", heading: "Choose a hero",
     play: "Play", back: "Back", level: "Lv {n}", paragon: " P{n}", rift: "Best rift {n}", riftNone: "No rift cleared",
     lastPlayed: "Played {t}", justNow: "just now", minutes: "{n}m ago", hours: "{n}h ago", days: "{n}d ago",
-    weeks: "{n}w ago", months: "{n}mo ago", years: "{n}y ago", emptySlot: "Empty slot", imported: "Imported", lastTag: "Last played"
+    weeks: "{n}w ago", months: "{n}mo ago", years: "{n}y ago", emptySlot: "Empty slot", imported: "Imported", lastTag: "Last played",
+    brokenName: "Damaged save", brokenSlot: "Slot {n}", brokenKept: "Kept, not deleted", brokenLoad: "That save is damaged and could not be read. It has not been deleted or changed.",
+    slotTaken: "That slot still holds a saved hero. Go back and pick an empty slot."
   };
   function cfg() { return ((root.ASHBOUND_DATA || {}).charsel) || {}; }
   function T(k) { var t = cfg().text || {}; return t[k] != null ? t[k] : FALLBACK[k]; }
@@ -33,6 +35,8 @@
     for (i = 0; i < n; i++) {
       s = host.listOne(i);
       if (!s || s.empty) continue;
+      // v93z: a damaged (unreadable) save stays visible as a damaged card; it is never treated as an empty slot
+      if (s.broken) { out.push({ slot: i, name: s.name || T("brokenName"), classId: "", level: 0, paragon: 0, riftBest: 0, savedAt: 0, imported: false, broken: true }); continue; }
       a = raw(host, i) || {}; p = a.player || {};
       out.push({ slot: i, name: s.name, classId: s.classId || p.classId || "cinder_warden", level: s.level || p.level || 1,
         paragon: p.paragonLevel || 0, riftBest: (p.progress && p.progress.riftBest) || 0, savedAt: s.savedAt || a.savedAt || 0, imported: false });
@@ -50,7 +54,8 @@
   }
   function firstEmpty(host) {
     var n = cfg().slots || 3;
-    for (var i = 0; i < n; i++) { var s = host.listOne(i); if (!s || s.empty) return i; }
+    // v93z: only a slot with nothing stored is empty; a damaged save occupies its slot so a new hero never overwrites it
+    for (var i = 0; i < n; i++) { var s = host.listOne(i); if ((!s || s.empty) && !(s && s.broken)) return i; }
     return -1;
   }
   function lastPlayed(list) {
@@ -106,6 +111,7 @@
     o.mode = "charsel"; o.banner = "";
   }
   function cardHtml(h, sel, isLast) {
+    if (h.broken) return brokenCardHtml(h, sel);
     var rel = relTime(h.savedAt);
     return '<button type="button" class="cs-card' + (sel ? " is-sel" : "") + '" data-act="charsel-card" data-slot="' + h.slot + '" data-kind="hero" id="cs-card-' + h.slot + '" aria-pressed="' + (sel ? "true" : "false") + '">' +
       (isLast ? '<span class="cs-tag">' + esc(T("lastTag")) + "</span>" : "") +
@@ -115,6 +121,14 @@
       '<span class="cs-class">' + esc(className(h.classId)) + "</span>" +
       '<span class="cs-line">' + esc(levelText(h)) + " &middot; " + esc(h.riftBest > 0 ? fmt("rift", { n: h.riftBest }) : T("riftNone")) + "</span>" +
       (rel ? '<span class="cs-when">' + esc(fmt("lastPlayed", { t: rel })) + "</span>" : "") +
+      "</button>";
+  }
+  function brokenCardHtml(h, sel) {
+    return '<button type="button" class="cs-card cs-broken' + (sel ? " is-sel" : "") + '" data-act="charsel-card" data-slot="' + h.slot + '" data-kind="broken" id="cs-card-' + h.slot + '" aria-pressed="' + (sel ? "true" : "false") + '">' +
+      '<span class="cs-broken-mark" aria-hidden="true">!</span>' +
+      '<strong class="cs-name">' + esc(T("brokenName")) + "</strong>" +
+      '<span class="cs-class">' + esc(fmt("brokenSlot", { n: h.slot + 1 })) + "</span>" +
+      '<span class="cs-line">' + esc(T("brokenKept")) + "</span>" +
       "</button>";
   }
   // v92l: remember the sideways scroll of the card grid before the screen is rebuilt (Scott: never reset scroll after an action)
@@ -150,7 +164,7 @@
       '<span class="cs-plus" aria-hidden="true">+</span><strong class="cs-name">' + esc(T("newHero")) + '</strong><span class="cs-class">' + esc(T("emptySlot")) + "</span></button>");
     return '<div class="cs-wrap" id="charsel">' +
       '<div class="cs-head"><h2 class="cs-title">' + esc(T("heading")) + "</h2>" +
-      (cards.length > manyFrom() ? '<span class="cs-count">' + esc(fmt("slotCount", { n: list.length, max: cfg().slots || 3 })) + "</span>" : "") + "</div>" +
+      '<span class="cs-count">' + esc(fmt("slotCount", { n: list.filter(function (h) { return !h.imported; }).length, max: cfg().slots || 3 })) + "</span>" + "</div>" +
       '<div class="cs-cards' + (cards.length > manyFrom() ? " cs-many" : "") + '" data-n="' + cards.length + '" data-ab-scroll-root="charsel">' + cards.join("") + "</div>" +
       '<div class="cs-foot"><button class="btn" type="button" data-act="charsel-back" id="cs-back">' + esc(T("back")) + "</button>" +
       '<button class="btn primary" type="button" data-act="charsel-play" id="cs-play">' + esc(st.sel === "new" ? T("newHero") : T("play")) + "</button></div>" +
@@ -159,6 +173,7 @@
   function activate(host, kind, slot) {
     var o = host.o, st = state(host);
     if (kind === "new") { st.from = "charsel"; host.newSlot(slot); return; }
+    if (kind === "broken") { o.banner = T("brokenLoad"); return; }
     host.loadSlot(slot);
     if (o.mode === "play" || o.mode === "dead") st.from = null;
   }
@@ -181,6 +196,8 @@
     if (e === "charsel-play") {
       if (!st.sel) return { save: false };
       if (st.sel === "new") { var emp = firstEmpty(host); if (emp >= 0) activate(host, "new", emp); return { save: false }; }
+      var ps = Number(st.sel.slice(1)), psl = host.listOne(ps);
+      if (psl && psl.broken) { activate(host, "broken", ps); return { save: false }; }
       activate(host, "hero", Number(st.sel.slice(1)));
       return { save: false };
     }
@@ -221,6 +238,9 @@
       ".cs-foot .btn.primary{min-width:220px;font-size:18px;letter-spacing:.12em;text-transform:uppercase}",
       ".cs-banner{position:absolute;bottom:2px;margin:0}",
       ".cs-head{display:flex;align-items:baseline;justify-content:center;gap:12px}",
+      ".cs-card.cs-broken{border-color:#b5563a;background:rgba(60,18,10,.55)}",
+      ".cs-broken-mark{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:14px auto 6px;border-radius:50%;border:2px solid #ff8a5a;color:#ff8a5a;font-size:26px;font-weight:700}",
+      ".cs-card.cs-broken .cs-line{color:#ffb59a}",
       ".cs-count{font-family:var(--ua-label,var(--serif));font-size:12px;letter-spacing:.08em;color:#c9b08c}",
       ".cs-cards.cs-many{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:" + ((cfg().grid || {}).cardW || 150) + "px;justify-content:start;align-items:stretch;gap:" + ((cfg().grid || {}).cardGap || 10) + "px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:8px 4px 6px;scrollbar-width:thin}",
       ".cs-cards.cs-many .cs-card{flex:none;width:100%;max-width:none;scroll-snap-align:start;padding:6px 5px 5px;border-width:10px}",
