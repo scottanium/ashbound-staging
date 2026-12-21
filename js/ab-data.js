@@ -32,6 +32,7 @@
     // v84v: charm pouch grid, locked cells, text (js/ab-charms.js). Optional: missing = a 6x4 pouch with the default text.
     ["charms", "data/charms.json", true],
     ["lootFilter", "data/lootfilter.json", true],
+    ["gamble", "data/gamble.json", true],
     ["stats", "data/stats.json", true],
     ["skillTreeUi", "data/skilltree-ui.json", true],
     ["skillArt", "data/skill-art.json", true],
@@ -219,6 +220,13 @@
           const piece = extra[i];
           if (!piece || !piece.id || have.has(piece.id)) continue;
           items.push(Object.assign({ setId: sid }, piece));
+          have.add(piece.id);
+        }
+        const leg = def.legacyPieces || [];
+        for (let i = 0; i < leg.length; i++) {
+          const piece = leg[i];
+          if (!piece || !piece.id || have.has(piece.id)) continue;
+          items.push(Object.assign({ setId: sid, legacy: true }, piece));
           have.add(piece.id);
         }
       }

@@ -197,7 +197,9 @@
   }
   function chipHtml(affix) {
     var t = tierOf(affix);
-    return t ? '<span class="tchip t' + t + '" data-tier="' + t + '" title="Tier ' + t + ' of 7">T' + t + "</span>" : "";
+    var heavy = affix && affix.doubleSlot ? '<span class="hchip" data-heavy="1" title="Heavy affix (uses ' + (affix.slotCost || 2) + ' affix slots)">' + String(affix.doubleSlotTag || "2\u00d7").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>" : "";
+    var tier = t ? '<span class="tchip t' + t + '" data-tier="' + t + '" title="Tier ' + t + ' of 7">T' + t + "</span>" : "";
+    return heavy + tier;
   }
   // plain chip look for ?leui=0 (the painted chips come from js/ab-leui.js)
   function baseCss() {

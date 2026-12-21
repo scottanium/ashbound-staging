@@ -166,10 +166,12 @@
       P + " .detail-head .detail-name," + P + " .detail-head .detail-name strong," + P + " .detail-head .le-kind," + P + " .item-pop-worn{text-align:center !important}",
       P + " .detail-head .le-ilvl{justify-content:center !important;text-align:center !important}",
       P + " .detail-scroll," + P + " .detail-scroll .le-base," + P + " .detail-scroll .le-flavor," + P + " .unique-sig," + P + " .ttpc-tag," + P + " .ttpc-cost," + P + " .ttpc-bonus," + P + " .ib-dpsline{text-align:center !important}",
-      P + " .detail-scroll .affix{justify-content:center !important;text-align:center !important;padding-left:0 !important;padding-right:0 !important}",
-      P + " .detail-scroll .affix::before{position:static !important;display:inline-block;flex:0 0 auto;align-self:center;margin:0 5px 0 0 !important}",
+      /* v94a: block + inline children so ::before arrow, text, and [T#] chip stay grouped and never orphan onto separate lines */
+      P + " .detail-scroll .affix{display:block !important;text-align:center !important;padding-left:2px !important;padding-right:2px !important}",
+      P + " .detail-scroll .affix::before{position:static !important;display:inline-block !important;vertical-align:middle !important;margin:0 5px 0 0 !important}",
       /* tchip used margin-left:auto, which shoved the affix text to the left and pinned T1/T2/T4 on the right */
-      P + " .detail-scroll .affix .tchip," + P + " .detail-scroll .affix .affix-meta{margin-left:0 !important;margin-right:0 !important;order:0 !important}",
+      P + " .detail-scroll .affix .tchip," + P + " .detail-scroll .affix .hchip," + P + " .detail-scroll .affix .affix-meta{display:inline-block !important;vertical-align:middle !important;margin:0 0 0 5px !important;white-space:nowrap !important;order:0 !important}",
+      P + " .detail-scroll .affix .hchip{padding:0 3px;font:700 9px/11px var(--ua-label),sans-serif;letter-spacing:.02em;color:#ffcf7a;background:rgba(240,179,90,.16);border:1px solid rgba(240,179,90,.7);border-radius:2px}",
       /* Cost/effect/flavor/set/runeword: inherit center, and keep a little side inset so a full-width paragraph still reads as centered */
       P + " .detail-scroll .ttpc-cost," + P + " .detail-scroll .ttpc-bonus," + P + " .detail-scroll .ttpc-tag," + P + " .detail-scroll .le-flavor," + P + " .detail-scroll .unique-sig," + P + " .detail-scroll .item-set," + P + " .detail-scroll .runeword," + P + " .detail-scroll .le-rune," + P + " .detail-scroll .rw-sig{text-align:center !important;margin-left:auto !important;margin-right:auto !important;max-width:90%;padding-left:8px;padding-right:8px;box-sizing:border-box}",
       P + " .detail-scroll .item-set," + P + " .detail-scroll .item-set *{text-align:center !important}",
@@ -258,10 +260,8 @@
     o.push(Pfx + s5 + " .unique-sig-idle," + Pfx + s5 + " .unique-sig-override{font-size:" + (L5.notePx || 9.5) + "px !important;line-height:1.1 !important;margin-top:0 !important}");
     o.push(Pfx + s5 + " .detail-scroll .affix," + Pfx + s5 + " .detail-scroll .le-base{line-height:" + (L5.lineHeight || 1.06) + " !important}");
     o.push(Pfx + s5 + " .detail-scroll > .ib-dpsline{display:none !important}");
-    /* the 'Lose' lines (stats only the equipped item has) run two to a row */
-    o.push(Pfx + s5 + " .detail-scroll .affix.cmp-lost[data-ib-short]{display:inline-flex !important;width:49.5% !important;box-sizing:border-box;vertical-align:top}");
-    /* last resort: a lost affix that is too long for half a row is hidden; the equipped card beside it lists it. */
-    o.push(Pfx + s5 + " .detail-scroll .affix.cmp-lost:not([data-ib-short]){display:none !important}");
+    /* v94a (Scott t1904u / Dec 18 rule): every LOSE stat goes one per line, never side by side and never hidden. */
+    o.push(Pfx + " .detail-scroll .affix.cmp-lost{display:block !important;width:100% !important;box-sizing:border-box}");
     o.push(Pfx + s5 + " .item-set .item-set-bonus{font-size:" + (L5.setBonusPx || 9.5) + "px !important;line-height:1.1 !important}");
     o.push(Pfx + s5 + " .item-set .item-set-name{font-size:" + (L5.setNamePx || 10.5) + "px !important}");
     /* v90w r97 level 6, the Equipped side of a compare only, when two unique cards cannot both fit: its Cost prose is hidden and each
@@ -896,8 +896,39 @@
     }
     return hi;
   }
+  /* v94a (Scott t1904u): if a long card (e.g. Unbanked Loop + LOSE lines) still overflows ceil at max density, progressively shrink font/spacing so 0px vertical/horizontal overflow. */
+  function clearShrink(el) {
+    if (!el) return;
+    el.removeAttribute("data-ib-shrink");
+    var sc = el.querySelector(".detail-scroll");
+    if (sc) { sc.style.removeProperty("font-size"); sc.style.removeProperty("line-height"); sc.style.removeProperty("padding-top"); sc.style.removeProperty("padding-bottom"); }
+    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-head .detail-name");
+    for (var i = 0; i < nodes.length; i++) { nodes[i].style.removeProperty("font-size"); nodes[i].style.removeProperty("line-height"); nodes[i].style.removeProperty("margin-top"); nodes[i].style.removeProperty("margin-bottom"); nodes[i].style.removeProperty("padding-top"); nodes[i].style.removeProperty("padding-bottom"); }
+  }
+  function applyShrink(el, px) {
+    var lh = px <= 9.5 ? "1.03" : "1.06";
+    el.setAttribute("data-ib-shrink", String(px));
+    var sc0 = el.querySelector(".detail-scroll");
+    if (sc0) { sc0.style.setProperty("padding-top", "0px", "important"); sc0.style.setProperty("padding-bottom", "0px", "important"); }
+    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note");
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].style.setProperty("font-size", px + "px", "important");
+      nodes[i].style.setProperty("line-height", lh, "important");
+      nodes[i].style.setProperty("margin-top", "0px", "important");
+      nodes[i].style.setProperty("margin-bottom", "0px", "important");
+      nodes[i].style.setProperty("padding-top", "0px", "important");
+      nodes[i].style.setProperty("padding-bottom", "0px", "important");
+    }
+    var nms = el.querySelectorAll(".detail-scroll .unique-sig-name");
+    for (var j = 0; j < nms.length; j++) {
+      nms[j].style.setProperty("font-size", Math.max(px + 0.5, 9) + "px", "important");
+      nms[j].style.setProperty("line-height", lh, "important");
+    }
+  }
   function settleCard(el, w, d, ceil) {
-    var h = natH(el, w, d), sc = el.querySelector(".detail-scroll");
+    clearShrink(el);
+    var h = Math.ceil(natH(el, w, d)) + 2, sc = el.querySelector(".detail-scroll");
+    ceil = Math.floor(ceil);
     if (h > ceil) h = ceil;
     el.style.width = w + "px"; el.style.maxWidth = w + "px";
     el.style.height = h + "px"; el.style.maxHeight = h + "px";
@@ -905,7 +936,15 @@
       sc.style.removeProperty("flex"); sc.style.height = ""; sc.style.maxHeight = "";
       var short = sc.scrollHeight - sc.clientHeight;
       if (short > 0.4 && h < ceil) {
-        h = Math.min(ceil, h + Math.ceil(short) + 1);
+        h = Math.min(ceil, h + Math.ceil(short) + 2);
+        el.style.height = h + "px"; el.style.maxHeight = h + "px";
+      }
+      var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
+      for (var si = 0; si < steps.length && (sc.scrollHeight - sc.clientHeight) > 0.5; si++) {
+        applyShrink(el, steps[si]);
+      }
+      if (sc.scrollHeight > sc.clientHeight && h < ceil) {
+        h = Math.min(ceil, h + (sc.scrollHeight - sc.clientHeight) + 2);
         el.style.height = h + "px"; el.style.maxHeight = h + "px";
       }
     }
@@ -954,7 +993,8 @@
     [box, cmp].forEach(function (el) { if (el) { moveDps(el); moveSet(el); markLost(el); } });
     /* place() runs twice per render (now and next frame) and on resize: if this very card (and peer) is already fitted for the same content and room, keep it. */
     var gk = [root.innerWidth, root.innerHeight, G.minX, G.maxX, G.minY, G.maxY, Math.round(G.ar.left), Math.round(G.ar.top), Math.round(G.ar.right), Math.round(G.ar.bottom), box.innerHTML.length, cmp ? cmp.innerHTML.length : -1].join("|");
-    if (fitMemo && fitMemo.box === box && fitMemo.cmp === (cmp || null) && fitMemo.key === gk && box.hasAttribute("data-ib-fit") && (!cmp || cmp.hasAttribute("data-ib-fit"))) {
+    var _sc0 = box.querySelector(".detail-scroll");
+    if (fitMemo && fitMemo.box === box && fitMemo.cmp === (cmp || null) && fitMemo.key === gk && box.hasAttribute("data-ib-fit") && (!cmp || cmp.hasAttribute("data-ib-fit")) && !(_sc0 && _sc0.scrollHeight > _sc0.clientHeight)) {
       /* the earlier pair placement in place() has moved the cards again; put them back where the fit put them */
       fitMemo.styles.forEach(function (q) { q[0].setAttribute("style", q[1]); });
       return true;
@@ -967,6 +1007,7 @@
       var lo = Math.min(f.singleMinW || 340, avail), hi = Math.min(f.singleMaxW || 460, avail);
       for (d = 0; d <= maxL && !pick; d++) { w = minWidth(box, d, lo, hi, ceil, step); if (w) pick = { d: d, w: w }; }
       if (!pick) pick = { d: maxL, w: hi };
+      setStripSide(box, "right");
       var br = settleCard(box, pick.w, pick.d, ceil);
       root.__ibFit = { single: pick, h: br.height, ceil: ceil, avail: avail };
       var ar = G.ar, needW = br.width + G.swMain, left, top;
@@ -977,7 +1018,6 @@
       else { left = G.minX + (G.availW - needW) / 2; top = G.minY + Math.max(0, G.availH - br.height) / 2; }
       left = clamp(left, G.minX, Math.max(G.minX, G.maxX - needW));
       top = clamp(top, G.minY, Math.max(G.minY, G.maxY - br.height));
-      setStripSide(box, "right");
       setPos(box, left, top); memoSave(box, null);
       return true;
     }

@@ -27,9 +27,24 @@
   /* v93x TTPC-243: runewords only on normal weapons/armor (data/socketing.json runewords.normalOnly); uniques, sets and jewelry keep
      gems and single runes as plain fills. Tile pips (pips) and the "Sockets 1 / 2" head come from data too. */
   function isJewel(it) { return !!(it && (it.jewelry || ((C() || {}).jewelrySlots || ["ring", "amulet"]).indexOf(it.slot) >= 0)); }
+  /* v94a TTPC-111 D4-style runewords: runewords work in any socketed item rarity (Common-Fabled, Set, Unique); jewelry & Mythicals cap at 1 socket. */
   function wordHost(it) {
-    if (!it) return false; var rw = (C() || {}).runewords || {}; if (rw.normalOnly === false) return true;
-    return !(it.rarity === "unique" || it.uniqueId || it.rarity === "set" || it.setId || it.setItemId || isJewel(it));
+    if (!it || isJewel(it)) return false;
+    var rw = (C() || {}).runewords || {};
+    if (rw.normalOnly === false) return true;
+    return !(it.rarity === "unique" || it.uniqueId || it.rarity === "set" || it.setId || it.setItemId);
+  }
+  function fillReq(f) {
+    if (!f) return 1;
+    if (f.rarity === "rune") { var r = (D().runes || []).find(function (x) { return x.id === f.runeId; }) || f; return r.reqLevel || 1; }
+    if (f.rarity === "gem") { var g = (D().shards || []).find(function (x) { return x.id === f.gemId; }) || f; return g.reqLevel || 1; }
+    return 1;
+  }
+  function gemTag(f) {
+    if (!f || f.rarity !== "gem") return "";
+    var g = (D().shards || []).find(function (x) { return x.id === f.gemId; }) || f;
+    var t = g.tier || 1;
+    return "T" + t + ((g.reqLevel || 1) > 1 ? " · Lv " + g.reqLevel : "");
   }
   function pipCfg() { return (C() || {}).pips || {}; }
   function pipColor(f) { return f ? (f.gemId || f.color ? gemColor(f) : (f.runeId ? "#ff8a4a" : (pipCfg().filled || "#ffc65a"))) : ""; }
@@ -89,7 +104,7 @@
     else if (f.runeId) { var r = (D().runes || []).find(function (x) { return x.id === f.runeId; }); m = r ? r.mods : null; }
     else m = f.mods || f.fixedMods || null;
     if (!m) return null;
-    if (root.ABPower && ABPower.on()) m = (coreOn() && ABPower.socketMods) ? ABPower.socketMods(it, m, sys) : ABPower.scaleMods(it, m, sys);
+    /* v94a (Scott, Dec 18 2026): the printed gem / rune number is what this item adds; no host item multiplier. */
     return m;
   }
   function modText(m) { try { if (root.abModLines && m) return root.abModLines(m).map(plain).filter(Boolean).join(", "); } catch (e) {} return ""; }
@@ -309,7 +324,7 @@
   function refit(card) {
     if (GT().refit === false || !card || !root.ABItemBox || !ABItemBox.layout) return;
     var sc = card.querySelector(".detail-scroll") || card;
-    if (sc.scrollHeight > sc.clientHeight + 1) { try { ABItemBox.layout(); } catch (e) {} }
+    if (sc.scrollHeight > sc.clientHeight) { try { if (ABItemBox.fitActive) ABItemBox.fitActive(); ABItemBox.layout(); } catch (e) {} }
   }
   function schedule() { if (pend) return; pend = requestAnimationFrame(function () { pend = 0; try { decorate(); cubeDecorate(); } catch (e) { if (root.console) console.warn("ab-socket", e); } }); }
 
@@ -345,8 +360,10 @@
     list.forEach(function (g) {
       if (runes && g.item.rarity !== lastKind) { lastKind = g.item.rarity; if (list.some(function (x) { return x.item.rarity === "gem"; }) && list.some(function (x) { return x.item.rarity === "rune"; })) h += '<div class="absp-sec">' + esc(lastKind === "gem" ? T("gemsHead", "Gems") : T("runesHead", "Runes")) + "</div>"; }
       var e = effectText(it, g.item), w = completesWord(it, g.item);
+      var req = fillReq(g.item), locked = (g.item.rarity === "rune" || g.item.rarity === "gem") && (p.level || 1) < req;
+      var band = g.item.rarity === "rune" && root.ABRunes && ABRunes.runeBand ? ABRunes.runeBand(g.item) + " · Lv " + req : (g.item.rarity === "gem" ? gemTag(g.item) : "");
       var wh = g.list.every(function (x) { return x.where === "stash"; }) ? T("whereStash", "Stash") : g.list.every(function (x) { return x.where === "stowed"; }) ? T("whereStowed", "Stowed") : "";
-      h += '<button type="button" class="absp-row" data-abs-act="pick" data-key="' + esc(g.key) + '"><span class="absp-ico">' + iconHtml(g.item) + '</span><span class="absp-tx"><span class="absp-nm">' + esc(g.item.name) + (g.n > 1 ? ' <small>' + esc(fill(T("count", "x{n}"), { n: g.n })) + "</small>" : "") + (wh ? ' <small class="wh">' + esc(wh) + "</small>" : "") + (w ? ' <small class="wd">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</small>" : "") + '</span><span class="absp-eff">' + esc(e) + "</span></span></button>";
+      h += '<button type="button" class="absp-row' + (locked ? " is-locked" : "") + '"' + (locked ? " disabled" : ' data-abs-act="pick"') + ' data-key="' + esc(g.key) + '"><span class="absp-ico">' + iconHtml(g.item) + '</span><span class="absp-tx"><span class="absp-nm">' + esc(g.item.name) + (band ? ' <small>' + esc(band) + "</small>" : "") + (g.n > 1 ? ' <small>' + esc(fill(T("count", "x{n}"), { n: g.n })) + "</small>" : "") + (wh ? ' <small class="wh">' + esc(wh) + "</small>" : "") + (locked ? ' <small class="no">Req Lv ' + req + "</small>" : (w ? ' <small class="wd">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</small>" : "")) + '</span><span class="absp-eff">' + esc(e) + "</span></span></button>";
     });
     h += "</div></div>";
     return h;

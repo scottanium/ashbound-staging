@@ -75,7 +75,7 @@
   /* r107: player-facing note for the boss cap (data/sustain.json display). */
   function disp() { return rules().display || {}; }
   function bossCapNote() {
-    var tpl = disp().bossCapNote || "capped at {pct}% of max life per second while a boss is alive";
+    var tpl = disp().bossCapNote || "{pct}%/s boss cap";
     var pct = Math.round((rules().bossHealPerSec || 0.04) * 1000) / 10;
     return String(tpl).split("{pct}").join(String(pct));
   }

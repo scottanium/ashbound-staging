@@ -15,10 +15,11 @@
   function on() { var c = cfg(); return !!(c && c.enabled !== false && !off()); }
   function keySets() {
     if (sets) return sets;
-    var c = cfg() || {}; sets = { p: {}, u: {}, a: {} };
+    var c = cfg() || {}; sets = { p: {}, u: {}, a: {}, v: {} };
     (c.powerStats || []).forEach(function (k) { sets.p[k] = 1; });
     (c.utilityStats || []).forEach(function (k) { sets.u[k] = 1; });
-    (c.attributeStats || []).forEach(function (k) { sets.a[k] = 1; delete sets.u[k]; delete sets.p[k]; });
+    (c.vitalStats || []).forEach(function (k) { sets.v[k] = 1; delete sets.p[k]; delete sets.u[k]; });
+    (c.attributeStats || []).forEach(function (k) { sets.a[k] = 1; delete sets.u[k]; delete sets.p[k]; delete sets.v[k]; });
     return sets;
   }
   function tierOf0(item) {
@@ -27,11 +28,11 @@
     var t = item.tier || item.rarity || "common";
     return (cfg().rarityPower || {})[t] != null ? t : "epic";
   }
-  /* Scott (Nov 27): only Elder runewords reach Mythical; a normal runeword counts as at most runewords.normalRankCap (Fabled) */
+  /* v94a TTPC-111 D4-style runewords: forming a runeword never downgrades the host item's rank/affixes. */
   var RANKS = ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"];
   function tierOf(item) {
     var t = tierOf0(item), rw = (cfg() || {}).runewords || {}, cap = rw.normalRankCap;
-    if (!cap || !item || !item.runeword) return t;
+    if (rw.d4Style || !cap || !item || !item.runeword) return t;
     var w = (D().runewords || []).find(function (x) { return x.id === item.runeword; });
     if (w && w.elder) return t;
     return RANKS.indexOf(t) > RANKS.indexOf(cap) ? cap : t;
@@ -99,10 +100,18 @@
     if (base * st <= 1) return 1;
     return 1 + (base * st * budget(item) - 1) * f;
   }
+  /* v94a (Scott t1904u): flat life/mana/regen/on-kill use vitalRarityMul + stageVitalFactor instead of the 7x Mythical damage curve. */
+  function vitalRarity(item) { var r = (cfg() || {}).vitalRarityMul || {}, v = r[tierOf(item)]; v = v != null ? v : 1; return root.ABBudget ? ABBudget.effRarity(item, v) : v; }
+  function vitalStage(item) { var f = (cfg() || {}).stageVitalFactor; if (f == null) f = 0.25; return 1 + (stagePower(item) - 1) * f; }
+  function vitalMul(item) {
+    if (!on() || !item) return 1;
+    return levelPower(item.ilvl || 1) * vitalRarity(item) * vitalStage(item) * budget(item);
+  }
   function round(orig, v) { return Math.abs(orig - Math.round(orig)) < 1e-9 ? Math.round(v) : Math.round(v * 10) / 10; }
   function mulFor(item, key, P, U) {
     var s = keySets();
     if (s.a[key]) return attrMul(item);
+    if (s.v[key]) return vitalMul(item);
     if (s.p[key]) return P;
     if (s.u[key]) return U;
     return 1;
@@ -112,7 +121,7 @@
   function scaleMods(item, mods, sys) {
     if (!mods || !on() || !item) return mods;
     var P = itemMul(item), U = utilityMul(item), F = sys && root.ABBudget ? ABBudget.sysMul(item, sys) : 1;
-    if (P === 1 && U === 1 && F === 1 && attrMul(item) === 1) return mods;
+    if (P === 1 && U === 1 && F === 1 && attrMul(item) === 1 && vitalMul(item) === 1) return mods;
     var o = {};
     for (var k in mods) {
       var v = mods[k];
@@ -129,20 +138,13 @@
      in a Mythical awakened weapon is worth the same as in a Rare one of that level. Utility stats keep the utility tier. */
   function coreTune() { return root.AB_TUNE || ((root.ASHBOUND_DATA || {}).tune) || {}; }
   function socketMods(item, mods, sys) {
-    var T = coreTune(); if (T.damageModel !== "core") return scaleMods(item, mods, sys);
-    if (!mods || !on() || !item) return mods;
-    var e = T.coreSocketLevelExp == null ? 1 : T.coreSocketLevelExp, k = T.coreSocketMul == null ? 1 : T.coreSocketMul;
-    var P = Math.pow(levelPower(item.ilvl || 1), e) * k, U = utilityMul(item), o = {};
-    for (var key in mods) {
-      var v = mods[key];
-      if (key === "skills" || key === "allSkills" || key === "treeSkills") { o[key] = v; continue; }
-      var m = mulFor(item, key, P, U);
-      if (typeof v === "number") o[key] = m === 1 ? v : round(v, v * m);
-      else if (Array.isArray(v)) o[key] = v.map(function (x) { return typeof x === "number" && m !== 1 ? round(x, x * m) : x; });
-      else o[key] = v;
-    }
-    return o;
+    /* v94a (Scott, Dec 18 2026): hidden host multipliers never apply to socketed gems or runes. The printed socket
+       number is the number added, whatever the host item's level, rarity, awaken stage, slot or hands. Later character
+       multipliers that apply to any regular stat line (% elemental damage, % max life ...) still apply afterwards.
+       (Before: core model = levelPower(host ilvl) x coreSocketMul on power stats + host utility tier; baseline = full host item power.) */
+    return mods;
   }
+
   /* v88h: 2H base weapon damage premium (data/power.json budget.twoHandDmgMul). Item power / stage / budget still match 1H. */
   function twoHandMul(item) {
     if (!item || item.slot !== "weapon" || (item.hands || 1) !== 2) return 1;
@@ -151,13 +153,14 @@
   /* one number of a power stat on this item ("dmg" for weapon damage, "defense") */
   function num(item, key, v) {
     if (!on() || !item || typeof v !== "number") return v;
-    var m = keySets().a[key] ? attrMul(item) : (key === "dmg" || keySets().p[key] ? itemMul(item) : (keySets().u[key] ? utilityMul(item) : 1));
+    var s = keySets(), m = s.a[key] ? attrMul(item) : (s.v[key] ? vitalMul(item) : (key === "dmg" || s.p[key] ? itemMul(item) : (s.u[key] ? utilityMul(item) : 1)));
     if (key === "dmg") m *= twoHandMul(item);
     return m === 1 ? v : round(v, v * m);
   }
   /* tooltip context: abItemTextHtml sets the item it is drawing; Hn and socket lines scale through it */
   var tipItem = null;
-  function tip(mods, sys) { return tipItem ? scaleMods(tipItem, mods, sys) : mods; }
+  /* v94a (Scott, Dec 18 2026): runeword bonus lines print their own numbers; no host item power on them. */
+  function tip(mods, sys) { if (sys === "runewords" || sys === "gems") return mods; return tipItem ? scaleMods(tipItem, mods, sys) : mods; }
   function withTip(item, fn) { var prev = tipItem; tipItem = item || null; try { return fn(); } finally { tipItem = prev; } }
   /* v87h: Ashen effect premium = max over shared effect / capstone numbers of (original x Forge effectMul x premium) / (Ashen now), at least 1 */
   var _afx = {};
@@ -205,27 +208,87 @@
   }
   /* the campaign gate only; rifts and White Ash open grades in dropAdj */
   function gradeOpen(T, g, mlvl) { return true; }
-  var TOP = { epic: 1, legendary: 1, fabled: 1, mythical: 1 };
-  /* Scott Nov 27 10:45 PM: campaign = mostly Elite/Epic + a rare Legendary; Legendary+ scale with rift tier and difficulty.
-     p is the table chance for grade g (base + MF + bump). ctx = game state (world.kind/riftTier, player.progress.difficulty). */
+  var TOP = { elite: 1, epic: 1, legendary: 1, fabled: 1, mythical: 1 };
+  function actOf(ctx, mlvl, diff) {
+    var w = ctx && ctx.world;
+    if (w && w.act != null) return w.act | 0;
+    if (w && w.id) {
+      var zs = D().zones || (D().content && D().content.zones) || [];
+      for (var i = 0; i < zs.length; i++) if (zs[i] && zs[i].id === w.id && zs[i].act != null) return zs[i].act | 0;
+    }
+    var adj = (mlvl || 1) - (diff === "whiteash" ? 10 : diff === "kindled" ? 5 : 0);
+    return adj >= 36 ? 4 : adj >= 28 ? 3 : adj >= 19 ? 2 : 1;
+  }
+  function specialMythSource(ctx, opts) {
+    var w = ctx && ctx.world;
+    opts = opts || {};
+    var isRift = !!(w && (w.kind === "rift" || w.id === "rift")) || !!opts.rift;
+    var isRaid = !!(w && (w.raid || w.kind === "raid")) || !!(opts.raid || opts.raidBoss);
+    var isSide = !!(w && (w.side || w.sideArea || w.kind === "side")) || !!(opts.side || opts.sideArea);
+    return { isRift: isRift, isRaid: isRaid, isSide: isSide, any: isRift || isRaid || isSide };
+  }
+  /* v94a (Scott t1874u-t1875u): Mythicals NEVER drop in Normal or Kindled, and NEVER drop from regular White Ash campaign mobs/chests.
+     Only White Ash Rifts, raid boss, side areas, and Act 4 White Ash final boss Mael (guaranteed class Mythical). */
+  function mythicalAllowed(ctx, opts) {
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    var d = (cfg() || {}).drops || {}, dm = (d.difficulty || {})[diff] || {};
+    if (dm.allowMythical === false || diff === "normal" || diff === "kindled") return false;
+    if (opts && opts.maelGuaranteed && diff === "whiteash") return true;
+    return specialMythSource(ctx, opts).any;
+  }
   function dropAdj(T, g, p, mlvl, opts, ctx) {
     if (!on() || !TOP[g]) return p;
     var d = (cfg() || {}).drops || {}, w = ctx && ctx.world, diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
     var dm = (d.difficulty || {})[diff] || {}, dmul = dm[g] != null ? dm[g] : 1, mf = ((ctx && ctx.sheet && ctx.sheet.mf) || 0) / 100;
     opts = opts || {};
-    if (w && (w.kind === "rift" || w.id === "rift") && d.rift) {
-      var r = d.rift, T0 = w.riftTier || 1, pr;
-      if (g === "epic") { pr = (r.epicBase || 0) + (r.epicPerTier || 0) * T0; if (r.epicMax > 0) pr = Math.min(pr, r.epicMax); } /* v93o epicMax */
+    var src = specialMythSource(ctx, opts);
+    if (g === "mythical") {
+      if (!mythicalAllowed(ctx, opts)) return 0;
+      if (src.isRift && d.rift) {
+        var rM = d.rift, T0M = (w && w.riftTier) || opts.riftTier || 1;
+        var pm = Math.min((rM.max || {}).mythical || 1, ((rM.per || {}).mythical || 0) * Math.max(0, T0M - ((rM.from || {}).mythical || 1) + 1));
+        pm *= 1 + (rM.magicFindMul == null ? 1 : rM.magicFindMul) * mf;
+        if (opts.boss) pm *= rM.bossMul || 1; else if (opts.elite || opts.champion) pm *= rM.packMul || 1;
+        return Math.max(0, pm * dmul);
+      }
+      if (src.isRaid) return Math.max(0, (dm.mythicalRaidBase != null ? dm.mythicalRaidBase : 0.06) * (1 + mf));
+      if (src.isSide) return Math.max(0, (dm.mythicalSideBase != null ? dm.mythicalSideBase : 0.004) * (1 + mf) * (opts.boss ? 5 : (opts.elite || opts.champion ? 2 : 1)));
+      return 0;
+    }
+    if (src.isRift && d.rift) {
+      if (g === "elite") return Math.max(0, p * dmul);
+      var r = d.rift, T0 = (w && w.riftTier) || opts.riftTier || 1, pr;
+      if (g === "epic") { pr = (r.epicBase || 0) + (r.epicPerTier || 0) * T0; if (r.epicMax > 0) pr = Math.min(pr, r.epicMax); }
       else pr = Math.min((r.max || {})[g] || 1, ((r.per || {})[g] || 0) * Math.max(0, T0 - ((r.from || {})[g] || 1) + 1));
       pr *= 1 + (r.magicFindMul == null ? 1 : r.magicFindMul) * mf;
       if (opts.boss) pr *= r.bossMul || 1; else if (opts.elite || opts.champion) pr *= r.packMul || 1;
       return Math.max(0, pr * dmul);
     }
-    var mn = (d.minMlvl || {})[g];
-    if (g === "fabled" && dm.fabledCampaign && (mlvl || 0) >= (dm.fabledCampaignMinMlvl || 0)) return dm.fabledCampaign * (opts.boss ? 5 : 1);
-    if (mn != null && (mlvl || 0) < mn) return 0;
-    var rp = (d.ramp || {})[g];
-    if (rp) { var f = Math.max(0, Math.min(1, ((mlvl || 0) - rp[0]) / Math.max(1, rp[1] - rp[0]))); p *= 0.25 + 0.75 * f; }
+    var act = actOf(ctx, mlvl, diff);
+    if (g === "elite") return Math.max(0, p * dmul);
+    if (g === "fabled") {
+      if (dm.fabledMinAct && act < dm.fabledMinAct) return 0;
+      if (dm.fabledCampaign) return Math.max(0, dm.fabledCampaign * (1 + 0.5 * mf) * (opts.boss ? 3 : (opts.elite || opts.champion ? 1.5 : 1)));
+      return 0;
+    }
+    if (g === "legendary") {
+      if (dm.legendaryMinAct && act < dm.legendaryMinAct) return 0;
+      if (diff === "normal") {
+        var rpL = (d.ramp || {}).legendary;
+        if (rpL) { var fL = Math.max(0, Math.min(1, ((mlvl || 0) - rpL[0]) / Math.max(1, rpL[1] - rpL[0]))); p *= 0.25 + 0.75 * fL; }
+      }
+      return Math.max(0, p * dmul);
+    }
+    if (g === "epic") {
+      if (diff === "normal") {
+        var mnE = (d.minMlvl || {}).epic;
+        if (mnE != null && (mlvl || 0) < mnE) return 0;
+        var rpE = (d.ramp || {}).epic;
+        if (rpE) { var fE = Math.max(0, Math.min(1, ((mlvl || 0) - rpE[0]) / Math.max(1, rpE[1] - rpE[0]))); p *= 0.25 + 0.75 * fE; }
+      }
+      return Math.max(0, p * dmul);
+    }
     return Math.max(0, p * dmul);
   }
   /* Ember Rift ladder and difficulty (data/power.json endgame) */
@@ -300,7 +363,7 @@
     var L = mlvl || 1, mine = (def.hp || 0) + (def.hpLvl || 0) * L, want = (ref.hp || 0) + (ref.hpLvl || 0) * L;
     return mine > 0 && want > 0 ? want / mine : 1;
   }
-  function riftMlvl(T) { var r = eg().riftMlvl || {}; return Math.min(r.max || 999, (r.base == null ? 32 : r.base) + (r.perTier == null ? 3 : r.perTier) * Math.max(1, T || 1)); }
+  function riftMlvl(T) { var r = eg().riftMlvl || {}; return Math.min(r.max || 999, (r.base == null ? 49 : r.base) + (r.perTier == null ? 1 : r.perTier) * Math.max(1, T || 1)); }
   function diffMul(dd, kind) {
     if (!dd) return 1; var base = kind === "dmg" ? dd.dmgMul : dd.hpMul;
     if (!on()) return base || 1;
@@ -345,24 +408,29 @@
     return row;
   }
   /* v86: the multiplier a hone recompute must use so the roll is kept */
-  function affixMul(a) { return ((a && a.honeMul) || 1) * ((a && a.roll) || 1); }
-  /* add up to n legal affixes (level <= ilvl, slot match, one per group). Never removes existing ones. */
-  function addAffixes(item, n, rng) {
-    if (!item || !Array.isArray(item.affixes) || !(n > 0)) return [];
+  function affixMul(a) { return ((a && a.honeMul) || 1) * ((a && a.roll) || 1) * ((a && a.doubleSlotMul) || 1); }
+  function slotsUsed(item) { return (root.ABAffix && ABAffix.affixSlotsUsed) ? ABAffix.affixSlotsUsed(item) : ((item && item.affixes) ? item.affixes.length : 0); }
+  /* add up to n legal affixes (level <= ilvl, slot match, one per group; or generic allowDupes/doubleSlot via opts). Never removes existing ones. */
+  function addAffixes(item, n, rng, opts) {
+    if (!item || !Array.isArray(item.affixes)) return [];
     if (item.classWeapon) return []; /* v89f: class weapons never get random affixes */
+    if (opts && (opts.allowDupes || opts.doubleSlot) && root.ABAffix && ABAffix.rollBonusAffixes) {
+      return ABAffix.rollBonusAffixes(item, Object.assign({ count: n, slotCap: affixCap(item) || 99 }, opts), rng);
+    }
+    if (!(n > 0)) return [];
     rng = rng || Math.random;
     var pre = D().prefixes || [], suf = D().suffixes || [], used = {}, added = [], cap = affixCap(item) || 99;
     item.affixes.forEach(function (a) { var d = pre.concat(suf).find(function (x) { return x.id === a.id; }); used[(d && d.group) || a.group || a.id] = 1; });
-    var guard = 0, want = item.affixes.length + n;
+    var guard = 0, want = slotsUsed(item) + n;
     if (cap) want = Math.min(want, cap);
-    while (item.affixes.length < want && guard++ < 20) {
+    while (slotsUsed(item) < want && guard++ < 20) {
       var np = item.affixes.filter(function (a) { return a.prefix; }).length, ns = item.affixes.length - np;
       var first = np <= ns ? pre : suf, second = first === pre ? suf : pre, picked = null, isPre = first === pre;
       [first, second].some(function (pool, j) {
         if (j === 1 && root.ABAffix && ABAffix.sideRoom && !ABAffix.sideRoom(item, pool === pre, want)) return false; /* v87 prefix/suffix split */
-        var e = pool.filter(function (a) { return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0); });
+        var e = pool.filter(function (a) { return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0)); }); /* v94a */
         if (!e.length) return false;
-        picked = root.ABAffix && ABAffix.pick ? ABAffix.pick(e, item, rng) : e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true; /* v87 weighted group pick */
+        picked = root.ABAffix && ABAffix.pick ? (ABAffix.pickDrop || ABAffix.pick)(e, item, rng) : e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true; /* v87 weighted group pick */
       });
       if (!picked) break;
       used[picked.group] = 1;
@@ -384,6 +452,6 @@
     return item;
   }
   root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
-    ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
+    ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, vitalMul: vitalMul, actOf: actOf, mythicalAllowed: mythicalAllowed, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

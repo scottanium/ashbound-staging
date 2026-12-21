@@ -74,6 +74,8 @@
   }
 
   function toDTO(state) {
+    // v94a per-difficulty campaign: copy the live campaign state into its difficulty slot (js/ab-diffcamp.js)
+    if (typeof root.ABDiffCamp !== "undefined" && root.ABDiffCamp.syncForSave && state) root.ABDiffCamp.syncForSave(state.player);
     return {
       v: VERSION,
       savedAt: Date.now(),
@@ -162,6 +164,8 @@
     if (typeof root.ABAwaken !== "undefined" && root.ABAwaken.migrateSave) root.ABAwaken.migrateSave(e);
     // v86: player.progress.bossLoot (first-kill boss guarantee, js/ab-bossloot.js), filled from bosses already beaten. Fill-missing, idempotent.
     if (typeof root.ABBossLoot !== "undefined" && root.ABBossLoot.migrateSave) root.ABBossLoot.migrateSave(e);
+    // v94a (t1907u-t1908u): per-difficulty campaign progress, player.diffProgress + player.diffUnlocks (js/ab-diffcamp.js). Fill-missing, idempotent, SAVE_VERSION 9.
+    if (typeof root.ABDiffCamp !== "undefined" && root.ABDiffCamp.migrateSave) root.ABDiffCamp.migrateSave(e);
     // v86: skill books, player.tree.books (fill-missing); a slot whose book tree no longer resolves goes back to its class tree. Idempotent.
     if (typeof root.ABBooks !== "undefined" && root.ABBooks.migrateSave) root.ABBooks.migrateSave(e);
     e.v = VERSION;

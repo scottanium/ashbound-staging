@@ -70,10 +70,29 @@
     if (Math.random() < num(oc[rk], 0)) (w.riftOrbs = w.riftOrbs || []).push({ x: m.x, y: m.y, age: 0 });
     return a;
   }
+  /* v94a (Scott t1910u): the instant the Rift boss dies, kill/clear all remaining enemies and hostile projectiles cleanly (no extra loot spam). */
+  function clearRemaining(s, w) {
+    var run = runOf(w || (s && s.world)); if (!run) return 0;
+    var cleared = 0, lvls = run.levels || (w ? [w] : []);
+    for (var i = 0; i < lvls.length; i++) {
+      var lw = lvls[i]; if (!lw) continue;
+      var ms = lw.monsters || [];
+      for (var j = 0; j < ms.length; j++) {
+        var e = ms[j];
+        if (!e || e.dead || e.friendly || e === run.boss) continue;
+        e.hp = 0; e.dead = true; e.aggro = false; e.rp = 0; e.bossCleared = true; cleared++;
+      }
+      if (Array.isArray(lw.projectiles) && lw.projectiles.length) {
+        lw.projectiles = lw.projectiles.filter(function (pr) { return pr && !(pr.fromMonster || pr.hostile || pr.team === "enemy" || pr.owner === "monster"); });
+      }
+    }
+    return cleared;
+  }
   function onKill(s, m) {
     var run = runOf(s.world); if (!run || !on() || run.done) return;
     run.kills++;
     if (m.rp) { run.got += m.rp; m.rp = 0; run.prog = run.got / run.need; }
+    if (m && m.boss && m === run.boss) clearRemaining(s, s.world);
   }
 
   /* ---- per frame (index.html Hl) ---- */
@@ -123,6 +142,7 @@
   function beat(w) { var run = runOf(w); return !!(run && run.t <= run.limit); }
   function finish(s, w, info) {
     var run = runOf(w); if (!run) return;
+    clearRemaining(s, w);
     run.done = true; run.beat = !!info.beat; run.fk = info.fk || 0; run.endShown = true; run.best = info.best;
     var tier = run.tier, msg = run.beat ? fill(T("beat", "Beat the timer: {time} of {limit}"), { time: fmt(run.t), limit: fmt(run.limit) }) : fill(T("over", "Over time: {time} (limit {limit})"), { time: fmt(run.t), limit: fmt(run.limit) });
     s.toasts.push({ text: fill(T("endTitle", "Rift {tier} complete"), { tier: tier }) + ". " + msg, t: 3, kind: run.beat ? "good" : "bad" });
@@ -264,6 +284,6 @@
   }
   function fastClear() { return on() ? (cfg().fastClear || null) : null; }
   if (root.setInterval) setInterval(function () { try { hud(); } catch (e) {} }, 100);
-  root.ABRiftRun = { on: on, cfg: cfg, spec: spec, setup: setup, runOf: runOf, drops: drops, onKill: onKill, tick: tick, done: done, beat: beat, finish: finish,
+  root.ABRiftRun = { on: on, cfg: cfg, spec: spec, setup: setup, runOf: runOf, drops: drops, onKill: onKill, clearRemaining: clearRemaining, tick: tick, done: done, beat: beat, finish: finish,
     interact: interact, usePortal: usePortal, ground: ground, hud: hud, metaText: metaText, fastClear: fastClear, fmt: fmt, bossTiers: bossTiers, endCard: endCard };
 })(typeof window !== "undefined" ? window : this);

@@ -60,8 +60,8 @@
   function anchorIlvl() { var lp = (D().power || {}).levelPower || {}; return lp.anchorIlvl || 14; }
   function gemHtml(it) {
     var g = gemDef(it), t = C.gem || {}; if (!g) return "";
-    var m = g.modsBySlot || {}, canSock = socketSlots(), h = [];
-    h.push('<div class="gc-head">' + esc(t.socketHead || "Socket it in an item to gain:") + "</div>");
+    var m = g.modsBySlot || {}, canSock = socketSlots(), h = [], req = g.reqLevel || it.reqLevel || 1;
+    h.push('<div class="gc-head">' + esc(fill(t.socketHead || "Socket (Requires level {lvl}) to gain:", { lvl: req })) + "</div>");
     (t.slots || []).forEach(function (row) {
       var mods = row.slot === "default" ? m["default"] : (m[row.slot] || m["default"]);
       if (!mods) return;
@@ -76,8 +76,11 @@
     });
     h.push(noteLines());
     if (t.scaleNote) h.push('<div class="gc-note">' + esc(fill(t.scaleNote, { lvl: anchorIlvl() })) + "</div>");
+    var nextGem = g.upgradeTo ? (D().shards || []).find(function (x) { return x.id === g.upgradeTo; }) : null;
+    if (t.upgrade && nextGem) h.push('<div class="gc-note gc-cube">' + esc(fill(t.upgrade, { name: g.name, next: nextGem.name, gold: g.upgradeGold || 0 })) + "</div>");
+    else if (t.upgradeTop && !g.upgradeTo) h.push('<div class="gc-note gc-cube">' + esc(t.upgradeTop) + "</div>");
     if (t.cubeNote) {
-      var mote = (D().materials || {})[g.id], gold = 40;
+      var mote = (D().materials || {})[g.family || g.id], gold = 40;
       try { var rc = ((D().socketing || {}).text || {}).recipes || []; rc.forEach(function (r) { var mm = /(\d+) gold/.exec(r.text || ""); if (r.id === "press_mote" && mm) gold = +mm[1]; }); } catch (e) {}
       h.push('<div class="gc-note gc-cube">' + esc(fill(t.cubeNote, { gold: gold, mote: mote ? mote.name : (t.moteFallback || "charm") })) + "</div>");
     }
@@ -93,7 +96,8 @@
     var words = (D().runewords || []).filter(function (w) { return (w.runes || []).indexOf(r.id) >= 0; });
     var mods = r.mods || it.mods, ls = lines(mods);
     var L = ((D().ui || {}).runeTips || {}).labels || {};
-    if (ls.length) h.push('<div class="gc-row gc-rune-eff"><span class="gc-slot">' + esc(L.effect || "When socketed:") + '</span><span class="gc-val">' + esc(ls.join(", ")) + "</span></div>");
+    var req = r.reqLevel || it.reqLevel || 1;
+    h.push('<div class="gc-row gc-rune-req"><span class="gc-slot">' + esc(fill(t.reqLine || "Requires level {lvl}", { lvl: req })) + '</span><span class="gc-val">' + esc(ls.join(", ")) + "</span></div>");
     if (words.length) {
       h.push('<div class="gc-head">' + esc(t.wordsHead || "Runewords:") + "</div>");
       words.forEach(function (w) {
@@ -115,11 +119,18 @@
     var head = box.querySelector(".detail-head"); if (!head) return;
     var kind = head.querySelector(".le-kind");
     if (it.rarity === "gem") {
-      var want = (C.gem || {}).kind || "Gem";
+      var g = gemDef(it) || it, gt = g.tier || it.tier || 1, gtn = g.tierName || it.tierName || "Shard", gcCfg = C.gem || {};
+      var want = fill(gcCfg.kind || "Gem · {tierName} · T{tier}", { tier: gt, tierName: gtn });
       if (kind && kind.textContent !== want) kind.textContent = want;
+      var gico = head.querySelector(".detail-ico");
+      if (gico && gcCfg.thumbTier && !gico.querySelector(".gc-tier")) {
+        gico.classList.add("gc-ico");
+        var gb = document.createElement("span"); gb.className = "gc-tier"; gb.textContent = fill(gcCfg.thumbTier, { tier: gt }); gico.appendChild(gb);
+      }
     } else {
       var r = runeDef(it) || it, tier = it.tier || r.tier || 1, t = C.rune || {};
-      var wk = fill(r.elder ? (t.kindElder || "Rune · Tier {tier} · Elder") : (t.kind || "Rune · Tier {tier}"), { tier: tier });
+      var band = root.ABRunes && ABRunes.runeBand ? ABRunes.runeBand(r) : (r.elder || tier >= 9 ? "High · Elder" : tier >= 5 ? "Mid" : "Low");
+      var wk = fill(r.elder ? (t.kindElder || "Rune · {band} · T{tier}") : (t.kind || "Rune · {band} · T{tier}"), { tier: tier, band: band });
       if (kind && kind.textContent !== wk) kind.textContent = wk;
       var ico = head.querySelector(".detail-ico");
       if (ico && t.thumbTier && !ico.querySelector(".gc-tier")) {
@@ -183,6 +194,7 @@
         if (it && (it.rarity === "gem" || it.rarity === "rune") && box.querySelector(".detail-head")) decorateFill(box, it);
         rangesBtn(box, it);
         lockLabel(box);
+        var sc0 = box.querySelector(".detail-scroll"); if (sc0 && sc0.scrollHeight > sc0.clientHeight) refit(box);
       } catch (e) { if (root.console) console.warn("gemcard", e); }
     });
   }

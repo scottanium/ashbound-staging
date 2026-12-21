@@ -8,7 +8,37 @@
   var RANKS = ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"], cache = {}, rev = 0;
   function D() { return (root.ASHBOUND_DATA && root.ASHBOUND_DATA.lootFilter) || { max: 20, acts: [["show", "Show"], ["hide", "Hide"], ["recolor", "Recolor"], ["big", "Big name"]], colors: {} }; }
   function H() { return root.ABLeHost; }
-  function st() { var h = H(); return h && h.o && h.o.settings; }
+  function st() { syncHero(); var h = H(); return h && h.o && h.o.settings; }
+  /* ---- v94a: loot filter settings per character (Scott Dec 18 / Dec 21) --------------------------------------
+     The loot filter keys used to live only in the account settings store (ashbound.settings), so every hero shared one filter.
+     Now each hero carries player.lootPrefs = {v:1, ...loot keys}. state.settings stays the live working copy every reader uses:
+     when the active hero changes (load, new hero, import, reload) its lootPrefs are copied into state.settings; afterwards any
+     change to those keys in state.settings is copied back into the hero (saved with the hero). A hero without lootPrefs (old
+     saves) takes the account settings once, so nobody loses their setup. SAVE_VERSION stays 9; account settings are never deleted. */
+  var PKEYS = ["lootFilter", "lootLabels", "groundFilter", "groundMin", "groundCharms", "groundUniqueKind", "leFilter"];
+  var boundP = null, boundSlot = null, lastSnap = null, migrated = false;
+  function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+  function snapOf(s) { var o = { v: 1 }; PKEYS.forEach(function (k) { if (s[k] !== undefined) o[k] = clone(s[k]); }); return JSON.stringify(o); }
+  function syncHero() {
+    var S = root.ASHBOUND && ASHBOUND.state; if (!S || !S.settings || !S.player) return;
+    if (S.mode === "title" || S.mode === "create") return;
+    var p = S.player, s = S.settings;
+    if (p !== boundP || S.slot !== boundSlot) {
+      boundP = p; boundSlot = S.slot;
+      var lp = p.lootPrefs;
+      if (lp && typeof lp === "object" && !Array.isArray(lp)) {
+        PKEYS.forEach(function (k) { if (lp[k] !== undefined) s[k] = clone(lp[k]); else delete s[k]; });
+      } else {
+        p.lootPrefs = JSON.parse(snapOf(s)); p.lootPrefs.fromAccount = true; migrated = true;
+      }
+      lastSnap = snapOf(s); bump();
+      if (migrated) { migrated = false; try { if (root.ASHBOUND.save) setTimeout(function () { try { ASHBOUND.save(); } catch (e) {} }, 0); } catch (e) {} }
+      return;
+    }
+    var n = snapOf(s);
+    if (n !== lastSnap) { lastSnap = n; p.lootPrefs = JSON.parse(n); }
+  }
+  function heroPrefs() { syncHero(); var S = root.ASHBOUND && ASHBOUND.state; return S && S.player ? S.player.lootPrefs || null : null; }
   function cfg() { var s = st(); if (!s) return null; if (!s.leFilter || !Array.isArray(s.leFilter.rules)) s.leFilter = { on: true, rules: [] }; return s.leFilter; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function tierOf(a) { return root.ABLeData && ABLeData.tierOf ? ABLeData.tierOf(a) : (a && a.tier) || 0; }
@@ -72,7 +102,21 @@
     if (c.sock) bits.push(d.sockLabel || "Sockets");
     return bits.length ? bits.join(" \u00b7 ") : (d.anyLabel || "Any item");
   }
-  function button() { var f = cfg(); var n = f ? f.rules.length : 0; return '<button class="btn" data-act="le-filter-open">' + esc(D().title || "Loot Filter") + ": " + (f && f.on && n ? n + " " + (n === 1 ? "rule" : "rules") : "off") + "</button>"; }
+  /* v94a: the ONE Menu entry for loot. Summary: what the ground shows + rule count. */
+  function button() {
+    var f = cfg(), G = root.ABGround, bits = [];
+    try { if (G && G.minRank) { var r = G.minRank(); bits.push(r === (G.ladder()[0]) ? "all drops" : G.rankName(r) + " and up"); } } catch (e) {}
+    var n = f && f.on ? f.rules.filter(function (r) { return r && r.on !== false; }).length : 0;
+    if (n) bits.push(n + " " + (n === 1 ? "rule" : "rules"));
+    return '<button class="btn ab-loot-menu" data-act="le-filter-open" data-loot-menu="1">' + esc(D().title || "Loot Filter") + (bits.length ? ": " + esc(bits.join(", ")) : "") + "</button>";
+  }
+  function namesMode() { var s = st() || {}; var v = s.lootLabels; return v === "always" || v === "tap" ? v : "rare"; }
+  function namesRow() {
+    var cur = namesMode(), opts = [["always", "Always"], ["rare", "Rares and up"], ["tap", "On tap"]];
+    var ch = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" class="le-fchip le-fnameschip' + (on ? " is-on" : "") + '" data-act="le-filter-names" data-val="' + o[0] + '" aria-pressed="' + on + '">' + o[1] + "</button>"; }).join("");
+    return '<div class="le-fsub">Name labels</div><div class="le-frow le-fnames" data-loot-names="' + esc(cur) + '"><span class="le-flab">Names</span><div class="le-fchips">' + ch + "</div></div>" +
+      '<p class="le-fnameshelp">' + esc(((D().shortHelp || {}).names) || "When a shown drop's name is written on the ground. Show / Hide rules above still win.") + "</p>";
+  }
   function chips(key, list, cur, extra) {
     return list.map(function (o) { var on = cur === o[0]; return '<button type="button" class="le-fchip' + (on ? " is-on" : "") + '" data-act="le-filter-pick" data-key="' + key + '" data-val="' + esc(o[0]) + '" aria-pressed="' + on + '"' + (extra ? extra(o) : "") + ">" + esc(o[1]) + "</button>"; }).join("");
   }
@@ -104,9 +148,11 @@
         '<button type="button" class="le-fmv" data-act="le-filter-move" data-i="' + i + '" data-d="1" aria-label="Down"' + (i < f.rules.length - 1 ? "" : " disabled") + ">\u25bc</button>" +
         '<button type="button" class="le-fdel" data-act="le-filter-del" data-i="' + i + '" aria-label="Delete">\u00d7</button></div>';
     }).join("");
-    return '<div class="le-fsheet" role="dialog" aria-label="' + esc(d.title || "Loot Filter") + '"><div class="le-fin"><div class="le-fhead"><b>' + esc(d.title || "Loot Filter") + "</b><span>" + esc(d.help || "") + "</span></div>" +
-      minRow() + charmRow() + uniqueKindRow() + '<div class="le-frules">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
-      '<div class="le-fbtns"><button type="button" class="btn slim le-btn le-fmaster" data-act="le-filter-onoff">' + esc(d.title || "Loot Filter") + ": " + (f.on ? "on" : "off") + '</button><span class="le-fgap"></span>' +
+    return '<div class="le-fsheet" role="dialog" aria-label="' + esc(d.title || "Loot Filter") + '"><div class="le-fin"><div class="le-fhead"><b>' + esc(d.title || "Loot Filter") + "</b><span>Saved for this character</span></div>" +
+      '<div class="le-fsub">What shows on the ground</div>' + minRow() + charmRow() + uniqueKindRow() + namesRow() +
+      '<div class="le-fsub le-fruleshead"><span>Custom rules <i>(top rule wins)</i></span><button type="button" class="btn slim le-btn le-fmaster" data-act="le-filter-onoff" aria-pressed="' + !!f.on + '">Custom rules: ' + (f.on ? "on" : "off") + '</button></div>' +
+      '<div class="le-frules' + (f.on ? "" : " is-off") + '">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
+      '<div class="le-fbtns"><span class="le-fgap"></span>' +
       (f.rules.length < (d.max || 20) ? '<button type="button" class="btn slim le-btn" data-act="le-filter-edit" data-i="new">' + esc(d.addLabel || "New rule") + "</button>" : "") +
       '<button type="button" class="btn slim primary le-btn" data-act="le-filter-close">Done</button></div></div></div>';
   }
@@ -149,6 +195,7 @@
     A("le-filter-min", function (h, d) { var G = root.ABGround; var r = G && G.setMin ? G.setMin(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-charms", function (h, d) { var G = root.ABGround; var r = G && G.setCharms ? G.setCharms(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-uniquekind", function (h, d) { var G = root.ABGround; var r = G && G.setUniqueKind ? G.setUniqueKind(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
+    A("le-filter-names", function (h, d) { if (d.val === "always" || d.val === "rare" || d.val === "tap") h.o.settings.lootLabels = d.val; persist(h); return saveSettings(h); });
     A("le-filter-close", function (h) { h.o.ui.leFilter = false; h.o.ui.leFEdit = null; persist(h); return { save: false }; });
     A("le-filter-onoff", function (h) { var f = cfg(); f.on = !f.on; persist(h); return saveSettings(h); });
     A("le-filter-toggle", function (h, d) { var r = cfg().rules[+d.i]; if (r) { r.on = r.on === false; persist(h); } return saveSettings(h); });
@@ -183,7 +230,7 @@
     });
   }
   // settings live in their own store (the game's xe()); host exposes it as saveSettings when present
-  function persist(h) { bump(); try { if (h.xe) h.xe(h.o.settings); } catch (e) {} }
+  function persist(h) { bump(); try { if (h.xe) h.xe(h.o.settings); } catch (e) {} try { syncHero(); if (h.ne && h.o && h.o.player && h.o.slot != null) h.ne(); } catch (e) {} }
   function css() {
     if (!root.document || root.document.getElementById("ab-lefilter-style")) return;
     var s = root.document.createElement("style"); s.id = "ab-lefilter-style";
@@ -192,7 +239,8 @@
       ".le-fin{display:flex;flex-direction:column;gap:5px;padding:8px 10px;width:100%;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}",
       ".le-fin>*{flex-shrink:0}",
       ".le-fhead{display:flex;align-items:baseline;gap:10px;font-size:11px;opacity:.95}.le-fhead b{font-size:14px;color:#ffe2a8;white-space:nowrap}.le-fhead span{opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-      ".le-frules{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-height:0;overflow-y:auto}",
+      "/* v94a: the rules list used to be flex:1 1 auto;min-height:0 inside the scrolling sheet, so it collapsed to 0px and the rules could not be seen or tapped */" +
+      ".le-frules{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;min-height:0;overflow:visible}",
       ".le-frule{display:flex;align-items:center;gap:5px;min-height:38px;padding:0 4px;border:1px solid var(--line-dim,#5a4630);border-radius:5px;background:rgba(0,0,0,.3)}",
       ".le-frule.is-off{opacity:.5}",
       ".le-fon,.le-fmv,.le-fdel{flex:0 0 auto;width:36px;height:34px;border:1px solid var(--line-dim,#5a4630);border-radius:4px;background:rgba(0,0,0,.35);color:#ffe2a8;font-size:13px}",
@@ -217,6 +265,10 @@
       ".le-fcharmhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
       ".le-funiques{border-bottom:1px solid var(--line-dim,#5a4630);padding-bottom:3px}.le-fukchip.is-on{color:#ffe2a8;border-color:#ffd38a;box-shadow:inset 0 0 0 1px #ffd38a}",
       ".le-fukhelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
+      ".le-fsub{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#e8c890;opacity:.9;margin-top:3px;border-top:1px solid var(--line-dim,#5a4630);padding-top:4px}",
+      ".le-fruleshead{display:flex;align-items:center;justify-content:space-between;gap:8px}.le-fruleshead i{font-style:normal;text-transform:none;letter-spacing:0;opacity:.75}.le-fruleshead .btn{min-height:34px;padding:0 10px;font-size:12px}",
+      ".le-frules.is-off{opacity:.5}",
+      ".le-fnameshelp{margin:0;font-size:10.5px;opacity:.7;line-height:1.2}",
       ".le-fstep{width:32px;height:32px;border:1px solid var(--line-dim,#5a4630);border-radius:4px;background:rgba(0,0,0,.35);color:inherit;font-size:15px}"
     ].join("");
     (root.document.head || root.document.documentElement).appendChild(s);
@@ -257,6 +309,8 @@
     } catch (e) {}
   }
   /* hide rule on Kind Unique / Ashen also keeps the drop out of Pick up / E / taps (js/ab-ground.js hidden) */
+  /* v94a: a matching Hide rule hides the drop itself (any condition), not only Unique / Ashen / Class weapon kinds */
+  function ruleHides(it) { if (!it || it.rarity === "gold") return false; var v = verdict(it); return !!(v && v.act === "hide"); }
   function kindHides(it) { var ak = D().ashenKind || {}; if (ak.hideHidesDrop === false) return false; var v = verdict(it); return !!(v && v.act === "hide" && v.cond && (v.cond.family === "ashen" || v.cond.family === "unique" || v.cond.family === "classWeapon")); }
-  root.ABLeFilter = { kindHides: kindHides, isAshen: isAshen, isClassWeapon: isClassWeapon, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
+  root.ABLeFilter = { ruleHides: ruleHides, syncHero: syncHero, heroPrefs: heroPrefs, kindHides: kindHides, isAshen: isAshen, isClassWeapon: isClassWeapon, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
 })(typeof window !== "undefined" ? window : globalThis);

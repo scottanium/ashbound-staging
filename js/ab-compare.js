@@ -64,7 +64,14 @@
     addMods(T, P(it.implicit));
     (it.affixes || []).forEach(function (a) { addMods(T, P(a && a.mods)); });
     addMods(T, P(it.fixedMods));
-    (it.sockets || []).forEach(function (s) { if (s) addMods(T, P(s.mods || s.fixedMods)); });
+    /* v94a (Scott, Dec 18 2026): socketed gems / runes compare at their printed numbers (a socket holds the gem / rune item
+       itself, which carries gemId / runeId, not mods), and the runeword bonus too, with no host item power. */
+    (it.sockets || []).forEach(function (s) { if (!s) return; var fm = null;
+      if (s.gemId) { var g = ((root.ASHBOUND_DATA || {}).shards || []).find(function (x) { return x.id === s.gemId; }); var n = g && g.modsBySlot || {}; fm = g ? (n[it.slot] || n["default"] || null) : null; }
+      else if (s.runeId) { var r = ((root.ASHBOUND_DATA || {}).runes || []).find(function (x) { return x.id === s.runeId; }); fm = r ? r.mods : null; }
+      else fm = s.mods || s.fixedMods;
+      addMods(T, fm); });
+    if (it.runeword) { var wd = ((root.ASHBOUND_DATA || {}).runewords || []).find(function (x) { return x.id === it.runeword; }); if (wd) addMods(T, root.ABRunes && ABRunes.wordMods ? ABRunes.wordMods(it, wd) : wd.mods); }
     /* v90x (Scott t1474u): compare adds the awaken Stage 1 best-line +20%, the Stage 2 theme line, the held-back leash bonus and bound affixes
        exactly like combat (ABAwaken.bagExtra), so a stat reads the same on the card, in the compare and on the sheet. */
     try { if (root.ABAwaken && ABAwaken.bagExtra) ABAwaken.bagExtra(it, T, function (m) { return m; }, function (t, m) { addMods(t, m); }); } catch (e) {}

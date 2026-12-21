@@ -6,7 +6,8 @@
   function D() { return root.ASHBOUND_DATA || {}; }
   function cfg() { var p = D().pickup; return (p && p.ground && p.ground.enabled !== false) ? p.ground : null; }
   function st() { return root.ASHBOUND && ASHBOUND.state; }
-  function settings() { var s = st(); return (s && s.settings) || {}; }
+  /* v94a: loot filter settings are per character (ABLeFilter.syncHero keeps the active hero's copy in state.settings) */
+  function settings() { var F = root.ABLeFilter; if (F && F.syncHero) { try { F.syncHero(); } catch (e) {} } var s = st(); return (s && s.settings) || {}; }
   function key() { var c = cfg(); return (c && c.setting) || "groundFilter"; }
   /* v87b TTPC-97: 'Show <rarity> and up' (ground.min). settings[min.setting] is the lowest rank shown; the old presets map onto it. */
   function mcfg() { var c = cfg(); return (c && c.min && c.min.enabled !== false && Array.isArray(c.min.ladder)) ? c.min : null; }
@@ -14,8 +15,10 @@
   function rankName(id) { var R = (D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || []; var r = R.find(function (x) { return x.id === id; }); return r ? r.name : (id ? id.charAt(0).toUpperCase() + id.slice(1) : ""); }
   function minRank() {
     var m = mcfg(); if (!m) return null; var s = settings(), v = s[m.setting || "groundMin"];
-    var old = s[key()]; if (old && m.presets && m.presets[old]) return m.presets[old]; // a Ground preset (old saves, or set by setMin for a preset rank) reads as its rank
-    if (v && m.ladder.indexOf(v) >= 0) return v; // any other rank: setMin wrote groundFilter "min"
+    /* v94a: groundMin is the one source of truth. The old Ground preset (settings.groundFilter) only speaks when no groundMin was ever
+       saved; before, a leftover preset (clean/all/strict) silently overrode a different groundMin, so the two settings could disagree. */
+    if (v && m.ladder.indexOf(v) >= 0) return v;
+    var old = s[key()]; if (old && m.presets && m.presets[old]) return m.presets[old];
     return m.ladder.indexOf(m["default"]) >= 0 ? m["default"] : m.ladder[0];
   }
   function setMin(rank, s) {
@@ -117,6 +120,8 @@
   }
   function hidden(it) {
     if (it && it.item) it = it.item;
+    /* v94a: any Loot Filter 'Hide' rule (top rule wins) hides the drop itself, not just its name: no icon, label, tap, Pick up / E, door guard */
+    if (it && it.rarity !== "gold" && root.ABLeFilter && ABLeFilter.ruleHides && ABLeFilter.ruleHides(it)) return true;
     if (it && root.ABLeFilter && ABLeFilter.kindHides && ABLeFilter.kindHides(it)) return true; /* v88a: Loot Filter 'Hide' on Kind Unique / Ashen unique */
     if (it && uniqueKindHidden(it)) return true;
     if (it && it.charm && ccfg()) return charmHidden(it);

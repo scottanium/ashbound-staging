@@ -284,10 +284,10 @@
     var n = preview == null ? 0 : Math.round(preview);
     var of = out._pctOf;
     if (of === "life") {
-      if (typ.id === "ward_on_hit") {
+      if (typ.id === "ward_on_hit" || typ.id === "ashen_ward_on_hit") {
         out.absorb = n;
         if (ep.wardMaxPct != null) out.absorbMax = Math.round(playerLife(null) * ep.wardMaxPct / 100);
-      } else if (typ.id === "low_life_shield") out.absorb = n;
+      } else if (typ.id === "low_life_shield" || typ.id === "ashen_low_life_shield") out.absorb = n;
       else out.heal = n;
     } else if (of === "mana") out.mana = n;
     else out.damage = n;
@@ -323,11 +323,20 @@
     return null;
   }
 
-  function effectSpec(item) {
-    if (item && item.effect) return item.effect;
-    if (item && item.runeword && root.ABRunes && ABRunes.signature) { var rs = ABRunes.signature(item); if (rs) return rs; } // v84q runeword signature
+  /* v94a TTPC-111 D4-style runewords: a Unique with a runeword keeps its unique effect AND adds the runeword signature. */
+  function uniqueEffectSpec(item) {
+    /* v94a: distinct Ashen unique twists always resolve from the live Ashen def (legacy saves included). */
     var def = item && item.uniqueId ? uniqueDef(item.uniqueId) : null;
+    if (def && def.ashen && def.effect) return def.effect;
+    if (item && item.effect) return item.effect;
     return def && def.effect || null;
+  }
+  function runewordEffectSpec(item) {
+    if (item && item.runeword && root.ABRunes && ABRunes.signature) return ABRunes.signature(item) || null;
+    return null;
+  }
+  function effectSpec(item) {
+    return uniqueEffectSpec(item) || runewordEffectSpec(item);
   }
 
   function capstoneSpec(item) {
@@ -345,6 +354,17 @@
     var nums = {};
     for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
     return { type: typ, nums: scaleNums(nums, item, typ, false), spec: spec, capstone: false };
+  }
+
+  function resolvedRuneword(item) {
+    if (!uniqueEffectSpec(item)) return null;
+    var spec = runewordEffectSpec(item);
+    if (!spec || !spec.type) return null;
+    var typ = typeDef(spec.type);
+    if (!typ) return null;
+    var nums = {};
+    for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
+    return { type: typ, nums: scaleNums(nums, item, typ, false), spec: spec, capstone: false, runewordSig: true };
   }
 
   function resolvedCapstone(item) {
@@ -365,7 +385,7 @@
      cap data/feel.json affix.frwBuffCap). Only when the item is worn and the gain is smaller than the printed buff. */
   function hasteShown(nums) {
     var F = root.ABFeel, st = shownState();
-    if (!nums || nums._type !== "haste_on_kill" || !(nums.move > 0) || !F || !F.hasteGain || !st || !st.player) return nums;
+    if (!nums || (nums._type !== "haste_on_kill" && nums._type !== "ashen_haste_on_kill") || !(nums.move > 0) || !F || !F.hasteGain || !st || !st.player) return nums;
     if (nums._worn === false) return nums;
     var gain = F.hasteGain(st.player, nums.move);
     if (!(gain < nums.move)) return nums;
@@ -374,13 +394,18 @@
     return o;
   }
   function shownNums(nums, item) {
-    if (nums && nums._type === "haste_on_kill") { if (item) { var fw = fxWorld(item); nums = Object.assign({}, nums, { _worn: !!(fw.worn || fw.virtual) }); } return hasteShown(nums); }
+    if (nums && (nums._type === "haste_on_kill" || nums._type === "ashen_haste_on_kill")) { if (item) { var fw = fxWorld(item); nums = Object.assign({}, nums, { _worn: !!(fw.worn || fw.virtual) }); } return hasteShown(nums); }
     var T = root.ABTree, st = shownState(); if (!nums || !T || !T.procMul || !st || !st.player || nums.damage == null) return nums;
     var o = Object.assign({}, nums), of = nums._pctMode ? nums._pctOf : null;
     if (of === "hit" || of === "kill") {
       var ref = T.procRefHit ? T.procRefHit(st) : null;
       if (ref && ref.avg > 0) { var amt = ref.avg * (nums.pct || 0) / 100; if (nums._capOfHit != null) amt = Math.min(amt, ref.avg * nums._capOfHit / 100); o.damage = Math.round(amt); o._ref = ref.name; }
       else { o.damage = Math.round(nums.damage * T.basicHitMul(st)); o._basic = true; }
+    }
+    else if (nums._type === "pyre_zombie" || nums._type === "ashen_pyre_zombie") {
+      var sh = st.sheet || (st.player && st.player.sheet) || {}, mds = sh.mods || {};
+      var pm = T.procMul ? T.procMul(st) : 1;
+      o.damage = Math.round(nums.damage * pm * (1 + (mds.minionDmg || 0)) * (1 + (sh.fireMult || 0) + (sh.coldMult || 0)));
     }
     else if (of !== "life" && of !== "mana") o.damage = Math.round(nums.damage * T.procMul(st));
     return o;
@@ -426,9 +451,11 @@
   function tooltipHtml(item) {
     if (!item || item.identified === false) return "";
     var a = resolved(item);
+    var rw = resolvedRuneword(item);
     var b = resolvedCapstone(item);
     var html = "";
     if (a) html += lineHtml(item, a, false);
+    if (rw) html += lineHtml(item, rw, false);
     if (b) html += lineHtml(item, b, true);
     else html += lockedCapstoneHtml(item);
     return html;
@@ -483,8 +510,10 @@
   function effectsOn(item) {
     var list = [];
     var a = resolved(item);
+    var rw = resolvedRuneword(item);
     var b = resolvedCapstone(item);
     if (a) list.push(a);
+    if (rw) list.push(rw);
     if (b) list.push(b);
     return list;
   }
@@ -594,6 +623,13 @@
     if ((item._fxCd[key] || 0) > t) return true;
     item._fxCd[key] = t + (cd || 0);
     return false;
+  }
+
+  function shaveCooldowns(player, sec) {
+    if (!player || !(sec > 0)) return 0;
+    var cd = player.cooldowns || {}, cut = 0, k;
+    for (k in cd) if (cd[k] > 0) { cd[k] = Math.max(0, cd[k] - sec); cut++; }
+    return cut;
   }
 
   function fireEffect(fx, event, payload, item) {
@@ -806,17 +842,357 @@
       flash(state, typ, player ? player.x : 0, player ? player.y : 0);
       return rec;
     }
+
+    /* v94a: Distinct Ashen unique mechanical twists (18 ashen_* types across all 50 ashenOf uniques). */
+    if (typId === "ashen_hit_burst") {
+      if (payload.source && payload.source !== "player") return;
+      var chA = nums.chance != null ? nums.chance : 100;
+      if (!payload.force && Math.random() * 100 >= chA) return;
+      var dA = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var hitsA = 0;
+      if (target) { applyHit(state, target, elemPacket(nums.element || "fire", dA)); hitsA++; }
+      if (nums.radius) {
+        near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius, target).forEach(function (m) {
+          applyHit(state, m, elemPacket(nums.element || "fire", dA));
+          hitsA++;
+        });
+      }
+      var mgA = Math.min(nums.manaCap || 12, hitsA * (nums.manaGain || 3));
+      var gotMA = mgA > 0 ? manaHero(state, mgA) : 0;
+      rec = note(item, typ, nums, { hits: hitsA, amount: dA, mana: gotMA, capstone: fx.capstone });
+      flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
+      return rec;
+    }
+
+    if (typId === "ashen_kill_explode") {
+      if (!target) return;
+      var kindInA = payload.kind || (payload.packet && payload.packet.kind);
+      if (kindInA === "explode") return;
+      var dKE = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var nKE = 0;
+      near(state, target.x, target.y, nums.radius || 1.8, target).forEach(function (m) {
+        var pktKE = elemPacket(nums.element || "fire", dKE);
+        pktKE.kind = "explode";
+        applyHit(state, m, pktKE);
+        chill(m, nums.chillSec || 2);
+        nKE++;
+      });
+      var hPctKE = Math.min(nums.healCapPct || 6, nKE * (nums.healPct || 1.5));
+      var healedKE = hPctKE > 0 ? healHero(state, playerLife(state) * hPctKE / 100, "kill") : 0;
+      rec = note(item, typ, nums, { hits: nKE, amount: dKE, healed: healedKE, chilled: nKE, capstone: fx.capstone });
+      flash(state, typ, target.x, target.y);
+      return rec;
+    }
+
+    if (typId === "ashen_low_life_shield") {
+      if (!player) return;
+      var lifeLS = (state.sheet && state.sheet.life) || player.hp || 1;
+      var pctLS = (player.hp / lifeLS) * 100;
+      var needLS = nums.hpPct != null ? nums.hpPct : 35;
+      if (pctLS > needLS && !payload.force) return;
+      if (onCooldown(item, "ashen_low_life_shield", state, nums.cooldown || 12) && !payload.force) return;
+      var shLS = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.absorb || 0);
+      addBuff(state, "fx-shield-" + (item.uid || item.uniqueId), typ.name, nums.duration || 6, {}, shLS);
+      var chilledLS = 0;
+      near(state, player.x, player.y, nums.radius || 2.6, null).forEach(function (m) {
+        chill(m, nums.chillSec || 2.5);
+        chilledLS++;
+      });
+      var cutLS = shaveCooldowns(player, nums.cdCut || 2);
+      rec = note(item, typ, nums, { absorb: shLS, chilled: chilledLS, cdCut: cutLS, capstone: fx.capstone });
+      flash(state, typ, player.x, player.y);
+      return rec;
+    }
+
+    if (typId === "ashen_nth_strike") {
+      if (payload.source && payload.source !== "player") return;
+      item._strikes = (item._strikes || 0) + 1;
+      var everyA = nums.every || 5;
+      if (!payload.force && item._strikes % everyA !== 0) return;
+      var dNS = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var chainA = target ? [target] : [];
+      if (nums.chains) {
+        near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 2.4, target)
+          .slice(0, nums.chains).forEach(function (m) { chainA.push(m); });
+      }
+      chainA.forEach(function (m) { applyHit(state, m, elemPacket(nums.element || "light", dNS)); });
+      var cutNS = shaveCooldowns(player, nums.cdCut || 0.6);
+      var manaNS = manaHero(state, nums.manaGain || 6);
+      rec = note(item, typ, nums, { hits: chainA.length, amount: dNS, cdCut: cutNS, mana: manaNS, capstone: fx.capstone });
+      flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
+      return rec;
+    }
+
+    if (typId === "ashen_freeze_attackers") {
+      var srcFA = payload.source && typeof payload.source === "object" ? payload.source : null;
+      if (srcFA) chill(srcFA, nums.duration || 2);
+      var dFA = 0, nFA = 0, mFA = 0;
+      if (!onCooldown(item, "ashen_freeze_attackers", state, nums.cooldown || 1) || payload.force) {
+        dFA = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+        if (srcFA && dFA > 0) { applyHit(state, srcFA, elemPacket("cold", dFA)); nFA++; }
+        var fxX = srcFA ? srcFA.x : (player && player.x || 0), fxY = srcFA ? srcFA.y : (player && player.y || 0);
+        near(state, fxX, fxY, nums.radius || 1.8, srcFA).forEach(function (m) {
+          if (dFA > 0) applyHit(state, m, elemPacket("cold", dFA));
+          chill(m, nums.duration || 2);
+          nFA++;
+        });
+        mFA = manaHero(state, nums.manaGain || 5);
+      }
+      rec = note(item, typ, nums, { hits: nFA, amount: dFA, mana: mFA, chilled: !!(srcFA && srcFA.slowT), capstone: fx.capstone });
+      flash(state, typ, player ? player.x : 0, player ? player.y : 0);
+      return rec;
+    }
+
+    if (typId === "ashen_thorns_nova") {
+      if ((payload.kind || (payload.packet && payload.packet.kind)) === "dot") return;
+      if (onCooldown(item, "ashen_thorns_nova", state, 0.5) && !payload.force) return;
+      var dTN = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var srcTN = payload.source && typeof payload.source === "object" ? payload.source : null;
+      var nTN = 0;
+      if (srcTN) { applyHit(state, srcTN, elemPacket(nums.element || "phys", dTN)); nTN++; }
+      var oxTN = srcTN ? srcTN.x : (player && player.x), oyTN = srcTN ? srcTN.y : (player && player.y);
+      near(state, oxTN, oyTN, nums.radius || 1.5, srcTN).forEach(function (m) {
+        applyHit(state, m, elemPacket(nums.element || "phys", dTN));
+        nTN++;
+      });
+      var cutTN = shaveCooldowns(player, nums.cdCut || 0.5);
+      var manaTN = manaHero(state, nums.manaGain || 4);
+      rec = note(item, typ, nums, { hits: nTN, amount: dTN, cdCut: cutTN, mana: manaTN, capstone: fx.capstone });
+      flash(state, typ, player ? player.x : 0, player ? player.y : 0);
+      return rec;
+    }
+
+    if (typId === "ashen_life_on_hit") {
+      if (payload.source && payload.source !== "player") return;
+      var rawLH = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.heal || 0);
+      var healedLH = healHero(state, rawLH, "hit");
+      var overLH = Math.max(0, rawLH - healedLH);
+      var wardLH = 0;
+      if (overLH > 0 && player) {
+        var widLH = "fx-overheal-" + (item.uid || item.uniqueId);
+        var haveLH = 0;
+        (player.buffs || []).forEach(function (b) { if (b.id === widLH) haveLH = b.absorb || 0; });
+        var capLH = playerLife(state) * (nums.overhealMaxPct || 12) / 100;
+        wardLH = Math.min(capLH, haveLH + overLH);
+        if (wardLH > 0) addBuff(state, widLH, typ.name, nums.duration || 5, {}, wardLH);
+      }
+      rec = note(item, typ, nums, { healed: healedLH, absorb: wardLH, capstone: fx.capstone });
+      if (healedLH && hook.float && player) hook.float(state, player, "+" + Math.round(healedLH), "#9ddea0");
+      return rec;
+    }
+
+    if (typId === "ashen_mana_on_kill") {
+      var gotMK = manaHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.mana || 0));
+      addBuff(state, "fx-siphon-" + (item.uid || item.uniqueId), typ.name, nums.duration || 4, {
+        fcr: nums.fcr || 12,
+        crit: nums.crit || 6
+      });
+      rec = note(item, typ, nums, { mana: gotMK, fcr: nums.fcr || 12, crit: nums.crit || 6, capstone: fx.capstone });
+      if (gotMK && hook.float && player) hook.float(state, player, "+" + Math.round(gotMK), "#7ea7ff");
+      flash(state, typ, player ? player.x : 0, player ? player.y : 0);
+      return rec;
+    }
+
+    if (typId === "ashen_haste_on_kill") {
+      addBuff(state, "fx-haste-" + (item.uid || item.uniqueId), typ.name, nums.duration || 3.5, {
+        frw: nums.move || 0,
+        ias: nums.ias || 0,
+        fcr: nums.fcr || 12
+      });
+      var cutHK = shaveCooldowns(player, nums.cdCut || 0.5);
+      rec = note(item, typ, nums, { cdCut: cutHK, fcr: nums.fcr || 12, capstone: fx.capstone });
+      flash(state, typ, player ? player.x : 0, player ? player.y : 0);
+      return rec;
+    }
+
+    if (typId === "ashen_crit_ignite") {
+      if (payload.source && payload.source !== "player") return;
+      if (!payload.crit && !payload.force) return;
+      var dCI = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var hitsCI = 0;
+      if (target) { applyHit(state, target, elemPacket("fire", dCI)); hitsCI++; }
+      var spCI = dCI * (nums.splashPct || 60) / 100;
+      if (spCI > 0) {
+        near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 1.8, target).forEach(function (m) {
+          applyHit(state, m, elemPacket("fire", spCI));
+          hitsCI++;
+        });
+      }
+      addBuff(state, "fx-crit-haste-" + (item.uid || item.uniqueId), typ.name, nums.duration || 3, {
+        ias: nums.ias || 8,
+        fcr: nums.ias || 8
+      });
+      rec = note(item, typ, nums, { hits: hitsCI, amount: dCI, splash: spCI, capstone: fx.capstone });
+      flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
+      return rec;
+    }
+
+    if (typId === "ashen_brand") {
+      if (payload.source && payload.source !== "player") return;
+      if (!target) return;
+      target._brands = target._brands || {};
+      var keyAB = item.uid || item.uniqueId || typ.id;
+      var stacksAB = (target._brands[keyAB] || 0) + 1;
+      var needAB = nums.stacks || 5;
+      target._brands[keyAB] = stacksAB;
+      if (stacksAB < needAB && !payload.force) {
+        rec = note(item, typ, nums, { stacks: stacksAB, burst: false, capstone: fx.capstone });
+        return rec;
+      }
+      target._brands[keyAB] = 0;
+      var dAB = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      applyHit(state, target, elemPacket(nums.element || "poison", dAB));
+      var spreadN = 0, addSt = nums.spreadStacks || 2, maxSt = Math.max(1, needAB - 1);
+      near(state, target.x, target.y, nums.radius || 2.5, target).slice(0, nums.spreadTargets || 2).forEach(function (m) {
+        m._brands = m._brands || {};
+        m._brands[keyAB] = Math.min(maxSt, (m._brands[keyAB] || 0) + addSt);
+        spreadN++;
+      });
+      rec = note(item, typ, nums, { stacks: needAB, burst: true, amount: dAB, spread: spreadN, capstone: fx.capstone });
+      flash(state, typ, target.x, target.y);
+      return rec;
+    }
+
+    if (typId === "ashen_frost_on_hit") {
+      if (payload.source && payload.source !== "player") return;
+      var wasChilled = !!(target && target.slowT > 0);
+      chill(target, nums.duration || 2.5);
+      var dFH = 0, hitsFH = 0;
+      if (target && (wasChilled || payload.force) && (!onCooldown(item, "ashen_frost_on_hit", state, nums.cooldown || 1.5) || payload.force)) {
+        dFH = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+        if (dFH > 0) {
+          applyHit(state, target, elemPacket("cold", dFH)); hitsFH++;
+          near(state, target.x, target.y, nums.radius || 1.8, target).forEach(function (m) {
+            applyHit(state, m, elemPacket("cold", dFH));
+            chill(m, nums.duration || 2.5);
+            hitsFH++;
+          });
+        }
+        flash(state, typ, target.x, target.y);
+      }
+      rec = note(item, typ, nums, { chilled: !!(target && target.slowT), shattered: hitsFH > 0, hits: hitsFH, amount: dFH, capstone: fx.capstone });
+      return rec;
+    }
+
+    if (typId === "ashen_execute") {
+      if (payload.source && payload.source !== "player") return;
+      if (!target) return;
+      var maxHpAE = target.life || target.hpMax || target.maxHp || target.hp || 1;
+      var hpPctAE = (target.hp / maxHpAE) * 100;
+      var lineAE = nums.hpPct != null ? nums.hpPct : 30;
+      if (hpPctAE > lineAE && !payload.force) return;
+      var dAE = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      applyHit(state, target, Object.assign(elemPacket(nums.element || "phys", dAE), { tag: "execute", fx: typId }));
+      var healedAE = 0;
+      if (!onCooldown(item, "ashen_execute_heal", state, nums.cooldown || 1.5) || payload.force) {
+        healedAE = healHero(state, playerLife(state) * (nums.healPct || 4) / 100, "hit");
+      }
+      rec = note(item, typ, nums, { amount: dAE, healed: healedAE, capstone: fx.capstone });
+      flash(state, typ, target.x, target.y);
+      return rec;
+    }
+
+    if (typId === "ashen_ward_on_hit") {
+      if (payload.source && payload.source !== "player") return;
+      var widWH = "fx-ward-" + (item.uid || item.uniqueId);
+      var haveWH = 0;
+      (player && player.buffs || []).forEach(function (b) { if (b.id === widWH) haveWH = b.absorb || 0; });
+      var addWH = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.absorb || 0);
+      var capWH = nums.absorbMax || (addWH * 3);
+      if (nums._pctMode && nums.maxPct != null) capWH = playerLife(state) * nums.maxPct / 100;
+      var atCap = capWH > 0 && haveWH >= capWH * 0.98;
+      var nextWH = Math.min(capWH, haveWH + addWH);
+      addBuff(state, widWH, typ.name, nums.duration || 6, {}, nextWH);
+      var pulseHits = 0, pulseDmg = 0;
+      if ((atCap || payload.force) && (!onCooldown(item, "ashen_ward_pulse", state, nums.cooldown || 1.5) || payload.force)) {
+        pulseDmg = weaponHit(state) * (nums.pulsePct || 45) / 100;
+        if (pulseDmg > 0 && player) {
+          near(state, player.x, player.y, nums.radius || 2.2, null).forEach(function (m) {
+            applyHit(state, m, elemPacket(nums.element || "fire", pulseDmg));
+            pulseHits++;
+          });
+          if (pulseHits > 0) flash(state, typ, player.x, player.y);
+        }
+      }
+      rec = note(item, typ, nums, { absorb: nextWH, pulsed: pulseHits > 0, hits: pulseHits, amount: pulseDmg, capstone: fx.capstone });
+      return rec;
+    }
+
+    if (typId === "ashen_life_on_kill") {
+      var healedLK = healHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.heal || 0), "kill");
+      var manaLK = manaHero(state, playerMana(state) * (nums.manaPct || 8) / 100);
+      addBuff(state, "fx-reaper-" + (item.uid || item.uniqueId), typ.name, nums.duration || 4, {
+        dr: nums.dr || 10
+      });
+      rec = note(item, typ, nums, { healed: healedLK, mana: manaLK, dr: nums.dr || 10, capstone: fx.capstone });
+      if (healedLK && hook.float && player) hook.float(state, player, "+" + Math.round(healedLK), "#9ddea0");
+      flash(state, typ, player ? player.x : 0, player ? player.y : 0);
+      return rec;
+    }
+
+    if (typId === "ashen_spark_coal") {
+      if (payload.source && payload.source !== "player") return;
+      var kindSC = payload.kind || (payload.packet && payload.packet.kind);
+      if (kindSC !== "spell" && !payload.force) return;
+      item._sparkStrikes = (item._sparkStrikes || 0) + 1;
+      var everySC = nums.every || 4;
+      if (!payload.force && item._sparkStrikes % everySC !== 0) return;
+      var dSC = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var foesSC = near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 3.0, target);
+      var arcT = foesSC[0] || target;
+      if (arcT && dSC > 0) {
+        applyHit(state, arcT, elemPacket("fire", dSC));
+        flash(state, typ, arcT.x, arcT.y);
+      }
+      rec = note(item, typ, nums, { hits: arcT ? 1 : 0, amount: dSC, capstone: fx.capstone });
+      return rec;
+    }
+
+    if (typId === "ashen_kindled_mana") {
+      if (payload.source && payload.source !== "player") return;
+      var kindKM = payload.kind || (payload.packet && payload.packet.kind);
+      if (kindKM !== "spell" && !payload.force) return;
+      if (!target || (!(payload.amount > 0) && !payload.force)) return;
+      var kstA = root.ABTree && ABTree.sigStacks ? ABTree.sigStacks(target, "ember") : 0;
+      if (!(kstA > 0) && !payload.force) return;
+      var gotKM = manaHero(state, nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.mana || 0));
+      addBuff(state, "fx-ashdraught-" + (item.uid || item.uniqueId), typ.name, nums.duration || 3, {
+        fcr: nums.fcr || 12
+      });
+      rec = note(item, typ, nums, { mana: gotKM, fcr: nums.fcr || 12, stacks: kstA, capstone: fx.capstone });
+      return rec;
+    }
+
+    if (typId === "ashen_slag_rock") {
+      if (payload.source && payload.source !== "player") return;
+      var kindSR = payload.kind || (payload.packet && payload.packet.kind);
+      if ((kindSR !== "spell" || !payload.crit) && !payload.force) return;
+      if (onCooldown(item, "ashen_slag_rock", state, nums.cooldown || 1.5) && !payload.force) return;
+      var dSR = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
+      var hitsSR = 0;
+      if (target && dSR > 0) { applyHit(state, target, elemPacket("fire", dSR)); hitsSR++; }
+      near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 1.8, target).forEach(function (m) {
+        if (dSR > 0) applyHit(state, m, elemPacket("fire", dSR));
+        hitsSR++;
+      });
+      rec = note(item, typ, nums, { hits: hitsSR, amount: dSR, capstone: fx.capstone });
+      flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
+      return rec;
+    }
   }
 
   /* v84v: summed numbers of a passive (or partly passive) effect across worn uniques, e.g. passiveSum(p, "spark_coal", "projectiles").
      Effect + capstone both count; numbers are the resolved ones the tooltip prints. */
+  function passiveMatches(typ, typeId) {
+    return !!(typ && (typ.id === typeId || typ.baseType === typeId));
+  }
   function passiveSum(player, typeId, key) {
-    if ((dupCfg().mode || "best") !== "stack") { var act = activeEffects(player); for (var a = 0; a < act.length; a++) if (act[a].fx.type && act[a].fx.type.id === typeId) { var v = act[a].fx.nums && act[a].fx.nums[key]; return typeof v === "number" ? v : 0; } return 0; }
+    if ((dupCfg().mode || "best") !== "stack") { var act = activeEffects(player); for (var a = 0; a < act.length; a++) if (passiveMatches(act[a].fx.type, typeId)) { var v = act[a].fx.nums && act[a].fx.nums[key]; return typeof v === "number" ? v : 0; } return 0; }
     var items = equippedUniques(player), sum = 0, i, j, list, n;
     for (i = 0; i < items.length; i++) {
       list = effectsOn(items[i]);
       for (j = 0; j < list.length; j++) {
-        if (!list[j].type || list[j].type.id !== typeId) continue;
+        if (!passiveMatches(list[j].type, typeId)) continue;
         n = list[j].nums && list[j].nums[key];
         if (typeof n === "number") sum += n;
       }
@@ -828,7 +1204,7 @@
     for (i = 0; i < items.length; i++) {
       list = effectsOn(items[i]);
       for (j = 0; j < list.length; j++) {
-        if (!list[j].type || list[j].type.id !== typeId) continue;
+        if (!passiveMatches(list[j].type, typeId)) continue;
         n = list[j].nums && list[j].nums[key];
         if (typeof n === "number" && (best == null || n > best)) best = n;
       }
@@ -1039,7 +1415,9 @@
     handle: handle,
     tooltipHtml: tooltipHtml,
     resolved: resolved,
+    resolvedRuneword: resolvedRuneword,
     resolvedCapstone: resolvedCapstone,
+    effectsOn: effectsOn,
     lockedCapstone: lockedCapstone, /* r107: read by js/ab-sustain.js for the boss-cap note */
     lockedCapstone: lockedCapstone, // v87
     rarityMul: rarityMul,
@@ -1052,6 +1430,7 @@
     scaleMods: scaleMods,
     equipped: equippedUniques,
     passiveSum: passiveSum,
+    grantBuff: addBuff,
     activeEffects: activeEffects, idleCopies: idleCopies, isIdle: isIdle, idlePeer: idlePeer, overridesPeer: overridesPeer, fxScore: fxScore, setEffectItems: setEffectItems,
     passiveMax: passiveMax,
     fired: function () { return fired.slice(); },

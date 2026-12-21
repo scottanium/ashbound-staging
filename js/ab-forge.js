@@ -39,11 +39,18 @@
   function SKT(k, d) { return (SK().text || {})[k] || d; }
   function jewelSlots() { return SK().jewelrySlots || ["ring", "amulet"]; }
   function isJewel(it) { return !!(it && (it.jewelry || jewelSlots().indexOf(it.slot) >= 0)); }
+  /* v94a TTPC-111: Mythical items (unique/ashen/normal) cap at 0-1 sockets so capstones cannot stack 2+ rune runewords. */
+  function isMythical(it) {
+    if (!it) return false;
+    var d = root.ABCraft && ABCraft.displayId ? ABCraft.displayId(it) : null;
+    return d === "mythical" || it.tier === "mythical" || it.rarity === "mythical";
+  }
   function maxSockets(it) {
     if (!isGear(it)) return 0;
     var cp = SK().caps || {};
     if (isJewel(it)) return ((cp.jewelry || {})[it.slot] | 0);
     var b = baseMaxSockets(it);
+    if (isMythical(it)) return Math.min(b, cp.mythical != null ? (cp.mythical | 0) : 1);
     if (isUniq(it) || isSet(it)) return Math.min(b, ((cp.uniqueSet || {})[it.slot] | 0));
     return b;
   }
@@ -79,10 +86,12 @@
   /* ---------- affix pools ---------- */
   function pools() { return { pre: D().prefixes || [], suf: D().suffixes || [] }; }
   function defOf(a) { var p = pools(); return p.pre.concat(p.suf).find(function (x) { return x.id === a.id; }) || null; }
-  function fits(it, d) { return d.slots && (d.slots.indexOf(it.slot) >= 0 || d.slots.indexOf(it.kind) >= 0); }
+  function fits(it, d) { if (root.ABAffix && ABAffix.allowed) return ABAffix.allowed(d, it); /* v94a: retired flat +Focus and physical lines excluded on caster weapons / foci */ return d.slots && (d.slots.indexOf(it.slot) >= 0 || d.slots.indexOf(it.kind) >= 0); }
   function tierFor(d) { return d.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(d.level || 1) : 1); }
   function mkAffix(d, isPre, keepRoll) { var a = { id: d.id, name: d.name, mods: d.mods, prefix: isPre, level: d.level || 1, tier: tierFor(d) }; if (keepRoll > 0 && root.ABPower && ABPower.scaleRolled) { a.roll = keepRoll; a.mods = ABPower.scaleRolled(d.mods, keepRoll); return a; } return root.ABPower && ABPower.rollAffix ? ABPower.rollAffix(a) : a; } // v86: new affixes roll their value (data/items.json affixRoll)
   function groupsUsed(it, except) { var u = {}; (it.affixes || []).forEach(function (a, i) { if (i === except) return; var d = defOf(a); u[(d && d.group) || a.group || a.id] = 1; }); return u; }
+  function affixSlots(it) { return (root.ABAffix && ABAffix.affixSlotsUsed) ? ABAffix.affixSlotsUsed(it) : (it.affixes || []).length; }
+  function isEchoItem(it) { if (!it) return false; if (it.allowDupes) return true; var ud = isUniq(it) ? uDef(it) : null; return !!(ud && ud.allowDupes); }
   /* Hone: if the affix's group has a bigger entry the item's level allows, swap to it; else step the affix's tier +1 and grow its
      numbers by hone.stepPct of the pool values per step (up to T7 and the item level's tier). */
   function ilvlTier(it) { return root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(it.ilvl || 1) : 7; }
@@ -132,15 +141,15 @@
       var rs = honeRng().strings || {};
       return { ok: true, miss: true, chance: chance, toast: tfmt(rs.miss || "The hone slipped. {name} stays T{tier}.", { name: old.name || "Affix", tier: old.tier || tierFor(defOf(old) || old) }), kind: "bad" };
     }
-    if (t.swap) { it.affixes[idx] = mkAffix(t.swap, old.prefix, old.roll || 1); /* v86: a hone keeps the affix's roll */ it.reqLevel = Math.max(it.reqLevel || 1, t.swap.level || 1); }
-    else { var n = (old.honed || 0) + 1, st = honeStep(it); old.honed = n; old.honeMul = Math.round(((old.honeMul || 1) + st) * 1000) / 1000; old.tier = t.tier; old.mods = scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
+    if (t.swap) { var sw = mkAffix(t.swap, old.prefix, old.roll || 1); if (old.doubleSlot) { sw.doubleSlot = true; sw.slotCost = old.slotCost || 2; sw.doubleSlotMul = old.doubleSlotMul || 1.85; sw.doubleSlotTag = old.doubleSlotTag || "2\u00d7"; if (root.ABAffix && ABAffix.scaleHeavyMods) sw.mods = ABAffix.scaleHeavyMods(t.swap.mods, sw.doubleSlotMul, old.roll || 1); } it.affixes[idx] = sw; /* v86: a hone keeps the affix's roll */ it.reqLevel = Math.max(it.reqLevel || 1, t.swap.level || 1); }
+    else { var n = (old.honed || 0) + 1, st = honeStep(it); old.honed = n; old.honeMul = Math.round(((old.honeMul || 1) + st) * 1000) / 1000; old.tier = t.tier; old.mods = (old.doubleSlot && root.ABAffix && ABAffix.scaleHeavyMods) ? ABAffix.scaleHeavyMods(t.def.mods, old.honeMul * (old.doubleSlotMul || 1), old.roll || 1) : scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
     addXp(p, (C().hone || {}).xp || 4); recalc();
     return { ok: true, chance: chance, toast: (old.name || "Affix") + " honed to T" + t.tier + (t.swap ? " (" + t.swap.name + ")" : "") + "." };
   }
   function reforgePool(it, idx) {
-    var a = it.affixes[idx], used = groupsUsed(it, idx), pool = a.prefix ? pools().pre : pools().suf;
-    var fk = {}; if (!isNormal(it)) { var fm = it.fixedMods || {}; for (var q in fm) fk[q] = 1; } /* v93x: never a stat a unique / set already has as a fixed line (famAddLines rule) */
-    return pool.filter(function (x) { if (x.id === a.id || (x.level || 1) > (it.ilvl || 1) || used[x.group] || !fits(it, x)) return false; for (var k in x.mods || {}) if (fk[k]) return false; return true; });
+    var a = it.affixes[idx], echo = isEchoItem(it), used = echo ? {} : groupsUsed(it, idx), pool = a.prefix ? pools().pre : pools().suf;
+    var fk = {}; if (!isNormal(it) && !echo) { var fm = it.fixedMods || {}; for (var q in fm) fk[q] = 1; } /* v93x: never a stat a unique / set already has as a fixed line (unless allowDupes Echo item) */
+    return pool.filter(function (x) { if ((!echo && x.id === a.id) || (x.level || 1) > (it.ilvl || 1) || used[x.group] || !fits(it, x)) return false; for (var k in x.mods || {}) if (fk[k]) return false; return true; });
   }
   function canReforge(p, it, idx) {
     if (!affixForgeable(it) || !(it.affixes || [])[idx]) return { ok: false, reason: FFT("reforgeOnly", "Only rolled lines can be reforged.") };
@@ -158,7 +167,7 @@
         if (sc <= famCap(it) + 1e-9) { d = dd; na = aa; break; } if (sc < bs) { bs = sc; best = { d: dd, a: aa }; } }
       if (!na && best) { d = best.d; na = best.a; var lq = lineQ(it, na.mods, famRank(it)), room = famCap(it) - (bs - Math.min(2, lq || 0)); if (lq > 0 && room > 0 && room < lq) na.mods = scaleBag(na.mods, room / lq); }
     }
-    W().pay(p, c.cost); spendTemper(it, "reforge"); it.affixes[idx] = na || mkAffix(d, old.prefix); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
+    var rep = na || mkAffix(d, old.prefix); if (old.doubleSlot) { rep.doubleSlot = true; rep.slotCost = old.slotCost || 2; rep.doubleSlotMul = old.doubleSlotMul || 1.85; rep.doubleSlotTag = old.doubleSlotTag || "2\u00d7"; if (root.ABAffix && ABAffix.scaleHeavyMods) rep.mods = ABAffix.scaleHeavyMods(d.mods, rep.doubleSlotMul, rep.roll || 1); } W().pay(p, c.cost); spendTemper(it, "reforge"); it.affixes[idx] = rep; it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
     addXp(p, (C().reforge || {}).xp || 3); recalc();
     return { ok: true, toast: old.name + " became " + d.name + "." };
   }
@@ -169,7 +178,7 @@
   }
   function imbueCapNote(it) {
     var st = ((C().imbue || {}).strings) || {}, cap = imbueMax(it);
-    var line = tfmt(st.count || "Affixes {n} / {cap}", { n: (it.affixes || []).length, cap: cap });
+    var line = tfmt(st.count || "Affixes {n} / {cap}", { n: affixSlots(it), cap: cap });
     if (root.ABPower && ABPower.affixCapByIlvl && ABPower.affixCapByIlvl(it)) line += " (" + tfmt(st.ilvlCap || "item level {ilvl} cap", { ilvl: it.ilvl || 1 }) + ")";
     return line;
   }
@@ -229,7 +238,7 @@
   }
   function canImbue(p, it) {
     if (!isNormal(it)) return { ok: false, reason: "Only normal items can be imbued." };
-    if (it.affixes.length >= imbueMax(it)) {
+    if (affixSlots(it) >= imbueMax(it)) {
       var cap = imbueMax(it);
       var full = !cap ? "This rank can't hold more."
         : (root.ABPower && ABPower.affixCapByIlvl && ABPower.affixCapByIlvl(it))
@@ -250,7 +259,7 @@
     return { ok: true, toast: "Imbued: " + d.name + "." };
   }
   function nextRank(it) { var r = ranks(), i = r.indexOf(it.rarity); return i >= 0 && i < r.length - 1 ? r[i + 1] : null; }
-  function rankCost(it) { var ru = C().rankUp || {}, n = nextRank(it), o = {}; if (!n) return o; var st = (ru.stoneFor || {})[n]; if (st) o[st] = 1; if ((ru.gold || {})[n]) o.gold = ru.gold[n]; return o; }
+  function rankCost(it) { var ru = C().rankUp || {}, n = nextRank(it), o = {}; if (!n) return o; var st = (ru.stoneFor || {})[n]; if (st) o[st] = 1; if ((ru.gold || {})[n]) o.gold = ru.gold[n]; var ex = (ru.extraCost || {})[n]; if (ex) for (var k in ex) o[k] = (o[k] || 0) + ex[k]; return o; }
   function canRankUp(p, it) {
     if (isFam(it)) return canFamRankUp(p, it);
     if (!isNormal(it)) return { ok: false, reason: "Uniques and set pieces keep their rank." };
@@ -410,7 +419,7 @@
   function famPreview(it) {
     var n = famNext(it); if (!n) return { to: null, lines: [], gain: false };
     var cur = famRank(it), sim = Object.assign({}, it, { tier: n, forgeRank: it.forgeRank || { from: cur } }), L = [];
-    var l0 = fixedLineCount(it) + (it.affixes || []).length, l1 = Math.max(l0, famLineGoal(it, n));
+    var l0 = fixedLineCount(it) + affixSlots(it), l1 = Math.max(l0, famLineGoal(it, n));
     L.push(tfmt(l1 > l0 ? FS("lines", "Stat lines {from} \u2192 {to}") : FS("linesSame", "Stat lines {n}"), { from: l0, to: l1, n: l0 }));
     var p0 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(it) : 1, p1 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(sim) : 1;
     L.push(tfmt(FS("power", "Item power \u00d7{from} \u2192 \u00d7{to}"), { from: fmtMul(p0), to: fmtMul(p1) }));
@@ -446,7 +455,7 @@
     else if (isSet(it)) { var b = famBaseMods(it); it.fixedMods = root.ABCraft && ABCraft.applyLineFloor ? ABCraft.applyLineFloor(it, b) : b; if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it, p); }
     var added = [];
     if (isSet(it) && root.ABLootPick && ABLootPick.rollSetAffixes) { var n0 = (it.affixes || []).length; ABLootPick.rollSetAffixes(it, rg); added = (it.affixes || []).slice(n0); added.forEach(function (a) { a.forged = 1; }); setLift(it, true); if (prevAff) keepUp(it.affixes, prevAff); }
-    else added = famAddLines(it, famLineGoal(it, to) - fixedLineCount(it) - (it.affixes || []).length, rg);
+    else added = famAddLines(it, famLineGoal(it, to) - fixedLineCount(it) - affixSlots(it), rg);
     return { ok: true, added: added };
   }
   /* v87h data/power.json crafting.uniqueDrops */
@@ -458,6 +467,7 @@
     var to = (UD().capstoneMythical || {}).tier || "mythical";
     /* v88m testKit: an explicit spawn rarity wins, unless it is already the capstone Mythical rank. */
     if (it.spawnTier && it.spawnTier !== to) return it;
+    if (it.spawnTier !== to && to === "mythical" && root.ABPower && ABPower.mythicalAllowed && !ABPower.mythicalAllowed()) return it;
     if (famRank(it) === to || it.forgeRank) return it;
     famApplyRank(it, to, null, rg || rng(), { drop: true });
     return it;
@@ -499,7 +509,7 @@
     }
     if (Object.keys(out).length) it.lineFloor = out;
     if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
-    if (c.fill !== false) famAddLines(it, famLineGoal(it, r) - fixedLineCount(it) - (it.affixes || []).length, rg || rng(), famBudget(r) * prem);
+    if (c.fill !== false) famAddLines(it, famLineGoal(it, r) - fixedLineCount(it) - affixSlots(it), rg || rng(), famBudget(r) * prem);
     return true;
   }
   /* Scott (Pale Belt vs Senn's Last Count): set pieces get the unique weak-line lift at setLift.mul x line strength for their rank
@@ -568,12 +578,13 @@
     it.capFillV = v; rg = rg || rng();
     var to = c.tier || "mythical";
     if (famRank(it) !== to) { if (c.upgradeSaved === false) return false; famApplyRank(it, to, null, rg, { drop: true }); return true; }
-    var n = famLineGoal(it, to) - fixedLineCount(it) - (it.affixes || []).length;
+    var n = famLineGoal(it, to) - fixedLineCount(it) - affixSlots(it);
     if (n > 0) { famAddLines(it, n, rg); return true; }
     return false;
   }
   function uniqueDrop(it, rg) {
     if (!it || !isUniq(it)) return it;
+    if (root.ABAffix && ABAffix.applyUniqueRules) ABAffix.applyUniqueRules(it, null, rg);
     capstoneDrop(it, rg);
     ashenFill(it, rg);
     if (liftLines(it) && root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
@@ -599,7 +610,7 @@
     if (!isGear(it)) return { ok: false, reason: SKT("notGear", "Only gear takes sockets.") };
     if (socketsBusy(it)) return { ok: false, reason: "A finished runeword can't change its sockets." };
     var mx = maxSockets(it); if (!mx) return { ok: false, reason: SKT("noSockets", "This item can't hold sockets.") };
-    if ((it.socketMax || 0) >= mx) return { ok: false, reason: tfmt(SKT("atMax", "Already at this item's max ({max})."), { max: mx }) };
+    if ((it.socketMax || 0) >= mx) return { ok: false, reason: tfmt(isMythical(it) ? SKT("mythicalCap", "Mythical items cap at {max} socket.") : SKT("atMax", "Already at this item's max ({max})."), { max: mx }) };
     if (!temperOk(it, "punch")) return { ok: false, reason: temperRefusal(it, "punch") };
     var cost = ((C().sockets || {}).punch || {}).cost || {}; if (!W().canPay(p, cost)) return { ok: false, reason: "Missing materials.", cost: cost };
     return { ok: true, cost: cost, max: mx };
@@ -693,7 +704,14 @@
       var o = {}; o[cm.id || "charm_dust"] = tab; return o;
     }
     var sv = C().salvage || {}, tab = isUniq(it) ? sv.unique : isSet(it) ? sv.set : (sv.byRank || {})[it.rarity || it.tier] || (sv.byRank || {}).common || {};
-    return tab || {};
+    var out = Object.assign({}, tab || {});
+    /* v94a (Scott t1875u): salvaging any Mythical item yields mythic_ember (exclusive source for Fabled -> Mythical upgrade). */
+    var dispRank = (root.ABCraft && ABCraft.displayId) ? ABCraft.displayId(it) : (it.tier || it.rarity);
+    if (dispRank === "mythical" || it.rarity === "mythical" || it.tier === "mythical") {
+      var mm = sv.mythicalMat || { id: "mythic_ember", amount: [1, 1] };
+      if (mm && mm.id) out[mm.id] = mm.amount || [1, 1];
+    }
+    return out;
   }
   function salvReason(key, fallback) { var r = ((C().salvage || {}).reasons) || {}; return r[key] || fallback; }
   function wornUids(p) {
@@ -742,10 +760,12 @@
     if (why === "keep") return { ok: false, reason: salvReason("locked", "It's locked.") };
     if (why === "stash") return { ok: false, reason: salvReason("bag", "Only items in your bag.") };
     if (why === "ashen") return { ok: false, reason: "Ashen uniques cannot be bulk-cleared." };
-    if (why === "set") return { ok: false, reason: "Set pieces cannot be bulk-cleared." };
+    /* v94a: unlocked set pieces CAN be salvaged individually (bulk-clear still skips them via protectWhy/eligible) */
     if (why === "classWeapon") return { ok: false, reason: "Class weapons cannot be bulk-cleared." };
-    if (why === "runeword" || why === "socketed") return { ok: false, reason: "Socketed items are skipped." };
+    /* v94a (Scott Dec 21): socketed items and runewords CAN be salvaged; every gem / rune in their sockets comes back.
+       Refused only when the returned socketables would not fit (see roomForSockets). */
     if (!(p.inventory.items || []).some(function (x) { return x.uid === it.uid; })) return { ok: false, reason: salvReason("bag", "Only items in your bag.") };
+    if (socketFills(it).length && !roomForSockets(p, it)) return { ok: false, reason: salvReason("socketRoom", "No room to return its socketed gems and runes. Free some bag or stash space.") };
     return { ok: true };
   }
   function closeBoxIf(uids) {
@@ -753,20 +773,67 @@
     var u = s.ui.selected.uid;
     if (u && (!uids || uids[u])) { s.ui.selected = null; s.ui.explain = null; }
   }
+  /* v94a: filled sockets (gems and runes) of an item. */
+  function socketFills(it) { return ((it && it.sockets) || []).filter(Boolean); }
+  function stashGrids(p) {
+    var out = [], tabs = [];
+    try { tabs = stashTabs(p) || []; } catch (e) { tabs = []; }
+    tabs.forEach(function (t) { if (t && Array.isArray(t.items) && out.indexOf(t) < 0) out.push(t); });
+    if (p && p.stash && Array.isArray(p.stash.items) && out.indexOf(p.stash) < 0) out.push(p.stash);
+    return out;
+  }
+  /* Dry run: take the item out of the bag (frees its cells) and try to place each socketed gem / rune in the bag, then stash tabs.
+     Everything is put back exactly as it was. True when every socketable finds a spot. */
+  function roomForSockets(p, it) {
+    var back = socketFills(it); if (!back.length) return true;
+    var inv = p.inventory, items = inv.items || [], idx = items.indexOf(it), grids = stashGrids(p);
+    var put = root.ASHBOUND && ASHBOUND.putItem;
+    if (!put) return true;
+    if (idx >= 0) items.splice(idx, 1);
+    var placed = [], ok = true;
+    for (var i = 0; i < back.length && ok; i++) {
+      var f = back[i], done = false;
+      if (put(inv, f)) done = true;
+      else for (var g = 0; g < grids.length; g++) if (put(grids[g], f)) { done = true; break; }
+      if (done) placed.push(f); else ok = false;
+    }
+    /* mutate arrays in place (never replace inv.items): listBelow may be filtering that same array right now */
+    var drop = function (arr) { for (var j = arr.length - 1; j >= 0; j--) if (placed.indexOf(arr[j]) >= 0) arr.splice(j, 1); };
+    drop(inv.items);
+    grids.forEach(function (t) { drop(t.items); });
+    if (idx >= 0 && inv.items.indexOf(it) < 0) inv.items.splice(Math.min(idx, inv.items.length), 0, it);
+    return ok;
+  }
+  /* Return socketables without ever losing one: bag, then stash, else drop it on the ground next to the hero. */
+  function returnSocketable(p, f) {
+    var put = root.ASHBOUND && ASHBOUND.putItem;
+    if (put) {
+      if (put(p.inventory, f)) return "bag";
+      var grids = stashGrids(p);
+      for (var g = 0; g < grids.length; g++) if (put(grids[g], f)) return "stash";
+      var s = S();
+      if (root.ASHBOUND && ASHBOUND.dropAt && s && s.player && s.world && s.mode === "play") { try { ASHBOUND.dropAt(f, s.player.x, s.player.y); return "ground"; } catch (e) {} }
+    }
+    if (root.ASHBOUND && ASHBOUND.give) { ASHBOUND.give(f); return "give"; }
+    p.inventory.items.push(f); return "bag";
+  }
   function salvage(p, it) {
     var c = canSalvage(p, it); if (!c.ok) return c;
     var y = salvageYield(it), got = {}, r = rng();
     for (var k in y) { var lo = y[k][0], hi = y[k][1], n = lo + Math.floor(r() * (hi - lo + 1)); if (n > 0) { W().addMat(p, k, n); got[k] = n; } }
     var rs = isCharm(it) ? {} : (((C().salvage || {}).rankStoneChance || {})[it.rarity] || {}); for (var q in rs) if (r() < rs[q]) { W().addMat(p, q, 1); got[q] = (got[q] || 0) + 1; }
     p.inventory.items = p.inventory.items.filter(function (x) { return x.uid !== it.uid; });
-    var back = (it.sockets || []).filter(Boolean); back.forEach(function (ru) { if (root.ASHBOUND && ASHBOUND.give) ASHBOUND.give(ru); });
+    var back = socketFills(it), where = back.map(function (ru) { return returnSocketable(p, ru); });
+    if (back.length) it.sockets = (it.sockets || []).map(function () { return null; });
     addXp(p, (C().salvage || {}).xp || 2); var gone = {}; gone[it.uid] = 1; closeBoxIf(gone); recalc();
     var txt = Object.keys(got).map(function (k) { return "+" + got[k] + " " + W().matName(k); }).join(", ") || "nothing";
-    return { ok: true, got: got, toast: "Salvaged " + (it.name || "item") + ": " + txt + (back.length ? " (runes back in your bag)" : "") + "." };
+    return { ok: true, got: got, toast: "Salvaged " + (it.name || "item") + ": " + txt + (back.length ? " (" + back.length + (back.length === 1 ? " socketed gem or rune" : " socketed gems and runes") + " returned" + (where.indexOf("ground") >= 0 ? " to the ground" : where.indexOf("stash") >= 0 ? ", some to your stash" : " to your bag") + ")" : "") + "." };
   }
+  /* v94a: bulk salvage includes unlocked socketed items / runewords (their gems and runes come back). Locked ones stay protected. */
+  function bulkWhy(p, it) { var w = protectWhy(p, it); return w === "socketed" || w === "runeword" ? null : w; }
   function eligible(p, it) {
     if (!it) return false;
-    if (protectWhy(p, it)) return false;
+    if (bulkWhy(p, it)) return false;
     if (!(isNormal(it) || isCharm(it))) return false;
     if (!canSalvage(p, it).ok) return false;
     return true;

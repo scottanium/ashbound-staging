@@ -32,8 +32,21 @@
   function bagItems(p) { return [].concat(p.inventory && p.inventory.items || [], p.stash && p.stash.items || [], p.cube && p.cube.items || []); }
   function allGear(p) { var eq = p.equipment || {}; return bagItems(p).concat(Object.keys(eq).map(function (k) { return eq[k]; })).filter(Boolean); }
   function owned(p) { var c = {}; bagItems(p).forEach(function (it) { if (it && it.rarity === "rune" && it.runeId) c[it.runeId] = (c[it.runeId] || 0) + 1; }); return c; }
-  function fits(w, it) { return !!(it && it.slot && w.slots.indexOf(it.slot) >= 0 && !it.uniqueId && it.rarity !== "unique" && it.rarity !== "set"); }
-  function maxSock(it) { var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; }); return (b && b.maxSockets) || 0; }
+  /* v94a TTPC-111: rune tiers (Low / Mid / High · Elder) with level gating + D4-style runewords on any socketed rarity. */
+  function runeReqLevel(r) { var d = typeof r === "string" ? rune(r) : (r && r.runeId ? (rune(r.runeId) || r) : r); return (d && d.reqLevel) || 1; }
+  function runeBandKey(r) { var d = typeof r === "string" ? rune(r) : (r && r.runeId ? (rune(r.runeId) || r) : r); if (!d) return "low"; return d.tierBand || (d.elder || d.tier >= 9 ? "high" : d.tier >= 5 ? "mid" : "low"); }
+  function runeBand(r) { var k = runeBandKey(r), L = C().tierLabels || { low: "Low", mid: "Mid", high: "High \u00b7 Elder" }; return L[k] || k; }
+  function wordReqLevel(w) { if (!w || !w.runes) return 1; return w.runes.reduce(function (m, id) { return Math.max(m, runeReqLevel(id)); }, 1); }
+  function fits(w, it) {
+    if (!it || !it.slot || w.slots.indexOf(it.slot) < 0) return false;
+    if (root.ABSocket && ABSocket.isJewel && ABSocket.isJewel(it)) return false;
+    return true;
+  }
+  function maxSock(it) {
+    if (root.ABForge && ABForge.maxSockets) return ABForge.maxSockets(it);
+    var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; });
+    return (b && b.maxSockets) || 0;
+  }
   function bases(p, w) {
     var exact = [], punch = [];
     allGear(p).forEach(function (it) {
@@ -66,7 +79,7 @@
     var it = b ? JSON.parse(JSON.stringify(b)) : { ilvl: (p && p.level) || 1, rarity: w.elder ? "mythical" : "rare", tier: w.elder ? "mythical" : "rare", slot: w.slots[0] };
     it.runeword = w.id; return it;
   }
-  function previewLines(p, w) { var it = previewItem(p, w); var m = root.ABPower ? ABPower.scaleMods(it, w.mods) : w.mods; return modLines(m); }
+  function previewLines(p, w) { /* v94a socket exact: runeword bonuses print their own numbers on every base */ return modLines(w.mods); }
   /* ---------- codex (Journal tab) ---------- */
   function css() {
     if (cssDone || !root.document) return; cssDone = true;
@@ -127,18 +140,19 @@
     var h = '<div class="rw-codex"><p class="rw-how">' + esc(cf.how || "") + '</p><div class="rw-filters">' + (cf.filters || []).map(function (f) { return '<button type="button" data-rw-act="filter" data-f="' + esc(f[0]) + '" class="' + (st.filter === f[0] ? "on" : "") + '">' + esc(f[1]) + "</button>"; }).join("") + "</div>";
     if (st.filter === "runes") {
       var c = owned(p);
-      return h + runes().map(function (r) { return '<div class="rw-card" data-rw-rune="' + esc(r.id) + '"><div class="rw-top"><span class="rw-nm">' + esc(r.name) + ' <small class="rw-l">T' + r.tier + (r.elder ? " \u00b7 " + esc(cf.elderLabel || "Elder") : "") + '</small></span><span class="rw-l ' + (c[r.id] ? "ok" : "") + '">You have ' + (c[r.id] || 0) + '</span></div><div class="rw-stats">' + modLines(r.mods).map(esc).join(" \u00b7 ") + '</div><div class="rw-l">' + esc(whereText(r)) + "</div></div>"; }).join("") + "</div>";
+      return h + runes().map(function (r) { var rl = runeReqLevel(r); return '<div class="rw-card" data-rw-rune="' + esc(r.id) + '"><div class="rw-top"><span class="rw-nm">' + esc(r.name) + ' <small class="rw-l">T' + r.tier + " \u00b7 " + esc(runeBand(r)) + " \u00b7 Req Lv " + rl + '</small></span><span class="rw-l ' + (c[r.id] ? "ok" : "") + '">You have ' + (c[r.id] || 0) + '</span></div><div class="rw-stats">' + modLines(r.mods).map(esc).join(" \u00b7 ") + '</div><div class="rw-l">' + esc(whereText(r)) + "</div></div>"; }).join("") + "</div>";
     }
     var list = filtered(p, st.filter), pin = pinned(p);
     if (!list.length) h += '<div class="rw-card rw-l">Nothing here yet. Try All.</div>';
     list.sort(function (a, b) { return (b.id === pin) - (a.id === pin); });
     h += list.map(function (w) {
       var sx = status(p, w), sig = (cf.signatures || {})[w.id], pi = previewItem(p, w);
-      return '<div class="rw-card' + (w.id === pin ? " pin" : "") + '" data-rw-word="' + esc(w.id) + '"><div class="rw-top"><span class="rw-nm">' + esc(w.name) + (w.elder ? '<span class="rw-eld">' + esc(cf.elderLabel || "Elder") + "</span>" : "") + "</span>" +
+      var wrl = wordReqLevel(w);
+      return '<div class="rw-card' + (w.id === pin ? " pin" : "") + '" data-rw-word="' + esc(w.id) + '"><div class="rw-top"><span class="rw-nm">' + esc(w.name) + (w.elder ? '<span class="rw-eld">' + esc(cf.elderLabel || "Elder") + "</span>" : "") + ' <small class="rw-l">Req Lv ' + wrl + "</small></span>" +
         (sx.canMake ? '<span class="rw-l ok">Can make now</span>' : "") + '<button type="button" class="rw-pinbtn' + (w.id === pin ? " on" : "") + '" data-rw-act="pin" data-w="' + esc(w.id) + '">' + (w.id === pin ? "Pinned" : "Pin") + "</button></div>" +
         '<div class="rw-runes">' + w.runes.map(function (id, i) { return runeChip(id, sx.have[i]); }).join('<span class="rw-l">\u2192</span>') + "</div>" +
         '<div class="rw-l">' + baseLine(p, w, sx) + "</div>" +
-        '<div class="rw-stats">' + previewLines(p, w).map(esc).join(" \u00b7 ") + ' <span class="rw-l">(' + (sx.bases.exact[0] ? "on your " + esc(sx.bases.exact[0].name) : "on a level " + (p.level || 1) + " " + (w.elder ? "Mythical" : "Rare") + " base") + ")</span></div>" +
+        '<div class="rw-stats">' + previewLines(p, w).map(esc).join(" \u00b7 ") + ' <span class="rw-l">(exact printed stats, any socketed rarity)</span></div>' +
         (sig ? '<div class="rw-sig">\u2726 ' + esc(sigText(pi, sig)) + "</div>" : "") +
         (w.id === pin ? '<div class="rw-l">' + esc(cf.pinNote || "") + "</div>" : "") + "</div>";
     }).join("");
@@ -196,7 +210,7 @@
     else h += '<div class="mut">No runeword uses ' + (it.socketMax || 0) + " sockets in a " + esc(it.slot) + ". Runes still add their own stats.</div>";
     if (st.preview) {
       var pv = st.preview, keys = Object.keys(pv.after).filter(function (k) { return Math.abs(pv.after[k] - pv.before[k]) > 0.05; });
-      h += '<div class="card" data-sk-preview style="border-color:#ffb060"><b>' + esc(pv.word ? "Completes " + word(pv.word).name : "Preview") + "</b>" + (keys.length ? '<div class="rw-cmp">' + keys.map(function (k) { var d = pv.after[k] - pv.before[k]; return "<span>" + esc(k) + "</span><span>" + fmt1(pv.before[k]) + " \u2192 " + fmt1(pv.after[k]) + '</span><span class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "+" : "") + fmt1(d) + "</span>"; }).join("") + "</div>" : (pv.word ? '<div class="rw-stats">' + modLines(root.ABPower ? ABPower.scaleMods(Object.assign({}, it, { runeword: pv.word }), word(pv.word).mods) : word(pv.word).mods).map(esc).join(" \u00b7 ") + "</div>" : "")) +
+      h += '<div class="card" data-sk-preview style="border-color:#ffb060"><b>' + esc(pv.word ? "Completes " + word(pv.word).name : "Preview") + "</b>" + (keys.length ? '<div class="rw-cmp">' + keys.map(function (k) { var d = pv.after[k] - pv.before[k]; return "<span>" + esc(k) + "</span><span>" + fmt1(pv.before[k]) + " \u2192 " + fmt1(pv.after[k]) + '</span><span class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "+" : "") + fmt1(d) + "</span>"; }).join("") + "</div>" : (pv.word ? '<div class="rw-stats">' + modLines(word(pv.word).mods).map(esc).join(" \u00b7 ") + "</div>" : "")) +
         '<div style="display:flex;gap:6px;margin-top:4px"><button type="button" class="btn2 pri" data-bench-act="sk-confirm">Put it in</button><button type="button" class="btn2" data-bench-act="sk-cancel">Not yet</button></div></div>';
     }
     h += "</div>";
@@ -206,8 +220,9 @@
     var nextIds = {}, doneIds = {}; sp.cand.forEach(function (w) { var id = w.runes[sp.n]; if (id) { nextIds[id] = 1; if (sp.n === w.runes.length - 1) doneIds[id] = w.id; } });
     bag.sort(function (a, b) { return (!!doneIds[b.runeId] - !!doneIds[a.runeId]) || (!!nextIds[b.runeId] - !!nextIds[a.runeId]) || (a.tier - b.tier); });
     return h + '<div class="rw-runelist">' + bag.map(function (ru) {
-      var tag = doneIds[ru.runeId] ? '<span class="ok">completes ' + esc(word(doneIds[ru.runeId]).name) + "</span>" : nextIds[ru.runeId] ? '<span class="ok">next</span>' : "";
-      return '<div class="card" data-sk-rune="' + esc(ru.uid) + '"><div style="flex:1;min-width:0"><b>' + esc(ru.name) + '</b> <span class="mut">T' + ru.tier + "</span> " + tag + '<div class="mut">' + esc(modLines((rune(ru.runeId) || {}).mods).join(" \u00b7 ")) + '</div></div><button type="button" class="btn2' + (tag ? " pri" : "") + '" data-bench-act="sk-put" data-uid="' + esc(ru.uid) + '">Put in</button></div>';
+      var rl = runeReqLevel(ru), locked = (p.level || 1) < rl;
+      var tag = locked ? '<span class="no">Req Lv ' + rl + "</span>" : doneIds[ru.runeId] ? '<span class="ok">completes ' + esc(word(doneIds[ru.runeId]).name) + "</span>" : nextIds[ru.runeId] ? '<span class="ok">next</span>' : "";
+      return '<div class="card" data-sk-rune="' + esc(ru.uid) + '"><div style="flex:1;min-width:0"><b>' + esc(ru.name) + '</b> <span class="mut">T' + ru.tier + " \u00b7 " + esc(runeBand(ru)) + " \u00b7 Lv " + rl + "</span> " + tag + '<div class="mut">' + esc(modLines((rune(ru.runeId) || {}).mods).join(" \u00b7 ")) + '</div></div><button type="button" class="btn2' + (!locked && tag ? " pri" : "") + '"' + (locked ? " disabled" : ' data-bench-act="sk-put"') + ' data-uid="' + esc(ru.uid) + '">Put in</button></div>';
     }).join("") + "</div>";
   }
   function fmt1(n) { return Math.abs(n) >= 100 ? Math.round(n).toLocaleString("en-US") : (Math.round(n * 10) / 10).toString(); }
@@ -254,15 +269,19 @@
   /* ---------- drops (index.html ds) ---------- */
   function pick(rng, list, mlvl) {
     var p = (S() || {}).player, pin = pinned(p), w = pin ? word(pin) : null, mn = C().elderMinMlvl || 40, wt = (C().drop || {}).pinnedWeight || 2;
-    var l = list.filter(function (r) { return !r.elder || (mlvl || 0) >= mn; }); if (!l.length) l = list.filter(function (r) { return !r.elder; });
+    var lv = mlvl || 1;
+    var l = list.filter(function (r) { return (!r.elder || lv >= mn) && lv >= (r.dropMinMlvl || 1); });
+    if (!l.length) l = list.filter(function (r) { return !r.elder; });
+    if (!l.length) l = list;
     var tot = 0, ws = l.map(function (r) { var x = w && w.runes.indexOf(r.id) >= 0 ? wt : 1; tot += x; return x; }), x = rng() * tot;
     for (var i = 0; i < l.length; i++) { x -= ws[i]; if (x < 0) return l[i]; }
     return l[l.length - 1];
   }
   function bossRunes(rng, mlvl) {
-    var d = C().drop || {}, n = d.bossRunes || 1, out = [], base = runes().filter(function (r) { return r.tier <= (d.bossMaxTier || 6); });
+    var d = C().drop || {}, SD = (((D().difficulty || {}).drops) || {}).socketables || {}; /* v94a: boss rune count / Elder chance from difficulty.drops.socketables */
+    var n = SD.bossRunes != null ? SD.bossRunes : (d.bossRunes || 1), out = [], base = runes().filter(function (r) { return r.tier <= (d.bossMaxTier || 6); });
     for (var i = 0; i < n; i++) out.push(pick(rng, base, mlvl).id);
-    if ((mlvl || 0) >= (d.bossElderFromMlvl || 99) && rng() < (d.bossElderChance || 0)) out.push(pick(rng, runes().filter(function (r) { return r.elder; }), mlvl).id);
+    if ((mlvl || 0) >= (d.bossElderFromMlvl || 99) && rng() < (SD.bossElderChance != null ? SD.bossElderChance : (d.bossElderChance || 0))) out.push(pick(rng, runes().filter(function (r) { return r.elder; }), mlvl).id);
     return out;
   }
   function dropChance() { return (C().drop || {}).normal || 0.04; }
@@ -311,7 +330,7 @@
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(wrap);
-  root.ABRunes = { on: on, rune: rune, word: word, isElder: isElder, wordMods: wordMods, signature: signature, owned: owned, bases: bases, status: status,
+  root.ABRunes = { on: on, rune: rune, word: word, isElder: isElder, wordMods: wordMods, signature: signature, runeReqLevel: runeReqLevel, runeBand: runeBand, wordReqLevel: wordReqLevel, owned: owned, bases: bases, status: status,
     pinned: pinned, setPin: setPin, sigText: sigText, codexHtml: codexHtml, tabLabel: tabLabel, spelling: spelling, putRune: putRune, takeRune: takeRune,
     lyeHtml: lyeHtml, firstTake: firstTake, onWord: onWord, pick: pick, bossRunes: bossRunes, dropChance: dropChance, marks: marks, sockLine: sockLine, scan: scan, wrap: wrap,
     _st: st };

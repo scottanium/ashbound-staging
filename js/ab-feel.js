@@ -77,6 +77,13 @@
     for (var i = 0; i < bag.length; i++) if (bag[i] && bag[i].id === aff.id) { def = bag[i]; break; }
     def = def || aff;
     var m = (def.slotMods && slot && def.slotMods[slot]) || def.mods || aff.mods;
+    // v94a TTPC-72: double-slot (Heavy) affix uses its exact printed mods 1:1 (or scaled by honeMul when honed)
+    if (aff.doubleSlot || (aff.doubleSlotMul > 0 && aff.doubleSlotMul !== 1)) {
+      if (!(aff.honeMul > 0 && aff.honeMul !== 1)) return aff.mods || m;
+      var dm = (aff.doubleSlotMul || 1) * (aff.honeMul || 1);
+      if (root.ABAffix && ABAffix.scaleHeavyMods) return ABAffix.scaleHeavyMods(m, dm, aff.roll || 1);
+      return aff.mods || m;
+    }
     // v84q: a honed affix (js/ab-forge.js) grows by its honeMul
     // v86: a rolled affix (data/items.json affixRoll) keeps its roll
     if (aff.roll > 0 && aff.roll !== 1 && m && !(aff.honeMul > 0 && aff.honeMul !== 1)) return root.ABPower && ABPower.scaleRolled ? ABPower.scaleRolled(m, aff.roll) : aff.mods;

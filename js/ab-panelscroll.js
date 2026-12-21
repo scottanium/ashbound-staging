@@ -57,7 +57,7 @@
     if (rid === "lootfilter") return "lootfilter";
     if (rid === "dummy") return "dummy";
     if (!u) return rid + "|";
-    return String(u.panel || "") + "|" + (u.panel === "gear" || u.panel === "journal" || !u.panel ? String(u.tab || "") : "") + "|" + (u.leFilter ? "lf" : "");
+    return String(u.panel || "") + "|" + (u.panel === "gear" || u.panel === "journal" || u.panel === "vendor" || !u.panel ? String(u.tab || "") : "") + "|" + (u.leFilter ? "lf" : "");
   }
   function selUid() { var A = root.ASHBOUND, u = A && A.state && A.state.ui; return (u && u.selected && u.selected.uid) || ""; }
   function owns(k, m) { return k.indexOf("detail-scroll") < 0 || (m.sel || "") === selUid(); }

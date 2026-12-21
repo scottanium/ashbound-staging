@@ -10,7 +10,13 @@
   function on() { var c = cfg(); return !!(c && c.enabled !== false && c.kindWeights); }
   function bases() { return D().itemBases || []; }
   function baseOf(id) { var b = bases(); for (var i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; }
-  function kindW(kind) { var w = (cfg().kindWeights || {})[kind]; return w == null ? 1 : w; }
+  function kindW(kind) { var w = (cfg().kindWeights || {})[kind]; return (w == null ? 1 : w) * classKindW(kind); }
+  /* v94a gentle class-leaning smart loot (data/lootpick.json classLean): kind weight x the hero class's lean. */
+  function classKindW(kind) {
+    var c = cfg().classLean; if (!c || c.enabled === false) return 1;
+    var p = player(), row = p && c.byClass && c.byClass[p.classId], k = row && row.kinds;
+    var w = k ? k[kind] : null; return w == null ? 1 : Math.max(0, +w);
+  }
   function weighted(rng, list, wf) {
     var tot = 0, ws = [];
     for (var i = 0; i < list.length; i++) { var w = Math.max(0, +wf(list[i]) || 0); ws.push(w); tot += w; }
@@ -119,11 +125,11 @@
   }
   function rollOne(rng, pool, item, used) {
     var ok = pool.filter(function (a) {
-      return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0);
-    });
+      return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0));
+    }); /* v94a: retired / excluded affixes never roll */
     var sp = root.ABForge && ABForge.themeSplit && (item.setId || item.setItemId) ? ABForge.themeSplit(item, ok) : null; /* v88g: set lines lean toward the piece's theme */
     if (sp && ok.length) ok = ABForge.themeChoose(sp, rng);
-    return ok.length ? (root.ABAffix && ABAffix.pick ? ABAffix.pick(ok, item, rng) : ok[Math.floor(rng() * ok.length)]) : null; /* v87 weighted group pick */
+    return ok.length ? (root.ABAffix && ABAffix.pick ? (ABAffix.pickDrop || ABAffix.pick)(ok, item, rng) : ok[Math.floor(rng() * ok.length)]) : null; /* v87 weighted group pick */
   }
   /* v87h (Scott t841u): a dropped set piece rolls its rank like a normal item at the same drop (data/lootpick.json setTier).
      ctx = { mlvl, rng, opts } from index.html le(); P(grade) = the same p a normal item's top-grade roll uses (data/difficulty.json +

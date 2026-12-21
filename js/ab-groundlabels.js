@@ -454,7 +454,17 @@
         ctx.stroke(); ctx.globalAlpha = a; stats.specialDrawn = (stats.specialDrawn || 0) + 1; }
       else { ctx.globalAlpha = a * bA; ctx.lineWidth = 1; ctx.strokeStyle = e.fill; ctx.stroke(); ctx.globalAlpha = a; }
       }
-      e.cue = null; e.pips = 0; var KC = LK1 && noBox && LK1.kinds ? LK1.kinds[e.k] : null, gsz = gpx;
+      e.cue = null; e.pips = 0; e.pill = null; var KC = LK1 && noBox && LK1.kinds ? LK1.kinds[e.k] : null, gsz = gpx;
+      /* v94a (Scott Dec 21): every ground item name sits on the rune-style dark shadowed pill, keeping its rarity / type colour. */
+      var PIL = LK1 && LK1.pill;
+      if (PIL && PIL.enabled !== false && noBox && !KC) {
+        var RK = (LK1.kinds && LK1.kinds.rune) || {};
+        ctx.save(); ctx.globalAlpha = a;
+        var pr = num(PIL.radius, num(LK1.kinds && LK1.kinds.radius, 3));
+        if (!lowFx()) { ctx.save(); ctx.globalAlpha = a * num(PIL.shadowAlpha, 0.45); ctx.fillStyle = PIL.shadow || "rgba(0,0,0,0.9)"; rrect(ctx, e.x + num(PIL.shadowDx, 0), e.y + num(PIL.shadowDy, 1.5), e.w, e.h, pr); ctx.fill(); ctx.restore(); }
+        rrect(ctx, e.x, e.y, e.w, e.h, pr); ctx.fillStyle = PIL.plate || RK.plate || "rgba(30,16,6,0.62)"; ctx.fill();
+        ctx.restore(); e.pill = PIL.plate || RK.plate || "rgba(30,16,6,0.62)";
+      }
       if (KC) { /* v93g: charm / rune / gem cue: soft tinted backing, left accent line, bigger glyph, pip badge */
         var KR = LK1.kinds;
         ctx.save(); ctx.globalAlpha = a; rrect(ctx, e.x, e.y, e.w, e.h, num(KR.radius, 3)); ctx.fillStyle = KC.plate || "rgba(10,10,10,0.6)"; ctx.fill();
@@ -495,7 +505,7 @@
       var hit = { x: e.x - gap / 2, y: e.y - gap / 2, w: e.w + gap, h: e.h + gap };
       if (LK1 && LK1.minHitH) { var mh = num(LK1.minHitH, 0); if (hit.h < mh) { hit.y -= (mh - hit.h) / 2; hit.h = mh; } } /* v93g: smaller text, same finger target */
       if (root.ABPickup && ABPickup.label) ABPickup.label(e.t, hit, true);
-      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: noBox ? null : (e.pc || plate), frame: e.frame, cue: e.cue || null, pips: e.pips || 0, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
+      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: noBox ? (e.pill || (e.cue && LK1.kinds[e.cue] ? (LK1.kinds[e.cue].plate || null) : null)) : (e.pc || plate), pill: !!e.pill, frame: e.frame, cue: e.cue || null, pips: e.pips || 0, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
     }
     var pp = {}; for (i = 0; i < E.length; i++) { e = E[i]; if (!e.skip && e.x != null) pp[e.uid] = { dx: e.x - e.ax, dy: e.y - e.ay, col: e.col }; } prevPos = pp;
     var more = null;

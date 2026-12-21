@@ -659,7 +659,7 @@
         row = pool[j];
         if ((row.level || 1) > (item.ilvl || 1)) continue;
         if (used[(row.group || row.id)]) continue;
-        if (!row.slots || (row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0)) continue;
+        if (root.ABAffix && ABAffix.allowed ? !ABAffix.allowed(row, item) : (!row.slots || (row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0))) continue; /* v94a */
         if (affixOtherClass(row, p)) continue;
         sc = tagScore(affixBlob(row), tags) + 1;
         if (sc > bestS) { bestS = sc; best = row; isPre = (pools[i] === pre); }
@@ -708,7 +708,7 @@
       var row = hit.def;
       if ((row.level || 1) > (item.ilvl || 1)) continue;
       if (used[(row.group || row.id)]) continue;
-      if (row.slots && row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0) continue;
+      if (root.ABAffix && ABAffix.allowed ? !ABAffix.allowed(row, item) : (row.slots && row.slots.indexOf(item.slot) < 0 && row.slots.indexOf(item.kind) < 0)) continue; /* v94a */
       if (affixOtherClass(row, p)) continue;
       if (!sideOk(item, hit.prefix, total)) continue;
       return hit;

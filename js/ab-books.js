@@ -33,7 +33,7 @@
   }
   /* tree ids that are not in class data: book trees (codex) and crowned trees */
   function resolveTree(id) {
-    if (!id || !on()) return null;
+    if (!id || !cfg()) return null;
     if (cache[id]) return cache[id];
     var b = books();
     for (var i = 0; i < b.length; i++) if (b[i].tree && b[i].tree.id === id) { cache[id] = Object.assign({}, b[i].tree, { book: b[i].id }); return cache[id]; }
@@ -208,6 +208,7 @@
   }
   function pickW(rng, list, w) { var tot = 0; list.forEach(function (x) { tot += w(x); }); var r = rng() * tot; for (var i = 0; i < list.length; i++) { r -= w(list[i]); if (r < 0) return list[i]; } return list[list.length - 1]; }
   function roll(mlvl, rng, p) {
+    if (!on()) return null;
     rng = rng || Math.random; p = p || (st() && st().player);
     var c = cfg() || {}, dr = c.drops || {}, tw = dr.typeWeight || {};
     var pool = books().filter(function (b) { return usable(p, b) && (tw[b.type] || 0) > 0; });
@@ -375,6 +376,7 @@
   /* save: fill-missing p.tree.books; a slot whose tree no longer resolves (book data removed) goes back to its class tree
      (points come back free). Idempotent, no version bump. */
   function migrateSave(e) {
+    if (!on()) return e;
     var p = e && e.player; if (!p || !p.tree || !Array.isArray(p.tree.slots)) return e;
     var r = rec(p), orig = originalSlots(p.classId), fixed = false;
     p.tree.slots.forEach(function (id, i) {

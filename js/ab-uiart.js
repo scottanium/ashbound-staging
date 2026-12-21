@@ -71,7 +71,7 @@
     var d = D(); if (!d || !item) return "";
     var m = d.misc || {}, rects = d.items.rects, id = "";
     if (item.rarity === "potion") id = m["potion:" + (item.kind === "mana" ? "mana" : "life")];
-    else if (item.rarity === "gem") id = rects[item.gemId] ? item.gemId : rects[item.baseId] ? item.baseId : (item.shardId && rects[item.shardId]) ? item.shardId : m.gem;
+    else if (item.rarity === "gem") { var gf = item.family || (item.gemId && (((root.ASHBOUND_DATA || {}).shards || []).find(function (x) { return x.id === item.gemId; }) || {}).family); id = rects[item.gemId] ? item.gemId : (gf && rects[gf]) ? gf : rects[item.baseId] ? item.baseId : (item.shardId && rects[item.shardId]) ? item.shardId : m.gem; }
     else if (item.rarity === "rune") id = m.rune;
     else if (item.rarity === "lens") id = m.lens;
     else if (item.rarity === "gold") id = m.gold;
