@@ -1,3 +1,4 @@
+// v94a: morning polish batch stacked on v93z (Reed Caller Cinder Staff, skill books disabled behind flag with saved books preserved, item box affix inline flow + shortened Life Stolen boss cap + Upgrades left fit, unlocked set piece salvage + concise salvage helper). SAVE_VERSION 9.
 // v93z: iOS save reliability + urgent playability bundle (first-tap item card, summon leash/LOS/recall-rally & Whistle hero-pulse, dual-ring compare & red LOSE/off-class lines, Vetch vendor list, skill popup flash & blue Energy tag, slower gear durability decay).
 // v93y: Defense past the old 50% floor now raises Dodge up to 80% with diminishing returns; rare high-level "Physical damage reduced by X%" suffix (item level 35+), adds up across gear, capped at 50%, physical hits only. Character sheet shows Dodge % and Physical damage reduced.
 // v93x: sockets on uniques, sets, rings and amulets (gems and single runes; runewords stay on normal weapons/armor), Reforge / Hone on the rolled lines of uniques and sets, bigger socket pips and a "Sockets 1 / 2" line, Forge Sockets card with Socket gem, Mimic Strike fires while you stand in a pack and in Test Grounds.
@@ -246,6 +247,7 @@ self.addEventListener('install', (event) => {
     './js/ab-slide.js',
     './js/ab-ledata.js',
     './js/ab-save.js',
+    './js/ab-diffcamp.js',
     './js/ab-savestore.js',
     './js/ab-buildcode.js',
     './data/buildcode.json',
@@ -358,6 +360,8 @@ self.addEventListener('install', (event) => {
     './data/title.json',
     './js/ab-charsel.js',
     './data/charsel.json',
+    './js/ab-gamble.js',
+    './data/gamble.json',
     './assets/title/kiln.webp',
     './data/genspend.json',
     './data/ult-toggle.json',
