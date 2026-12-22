@@ -1,3 +1,4 @@
+// v94c: morning batch stacked on v94b (multi-phase Act bosses, vibrant color pass, Ashen uniques, Temper on uniques/sets, charm reroll, camera, movement). New js/ab-bossphases.js, js/ab-vibrant.js and data/boss-phases.json precached. SAVE_VERSION 9.
 // v94b: evening batch stacked on v94a (side quests, minion crits, rune rework part 2, UI/map/menu, world depth, visuals, VFX, elite modifiers). New v94b modules and data/elite-mods.json precached. SAVE_VERSION 9.
 // v94a: morning polish batch stacked on v93z (Reed Caller Cinder Staff, skill books disabled behind flag with saved books preserved, item box affix inline flow + shortened Life Stolen boss cap + Upgrades left fit, unlocked set piece salvage + concise salvage helper). SAVE_VERSION 9.
 // v93z: iOS save reliability + urgent playability bundle (first-tap item card, summon leash/LOS/recall-rally & Whistle hero-pulse, dual-ring compare & red LOSE/off-class lines, Vetch vendor list, skill popup flash & blue Energy tag, slower gear durability decay).
@@ -446,6 +447,9 @@ self.addEventListener('install', (event) => {
     './js/ab-uniqueart.js',
     './js/ab-worngear.js',
     './data/elite-mods.json',
+    './js/ab-bossphases.js',
+    './js/ab-vibrant.js',
+    './data/boss-phases.json',
     './js/ab-consume.js',
     './js/ab-compare.js',
     './js/ab-uroll.js',
