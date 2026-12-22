@@ -42,7 +42,9 @@
     "areaOfEffect",
     "blockChance",
     "damageReduction",
-    "physicalDamageReduction"
+    "physicalDamageReduction",
+    "minionLife",
+    "elementalPenetration"
   ],
   "attributeStats": [
     "strength",
@@ -338,7 +340,7 @@
       "A hidden affix opens, themed to what the item does.",
       "Its signature effect is 50% stronger. It starts to hunger.",
       "It grows into its power (item power up again).",
-      "It moves on its own: Mimic Strike."
+      "Awakened signature: adapts to weapon or slot."
     ],
     "runewordMaxStage": 3,
     "bestAffixBonus": 0.2,
@@ -509,7 +511,7 @@
       "cardFoldTagBest": "awake +{pct}%",
       "cardFoldTagTheme": "awake {theme}",
       "cardFoldTagBoth": "awake +{pct}%, {theme}",
-      "cardMimic": "Mimic Strike: every {every}s, {pct}% weapon damage ({n} {element}).",
+      "cardMimic": "Mimic Strike: every {every}s, cleaves ({range}t) for {pct}% weapon dmg ({n} {element}).",
       "cardFoldBest": "best line +{pct}%",
       "cardFoldTheme": "{theme} line",
       "cardFoldLeash": "held-back bonus x{n}",
@@ -522,7 +524,11 @@
       "rewardRow": "Stage {n} · {name}: {line}",
       "rewardStat": "→ {stat}",
       "rewardPower": "all its lines grow x{ratio} (item power x{from} → x{to})",
-      "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power for its slot; v88g: attributes ignore stage power and the stage 2 themed affix scales like a stage 0 rolled affix). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number."
+      "rewardAbout": "v88f (Scott pt982u): each stage line also shows the real number it gives THIS item, scaled the way the sheet scales it at that stage (item level x rank x stage power for its slot; v88g: attributes ignore stage power and the stage 2 themed affix scales like a stage 0 rolled affix). Stage 1 = the best affix +20%, stage 2 = the themed hidden affix, stage 4 = the item-power jump shown as a ratio. Stage 3 (signature effect +50%) and stage 5 (Mimic Strike) have no flat number.",
+      "cardMimicCaster": "Mimic Echo: every {every}s, ranged bolt ({range}t, {splash}t splash) for {n} {element}.",
+      "cardMimicSummon": "Mimic Rally: every {every}s, {n} {element} pulse ({range}t) & minions +{rallyPct}% dmg/spd ({rallyDur}s).",
+      "cardMimicRanged": "Mimic Volley: every {every}s, hits {targets} foes ({range}t) for {pct}% weapon dmg ({n} {element}).",
+      "cardMimicWard": "Mimic Aegis: every {every}s, +{ward} ward ({wardDur}s) & {n} {element} nova ({range}t)."
     },
     "stagePowerBySlot": {
       "about": "v88g (Scott t1014u): flatter awaken curve, split by slot. Weapons rise less because the weapon line multiplies every hit. Index = active stage 0-5.",
@@ -543,7 +549,77 @@
         2
       ]
     },
-    "stagePowerNote": "v88g: fallback only; the live curve is stagePowerBySlot (weapon / default). v84q-v88f was [1.0,1.3,1.7,2.3,3.1,4.3]."
+    "stagePowerNote": "v88g: fallback only; the live curve is stagePowerBySlot (weapon / default). v84q-v88f was [1.0,1.3,1.7,2.3,3.1,4.3].",
+    "mimicVariants": {
+      "caster": {
+        "name": "Mimic Echo",
+        "everySec": 6,
+        "range": 10,
+        "splash": 1.8,
+        "spellMul": 5.5,
+        "fx": {
+          "radius": 1.6,
+          "t": 0.45,
+          "color": "#7cc8ff"
+        },
+        "weaponPct": 2.3
+      },
+      "summon": {
+        "name": "Mimic Rally",
+        "everySec": 8,
+        "range": 11,
+        "splash": 2.2,
+        "spellMul": 4.5,
+        "rallyDur": 3,
+        "rallyDmg": 0.2,
+        "rallyAps": 0.2,
+        "fx": {
+          "radius": 2,
+          "t": 0.45,
+          "color": "#7ee8b2"
+        },
+        "weaponPct": 1.9
+      },
+      "ranged": {
+        "name": "Mimic Volley",
+        "everySec": 7,
+        "range": 10,
+        "targets": 2,
+        "weaponPct": 2.8,
+        "fx": {
+          "radius": 1.1,
+          "t": 0.4,
+          "color": "#ffd166"
+        }
+      },
+      "melee": {
+        "name": "Mimic Strike",
+        "everySec": 8,
+        "range": 5,
+        "splash": 1.5,
+        "weaponPct": 3.2,
+        "fx": {
+          "radius": 1.4,
+          "t": 0.4,
+          "color": "#ff6a3c"
+        }
+      },
+      "ward": {
+        "name": "Mimic Aegis",
+        "everySec": 8,
+        "range": 6,
+        "wardPct": 12,
+        "wardDur": 4,
+        "lifeDmgPct": 6,
+        "spellMul": 0.45,
+        "weaponPct": 2,
+        "fx": {
+          "radius": 2.2,
+          "t": 0.45,
+          "color": "#d7b4ff"
+        }
+      }
+    }
   },
   "endgame": {
     "riftTierHp": 1.16,
@@ -825,7 +901,8 @@
       "rankUp": 0,
       "rankUpFail": 0,
       "punch": 3,
-      "seal": 1
+      "seal": 1,
+      "swapElement": 2
     },
     "temperFoot": "Each action except Rank Up spends Temper from the item; at 0 it is Spent. Rank Up costs no Temper and adds Temper on a success.",
     "hone": {
@@ -1434,12 +1511,13 @@
     },
     "signatures": {
       "ashbrand": {
-        "name": "Brand Strike",
-        "type": "hit_burst",
+        "name": "Resonant Chain",
+        "type": "rw_chain_pulse",
         "chance": 25,
-        "damage": 18,
-        "element": "fire",
-        "radius": 1.2
+        "targets": 2,
+        "radius": 3.5,
+        "damage": 22,
+        "cd": 1.2
       },
       "hearthwall": {
         "name": "Ember Ward",
@@ -1450,16 +1528,21 @@
         "duration": 6
       },
       "glasspath": {
-        "name": "Glass Step",
-        "type": "haste_on_kill",
-        "move": 10,
+        "name": "Quicksilver",
+        "type": "rw_kill_surge",
+        "cdCut": 0.6,
         "ias": 10,
-        "duration": 3
+        "fcr": 10,
+        "move": 12,
+        "duration": 3.5
       },
       "coalfire": {
-        "name": "Coal Heart",
-        "type": "crit_ignite",
-        "damage": 24
+        "name": "Twin Cast",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 55,
+        "mana": 12,
+        "cd": 1.2
       },
       "reedwalk": {
         "name": "Reed Wake",
@@ -1481,16 +1564,25 @@
         "duration": 6
       },
       "lantern_oath": {
-        "name": "Lamp Light",
-        "type": "life_on_hit",
-        "heal": 5
+        "name": "Bulwark Pulse",
+        "type": "rw_ward_strike",
+        "absorb": 45,
+        "absorbMax": 135,
+        "move": 8,
+        "duration": 5,
+        "every": 4,
+        "radius": 2.8,
+        "damage": 34,
+        "cd": 1.5
       },
       "rootking": {
-        "name": "Root Rot",
-        "type": "execute",
-        "hpPct": 30,
-        "damage": 26,
-        "element": "poison"
+        "name": "Pack Frenzy",
+        "type": "rw_minion_frenzy",
+        "minionDmg": 25,
+        "minionAps": 20,
+        "duration": 4,
+        "damage": 28,
+        "cd": 2.5
       },
       "saltedge": {
         "name": "Salt Spray",
@@ -1500,11 +1592,12 @@
         "element": "cold"
       },
       "bellnote": {
-        "name": "Bell Peal",
-        "type": "nth_strike",
-        "every": 5,
-        "damage": 20,
-        "element": "lightning"
+        "name": "Echoing Note",
+        "type": "rw_echo",
+        "every": 4,
+        "pct": 45,
+        "mana": 8,
+        "cd": 1.2
       },
       "palestep": {
         "name": "Pale Step",
@@ -1512,11 +1605,13 @@
         "duration": 1.5
       },
       "maelbank": {
-        "name": "Banked Fire",
-        "type": "kill_explode",
-        "damage": 30,
-        "element": "fire",
-        "radius": 1.6
+        "name": "Surge Reset",
+        "type": "rw_kill_surge",
+        "cdCut": 1,
+        "ias": 14,
+        "fcr": 14,
+        "move": 14,
+        "duration": 4
       },
       "emberwake": {
         "name": "Ember Wake",
@@ -1532,12 +1627,12 @@
         "mana": 10
       },
       "kilnheart": {
-        "name": "Kiln Heart",
-        "type": "hit_burst",
-        "chance": 35,
-        "damage": 40,
-        "element": "fire",
-        "radius": 1.6
+        "name": "Elder Echo",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 75,
+        "mana": 18,
+        "cd": 1
       },
       "ashen_vow": {
         "name": "Vow of Ash",
@@ -1547,11 +1642,14 @@
         "radius": 1.6
       },
       "last_ember": {
-        "name": "Last Ember",
-        "type": "kill_explode",
-        "damage": 60,
-        "element": "fire",
-        "radius": 2
+        "name": "Elder Convergence",
+        "type": "rw_chain_pulse",
+        "chance": 35,
+        "targets": 4,
+        "radius": 4.5,
+        "damage": 56,
+        "cdCut": 0.4,
+        "cd": 1
       }
     },
     "firstWord": {
@@ -1585,7 +1683,13 @@
       "low": "Low",
       "mid": "Mid",
       "high": "High · Elder"
-    }
+    },
+    "bandDropFrom": {
+      "low": 1,
+      "mid": 24,
+      "high": 42
+    },
+    "bandDropFromAbout": "v94b flat-rune rework: new flat stat / elemental runes (dropBands:true) join monster, boss and shop rune pools only from this monster level for their tierBand. Low 1 = same as An/Cal; Mid 24; High 42 (Elder boss pool from bossElderFromMlvl 44)."
   },
   "bench": {
     "about": "v84q1: list icons on the Bench (Awaken, Salvage) match the compact doll slot for that item (weapon/offhand 58x116, armor 92x116, others 58x56). Forge/Sockets picker buttons use the same widths and a slightly shorter tall size (88px) so the tab's actions still fit on phone landscape. Stage art and rarity glow still draw. Sizes in px.",

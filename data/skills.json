@@ -485,7 +485,7 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "Call a small glass servant (marks front foe as Prey: +6% damage per stack, max 3). At max summons, recalls all Glasslings to you, heals them, and grants +30% damage and +25% attack speed for 4s.",
+    "about": "Call a small glass servant (marks front foe as Prey: +6% damage per stack, max 3). At max summons, your Glasslings heal 10% of their missing life, gain +30% damage and +25% attack speed for 4s, and focus the strongest enemy within 11 tiles of you.",
     "notes": [
       "Prey lasts {sig.sec}s.",
       "Calls a glassling",
@@ -501,7 +501,9 @@
       "sigApply": 1,
       "rallyDur": 4,
       "rallyDmgPct": 30,
-      "rallyApsPct": 25
+      "rallyApsPct": 25,
+      "rallyHealPct": 10,
+      "rallyRange": 11
     },
     "kotoPolish": true
   },
@@ -563,7 +565,7 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "Call a pale wisp that stays behind you and throws salt sparks (marks front foe as Prey). At max summons, recalls all Salt Wisps to you, heals them, and grants +30% damage and +25% attack speed for 4s.",
+    "about": "Call a pale wisp that stays behind you and throws salt sparks (marks front foe as Prey). At max summons, your Salt Wisps heal 10% of their missing life, gain +30% damage and +25% attack speed for 4s, and focus the strongest enemy within 11 tiles of you.",
     "notes": [
       "Second Voice increases its damage too.",
       "This marks the foe in front of you as Prey."
@@ -578,13 +580,15 @@
       "sigApply": 1,
       "rallyDur": 4,
       "rallyDmgPct": 30,
-      "rallyApsPct": 25
+      "rallyApsPct": 25,
+      "rallyHealPct": 10,
+      "rallyRange": 11
     },
     "kotoPolish": true
   },
   {
     "id": "chorus",
-    "name": "Chorus",
+    "name": "Resonance Chime",
     "branch": "call",
     "type": "active",
     "reqLevel": 8,
@@ -599,32 +603,34 @@
       16,
       0.4
     ],
-    "cooldown": 7,
-    "behavior": "command",
-    "damageKind": "spell",
+    "cooldown": 6,
+    "behavior": "tree_chime",
+    "damageKind": "buff",
     "usesWeapon": false,
     "scaleStats": [
       "energy"
     ],
-    "scaleVia": [
-      "skillMul"
-    ],
-    "about": "Every servant you have deals cold damage to enemies near them.",
+    "scaleVia": [],
+    "about": "Call a non-attacking spectral chime for 16s (+1s per kill) pulsing a 6.5-tile aura: +12% Attack & Cast Speed, +10% Damage Reduction, and +10% Elemental Penetration (+0.4% speed, +0.3% DR up to 16%, +0.4% pen per rank). Recast while active to sacrifice your lowest-life servant, overcharging the rest and extending timers by +5s.",
     "notes": [
-      "Undertow increases the cold damage.",
-      "This marks every foe it hits as Prey."
+      "Max 1 Resonance Chime. Orbits near you and never attacks enemies.",
+      "Nearby servants also gain the Attack Speed and Damage Reduction aura."
     ],
     "params": {
-      "radius": 2.1,
-      "cold": [
-        6,
-        10,
-        1.6,
-        2
-      ],
-      "sigApply": 1
+      "duration": 16,
+      "killExtSec": 1,
+      "radius": 6.5,
+      "speedPct": 12,
+      "speedPerRank": 0.4,
+      "drPct": 10,
+      "drPerRank": 0.3,
+      "drCap": 16,
+      "penPct": 10,
+      "penPerRank": 0.4,
+      "sacExtendSec": 5
     },
-    "kotoPolish": true
+    "kotoPolish": true,
+    "v94b": "N-CallTreeDiversity (Scott t2026u): pure buff-bot support summon + recast-to-sacrifice synergy."
   },
   {
     "id": "reed_bolt",
@@ -868,7 +874,7 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "Call a sturdy lantern-bearer that holds the front. At max summons, recalls all Lantern-Bearers to you, heals them, and grants +30% damage and +25% attack speed for 4s.",
+    "about": "Call a sturdy lantern-bearer that holds the front. At max summons, your Lantern-Bearers heal 10% of their missing life, gain +30% damage and +25% attack speed for 4s, and focus the strongest enemy within 11 tiles of you.",
     "notes": [
       "Keeper's Knot adds to its life."
     ],
@@ -880,7 +886,9 @@
       ],
       "rallyDur": 4,
       "rallyDmgPct": 30,
-      "rallyApsPct": 25
+      "rallyApsPct": 25,
+      "rallyHealPct": 10,
+      "rallyRange": 11
     }
   },
   {
@@ -1809,7 +1817,7 @@
     "scaleVia": [],
     "about": "Your lightning skills deal more damage.",
     "notes": [
-      "Adds lightning damage to Bell Note, Peal, and Counterpoint.",
+      "Adds flat lightning damage to all your lightning skills.",
       "Ringing foes take +1% more damage from you per stack."
     ],
     "params": {
@@ -2099,7 +2107,7 @@
     "scaleVia": [],
     "about": "You recover Focus faster, and you cast more quickly.",
     "notes": [
-      "Cast speed shortens cooldowns. Focus regeneration helps you afford Peal.",
+      "Cast speed speeds up spell generators and cast animations. Focus regeneration helps you afford Peal.",
       "Drained lasts 2 seconds longer."
     ],
     "params": {
@@ -2318,14 +2326,15 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "Your servant cap rises with each rank.",
+    "about": "Raises your servant cap by +0.15 and extends temporary summon durations by +0.2s per rank.",
     "notes": [
-      "Adds to the cap from Second Voice. It does not raise their damage by itself."
+      "Stacks with Second Voice cap and extends Glass Shards, Glass Amalgam, Resonance Chime, and The Mere Giant."
     ],
     "params": {
       "perRank": {
         "maxMinions": 0.15
-      }
+      },
+      "tempDurPerRank": 0.2
     }
   },
   {
@@ -2343,7 +2352,7 @@
     "scaleVia": [],
     "about": "Your cold skills deal extra cold damage.",
     "notes": [
-      "Adds flat cold damage to Reed Bolt, Tide Ring, and Chorus.",
+      "Adds flat cold damage to all your cold skills.",
       "Rimed foes take +1% more damage from you per stack."
     ],
     "params": {

@@ -262,7 +262,7 @@
       "reqStr": 8,
       "reqDex": 22,
       "dur": 24,
-      "maxSockets": 3,
+      "maxSockets": 4,
       "ranged": true
     },
     {
@@ -1105,6 +1105,56 @@
         "manaRegen": 0.6
       },
       "about": "v94a: universal caster off-hand, endgame tier. Pairs with the Spire Wand."
+    },
+    {
+      "id": "ashwood_staff",
+      "name": "Ashwood Staff",
+      "slot": "weapon",
+      "kind": "staff",
+      "hands": 2,
+      "w": 2,
+      "h": 4,
+      "ilvl": 18,
+      "reqLevel": 18,
+      "reqStr": 0,
+      "reqDex": 0,
+      "dmg": [
+        10,
+        18
+      ],
+      "aps": 1.05,
+      "range": 1.4,
+      "dur": 44,
+      "maxSockets": 4,
+      "implicit": {
+        "energy": 10,
+        "elementalDamagePercent": 18
+      }
+    },
+    {
+      "id": "spire_staff",
+      "name": "Spire Staff",
+      "slot": "weapon",
+      "kind": "staff",
+      "hands": 2,
+      "w": 2,
+      "h": 4,
+      "ilvl": 36,
+      "reqLevel": 36,
+      "reqStr": 0,
+      "reqDex": 0,
+      "dmg": [
+        18,
+        30
+      ],
+      "aps": 1.08,
+      "range": 1.45,
+      "dur": 52,
+      "maxSockets": 4,
+      "implicit": {
+        "energy": 16,
+        "elementalDamagePercent": 28
+      }
     }
   ],
   "affixNames": {
@@ -1523,15 +1573,15 @@
       "baseId": "cloth_hood",
       "qlvl": 5,
       "mods": {
-        "mana": 18,
+        "castSpeed": 8,
         "fireResist": 12,
         "magicFind": 8,
         "energy": 3
       },
       "ranges": {
-        "mana": [
-          15,
-          21
+        "castSpeed": [
+          7,
+          9
         ],
         "fireResist": [
           10,
@@ -1742,7 +1792,7 @@
       "qlvl": 7,
       "mods": {
         "energy": 8,
-        "mana": 24,
+        "cooldownReduction": 6,
         "lightningDamage": [
           3,
           8
@@ -1757,9 +1807,9 @@
           7,
           9
         ],
-        "mana": [
-          20,
-          28
+        "cooldownReduction": [
+          5,
+          7
         ],
         "lightningDamage": [
           [
@@ -2071,15 +2121,15 @@
       "baseId": "cord_amulet",
       "qlvl": 12,
       "mods": {
-        "mana": 26,
+        "castSpeed": 8,
         "coldResist": 16,
         "energy": 5,
         "magicFind": 10
       },
       "ranges": {
-        "mana": [
-          22,
-          30
+        "castSpeed": [
+          7,
+          9
         ],
         "coldResist": [
           13,
@@ -2398,7 +2448,7 @@
           "ash_strike": 2,
           "cinder_spark": 1
         },
-        "fireDamagePercent": 12
+        "fireDamagePercent": 18
       },
       "ranges": {
         "enhancedDamage": [
@@ -2416,8 +2466,8 @@
           ]
         ],
         "fireDamagePercent": [
-          10,
-          14
+          15,
+          21
         ]
       },
       "flavor": "The brand it leaves does not wash off. It was made for Searing Brand.",
@@ -2432,7 +2482,8 @@
       "capstone": {
         "type": "crit_ignite",
         "damage": 24
-      }
+      },
+      "elemLocked": true
     },
     {
       "id": "callers_cord",
@@ -2440,7 +2491,7 @@
       "baseId": "rope_belt",
       "qlvl": 16,
       "mods": {
-        "mana": 30,
+        "minionDamagePercent": 12,
         "coldDamage": [
           4,
           8
@@ -2452,9 +2503,9 @@
         "manaRegen": 1.4
       },
       "ranges": {
-        "mana": [
-          25,
-          35
+        "minionDamagePercent": [
+          10,
+          14
         ],
         "coldDamage": [
           [
@@ -2467,7 +2518,7 @@
           ]
         ]
       },
-      "flavor": "Tied while the glass was still wet. More Focus, and stronger bolts.",
+      "flavor": "Tied while the glass was still wet. Quicker servants, and stronger bolts.",
       "baseRarity": "epic",
       "effect": {
         "type": "mana_on_kill",
@@ -2542,7 +2593,7 @@
         "allSkills": 1,
         "allResist": 12,
         "life": 20,
-        "mana": 20
+        "cooldownReduction": 6
       },
       "ranges": {
         "allResist": [
@@ -2553,9 +2604,9 @@
           17,
           23
         ],
-        "mana": [
-          17,
-          23
+        "cooldownReduction": [
+          5,
+          7
         ]
       },
       "flavor": "One rank in every skill you have. The kiln does not get a vote.",
@@ -2630,7 +2681,7 @@
           "peal": 1
         },
         "castSpeed": 12,
-        "mana": 24
+        "cooldownReduction": 6
       },
       "ranges": {
         "lightningDamage": [
@@ -2647,9 +2698,9 @@
           10,
           14
         ],
-        "mana": [
-          20,
-          28
+        "cooldownReduction": [
+          5,
+          7
         ]
       },
       "flavor": "Wrapped, then unwrapped. The note is yours now.",
@@ -2765,21 +2816,21 @@
       "baseId": "copper_ring",
       "qlvl": 7,
       "mods": {
-        "mana": 16,
-        "fireDamagePercent": 10,
+        "castSpeed": 8,
+        "fireDamagePercent": 16,
         "energy": 8,
         "skills": {
           "cinder_spark": 1
         }
       },
       "ranges": {
-        "mana": [
-          13,
-          19
+        "castSpeed": [
+          7,
+          9
         ],
         "fireDamagePercent": [
-          8,
-          12
+          13,
+          19
         ],
         "energy": [
           6,
@@ -2798,7 +2849,8 @@
         "damage": 14,
         "element": "fire",
         "radius": 1.1
-      }
+      },
+      "elemLocked": true
     },
     {
       "id": "coalcaller_staff",
@@ -2842,7 +2894,7 @@
       "qlvl": 14,
       "mods": {
         "energy": 10,
-        "mana": 30,
+        "fireDamagePercent": 16,
         "fireResist": 15,
         "skills": {
           "cinder_bloom": 2
@@ -2853,9 +2905,9 @@
           8,
           12
         ],
-        "mana": [
-          25,
-          35
+        "fireDamagePercent": [
+          13,
+          19
         ],
         "fireResist": [
           12,
@@ -2876,7 +2928,8 @@
         "duration": 6
       },
       "ember": true,
-      "kotoPolish": true
+      "kotoPolish": true,
+      "elemLocked": true
     },
     {
       "id": "clinker_mitts",
@@ -2886,7 +2939,7 @@
       "mods": {
         "energy": 10,
         "castSpeed": 10,
-        "fireDamagePercent": 10
+        "fireDamagePercent": 16
       },
       "ranges": {
         "energy": [
@@ -2898,8 +2951,8 @@
           12
         ],
         "fireDamagePercent": [
-          8,
-          12
+          13,
+          19
         ]
       },
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
@@ -2917,7 +2970,8 @@
         "radius": 1.2
       },
       "ember": true,
-      "kotoPolish": true
+      "kotoPolish": true,
+      "elemLocked": true
     },
     {
       "id": "brine_board",
@@ -2965,7 +3019,7 @@
       "baseId": "hide_coat",
       "qlvl": 20,
       "mods": {
-        "mana": 28,
+        "minionDamagePercent": 12,
         "coldDamage": [
           3,
           8
@@ -2975,9 +3029,9 @@
         }
       },
       "ranges": {
-        "mana": [
-          23,
-          33
+        "minionDamagePercent": [
+          10,
+          14
         ],
         "coldDamage": [
           [
@@ -3181,7 +3235,7 @@
           16
         ],
         "castSpeed": 10,
-        "mana": 20,
+        "cooldownReduction": 6,
         "skills": {
           "counterpoint": 2,
           "thunder_toll": 1
@@ -3202,9 +3256,9 @@
           8,
           12
         ],
-        "mana": [
-          17,
-          23
+        "cooldownReduction": [
+          5,
+          7
         ]
       },
       "flavor": "A note cut into the stair and then pulled back out. It still rings.",
@@ -3279,14 +3333,14 @@
       "qlvl": 40,
       "riftOnly": true,
       "mods": {
-        "mana": 30,
+        "cooldownReduction": 6,
         "allResist": 12,
         "life": 20
       },
       "ranges": {
-        "mana": [
-          25,
-          35
+        "cooldownReduction": [
+          5,
+          7
         ],
         "allResist": [
           10,
@@ -3324,7 +3378,7 @@
           14
         ],
         "energy": 12,
-        "mana": 18,
+        "coldDamagePercent": 16,
         "moveSpeed": 8
       },
       "ranges": {
@@ -3342,9 +3396,9 @@
           10,
           14
         ],
-        "mana": [
-          15,
-          21
+        "coldDamagePercent": [
+          13,
+          19
         ],
         "moveSpeed": [
           7,
@@ -3362,7 +3416,8 @@
         "hpPct": 30,
         "damage": 22,
         "element": "cold"
-      }
+      },
+      "elemLocked": true
     },
     {
       "id": "kilntooth",
@@ -3466,7 +3521,7 @@
       "qlvl": 22,
       "mods": {
         "energy": 11,
-        "coldDamagePercent": 22,
+        "coldDamagePercent": 24,
         "castSpeed": 12,
         "skills": {
           "whistle": 2,
@@ -3479,8 +3534,8 @@
           13
         ],
         "coldDamagePercent": [
-          18,
-          26
+          20,
+          28
         ],
         "castSpeed": [
           10,
@@ -3500,7 +3555,8 @@
         "element": "cold",
         "chains": 2,
         "radius": 2.4
-      }
+      },
+      "elemLocked": true
     },
     {
       "id": "pyre_reed",
@@ -3509,24 +3565,24 @@
       "qlvl": 24,
       "mods": {
         "energy": 12,
-        "coldDamagePercent": 16,
         "minionDamagePercent": 18,
         "skills": {
           "glassling": 2
-        }
+        },
+        "elementalDamagePercent": 16
       },
       "ranges": {
         "energy": [
           10,
           14
         ],
-        "coldDamagePercent": [
-          13,
-          19
-        ],
         "minionDamagePercent": [
           15,
           21
+        ],
+        "elementalDamagePercent": [
+          13,
+          19
         ]
       },
       "flavor": "Kiln-dipped reed. Your Glasslings burn fast and leave ash.",
@@ -3594,7 +3650,7 @@
       "qlvl": 34,
       "mods": {
         "energy": 15,
-        "lightningDamagePercent": 24,
+        "lightningDamagePercent": 26,
         "castSpeed": 15,
         "skills": {
           "bell_note": 2,
@@ -3607,8 +3663,8 @@
           18
         ],
         "lightningDamagePercent": [
-          20,
-          28
+          22,
+          30
         ],
         "castSpeed": [
           12,
@@ -3628,7 +3684,8 @@
       "capstone": {
         "type": "mana_on_kill",
         "mana": 16
-      }
+      },
+      "elemLocked": true
     },
     {
       "id": "choirglass_orb",
@@ -3838,8 +3895,8 @@
       },
       "allowDupes": {
         "enabled": true,
-        "bonusCount": 3,
-        "dupeWeight": 4.0,
+        "bonusCount": 4,
+        "dupeWeight": 4,
         "dupePool": [
           "life",
           "vit"
@@ -3876,8 +3933,8 @@
       },
       "allowDupes": {
         "enabled": true,
-        "bonusCount": 3,
-        "dupeWeight": 4.0,
+        "bonusCount": 4,
+        "dupeWeight": 4,
         "dupePool": [
           "crit",
           "critdmg",
@@ -3914,9 +3971,9 @@
         "slots": 2,
         "stat": "physicalDamageReduction",
         "group": "physdr",
-        "mult": 1.85,
+        "mult": 2.3,
         "rollMin": 0.85,
-        "rollMax": 1.0,
+        "rollMax": 1,
         "tag": "2×",
         "extraSlots": 1
       },
@@ -3950,9 +4007,9 @@
           "allResist",
           "critDamage"
         ],
-        "mult": 1.9,
+        "mult": 2.35,
         "rollMin": 0.85,
-        "rollMax": 1.0,
+        "rollMax": 1,
         "tag": "2×",
         "extraSlots": 1
       },
@@ -3983,15 +4040,15 @@
         "slots": 2,
         "stat": "elementalDamagePercent",
         "group": "elempct",
-        "mult": 1.9,
+        "mult": 2.35,
         "rollMin": 0.85,
-        "rollMax": 1.0,
+        "rollMax": 1,
         "tag": "2×"
       },
       "allowDupes": {
         "enabled": true,
-        "bonusCount": 2,
-        "dupeWeight": 4.0,
+        "bonusCount": 3,
+        "dupeWeight": 4,
         "dupePool": [
           "elempct",
           "crit",
@@ -4136,11 +4193,12 @@
       "qlvl": 14,
       "mods": {
         "coldResist": 12,
-        "mana": 14,
+        "coldDamagePercent": 14,
         "magicFind": 8
       },
       "flavor": "A ring that wants to ring. The wrapping is the only reason it does not.",
-      "baseRarity": "epic"
+      "baseRarity": "epic",
+      "elemLocked": true
     },
     {
       "id": "bell_cord",
@@ -4193,7 +4251,7 @@
       "setId": "orchard_lamp",
       "qlvl": 12,
       "mods": {
-        "mana": 16,
+        "castSpeed": 6,
         "poisonResist": 8,
         "energy": 3
       },
@@ -4322,9 +4380,9 @@
         },
         {
           "count": 3,
-          "text": "+12% fire damage, +1 to Searing Brand",
+          "text": "+18% fire damage, +1 to Searing Brand",
           "mods": {
-            "fireDamagePercent": 12,
+            "fireDamagePercent": 18,
             "skills": {
               "ash_strike": 1
             }
@@ -4393,9 +4451,9 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+18 Focus, +12 poison resist, +1 Focus regen",
+          "text": "+6% Faster Cast Rate, +12 poison resist, +1 Focus regen",
           "mods": {
-            "mana": 18,
+            "castSpeed": 6,
             "poisonResist": 12,
             "manaRegen": 1
           }
@@ -4440,10 +4498,10 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+18 cold resist, +20 Focus, +1 to all skills",
+          "text": "+18 cold resist, +14% cold damage, +1 to all skills",
           "mods": {
             "coldResist": 18,
-            "mana": 20,
+            "coldDamagePercent": 14,
             "allSkills": 1
           }
         }
@@ -4699,7 +4757,8 @@
     "damageReduction": "dr",
     "physicalDamageReduction": "physDR",
     "lifeOnKill": "lifeOnKill",
-    "manaOnKill": "manaOnKill"
+    "manaOnKill": "manaOnKill",
+    "elementalPenetration": "elemPen"
   },
   "rangeIds": {
     "fireDamage": [
@@ -5502,6 +5561,22 @@
       }
     },
     {
+      "id": "glacial",
+      "name": "Glacial",
+      "level": 12,
+      "tier": 5,
+      "group": "cold",
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "coldDamage": [
+          7,
+          15
+        ]
+      }
+    },
+    {
       "id": "charged",
       "name": "Charged",
       "group": "light",
@@ -5514,6 +5589,22 @@
         "lightningDamage": [
           1,
           11
+        ]
+      }
+    },
+    {
+      "id": "arcing",
+      "name": "Arcing",
+      "level": 13,
+      "tier": 5,
+      "group": "light",
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "lightningDamage": [
+          3,
+          21
         ]
       }
     },
@@ -6818,7 +6909,7 @@
       "lifeOnKill": "+{v} Life per Kill",
       "manaOnKill": "+{v} Focus per Kill",
       "minionDamagePercent": "+{v}% Minion Damage",
-      "minionLife": "+{v} to Minion Life",
+      "minionLife": "+{v}% Minion Life",
       "maxMinions": "+{v} to the Minion Cap"
     },
     "compareLabels": {

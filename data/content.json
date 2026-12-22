@@ -881,7 +881,8 @@
       },
       "tierBand": "low",
       "reqLevel": 1,
-      "dropMinMlvl": 1
+      "dropMinMlvl": 1,
+      "upgradeTo": "bri"
     },
     {
       "id": "bri",
@@ -892,7 +893,8 @@
       },
       "tierBand": "low",
       "reqLevel": 2,
-      "dropMinMlvl": 1
+      "dropMinMlvl": 1,
+      "upgradeTo": "cal"
     },
     {
       "id": "cal",
@@ -906,7 +908,8 @@
       },
       "tierBand": "low",
       "reqLevel": 6,
-      "dropMinMlvl": 4
+      "dropMinMlvl": 4,
+      "upgradeTo": "dor"
     },
     {
       "id": "dor",
@@ -917,7 +920,8 @@
       },
       "tierBand": "low",
       "reqLevel": 12,
-      "dropMinMlvl": 8
+      "dropMinMlvl": 8,
+      "upgradeTo": "fen"
     },
     {
       "id": "fen",
@@ -928,7 +932,8 @@
       },
       "tierBand": "mid",
       "reqLevel": 18,
-      "dropMinMlvl": 14
+      "dropMinMlvl": 14,
+      "upgradeTo": "gar"
     },
     {
       "id": "gar",
@@ -940,7 +945,8 @@
       },
       "tierBand": "mid",
       "reqLevel": 22,
-      "dropMinMlvl": 18
+      "dropMinMlvl": 18,
+      "upgradeTo": "hal"
     },
     {
       "id": "hal",
@@ -951,7 +957,8 @@
       },
       "tierBand": "mid",
       "reqLevel": 28,
-      "dropMinMlvl": 24
+      "dropMinMlvl": 24,
+      "upgradeTo": "ix"
     },
     {
       "id": "ix",
@@ -963,7 +970,8 @@
       },
       "tierBand": "mid",
       "reqLevel": 34,
-      "dropMinMlvl": 30
+      "dropMinMlvl": 30,
+      "upgradeTo": "kel"
     },
     {
       "id": "kel",
@@ -976,7 +984,8 @@
       },
       "tierBand": "high",
       "reqLevel": 40,
-      "dropMinMlvl": 40
+      "dropMinMlvl": 40,
+      "upgradeTo": "mor"
     },
     {
       "id": "mor",
@@ -989,7 +998,8 @@
       },
       "tierBand": "high",
       "reqLevel": 44,
-      "dropMinMlvl": 42
+      "dropMinMlvl": 42,
+      "upgradeTo": "ost"
     },
     {
       "id": "ost",
@@ -1005,7 +1015,8 @@
       },
       "tierBand": "high",
       "reqLevel": 47,
-      "dropMinMlvl": 44
+      "dropMinMlvl": 44,
+      "upgradeTo": "vael"
     },
     {
       "id": "vael",
@@ -1018,7 +1029,379 @@
       },
       "tierBand": "high",
       "reqLevel": 50,
-      "dropMinMlvl": 46
+      "dropMinMlvl": 46,
+      "upgradeTo": null
+    },
+    {
+      "id": "ira",
+      "name": "Ira",
+      "tier": 2,
+      "mods": {
+        "dexterity": 3
+      },
+      "tierBand": "low",
+      "reqLevel": 2,
+      "dropMinMlvl": 1,
+      "dropWeight": 0.2,
+      "family": "dex",
+      "upgradeTo": "lys",
+      "dropBands": true
+    },
+    {
+      "id": "sol",
+      "name": "Sol",
+      "tier": 2,
+      "mods": {
+        "vitality": 3
+      },
+      "tierBand": "low",
+      "reqLevel": 2,
+      "dropMinMlvl": 1,
+      "dropWeight": 0.2,
+      "family": "vit",
+      "upgradeTo": "oren",
+      "dropBands": true
+    },
+    {
+      "id": "wen",
+      "name": "Wen",
+      "tier": 2,
+      "mods": {
+        "energy": 3
+      },
+      "tierBand": "low",
+      "reqLevel": 2,
+      "dropMinMlvl": 1,
+      "dropWeight": 0.2,
+      "family": "ene",
+      "upgradeTo": "quin",
+      "dropBands": true
+    },
+    {
+      "id": "niv",
+      "name": "Niv",
+      "tier": 3,
+      "mods": {
+        "coldDamage": [
+          1,
+          3
+        ]
+      },
+      "tierBand": "low",
+      "reqLevel": 6,
+      "dropMinMlvl": 4,
+      "dropWeight": 0.2,
+      "family": "cold",
+      "upgradeTo": "rime",
+      "dropBands": true
+    },
+    {
+      "id": "ryn",
+      "name": "Ryn",
+      "tier": 3,
+      "mods": {
+        "lightningDamage": [
+          1,
+          6
+        ]
+      },
+      "tierBand": "low",
+      "reqLevel": 6,
+      "dropMinMlvl": 4,
+      "dropWeight": 0.2,
+      "family": "light",
+      "upgradeTo": "jolt",
+      "dropBands": true
+    },
+    {
+      "id": "thal",
+      "name": "Thal",
+      "tier": 3,
+      "mods": {
+        "poisonDamage": [
+          2,
+          4
+        ]
+      },
+      "tierBand": "low",
+      "reqLevel": 6,
+      "dropMinMlvl": 4,
+      "dropWeight": 0.2,
+      "family": "poison",
+      "upgradeTo": "blight",
+      "dropBands": true
+    },
+    {
+      "id": "kern",
+      "name": "Kern",
+      "tier": 7,
+      "mods": {
+        "strength": 7
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "str",
+      "upgradeTo": "torr",
+      "dropBands": true
+    },
+    {
+      "id": "lys",
+      "name": "Lys",
+      "tier": 7,
+      "mods": {
+        "dexterity": 7
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "dex",
+      "upgradeTo": "syl",
+      "dropBands": true
+    },
+    {
+      "id": "oren",
+      "name": "Oren",
+      "tier": 7,
+      "mods": {
+        "vitality": 7
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "vit",
+      "upgradeTo": "bran",
+      "dropBands": true
+    },
+    {
+      "id": "quin",
+      "name": "Quin",
+      "tier": 7,
+      "mods": {
+        "energy": 7
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "ene",
+      "upgradeTo": "lume",
+      "dropBands": true
+    },
+    {
+      "id": "ashr",
+      "name": "Ashr",
+      "tier": 7,
+      "mods": {
+        "fireDamage": [
+          6,
+          12
+        ]
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "fire",
+      "upgradeTo": "pyrr",
+      "dropBands": true
+    },
+    {
+      "id": "rime",
+      "name": "Rime",
+      "tier": 7,
+      "mods": {
+        "coldDamage": [
+          5,
+          11
+        ]
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "cold",
+      "upgradeTo": "glac",
+      "dropBands": true
+    },
+    {
+      "id": "jolt",
+      "name": "Jolt",
+      "tier": 7,
+      "mods": {
+        "lightningDamage": [
+          2,
+          18
+        ]
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "light",
+      "upgradeTo": "volt",
+      "dropBands": true
+    },
+    {
+      "id": "blight",
+      "name": "Blight",
+      "tier": 7,
+      "mods": {
+        "poisonDamage": [
+          6,
+          12
+        ]
+      },
+      "tierBand": "mid",
+      "reqLevel": 26,
+      "dropMinMlvl": 24,
+      "dropWeight": 0.22,
+      "family": "poison",
+      "upgradeTo": "vesk",
+      "dropBands": true
+    },
+    {
+      "id": "torr",
+      "name": "Torr",
+      "tier": 12,
+      "mods": {
+        "strength": 12
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "str",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "syl",
+      "name": "Syl",
+      "tier": 12,
+      "mods": {
+        "dexterity": 12
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "dex",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "bran",
+      "name": "Bran",
+      "tier": 12,
+      "mods": {
+        "vitality": 12
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "vit",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "lume",
+      "name": "Lume",
+      "tier": 12,
+      "mods": {
+        "energy": 12
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "ene",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "pyrr",
+      "name": "Pyrr",
+      "tier": 12,
+      "mods": {
+        "fireDamage": [
+          14,
+          28
+        ]
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "fire",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "glac",
+      "name": "Glac",
+      "tier": 12,
+      "mods": {
+        "coldDamage": [
+          12,
+          24
+        ]
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "cold",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "volt",
+      "name": "Volt",
+      "tier": 12,
+      "mods": {
+        "lightningDamage": [
+          5,
+          42
+        ]
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "light",
+      "upgradeTo": null,
+      "dropBands": true
+    },
+    {
+      "id": "vesk",
+      "name": "Vesk",
+      "tier": 12,
+      "mods": {
+        "poisonDamage": [
+          14,
+          28
+        ]
+      },
+      "tierBand": "high",
+      "reqLevel": 45,
+      "dropMinMlvl": 42,
+      "elder": true,
+      "dropWeight": 0.25,
+      "family": "poison",
+      "upgradeTo": null,
+      "dropBands": true
     }
   ],
   "runewords": [
@@ -1034,12 +1417,10 @@
         "weapon"
       ],
       "mods": {
-        "enhancedDamage": 30,
-        "fireDamage": [
-          4,
-          9
-        ],
-        "attackSpeed": 12
+        "enhancedDamage": 24,
+        "elementalDamagePercent": 10,
+        "attackSpeed": 10,
+        "castSpeed": 10
       }
     },
     {
@@ -1071,8 +1452,9 @@
         "weapon"
       ],
       "mods": {
-        "attackSpeed": 18,
-        "attackRating": 40,
+        "attackSpeed": 14,
+        "castSpeed": 14,
+        "moveSpeed": 10,
         "dexterity": 5
       }
     },
@@ -1088,12 +1470,10 @@
         "weapon"
       ],
       "mods": {
-        "fireDamage": [
-          8,
-          16
-        ],
-        "lifeLeech": 5,
-        "fireDamagePercent": 6
+        "elementalDamagePercent": 14,
+        "critChance": 6,
+        "lifeLeech": 4,
+        "mana": 18
       }
     },
     {
@@ -1169,10 +1549,10 @@
         "weapon"
       ],
       "mods": {
-        "attackRating": 48,
+        "life": 28,
         "critChance": 5,
-        "lifeLeech": 4,
-        "attackSpeed": 10
+        "attackSpeed": 10,
+        "castSpeed": 10
       },
       "flavor": "Sworn under a coal lamp. The light went out. The oath did not."
     },
@@ -1187,12 +1567,10 @@
         "weapon"
       ],
       "mods": {
-        "enhancedDamage": 36,
-        "poisonDamage": [
-          6,
-          12
-        ],
-        "strength": 8
+        "minionDamagePercent": 24,
+        "minionLife": 20,
+        "elementalDamagePercent": 12,
+        "castSpeed": 10
       },
       "flavor": "A name the orchard does not want spoken into steel."
     },
@@ -1224,12 +1602,10 @@
         "weapon"
       ],
       "mods": {
-        "lightningDamage": [
-          4,
-          12
-        ],
-        "castSpeed": 10,
-        "mana": 16
+        "elementalDamagePercent": 12,
+        "castSpeed": 12,
+        "attackSpeed": 10,
+        "mana": 20
       },
       "flavor": "The note stays in the steel after you stop singing."
     },
@@ -1262,13 +1638,10 @@
         "weapon"
       ],
       "mods": {
-        "enhancedDamage": 28,
-        "fireDamage": [
-          6,
-          14
-        ],
-        "life": 20,
-        "fireResist": 12
+        "enhancedDamage": 24,
+        "elementalDamagePercent": 14,
+        "cooldownReduction": 8,
+        "life": 24
       },
       "flavor": "A word for putting the fire back to sleep. It works better in a blade than in a prayer."
     },
@@ -1328,14 +1701,11 @@
         "weapon"
       ],
       "mods": {
-        "enhancedDamage": 60,
-        "fireDamage": [
-          18,
-          36
-        ],
-        "attackSpeed": 18,
-        "life": 40,
-        "fireDamagePercent": 12
+        "enhancedDamage": 46,
+        "elementalDamagePercent": 22,
+        "attackSpeed": 16,
+        "castSpeed": 16,
+        "life": 40
       },
       "flavor": "Four old runes and a heart that will not cool. The kiln remembers every hand that fed it."
     },
@@ -1375,12 +1745,9 @@
       ],
       "mods": {
         "allSkills": 2,
-        "fireDamage": [
-          24,
-          48
-        ],
+        "elementalDamagePercent": 26,
         "critChance": 8,
-        "lifeLeech": 5
+        "cooldownReduction": 10
       },
       "flavor": "The last coal of the First Kiln, carried in a blade. It burns brighter the closer the end is."
     }

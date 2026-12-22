@@ -3,8 +3,8 @@
   "id": "test_grounds",
   "gateTo": "hearthveil",
   "townSpot": [
-    7.0,
-    3.8
+    11.2,
+    3.4
   ],
   "zone": {
     "id": "test_grounds",
@@ -21,7 +21,6 @@
     "gate": "To Hearthveil",
     "stash": "Test Chest",
     "well": "Test Well",
-    "bench": "Forge",
     "kiln": {
       "kind": "rift",
       "name": "Test Rift",
@@ -77,7 +76,7 @@
     ],
     "spawn": [
       8,
-      6
+      7.6
     ],
     "path": {
       "x0": 7,
@@ -90,45 +89,41 @@
     "fenceYTop": 3.4,
     "fenceYBot": 10.8,
     "stash": [
-      5.2,
-      4.6
-    ],
-    "bench": [
-      9.2,
-      5.15
+      2.6,
+      4.2
     ],
     "fountain": [
-      5.2,
-      7.4
+      13.6,
+      3.4
     ],
     "kiln": [
-      3.8,
-      5.8
+      2.6,
+      7.6
     ],
     "npc": {
       "senn": [
-        4.2,
-        10.2
+        2.6,
+        11.2
       ],
       "merchant": [
-        4.2,
-        10.2
+        2.6,
+        11.2
       ],
       "voss": [
-        7.0,
-        10.2
+        6.2,
+        11.2
       ],
       "lye": [
         10.0,
-        10.2
+        11.2
       ],
       "elder": [
         10.0,
-        10.2
+        11.2
       ],
       "pell": [
-        13.0,
-        10.2
+        13.6,
+        11.2
       ]
     },
     "decor": [],
@@ -147,8 +142,8 @@
       }
     ],
     "dummy": [
-      7.5,
-      17.0
+      4.0,
+      17.2
     ]
   },
   "text": {
@@ -269,5 +264,15 @@
     "remember": true,
     "storageKey": "testTray",
     "dockAbout": "v90j3: the open Test tray hugs the left edge under the Test chip (or the right edge if data hud.dock is right/auto and that covers less of the mid-screen playfield). It no longer shifts right of the joystick, which covered the hero on 844x390. Dummy readout stays at the top of the open tray. Scroll position is kept."
+  },
+  "grid": {
+    "about": "v94b (Scott Dec 21): Testing Area floor shows an exact 1x1 tile grid aligned to world tile edges (integer x/y), with a slightly stronger line every 5 tiles, so tile ranges can be eyeballed. Testing Area only. enabled:false = old floor.",
+    "enabled": true,
+    "checker": 0.07,
+    "line": "rgba(255,236,205,0.30)",
+    "lineWidth": 0.025,
+    "major": "rgba(255,214,140,0.62)",
+    "majorWidth": 0.055,
+    "majorEvery": 5
   }
 }

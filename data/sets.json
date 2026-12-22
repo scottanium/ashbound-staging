@@ -484,7 +484,7 @@
           "qlvl": 16,
           "mods": {
             "defense": 10,
-            "mana": 10
+            "castSpeed": 5
           },
           "flavor": "Sap-sweet smoke in the lining.",
           "baseRarity": "epic"
@@ -495,7 +495,7 @@
           "baseId": "wrap_gloves",
           "qlvl": 14,
           "mods": {
-            "mana": 6,
+            "castSpeed": 6,
             "poisonResist": 6
           },
           "flavor": "Sticky with lamp oil.",
@@ -519,7 +519,7 @@
           "baseId": "cord_amulet",
           "qlvl": 16,
           "mods": {
-            "mana": 8,
+            "cooldownReduction": 4,
             "poisonResist": 6
           },
           "flavor": "A glass well of pale oil.",
@@ -530,9 +530,9 @@
         {
           "count": 2,
           "weight": 1,
-          "text": "+18 Focus, +12 poison resist, +1 Focus regen",
+          "text": "+6% Faster Cast Rate, +12 poison resist, +1 Focus regen",
           "mods": {
-            "mana": 18,
+            "castSpeed": 6,
             "poisonResist": 12,
             "manaRegen": 1
           },
@@ -544,29 +544,29 @@
         {
           "count": 3,
           "weight": 1.6,
-          "text": "+10 Focus, +8 poison resist",
+          "text": "+4% Faster Cooldowns, +8 poison resist",
           "mods": {
-            "mana": 10,
+            "cooldownReduction": 4,
             "poisonResist": 8
           }
         },
         {
           "count": 5,
           "weight": 2.5,
-          "text": "+1 Focus regen, +8 Focus, +6% enhanced damage",
+          "text": "+1 Focus regen, +4% Faster Cast Rate, +6% enhanced damage",
           "mods": {
             "manaRegen": 1,
-            "mana": 8,
+            "castSpeed": 4,
             "enhancedDamage": 6
           }
         },
         {
           "count": 6,
           "weight": 4,
-          "text": "+12 poison resist, +10 Focus, +16% enhanced damage",
+          "text": "+12 poison resist, +4% Faster Cooldowns, +16% enhanced damage",
           "mods": {
             "poisonResist": 12,
-            "mana": 10,
+            "cooldownReduction": 4,
             "enhancedDamage": 16
           },
           "effect": {
@@ -600,7 +600,7 @@
           "qlvl": 18,
           "mods": {
             "defense": 6,
-            "mana": 8
+            "coldDamagePercent": 6
           },
           "flavor": "A muffled chime in the lining.",
           "baseRarity": "epic"
@@ -624,7 +624,7 @@
           "qlvl": 16,
           "mods": {
             "defense": 5,
-            "mana": 6
+            "coldDamagePercent": 5
           },
           "flavor": "Soft soles under a loud hymn.",
           "baseRarity": "epic"
@@ -646,10 +646,10 @@
         {
           "count": 2,
           "weight": 1,
-          "text": "+18 cold resist, +20 Focus, +1 to all skills",
+          "text": "+18 cold resist, +8% cold damage, +1 to all skills",
           "mods": {
             "coldResist": 18,
-            "mana": 20,
+            "coldDamagePercent": 8,
             "allSkills": 1
           },
           "effect": {
@@ -660,30 +660,28 @@
         {
           "count": 3,
           "weight": 1.6,
-          "text": "+10 Focus, +8 cold resist",
+          "text": "+5% cold damage, +8 cold resist",
           "mods": {
-            "mana": 10,
+            "coldDamagePercent": 5,
             "coldResist": 8
           }
         },
         {
           "count": 5,
           "weight": 2.5,
-          "text": "+8 Focus, +6 cold resist, +8% cold damage",
+          "text": "+6 cold resist, +12% cold damage",
           "mods": {
-            "mana": 8,
             "coldResist": 6,
-            "coldDamagePercent": 8
+            "coldDamagePercent": 12
           }
         },
         {
           "count": 6,
           "weight": 4,
-          "text": "+1 to all skills, +10 Focus, +16% cold damage",
+          "text": "+1 to all skills, +22% cold damage",
           "mods": {
             "allSkills": 1,
-            "mana": 10,
-            "coldDamagePercent": 16
+            "coldDamagePercent": 22
           },
           "effect": {
             "type": "execute",

@@ -30,16 +30,16 @@
   "strings": {
     "ironSpent": "Iron Spent",
     "bfiWall": "; +{pct}% weapon damage via {wall} (+{n})",
-    "pointsLine": "{free} to spend · {used} / {total} used",
+    "pointsLine": "{free} to spend \u00b7 {used} / {total} used",
     "spend": "+1 {tree}",
     "undo": "Undo",
     "next": "Next: {skill} at {at} ({n} more)",
-    "allUnlocked": "All 9 unlocked. Points 41–50 multiply that tree's damage.",
+    "allUnlocked": "All 9 unlocked. Points 41\u201350 multiply that tree's damage.",
     "maxed": "Tree full (50).",
     "noPoints": "No points to spend. One comes with each level.",
-    "bandTitle": "Points 41–50",
-    "bandLine": "×{mul} {tree} damage (+{per}% more each, now ×{now})",
-    "bandLineTank": "×{mul} {tree} damage (+{per}% more each, now ×{now}: Warden tank counts all {spent} points)",
+    "bandTitle": "Points 41\u201350",
+    "bandLine": "\u00d7{mul} {tree} damage (+{per}% more each, now \u00d7{now})",
+    "bandLineTank": "\u00d7{mul} {tree} damage (+{per}% more each, now \u00d7{now}: Warden tank counts all {spent} points)",
     "bandTankNote": "(Warden tank: all {spent} points count)",
     "bonusTitle": "Tree bonus now",
     "ultimate": "Ultimate",
@@ -165,6 +165,22 @@
       ],
       "minionLife": [
         "servant life",
+        "%"
+      ],
+      "mana": [
+        "max Focus",
+        ""
+      ],
+      "fireResist": [
+        "fire resist",
+        "%"
+      ],
+      "lightningResist": [
+        "lightning resist",
+        "%"
+      ],
+      "thorns": [
+        "thorns",
         ""
       ]
     },

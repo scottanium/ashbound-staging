@@ -190,7 +190,7 @@
         "damage": 18,
         "element": "light",
         "chains": 1,
-        "radius": 2.0
+        "radius": 2
       },
       "capstone": {
         "type": "mana_on_kill",
@@ -342,7 +342,7 @@
       "baseId": "copper_ring",
       "qlvl": 17,
       "mods": {
-        "mana": 30,
+        "cooldownReduction": 6,
         "manaRegen": 1.6,
         "energy": 8,
         "castSpeed": 8,
@@ -352,9 +352,9 @@
         }
       },
       "ranges": {
-        "mana": [
-          25,
-          35
+        "cooldownReduction": [
+          5,
+          7
         ],
         "energy": [
           7,
@@ -443,14 +443,14 @@
     {
       "id": "kindling_heart",
       "name": "Kindling Heart",
-      "baseId": "cinder_focus",
+      "baseId": "banded_targe",
       "qlvl": 24,
       "reqLevel": 24,
-      "classId": "cinder_warden",
       "mods": {
         "energy": 12,
         "castSpeed": 10,
-        "life": 20
+        "life": 24,
+        "allResist": 10
       },
       "ranges": {
         "energy": [
@@ -462,21 +462,25 @@
           12
         ],
         "life": [
-          17,
-          23
+          20,
+          28
+        ],
+        "allResist": [
+          8,
+          12
         ]
       },
-      "flavor": "A coal held in an iron cradle. Steel that touches it learns to burn instead of swing.",
+      "flavor": "A coal cradled in hammered iron. Any blade-hand who raises it turns steel speed into spellcraft and aim into pierce.",
       "baseRarity": "legendary",
       "effect": {
         "type": "gear_convert",
         "name": "Kindled Steel",
-        "strToEnergyPct": 100,
         "iasToCastPct": 100,
-        "mainTree": "ember"
+        "arPerElemPen": 250,
+        "elemPenCap": 25
       },
       "quickBuildSkip": true,
-      "about": "v90y (Scott t1484u/t1485u): Ember off-hand. While worn, Strength printed on worn gear counts as Energy instead (1 to 1) and attack speed % printed on worn gear counts as cast speed % instead (1 to 1). Only the bags of worn items (affixes, fixed mods, implicit, sockets, runewords, awaken lines) convert; base stats, stat points, paragon, skill tree, set bonuses, charms and buffs do not. Weapon base attacks per second is not converted. Not scaled by item level or rank. quickBuildSkip keeps the Quick build from auto-equipping it. v90y step 5: mainTree ember = only works while Ember has the most tree points (a Warden wearing it got Faster Cast Rate, which shortens every cooldown, and beat the tank floor)."
+      "about": "v94b N-FcrSplit (Scott Dec 21): generic crossover shield (Ember-only lock & Strength->Energy dropped). Converts worn-gear Attack Speed % into Faster Cast Rate % (1:1) and worn-gear Attack Rating into Elemental Penetration (1% per 250 AR, capped at 25%)."
     }
   ]
 }

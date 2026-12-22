@@ -58,6 +58,9 @@
   "classLean": {
     "about": "v94a gentle class-leaning smart loot. On drops only (js/ab-lootpick.js pickBase / pickUnique / pickSet, and the drop affix pick in js/ab-affixes.js), the hero's class multiplies the weight of gear kinds and affix groups. Values near 1 are light: a lean of 1.6 makes that kind about 1.6x as likely relative to the others, and 0.75 keeps cross-class drops coming. Forge crafts are not leaned. enabled:false = no class lean.",
     "enabled": true,
+    "campaignStrength": 3.4,
+    "riftStrength": 0,
+    "strengthAbout": "v94a TTPC-251 (Scott t1918u): outside Rifts (campaign, towns, side areas) each class lean is scaled: weight 1 + (lean - 1) x campaignStrength, so the share of drops that are the hero's class gear kinds rises about 50% over the previous lean. Off-class (below-1) leans shrink the same way but never below 0.25, so off-class finds keep dropping. In a Rift the strength is riftStrength 0, so every class lean is 1 and Rift drops are a neutral free-farm for any class or alt. Drop counts and rarity gates are unchanged.",
     "byClass": {
       "reed_caller": {
         "kinds": {

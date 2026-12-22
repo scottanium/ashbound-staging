@@ -621,15 +621,15 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 35,
+        "castSpeed": 10,
         "fireResist": 24,
         "magicFind": 16,
         "energy": 6
       },
       "ranges": {
-        "mana": [
-          29,
-          41
+        "castSpeed": [
+          9,
+          11
         ],
         "fireResist": [
           20,
@@ -938,7 +938,7 @@
       "reqLevel": 50,
       "mods": {
         "energy": 10,
-        "mana": 46,
+        "cooldownReduction": 8,
         "lightningDamage": [
           4,
           10
@@ -953,9 +953,9 @@
           8,
           12
         ],
-        "mana": [
-          38,
-          54
+        "cooldownReduction": [
+          7,
+          9
         ],
         "lightningDamage": [
           [
@@ -1401,15 +1401,15 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 48,
+        "castSpeed": 10,
         "coldResist": 29,
         "energy": 8,
         "magicFind": 18
       },
       "ranges": {
-        "mana": [
-          40,
-          56
+        "castSpeed": [
+          9,
+          11
         ],
         "coldResist": [
           24,
@@ -1855,7 +1855,7 @@
           "ash_strike": 3,
           "cinder_spark": 3
         },
-        "fireDamagePercent": 6
+        "fireDamagePercent": 18
       },
       "ranges": {
         "enhancedDamage": [
@@ -1873,8 +1873,8 @@
           ]
         ],
         "fireDamagePercent": [
-          5,
-          7
+          15,
+          21
         ]
       },
       "flavor": "The brand it leaves does not wash off. It was made for Searing Brand.",
@@ -1906,7 +1906,8 @@
         "type": "crit_ignite",
         "damage": 12
       },
-      "dpsTrim": 0.29
+      "dpsTrim": 0.29,
+      "elemLocked": true
     },
     {
       "id": "ashen_callers_cord",
@@ -1915,7 +1916,7 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 53,
+        "minionDamagePercent": 16,
         "coldDamage": [
           7,
           14
@@ -1927,9 +1928,9 @@
         "manaRegen": 2.46
       },
       "ranges": {
-        "mana": [
-          44,
-          62
+        "minionDamagePercent": [
+          14,
+          18
         ],
         "coldDamage": [
           [
@@ -1942,7 +1943,7 @@
           ]
         ]
       },
-      "flavor": "Tied while the glass was still wet. More Focus, and stronger bolts.",
+      "flavor": "Tied while the glass was still wet. Quicker servants, and stronger bolts.",
       "baseRarity": "epic",
       "tier": "mythical",
       "ashen": true,
@@ -2053,7 +2054,7 @@
         "allSkills": 1,
         "allResist": 19,
         "life": 32,
-        "mana": 32
+        "cooldownReduction": 8
       },
       "ranges": {
         "allResist": [
@@ -2064,9 +2065,9 @@
           27,
           37
         ],
-        "mana": [
-          27,
-          37
+        "cooldownReduction": [
+          7,
+          9
         ]
       },
       "flavor": "One rank in every skill you have. The kiln does not get a vote.",
@@ -2177,7 +2178,7 @@
           "peal": 2
         },
         "castSpeed": 11,
-        "mana": 40
+        "cooldownReduction": 8
       },
       "ranges": {
         "lightningDamage": [
@@ -2194,9 +2195,9 @@
           9,
           13
         ],
-        "mana": [
-          33,
-          47
+        "cooldownReduction": [
+          7,
+          9
         ]
       },
       "flavor": "Wrapped, then unwrapped. The note is yours now.",
@@ -2366,21 +2367,21 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 31,
-        "fireDamagePercent": 19,
+        "castSpeed": 10,
+        "fireDamagePercent": 24,
         "energy": 8,
         "skills": {
           "cinder_spark": 3
         }
       },
       "ranges": {
-        "mana": [
-          26,
-          36
+        "castSpeed": [
+          9,
+          11
         ],
         "fireDamagePercent": [
-          16,
-          22
+          20,
+          28
         ],
         "energy": [
           6,
@@ -2417,7 +2418,8 @@
         "damage": 27,
         "element": "fire",
         "radius": 1.1
-      }
+      },
+      "elemLocked": true
     },
     {
       "id": "ashen_coalcaller_staff",
@@ -2485,7 +2487,7 @@
       "reqLevel": 50,
       "mods": {
         "energy": 8,
-        "mana": 54,
+        "fireDamagePercent": 22,
         "fireResist": 27,
         "skills": {
           "cinder_bloom": 3
@@ -2496,9 +2498,9 @@
           6,
           10
         ],
-        "mana": [
-          45,
-          63
+        "fireDamagePercent": [
+          18,
+          26
         ],
         "fireResist": [
           22,
@@ -2535,7 +2537,8 @@
         "duration": 6
       },
       "ember": true,
-      "kotoPolish": true
+      "kotoPolish": true,
+      "elemLocked": true
     },
     {
       "id": "ashen_clinker_mitts",
@@ -2546,7 +2549,7 @@
       "mods": {
         "energy": 8,
         "castSpeed": 16,
-        "fireDamagePercent": 16
+        "fireDamagePercent": 22
       },
       "ranges": {
         "energy": [
@@ -2558,8 +2561,8 @@
           19
         ],
         "fireDamagePercent": [
-          13,
-          19
+          18,
+          26
         ]
       },
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
@@ -2594,7 +2597,8 @@
         "radius": 1.2
       },
       "ember": true,
-      "kotoPolish": true
+      "kotoPolish": true,
+      "elemLocked": true
     },
     {
       "id": "ashen_brine_board",
@@ -2662,7 +2666,7 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 47,
+        "minionDamagePercent": 16,
         "coldDamage": [
           5,
           13
@@ -2672,9 +2676,9 @@
         }
       },
       "ranges": {
-        "mana": [
-          39,
-          55
+        "minionDamagePercent": [
+          14,
+          18
         ],
         "coldDamage": [
           [
@@ -2967,7 +2971,7 @@
           12
         ],
         "castSpeed": 8,
-        "mana": 28,
+        "cooldownReduction": 8,
         "skills": {
           "counterpoint": 3,
           "thunder_toll": 2
@@ -2988,9 +2992,9 @@
           7,
           9
         ],
-        "mana": [
-          23,
-          33
+        "cooldownReduction": [
+          7,
+          9
         ]
       },
       "flavor": "A note cut into the stair and then pulled back out. It still rings.",
@@ -3101,14 +3105,14 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 39,
+        "cooldownReduction": 8,
         "allResist": 16,
         "life": 26
       },
       "ranges": {
-        "mana": [
-          32,
-          46
+        "cooldownReduction": [
+          7,
+          9
         ],
         "allResist": [
           13,
@@ -3163,7 +3167,7 @@
           11
         ],
         "energy": 8,
-        "mana": 22,
+        "coldDamagePercent": 22,
         "moveSpeed": 10
       },
       "ranges": {
@@ -3181,7 +3185,7 @@
           6,
           10
         ],
-        "mana": [
+        "coldDamagePercent": [
           18,
           26
         ],
@@ -3220,7 +3224,8 @@
         "damage": 18,
         "element": "cold"
       },
-      "dpsTrim": 0.673
+      "dpsTrim": 0.673,
+      "elemLocked": true
     },
     {
       "id": "ashen_kilntooth",
@@ -3375,7 +3380,7 @@
       "effectScale": 1.64,
       "mods": {
         "energy": 8,
-        "coldDamagePercent": 32,
+        "coldDamagePercent": 34,
         "castSpeed": 16,
         "skills": {
           "whistle": 3,
@@ -3388,8 +3393,8 @@
           8
         ],
         "coldDamagePercent": [
-          26,
-          38
+          28,
+          40
         ],
         "castSpeed": [
           13,
@@ -3411,7 +3416,8 @@
         "element": "cold",
         "chains": 2,
         "radius": 2.4
-      }
+      },
+      "elemLocked": true
     },
     {
       "qlvl": 50,
@@ -3437,24 +3443,24 @@
       "effectScale": 1.6,
       "mods": {
         "energy": 8,
-        "coldDamagePercent": 24,
         "minionDamagePercent": 28,
         "skills": {
           "glassling": 3
-        }
+        },
+        "elementalDamagePercent": 24
       },
       "ranges": {
         "energy": [
           6,
           8
         ],
-        "coldDamagePercent": [
-          20,
-          28
-        ],
         "minionDamagePercent": [
           24,
           32
+        ],
+        "elementalDamagePercent": [
+          20,
+          28
         ]
       },
       "flavor": "Dipped twice in white ash. Your Glasslings burn brighter and return the spark.",
@@ -3559,7 +3565,7 @@
       "effectScale": 1.41,
       "mods": {
         "energy": 8,
-        "lightningDamagePercent": 34,
+        "lightningDamagePercent": 36,
         "castSpeed": 18,
         "skills": {
           "bell_note": 3,
@@ -3572,8 +3578,8 @@
           8
         ],
         "lightningDamagePercent": [
-          28,
-          40
+          30,
+          42
         ],
         "castSpeed": [
           15,
@@ -3594,7 +3600,8 @@
       "capstone": {
         "type": "mana_on_kill",
         "mana": 22
-      }
+      },
+      "elemLocked": true
     },
     {
       "qlvl": 50,
@@ -3859,6 +3866,273 @@
         "type": "life_on_kill",
         "heal": 20
       }
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_kiln_echo_crown",
+      "name": "The Third Firing",
+      "baseId": "haloed_greathelm",
+      "baseRarity": "fabled",
+      "ashenOf": "kiln_echo_crown",
+      "origQlvl": 32,
+      "ashenScale": 1.4522,
+      "effectScale": 1.4522,
+      "mods": {
+        "life": 35,
+        "vitality": 9,
+        "fireResist": 20
+      },
+      "ranges": {
+        "life": [
+          30,
+          40
+        ],
+        "vitality": [
+          8,
+          10
+        ],
+        "fireResist": [
+          17,
+          23
+        ]
+      },
+      "allowDupes": {
+        "enabled": true,
+        "bonusCount": 5,
+        "dupeWeight": 5.5,
+        "dupePool": [
+          "life",
+          "vit"
+        ],
+        "maxPerStat": 4,
+        "allowFixedOverlap": true
+      },
+      "flavor": "Fired a fourth time, and a fifth. The flue kept every echo and gave them all back at once."
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_cinder_refrain",
+      "name": "The Unbroken Refrain",
+      "baseId": "crowned_band",
+      "baseRarity": "legendary",
+      "ashenOf": "cinder_refrain",
+      "origQlvl": 30,
+      "ashenScale": 1.49,
+      "effectScale": 1.49,
+      "mods": {
+        "critChance": 7,
+        "castSpeed": 12,
+        "energy": 9
+      },
+      "ranges": {
+        "critChance": [
+          6,
+          8
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "energy": [
+          8,
+          10
+        ]
+      },
+      "allowDupes": {
+        "enabled": true,
+        "bonusCount": 5,
+        "dupeWeight": 5.5,
+        "dupePool": [
+          "crit",
+          "critdmg",
+          "fcr",
+          "ene"
+        ],
+        "maxPerStat": 4,
+        "allowFixedOverlap": true
+      },
+      "flavor": "The bell it was cut from cracked long ago. The hum never learned that."
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_saltkiln_bulwark",
+      "name": "The Brine-Walled Kiln",
+      "baseId": "sunwrought_aegis",
+      "baseRarity": "fabled",
+      "ashenOf": "saltkiln_bulwark",
+      "origQlvl": 45,
+      "ashenScale": 1.2067,
+      "effectScale": 1.2067,
+      "mods": {
+        "vitality": 10,
+        "fireResist": 19
+      },
+      "ranges": {
+        "vitality": [
+          9,
+          11
+        ],
+        "fireResist": [
+          16,
+          22
+        ]
+      },
+      "doubleSlot": {
+        "enabled": true,
+        "slots": 2,
+        "stat": "physicalDamageReduction",
+        "group": "physdr",
+        "mult": 2.5,
+        "rollMin": 0.9,
+        "rollMax": 1,
+        "tag": "2×",
+        "extraSlots": 1
+      },
+      "flavor": "Salt packed the seams until the plates stopped being two. Blows land on the wall, not the wearer."
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_slagheart_torc",
+      "name": "Vow Burned Thrice",
+      "baseId": "hallowed_torc",
+      "baseRarity": "fabled",
+      "ashenOf": "slagheart_torc",
+      "origQlvl": 36,
+      "ashenScale": 1.3767,
+      "effectScale": 1.3767,
+      "mods": {
+        "life": 30,
+        "energy": 11
+      },
+      "ranges": {
+        "life": [
+          26,
+          34
+        ],
+        "energy": [
+          9,
+          13
+        ]
+      },
+      "doubleSlot": {
+        "enabled": true,
+        "slots": 2,
+        "rarePool": [
+          "allSkills",
+          "allResist",
+          "critDamage"
+        ],
+        "mult": 2.45,
+        "rollMin": 0.9,
+        "rollMax": 1,
+        "tag": "2×",
+        "extraSlots": 1
+      },
+      "flavor": "One vow, burned twice, then burned again in the ash of the second fire."
+    },
+    {
+      "qlvl": 50,
+      "reqLevel": 50,
+      "tier": "mythical",
+      "ashen": true,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "id": "ashen_ashglass_spire",
+      "name": "The Twice-Drawn Spark",
+      "baseId": "spire_wand",
+      "baseRarity": "fabled",
+      "ashenOf": "ashglass_spire",
+      "origQlvl": 36,
+      "ashenScale": 1.3767,
+      "effectScale": 1.3767,
+      "mods": {
+        "energy": 14,
+        "castSpeed": 14
+      },
+      "ranges": {
+        "energy": [
+          12,
+          16
+        ],
+        "castSpeed": [
+          12,
+          16
+        ]
+      },
+      "doubleSlot": {
+        "enabled": true,
+        "slots": 2,
+        "stat": "elementalDamagePercent",
+        "group": "elempct",
+        "mult": 2.45,
+        "rollMin": 0.9,
+        "rollMax": 1,
+        "tag": "2×"
+      },
+      "allowDupes": {
+        "enabled": true,
+        "bonusCount": 4,
+        "dupeWeight": 5.5,
+        "dupePool": [
+          "elempct",
+          "crit",
+          "critdmg",
+          "fcr"
+        ],
+        "maxPerStat": 4,
+        "allowFixedOverlap": true
+      },
+      "flavor": "Drawn from molten ash, cooled, and drawn again. Every spark leaves it doubled."
     }
   ],
   "trim": [
@@ -3968,7 +4242,7 @@
       "name": "Borrowed Cup",
       "trigger": "passive",
       "scale": [],
-      "text": "Up to {pct}% of the damage you take is paid from Focus instead of life, in proportion to your Focus pool.",
+      "text": "While above {minFocusPct}% Focus, you take {pct}% less damage.",
       "kotoPolish": true
     },
     {
@@ -3976,7 +4250,7 @@
       "name": "Many Hands",
       "trigger": "passive",
       "scale": [],
-      "text": "Each living servant within {radius} tiles reduces the damage you take by {pct}%, up to {maxPct}%.",
+      "text": "Each active minion within {radius} tiles reduces the damage you take by {pct}%, up to {maxPct}%.",
       "kotoPolish": true
     },
     {
@@ -4065,7 +4339,8 @@
       },
       "mana_tithe": {
         "of": "taken",
-        "pct": 25
+        "pct": 40,
+        "minFocusPct": 50
       },
       "many_hands": {
         "of": "taken",
@@ -4117,7 +4392,7 @@
       "reqLevel": 50,
       "slot": "ring",
       "mods": {
-        "mana": 34,
+        "coldDamagePercent": 10,
         "coldDamage": [
           6,
           14
@@ -4126,9 +4401,9 @@
         "attackRating": 40
       },
       "ranges": {
-        "mana": [
-          28,
-          40
+        "coldDamagePercent": [
+          8,
+          12
         ],
         "coldDamage": [
           [
@@ -4339,7 +4614,7 @@
       "slot": "offhand",
       "mods": {
         "defense": 36,
-        "mana": 50,
+        "cooldownReduction": 6,
         "manaRegen": 3,
         "coldResist": 24
       },
@@ -4348,9 +4623,9 @@
           30,
           42
         ],
-        "mana": [
-          42,
-          58
+        "cooldownReduction": [
+          5,
+          7
         ],
         "manaRegen": [
           2.4,
@@ -4361,10 +4636,11 @@
           28
         ]
       },
-      "flavor": "Drink from it and it drinks from you, but only what you can spare.",
-      "forBuilds": "mana-heavy shield (Keep, Tide)",
+      "flavor": "Keep the cup past half, and it turns the blow aside.",
+      "forBuilds": "high-Focus shield (Keep, Tide)",
       "effect": {
-        "type": "mana_tithe"
+        "type": "mana_tithe",
+        "minFocusPct": 50
       },
       "baseRarity": "epic",
       "tier": "mythical",
@@ -4389,7 +4665,7 @@
       "slot": "offhand",
       "mods": {
         "defense": 44,
-        "mana": 40,
+        "cooldownReduction": 6,
         "life": 30,
         "allResist": 10
       },
@@ -4398,9 +4674,9 @@
           37,
           51
         ],
-        "mana": [
-          33,
-          47
+        "cooldownReduction": [
+          5,
+          7
         ],
         "life": [
           25,
@@ -4440,7 +4716,7 @@
       "slot": "gloves",
       "mods": {
         "castSpeed": 14,
-        "mana": 32,
+        "cooldownReduction": 6,
         "energy": 8,
         "fireDamagePercent": 10
       },
@@ -4449,9 +4725,9 @@
           11,
           17
         ],
-        "mana": [
-          26,
-          38
+        "cooldownReduction": [
+          5,
+          7
         ],
         "energy": [
           6,
@@ -4693,7 +4969,7 @@
       "slot": "belt",
       "mods": {
         "life": 38,
-        "mana": 36,
+        "cooldownReduction": 8,
         "manaRegen": 2.6,
         "energy": 8
       },
@@ -4702,9 +4978,9 @@
           32,
           44
         ],
-        "mana": [
-          30,
-          42
+        "cooldownReduction": [
+          7,
+          9
         ],
         "manaRegen": [
           2.1,
@@ -4793,15 +5069,15 @@
       "reqLevel": 50,
       "slot": "amulet",
       "mods": {
-        "mana": 44,
+        "cooldownReduction": 6,
         "allSkills": 1,
         "energy": 8,
         "coldResist": 22
       },
       "ranges": {
-        "mana": [
-          37,
-          51
+        "cooldownReduction": [
+          5,
+          7
         ],
         "energy": [
           6,
@@ -5642,7 +5918,7 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "mana": 44,
+        "cooldownReduction": 6,
         "castSpeed": 10,
         "energy": 10,
         "lightningDamage": [
@@ -5651,9 +5927,9 @@
         ]
       },
       "ranges": {
-        "mana": [
-          37,
-          51
+        "cooldownReduction": [
+          5,
+          7
         ],
         "castSpeed": [
           8,

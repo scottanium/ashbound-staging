@@ -1,0 +1,132 @@
+{
+  "about": "v94b TTPC-269: Elite & Champion combat modifiers. Champions/elites (and named elites / mini-bosses) roll these ON TOP of the existing stat affixes in data/monsters.json monsterAffixes (Brutal, Swift, Volatile...). Stored on the monster as m.emods; the stat affixes stay in m.mods. Runtime: js/ab-elitemods.js.",
+  "enabled": true,
+  "mods": {
+    "ember_trail": {
+      "name": "Ember Trail",
+      "about": "Leaves smoldering cinders behind it. Step off the glowing patches.",
+      "color": "#ffb060",
+      "dropEvery": 1.2,
+      "life": 3.5,
+      "radius": 0.78,
+      "tickEvery": 0.5,
+      "maxPatches": 28,
+      "maxPerElite": 6,
+      "dmg": {
+        "base": 1.2,
+        "perMlvl": 0.2,
+        "ofEliteHit": 0.18
+      }
+    },
+    "frost_death": {
+      "name": "Frost Death",
+      "about": "Bursts into a glacial ring 1.1s after it falls. Walk out of the ring.",
+      "color": "#bfe6ff",
+      "telegraph": 1.1,
+      "radius": 2.7,
+      "chillSec": 1.6,
+      "dmg": {
+        "base": 5,
+        "perMlvl": 0.85,
+        "ofEliteHit": 0.9
+      }
+    },
+    "cinder_orbit": {
+      "name": "Cinder Orbit",
+      "about": "Two ember orbs circle it. Keep moving; each orb can only hit once per 0.8s.",
+      "color": "#ff9a40",
+      "orbs": 2,
+      "radius": 1.6,
+      "orbRadius": 0.36,
+      "spinRadPerSec": 1.05,
+      "hitCd": 0.8,
+      "dmg": {
+        "base": 2.4,
+        "perMlvl": 0.38,
+        "ofEliteHit": 0.4
+      }
+    },
+    "bulwark": {
+      "name": "Bulwark",
+      "about": "Raises a golden-iron shield: takes 35% less damage for 3s, every 9s.",
+      "color": "#f0d58a",
+      "period": 9,
+      "duration": 3,
+      "reduction": 0.35,
+      "firstAt": 4
+    },
+    "ash_step": {
+      "name": "Ash Step",
+      "about": "Marks a dark-ember sigil beside you, then blinks there 0.65s later.",
+      "color": "#d0704a",
+      "period": 7.5,
+      "telegraph": 0.65,
+      "besideTiles": 1.15,
+      "triggerRange": 8,
+      "minRange": 0,
+      "firstAt": 3.5
+    },
+    "hasted": {
+      "name": "Hasted",
+      "about": "Moves 22% faster and attacks 20% faster.",
+      "color": "#e8e0c8",
+      "moveMul": 1.22,
+      "apsMul": 1.2
+    }
+  },
+  "conflicts": [
+    [
+      "ember_trail",
+      "cinder_orbit"
+    ],
+    [
+      "ash_step",
+      "hasted"
+    ]
+  ],
+  "act1SoftPool": [
+    "hasted",
+    "bulwark"
+  ],
+  "counts": {
+    "about": "How many combat modifiers roll. normal = Banked Fire, kindled = Nightmare, whiteash = White Ash. Rift floors use 'rift'. Act 1 Normal: 0 by default (clean/gentle); set act1NormalElite to 1 to give Act 1 Normal elites one soft modifier (Hasted or Bulwark).",
+    "normal": {
+      "elite": 1,
+      "champion": 0,
+      "named": 1,
+      "act1Elite": 0
+    },
+    "kindled": {
+      "elite": 1,
+      "champion": 1,
+      "championMax": 2,
+      "named": 1,
+      "namedMax": 2
+    },
+    "whiteash": {
+      "elite": 2,
+      "champion": 1,
+      "championMax": 2,
+      "named": 2
+    },
+    "rift": {
+      "elite": 2,
+      "champion": 1,
+      "championMax": 2,
+      "named": 2
+    }
+  },
+  "damage": {
+    "about": "Modifier damage = max(base + perMlvl x mlvl, ofEliteHit x elite average hit) x the zone's difficulty/rift damage multiplier, capped per event at capLifeFrac of the hero's max life.",
+    "capLifeFrac": 0.12,
+    "trailCapLifeFrac": 0.03
+  },
+  "tags": {
+    "font": "\"AB Cinzel\", Cinzel, serif",
+    "size": 10,
+    "maxWidth": 150
+  },
+  "lowFx": {
+    "orbitTrailDots": false
+  }
+}

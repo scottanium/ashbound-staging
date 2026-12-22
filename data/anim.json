@@ -253,7 +253,12 @@
     "cycleByDef": {}
   },
   "locomotion": {
-    "skillCommitPose": { "lean": -0.22, "lift": 0.05, "stretch": 0.04, "about": "v91w: roar-skyward pose while a commitSec skill roots the hero: back lean (negative = back), lift and stretch, easing in over the first 20% and out over the last 20% of the commit." },
+    "skillCommitPose": {
+      "lean": -0.22,
+      "lift": 0.05,
+      "stretch": 0.04,
+      "about": "v91w: roar-skyward pose while a commitSec skill roots the hero: back lean (negative = back), lift and stretch, easing in over the first 20% and out over the last 20% of the commit."
+    },
     "about": "v90k (TTPC-154): fluid movement, Scott t1302u ('bouncing around so much'). face: the sprite's facing eases toward its target (k = approach per second, hero / mob = turn-rate caps in rad/s, strikeHero / strikeMob = caps while striking). heading: monsters' facing from a low-passed velocity vector (tau seconds) so a tiny shove never flips them; speedTau smooths the speed estimate. dt: rAF delta smoothing (alpha), frames at or above maxSmooth pass through. gait: walk/idle/run switch hysteresis (fractions). dir: the real 8-way sprite row is held until the facing is `hold` degrees (monsters) or `holdHero` degrees (hero, kept tight so the stick stays accurate) past the 22.5 degree boundary (a jostling crowd no longer flips rows). attackCommit (Scott 6:12 PM, kiting is OP): each attack slows movement to speedMul of top speed for dur seconds (wind-up through hit), soft not a root; perSkill (a number, or {speedMul,dur}) beats perBehavior beats basic/basicRanged beats the default; a value of 1 or the exempt list = movement skills, no slow; a dodge cancels it; on:false restores the old free kiting. bob: shape smooth|abs (abs = the old cusped V), phase = where in the stride the body is highest, speedFloor = bob height share at the slowest gait. mob: monster velocity easing (tiles/s^2); player contact stays a hard rule (TTPC-27). Set any 'on' to false to get the old behaviour back.",
     "face": {
       "on": true,
@@ -280,11 +285,54 @@
     },
     "moveStrike": {
       "about": "v90v: a basic swing / ash_strike used while moving keeps the feet stepping. minSpeed = tiles/s the hero must be moving at. keep = basic stages that still use the baked strike frames (windup, attack, recover). fxKeep = the part (fraction) of a plain strike-pose skill that keeps them. Everything else plays the walk or run frames on the real stride, with the swing's lunge/lean/squash scaled by xfScale.",
-      "on": true, "minSpeed": 1.0, "keep": [], "fxKeep": [], "xfScale": 0.9, "faceTravel": true, "legs": { "on": true, "win": [0.12, 0.9], "from": 0.58, "xfScale": 0.9, "mask": { "sat": 0.25, "lum": 0.18, "grow": 2, "skin": 0.45 } }, "ghost": { "on": true, "alpha": 0.8, "upper": 0.6, "win": [0.15, 0.85], "ramp": 0.12 }
+      "on": true,
+      "minSpeed": 1,
+      "keep": [],
+      "fxKeep": [],
+      "xfScale": 0.9,
+      "faceTravel": true,
+      "legs": {
+        "on": true,
+        "win": [
+          0.12,
+          0.9
+        ],
+        "from": 0.58,
+        "xfScale": 0.9,
+        "mask": {
+          "sat": 0.25,
+          "lum": 0.18,
+          "grow": 2,
+          "skin": 0.45
+        }
+      },
+      "ghost": {
+        "on": true,
+        "alpha": 0.8,
+        "upper": 0.6,
+        "win": [
+          0.15,
+          0.85
+        ],
+        "ramp": 0.12
+      }
     },
     "attackCommit": {
       "on": true,
-      "plantNear": {"mode": "contact", "contactGap": 0.08, "modeAbout": "v93w1 (Scott pt1736u): mode contact = hold the feet only while a monster touches the hero (hero radius + monster radius + contactGap tiles), never while walking up to a tapped / auto-attack target; only with the stick at rest (auto-attack); any stick input walks you at the normal attack slow, so a ring of trash never traps you. mode reach = the v93q1 plant (reach + radius + margin), kept only for rollback.", "about": "v93q1 attack plant (Scott pt1734u/pt1735u 'did you remove the stop in the auto attack'): holding attack (or during a basic swing) with a hostile within reach + monster radius + margin plants the feet at speedMul, like the v93p1 body block that stopped the hero between swings next to a monster. Pushing the stick away from every hostile in reach (stick direction vs direction to the monster below -awayDot) walks off at the normal attack-slow speed. A dodge lifts the plant until the next attack; exempt movement skills never plant. reachMode melee (default): the plant range is always melee reach (meleeRange 1.15 + 0.05, x tune meleeReach) even with a ranged weapon, so archers and casters are not planted at shooting range; reachMode weapon uses the ranged weapon range.", "on": true, "margin": 0.35, "speedMul": 0, "holdBetweenSwings": true, "awayDot": 0.3, "exemptHold": 0.6, "reachMode": "melee", "meleeRange": 1.15},
+      "plantNear": {
+        "mode": "contact",
+        "contactGap": 0.08,
+        "modeAbout": "v93w1 (Scott pt1736u): mode contact = hold the feet only while a monster touches the hero (hero radius + monster radius + contactGap tiles), never while walking up to a tapped / auto-attack target; only with the stick at rest (auto-attack); any stick input walks you at the normal attack slow, so a ring of trash never traps you. mode reach = the v93q1 plant (reach + radius + margin), kept only for rollback.",
+        "about": "v93q1 attack plant (Scott pt1734u/pt1735u 'did you remove the stop in the auto attack'): holding attack (or during a basic swing) with a hostile within reach + monster radius + margin plants the feet at speedMul, like the v93p1 body block that stopped the hero between swings next to a monster. Pushing the stick away from every hostile in reach (stick direction vs direction to the monster below -awayDot) walks off at the normal attack-slow speed. A dodge lifts the plant until the next attack; exempt movement skills never plant. reachMode melee (default): the plant range is always melee reach (meleeRange 1.15 + 0.05, x tune meleeReach) even with a ranged weapon, so archers and casters are not planted at shooting range; reachMode weapon uses the ranged weapon range.",
+        "on": true,
+        "margin": 0.35,
+        "speedMul": 0,
+        "holdBetweenSwings": true,
+        "awayDot": 0.3,
+        "exemptHold": 0.6,
+        "reachMode": "melee",
+        "meleeRange": 1.15
+      },
       "dur": 0.25,
       "speedMul": 0.35,
       "ease": 0.04,
@@ -322,7 +370,11 @@
             "after": 0.25,
             "until": 0.62,
             "blend": 0.06,
-            "by": ["skill", "dodge", "stick"]
+            "by": [
+              "skill",
+              "dodge",
+              "stick"
+            ]
           }
         },
         "anvil_bash": {
@@ -332,7 +384,11 @@
             "after": 0.18,
             "until": 0.55,
             "blend": 0.06,
-            "by": ["skill", "dodge", "stick"]
+            "by": [
+              "skill",
+              "dodge",
+              "stick"
+            ]
           }
         },
         "red_reckoning": {
@@ -377,24 +433,24 @@
     "on": true,
     "shadow": {
       "on": true,
-      "rx": 0.44,
-      "squash": 0.36,
-      "dy": 0,
-      "minRx": 6,
-      "minRy": 2.5,
-      "alpha": 0.62,
+      "rx": 0.48,
+      "squash": 0.38,
+      "dy": 1,
+      "minRx": 7,
+      "minRy": 3,
+      "alpha": 0.72,
       "stops": [
         [
           0,
           1
         ],
         [
-          0.4,
-          0.75
+          0.35,
+          0.82
         ],
         [
-          0.72,
-          0.3
+          0.68,
+          0.38
         ],
         [
           1,
@@ -402,10 +458,15 @@
         ]
       ],
       "core": {
-        "rx": 0.45,
-        "alpha": 0.45
+        "rx": 0.5,
+        "alpha": 0.62
       },
-      "lowAlpha": 0.32
+      "dirOffset": [
+        0.16,
+        0.07
+      ],
+      "dirAlpha": 0.34,
+      "lowAlpha": 0.38
     },
     "dust": {
       "about": "v91s footstep dust: ash puff at each footfall (at = walk-cycle phases), life s, r0/r1 start/end radius in tiles, alpha, color 'r,g,b', minSpeed tiles/s, mobs (monsters too), mobChance per footfall, mobSize, max puffs alive. Off on Low FX or particles off.",
@@ -426,10 +487,10 @@
       "max": 24
     },
     "heroRing": {
-      "about": "v91x grounding pass 2: the orange ground ring under the hero (index.html gd). strokeAlpha / fillAlpha replace the old 0.95 / 0.22 (about 30% dimmer). Size and line width unchanged. on:false = old ring.",
+      "about": "v94b grounding pass: subtle gold locator ring around the hero feet that preserves the dark contact shadow core underneath.",
       "on": true,
-      "strokeAlpha": 0.665,
-      "fillAlpha": 0.154
+      "strokeAlpha": 0.46,
+      "fillAlpha": 0.05
     }
   }
 }

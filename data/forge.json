@@ -614,6 +614,41 @@
           "from": 5
         }
       ]
+    },
+    "test_grounds": {
+      "about": "v94b (Scott Dec 21): Testing Area forge yard. The labeled Forge itself is the Test Grounds bench (opens the Forge screen, js/ab-forgeyard.js); these are the other yard stations, spaced out.",
+      "props": [
+        {
+          "st": "smith",
+          "x": 5.4,
+          "y": 7.6
+        },
+        {
+          "st": "anvil",
+          "x": 8.2,
+          "y": 7.6
+        },
+        {
+          "st": "crucible",
+          "x": 11.0,
+          "y": 7.6
+        },
+        {
+          "st": "cube",
+          "x": 13.6,
+          "y": 7.6
+        },
+        {
+          "st": "runetable",
+          "x": 6.2,
+          "y": 14.4
+        },
+        {
+          "st": "altar",
+          "x": 9.6,
+          "y": 14.4
+        }
+      ]
     }
   },
   "tabs": {

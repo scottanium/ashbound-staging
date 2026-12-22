@@ -132,6 +132,277 @@
       "offer": "Something on the steps is collecting names. Six of those. I am not taking this staff up.",
       "waiting": "{n} of six. Keep your own name in your pocket.",
       "thanks": "The staff still rings. Not at my door."
+    },
+    {
+      "id": "pell_causeway",
+      "act": 1,
+      "npc": "pell",
+      "npcName": "Pell",
+      "town": "hearthveil",
+      "townName": "Hearthveil",
+      "zone": "salt_causeway",
+      "zoneName": "Salt Causeway",
+      "kind": "named",
+      "targetName": "Glass Aunt",
+      "need": 1,
+      "name": "Salt on the Anvil",
+      "text": "Pell wants Glass Aunt put down on the Salt Causeway before her slag ruins the gate hinges.",
+      "offer": "Glass Aunt sits on the white road flinging salt-slag at every hinge we forge. Put her down and I will hammer you a pair of boots that hold the ash.",
+      "waiting": "Glass Aunt is still on the Salt Causeway. Watch the road before she slings.",
+      "thanks": "Quiet road, intact hinges. Take these boots, a low rune, and what dust I swept off the anvil.",
+      "rewards": {
+        "gold": 120,
+        "xp": 140,
+        "gear": {
+          "slot": "boots",
+          "byDiff": {
+            "normal": "rare",
+            "kindled": "elite",
+            "whiteash": "epic"
+          }
+        },
+        "rune": {
+          "band": "low",
+          "count": 1
+        },
+        "mats": {
+          "ember_dust": 6,
+          "cinder_glass": 2
+        }
+      }
+    },
+    {
+      "id": "lye_kiln_heart",
+      "act": 1,
+      "npc": "lye",
+      "npcName": "Lye",
+      "town": "hearthveil",
+      "townName": "Hearthveil",
+      "zone": "sunken_kiln",
+      "zoneName": "Sunken Kiln",
+      "kind": "named",
+      "targetName": "Kiln Heart",
+      "need": 1,
+      "name": "The Cold Ledger",
+      "text": "Lye wants Kiln Heart broken in the Sunken Kiln to recover Hearthveil's brass tally-plates.",
+      "offer": "Before Veyra sealed the lower flue, an ember golem called Kiln Heart swallowed the town's brass ledger. Crack it open and bring back the count.",
+      "waiting": "Kiln Heart still burns in the Sunken Kiln. Do not stand in its draft.",
+      "thanks": "The tally-plates are warm, not melted. Take this gem and the old fire-wright's lesson—you have earned a sharper hand.",
+      "rewards": {
+        "gold": 160,
+        "xp": 200,
+        "skillPoints": 1,
+        "gem": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "nim_archive",
+      "act": 2,
+      "npc": "nim",
+      "npcName": "Nim",
+      "town": "brinehollow",
+      "townName": "Brinehollow",
+      "zone": "drowned_archive",
+      "zoneName": "Drowned Archive",
+      "kind": "named",
+      "targetName": "Head Archivist",
+      "need": 1,
+      "name": "Ink Under Water",
+      "text": "Nim wants the Head Archivist silenced in the Drowned Archive so ferrymen can cross the vault.",
+      "offer": "The Head Archivist stamps living names into the dead ledgers if you linger. Break its seal in the Drowned Archive and I will trade you an amulet pulled from dry silt.",
+      "waiting": "The Head Archivist is still stamping names in the Drowned Archive.",
+      "thanks": "Dry ink at last. Take this amulet, a rune from the pilings, and stone enough to temper it.",
+      "rewards": {
+        "gold": 240,
+        "xp": 320,
+        "gear": {
+          "slot": "amulet",
+          "byDiff": {
+            "normal": "elite",
+            "kindled": "epic",
+            "whiteash": "legendary"
+          }
+        },
+        "rune": {
+          "band": "mid",
+          "count": 1
+        },
+        "mats": {
+          "cinder_glass": 4,
+          "rank_stone_1": 1
+        }
+      }
+    },
+    {
+      "id": "lute_wrapped_novice",
+      "act": 2,
+      "npc": "lute",
+      "npcName": "Lute",
+      "town": "brinehollow",
+      "townName": "Brinehollow",
+      "zone": "bell_caverns",
+      "zoneName": "Bell Caverns",
+      "kind": "named",
+      "targetName": "Wrapped Novice",
+      "need": 1,
+      "name": "The Unrung Clapper",
+      "text": "Lute wants the Wrapped Novice stopped in the Bell Caverns before the sunken bronze rings.",
+      "offer": "One novice in the Bell Caverns keeps tearing salt-cloth off the clappers. Stop them before the mere wakes, and I will bind a salt-ward onto your bones.",
+      "waiting": "The Wrapped Novice is still down in the Bell Caverns. Keep the bronze quiet.",
+      "thanks": "The caverns are hushed. Carry this salt-ward—cold, fire, storm, and mire will bite you less from here on.",
+      "rewards": {
+        "gold": 280,
+        "xp": 380,
+        "boon": {
+          "allres": 4
+        },
+        "gem": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "hest_sap_press",
+      "act": 3,
+      "npc": "hest",
+      "npcName": "Hest",
+      "town": "vesper_orchard",
+      "townName": "Vesper Orchard",
+      "zone": "sap_press",
+      "zoneName": "Sap Press",
+      "kind": "named",
+      "targetName": "The Screw",
+      "need": 1,
+      "name": "Snap the Screw",
+      "text": "Hest wants The Screw cracked open at the Sap Press to stop the red sap drawing moths to town.",
+      "offer": "The Screw keeps turning at the Sap Press, flooding the ditches with red sap that calls every moth to our lamps. Crack its shell and I will give you a ring kept out of the orchard.",
+      "waiting": "The Screw is still grinding at the Sap Press. Do not let it corner you.",
+      "thanks": "The ditches are already cooling. Take this ring, a rune, and what ichor did not spoil.",
+      "rewards": {
+        "gold": 340,
+        "xp": 480,
+        "gear": {
+          "slot": "ring",
+          "byDiff": {
+            "normal": "epic",
+            "kindled": "legendary",
+            "whiteash": "legendary"
+          }
+        },
+        "rune": {
+          "band": "mid",
+          "count": 1
+        },
+        "mats": {
+          "cinder_glass": 5,
+          "ichor_shard": 2
+        }
+      }
+    },
+    {
+      "id": "sile_first_pew",
+      "act": 3,
+      "npc": "sile",
+      "npcName": "Sile",
+      "town": "vesper_orchard",
+      "townName": "Vesper Orchard",
+      "zone": "root_nave",
+      "zoneName": "Root Nave",
+      "kind": "named",
+      "targetName": "First Pew",
+      "need": 1,
+      "name": "Roots in the Nave",
+      "text": "Sile wants First Pew felled in the Root Nave to reclaim Vesper's old pruning-charter.",
+      "offer": "First Pew grew legs in the Root Nave and swallowed the orchard's pruning-charter inside its grain. Hew it down and bring me the splintered oak.",
+      "waiting": "First Pew still holds service in the Root Nave. Do not sit when it asks.",
+      "thanks": "The charter is legible—and so are the old orchard stances written in the margin. Spend the strength it teaches.",
+      "rewards": {
+        "gold": 400,
+        "xp": 560,
+        "statPoints": 5,
+        "gem": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "nell_warm_grave",
+      "act": 4,
+      "npc": "nell",
+      "npcName": "Nell",
+      "town": "ashgate",
+      "townName": "Ashgate",
+      "zone": "ember_tombs",
+      "zoneName": "Ember Tombs",
+      "kind": "named",
+      "targetName": "Warm Grave",
+      "need": 1,
+      "name": "Hearth-Iron from the Tombs",
+      "text": "Nell wants Warm Grave put to rest in the Ember Tombs so she can salvage First-Kiln iron.",
+      "offer": "Warm Grave guards the slag-vault in the Ember Tombs. Put that stone to sleep and I will hammer out gloves fit for the Stair of Names.",
+      "waiting": "Warm Grave is still walking in the Ember Tombs. Watch the hot flagstones.",
+      "thanks": "Cold stone, clean iron. Take these gloves, a high rune, and a rank stone from the vault.",
+      "rewards": {
+        "gold": 520,
+        "xp": 720,
+        "gear": {
+          "slot": "gloves",
+          "byDiff": {
+            "normal": "legendary",
+            "kindled": "fabled",
+            "whiteash": "fabled"
+          }
+        },
+        "rune": {
+          "band": "high",
+          "count": 1
+        },
+        "mats": {
+          "ichor_shard": 4,
+          "rank_stone_2": 1
+        },
+        "matsByDiff": {
+          "whiteash": {
+            "ichor_shard": 4,
+            "rank_stone_3": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "ive_unwritten",
+      "act": 4,
+      "npc": "ive",
+      "npcName": "Ive",
+      "town": "ashgate",
+      "townName": "Ashgate",
+      "zone": "stair_of_names",
+      "zoneName": "Stair of Names",
+      "kind": "named",
+      "targetName": "Unwritten",
+      "need": 1,
+      "name": "The Uncarved Step",
+      "text": "Ive wants Unwritten banished on the Stair of Names before it scrapes travelers off the stone.",
+      "offer": "Unwritten stalks the Stair of Names, erasing anyone who climbs toward Mael. Put it down before it reaches your step, and I will carve your name deep into the gate.",
+      "waiting": "Unwritten still waits on the Stair of Names. Keep your own name close.",
+      "thanks": "Your name holds in the stone. Take this radiant gem, a high rune, and the strength of a name that refuses to fade.",
+      "rewards": {
+        "gold": 650,
+        "xp": 900,
+        "skillPoints": 1,
+        "boon": {
+          "life": 25
+        },
+        "gem": {
+          "count": 1
+        },
+        "rune": {
+          "band": "high",
+          "count": 1
+        }
+      }
     }
   ],
   "coach": {

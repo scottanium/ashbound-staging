@@ -433,6 +433,14 @@
     "spire_grimoire": {
       "recipe": "spire_grimoire",
       "palette": "ember"
+    },
+    "ashwood_staff": {
+      "recipe": "cinder_staff",
+      "palette": "ash"
+    },
+    "spire_staff": {
+      "recipe": "cinder_staff",
+      "palette": "spire"
     }
   },
   "tint": {
@@ -443,8 +451,8 @@
       "j": "#f0d56a"
     },
     "set": {
-      "j": "#63c56d",
-      "t": "#4aa65a"
+      "j": "#3cff72",
+      "t": "#2ee862"
     },
     "unique": {
       "j": "#6f95ff",
@@ -457,16 +465,16 @@
       "j": "#ff9a3c"
     },
     "legendary": {
-      "j": "#ff4a3d",
-      "t": "#ff4a3d"
+      "j": "#ff66d4",
+      "t": "#ff66d4"
     },
     "fabled": {
-      "j": "#a45cff",
-      "t": "#a45cff"
+      "j": "#ff3b30",
+      "t": "#ff3b30"
     },
     "mythical": {
-      "j": "#fff1c0",
-      "t": "#ff4fc3"
+      "j": "#c578ff",
+      "t": "#b55cff"
     }
   },
   "rarity": {
@@ -495,11 +503,11 @@
       "img": 2
     },
     "set": {
-      "border": "#63c56d",
-      "glow": "#3fbf54",
+      "border": "#3cff72",
+      "glow": "#2ee862",
       "blur": 11,
       "spread": 0,
-      "bg": "rgba(60,150,80,.22)",
+      "bg": "rgba(60, 255, 114, 0.22)",
       "img": 3
     },
     "unique": {
@@ -527,27 +535,27 @@
       "img": 3
     },
     "legendary": {
-      "border": "#ff4a3d",
-      "glow": "#ff6a5c",
+      "border": "#ff66d4",
+      "glow": "#ff8ce0",
       "blur": 13,
       "spread": 1,
-      "bg": "rgba(255, 74, 61, 0.22)",
+      "bg": "rgba(255, 102, 212, 0.22)",
       "img": 4
     },
     "fabled": {
-      "border": "#a45cff",
-      "glow": "#c08cff",
+      "border": "#ff3b30",
+      "glow": "#ff6259",
       "blur": 13,
       "spread": 1,
-      "bg": "rgba(164, 92, 255, 0.22)",
+      "bg": "rgba(255, 59, 48, 0.22)",
       "img": 4
     },
     "mythical": {
-      "border": "#ff4fc3",
-      "glow": "#ff6ad5",
+      "border": "#b55cff",
+      "glow": "#d090ff",
       "blur": 16,
       "spread": 2,
-      "bg": "rgba(255, 79, 195, 0.22)",
+      "bg": "rgba(181, 92, 255, 0.22)",
       "img": 5
     },
     "rune": {
@@ -3347,21 +3355,21 @@
           "C",
           "d",
           8,
-          7.0,
-          5.0
+          7,
+          5
         ],
         [
           "C",
           "c",
           8,
-          7.0,
+          7,
           4.3
         ],
         [
           "C",
           "j",
           8,
-          7.0,
+          7,
           2.3,
           {
             "a": 0.95
@@ -3414,7 +3422,7 @@
           1.8,
           11.6,
           12.6,
-          1.0
+          1
         ],
         [
           "R",
@@ -3430,7 +3438,7 @@
           "d",
           2.2,
           1.8,
-          2.0,
+          2,
           12.6,
           0.6
         ],
@@ -3440,7 +3448,7 @@
           13.2,
           3.2,
           13.2,
-          13.0,
+          13,
           0.7,
           {
             "n": 1,

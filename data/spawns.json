@@ -32,15 +32,15 @@
   "minGap": 4.2,
   "stragglerGap": 2.8,
   "rift": {
-    "about": "Ember Rift entry clear space (v90y-rift-entry, Scott t1495u). Rifts keep their own pack placement and packs; after it, any non-boss monster closer than entryClear tiles to the landing spot is moved to the nearest open ground at least entryClear away, beside its own pack when possible, so packs are kept and nothing is deleted. Monster stats are never touched. 7 tiles = just past the longest ranged attack (6.5), so nothing can shoot you on landing and you get a moment to cast your ward; melee monsters that notice you still need a few steps to reach you. Campaign zones use entrySafe 10 instead. Set enabled to false for the old placement.",
+    "about": "Ember Rift entry clear space (v90y-rift-entry, Scott t1495u). Rifts keep their own pack placement and packs; after it, any non-boss monster closer than entryClear tiles to the landing spot is moved to the nearest open ground at least entryClear away, beside its own pack when possible, so packs are kept and nothing is deleted. Monster stats are never touched. 7 tiles = just past the longest ranged attack (6.5), so nothing can shoot you on landing and you get a moment to cast your ward; melee monsters that notice you still need a few steps to reach you. Campaign zones use entrySafe 10 instead. Set enabled to false for the old placement. v94b N-SpawnGrace (Scott Dec 21 t1992u): entryClear raised 7 -> 11 tiles so packs do not stand near the Rift landing spot.",
     "enabled": true,
-    "entryClear": 7,
+    "entryClear": 11,
     "packRadius": 2.2,
     "minGap": 0.9
   },
-  "entrySafe": 10,
-  "propSafe": 9.5,
-  "portalSafe": 9.5,
+  "entrySafe": 14,
+  "propSafe": 13,
+  "portalSafe": 13,
   "rankChanceMul": 0.7,
   "keepZoneXp": true,
   "zones": {
@@ -62,7 +62,7 @@
     }
   },
   "zonesAbout": "Per-zone overrides: any key above (enabled, mobMul, packSize, entrySafe, ...) can be set for one zone.",
-  "safeAbout": "entrySafe / propSafe / portalSafe are kept just above the largest monster aggro range in data/monsters.json (9.2 tiles), so nothing charges you the moment you arrive.",
+  "safeAbout": "entrySafe / propSafe / portalSafe are kept just above the largest monster aggro range in data/monsters.json (9.2 tiles), so nothing charges you the moment you arrive. v94b N-SpawnGrace (Scott Dec 21 t1992u): entrySafe 10 -> 14, propSafe / portalSafe 9.5 -> 13 tiles, further back from zone entrances, waypoints and town portals.",
   "offPathMinPacks": 6,
   "offPathAbout": "offPathShare of the packs go to side pockets away from the path, but only in zones with at least offPathMinPacks packs; smaller zones keep every pack on the path.",
   "byKind": {
@@ -70,5 +70,12 @@
     "dungeon": {
       "offPathShare": 0.45
     }
+  },
+  "zoneGrace": {
+    "about": "v94b N-SpawnGrace (Scott Dec 21 t1992u): zone-in grace on entering any combat zone or Rift floor (js/ab-grace.js). The hero takes no damage and monsters do not notice or chase the hero until the hero moves more than moveTiles from where it landed, attacks or casts, or graceSec seconds pass.",
+    "enabled": true,
+    "graceSec": 10,
+    "moveTiles": 0.45,
+    "label": "Safe {s}s"
   }
 }

@@ -89,12 +89,12 @@
    "baseId": "cord_amulet",
    "qlvl": 19,
    "mods": {
-    "mana": 24,
+    "castSpeed": 8,
     "lightningResist": 16,
     "energy": 5,
     "critChance": 3
    },
-   "ranges": {"mana": [20, 28], "lightningResist": [13, 19], "energy": [4, 6]},
+   "ranges": {"castSpeed": [7, 9], "lightningResist": [13, 19], "energy": [4, 6]},
    "flavor": "A tongue from a drowned bell. Hold it close and it hums.",
    "baseRarity": "epic",
    "effect": {
@@ -121,9 +121,9 @@
     "life": 18,
     "magicFind": 12,
     "poisonResist": 14,
-    "mana": 14
+    "castSpeed": 6
    },
-   "ranges": {"life": [15, 21], "magicFind": [10, 14], "poisonResist": [12, 16], "mana": [12, 16]},
+   "ranges": {"life": [15, 21], "magicFind": [10, 14], "poisonResist": [12, 16], "castSpeed": [5, 7]},
    "flavor": "A reed-light caught in glass. It finds the path through the mere.",
    "baseRarity": "epic",
    "effect": {
@@ -148,9 +148,9 @@
     "defense": 24,
     "coldResist": 18,
     "life": 22,
-    "mana": 16
+    "cooldownReduction": 5
    },
-   "ranges": {"defense": [20, 28], "coldResist": [15, 21], "life": [18, 26], "mana": [13, 19]},
+   "ranges": {"defense": [20, 28], "coldResist": [15, 21], "life": [18, 26], "cooldownReduction": [4, 6]},
    "flavor": "Pulled from the archive's lower stacks. Water still sits in the brow.",
    "baseRarity": "epic",
    "effect": {

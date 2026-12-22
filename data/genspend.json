@@ -8,7 +8,7 @@
     "orbClass": "res-genspend"
   },
   "generator": {
-    "about": "cadence: weapon generators (usesWeapon) cast at your attack speed (ABFeel.attackPeriod, same as Strike); spell generators every spellPeriod s, shortened by cast speed with the same formula as skill cooldowns. gain per cast = gain [base, perRank] at the generator's rank x gainMul (x gainMulBy[id] if set), the same for every generator so no tree is starved by a cheap old mana cost. single: a one-generator chain hits a little harder (singleDmgMul). chainDone: the last link of a 2-3 generator chain hits harder and builds more (chainDoneDmgMul / chainDoneGainMul). chainResetSec: after this long without a generator cast the chain starts again at A. dmgMul: per-generator damage scale (calibrated against the v88z DPS sim so each class's total damage stays within ~10%).",
+    "about": "cadence: weapon generators (usesWeapon) cast at your attack speed (ABFeel.attackPeriod, same as Strike); spell generators every spellPeriod s, shortened by cast speed (100 / (100 + fcr * 0.85)). gain per cast = gain [base, perRank] at the generator's rank x gainMul (x gainMulBy[id] if set), the same for every generator so no tree is starved by a cheap old mana cost. single: a one-generator chain hits a little harder (singleDmgMul). chainDone: the last link of a 2-3 generator chain hits harder and builds more (chainDoneDmgMul / chainDoneGainMul). chainResetSec: after this long without a generator cast the chain starts again at A. dmgMul: per-generator damage scale (calibrated against the v88z DPS sim so each class's total damage stays within ~10%).",
     "spellPeriod": 0.62,
     "minPeriod": 0.22,
     "gain": [
@@ -96,7 +96,7 @@
     }
   },
   "spender": {
-    "about": "Every active that is not a generator is a spender. cost = old mana cost at rank x costMul x the skill's own costMul. cooldown replaces the skill's base cooldown (cast speed and cooldown reduction still apply). impact multiplies that skill's damage per cast (shown in its tooltip), so a longer cooldown is not a damage loss.",
+    "about": "Every active that is not a generator is a spender. cost = old mana cost at rank x costMul x the skill's own costMul. cooldown replaces the skill's base cooldown (cooldown reduction still applies; FCR no longer reduces cooldowns). impact multiplies that skill's damage per cast (shown in its tooltip), so a longer cooldown is not a damage loss.",
     "costMul": 2.6,
     "skills": {
       "about": "v89a cooldown retune: every damage spender that could be pressed back to back (under 3 s) now has at least a 3 s cooldown; impact (damage per cast) and costMul rise with it so its damage per second is about the same but each press matters. Generators (first skill of each combat tree) have no cooldown of their own: the big button paces them.",
@@ -232,7 +232,7 @@
     "spenderTag": "spender",
     "genGain": "+{n} Focus",
     "cost": "{n} Focus",
-    "impact": "Spender impact ×{x}",
+    "impact": "Spender impact \u00d7{x}",
     "chainTitle": "Strike chain",
     "chainHint": "Generators go on the big button. Tap one to add it to the chain or take it off.",
     "chainAdd": "Add to Strike chain",

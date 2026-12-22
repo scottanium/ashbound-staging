@@ -247,7 +247,7 @@
       "twinkleS": 1.6,
       "label": "#9cf0a8",
       "tag": "Charm",
-      "format": "{tag} · {name}",
+      "format": "{tag} \u00b7 {name}",
       "mark": "star"
     },
     "markPx": 5
@@ -314,7 +314,8 @@
       "#life-orb",
       "#mana-orb",
       "#stam-bar",
-      "#obj-arrow"
+      "#obj-arrow",
+      "#ab-minion-hud"
     ],
     "coverPadPx": 3,
     "more": {
@@ -379,18 +380,18 @@
           "plate": "rgba(16,9,0,0.95)"
         },
         "set": {
-          "text": "#3fe36a",
-          "border": "#5cff84",
-          "glow": "#22d35a",
-          "beam": "#3fe36a",
-          "plate": "rgba(3,12,5,0.94)"
+          "text": "#42ff78",
+          "border": "#3cff72",
+          "glow": "#24e860",
+          "beam": "#42ff78",
+          "plate": "rgba(4,16,7,0.94)"
         },
         "mythical": {
-          "text": "#ff5fd2",
-          "border": "#ff8ae0",
-          "glow": "#ff3cc8",
-          "beam": "#ff6ad8",
-          "plate": "rgba(14,3,11,0.94)"
+          "text": "#cc7dff",
+          "border": "#b55cff",
+          "glow": "#a844ff",
+          "beam": "#c26eff",
+          "plate": "rgba(14,5,22,0.94)"
         },
         "classWeapon": {
           "about": "v89f (Scott pt1240u): class weapons. White name on a near-black violet plate, a silver border with a prismatic band (borderBand colours, cycleS) sweeping round it, and a taller, wider white beam than any other drop (beamWidthPx, beamHeightPx). Picked by js/ab-groundlabels.js special() through ABClassLook.",
@@ -436,7 +437,7 @@
         "font": "600 {px}px \"AB Cinzel\", \"Iowan Old Style\", Palatino, Georgia, serif",
         "fontPx": 11,
         "bigPx": 13,
-        "maxTextW": 124,
+        "maxTextW": 196,
         "padX": 4,
         "padY": 2,
         "minPlateH": 17,
@@ -448,6 +449,7 @@
       "framed": [
         "unique",
         "mythicalUnique",
+        "set",
         "classWeapon"
       ],
       "uniquePlate": "rgba(16,9,4,0.82)",
@@ -458,16 +460,16 @@
       "uniqueInnerAlpha": 0.4,
       "uniqueOutlinePx": 2,
       "uniqueText": "#ffb04a",
-      "setText": "#7fd68a",
+      "setText": "#42ff78",
       "textColors": {
         "common": "#ddd2bd",
         "magic": "#8fbde6",
         "rare": "#e8cf72",
         "elite": "#62c9b4",
         "epic": "#f0a050",
-        "legendary": "#ee6a58",
-        "fabled": "#b98ae8",
-        "mythical": "#f2a0dc",
+        "legendary": "#ff6ad8",
+        "fabled": "#ff473e",
+        "mythical": "#cc7dff",
         "rune": "#e8ad78",
         "charm": "#a6dca0",
         "gold": "#e2bf62",
@@ -538,6 +540,41 @@
           5,
           9
         ]
+      },
+      "setPlate": "rgba(6,24,11,0.86)",
+      "setFrame": "#3cff72",
+      "setInnerLine": "#1f8f42",
+      "rarityPx": {
+        "common": 10.5,
+        "magic": 11,
+        "rare": 11,
+        "elite": 11.5,
+        "epic": 11.5,
+        "legendary": 12,
+        "fabled": 12.5,
+        "mythical": 13.5
+      },
+      "rarityGlow": {
+        "epic": {
+          "color": "#ff9a3c",
+          "blur": 3,
+          "alpha": 0.3
+        },
+        "legendary": {
+          "color": "#ff5fd2",
+          "blur": 6,
+          "alpha": 0.55
+        },
+        "fabled": {
+          "color": "#ff3b30",
+          "blur": 8,
+          "alpha": 0.7
+        },
+        "mythical": {
+          "color": "#c060ff",
+          "blur": 11,
+          "alpha": 0.85
+        }
       }
     }
   }

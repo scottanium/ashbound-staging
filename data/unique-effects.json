@@ -13,7 +13,8 @@
       "haste_on_kill",
       "ashen_life_on_kill",
       "ashen_mana_on_kill",
-      "ashen_haste_on_kill"
+      "ashen_haste_on_kill",
+      "rw_kill_surge"
     ]
   },
   "duplicates": {
@@ -377,7 +378,7 @@
     {
       "id": "gear_convert",
       "name": "Kindled Steel",
-      "text": "While Ember is your main tree, Strength on your gear becomes Energy, and Increased Attack Speed becomes Faster Cast Rate, 1 to 1.",
+      "text": "Attack Speed on your gear becomes Faster Cast Rate (1 to 1), and Attack Rating on your gear becomes Elemental Penetration (1% per {arPerElemPen} AR, max {elemPenCap}%).",
       "trigger": "passive",
       "scale": [],
       "flash": "#ff7a3a",
@@ -386,10 +387,11 @@
       "ifHead": "If worn:",
       "strPart": "{n} Strength → {n} Energy",
       "iasPart": "{n}% Attack Speed → {n}% Faster Cast Rate",
-      "noneText": "Your gear has no Strength or Attack Speed to convert.",
-      "noneIfText": "Your other gear has no Strength or Attack Speed to convert.",
+      "noneText": "Your gear has no Attack Speed or Attack Rating to convert.",
+      "noneIfText": "Your other gear has no Attack Speed or Attack Rating to convert.",
       "twoHandText": "Can't be worn with a two-handed weapon.",
-      "offTreeText": "Off: Ember isn't your main tree."
+      "offTreeText": "Off: Ember isn't your main tree.",
+      "arPart": "{ar} Attack Rating → +{pen}% Elemental Penetration (cap {cap}%)"
     },
     {
       "id": "pyre_zombie",
@@ -638,6 +640,63 @@
         "manaGain"
       ],
       "color": "#ff7a3a"
+    },
+    {
+      "id": "rw_echo",
+      "name": "Spell & Attack Echo",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage",
+        "mana"
+      ],
+      "flash": "#8be0ff",
+      "text": "Every {every}th hit or spell echoes for {pct}% damage ({damage} {element}) & +{mana} Focus."
+    },
+    {
+      "id": "rw_chain_pulse",
+      "name": "Adaptive Chain Pulse",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage"
+      ],
+      "flash": "#b596ff",
+      "text": "{chance}% on hit: chains {damage} {element} to {targets} foes ({radius}t){cdText}."
+    },
+    {
+      "id": "rw_kill_surge",
+      "name": "Momentum Surge",
+      "trigger": "combat:killed",
+      "scale": [
+        "ias",
+        "fcr",
+        "move",
+        "duration"
+      ],
+      "flash": "#7ef2c8",
+      "text": "Kills cut cooldowns {cdCut}s & grant +{ias}% atk, +{fcr}% cast, +{move}% move ({duration}s)."
+    },
+    {
+      "id": "rw_minion_frenzy",
+      "name": "Pack Frenzy",
+      "trigger": "combat:hit",
+      "scale": [
+        "damage",
+        "duration"
+      ],
+      "flash": "#90f090",
+      "text": "Hits rally minions +{minionDmg}% dmg & +{minionAps}% spd ({duration}s) + {damage} {element}."
+    },
+    {
+      "id": "rw_ward_strike",
+      "name": "Ward Shockwave",
+      "trigger": "combat:hit",
+      "scale": [
+        "absorb",
+        "absorbMax",
+        "damage"
+      ],
+      "flash": "#ffd580",
+      "text": "Hits grant {absorb} ward (max {absorbMax}, +{move}% move); every {every}th pulses {damage} {element} ({radius}t)."
     }
   ],
   "classWeapon": {

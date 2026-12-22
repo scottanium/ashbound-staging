@@ -60,7 +60,9 @@
   "damageModel": "core",
   "coreStatK": 0.001,
   "coreCrossStatPct": 50,
-  "coreCrossStatClasses": ["cinder_warden"],
+  "coreCrossStatClasses": [
+    "cinder_warden"
+  ],
   "coreCrossStatAbout": "v91c (Scott Dec 9): in the classes listed, an Energy spell counts Energy + coreCrossStatPct % of Strength and a Strength attack or weapon skill counts Strength + coreCrossStatPct % of Energy, before coreStatK. Damage only (shields are not touched). Other classes are unchanged.",
   "coreVitLifePct": 0.15,
   "coreAttributeFactor": 0.14,
@@ -68,9 +70,9 @@
   "damageModelAbout": "v90r (Scott + Tink, docs/DAMAGE-BUDGET.md): 'baseline' = the live damage chain. 'core' = the proposed model, for the bench only until Scott approves: no Strength on the weapon line, no tree '+x% per point' terms, ONE core-stat term final x (1 + stat x coreStatK) with Strength for attacks / weapon skills and Energy for spells, the tree +% joins Enhanced Damage in one additive pool, spells scale from their rank damage + the gear elemental share (spellFlatMul; v90w removed the hidden weapon item-power multiplier), Vitality adds coreVitLifePct % max life per point, gear attributes get coreAttributeFactor of the item-power growth (0 = none).",
   "coreCritPerDex": 0.1,
   "coreCritCap": 35,
-  "coreCritMultCap": 2.0,
-  "corePayCap": 2.0,
-  "coreUltCap": 2.0,
+  "coreCritMultCap": 2,
+  "corePayCap": 2,
+  "coreUltCap": 2,
   "coreCapsAbout": "v90r core model only: crit chance = 4 + gear crit + Dex x coreCritPerDex, capped at coreCritCap %; crit damage capped at x coreCritMultCap (also Drowned Furnace fire crit and Waker's crit). ONE additive pool (Enhanced Damage, tree %, books, fire %, marks held, Ashen slots, set %) capped at +corePoolCap (2.5 = +250%). Stack payoffs (marks spent, Anvil Bash Challenged, Kiln's Due) share ONE cap x corePayCap; the ultimate bucket x coreUltCap. coreSkillPct = per-skill % in the core budget (Ash Strike 60%: the Brand generator was most of Brand's damage; Anvil Bash 340%: its full-stack payoff; Cinder Spark 320%, v91c: after the Spark path fix its hit is the real tooltip number, so this brings Spark builds back to the v91b kill times, and the Spark popup lists it as Cinder Spark power). coreSigConsume = per-skill % per stack spent in core mode. v92m balance pass (docs/BALANCE-v92m.md): coreSkillPct also tunes the four other classes against the Warden template (same T32 boss bench, matching L50 legendary gear): Salt Reaver Tempo (Red Line, Full Measure, Salt Guard 535%, Salt Feint 113%, Feint is shared with Edge) and Edge (113%). Briar Stalker Hide (Mark Quarry, From the Dark, Last Briar, Twilight Veil 500%); Snare and Venom poison is raised in the skills' own poison numbers (data/skills.json: Thorn Snare, Bramble Bed x2; Needle, Spit, Miasma x3.2) because poison over time does not take coreSkillPct. Reed Caller Tide (Reed Bolt, Brine Ward, Tide Ring, Black Ice 245%) and Bond (Binding Shard, Lantern Pact, Glass Offering, Pull the Knot, Last Reed 320%; Binding Shard is also most of Call's own damage after its servants, so Call needs nothing else). Bell Chanter Keep (Draining Toll, Spent Breath 140%: makes up for The Bell That Holds now needing 60 Focus and a 5 s wait). Hymn is lifted by Dirge Weight 25% -> 80% (data/skilltrees-chanter.json). Anvil Bash 340% -> 380% (Scott Dec 7: a bit more damage).",
   "bossBurstMul": 0.33,
   "bossBurstAbout": "v91c: kill bursts (Brandfall and the other signature bursts, Ash Detonation's death burst) deal this share of their damage to a boss, so about 6 mobs dying beside a boss take roughly 9% of its life. Trash and elites are unchanged. 1 = off.",
@@ -107,7 +109,8 @@
     "glass_offering": 320,
     "pull_the_knot": 320,
     "last_reed": 320,
-    "quiet_room": 130, "draining_toll": 140,
+    "quiet_room": 130,
+    "draining_toll": 140,
     "spent_breath": 140
   },
   "coreSigConsume": {
@@ -120,12 +123,17 @@
   "coreFlatCapPct": 100,
   "coreBaseAbout": "v90r core only: base hit normalizing. coreTwoHandMul replaces power.json twoHandDmgMul (1.5) for two-hand weapon damage. coreFlatCapPct: flat elemental damage (fire/cold/lightning/poison adds from gear, sockets, runewords) is capped at this % of the weapon hit, so gear can at most double the base hit.",
   "coreTankBaseMul": 0.6,
-  "coreTankPayKeep": 1.0,
+  "coreTankPayKeep": 1,
   "coreRoleAbout": "v90r roles (Scott t1420u), core only: a tank hero (Warden tree points >= Brand and Ember tree points) deals coreTankBaseMul of its unconditional damage. Stack payoff (pay bucket: Anvil Bash Challenged spent) is scaled by coreTankPayKeep before the payoff cap. 1 / 1 = off. coreTankLowLifeDmgMul: tank-role damage multiplier while The Wall That Burns is active (life under 40%).",
   "coreTankLowLifeDmgMul": 1.6,
   "coreTankMissingLifePct": 1,
   "coreTankMissingLifeAbout": "v90w (Scott, Dec 8 2:32 PM): The Wall That Burns damage bonus for a tank ramps: +coreTankMissingLifePct % damage per 1% of life missing, capped at (coreTankLowLifeDmgMul - 1) = +60%, which is reached at the passive's lowLifePct (40% life left) and stays there below it. Full life = x1.0. Replaces the flat x1.6 under 40% life. Spiteplate x2 and the double swing speed stay gated under 40% life.",
   "coreTankSideBand": 2,
-  "coreTankSideMul": {"brand": 0.8, "ember": 1.0},
-  "coreTankSideAbout": "v90t (Scott t1431u), core only: a tank hero (Warden tree ahead of Brand / Ember, Warden at 40+ points) keeps the 41-50 damage band on every tree it spends in: band points = total points spent (max 50) instead of the tree's own, so 40 Warden + 10 Brand keeps x1.4 on both. coreTankSideBand 0 = off, 1 = every tree (Warden too), 2 = only the side trees (the Warden tree keeps its own points; this is the shipped mode, it leaves the Warden boss numbers alone). coreTankSideMul replaces the tank cut (coreTankBaseMul) on a tank's Brand / Ember skills: 1.0 = the side-spec skills hit at full strength; Warden skills and the basic strike keep coreTankBaseMul. coreTankSideStat (side skills read Strength) is not built yet."
+  "coreTankSideMul": {
+    "brand": 0.8,
+    "ember": 1
+  },
+  "coreTankSideAbout": "v90t (Scott t1431u), core only: a tank hero (Warden tree ahead of Brand / Ember, Warden at 40+ points) keeps the 41-50 damage band on every tree it spends in: band points = total points spent (max 50) instead of the tree's own, so 40 Warden + 10 Brand keeps x1.4 on both. coreTankSideBand 0 = off, 1 = every tree (Warden too), 2 = only the side trees (the Warden tree keeps its own points; this is the shipped mode, it leaves the Warden boss numbers alone). coreTankSideMul replaces the tank cut (coreTankBaseMul) on a tank's Brand / Ember skills: 1.0 = the side-spec skills hit at full strength; Warden skills and the basic strike keep coreTankBaseMul. coreTankSideStat (side skills read Strength) is not built yet.",
+  "minionElemFlatShare": 0.1,
+  "minionOnHitProcRate": 0.07
 }

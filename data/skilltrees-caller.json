@@ -7,7 +7,7 @@
     {
       "id": "call",
       "name": "Call",
-      "about": "Servants pulled out of glass and salt, and the colossus at the bottom of the mere.",
+      "about": "Glass and salt servants, temporary split/merge shards, a harmonic buff-bot chime, and the colossus of the mere.",
       "between": {
         "damagePct": 4,
         "stats": {
@@ -217,7 +217,7 @@
   "skills": [
     {
       "id": "cold_chorus",
-      "name": "The Cold Line",
+      "name": "Last Breath",
       "branch": "call",
       "type": "passive",
       "icon": "spark",
@@ -229,7 +229,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your servants deal cold damage. Their hits chill for 2 seconds, and they deal +25% damage to chilled foes.",
+      "about": "Servants deal cold damage, chill for 2s, and deal +25% damage to chilled foes. Whenever a servant dies or is sacrificed, surviving servants overcharge for 5s (+18% damage, +0.5%/rank, +18% attack speed, heal 20% life) and extend active temporary summon timers by +5s.",
       "notes": [
         "Prey lasts {sigBoost.sec} seconds longer."
       ],
@@ -238,9 +238,16 @@
         "pct": 25,
         "sigBoost": {
           "sec": 3
-        }
+        },
+        "overchargeDurSec": 5,
+        "overchargeDmgBasePct": 18,
+        "overchargeDmgPerRankPct": 0.5,
+        "overchargeApsPct": 18,
+        "overchargeHealPct": 20,
+        "extendSec": 5
       },
-      "kotoPolish": true
+      "kotoPolish": true,
+      "v94b": "N-CallTreeDiversity (Scott t2026u): Death & Sacrifice Overcharge + temporary summon duration extension."
     },
     {
       "id": "rally",
@@ -492,7 +499,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your servants deal more damage, and foes can carry more Prey stacks.",
+      "about": "Servants gain +2% damage per rank and foes hold +1 Prey stack. When a Glassling or Salt Wisp dies, it has a 30% (+1.5%/rank) chance to automatically resummon with +35% attack speed for 4s.",
       "notes": [
         "Each rank adds +{perRank.minionDamagePercent}% servant damage.",
         "Foes can carry {sig.maxWith} Prey stacks."
@@ -503,10 +510,16 @@
         },
         "sigBoost": {
           "stacks": 1
-        }
+        },
+        "resummonBasePct": 30,
+        "resummonPerRankPct": 1.5,
+        "resummonDelaySec": 0.6,
+        "hasteApsPct": 35,
+        "hasteDurSec": 4
       },
       "kotoPolish": true,
-      "v84n": "new"
+      "v84n": "new",
+      "v94b": "N-CallTreeDiversity (Scott t2026u): % chance to auto-resummon a minion on death with a haste surge."
     },
     {
       "id": "deep_water",
@@ -638,7 +651,7 @@
       "scaleVia": [
         "skillMul"
       ],
-      "name": "Whistle",
+      "name": "Fracture Whistle",
       "branch": "call",
       "type": "active",
       "icon": "voice",
@@ -651,8 +664,10 @@
       ],
       "cooldown": 3,
       "behavior": "command",
-      "about": "A sharp whistle: pulses cold around you and every servant you have. Each foe is hit at most once per cast.",
-      "notes": [],
+      "about": "Pulse cold around you and your servants. Every 9s, fractures up to 2 Glasslings or Salt Wisps into fast Glass Shards (50% life, 55% damage, +25% attack speed, 6s, +1.2s per kill). With 3+ Shards out, folds them into an Overcharged Amalgam (+45% damage, frost cleave, 6s).",
+      "notes": [
+        "Call Focus generator. Shards and Amalgam do not count against your Glassling or Wisp cap."
+      ],
       "params": {
         "radius": 1.6,
         "cold": [
@@ -662,11 +677,24 @@
           1.4
         ],
         "sigApply": 0,
-        "heroPulse": true
+        "heroPulse": true,
+        "fractureCd": 9,
+        "splitMax": 2,
+        "shardDur": 6,
+        "shardLifePct": 50,
+        "shardDmgPct": 55,
+        "shardApsPct": 25,
+        "killExtSec": 1.2,
+        "mergeNeed": 3,
+        "amalgamDur": 6,
+        "amalgamDmgPct": 45,
+        "amalgamApsPct": 20,
+        "amalgamCleaveR": 1.8
       },
       "v92v": "Scott t1689u: Call 5-point active (replaces the Second Voice tile; Second Voice is now the Call class passive). FX and art from chorus.",
       "kotoPolish": true,
-      "v92x": "Call's generator (big button): no longer marks Prey, generator damage x0.05."
+      "v92x": "Call's generator (big button): no longer marks Prey, generator damage x0.05.",
+      "v94b": "N-CallTreeDiversity (Scott t2026u): temporary Fracture (split) & Fold (merge) active play on Call's generator."
     },
     {
       "id": "ice_lance",
