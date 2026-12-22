@@ -1,3 +1,4 @@
+// v94b: evening batch stacked on v94a (side quests, minion crits, rune rework part 2, UI/map/menu, world depth, visuals, VFX, elite modifiers). New v94b modules and data/elite-mods.json precached. SAVE_VERSION 9.
 // v94a: morning polish batch stacked on v93z (Reed Caller Cinder Staff, skill books disabled behind flag with saved books preserved, item box affix inline flow + shortened Life Stolen boss cap + Upgrades left fit, unlocked set piece salvage + concise salvage helper). SAVE_VERSION 9.
 // v93z: iOS save reliability + urgent playability bundle (first-tap item card, summon leash/LOS/recall-rally & Whistle hero-pulse, dual-ring compare & red LOSE/off-class lines, Vetch vendor list, skill popup flash & blue Energy tag, slower gear durability decay).
 // v93y: Defense past the old 50% floor now raises Dodge up to 80% with diminishing returns; rare high-level "Physical damage reduced by X%" suffix (item level 35+), adds up across gear, capped at 50%, physical hits only. Character sheet shows Dodge % and Physical damage reduced.
@@ -430,6 +431,21 @@ self.addEventListener('install', (event) => {
     './js/ab-effects.js',
     './js/ab-convert.js',
     './js/ab-loadouts.js',
+    './js/ab-act4art.js',
+    './js/ab-bossfx.js',
+    './js/ab-campaign.js',
+    './js/ab-elevation.js',
+    './js/ab-elitemods.js',
+    './js/ab-fullmap.js',
+    './js/ab-grace.js',
+    './js/ab-menupages.js',
+    './js/ab-minionhud.js',
+    './js/ab-shrinehud.js',
+    './js/ab-skillvfx.js',
+    './js/ab-summonfx.js',
+    './js/ab-uniqueart.js',
+    './js/ab-worngear.js',
+    './data/elite-mods.json',
     './js/ab-consume.js',
     './js/ab-compare.js',
     './js/ab-uroll.js',
