@@ -147,13 +147,10 @@
     var amt = ev.amount || 0; if (!(amt > 0) || PROC[ev.kind]) return;
     var W = worn(p), sh = e.sheet || {}, w, refund = 0;
     if ((w = W.mana_tithe)) {
-      var life = sh.life || 0, mana = sh.mana || 0;
-      if (life > 0 && mana > 0) {
-        var want = amt * w.pct / 100;            // life to be paid from mana
-        var ratio = mana / life;                  // mana per life, proportional to the pools
-        var can = (p.mana || 0) / ratio;
-        var pay = Math.min(want, can);
-        if (pay > 0) { p.mana = Math.max(0, (p.mana || 0) - pay * ratio); refund += pay; bump("mana_tithe"); }
+      var mm = sh.mana || 0, minPct = specNum(w, "minFocusPct", 50);
+      if (mm > 0 && ((p.mana || 0) / mm) * 100 > minPct) {
+        var cut = amt * (w.pct || 0) / 100;
+        if (cut > 0) { refund += cut; bump("mana_tithe"); }
       }
     }
     if ((w = W.many_hands)) {

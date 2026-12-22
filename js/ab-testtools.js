@@ -299,8 +299,13 @@
   function menuButton() {
     if (!kitOn()) return "";
     var extra = (self.ABTestKit && ABTestKit.menuButtons) ? ABTestKit.menuButtons() : "";
-    var T = tcfg(); if (!self.ASHBOUND_CONFIG || self.ASHBOUND_CONFIG.STAGING !== true || !T || !T.label || !B.o.player) return extra;
-    return extra + '<button class="btn" data-act="tt-zonetest">' + esc(T.label) + "</button>";
+    if (!self.ASHBOUND_CONFIG || self.ASHBOUND_CONFIG.STAGING !== true || !B.o.player) return extra;
+    /* v94b N-FilterTab (Scott Dec 21, t1957u): the "Go to Reed Marsh (test)" button is gone; the Loot Filter button takes its spot
+       (index.html menu drops its lower Loot Filter button on staging while the test kit is on). zoneTest stays for old callers. */
+    return extra + lootFilterButton();
+  }
+  function lootFilterButton() {
+    try { return (self.ABLeFilter && ABLeFilter.button) ? ABLeFilter.button() : ""; } catch (e) { return ""; }
   }
   function zoneTest(p) {
     var T = tcfg(), id = T && T.zone, z = id && B.zones.find(function (x) { return x.id === id; });

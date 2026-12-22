@@ -20,6 +20,8 @@
       ".detail .cmp-d{display:inline-block;margin-left:6px;font-weight:700;font-size:.92em;white-space:nowrap}",
       ".detail .cmp-d.up{color:" + g + " !important}", ".detail .cmp-d.down{color:" + b + " !important}",
       ".detail .affix.cmp-lost,html .detail .detail-scroll .affix.cmp-lost{color:" + b + " !important}",
+      ".detail .cmp-gain-tag,html .detail .detail-scroll .cmp-gain-tag{display:inline-block;margin-right:5px;padding:0 4px;border:1px solid " + g + ";border-radius:2px;font-size:.78em;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px;color:" + g + " !important;font-weight:700}",
+      ".detail .affix.cmp-gain,html .detail .detail-scroll .affix.cmp-gain{color:" + g + " !important}",
       ".detail .cmp-lost-tag{display:inline-block;margin-right:5px;padding:0 4px;border:1px solid " + b + ";border-radius:2px;font-size:.78em;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}",
       ".detail .compare .le-delta.good{color:" + g + "}", ".detail .compare .le-delta.bad{color:" + b + "}",
       /* v84x (TTPC-77): two-column compare grid; sizes from data/ui.json compare.layout */
@@ -107,17 +109,26 @@
     return String(tpl).split("{lo}").join(fmt(d0)).split("{hi}").join(fmt(d1));
   }
   /* delta for one printed stat line; each stat shows once (its first line) */
+  /* v94b N-CompareGains (Scott Dec 21): stats only the viewed item has (the worn item has none of it) get a green GAIN tag,
+     the mirror of the red LOSE tag on stats only the worn item has, so brand-new stats read as gains at a glance. */
+  function gainTag() { var t = cfg().gainTag || "Gain"; return '<span class="cmp-gain-tag" data-cmp-gain="1">' + esc(t) + "</span>"; }
+  function isNew(c, k) {
+    if (!c || !k || cfg().gainTagOn === false) return false;
+    var a = c.mine[k], b = c.peer[k];
+    return Math.abs(val(a)) >= 0.05 && (b == null || Math.abs(val(b)) < 0.05) && (lowerBetter(k) ? val(a) < 0 : val(a) > 0);
+  }
   function mark(c, k) {
     if (!c || !k || c.shown[k]) return "";
     c.shown[k] = 1;
+    var g = isNew(c, k) ? gainTag() : "";
     var a = c.mine[k], b = c.peer[k];
     if (Array.isArray(a) || Array.isArray(b)) {
       var A = Array.isArray(a) ? a : [0, 0], B = Array.isArray(b) ? b : [0, 0], d0 = A[0] - B[0], d1 = A[1] - B[1];
-      if (Math.abs(d0) < 0.05 && Math.abs(d1) < 0.05) return "";
-      return span(c, k, (d0 + d1) / 2, (d0 === d1 ? fmt(d0) : rangeText(d0, d1)));
+      if (Math.abs(d0) < 0.05 && Math.abs(d1) < 0.05) return g;
+      return g + span(c, k, (d0 + d1) / 2, (d0 === d1 ? fmt(d0) : rangeText(d0, d1)));
     }
     var d = (a || 0) - (b || 0);
-    return span(c, k, d, fmt(d));
+    return g + span(c, k, d, fmt(d));
   }
   /* v90x: Lose lines round like the awake card lines do (ABAwaken rnd: whole number from 10 up, one decimal below), so Lose +13% matches the +13% the worn card prints */
   function cardRound(v) { if (Array.isArray(v)) return v.map(cardRound); if (typeof v !== "number") return v; return Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10; }
@@ -224,5 +235,5 @@
     return { label: "DPS", delta: d, value: (d > 0 ? "+" : "") + v, text: (d > 0 ? "+" : "") + v + " DPS" };
   }
 
-  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml, dpsOf: dpsOf, dpsDelta: dpsDelta, midDmg: midDmg };
+  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml, gainTag: gainTag, isNew: isNew, dpsOf: dpsOf, dpsDelta: dpsDelta, midDmg: midDmg };
 })(typeof window !== "undefined" ? window : self);

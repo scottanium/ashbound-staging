@@ -43,7 +43,7 @@
   }
   function shadows(t, col) {
     var px = t.px || 3, a = t.alpha != null ? t.alpha : 0.8, s = [];
-    s.push("drop-shadow(0 1px 1px rgba(0,0,0,.7))");
+    s.push("drop-shadow(1px 0 0 #050302) drop-shadow(-1px 0 0 #050302) drop-shadow(0 1px 0 #050302) drop-shadow(0 -1px 0 #050302) drop-shadow(0.8px 0.8px 0 #050302) drop-shadow(-0.8px 0.8px 0 #050302) drop-shadow(0.8px -0.8px 0 #050302) drop-shadow(-0.8px -0.8px 0 #050302)");
     if (t.inner) s.push("drop-shadow(0 0 " + (t.innerPx || 1) + "px " + t.inner + ")");
     if (t.ring) s.push("drop-shadow(0 0 " + t.ring + "px " + col + ")");
     s.push("drop-shadow(0 0 " + px + "px " + hexA(col, a) + ")");
@@ -191,7 +191,8 @@
   function iconHtml(it) {
     css();
     var m = cfg().maxed || {};
-    return fxHtml(it) + (isMaxed(it) ? '<i class="' + (m.className || "glow-maxed") + '" data-glow-maxed="1" aria-hidden="true"></i>' : "");
+    var lu = root.ABUniqueArt && ABUniqueArt.iconHtml ? ABUniqueArt.iconHtml(it) : ""; /* v94b TTPC-267 living Unique / Ashen art */
+    return fxHtml(it) + lu + (isMaxed(it) ? '<i class="' + (m.className || "glow-maxed") + '" data-glow-maxed="1" aria-hidden="true"></i>' : "");
   }
   function sprite(c, col, blur, pad) {
     var bag = sprites.get(c); if (!bag) { bag = {}; sprites.set(c, bag); }

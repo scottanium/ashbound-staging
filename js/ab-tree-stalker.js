@@ -70,7 +70,8 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
   function fixDose(e, s) {
       if (!s || !s.ref) return;
       const a = s.ref, m = s.mon; s.ref = null; s.mon = null;
-      const res = Math.min(75, Math.max(-30, (m && m.resist && m.resist.poison) || 0));
+      const pen = (e && e.sheet && e.sheet.elemPen) || 0;
+      const res = Math.min(75, Math.max(-30, ((m && m.resist && m.resist.poison) || 0) - pen));
       const pm = a.source === "player" && a.kind !== "thorns" ? ((e.sheet && e.sheet.poisonMult) || 0) : 0;
       const d = (a.poison || 0) * (1 + pm) * (1 - res / 100) * ((e.player && e.player.hexT > 0) ? 0.85 : 1) / 3;
       if (d > 0) s.dps = d;
@@ -101,7 +102,8 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
       }
       // Thousandfold Venom: every dose is its own stack (same math the game uses for one dose).
       if (X.rankOf(e, "thousandfold_venom") > 0 && a.poison > 0) {
-        const res = Math.min(75, Math.max(-30, (m.resist && m.resist.poison) || 0));
+        const pen = (e && e.sheet && e.sheet.elemPen) || 0;
+        const res = Math.min(75, Math.max(-30, ((m.resist && m.resist.poison) || 0) - pen));
         const dps = a.poison * (1 - res / 100) * (m.hexT > 0 ? 0.85 : 1) / 3;
         if (dps > 1 / 3) {
           const t = 3 + ((e.sheet && e.sheet.ranks && e.sheet.ranks.long_bite) || 0) * 0.22;

@@ -93,6 +93,7 @@
     if (nowT() - lastMimicCombat < (ms.combatWindowSec || 10)) return true;
     if (ms.nearFoeCounts === false) return false;
     var p = s.player, r = ms.range || 4.5, list = w.monsters || [];
+    worn(p).forEach(function (it) { if (active(it) >= 5) { var vr = (mimicCfg(it).range || 0); if (vr > r) r = vr; } });
     for (var i = 0; i < list.length; i++) { var m = list[i]; if (!m || m.dead || m.dummy || m.npc) continue; if ((m.state === "chase" || m.state === "attack" || m.aggro) && Math.hypot(m.x - p.x, m.y - p.y) < r) return true; }
     return false;
   }
@@ -179,6 +180,7 @@
       var from = ABPower.stagePowerAt ? ABPower.stagePowerAt(item, 3) : ((C().stagePower || [])[3] || 1), to = ABPower.stagePowerAt ? ABPower.stagePowerAt(item, 4) : ((C().stagePower || [])[4] || 1);
       return ctext("rewardPower", { ratio: String(Math.round(to / from * 100) / 100), from: from, to: to }, "all its lines grow x" + (to / from).toFixed(2) + " (item power x" + from + " to x" + to + ")");
     }
+    if (n === 5) return mimicLine(item);
     if (!mods || !root.abModLines) return "";
     var l = root.abModLines(sc(mods)); return Array.isArray(l) ? l.join(", ") : "";
   }
@@ -220,29 +222,118 @@
     if (sl === "ring") return eq.ring1 && !eq.ring2 ? "ring2" : "ring1";
     return Object.prototype.hasOwnProperty.call(eq, sl) ? sl : null;
   }
-  function mimicNow(it) {
-    var A = root.ASHBOUND, st = A && A.state, ms = C().mimicStrike || {}, p = st && st.player;
+  /* v94b N-MimicRework: Stage 5 awakenings adapt to item archetype/slot (caster wand/staff, summoner, ranged bow, melee weapon, armor/helm/offhand). */
+  function itemBase(it) {
+    if (!it || !it.baseId) return null;
+    var list = D().itemBases || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === it.baseId) return list[i];
+    return null;
+  }
+  function itemHasMod(it, keys) {
+    if (!it) return false;
+    var check = function (m) { if (!m) return false; for (var i = 0; i < keys.length; i++) if (m[keys[i]]) return true; return false; };
+    if (check(it.fixedMods)) return true;
+    var af = it.affixes || [];
+    for (var j = 0; j < af.length; j++) if (check(af[j] && af[j].mods)) return true;
+    return false;
+  }
+  function mimicVariant(it) {
+    if (!it) return "melee";
+    var isSummon = itemHasMod(it, ["minionDamagePercent", "minionLife", "maxMinions"]) || it.uniqueId === "mereheart" || it.classId === "caller";
+    if (it.slot !== "weapon") return isSummon ? "summon" : "ward";
+    if (isSummon) return "summon";
+    var b = itemBase(it), kind = (b && b.kind) || it.weaponKind || "";
+    if (kind === "wand" || kind === "staff") return "caster";
+    if (kind === "bow" || it.ranged) return "ranged";
+    if (itemHasMod(it, ["castSpeed", "energy", "elementalDamagePercent"]) && !itemHasMod(it, ["enhancedDamage", "attackSpeed"])) return "caster";
+    return "melee";
+  }
+  function mimicCfg(it) {
+    var v = mimicVariant(it), mv = C().mimicVariants || {}, ms = C().mimicStrike || {};
+    return Object.assign({}, ms, mv[v] || {});
+  }
+  function elemMultFor(sh, el) {
+    if (!sh) return 0;
+    if (el === "fire") return sh.fireMult || 0;
+    if (el === "cold") return sh.coldMult || 0;
+    if (el === "lightning" || el === "light") return sh.lightMult || 0;
+    if (el === "poison") return sh.poisonMult || 0;
+    return 0;
+  }
+  function mimicElem(it, sh, variant) {
+    var th = theme(it);
+    if (th === "fire" || th === "cold" || th === "lightning" || th === "poison") return th;
+    if (sh) {
+      var best = variant === "summon" ? "cold" : "fire", bv = -1;
+      var pairs = [["fire", sh.fireMult || 0], ["cold", sh.coldMult || 0], ["lightning", sh.lightMult || 0], ["poison", sh.poisonMult || 0]];
+      for (var i = 0; i < pairs.length; i++) if (pairs[i][1] > bv) { bv = pairs[i][1]; best = pairs[i][0]; }
+      if (bv > 0) return best;
+    }
+    return variant === "summon" ? "cold" : "fire";
+  }
+  function mimicCalc(it, sh, st) {
+    sh = sh || {};
+    var v = mimicVariant(it), cfg = mimicCfg(it), el = mimicElem(it, sh, v);
+    var lvl = (st && st.player && st.player.level) || (it && it.ilvl) || 1;
+    var energy = sh.energy || (sh.stats && sh.stats.energy) || 0;
+    var allSk = sh.allSkills || (sh.mods && sh.mods.allSkills) || 0;
+    var spellBase = (22 + lvl * 4.5 + energy * 1.1) * (1 + allSk * 0.12);
+    var avg = ((sh.physMin || 1) + (sh.physMax || 3)) / 2;
+    var k = root.ABTree && root.ABTree.procMul && st ? root.ABTree.procMul(st) : 1;
+    var em = elemMultFor(sh, el);
+    var raw = 1, ward = 0;
+    if (v === "caster") {
+      raw = Math.max(1, Math.round(Math.max(avg * (cfg.weaponPct || 2.3), spellBase * (cfg.spellMul || 5.5)) + spellBase * 0.85));
+    } else if (v === "summon") {
+      var minMul = Math.min(2.2, 1 + ((sh.mods && sh.mods.minionDmg) || sh.minionDmg || 0));
+      raw = Math.max(1, Math.round(Math.max(avg * (cfg.weaponPct || 1.9), spellBase * (cfg.spellMul || 4.5)) * minMul));
+    } else if (v === "ranged") {
+      raw = Math.max(1, Math.round(avg * (cfg.weaponPct || 2.8)));
+    } else if (v === "ward") {
+      var life = sh.life || (st && st.player && st.player.maxHp) || 100;
+      ward = Math.max(1, Math.round(life * (cfg.wardPct || 12) / 100));
+      raw = Math.max(1, Math.round(Math.max(avg * (cfg.weaponPct || 2.0), life * (cfg.lifeDmgPct || 8) / 100 + spellBase * (cfg.spellMul || 1.4))));
+    } else {
+      raw = Math.max(1, Math.round(avg * (cfg.weaponPct || 3.2)));
+    }
+    var shown = Math.max(1, Math.round(raw * k * (1 + em)));
+    return { variant: v, cfg: cfg, el: el, raw: raw, shown: shown, ward: ward, em: em };
+  }
+  function mimicStats(it) {
+    var A = root.ASHBOUND, st = A && A.state, p = st && st.player;
     var worn0 = !!(p && it && Object.keys(p.equipment || {}).some(function (k) { return p.equipment[k] === it || (p.equipment[k] && it.uid && p.equipment[k].uid === it.uid); }));
-    var calc = function (sh, e) {
-      var avg = ((sh.physMin || 1) + (sh.physMax || 3)) / 2, raw = Math.round(avg * (ms.weaponPct || 3));
-      var k = root.ABTree && root.ABTree.procMul && e ? root.ABTree.procMul(e) : 1;
-      return Math.round(raw * k);
-    };
-    if (worn0 || !p || !root.abSheetOf) return calc((st && st.sheet) || {}, st);
-    var key = slotKey(p, it); if (!key) return calc((st && st.sheet) || {}, st);
+    if (worn0 || !p || !root.abSheetOf) return mimicCalc(it, (st && st.sheet) || {}, st);
+    var key = slotKey(p, it); if (!key) return mimicCalc(it, (st && st.sheet) || {}, st);
     var eq0 = p.equipment, hp0 = p.hp, mp0 = p.mana, out;
     try {
       p.equipment = Object.assign({}, eq0); p.equipment[key] = it; if (it.hands === 2) p.equipment.offhand = null;
       var sh = root.abSheetOf(p), e2 = Object.assign({}, st, { sheet: sh });
-      out = calc(sh, e2);
-    } catch (x) { out = calc((st && st.sheet) || {}, st); }
+      out = mimicCalc(it, sh, e2);
+    } catch (x) { out = mimicCalc(it, (st && st.sheet) || {}, st); }
     finally { p.equipment = eq0; p.hp = hp0; p.mana = mp0; }
     return out;
   }
+  function mimicNow(it) { return mimicStats(it).shown; }
   function mimicLine(it) {
-    var ms = C().mimicStrike || {}, el = theme(it), names = { fire: "fire", cold: "cold", lightning: "lightning", poison: "poison" };
-    return ctext("cardMimic", { every: ms.everySec || 8, pct: Math.round((ms.weaponPct || 3) * 100), n: fmt(mimicNow(it)), element: names[el] || "fire" },
-      "Mimic Strike: every " + (ms.everySec || 8) + "s in combat, hits the nearest foe for " + Math.round((ms.weaponPct || 3) * 100) + "% of your average weapon damage (" + fmt(mimicNow(it)) + " " + (names[el] || "fire") + " damage).");
+    var st = mimicStats(it), cfg = st.cfg, v = st.variant;
+    var tok = {
+      every: cfg.everySec || 8,
+      range: cfg.range || 5,
+      splash: cfg.splash || 1.8,
+      targets: cfg.targets || 2,
+      pct: Math.round((cfg.weaponPct || 3.2) * 100),
+      n: fmt(st.shown),
+      ward: fmt(st.ward),
+      wardDur: cfg.wardDur || 4,
+      rallyPct: Math.round((cfg.rallyDmg || 0.2) * 100),
+      rallyDur: cfg.rallyDur || 3,
+      element: st.el
+    };
+    if (v === "caster") return ctext("cardMimicCaster", tok, "Mimic Echo: every " + tok.every + "s, ranged bolt (" + tok.range + "t, " + tok.splash + "t splash) for " + tok.n + " " + tok.element + ".");
+    if (v === "summon") return ctext("cardMimicSummon", tok, "Mimic Rally: every " + tok.every + "s, " + tok.n + " " + tok.element + " pulse (" + tok.range + "t) & minions +" + tok.rallyPct + "% dmg/spd (" + tok.rallyDur + "s).");
+    if (v === "ranged") return ctext("cardMimicRanged", tok, "Mimic Volley: every " + tok.every + "s, hits " + tok.targets + " foes (" + tok.range + "t) for " + tok.pct + "% weapon dmg (" + tok.n + " " + tok.element + ").");
+    if (v === "ward") return ctext("cardMimicWard", tok, "Mimic Aegis: every " + tok.every + "s, +" + tok.ward + " ward (" + tok.wardDur + "s) & " + tok.n + " " + tok.element + " nova (" + tok.range + "t).");
+    return ctext("cardMimic", tok, "Mimic Strike: every " + tok.every + "s, cleaves (" + tok.range + "t) for " + tok.pct + "% weapon dmg (" + tok.n + " " + tok.element + ").");
   }
   function cardFold(e) {
     if (!on() || !e || !e.awaken || !mainSlot(e) || !root.ABPower) return null;
@@ -331,22 +422,69 @@
     if (changed) recalc();
     hud(s);
   }
-  function mimic(s, it, dt, fight) { /* v93x: fight = mimicFight(s) */
-    var ms = C().mimicStrike || {}; if (ms.inCombatOnly !== false && !fight) return;
-    var k = it.uid; mimicT[k] = (mimicT[k] || 0) + dt; if (mimicT[k] < (ms.everySec || 8)) return;
-    var p = s.player, list = (s.world && s.world.monsters) || [], best = null, bd = ms.range || 4.5;
-    for (var i = 0; i < list.length; i++) { var m = list[i]; if (m.dead) continue; var d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; best = m; } }
-    if (!best || !root.ABEffects || !ABEffects.applyHit) return;
+  function mimic(s, it, dt, fight) { /* v94b N-MimicRework: archetype & slot-aware Stage 5 signature */
+    var info = mimicCalc(it, s.sheet || {}, s), cfg = info.cfg, v = info.variant;
+    if (cfg.inCombatOnly !== false && !fight) return;
+    var k = it.uid; mimicT[k] = (mimicT[k] || 0) + dt; if (mimicT[k] < (cfg.everySec || 8)) return;
+    var p = s.player, list = (s.world && s.world.monsters) || [], maxR = cfg.range || 5;
+    var inRange = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i]; if (!m || m.dead) continue;
+      var d = Math.hypot(m.x - p.x, m.y - p.y);
+      if (d <= maxR) inRange.push({ m: m, d: d });
+    }
+    inRange.sort(function (a, b) { return a.d - b.d; });
+    if (!inRange.length && v !== "ward") return;
+    if (!root.ABEffects || !ABEffects.applyHit) return;
     mimicT[k] = 0;
-    /* v93x: tagged so the Training Dummy readout lists it as its own line. The packet is weaponPct x average weapon damage; the
-       damage code adds the core proc multiplier on effect hits, so what lands (before enemy resist) is the card number (mimicNow). */
-    var sh = s.sheet || {}, avg = ((sh.physMin || 1) + (sh.physMax || 3)) / 2, dmg = Math.round(avg * (ms.weaponPct || 3));
-    var el = { fire: "fire", cold: "cold", lightning: "lightning", poison: "poison" }[theme(it)] || "phys";
-    var pk = ABEffects.elemPacket ? ABEffects.elemPacket(el === "phys" ? "fire" : el, dmg) : { amount: dmg };
-    pk.tag = ms.tag || "Mimic Strike"; pk.kind = "effect";
-    ABEffects.applyHit(s, best, pk);
-    var fx = ms.fx || {};
-    if (s.effects) s.effects.push({ type: "ring", x: best.x, y: best.y, radius: fx.radius || 1.0, t: fx.t || 0.4, max: fx.t || 0.4, color: fx.color || "#ff6a3c" });
+    /* Fire isn't multiplied by fireMult inside D(), while cold/light/poison are; align packet so dealt == mimicNow (before resist/crit). */
+    var pktDmg = info.el === "fire" ? Math.round(info.raw * (1 + info.em)) : info.raw;
+    var tag = cfg.name || cfg.tag || "Mimic Strike";
+    var mkPkt = function () {
+      var pk = ABEffects.elemPacket ? ABEffects.elemPacket(info.el, pktDmg) : { amount: pktDmg };
+      pk.tag = tag; pk.kind = "effect";
+      return pk;
+    };
+    var fx = cfg.fx || {};
+    if (v === "ward") {
+      if (info.ward > 0) {
+        p.buffs = (p.buffs || []).filter(function (b) { return b.id !== "aw-mimic-ward-" + it.uid; });
+        p.buffs.push({ id: "aw-mimic-ward-" + it.uid, name: tag, remaining: cfg.wardDur || 4, mods: {}, absorb: info.ward, absorbMax: info.ward });
+        recalc();
+      }
+      for (var w = 0; w < inRange.length; w++) ABEffects.applyHit(s, inRange[w].m, mkPkt());
+      if (s.effects) s.effects.push({ type: "ring", x: p.x, y: p.y, radius: fx.radius || 2.2, t: fx.t || 0.45, max: fx.t || 0.45, color: fx.color || "#d7b4ff" });
+    } else if (v === "ranged") {
+      var lim = Math.min(cfg.targets || 2, inRange.length);
+      for (var r = 0; r < lim; r++) {
+        var rt = inRange[r].m;
+        ABEffects.applyHit(s, rt, mkPkt());
+        if (s.effects) s.effects.push({ type: "ring", x: rt.x, y: rt.y, radius: fx.radius || 1.1, t: fx.t || 0.4, max: fx.t || 0.4, color: fx.color || "#ffd166" });
+      }
+    } else if (v === "summon") {
+      var servs = (s.world && s.world.servants) || [], liveServs = servs.filter(function (u) { return u && !u.dead; });
+      liveServs.forEach(function (u) {
+        u.frenzyT = Math.max(u.frenzyT || 0, cfg.rallyDur || 3);
+        u.frenzyDmg = Math.max(u.frenzyDmg || 0, cfg.rallyDmg || 0.2);
+        u.frenzyAps = Math.max(u.frenzyAps || 0, cfg.rallyAps || 0.2);
+      });
+      var best = inRange[0].m, spR = cfg.splash || 2.2;
+      ABEffects.applyHit(s, best, mkPkt());
+      for (var si = 0; si < list.length; si++) {
+        var sm = list[si]; if (!sm || sm.dead || sm === best) continue;
+        if (Math.hypot(sm.x - best.x, sm.y - best.y) <= spR) ABEffects.applyHit(s, sm, mkPkt());
+      }
+      if (s.effects) s.effects.push({ type: "ring", x: best.x, y: best.y, radius: fx.radius || 2.0, t: fx.t || 0.45, max: fx.t || 0.45, color: fx.color || "#7ee8b2" });
+    } else {
+      /* caster (ranged bolt + splash) or melee (close cleave + splash) */
+      var tgt = inRange[0].m, sp = cfg.splash || (v === "caster" ? 1.8 : 1.5);
+      ABEffects.applyHit(s, tgt, mkPkt());
+      for (var ci = 0; ci < list.length; ci++) {
+        var cm = list[ci]; if (!cm || cm.dead || cm === tgt) continue;
+        if (Math.hypot(cm.x - tgt.x, cm.y - tgt.y) <= sp) ABEffects.applyHit(s, cm, mkPkt());
+      }
+      if (s.effects) s.effects.push({ type: "ring", x: tgt.x, y: tgt.y, radius: fx.radius || 1.5, t: fx.t || 0.4, max: fx.t || 0.4, color: fx.color || "#ff6a3c" });
+    }
     mimicFired++;
   }
   /* ---------- HUD hunger chip (only when an item hungers) ---------- */
@@ -670,7 +808,7 @@
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { wrapArt(); wrapCanvas(); });
   root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
-    canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, cardFold: cardFold, mimicNow: mimicNow, onKill: onKill, tick: tick, inCombat: inCombat,
+    canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, cardFold: cardFold, mimicNow: mimicNow, mimicVariant: mimicVariant, mimicStats: mimicStats, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, mimicFight: mimicFight, mimicFired: function () { return mimicFired; }, mimicNow: mimicNow, mimicTimer: function () { return mimicT; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };
 })(typeof window !== "undefined" ? window : self);

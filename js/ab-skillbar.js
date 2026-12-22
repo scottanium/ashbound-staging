@@ -38,11 +38,13 @@
   }
 
   // ---- bar fill (every frame, from se()) --------------------------------------
-  function fill(p, skillOf) {
+  function fill(p, skillOf, sheet) {
     if (!p || !Array.isArray(p.bar)) return;
     if (root.ABGen && root.ABGen.cleanBar) root.ABGen.cleanBar(p); // v89a: generators live on the big button, never slots 1-4
-    var bar = p.bar, sk = p.skills || {}, mem = Array.isArray(p.barMemory) ? p.barMemory : null, i, id;
+    var bar = p.bar, sk = p.skills || {}, ranks = (sheet && sheet.ranks) || (root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet && root.ASHBOUND.state.sheet.ranks) || {}, mem = Array.isArray(p.barMemory) ? p.barMemory : null, i, id;
+    function hasSk(k) { return ((sk[k] || 0) > 0) || ((ranks[k] || 0) > 0); }
     while (bar.length < 4) bar.push(null);
+    for (i = 0; i < 4; i++) { if (bar[i] && !hasSk(bar[i])) bar[i] = null; }
     var emptyTok = ((D().headerBar || {}).keepEmptyToken) || "__empty__";
     if (mem) {
       var waiting = 0;
@@ -52,13 +54,14 @@
         if (bar[i] === id) { mem[i] = null; continue; }               // back in its slot
         if (bar[i] && bar[i] !== id) { mem[i] = null; continue; }     // the player put something else there
         if (bar.indexOf(id) >= 0) { mem[i] = null; continue; }        // the player placed it elsewhere
-        if ((sk[id] || 0) > 0) { bar[i] = id; mem[i] = null; continue; }
+        if (hasSk(id)) { bar[i] = id; mem[i] = null; continue; }
         waiting++;
       }
       if (!waiting) { delete p.barMemory; mem = null; }
     }
     // v84n: an ultimate never auto-fills slots 1-4 (it has its own button)
-    var act = Object.keys(sk).filter(function (k) { if (!((sk[k] || 0) > 0)) return false; if (root.ABTree && root.ABTree.isUltId && root.ABTree.isUltId(k)) return false; if (root.ABGen && root.ABGen.isGen(k)) return false; var d = skillOf ? skillOf(k) : null; return !!d && d.type === "active"; });
+    var allKeys = Object.keys(sk).concat(Object.keys(ranks).filter(function (k) { return !(k in sk); }));
+    var act = allKeys.filter(function (k) { if (!hasSk(k)) return false; if (root.ABTree && root.ABTree.isUltId && root.ABTree.isUltId(k)) return false; if (root.ABGen && root.ABGen.isGen(k)) return false; var d = skillOf ? skillOf(k) : null; return !!d && d.type === "active"; });
     for (var a = 0; a < act.length; a++) {
       id = act[a]; if (bar.indexOf(id) >= 0) continue;
       var slot = -1;

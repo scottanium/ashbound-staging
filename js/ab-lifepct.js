@@ -131,16 +131,27 @@
         /* keep the item box's own short wording (v93m fit without scroll); only swap the flat life token for the scaled % life */
         var pct = rows[i].mods && +rows[i].mods.lifePct || 0;
         var el = lines[i];
-        if (el.__lpOrig == null) el.__lpOrig = el.textContent;
+        /* v94b r224: the line now carries a remove button; read / rewrite only its text, never the button */
+        if (el.__lpOrig == null) el.__lpOrig = lpText(el);
         var orig = el.__lpOrig;
         var re = /\+\d+(\.\d+)? life\b(?! ?stolen)|\+\d+(\.\d+)?% max life(?! \()/;
         if (!(pct > 0) || !re.test(orig)) continue;
         var txt = orig.replace(re, function () { return lineFor(pct, !!rows[i].active); });
-        if (el.textContent !== txt) el.textContent = txt;
+        if (lpText(el) !== txt) lpSet(el, txt);
       }
     }
   }
   /* socket lines on the item box: the host uid is on .abs-row[data-abs-row]; a worn host's gem/rune % is already in the hero's life */
+  function lpText(el) { var t = ""; for (var n = el.firstChild; n; n = n.nextSibling) { if (n.nodeType === 1 && n.classList && n.classList.contains("abs-unsock")) continue; t += n.textContent; } return t; }
+  function lpSet(el, txt) {
+    var btn = el.querySelector(".abs-unsock"), kids = [].slice.call(el.childNodes), done = false;
+    kids.forEach(function (n) {
+      if (n === btn) return;
+      if (n.nodeType === 3 && !done) { n.nodeValue = txt; done = true; return; }
+      if (n.nodeType === 3 || (n.nodeType === 1 && /^(B|SPAN)$/.test(n.tagName))) el.removeChild(n);
+    });
+    if (!done) el.insertBefore(document.createTextNode(txt), btn || null);
+  }
   function fixSockLines() {
     if (!on() || !root.document) return;
     var rows = document.querySelectorAll(".detail .abs-row[data-abs-row]");
@@ -150,11 +161,12 @@
       var cont = rows[r].parentNode, lines = cont ? cont.querySelectorAll(".abs-line[data-abs-fill]") : [];
       for (var i = 0; i < lines.length; i++) {
         var el = lines[i], g = socks[+el.getAttribute("data-abs-fill")]; if (!g) continue;
-        if (el.__lpOrig == null) el.__lpOrig = el.textContent;
+        /* v94b r224: the line now carries a remove button; read / rewrite only its text, never the button */
+        if (el.__lpOrig == null) el.__lpOrig = lpText(el);
         var orig = el.__lpOrig, re = /\+(\d+(?:\.\d+)?)% max life(?: \(\+[\d,]+\))?/;
         var mm = re.exec(orig); if (!mm) continue;
         var txt = orig.replace(re, function () { return lineFor(+mm[1], inc); });
-        if (el.textContent !== txt) el.textContent = txt;
+        if (lpText(el) !== txt) lpSet(el, txt);
       }
     }
   }

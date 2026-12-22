@@ -694,10 +694,11 @@
   function sigBoost(p, t) {
     const out = { pct: 0, stacks: 0, sec: 0, burst: null };
     const pts = p.tree.pts[t.id] || 0;
+    const sRanks = (root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet && root.ASHBOUND.state.sheet.ranks) || {};
     for (const n of allNodes(t)) {
-      if (pts < n.at) continue;
+      const r = (sRanks[n.skill] || 0) || (pts >= n.at ? ((p.skills && p.skills[n.skill]) || 0) : 0);
+      if (r <= 0) continue;
       const d = skillDef(n.skill), b = d && d.params && d.params.sigBoost; if (!b) continue;
-      const r = (p.skills && p.skills[n.skill]) || 0; if (r <= 0) continue;
       out.pct += (b.pct || 0) + (b.pctPerRank || 0) * r; out.stacks += b.stacks || 0; out.sec += b.sec || 0;
       if (b.burst) out.burst = b.burst;
     }
@@ -796,7 +797,7 @@
     sigPre(e, target, a);
     for (const k of kitsOf(p)) if (k.preDamage) k.preDamage(e, target, a);
   }
-  function onHit(ev) { const e = ev.state; if (!e || !active(e.player) || ev.source !== "player") return; sigHit(ev, e); for (const k of kitsOf(e.player)) if (k.onHit) k.onHit(ev, e); }
+  function onHit(ev) { const e = ev.state; if (!e || !active(e.player) || ev.source !== "player") return; if (ev.minion && !ev._forceMinionProc) { const rate = (root.ASHBOUND_DATA && ASHBOUND_DATA.tune && ASHBOUND_DATA.tune.minionOnHitProcRate != null) ? +ASHBOUND_DATA.tune.minionOnHitProcRate : 0.07; if (Math.random() >= rate) return; } sigHit(ev, e); for (const k of kitsOf(e.player)) if (k.onHit) k.onHit(ev, e); }
   function onHurt(ev) { const e = ev.state; if (!e || !active(e.player)) return; for (const k of kitsOf(e.player)) if (k.onHurt) k.onHurt(ev, e); }
   function onKilled(ev) { const e = ev.state, t = ev.target; if (!e || !t || !active(e.player) || t.friendly) return; for (const k of kitsOf(e.player)) if (k.onKilled) k.onKilled(ev, e); sigKilled(ev, e); }
 
@@ -960,7 +961,7 @@
   }
   function nextNode(t, pts) { return t.nodes.find((n) => n.at > pts) || null; }
   const STAT_NAMES = { str: "Str", dex: "Dex", vit: "Vit", ene: "Energy", mana: "Focus", ar: "attack", defense: "armor", life: "life",
-    manaRegen: "Focus/s", crit: "% crit", minionLife: "servant life", ias: "% attack speed", fcr: "% cast speed", frw: "% move speed" };
+    manaRegen: "Focus/s", crit: "% crit", minionLife: "% servant life", ias: "% attack speed", fcr: "% cast speed", frw: "% move speed" };
   function statText(k, v) {
     const n = Math.round(v * 10) / 10, nm = STAT_NAMES[k] || k;
     return "+" + n + (nm.charAt(0) === "%" ? nm : " " + nm);
@@ -1006,8 +1007,9 @@
   }
   function nodeHtml(e, t, n, pts, nx, tab, pos) {
     const d = skillDef(n.skill) || { name: n.skill, type: "", id: n.skill };
-    const unlocked = pts >= n.at, isNext = nx && nx.at === n.at;
-    const rank = unlocked ? (e.sheet.ranks[n.skill] || 0) : 0, base = unlocked ? nodeRank(n, pts) : 0;
+    const gearRank = (e.sheet && e.sheet.ranks && e.sheet.ranks[n.skill]) || 0;
+    const unlocked = pts >= n.at || gearRank > 0, isNext = nx && nx.at === n.at;
+    const rank = unlocked ? gearRank : 0, base = pts >= n.at ? nodeRank(n, pts) : 0;
     const shown = unlocked ? (rank || base) : 0;
     const st = unlocked ? "unlocked" : isNext ? "next" : "locked";
     const ico = skillIco(d);
@@ -1024,7 +1026,7 @@
      Tap selects it, so the detail pane shows its live numbers. Owned from the first point. */
   function cpHtml(e, t, pts) {
     const c = cpNode(t); if (!c) return "";
-    const d = skillDef(c.skill) || { name: c.skill, id: c.skill }, on = pts >= 1, r = on ? Math.max(cpRank(pts), (e.sheet && e.sheet.ranks && e.sheet.ranks[c.skill]) || 0) : 0;
+    const d = skillDef(c.skill) || { name: c.skill, id: c.skill }, gearR = (e.sheet && e.sheet.ranks && e.sheet.ranks[c.skill]) || 0, on = pts >= 1 || gearR > 0, r = on ? Math.max(pts >= 1 ? cpRank(pts) : 0, gearR) : 0;
     const lab = treeUiStr("classPassive") || "Class passive";
     const st = on ? (treeUiStr("classPassiveRank", { rank: r }) || ("Rank " + r)) : (treeUiStr("classPassiveOff") || "1st point");
     return `<button type="button" class="tt-cp ${on ? "is-on" : "is-off"} ${e.ui.skillId === c.skill ? "is-sel" : ""}" data-act="select-skill" data-skill="${esc(c.skill)}" data-tree="${esc(t.id)}" data-kind="class-passive" aria-label="${esc(lab + ": " + d.name + ", " + st)}"><span class="tt-cp-ico">${skillIco(d)}${kindBadge(c, d)}</span><span class="tt-cp-txt"><em class="tt-cp-tag">${esc(lab)}</em><b class="tt-cp-nm">${esc(d.name)}</b></span><span class="tt-cp-rk">${esc(on ? String(r) : st)}</span></button>`;
@@ -1326,9 +1328,10 @@
     if (!d || !t) return "";
     const node = allNodes(t).find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
     if (e.ui.treeDetail && (!e.ui.treeDetail.on || e.ui.treeDetail.skill !== id)) e.ui.treeDetail = null; // v90e: selecting another skill closes the tree window
-    const unlocked = pts >= node.at;
-    const baseRank = unlocked ? nodeRank(node, pts) : 0;
-    const rank = unlocked ? Math.max(e.sheet.ranks[id] || 0, baseRank) : 0, shown = Math.max(1, rank);
+    const gearRank = (e.sheet && e.sheet.ranks && e.sheet.ranks[id]) || 0;
+    const unlocked = pts >= node.at || gearRank > 0;
+    const baseRank = pts >= node.at ? nodeRank(node, pts) : 0;
+    const rank = unlocked ? Math.max(gearRank, baseRank) : 0, shown = Math.max(1, rank);
     const scaleLines = (root.ABScale && root.ABScale.lines) ? root.ABScale.lines(d, p.classId) : [];
     /* v88x-pace: Unbroken Pace live overflow / cap / waste, compact for iPhone 17 landscape. */
     let paceBlock = "";
@@ -1345,7 +1348,7 @@
     const nextLines = rankLines(d, Math.max(1, nextRank)).filter((r) => !scaleSet.has(r));
     const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null; // v89a: generator / spender + Focus
     const gTagNext = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, Math.max(1, nextRank), p) : null;
-    const cdOf = (r) => { const v = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; return d.type === "active" && v ? v : null; };
+    const cdOf = (r) => { const v = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; if (!(d.type === "active" && v)) return null; const cdr = Math.min(75, Math.max(0, (e && e.sheet && e.sheet.cdr) || 0)); return Math.round(v * (1 - cdr / 100) * 10) / 10; };
     const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";
     const ultLine = node.ultimate ? ((ultKind(node) !== "active" && root.ABUltToggle && root.ABUltToggle.tipLine(node.skill)) || str(ultKind(node) === "active" ? "ultButton" : "ultPassive")) : "";
     // v90e: points until the next rank (rank = round(points / 2), capped at 40 points and the skill's max rank)
@@ -1396,7 +1399,7 @@
     const nextRank = unlocked ? rank + 1 : 1;
     const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null;
     const mana = gTag ? ` \u00b7 ${gTag}` : d.type === "active" && H && H.mana && H.mana(d, shown) > 0 ? ` \u00b7 Focus ${H.mana(d, shown)}` : "";
-    const cdv = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown;
+    const cdv0 = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; const cdv = cdv0 ? Math.round(cdv0 * (1 - Math.min(75, Math.max(0, (e && e.sheet && e.sheet.cdr) || 0)) / 100) * 10) / 10 : 0;
     const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
     const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";

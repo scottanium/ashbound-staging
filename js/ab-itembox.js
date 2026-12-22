@@ -249,6 +249,7 @@
     var s4 = up(4);
     o.push(Pfx + s4 + " .detail-scroll .item-set .item-set-piece{display:none !important}");
     o.push(Pfx + s4 + " .cmp-lost-tag{padding:0 3px !important;font-size:9px !important;line-height:11px !important;margin-right:4px !important}");
+    o.push(Pfx + s4 + " .cmp-gain-tag{padding:0 3px !important;font-size:9px !important;line-height:11px !important;margin-right:4px !important}");
     o.push(Pfx + s4 + " .detail-scroll .le-base{font-size:" + (L4.statPx || 12) + "px !important;line-height:" + (L4.lineHeight || 1.12) + " !important}");
     o.push(Pfx + s4 + " .detail-scroll .affix{font-size:" + (L4.affixPx || 12) + "px !important;line-height:" + (L4.lineHeight || 1.12) + " !important}");
     o.push(Pfx + s4 + " .unique-sig," + Pfx + s4 + " .unique-sig.capstone{font-size:" + (L4.sigPx || 12) + "px !important;line-height:" + (L4.lineHeight || 1.12) + " !important}");
@@ -902,7 +903,7 @@
     el.removeAttribute("data-ib-shrink");
     var sc = el.querySelector(".detail-scroll");
     if (sc) { sc.style.removeProperty("font-size"); sc.style.removeProperty("line-height"); sc.style.removeProperty("padding-top"); sc.style.removeProperty("padding-bottom"); }
-    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-head .detail-name");
+    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-head .detail-name,.detail-scroll .unique-sig-lock,.detail-scroll .unique-sig-lockname,.detail-scroll .unique-sig-lockhint,.detail-scroll .le-awfold,.detail-scroll .abs-lab,.detail-scroll .abs-none,.detail-scroll .abs-line *,.detail-scroll .rw-sockline,.detail-scroll .rw-sockline *,.detail-scroll .rw-word,.detail-scroll .small,.detail-scroll .aw-card,.detail-scroll .aw-card *,.detail-scroll .le-awmimic,.detail-scroll .aw-pips,.detail-scroll > div");
     for (var i = 0; i < nodes.length; i++) { nodes[i].style.removeProperty("font-size"); nodes[i].style.removeProperty("line-height"); nodes[i].style.removeProperty("margin-top"); nodes[i].style.removeProperty("margin-bottom"); nodes[i].style.removeProperty("padding-top"); nodes[i].style.removeProperty("padding-bottom"); }
   }
   function applyShrink(el, px) {
@@ -910,7 +911,7 @@
     el.setAttribute("data-ib-shrink", String(px));
     var sc0 = el.querySelector(".detail-scroll");
     if (sc0) { sc0.style.setProperty("padding-top", "0px", "important"); sc0.style.setProperty("padding-bottom", "0px", "important"); }
-    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note");
+    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-scroll .unique-sig-lock,.detail-scroll .unique-sig-lockname,.detail-scroll .unique-sig-lockhint,.detail-scroll .le-awfold,.detail-scroll .abs-lab,.detail-scroll .abs-none,.detail-scroll .abs-line *,.detail-scroll .rw-sockline,.detail-scroll .rw-sockline *,.detail-scroll .rw-word,.detail-scroll .small,.detail-scroll .aw-card,.detail-scroll .aw-card *,.detail-scroll .le-awmimic,.detail-scroll .aw-pips,.detail-scroll > div");
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].style.setProperty("font-size", px + "px", "important");
       nodes[i].style.setProperty("line-height", lh, "important");
@@ -918,6 +919,13 @@
       nodes[i].style.setProperty("margin-bottom", "0px", "important");
       nodes[i].style.setProperty("padding-top", "0px", "important");
       nodes[i].style.setProperty("padding-bottom", "0px", "important");
+    }
+    var btns = el.querySelectorAll(".detail-scroll button, .detail-scroll .btn");
+    for (var b = 0; b < btns.length; b++) {
+      btns[b].style.setProperty("font-size", Math.max(px, 7) + "px", "important");
+      btns[b].style.setProperty("padding", "1px 6px", "important");
+      btns[b].style.setProperty("min-height", "0", "important");
+      btns[b].style.setProperty("line-height", "1.05", "important");
     }
     var nms = el.querySelectorAll(".detail-scroll .unique-sig-name");
     for (var j = 0; j < nms.length; j++) {
@@ -939,7 +947,7 @@
         h = Math.min(ceil, h + Math.ceil(short) + 2);
         el.style.height = h + "px"; el.style.maxHeight = h + "px";
       }
-      var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
+      var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5]; /* v94b r224: heavy cards (awake + locked Mythical capstone + 2-3 filled sockets) keep shrinking past 7px */
       for (var si = 0; si < steps.length && (sc.scrollHeight - sc.clientHeight) > 0.5; si++) {
         applyShrink(el, steps[si]);
       }
@@ -1073,7 +1081,63 @@
     return true;
   }
 
-  function place() {
+  /* v94b r224 (Scott pt1947u): item card scroll NEVER snaps back to the top while the same item stays open.
+     The fit pass measures cards with the scroll box unconstrained (flex 0 0 auto; height auto), which clamps scrollTop to 0,
+     and js/ab-gemcard.js used to re-run the layout whenever an overflowing card was scrolled. Remember where the player left
+     each open card (keyed by the shown item uid) and put it back after every layout. Only a different item starts at the top. */
+  var cardScroll = { uid: null, tops: {} };
+  var cardScrollHold = 0;
+  function cardUidOf(el) {
+    if (!el) return "";
+    if (el.id === "detail-compare") { var w = el.querySelector("[data-uid]"); return "cmp:" + ((w && w.getAttribute("data-uid")) || ""); }
+    var st = root.ASHBOUND && root.ASHBOUND.state, sel = st && st.ui && st.ui.selected;
+    if (sel && sel.uid) return String(sel.uid);
+    var d = el.querySelector("[data-uid]");
+    return d ? "d:" + d.getAttribute("data-uid") : "detail";
+  }
+  function cardScrollBoxes() {
+    return [].slice.call(root.document.querySelectorAll(".detail.item-pop")).filter(function (el) { return el.getClientRects().length; });
+  }
+  function cardScrollSync() {
+    var main = root.document.getElementById("detail");
+    var open = !!(main && main.classList.contains("item-pop") && main.getClientRects().length);
+    if (!open) { cardScroll.uid = null; cardScroll.tops = {}; return; }
+    var uid = cardUidOf(main);
+    if (cardScroll.uid !== uid) { cardScroll.uid = uid; cardScroll.tops = {}; }
+  }
+  function cardScrollRestore() {
+    var was = cardScroll.uid;
+    cardScrollSync();
+    if (cardScroll.uid == null) return;
+    if (was != null && was !== cardScroll.uid) {
+      /* a different item: its card starts at the top */
+      cardScrollBoxes().forEach(function (el) { var sc = el.id === "detail-compare" ? null : el.querySelector(".detail-scroll"); if (sc && sc.scrollTop) { cardScrollHold++; try { sc.scrollTop = 0; } finally { cardScrollHold--; } } });
+      return;
+    }
+    cardScrollBoxes().forEach(function (el) {
+      var sc = el.querySelector(".detail-scroll"); if (!sc) return;
+      var want = cardScroll.tops[cardUidOf(el)] || 0;
+      if (want <= 0) return;
+      var max = Math.max(0, sc.scrollHeight - sc.clientHeight);
+      if (max <= 0) return; /* fitted with no overflow: nothing to scroll */
+      var to = Math.min(want, max);
+      if (Math.abs(sc.scrollTop - to) > 0.5) { cardScrollHold++; try { sc.scrollTop = to; } finally { cardScrollHold--; } }
+    });
+  }
+  function cardScrollListen() {
+    if (!root.document || root.document.__abCardScroll) return;
+    root.document.__abCardScroll = 1;
+    root.document.addEventListener("scroll", function (e) {
+      var t = e.target;
+      if (cardScrollHold || !t || t.nodeType !== 1 || !t.classList || !t.classList.contains("detail-scroll")) return;
+      var el = t.closest(".detail.item-pop"); if (!el) return;
+      cardScrollSync();
+      if (cardScroll.uid == null) return;
+      cardScroll.tops[cardUidOf(el)] = t.scrollTop || 0;
+    }, true);
+  }
+
+  function placeNow() {
     applyVars();
     var c = cfg();
     var panel = root.document.getElementById("panel");
@@ -1384,6 +1448,14 @@
     root.document.addEventListener("click", onClick, true);
     hookConfirm();
     schedule();
+  }
+
+  function place() {
+    cardScrollListen();
+    cardScrollHold++;
+    try { placeNow(); } finally { cardScrollHold--; }
+    cardScrollRestore();
+    if (root.requestAnimationFrame) root.requestAnimationFrame(cardScrollRestore);
   }
 
   root.ABItemBox = { fitActive: fitActive, place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn, rangesOn: rangesOn, setRanges: setRanges };

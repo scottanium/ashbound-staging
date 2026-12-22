@@ -1,0 +1,956 @@
+// v94b TTPC-237: Spectacular Act & Ember Rift Boss Visuals
+// Cached offscreen painted boss aura rings, phase-shift escalation (60% / 30% HP),
+// crisp painted boss ground telegraph decals, weighty impact shockwaves & floor scars,
+// and memorable boss defeat bursts. 0 per-frame re-bakes; respects LOW_FX & reduced motion.
+(function (root) {
+  "use strict";
+
+  var THEMES = {
+    veyra: {
+      name: "kiln",
+      primary: "255,90,31",
+      hot: "255,212,130",
+      deep: "92,22,10",
+      rim: "#ff7232",
+      scar: "#140805",
+      scarRim: "255,104,40",
+      barA: "#b82e12",
+      barB: "#ff7b32",
+      element: "fire"
+    },
+    morra: {
+      name: "silt",
+      primary: "110,218,204",
+      hot: "214,252,248",
+      deep: "16,66,74",
+      rim: "#7fe4d8",
+      scar: "#0b1a1f",
+      scarRim: "127,218,210",
+      barA: "#1b6e78",
+      barB: "#7fd8cc",
+      element: "cold"
+    },
+    sallow: {
+      name: "blight",
+      primary: "178,224,86",
+      hot: "236,255,176",
+      deep: "44,64,18",
+      rim: "#c4eb68",
+      scar: "#101609",
+      scarRim: "176,222,82",
+      barA: "#4d7818",
+      barB: "#c6e86b",
+      element: "poison"
+    },
+    mael: {
+      name: "unbanked",
+      primary: "255,168,74",
+      hot: "255,238,184",
+      deep: "112,30,14",
+      rim: "#ffc066",
+      scar: "#180a06",
+      scarRim: "255,164,68",
+      barA: "#b84414",
+      barB: "#ffc468",
+      element: "fire"
+    },
+    cinder_maw: {
+      name: "maw",
+      primary: "255,108,34",
+      hot: "255,220,144",
+      deep: "108,24,8",
+      rim: "#ff7a28",
+      scar: "#160704",
+      scarRim: "255,112,38",
+      barA: "#c43010",
+      barB: "#ff8c38",
+      element: "fire"
+    },
+    bell_warden: {
+      name: "bell",
+      primary: "238,192,84",
+      hot: "255,244,196",
+      deep: "42,58,88",
+      rim: "#f2ca68",
+      scar: "#0d1320",
+      scarRim: "238,194,88",
+      barA: "#3b5684",
+      barB: "#f0c864",
+      element: "cold"
+    },
+    unbanked_shade: {
+      name: "shade",
+      primary: "184,136,255",
+      hot: "236,218,255",
+      deep: "48,22,88",
+      rim: "#caa4ff",
+      scar: "#110a1e",
+      scarRim: "186,140,255",
+      barA: "#5b2ea8",
+      barB: "#d0b2ff",
+      element: "void"
+    }
+  };
+
+  var DEFAULT_THEME = THEMES.mael;
+
+  var auraCache = new Map();       // key: themeName + "|p" + phase -> offscreen canvas
+  var teleStampCache = new Map();  // key: themeName -> offscreen rune perimeter canvas
+  var grainPatternTex = null;
+  var grainPattern = null;
+
+  var bossPhases = new WeakMap();  // ent -> { phase: 1|2|3, shiftAt: number }
+  var scars = [];                  // { x, y, r, angle, cone, len, width, type, t0, life, theme, seed, world }
+  var waves = [];                  // { x, y, rMax, t0, dur, theme, rings, pillar, world, seed }
+  var sparks = [];                 // { x, y, vx, vy, vz, z, t0, dur, color, size, world }
+  var edgePulse = { t0: -99, dur: 0.75, rgb: "255,150,64", peak: 0.28 };
+
+  var S = {
+    auraBakes: 0,
+    telegraphStampBakes: 0,
+    underDraws: 0,
+    overDraws: 0,
+    telegraphDraws: 0,
+    groundScarDraws: 0,
+    shockwaveDraws: 0,
+    defeatBursts: 0,
+    phaseShifts: 0,
+    overlayDraws: 0,
+    activePhases: {}
+  };
+
+  function hashN(a, b) {
+    var h = (a * 374761393 + b * 668265263) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function lowFx() {
+    var C = root.ASHBOUND_CONFIG || {};
+    if (C.LOW_FX) return true;
+    var st = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.settings;
+    if (st && (st.gfx === "low" || st.particles === "low" || st.particles === "off" || st.reducedMotion)) return true;
+    try {
+      if (root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function themeFor(entOrId) {
+    if (!entOrId) return DEFAULT_THEME;
+    if (typeof entOrId === "string") {
+      if (THEMES[entOrId]) return THEMES[entOrId];
+      if (entOrId === "maw") return THEMES.cinder_maw;
+      if (entOrId === "bell") return THEMES.bell_warden;
+      if (entOrId === "shade") return THEMES.unbanked_shade;
+      return DEFAULT_THEME;
+    }
+    var id = entOrId.defId || entOrId.bossId || "";
+    if (THEMES[id]) return THEMES[id];
+    var sig = entOrId.riftSig || "";
+    if (sig === "maw") return THEMES.cinder_maw;
+    if (sig === "bell") return THEMES.bell_warden;
+    if (sig === "shade") return THEMES.unbanked_shade;
+    if (entOrId.color) {
+      var c = String(entOrId.color).toLowerCase();
+      if (c.indexOf("186") >= 0 || c.indexOf("b794") >= 0 || c.indexOf("3a3050") >= 0) return THEMES.unbanked_shade;
+      if (c.indexOf("240,196") >= 0 || c.indexOf("e0b15a") >= 0) return THEMES.bell_warden;
+      if (c.indexOf("7fd1") >= 0 || c.indexOf("1d3a40") >= 0) return THEMES.morra;
+      if (c.indexOf("c6e0") >= 0) return THEMES.sallow;
+    }
+    return DEFAULT_THEME;
+  }
+
+  function phaseOf(ent) {
+    if (!ent || !ent.maxHp) return 1;
+    var pct = Math.max(0, Math.min(1, (ent.hp || 0) / Math.max(1, ent.maxHp)));
+    if (pct <= 0.30) return 3;
+    if (pct <= 0.60) return 2;
+    return 1;
+  }
+
+  // ---- Offscreen painted caches (baked ONCE per theme/phase, 0 per-frame re-bakes) ----
+  function getAuraCanvas(theme, phase) {
+    var key = theme.name + "|p" + phase;
+    var cached = auraCache.get(key);
+    if (cached) return cached;
+
+    var sz = 256, cx = sz / 2, cy = sz / 2, R = 104;
+    var cv = document.createElement("canvas");
+    cv.width = sz;
+    cv.height = sz;
+    var x = cv.getContext("2d");
+
+    // 1) Soft dark-fantasy ground wash so rune lines pop on bright OR dark tiles
+    var bg = x.createRadialGradient(cx, cy, R * 0.18, cx, cy, R * 1.15);
+    bg.addColorStop(0, "rgba(" + theme.deep + "," + (phase === 3 ? 0.42 : phase === 2 ? 0.32 : 0.22) + ")");
+    bg.addColorStop(0.68, "rgba(" + theme.primary + "," + (phase === 3 ? 0.22 : phase === 2 ? 0.15 : 0.09) + ")");
+    bg.addColorStop(1, "rgba(" + theme.primary + ",0)");
+    x.fillStyle = bg;
+    x.beginPath();
+    x.arc(cx, cy, R * 1.15, 0, Math.PI * 2);
+    x.fill();
+
+    // 2) Outer soot underline for crisp contrast
+    x.strokeStyle = "rgba(10,5,4,0.68)";
+    x.lineWidth = phase === 3 ? 7 : 5.5;
+    x.beginPath();
+    x.arc(cx, cy, R * 0.92, 0, Math.PI * 2);
+    x.stroke();
+
+    // 3) Outer glowing elemental ring
+    x.strokeStyle = "rgba(" + theme.primary + "," + (phase === 3 ? 0.92 : phase === 2 ? 0.78 : 0.56) + ")";
+    x.lineWidth = phase === 3 ? 3.4 : phase === 2 ? 2.6 : 2.0;
+    x.beginPath();
+    x.arc(cx, cy, R * 0.92, 0, Math.PI * 2);
+    x.stroke();
+
+    // 4) Inner rune ring + painted glyph ticks
+    var innerR = R * 0.72;
+    x.strokeStyle = "rgba(" + theme.hot + "," + (phase === 3 ? 0.65 : phase === 2 ? 0.48 : 0.30) + ")";
+    x.lineWidth = phase === 3 ? 2.0 : 1.4;
+    x.setLineDash(phase === 1 ? [10, 8] : phase === 2 ? [14, 6] : [18, 4]);
+    x.beginPath();
+    x.arc(cx, cy, innerR, 0, Math.PI * 2);
+    x.stroke();
+    x.setLineDash([]);
+
+    // 5) Geometric rune ticks & arcane sigil nodes between inner and outer rings
+    var ticks = phase === 3 ? 16 : phase === 2 ? 12 : 8;
+    for (var i = 0; i < ticks; i++) {
+      var a = (i / ticks) * Math.PI * 2;
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var major = (i % 2 === 0);
+      x.strokeStyle = major
+        ? "rgba(" + theme.hot + "," + (phase === 3 ? 0.88 : phase === 2 ? 0.68 : 0.48) + ")"
+        : "rgba(" + theme.primary + "," + (phase === 3 ? 0.72 : 0.48) + ")";
+      x.lineWidth = major ? 2.4 : 1.5;
+      x.beginPath();
+      x.moveTo(cx + ca * (innerR + 2), cy + sa * (innerR + 2));
+      x.lineTo(cx + ca * (R * 0.90), cy + sa * (R * 0.90));
+      x.stroke();
+
+      // Small rune diamond at major cardinal/ordinal points
+      if (major) {
+        var rm = (innerR + R * 0.91) * 0.5;
+        var dx = cx + ca * rm, dy = cy + sa * rm;
+        x.fillStyle = "rgba(" + theme.hot + "," + (phase === 3 ? 0.92 : 0.66) + ")";
+        x.beginPath();
+        x.arc(dx, dy, phase === 3 ? 3.4 : 2.5, 0, Math.PI * 2);
+        x.fill();
+      }
+    }
+
+    // 6) Phase 2 & 3 inner sigil geometry (inscribed star/octagon)
+    if (phase >= 2) {
+      var pts = phase === 3 ? 8 : 6;
+      x.strokeStyle = "rgba(" + theme.primary + "," + (phase === 3 ? 0.52 : 0.32) + ")";
+      x.lineWidth = 1.6;
+      x.beginPath();
+      for (var p = 0; p <= pts; p++) {
+        var pa = (p / pts) * Math.PI * 2;
+        var pr = (p % 2 === 0) ? innerR * 0.94 : innerR * 0.58;
+        var px = cx + Math.cos(pa) * pr, py = cy + Math.sin(pa) * pr;
+        if (p === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.closePath();
+      x.stroke();
+    }
+
+    auraCache.set(key, cv);
+    S.auraBakes++;
+    return cv;
+  }
+
+  function getTelegraphStamp(theme) {
+    var key = theme.name;
+    var cached = teleStampCache.get(key);
+    if (cached) return cached;
+
+    var sz = 256, cx = sz / 2, cy = sz / 2, R = 112;
+    var cv = document.createElement("canvas");
+    cv.width = sz;
+    cv.height = sz;
+    var x = cv.getContext("2d");
+
+    // Dark outer vignette rim for unmistakable contrast on any floor
+    x.strokeStyle = "rgba(8,4,3,0.78)";
+    x.lineWidth = 9;
+    x.beginPath();
+    x.arc(cx, cy, R, 0, Math.PI * 2);
+    x.stroke();
+
+    // Inner soft glow halo
+    var g = x.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+    g.addColorStop(0, "rgba(" + theme.primary + ",0)");
+    g.addColorStop(0.82, "rgba(" + theme.primary + ",0.16)");
+    g.addColorStop(1, "rgba(" + theme.hot + ",0.46)");
+    x.fillStyle = g;
+    x.beginPath();
+    x.arc(cx, cy, R, 0, Math.PI * 2);
+    x.fill();
+
+    // Crisp outer rune perimeter
+    x.strokeStyle = "rgba(" + theme.primary + ",0.96)";
+    x.lineWidth = 3.4;
+    x.beginPath();
+    x.arc(cx, cy, R, 0, Math.PI * 2);
+    x.stroke();
+
+    // Fine hot inner edge
+    x.strokeStyle = "rgba(" + theme.hot + ",0.85)";
+    x.lineWidth = 1.4;
+    x.beginPath();
+    x.arc(cx, cy, R - 3.5, 0, Math.PI * 2);
+    x.stroke();
+
+    // 24 sharp rune notches around the perimeter
+    for (var i = 0; i < 24; i++) {
+      var a = (i / 24) * Math.PI * 2;
+      var maj = (i % 3 === 0);
+      var r0 = maj ? R - 13 : R - 7;
+      x.strokeStyle = maj ? "rgba(" + theme.hot + ",0.92)" : "rgba(" + theme.primary + ",0.72)";
+      x.lineWidth = maj ? 2.2 : 1.3;
+      x.beginPath();
+      x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      x.lineTo(cx + Math.cos(a) * (R - 1), cy + Math.sin(a) * (R - 1));
+      x.stroke();
+    }
+
+    teleStampCache.set(key, cv);
+    S.telegraphStampBakes++;
+    return cv;
+  }
+
+  function getGrainPattern(ctx) {
+    if (grainPattern) return grainPattern;
+    if (!grainPatternTex) {
+      var n = 96, cv = document.createElement("canvas");
+      cv.width = cv.height = n;
+      var x = cv.getContext("2d");
+      for (var i = 0; i < 180; i++) {
+        var gx = hashN(i, 1) * n, gy = hashN(i, 2) * n;
+        var r = 0.8 + hashN(i, 3) * 3.4;
+        var al = 0.06 + hashN(i, 4) * 0.14;
+        x.fillStyle = (i % 3 === 0) ? "rgba(255,224,168," + al.toFixed(3) + ")" : "rgba(18,8,5," + al.toFixed(3) + ")";
+        x.beginPath();
+        x.arc(gx, gy, r, 0, Math.PI * 2);
+        x.fill();
+      }
+      grainPatternTex = cv;
+    }
+    try { grainPattern = ctx.createPattern(grainPatternTex, "repeat"); } catch (_) { grainPattern = null; }
+    return grainPattern;
+  }
+
+  // ---- Phase-shift tracking & triggers ----
+  function checkPhase(ent, st) {
+    if (!ent || ent.dead) return 1;
+    var cur = phaseOf(ent);
+    var rec = bossPhases.get(ent);
+    var now = (st && st.time) || (performance.now() / 1000);
+    if (!rec) {
+      rec = { phase: cur, shiftAt: -99 };
+      bossPhases.set(ent, rec);
+      S.activePhases[ent.defId || ent.uid || "boss"] = cur;
+      return cur;
+    }
+    if (cur > rec.phase) {
+      rec.phase = cur;
+      rec.shiftAt = now;
+      S.phaseShifts++;
+      S.activePhases[ent.defId || ent.uid || "boss"] = cur;
+      var th = themeFor(ent);
+      triggerShockwave(st, ent.x, ent.y, cur === 3 ? 3.4 : 2.6, 0.72, th, cur === 3 ? 3 : 2, false);
+      spawnSparks(st, ent.x, ent.y, lowFx() ? 8 : (cur === 3 ? 24 : 16), th, 1.4);
+      if (!lowFx()) {
+        edgePulse.t0 = now;
+        edgePulse.dur = cur === 3 ? 0.95 : 0.7;
+        edgePulse.rgb = th.primary;
+        edgePulse.peak = cur === 3 ? 0.30 : 0.22;
+      }
+    } else if (cur < rec.phase) {
+      // Boss healed / reset
+      rec.phase = cur;
+      S.activePhases[ent.defId || ent.uid || "boss"] = cur;
+    }
+    return rec.phase;
+  }
+
+  function triggerShockwave(st, x, y, rMax, dur, theme, rings, pillar) {
+    var now = (st && st.time) || (performance.now() / 1000);
+    waves.push({
+      x: x, y: y, rMax: rMax || 2.6,
+      t0: now, dur: dur || 0.65,
+      theme: theme || DEFAULT_THEME,
+      rings: rings || 2,
+      pillar: !!pillar,
+      world: st && st.world,
+      seed: (x * 17.3 + y * 11.1) % 6.28
+    });
+    if (waves.length > 24) waves.shift();
+  }
+
+  function spawnSparks(st, x, y, count, theme, speedMul) {
+    var now = (st && st.time) || (performance.now() / 1000);
+    var sp = speedMul || 1;
+    for (var i = 0; i < count; i++) {
+      var a = (i / Math.max(1, count)) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+      var v = (1.1 + Math.random() * 2.4) * sp;
+      sparks.push({
+        x: x + Math.cos(a) * 0.22,
+        y: y + Math.sin(a) * 0.22,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        z: 0.15 + Math.random() * 0.35,
+        vz: (1.4 + Math.random() * 2.2) * sp,
+        t0: now,
+        dur: 0.45 + Math.random() * 0.45,
+        color: (i % 2 === 0) ? ("rgb(" + theme.hot + ")") : ("rgb(" + theme.primary + ")"),
+        size: 1.8 + Math.random() * 2.2,
+        world: st && st.world
+      });
+    }
+    if (sparks.length > 96) sparks.splice(0, sparks.length - 96);
+  }
+
+  // ---- 1) Boss under-sprite: deep dual-layer contact shadow + cached rune aura + elemental back-halo ----
+  function drawUnder(ctx, ent, tilePx, sizePx, st) {
+    if (!ent || !ent.boss) return;
+    var now = (st && st.time) || (performance.now() / 1000);
+    var th = themeFor(ent);
+    var phase = checkPhase(ent, st);
+    var low = lowFx();
+
+    // Heavy deep dual-layer contact shadow for towering boss grounding
+    var sw = Math.max(sizePx * 0.52, tilePx * (ent.riftSig ? 1.15 : 0.96));
+    var sh = sw * 0.35;
+    ctx.save();
+    var sg = ctx.createRadialGradient(0, 6, sw * 0.12, 0, 6, sw);
+    sg.addColorStop(0, "rgba(0,0,0,0.68)");
+    sg.addColorStop(0.55, "rgba(0,0,0,0.42)");
+    sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, sw * 1.18, sh * 1.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.62)";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, sw * 0.56, sh * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!ent.dead) {
+      // Cached offscreen painted rune aura ring (flattened to isometric ground plane, rotating smoothly)
+      var auraCv = getAuraCanvas(th, phase);
+      var pulse = low ? 1 : (1 + Math.sin(now * (2.2 + phase * 1.1)) * (0.03 + phase * 0.015));
+      var auraW = tilePx * (ent.riftSig ? 2.85 : ent.defId === "mael" ? 2.75 : 2.45) * pulse;
+      var auraH = auraW * 0.44;
+
+      ctx.save();
+      ctx.translate(0, 4);
+      ctx.scale(1, auraH / auraW);
+      ctx.rotate(now * (0.18 + phase * 0.12) * (ent.riftSig === "shade" ? -1 : 1));
+      ctx.globalAlpha = (phase === 3 ? 0.94 : phase === 2 ? 0.84 : 0.72);
+      ctx.drawImage(auraCv, -auraW / 2, -auraW / 2, auraW, auraW);
+      ctx.restore();
+
+      // Layered elemental back-halo / rim-light behind the towering boss silhouette
+      var haloR = sizePx * (0.64 + phase * 0.06);
+      var haloY = -sizePx * 0.42;
+      var hg = ctx.createRadialGradient(0, haloY, haloR * 0.15, 0, haloY, haloR);
+      hg.addColorStop(0, "rgba(" + th.hot + "," + (phase === 3 ? 0.30 : phase === 2 ? 0.22 : 0.14) + ")");
+      hg.addColorStop(0.55, "rgba(" + th.primary + "," + (phase === 3 ? 0.22 : phase === 2 ? 0.15 : 0.08) + ")");
+      hg.addColorStop(1, "rgba(" + th.primary + ",0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(0, haloY, haloR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    S.underDraws++;
+  }
+
+  // ---- 2) Boss over-sprite: rising phase motes & rim-light sparks ----
+  function drawOver(ctx, ent, tilePx, sizePx, st) {
+    if (!ent || !ent.boss || ent.dead) return;
+    var low = lowFx();
+    var now = (st && st.time) || (performance.now() / 1000);
+    var th = themeFor(ent);
+    var phase = phaseOf(ent);
+    var count = low ? (phase >= 2 ? 3 : 0) : (phase === 3 ? 12 : phase === 2 ? 8 : 4);
+    if (count <= 0) { S.overDraws++; return; }
+
+    ctx.save();
+    var spread = tilePx * (ent.riftSig ? 0.95 : 0.82);
+    var height = sizePx * 1.05;
+    for (var i = 0; i < count; i++) {
+      var seed = hashN(i + 17, ent.uid ? String(ent.uid).length : 3);
+      var spd = 0.45 + phase * 0.18 + seed * 0.35;
+      var ph = ((now * spd + i * 0.23 + seed * 2.1) % 1 + 1) % 1;
+      var ang = now * (0.9 + phase * 0.35) + i * (Math.PI * 2 / count);
+      var px = Math.cos(ang) * spread * (0.55 + 0.45 * (1 - ph * 0.5));
+      var py = 4 - ph * height + Math.sin(ang * 1.6) * 6;
+      var al = Math.sin(ph * Math.PI) * (phase === 3 ? 0.92 : 0.75);
+      var r = (1.5 + (i % 3) * 0.75) * (phase === 3 ? 1.2 : 1.0);
+      ctx.globalAlpha = al;
+      ctx.fillStyle = (i % 2 === 0) ? ("rgb(" + th.hot + ")") : ("rgb(" + th.primary + ")");
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    S.overDraws++;
+  }
+
+  // ---- 3) Crisp painted boss ground telegraph decals (circle / cone / line) ----
+  function telegraph(ctx, t, G, s, time) {
+    if (!t || (t.type !== "circle" && t.type !== "cone" && t.type !== "line")) return false;
+    var o = G(t.x, t.y);
+    var prog = t.max ? Math.max(0, Math.min(1, 1 - t.t / t.max)) : 0.5;
+    var th = themeFor(t.bossId || t.src || t);
+    var low = lowFx();
+    var urgent = prog > 0.72 ? (0.5 + 0.5 * Math.sin(time * 24)) : 0;
+
+    ctx.save();
+    ctx.translate(o.x, o.y);
+
+    if (t.type === "circle") {
+      var R = (t.radius || 2.0) * s;
+
+      // 1) Base translucent elemental wash (keeps boss silhouette razor-sharp while perimeter pops)
+      var bg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+      bg.addColorStop(0, "rgba(" + th.deep + ",0.12)");
+      bg.addColorStop(0.72, "rgba(" + th.primary + ",0.10)");
+      bg.addColorStop(1, "rgba(" + th.primary + ",0.24)");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2) Painted grain texture inside circle
+      var pat = getGrainPattern(ctx);
+      if (pat) {
+        ctx.save();
+        ctx.globalAlpha = 0.24 * (0.6 + 0.4 * prog);
+        ctx.fillStyle = pat;
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3) Expanding inner fill (translucent core + bright outer rim for crisp dodge timing)
+      var Ri = Math.max(R * 0.06, R * prog);
+      var fg = ctx.createRadialGradient(0, 0, 0, 0, 0, Ri);
+      fg.addColorStop(0, "rgba(" + th.hot + "," + (0.04 + 0.06 * prog).toFixed(3) + ")");
+      fg.addColorStop(0.74, "rgba(" + th.primary + "," + (0.12 + 0.12 * prog).toFixed(3) + ")");
+      fg.addColorStop(1, "rgba(" + th.hot + "," + (0.34 + 0.22 * prog).toFixed(3) + ")");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(0, 0, Ri, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sharp glowing leading edge of the expanding fill
+      ctx.strokeStyle = "rgba(" + th.hot + "," + (0.78 + 0.22 * prog).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(1.8, s * 0.045);
+      ctx.beginPath();
+      ctx.arc(0, 0, Ri, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4) Cached painted glowing rune perimeter stamp
+      var stamp = getTelegraphStamp(th);
+      ctx.save();
+      ctx.rotate(time * 0.35);
+      ctx.globalAlpha = Math.min(1, 0.85 + 0.15 * urgent);
+      var drawR = R * (128 / 112);
+      ctx.drawImage(stamp, -drawR, -drawR, drawR * 2, drawR * 2);
+      ctx.restore();
+
+      // 5) Final-stretch urgency flash ring
+      if (urgent > 0 && !low) {
+        ctx.strokeStyle = "rgba(" + th.hot + "," + (0.45 * urgent).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(2.5, s * 0.07);
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (t.type === "cone") {
+      var Rc = (t.range || 4.6) * s;
+      var half = (t.cone || 0.85) / 2;
+      ctx.rotate(t.angle || 0);
+
+      // 1) Base cone wash
+      var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rc);
+      cg.addColorStop(0, "rgba(" + th.deep + ",0.34)");
+      cg.addColorStop(0.7, "rgba(" + th.primary + ",0.20)");
+      cg.addColorStop(1, "rgba(" + th.primary + ",0.36)");
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, Rc, -half, half);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2) Expanding inner cone fill
+      var Rci = Math.max(Rc * 0.06, Rc * prog);
+      var cfg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rci);
+      cfg.addColorStop(0, "rgba(" + th.hot + ",0.16)");
+      cfg.addColorStop(0.75, "rgba(" + th.primary + "," + (0.30 + 0.25 * prog).toFixed(3) + ")");
+      cfg.addColorStop(1, "rgba(" + th.hot + "," + (0.62 + 0.28 * prog).toFixed(3) + ")");
+      ctx.fillStyle = cfg;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, Rci, -half, half);
+      ctx.closePath();
+      ctx.fill();
+
+      // Leading edge arc
+      ctx.strokeStyle = "rgba(" + th.hot + ",0.94)";
+      ctx.lineWidth = Math.max(2.0, s * 0.05);
+      ctx.beginPath();
+      ctx.arc(0, 0, Rci, -half, half);
+      ctx.stroke();
+
+      // Crisp dark underline + glowing rune perimeter
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, Rc, -half, half);
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(8,4,3,0.75)";
+      ctx.lineWidth = 5.5;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.88 + 0.12 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Rune ticks along outer arc
+      for (var k = 0; k <= 8; k++) {
+        var ka = -half + (k / 8) * (half * 2);
+        ctx.strokeStyle = "rgba(" + th.hot + ",0.85)";
+        ctx.lineWidth = (k % 2 === 0) ? 2.0 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ka) * (Rc - 9), Math.sin(ka) * (Rc - 9));
+        ctx.lineTo(Math.cos(ka) * Rc, Math.sin(ka) * Rc);
+        ctx.stroke();
+      }
+    } else if (t.type === "line") {
+      var L = (t.len || 5) * s;
+      var W2 = ((t.width || 1.1) * s) / 2;
+      ctx.rotate(t.angle || 0);
+
+      // 1) Base lane wash
+      var lg = ctx.createLinearGradient(0, 0, L, 0);
+      lg.addColorStop(0, "rgba(" + th.deep + ",0.32)");
+      lg.addColorStop(1, "rgba(" + th.primary + ",0.34)");
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, -W2, L, W2 * 2);
+
+      // 2) Expanding inner beam fill
+      var Li = Math.max(L * 0.05, L * prog);
+      var lfg = ctx.createLinearGradient(0, 0, Li, 0);
+      lfg.addColorStop(0, "rgba(" + th.primary + ",0.25)");
+      lfg.addColorStop(1, "rgba(" + th.hot + "," + (0.62 + 0.25 * prog).toFixed(3) + ")");
+      ctx.fillStyle = lfg;
+      ctx.fillRect(0, -W2, Li, W2 * 2);
+
+      // Leading edge bar
+      ctx.strokeStyle = "rgba(" + th.hot + ",0.95)";
+      ctx.lineWidth = Math.max(2.2, s * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(Li, -W2);
+      ctx.lineTo(Li, W2);
+      ctx.stroke();
+
+      // Perimeter rails
+      ctx.strokeStyle = "rgba(8,4,3,0.75)";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(0, -W2, L, W2 * 2);
+      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.88 + 0.12 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(0, -W2, L, W2 * 2);
+    }
+
+    ctx.restore();
+    S.telegraphDraws++;
+    return true;
+  }
+
+  // ---- 4) Telegraph impact shockwave + floor scar ----
+  function onTelegraphImpact(st, t) {
+    if (!t || !st) return;
+    var th = themeFor(t.bossId || t.src || t);
+    var now = st.time || (performance.now() / 1000);
+    var r = t.type === "circle" ? (t.radius || 2.0) : t.type === "cone" ? (t.range || 4.0) * 0.65 : (t.len || 4.0) * 0.5;
+    scars.push({
+      type: t.type || "circle",
+      x: t.x, y: t.y,
+      r: t.radius || 2.0,
+      angle: t.angle || 0,
+      cone: t.cone || 0.85,
+      range: t.range || 4.5,
+      len: t.len || 4.5,
+      width: t.width || 1.1,
+      t0: now,
+      life: lowFx() ? 2.2 : 3.8,
+      theme: th,
+      seed: (t.x * 13.7 + t.y * 7.1) % 6.28,
+      world: st.world
+    });
+    if (scars.length > 18) scars.shift();
+
+    triggerShockwave(st, t.x, t.y, Math.max(1.8, r * 1.18), 0.55, th, 2, false);
+    spawnSparks(st, t.x, t.y, lowFx() ? 6 : 16, th, 1.15);
+  }
+
+  // ---- 5) Memorable boss defeat burst ----
+  function onBossKill(st, ent) {
+    if (!ent || !ent.boss || !st) return;
+    var th = themeFor(ent);
+    var now = st.time || (performance.now() / 1000);
+    S.defeatBursts++;
+
+    // Brief hit-stop punch on kill
+    st.hitStop = Math.max(st.hitStop || 0, 0.14);
+
+    // Scorched victory crater decal
+    scars.push({
+      type: "circle",
+      x: ent.x, y: ent.y,
+      r: ent.riftSig ? 2.7 : 2.35,
+      t0: now,
+      life: lowFx() ? 4.0 : 6.5,
+      theme: th,
+      seed: (ent.x * 9.3 + ent.y * 5.7) % 6.28,
+      world: st.world,
+      victory: true
+    });
+    if (scars.length > 18) scars.shift();
+
+    // Dramatic 3-ring shockwave + rising ember/soul pillar
+    triggerShockwave(st, ent.x, ent.y, ent.riftSig ? 4.8 : 4.2, 1.25, th, 3, true);
+    spawnSparks(st, ent.x, ent.y, lowFx() ? 14 : 36, th, 1.7);
+
+    if (!lowFx()) {
+      edgePulse.t0 = now;
+      edgePulse.dur = 1.1;
+      edgePulse.rgb = th.hot;
+      edgePulse.peak = 0.28;
+    }
+  }
+
+  // ---- 6) Ground pass: persistent scorch / frost / blight / void floor scars ----
+  function drawGround(ctx, g, s, st) {
+    if (!scars.length || !st) return;
+    var now = st.time || (performance.now() / 1000);
+    var w = st.world;
+    var keep = [];
+    ctx.save();
+    for (var i = 0; i < scars.length; i++) {
+      var sc = scars[i];
+      if (sc.world && w && sc.world !== w) continue;
+      var age = now - sc.t0;
+      if (age < 0 || age > sc.life) continue;
+      keep.push(sc);
+      var fade = Math.max(0, 1 - age / sc.life);
+      var rimFade = Math.max(0, 1 - age / Math.min(1.1, sc.life * 0.35));
+      var p = g(sc.x, sc.y);
+      var th = sc.theme;
+      var rx = (sc.r || 2.0) * s;
+      var ry = rx * 0.46;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      // Darkened scorch / frost / blight crater
+      var cg = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+      cg.addColorStop(0, "rgba(10,5,4," + (0.52 * fade).toFixed(3) + ")");
+      cg.addColorStop(0.68, "rgba(" + th.deep + "," + (0.34 * fade).toFixed(3) + ")");
+      cg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Radial floor cracks
+      ctx.strokeStyle = "rgba(8,4,3," + (0.48 * fade).toFixed(3) + ")";
+      ctx.lineWidth = 1.6;
+      var cracks = sc.victory ? 9 : 6;
+      for (var c = 0; c < cracks; c++) {
+        var ca = sc.seed + (c / cracks) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ca) * rx * 0.14, Math.sin(ca) * ry * 0.14);
+        ctx.lineTo(Math.cos(ca) * rx * 0.84, Math.sin(ca) * ry * 0.84);
+        ctx.stroke();
+      }
+
+      // Glowing cooling rim
+      if (rimFade > 0.02) {
+        ctx.strokeStyle = "rgba(" + th.scarRim + "," + (0.55 * rimFade).toFixed(3) + ")";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      S.groundScarDraws++;
+    }
+    ctx.restore();
+    scars = keep;
+  }
+
+  // ---- 7) Overlay pass: multi-ring shockwaves, boss defeat soul pillar, sparks & screen-edge tension pulse ----
+  function drawOverlay(ctx, viewW, viewH, g, s, st) {
+    if (!st) return;
+    var now = st.time || (performance.now() / 1000);
+    var w = st.world;
+    var low = lowFx();
+
+    // Active shockwaves + boss defeat soul pillar
+    if (waves.length) {
+      var keepW = [];
+      ctx.save();
+      for (var i = 0; i < waves.length; i++) {
+        var mv = waves[i];
+        if (mv.world && w && mv.world !== w) continue;
+        var age = now - mv.t0;
+        if (age < 0 || age > mv.dur) continue;
+        keepW.push(mv);
+        var p = g(mv.x, mv.y);
+        var th = mv.theme;
+
+        // Rising ember/soul pillar on boss defeat
+        if (mv.pillar) {
+          var pf = age / mv.dur;
+          var pa = Math.sin(Math.min(1, pf * 1.15) * Math.PI) * (1 - pf * 0.35);
+          var pw = s * (0.55 + 0.45 * (1 - pf));
+          var ph = s * (5.2 + pf * 2.4);
+          var pg = ctx.createLinearGradient(p.x, p.y, p.x, p.y - ph);
+          pg.addColorStop(0, "rgba(" + th.hot + "," + (0.72 * pa).toFixed(3) + ")");
+          pg.addColorStop(0.35, "rgba(" + th.primary + "," + (0.46 * pa).toFixed(3) + ")");
+          pg.addColorStop(1, "rgba(" + th.primary + ",0)");
+          ctx.fillStyle = pg;
+          ctx.fillRect(p.x - pw * 0.5, p.y - ph, pw, ph);
+
+          // Bright core beam
+          ctx.fillStyle = "rgba(255,250,235," + (0.65 * pa).toFixed(3) + ")";
+          ctx.fillRect(p.x - pw * 0.16, p.y - ph * 0.85, pw * 0.32, ph * 0.85);
+        }
+
+        // Staggered expanding shockwave rings
+        for (var r = 0; r < mv.rings; r++) {
+          var lag = r * 0.14;
+          var rf = (age - lag) / Math.max(0.15, mv.dur - lag);
+          if (rf <= 0 || rf >= 1) continue;
+          var ease = 1 - Math.pow(1 - rf, 2.2);
+          var rad = mv.rMax * s * ease;
+          var al = (1 - rf) * (r === 0 ? 0.88 : 0.62);
+          ctx.strokeStyle = (r === 0)
+            ? "rgba(" + th.hot + "," + al.toFixed(3) + ")"
+            : "rgba(" + th.primary + "," + al.toFixed(3) + ")";
+          ctx.lineWidth = Math.max(1.5, (5.5 - r * 1.4) * (1 - rf * 0.5));
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rad, rad * 0.46, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        S.shockwaveDraws++;
+      }
+      ctx.restore();
+      waves = keepW;
+    }
+
+    // Active impact & defeat sparks
+    if (sparks.length) {
+      var keepS = [];
+      ctx.save();
+      for (var j = 0; j < sparks.length; j++) {
+        var sp = sparks[j];
+        if (sp.world && w && sp.world !== w) continue;
+        var sa = now - sp.t0;
+        if (sa < 0 || sa > sp.dur) continue;
+        keepS.push(sp);
+        var sf = sa / sp.dur;
+        var wx = sp.x + sp.vx * sa;
+        var wy = sp.y + sp.vy * sa;
+        var wz = Math.max(0, sp.z + sp.vz * sa - 2.6 * sa * sa);
+        var pt = g(wx, wy);
+        ctx.globalAlpha = Math.max(0, 1 - sf);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y - wz * s * 0.65, sp.size * (1 - sf * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      sparks = keepS;
+    }
+
+    // Subtle screen-edge tension pulse on boss phase transition / defeat (skipped in LOW_FX)
+    if (!low && edgePulse.t0 > -50) {
+      var ea = now - edgePulse.t0;
+      if (ea >= 0 && ea < edgePulse.dur) {
+        var ef = ea / edgePulse.dur;
+        var eal = Math.sin(ef * Math.PI) * edgePulse.peak;
+        if (eal > 0.005) {
+          ctx.save();
+          var cx = viewW / 2, cy = viewH / 2;
+          var rOut = Math.hypot(cx, cy);
+          var eg = ctx.createRadialGradient(cx, cy, rOut * 0.56, cx, cy, rOut);
+          eg.addColorStop(0, "rgba(" + edgePulse.rgb + ",0)");
+          eg.addColorStop(1, "rgba(" + edgePulse.rgb + "," + eal.toFixed(3) + ")");
+          ctx.fillStyle = eg;
+          ctx.fillRect(0, 0, viewW, viewH);
+          ctx.restore();
+        }
+      }
+    }
+
+    S.overlayDraws++;
+  }
+
+  // ---- 8) Top boss health bar styling helper ----
+  function styleBossBar(barEl, fillEl, ent) {
+    if (!barEl || !fillEl || !ent) return;
+    var th = themeFor(ent);
+    var ph = phaseOf(ent);
+    barEl.dataset.phase = String(ph);
+    barEl.dataset.theme = th.name;
+    barEl.style.borderColor = th.rim;
+    fillEl.style.background = "linear-gradient(90deg, " + th.barA + " 0%, " + th.barB + " 100%)";
+  }
+
+  root.ABBossFx = {
+    drawUnder: drawUnder,
+    drawOver: drawOver,
+    telegraph: telegraph,
+    onTelegraphImpact: onTelegraphImpact,
+    onBossKill: onBossKill,
+    drawGround: drawGround,
+    drawOverlay: drawOverlay,
+    styleBossBar: styleBossBar,
+    themeFor: themeFor,
+    phaseOf: phaseOf,
+    stats: function () {
+      return {
+        auraBakes: S.auraBakes,
+        telegraphStampBakes: S.telegraphStampBakes,
+        underDraws: S.underDraws,
+        overDraws: S.overDraws,
+        telegraphDraws: S.telegraphDraws,
+        groundScarDraws: S.groundScarDraws,
+        shockwaveDraws: S.shockwaveDraws,
+        defeatBursts: S.defeatBursts,
+        phaseShifts: S.phaseShifts,
+        overlayDraws: S.overlayDraws,
+        activeScars: scars.length,
+        activeWaves: waves.length,
+        activeSparks: sparks.length,
+        activePhases: Object.assign({}, S.activePhases)
+      };
+    },
+    resetStats: function () {
+      S.underDraws = 0; S.overDraws = 0; S.telegraphDraws = 0;
+      S.groundScarDraws = 0; S.shockwaveDraws = 0; S.defeatBursts = 0;
+      S.phaseShifts = 0; S.overlayDraws = 0;
+    }
+  };
+})(typeof window !== "undefined" ? window : this);

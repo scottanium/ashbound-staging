@@ -66,6 +66,11 @@
       if (!sv || !(sv[1] > 0)) return null;
       var bk = root.ABTree && root.ABTree.basicHitMul ? root.ABTree.basicHitMul(e) : 1, sm = (D().tune || {}).servantDmgMul || 1;
       var so = { lo: compact(sv[0] * bk), hi: compact(sv[1] * bk), kind: H("servant") || "Each servant hit", factors: [{ id: "servant", x: sm }] };
+      /* v94b TTPC-252 (Scott t1922u): servants and hirelings inherit the player's Crit Chance and Crit Damage in full. The headline stays the
+         non-crit hit (tooltip rule: excludes crits); this line shows the real crit chance and the real crit hit range. */
+      var shC = e && e.sheet || {}, cc = Math.max(0, Math.min(100, +shC.crit || 0)), cm = +shC.critMult || 1.5;
+      var rnd1 = function (x) { return String(Math.round(x * 10) / 10); };
+      so.critLine = "Servants use your Crit: " + rnd1(cc) + "% chance, \u00d7" + (Math.round(cm * 100) / 100) + " damage (crit hit " + compact(sv[0] * bk * cm) + "\u2013" + compact(sv[1] * bk * cm) + ")";
       return so;
     }
     if (!est || !d || d.type !== "active" || !(d.usesWeapon || d.damageKind === "spell")) return null;
@@ -119,7 +124,7 @@
   function hitHtml(h) {
     if (!h) return "";
     var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
-    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>" + factorsHtml(h);
+    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + (h.critLine ? '<span class="sk-minion-crit">' + esc(h.critLine) + "</span>" : "") + "</div>" + factorsHtml(h);
   }
   /* v90w: the "Weapon damage" chip shows the skill's real weapon % (core-only skill %, tune.coreSkillPct), the same number as the kind line */
   function applyPctChips(chips, d) {
@@ -326,7 +331,7 @@
       /* v93z (Scott t1760u-t1764u): never hide .ab-scale-tag (keeps Energy tag visible & prevents flash) */
       if (L.hideSig) o.push(sel(".sk-sig") + "{display:none !important}");
       if (L.hideHint) o.push(sel(".tt-toolbar .tt-next") + "{display:none !important}");
-      if (L.fontPx) o.push(sel(".sk-desc") + "," + sel(".sk-note") + "," + sel(".sk-up p") + "," + sel(".sk-rank") + "{font-size:" + L.fontPx + "px !important}");
+      if (L.fontPx) o.push(sel(".sk-desc") + "," + sel(".sk-note") + "," + sel(".sk-up p") + "," + sel(".sk-rank") + "{font-size:" + L.fontPx + "px !important;line-height:1.12 !important}" + sel(".tt-pace p") + "{font-size:" + Math.max(8, L.fontPx - 2) + "px !important;line-height:1.05 !important;margin:0 !important}" + sel(".tt-pace") + "{margin:1px 0 1px !important;padding:1px 4px !important}");
       if (L.mathPx) o.push(sel(".sk-math") + "{font-size:" + L.mathPx + "px !important;line-height:" + (L.mathLineHeight || 1.15) + " !important}");
       if (L.chipPx) o.push(sel(".sk-chip") + "{padding:1px 5px}" + sel(".sk-chip b") + "{font-size:" + L.chipPx + "px}");
     });
@@ -415,7 +420,7 @@
     var rows = [], nodes = t.nodes;
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i], d = ctx.skillDef(n.skill) || { name: n.skill, id: n.skill };
-      var unlocked = pts >= n.at, rank = unlocked ? (e.sheet.ranks[n.skill] || tr.nodeRank(n, pts)) : 0;
+      var gearR = (e.sheet && e.sheet.ranks && e.sheet.ranks[n.skill]) || 0, unlocked = pts >= n.at || gearR > 0, rank = unlocked ? (gearR || tr.nodeRank(n, pts)) : 0;
       var state = unlocked ? TT("nodeRank", { rank: rank }) : TT("nodeLocked");
       var nxIn = 0; if (unlocked) { for (var qq = pts + 1; qq <= ult; qq++) { if (tr.nodeRank(n, qq) > tr.nodeRank(n, pts)) { nxIn = qq - pts; break; } } }
       var meta = TT("node", { at: n.at }) + " \u00b7 " + state + (unlocked && nxIn ? " \u00b7 " + TT("nextRankIn", { n: nxIn }) : "") + (!unlocked ? " \u00b7 " + TT("needMore", { n: n.at - pts }) : "");

@@ -18,7 +18,10 @@
   function abMoveCap(t) {
     let T = tune();
     let hv = ["golem", "brute", "knight"].includes(t.shape);
-    return Math.min(t.move || 0, hv ? T.heavyMax : T.normalMax);
+    let cap = hv ? T.heavyMax : T.normalMax;
+    /* v94b TTPC-269 Hasted: the +22% applies after the speed cap, otherwise capped elites gain nothing */
+    if (t._emHaste) return Math.min(t._emBaseMove || 0, cap) * (t.move && t._emBaseMove ? t.move / t._emBaseMove : 1);
+    return Math.min(t.move || 0, cap);
   }
 
   function abMarkActive(w, p) {

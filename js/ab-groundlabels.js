@@ -122,8 +122,10 @@
     return ins;
   }
   function fontPx(e) {
-    var c = cfg(), s = st(), large = s && s.settings && s.settings.textSize === "large";
-    return Math.round((e.big ? num(c.bigPx, 16) : num(c.fontPx, 13)) * (large ? num(c.largeTextMul, 1.2) : 1));
+    var c = cfg(), L = look(), s = st(), large = s && s.settings && s.settings.textSize === "large";
+    var rk = e && e.it ? (e.it.rarity === "gold" ? "gold" : (e.it.tier || e.it.rarity)) : null;
+    var basePx = e.big ? num(c.bigPx, 16) : (L && L.rarityPx && rk && L.rarityPx[rk] != null ? num(L.rarityPx[rk], num(c.fontPx, 13)) : num(c.fontPx, 13));
+    return Math.round(basePx * (large ? num(c.largeTextMul, 1.2) : 1));
   }
   function fontOf(px) { return String(cfg().font || '600 {px}px "Avenir Next", "Segoe UI", sans-serif').split("{px}").join(px); }
   function measure(ctx, text, px) {
@@ -376,9 +378,17 @@
       e = E[i]; e.px = fontPx(e); var m = measure(ctx, e.text, e.px); e.shown = m.t;
       e.w = Math.ceil(padX * 2 + gpx + ggap + m.w); e.h = Math.max(minH, Math.ceil(e.px + padY * 2));
       e.p = prio(e.it); e.d = Math.hypot(e.ax - hx, e.ay - hy); e.k = kindOf(e.it); e.uid = e.t.uid || (e.it && e.it.uid);
-      var LK0 = look(); if (LK0) { wantFont(LK0.over && LK0.over.font); var TC = LK0.textColors || {}, tk = e.it.rarity === "gold" ? "gold" : (e.it.tier || e.it.rarity);
-        if (!(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it))) { var gt = root.ABGroundType && ABGroundType.kind ? ABGroundType.kind(e.it) : null; if (gt && TC[gt]) e.fill = TC[gt]; else if (TC[tk]) e.fill = TC[tk]; } }
-      e.sp = special(e.it); if (e.sp && !(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it))) { e.fill = c.special.kinds[e.sp].text || e.fill; e.out = c.special.kinds[e.sp].glow || e.out; }
+      var LK0 = look(), tk = e.it.rarity === "gold" ? "gold" : (e.it.tier || e.it.rarity); e.rk = tk;
+      var hasFilterCol = !!(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it));
+      if (LK0) { wantFont(LK0.over && LK0.over.font); var TC = LK0.textColors || {};
+        if (!hasFilterCol) { var gt = root.ABGroundType && ABGroundType.kind ? ABGroundType.kind(e.it) : null; if (gt && TC[gt]) e.fill = TC[gt]; else if (TC[tk]) e.fill = TC[tk]; } }
+      e.sp = special(e.it);
+      if (e.sp && !hasFilterCol) {
+        if (!LK0 || e.sp === "classWeapon" || !(LK0.textColors && LK0.textColors[tk])) {
+          e.fill = c.special.kinds[e.sp].text || e.fill;
+        }
+        e.out = (LK0 && LK0.rarityGlow && LK0.rarityGlow[tk] && LK0.rarityGlow[tk].color) || c.special.kinds[e.sp].glow || e.out;
+      }
     }
     var maxL = num(c.maxLabels, 40);
     dropped = 0; mctx = ctx;
@@ -436,13 +446,39 @@
       var K2 = e.sp ? S.kinds[e.sp] : null, pc = K2 ? (K2.plate || S.plate || plate) : plate; e.pc = pc; e.bw = 1;
       if (K2) { a = 1; ctx.globalAlpha = 1; }
       var LK1 = look(), FR = LK1 ? framed(e) : null, noBox = !!LK1 && !FR;
-      e.frame = LK1 ? (FR ? "gold" : "none") : "v93e";
+      var RG = (LK1 && LK1.rarityGlow && e.rk) ? LK1.rarityGlow[e.rk] : null;
+      e.frame = LK1 ? (FR === "set" ? "set" : FR === "classWeapon" ? "classWeapon" : FR ? "gold" : "none") : "v93e";
       if (noBox) { /* v93g: no box, no border */ e.pc = null; }
-      else if (LK1 && FR) { /* v93g: unique keeps a dark painted plate with a thin gold frame */
-        pc = LK1.uniquePlate || pc; e.pc = pc; a = 1; ctx.globalAlpha = 1;
-        rrect(ctx, e.x, e.y, e.w, e.h, num(LK1.uniqueRadius, rad)); ctx.fillStyle = pc; ctx.fill();
-        ctx.lineWidth = e.bw = num(LK1.uniqueFramePx, 1.25); ctx.strokeStyle = LK1.uniqueFrame || "#d8b060"; ctx.stroke();
-        if (LK1.uniqueInnerLine) { ctx.globalAlpha = num(LK1.uniqueInnerAlpha, 0.35); ctx.lineWidth = 1; ctx.strokeStyle = LK1.uniqueInnerLine; rrect(ctx, e.x + 2, e.y + 2, e.w - 4, e.h - 4, Math.max(1, num(LK1.uniqueRadius, rad) - 1)); ctx.stroke(); ctx.globalAlpha = 1; }
+      else if (LK1 && FR) { /* v94b N-Plates: dark painted plate + thin painted family frame (gold Unique / bright-green Set / prismatic ClassWeapon) + rarity inner trim & neon glow */
+        var isSet = FR === "set", isCW = FR === "classWeapon";
+        var fRad = num(LK1.uniqueRadius, rad);
+        pc = isCW ? ((K2 && K2.plate) || pc) : isSet ? (LK1.setPlate || "rgba(6,24,11,0.86)") : (LK1.uniquePlate || pc);
+        e.pc = pc; a = 1; ctx.globalAlpha = 1;
+        if (RG && !lowFx()) {
+          ctx.save();
+          ctx.shadowColor = RG.color || e.fill; ctx.shadowBlur = num(RG.blur, 8);
+          ctx.globalAlpha = num(RG.alpha, 0.65) * 0.7;
+          ctx.lineWidth = 2; ctx.strokeStyle = RG.color || e.fill;
+          rrect(ctx, e.x, e.y, e.w, e.h, fRad); ctx.stroke();
+          ctx.restore();
+        }
+        rrect(ctx, e.x, e.y, e.w, e.h, fRad); ctx.fillStyle = pc; ctx.fill();
+        ctx.lineWidth = e.bw = num(LK1.uniqueFramePx, 1.35);
+        if (isCW && K2 && K2.borderBand && K2.borderBand.length && !lowFx()) {
+          var sw2 = ((tnow / num(K2.cycleS, 2.6)) % 1) * 2 * e.w - e.w, bg2 = ctx.createLinearGradient(e.x + sw2, e.y, e.x + sw2 + e.w, e.y + e.h * 0.5), nb2 = K2.borderBand.length;
+          bg2.addColorStop(0, K2.border || "#e9e6ff"); for (var bi2 = 0; bi2 < nb2; bi2++) bg2.addColorStop((bi2 + 1) / (nb2 + 1), K2.borderBand[bi2]); bg2.addColorStop(1, K2.border || "#e9e6ff");
+          ctx.strokeStyle = bg2;
+        } else {
+          ctx.strokeStyle = isCW ? ((K2 && K2.border) || "#e9e6ff") : isSet ? (LK1.setFrame || "#3cff72") : (LK1.uniqueFrame || "#d8b060");
+        }
+        ctx.stroke();
+        var innerCol = (!isCW && LK1.textColors && LK1.textColors[e.rk]) || (isSet ? LK1.setInnerLine : LK1.uniqueInnerLine);
+        if (innerCol) {
+          ctx.globalAlpha = (!isCW && LK1.textColors && LK1.textColors[e.rk]) ? 0.65 : num(LK1.uniqueInnerAlpha, 0.4);
+          ctx.lineWidth = 1; ctx.strokeStyle = innerCol;
+          rrect(ctx, e.x + 2, e.y + 2, e.w - 4, e.h - 4, Math.max(1, fRad - 1)); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
         stats.specialDrawn = (stats.specialDrawn || 0) + 1;
       } else {
       rrect(ctx, e.x, e.y, e.w, e.h, rad); ctx.fillStyle = pc; ctx.fill();
@@ -462,7 +498,21 @@
         ctx.save(); ctx.globalAlpha = a;
         var pr = num(PIL.radius, num(LK1.kinds && LK1.kinds.radius, 3));
         if (!lowFx()) { ctx.save(); ctx.globalAlpha = a * num(PIL.shadowAlpha, 0.45); ctx.fillStyle = PIL.shadow || "rgba(0,0,0,0.9)"; rrect(ctx, e.x + num(PIL.shadowDx, 0), e.y + num(PIL.shadowDy, 1.5), e.w, e.h, pr); ctx.fill(); ctx.restore(); }
+        if (RG && !lowFx()) {
+          ctx.save();
+          ctx.shadowColor = RG.color || e.fill; ctx.shadowBlur = num(RG.blur, 6);
+          ctx.globalAlpha = a * num(RG.alpha, 0.5) * 0.65;
+          ctx.lineWidth = 1.25; ctx.strokeStyle = RG.color || e.fill;
+          rrect(ctx, e.x, e.y, e.w, e.h, pr); ctx.stroke();
+          ctx.restore();
+        }
         rrect(ctx, e.x, e.y, e.w, e.h, pr); ctx.fillStyle = PIL.plate || RK.plate || "rgba(30,16,6,0.62)"; ctx.fill();
+        if (RG) {
+          ctx.save(); ctx.globalAlpha = a * Math.min(0.85, num(RG.alpha, 0.5) + 0.15);
+          ctx.lineWidth = 1; ctx.strokeStyle = RG.color || e.fill;
+          rrect(ctx, e.x + 0.5, e.y + 0.5, e.w - 1, e.h - 1, pr); ctx.stroke();
+          ctx.restore();
+        }
         ctx.restore(); e.pill = PIL.plate || RK.plate || "rgba(30,16,6,0.62)";
       }
       if (KC) { /* v93g: charm / rune / gem cue: soft tinted backing, left accent line, bigger glyph, pip badge */
@@ -490,14 +540,24 @@
         ctx.fillText(e.shown, tx + so, ty + so); ctx.fillText(e.shown, tx - so, ty + so); ctx.fillText(e.shown, tx, ty + so * 1.6);
         if (!lowFx() && SH.halo !== false) { ctx.globalAlpha = a * num(SH.haloAlpha, 0.35); ctx.fillText(e.shown, tx + so * 2, ty + so); ctx.fillText(e.shown, tx - so * 2, ty + so); }
         ctx.restore();
-        if (e.sp === "set" && LK1.setText) ctx.fillStyle = LK1.setText; else ctx.fillStyle = e.fill;
-        if (e.sp === "set" && LK1.setText) e.fill = LK1.setText;
-        ctx.fillText(e.shown, tx, ty);
+        if (RG && !lowFx()) {
+          ctx.save(); ctx.shadowColor = RG.color || e.fill; ctx.shadowBlur = num(RG.blur, 6) * 0.75;
+          ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty); ctx.restore();
+        } else {
+          ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty);
+        }
       } else {
-      ctx.lineWidth = LK1 ? num(LK1.uniqueOutlinePx, oW) : oW; ctx.strokeStyle = out; ctx.strokeText(e.shown, tx, ty);
-      if (LK1 && FR && LK1.uniqueText) { e.fill = LK1.uniqueText; }
-      if (e.out && String(e.out).toLowerCase() !== String(e.fill).toLowerCase()) { ctx.save(); ctx.shadowColor = e.out; ctx.shadowBlur = num(c.glowPx, 6); ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty); ctx.restore(); }
-      else { ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty); }
+        ctx.lineWidth = LK1 ? num(LK1.uniqueOutlinePx, oW) : oW; ctx.strokeStyle = out; ctx.strokeText(e.shown, tx, ty);
+        if (LK1 && FR && FR !== "classWeapon" && !(LK1.textColors && LK1.textColors[e.rk])) {
+          e.fill = FR === "set" ? (LK1.setText || e.fill) : (LK1.uniqueText || e.fill);
+        }
+        var glowCol = (RG && RG.color) || (e.out && String(e.out).toLowerCase() !== String(e.fill).toLowerCase() ? e.out : null);
+        if (glowCol && !lowFx()) {
+          ctx.save(); ctx.shadowColor = glowCol; ctx.shadowBlur = RG ? num(RG.blur, 7) * 0.8 : num(c.glowPx, 6);
+          ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty); ctx.restore();
+        } else {
+          ctx.fillStyle = e.fill; ctx.fillText(e.shown, tx, ty);
+        }
       }
       var rect = { x: e.x, y: e.y, w: e.w, h: e.h }, trim = false;
       if (!LK1 && root.ABRarityGlow && ABRarityGlow.groundLabel) trim = !!ABRarityGlow.groundLabel(ctx, e.it, rect); /* v93g: the double trim is a border, kept only in the v93e look */
@@ -505,7 +565,7 @@
       var hit = { x: e.x - gap / 2, y: e.y - gap / 2, w: e.w + gap, h: e.h + gap };
       if (LK1 && LK1.minHitH) { var mh = num(LK1.minHitH, 0); if (hit.h < mh) { hit.y -= (mh - hit.h) / 2; hit.h = mh; } } /* v93g: smaller text, same finger target */
       if (root.ABPickup && ABPickup.label) ABPickup.label(e.t, hit, true);
-      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, glyph: e.k, plateColor: noBox ? (e.pill || (e.cue && LK1.kinds[e.cue] ? (LK1.kinds[e.cue].plate || null) : null)) : (e.pc || plate), pill: !!e.pill, frame: e.frame, cue: e.cue || null, pips: e.pips || 0, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
+      res.push({ uid: e.uid, text: e.shown, plate: rect, hit: hit, col: e.col, prio: e.p, fill: e.fill, px: e.px, rarity: e.rk || null, glow: !!RG, glyph: e.k, plateColor: noBox ? (e.pill || (e.cue && LK1.kinds[e.cue] ? (LK1.kinds[e.cue].plate || null) : null)) : (e.pc || plate), pill: !!e.pill, frame: e.frame, cue: e.cue || null, pips: e.pips || 0, special: e.sp || null, border: e.bw || 1, trim: trim, moved: !!e.moved, leader: e.leader || null, anchor: { x: e.ax, y: e.ay } });
     }
     var pp = {}; for (i = 0; i < E.length; i++) { e = E[i]; if (!e.skip && e.x != null) pp[e.uid] = { dx: e.x - e.ax, dy: e.y - e.ay, col: e.col }; } prevPos = pp;
     var more = null;

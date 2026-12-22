@@ -13,9 +13,9 @@
   /* the Ashen rarity glow (data/ui.json rarityGlow tiers.ashen, same recipe as js/ab-rarityglow.js shadows) so the tint keeps it */
   function glow() {
     var G = root.ABRarityGlow, gc = G && G.cfg ? G.cfg() : null, t = gc && gc.tiers ? gc.tiers.ashen : null;
-    if (!t || gc.enabled === false) return "drop-shadow(0 1px 1px rgba(0,0,0,.7))";
+    if (!t || gc.enabled === false) return "drop-shadow(1px 0 0 #050302) drop-shadow(-1px 0 0 #050302) drop-shadow(0 1px 0 #050302) drop-shadow(0 -1px 0 #050302) drop-shadow(0.8px 0.8px 0 #050302) drop-shadow(-0.8px 0.8px 0 #050302) drop-shadow(0.8px -0.8px 0 #050302) drop-shadow(-0.8px -0.8px 0 #050302)";
     var col = G.colorOf ? G.colorOf("ashen") : "#ff9a3a", a = t.alpha != null ? t.alpha : 0.8, hexA = function (h, al) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return h; var n = parseInt(m[1], 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + al + ")"; };
-    var s = ["drop-shadow(0 1px 1px rgba(0,0,0,.7))"];
+    var s = ["drop-shadow(1px 0 0 #050302) drop-shadow(-1px 0 0 #050302) drop-shadow(0 1px 0 #050302) drop-shadow(0 -1px 0 #050302) drop-shadow(0.8px 0.8px 0 #050302) drop-shadow(-0.8px 0.8px 0 #050302) drop-shadow(0.8px -0.8px 0 #050302) drop-shadow(-0.8px -0.8px 0 #050302)"];
     if (t.inner) s.push("drop-shadow(0 0 " + (t.innerPx || 1) + "px " + t.inner + ")");
     if (t.ring) s.push("drop-shadow(0 0 " + t.ring + "px " + col + ")");
     s.push("drop-shadow(0 0 " + (t.px || 3) + "px " + hexA(col, a) + ")");

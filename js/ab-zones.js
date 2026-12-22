@@ -86,8 +86,53 @@
 
   // ---- world decoration (idempotent; runs on every zone build or save load) ----
   function hasUid(w, uid) { return (w.props || []).some(function (p) { return p.uid === uid; }); }
+  /* v94b (Scott Dec 21): the Rift stone stands only in Ashgate on White Ash (the highest difficulty), plus the
+     Testing Area (Test Grounds) so rifts can still be tested. On Banked Fire / Kindled, Ashgate's stone becomes the
+     plain "Rift Kiln" decor (kind kiln, tap shows its line). Runs on every world entry, so kept towns and old
+     snapshots follow the current difficulty. */
+  function riftStoneAllowed(w) {
+    if (!w) return false;
+    if (w.id === groundsId()) return true;
+    var pl = S() && S().player, d = (pl && pl.progress && pl.progress.difficulty) || "normal";
+    return w.id === "ashgate" && d === "whiteash";
+  }
+  function gateRiftStone(w) {
+    if (!w || !Array.isArray(w.props) || w.id === groundsId()) return;
+    var allow = riftStoneAllowed(w);
+    w.props.forEach(function (q) {
+      if (!q) return;
+      if (!allow && q.kind === "rift" && (q.uid === "rift" || q.riftStoneGated)) {
+        q.kind = "kiln"; q.riftStoneGated = true;
+        if (q.riftStoneName == null) q.riftStoneName = q.name;
+        q.name = "Rift Kiln";
+      } else if (allow && q.kind === "kiln" && q.riftStoneGated) {
+        q.kind = "rift"; if (q.riftStoneName != null) q.name = q.riftStoneName;
+      }
+    });
+  }
+  /* v94b (Scott Dec 21): a Test Grounds saved with an older layout keeps its old prop spots; move the known stations / NPCs
+     to the current data/test-grounds.json layout on every entry (idempotent). */
+  function relayoutGrounds(w) {
+    if (!w || w.id !== groundsId() || !Array.isArray(w.props)) return;
+    var G = D().testGrounds || {}, L = G.layout || {}, folk = {};
+    (((G.town || {}).people) || []).forEach(function (c) { if (c && c.uid) folk[c.uid] = c.folk || c.role; });
+    if (!L.bench) w.props = w.props.filter(function (q) { return !(q && (q.uid === "bench" || q.kind === "bench")); });
+    var put = function (q, xy) { if (q && xy && xy.length >= 2) { q.x = xy[0]; q.y = xy[1]; } };
+    w.props.forEach(function (q) {
+      if (!q) return;
+      if (q.uid === "stash") put(q, L.stash);
+      else if (q.uid === "bench" && L.bench) put(q, L.bench);
+      else if (q.uid === "fountain") put(q, L.fountain);
+      else if (q.uid === "rift") put(q, L.kiln);
+      else if (q.uid === "zwp") put(q, G.townSpot);
+      else if (q.kind === "npc" && L.npc) put(q, L.npc[q.uid] || L.npc[folk[q.uid]] || L.npc[q.role]);
+    });
+    if (L.spawn && L.spawn.length >= 2 && w.spawn) { w.spawn.x = L.spawn[0]; w.spawn.y = L.spawn[1]; }
+  }
   function decorate(w) {
     if (!w || !w.props) return;
+    try { gateRiftStone(w); } catch (e) {}
+    try { relayoutGrounds(w); } catch (e) {}
     var z = zone(w.id);
     if (w.kind === "rift" || !z) return;
     if (z.kind !== "boss") addWaypoint(w, z);
@@ -518,12 +563,57 @@
     b.title = T("tpButton"); b.setAttribute("aria-label", T("tpButton"));
   }
   function attach(api) { A = api; css(); hudButton(); }
+  /* v94b (Scott Dec 21): Testing Area 1x1 tile grid. Drawn in the ground pass (ABZoneGfx.ground runs right after the floor,
+     before props and actors) in world tile units, so every line sits exactly on an integer tile edge (tile i covers [i, i+1)).
+     Faint checkerboard per tile + thin lines on every tile edge + slightly stronger lines every 5 tiles. Test Grounds only. */
+  var gridStats = { drawn: 0, lastId: null };
+  function gridCfg() { return ((D().testGrounds || {}).grid) || {}; }
+  function drawGroundsGrid(e, d, s, g, n, ISO) {
+    var G = gridCfg();
+    if (!d || d.id !== groundsId() || G.enabled === false || !ISO || !g) return false;
+    var W = d.w, H = d.h, i, j, M = G.majorEvery || 5;
+    e.save();
+    var O = g(0, 0), c = ISO.c, sn = ISO.sn, pp = ISO.p;
+    e.setTransform(n * c * s, n * sn * pp * s, -n * sn * s, n * c * pp * s, n * O.x, n * O.y);
+    e.globalCompositeOperation = "source-over";
+    var ck = G.checker == null ? 0.07 : G.checker;
+    if (ck > 0) {
+      e.fillStyle = "rgba(0,0,0," + ck + ")";
+      for (j = 0; j < H; j++) for (i = (j & 1); i < W; i += 2) e.fillRect(i, j, 1, 1);
+      e.fillStyle = "rgba(255,240,215," + (ck * 0.6) + ")";
+      for (j = 0; j < H; j++) for (i = ((j & 1) ^ 1); i < W; i += 2) e.fillRect(i, j, 1, 1);
+    }
+    var lw = G.lineWidth || 0.025, mw = G.majorWidth || 0.055;
+    e.fillStyle = G.line || "rgba(255,236,205,0.30)";
+    for (i = 0; i <= W; i++) if (i % M) e.fillRect(i - lw / 2, 0, lw, H);
+    for (j = 0; j <= H; j++) if (j % M) e.fillRect(0, j - lw / 2, W, lw);
+    e.fillStyle = G.major || "rgba(255,214,140,0.62)";
+    for (i = 0; i <= W; i++) if (!(i % M)) e.fillRect(i - mw / 2, 0, mw, H);
+    for (j = 0; j <= H; j++) if (!(j % M)) e.fillRect(0, j - mw / 2, W, mw);
+    e.restore();
+    gridStats.drawn++; gridStats.lastId = d.id;
+    return true;
+  }
+  (function hookGround() {
+    if (typeof window === "undefined") return;
+    var Z = root.ABZoneGfx;
+    if (!Z || !Z.ground) { setTimeout(hookGround, 50); return; }
+    if (Z.__groundsGrid) return; Z.__groundsGrid = true;
+    var og = Z.ground;
+    Z.ground = function (e, d, s, g, t, a, n, ISO) {
+      var r = og.apply(Z, arguments);
+      try { drawGroundsGrid(e, d, s, g, n, ISO); } catch (er) {}
+      return r;
+    };
+  })();
+
   root.ABZones = {
     attach: attach, onWorld: onWorld, interact: interact, label: label,
     prevOf: prevOf, nextOf: nextOf, text: T, cfg: cfg,
-    tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, discover: discover, found: found, isWpZone: isWpZone,
-    grantGrounds: grantGrounds, kitOn: kitOn, syncZoneList: syncZoneList, groundsId: groundsId,
+    tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, decorate: decorate, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, discover: discover, found: found, isWpZone: isWpZone,
+    grantGrounds: grantGrounds, kitOn: kitOn, riftStoneAllowed: riftStoneAllowed, syncZoneList: syncZoneList, groundsId: groundsId,
     rememberOrigin: rememberOrigin, riftReturn: riftReturn, riftReturnName: function (fb) { return zname(riftReturn(fb)); },
+    drawGroundsGrid: drawGroundsGrid, gridStats: gridStats,
     _go: go
   };
 })(typeof window !== "undefined" ? window : self);

@@ -8,16 +8,17 @@
 
   var DEF = {
     maxLevel: 50,
-    xpToNext: { a: 16, b: 20 },
+    xpToNext: { a: 32, b: 36 },
     statPerLevel: 5,
     skillPerLevel: 2,
     skillPointsAtLevel1: 2,
     skillMaxRank: 20,
-    monsterXpMul: 2.85,
+    monsterXpMul: 0.92,
+    difficultyXpMul: { normal: 1.0, kindled: 2.75, whiteash: 6.4, riftXpMul: 3.1, campaignOnly: true },
     monsterXpPerLevel: 0.12,
     paragon: {
       levelLimit: 100,
-      xpToNext: { base: 16000, perLevel: 500 },
+      xpToNext: { base: 18500, perLevel: 700 },
       statPerLevel: 5,
       skillEvery: 5,
       skillAmount: 1,
@@ -324,13 +325,24 @@
     if (!(gap > 0)) return 1;
     return Math.max(c.min == null ? 0.25 : c.min, 1 - gap * (c.perLevel || 0));
   }
+  /* v94b N-SlowLeveling: per-difficulty campaign XP multiplier (data/progress.json difficultyXpMul).
+     Ember Rifts use riftXpMul so endgame Rift Paragon pacing stays intact. */
+  function difficultyXpMul(player, kind) {
+    var c = cfg().difficultyXpMul;
+    if (!c) return 1;
+    if (kind === "town") return 1;
+    if (kind === "rift") return typeof c.riftXpMul === "number" && c.riftXpMul > 0 ? c.riftXpMul : 1;
+    var diff = (player && player.progress && player.progress.difficulty) || "normal";
+    var m = c[diff];
+    return typeof m === "number" && m > 0 ? m : 1;
+  }
   function killXp(player, mon, kind) {
     var x = (mon && mon.xp) || 0; if (!x || !player) return x;
-    return Math.max(1, Math.round(x * overLevelMul(player.level, mon.mlvl, kind)));
+    return Math.max(1, Math.round(x * difficultyXpMul(player, kind) * overLevelMul(player.level, mon.mlvl, kind)));
   }
 
   root.ABProgress = {
-    overLevelMul, killXp,
+    overLevelMul, difficultyXpMul, killXp,
     cfg, para, maxLevel, statPerLevel, skillPerLevel, skillPointsAtLevel1, skillMaxRank,
     monsterXpMul, monsterXpPerLevel, xpToNext, skillGrantAtLevel, legacySkillGrantAtLevel,
     monsterXp, paragonCap, paragonXpToNext, paragonStatPerLevel, paragonSkillEvery, paragonSkillAmount,

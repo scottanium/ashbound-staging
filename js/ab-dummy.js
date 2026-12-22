@@ -237,6 +237,7 @@
       if (d && d.length >= 2) want = { x: d[0], y: d[1] };
     }
     var pos = placeAt(w, want);
+    clearDummyEngage();
     w.monsters.push(makeDummy(w, pos));
     return 1;
   }
@@ -282,6 +283,7 @@
     var t = p.target;
     if (!isDummy(t)) return;
     var amt = p.amount || 0;
+    if (!p.minion && amt > 0) { if (!ENG.on || ENG.world !== (state() && state().world)) engageDummy("hit"); else ENG.lastHit = now(); }
     if (amt < 1 && p.kind !== "dot") return;
     if (amt <= 0) return;
     var key = skillKey(p);
@@ -320,7 +322,33 @@
     }
   }
 
+  /* v94b N-DummyAggro (Scott Dec 21 t1991u): minions / servants / hirelings leave the Training Dummy alone until the player
+     engages it. Engaged = the player hit it (a hit that is not from a minion) or tapped / locked it as the target. Cleared when the
+     meter is reset, the dummy is reset or re-placed, the player walks more than leaveTiles away, combat ends (no player hit on it
+     for idleSec), the player dies, or the world changes. Minion hits never engage it. */
+  var ENG = { on: false, world: null, lastHit: 0, leaveTiles: 12, idleSec: 8 };
+  function dummyEngaged(m) {
+    var e = ENG, s = state(), w = s && s.world, pl = s && s.player;
+    if (!e.on) return false;
+    m = m || current(w);
+    if (!m || !w || e.world !== w || !pl || pl.hp <= 0) { e.on = false; return false; }
+    if (Math.hypot(pl.x - m.x, pl.y - m.y) > e.leaveTiles) { e.on = false; return false; }
+    if (now() - e.lastHit > e.idleSec && pl.targetId !== m.uid) { e.on = false; return false; }
+    return true;
+  }
+  function engageDummy(why) { var w = state() && state().world; ENG.on = true; ENG.world = w; ENG.lastHit = now(); ENG.why = why; }
+  function clearDummyEngage() { ENG.on = false; }
+  function minionSkips(m) { return isDummy(m) && !dummyEngaged(m); }
+  function watchEngage() {
+    var s = state(), pl = s && s.player, w = s && s.world; if (!pl || !w) return;
+    var m = current(w); if (!m) return;
+    if (ENG.on && ENG.world !== w) ENG.on = false;
+    if (pl.targetId === m.uid && pl.hp > 0) { if (!ENG.on || ENG.world !== w) engageDummy("target"); }
+    if (ENG.on) dummyEngaged(m);
+  }
+  setInterval(watchEngage, 120);
   function resetMeter() {
+    clearDummyEngage(); /* v94b N-DummyAggro: Reset ends the engagement */
     meter = freshMeter();
     manaLog = { spent: 0, gained: 0, last: null };
     sessionT0 = now();
@@ -823,7 +851,7 @@
     setTimeout(boot, 0);
   }
 
-  root.ABDummy = {
+  root.ABDummy = { minionSkips: minionSkips, engaged: dummyEngaged, engage: engageDummy, disengage: clearDummyEngage,
     cfg: cfg, current: current, addToWorld: addToWorld, stats: function () { return { meter: meter, prefs: prefs, profile: activeProfile(), statuses: statuses(current()), skills: skillRows(), window: windowHits() }; },
     reset: resetMeter, setMode: setMode, setTier: setTier, setLevel: setLevel, setLowHealth: setLowHealth, setOpen: function (on) { prefs.open = !!on; paint(true); },
     prefs: function () { return prefs; }, fillHp: fillHp, lowPct: lowPct,

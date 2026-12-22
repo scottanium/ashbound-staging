@@ -222,7 +222,7 @@
   function period(e, def) {
     var g = G();
     var t = def.usesWeapon ? (root.ABFeel && ABFeel.attackPeriod ? ABFeel.attackPeriod(e.sheet.aps) : 1 / (e.sheet.aps || 1))
-      : num(g.spellPeriod, 0.62) * (100 / (100 + (e.sheet.fcr || 0) * 0.45));
+      : Math.max(0.22, num(g.spellPeriod, 0.62) * (100 / (100 + Math.max(0, e.sheet.fcr || 0) * 0.85)));
     return Math.max(num(g.minPeriod, 0.2), t);
   }
   function reachOf(e, def) {
@@ -376,7 +376,7 @@
     for (var i = 0; i < ids.length; i++) {
       var d = skillDef(ids[i]); if (!d || d.type !== "active" || isGen(d.id)) continue;
       var r = (sheet && sheet.ranks && sheet.ranks[d.id]) || (p.skills && p.skills[d.id]) || 1, c = cost(d, r, legacyCost(d, r));
-      var cd = Math.max(0.5, baseCd(d) * (100 / (100 + fcr * 0.45)) * (1 - cdr / 100));
+      var cd = Math.max(0.5, baseCd(d) * (1 - Math.min(75, Math.max(0, cdr)) / 100)); /* v94b N-FcrSplit: CDR is universal; FCR no longer shrinks cooldowns */
       if (c > 0) s += c / cd;
     }
     return s;

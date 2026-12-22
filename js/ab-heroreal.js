@@ -9,6 +9,7 @@
   var atlasses = new Map(); /* url -> {img, bytes, at, url} */
   var atlasBytes = 0;
   var evictCount = 0;
+  var bakeCount = 0;
   var composites = new Map();
   var manifests = new Map(); /* lookId -> look manifest */
   var root = null; /* heroes-real.json */
@@ -192,7 +193,8 @@
     else if (twoH && bodyLook && cfg && cfg.looks && cfg.looks[tier + "_" + bodyLook]) id = tier + "_" + bodyLook;
     else if (twoH && cfg && cfg.looks && cfg.looks[tier + "_2h"]) id = tier + "_2h";
     if (cfg && cfg.looks && !cfg.looks[id]) id = cfg.looks[tier] ? tier : (cfg.defaultLook || "cloth");
-    return { tier: tier, shield: id.indexOf("_shield") > 0, helm: helm, dye: String(dye || base), id: id, label: t === "warden" ? id : t + ":" + id, gear: gear };
+    var worn = (eq && w.ABWornGear) ? ABWornGear.describe(t, P) : null;
+    return { tier: tier, shield: id.indexOf("_shield") > 0, helm: helm, dye: String(dye || base), id: id, label: t === "warden" ? id : t + ":" + id, gear: gear, worn: worn };
   }
 
   function evictPriority(url) {
@@ -410,11 +412,37 @@
     if (alpha > 0) {
       for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (dx || dy) g.drawImage(src, t + dx * t, t + dy * t);
       g.globalCompositeOperation = "source-in";
-      g.fillStyle = "rgba(10,8,6," + alpha + ")";
+      g.fillStyle = "rgba(8,6,4," + Math.min(0.75, alpha + 0.12) + ")";
       g.fillRect(0, 0, c.width, c.height);
       g.globalCompositeOperation = "source-over";
     }
-    g.drawImage(src, t, t);
+    /* v94b TTPC-235: bake-time figure-ground contrast & warm top-left directional rim-light (0ms per-frame) */
+    var lit = document.createElement("canvas");
+    lit.width = src.width; lit.height = src.height;
+    var lg = lit.getContext("2d");
+    lg.drawImage(src, 0, 0);
+    lg.globalCompositeOperation = "source-atop";
+    /* Subtle top-left warm key-light lift + soft contrast pop */
+    var keyG = lg.createLinearGradient(0, 0, src.width * 0.85, src.height * 0.9);
+    keyG.addColorStop(0, "rgba(255,232,196,0.22)");
+    keyG.addColorStop(0.45, "rgba(255,220,178,0.06)");
+    keyG.addColorStop(0.82, "rgba(18,14,16,0.0)");
+    keyG.addColorStop(1, "rgba(8,6,6,0.26)");
+    lg.fillStyle = keyG;
+    lg.fillRect(0, 0, src.width, src.height);
+    /* Crisp subtle 1px top-left rim highlight via offset alpha mask */
+    var rim = document.createElement("canvas");
+    rim.width = src.width; rim.height = src.height;
+    var rg = rim.getContext("2d");
+    rg.drawImage(src, 0, 0);
+    rg.globalCompositeOperation = "destination-out";
+    rg.drawImage(src, Math.max(1, t), Math.max(1, t));
+    rg.globalCompositeOperation = "source-in";
+    rg.fillStyle = "rgba(255,236,204,0.34)";
+    rg.fillRect(0, 0, src.width, src.height);
+    lg.globalCompositeOperation = "lighter";
+    lg.drawImage(rim, 0, 0);
+    g.drawImage(lit, t, t);
     return c;
   }
 
@@ -454,8 +482,10 @@
     var ol = outlineAlpha();
     var base = (cfg && cfg.baseDye) || "ashguard";
     var dkey = fac ? (maskEnt ? (dye || "custom") : base) : base;
-    var key = m.path + "|" + anim + "|" + dir + "|" + fr + "|" + dkey + "|" + (H ? H.kind : "-") + "|" + ol + "|" + gkey;
+    var wkey = (look && look.worn && look.worn.key) ? look.worn.key : "-";
+    var key = m.path + "|" + anim + "|" + dir + "|" + fr + "|" + dkey + "|" + (H ? H.kind : "-") + "|" + ol + "|" + gkey + "|" + wkey;
     if (composites.has(key)) { var hit = composites.get(key); composites.delete(key); composites.set(key, hit); return hit; }
+    bakeCount++;
     var ox = 0, oy = 0, W = cw, Hh = ch, hx = 0, hy = 0, hw = 0, hh = 0;
     if (H) {
       var hr = H.rec, hfr = ((fr % hr.frames) + hr.frames) % hr.frames, hdir = ((dir % hr.dirs) + hr.dirs) % hr.dirs;
@@ -480,6 +510,10 @@
       ox = -gx0; oy = -gy0; W = Math.ceil(gx1 - gx0); Hh = Math.ceil(gy1 - gy0);
     });
     GL = GL.filter(function (L) { return !L.empty; });
+    if (look && look.worn && look.worn.active && (look.worn.weapon || look.worn.offhand)) {
+      var wx0 = Math.min(-ox, -28), wy0 = Math.min(-oy, -24), wx1 = Math.max(W - ox, cw + 28), wy1 = Math.max(Hh - oy, ch + 8);
+      ox = -wx0; oy = -wy0; W = Math.ceil(wx1 - wx0); Hh = Math.ceil(wy1 - wy0);
+    }
     var P = 1; GL.forEach(function (L) { if (L.px > P) P = L.px; }); /* v90l2: composite scale = the finest worn layer (body/helm are upscaled to it, scaleToGame brings it back down) */
     var c = document.createElement("canvas");
     c.width = W * P; c.height = Hh * P;
@@ -496,9 +530,20 @@
     }
     if (H) g.drawImage(H.img, H.sx, H.sy, hw, hh, (ox + hx) * P, (oy + hy) * P, hw * P, hh * P);
     GL.forEach(function (L) { g.drawImage(L.img, L.sx, L.sy, L.cw, L.ch, (ox + L.dx) * P, (oy + L.dy) * P, L.w * P, L.h * P); });
+    if (look && look.worn && look.worn.active && w.ABWornGear) {
+      ABWornGear.paintComposite(g, c, {
+        w: W, h: Hh, px: P, ox: ox, oy: oy,
+        footX: foot[0] + ox, footY: foot[1] + oy,
+        charH: cfgVal(cfg, "charHeight", 148),
+        dir: dir, anim: anim, fr: fr, frames: rec.frames,
+        worn: look.worn,
+        hasBakedWeapon: GL.some(function (L) { return L.role === "weapon"; }),
+        hasBakedSet: GL.some(function (L) { return L.role === "set"; })
+      });
+    }
     var out = ol > 0 ? outlined(c, ol, P) : c;
     var pad = ol > 0 ? P : 0; /* canvas px */
-    var F = { c: out, cx: (foot[0] + ox) * P + pad, cy: (foot[1] + oy) * P + pad, px: P };
+    var F = { c: out, cx: (foot[0] + ox) * P + pad, cy: (foot[1] + oy) * P + pad, px: P, worn: (look && look.worn) || null };
     if (look && look.gear && w.ABGearLook) { /* v90l: glow source for the live gear fx (built once per composite) */
       try {
         var srcs = {};
@@ -536,7 +581,7 @@
     var g = c.getContext("2d");
     g.imageSmoothingEnabled = true; if (fpx > 1) g.imageSmoothingQuality = "high";
     g.drawImage(F.c, 0, 0, c.width, c.height);
-    var out = { c: c, cx: F.cx * sc, cy: F.cy * sc, gear: F.gear || null };
+    var out = { c: c, cx: F.cx * sc, cy: F.cy * sc, gear: F.gear || null, worn: F.worn || null };
     F._scKey = scKey;
     F._scaled = out;
     return out;
@@ -723,7 +768,7 @@
     return {
       on: enabled(), look: lastLook, atlasMB: +(atlasBytes / 1048576).toFixed(2),
       atlasses: atlasses.size, composites: composites.size, root: !!root, looks: [...manifests.keys()], classes: [...classCfgs.keys()],
-      evicts: evictCount, gearPruned: gearPruned, hdComposites: Array.from(composites.values()).filter(function (f) { return (f.px || 1) > 1; }).length, atlasBytes: atlasBytes, bodyBytes: poolBytes(false), gearBytes: poolBytes(true), fxBytes: poolBytes("f"), compBytes: compBytes, gearAtlasses: Array.from(atlasses.keys()).filter(function (k) { return k.indexOf('assets/gear/') >= 0; }), helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), gearLook: w.ABGearLook ? ABGearLook.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
+      evicts: evictCount, gearPruned: gearPruned, hdComposites: Array.from(composites.values()).filter(function (f) { return (f.px || 1) > 1; }).length, atlasBytes: atlasBytes, bodyBytes: poolBytes(false), gearBytes: poolBytes(true), fxBytes: poolBytes("f"), compBytes: compBytes, gearAtlasses: Array.from(atlasses.keys()).filter(function (k) { return k.indexOf('assets/gear/') >= 0; }), helm: lastHelmKind, gear: activeGearPath, armorLayer: activeGear.set ? activeGear.set.path : null, gearLayers: Object.keys(activeGear).filter(function (k) { return activeGear[k]; }).map(function (k) { return k + ":" + activeGear[k].path; }), bakes: bakeCount, gearLook: w.ABGearLook ? ABGearLook.stats() : null, wornGear: w.ABWornGear ? ABWornGear.stats() : null, outline: outlineAlpha(), anim: lastAnimDrawn, fallbackAnim: lastFallbackAnim, dir: lastDirDrawn, pending: lastPending
     };
   };
 

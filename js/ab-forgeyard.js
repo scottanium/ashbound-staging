@@ -130,11 +130,20 @@
     if (look(e.st).look === "plinth") return txt("plinthLabel", "{name} (not built yet)").replace("{name}", e.name);
     return (d.verb || "Use the") + " " + e.name;
   }
+  /* v94b (Scott Dec 21): the Test Grounds "Forge" is the old town bench prop (kind "bench", data/test-grounds.json town.bench),
+     and the game's bench handler opens the Cube panel (panel "craft"). Test Grounds has no forge-yard entry in forge.json towns,
+     so nothing there opened the real Forge. Tapping that bench now opens the Forge screen (ABBench) directly. */
+  function groundsId() { var g = D().testGrounds || {}; return g.id || "test_grounds"; }
+  function groundsForge(e) {
+    if (!e || e.kind !== "bench" || e.uid !== "bench" || !on()) return false;
+    var s = S(); return !!(s && s.world && s.world.id === groundsId());
+  }
+  function openGroundsForge() { if (root.ABBench) ABBench.open("salvage", { station: "hall" }); return true; }
   function wrap() {
     if (wrapped || !root.ABZones) return; wrapped = true;
     var Z = root.ABZones, ow = Z.onWorld, oi = Z.interact, ol = Z.label;
     Z.onWorld = function (w, fresh) { var r = ow ? ow.apply(Z, arguments) : undefined; try { addProps(w); } catch (e) {} return r; };
-    Z.interact = function (e) { if (e && e.kind === "forge") return interact(e); return oi ? oi.apply(Z, arguments) : false; };
+    Z.interact = function (e) { if (e && e.kind === "forge") return interact(e); if (groundsForge(e)) return openGroundsForge(); return oi ? oi.apply(Z, arguments) : false; };
     Z.label = function (e) { if (e && e.kind === "forge") return label(e); return ol ? ol.apply(Z, arguments) : ""; };
   }
   // "The forge" on the smith's line opens the Forge screen (capture: runs before the game's say-go, which only closes the talk)

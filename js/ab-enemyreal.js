@@ -193,7 +193,29 @@
       g.fillRect(0, 0, c.width, c.height);
       g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
     }
-    g.drawImage(A.img, R[0], R[1], R[2], R[3], pad, pad, dw, dh);
+    /* v94b TTPC-235: bake-time enemy figure-ground contrast & directional rim-light (0ms per-frame) */
+    var lit = document.createElement("canvas"); lit.width = dw; lit.height = dh;
+    var lg = lit.getContext("2d"); lg.imageSmoothingEnabled = true;
+    lg.drawImage(A.img, R[0], R[1], R[2], R[3], 0, 0, dw, dh);
+    lg.globalCompositeOperation = "source-atop";
+    var keyG = lg.createLinearGradient(0, 0, dw * 0.85, dh * 0.92);
+    keyG.addColorStop(0, oc ? "rgba(255,244,218,0.24)" : "rgba(255,228,194,0.20)");
+    keyG.addColorStop(0.45, "rgba(255,216,178,0.05)");
+    keyG.addColorStop(0.82, "rgba(14,10,12,0.0)");
+    keyG.addColorStop(1, "rgba(8,6,6,0.26)");
+    lg.fillStyle = keyG;
+    lg.fillRect(0, 0, dw, dh);
+    var rim = document.createElement("canvas"); rim.width = dw; rim.height = dh;
+    var rg = rim.getContext("2d"); rg.imageSmoothingEnabled = true;
+    rg.drawImage(A.img, R[0], R[1], R[2], R[3], 0, 0, dw, dh);
+    rg.globalCompositeOperation = "destination-out";
+    rg.drawImage(A.img, R[0], R[1], R[2], R[3], 1, 1, dw, dh);
+    rg.globalCompositeOperation = "source-in";
+    rg.fillStyle = rank === "champion" ? "rgba(165,205,255,0.34)" : rank === "elite" ? "rgba(255,232,148,0.34)" : "rgba(255,228,196,0.28)";
+    rg.fillRect(0, 0, dw, dh);
+    lg.globalCompositeOperation = "lighter";
+    lg.drawImage(rim, 0, 0);
+    g.drawImage(lit, pad, pad);
     var F = { c: c, cx: R[4] * sc + pad, cy: R[5] * sc + pad };
     var bytes = c.width * c.height * 4;
     comps.set(key, { F: F, bytes: bytes, url: url }); compBytes += bytes;

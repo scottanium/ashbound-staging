@@ -21,6 +21,12 @@
     root.document.addEventListener("pointerdown", onPointer, true);
     root.document.addEventListener("click", onPointer, true);
     root.document.addEventListener("scroll", onScroll, true);
+    ["touchstart", "touchmove", "wheel", "keydown"].forEach(function (ty) { root.document.addEventListener(ty, noteUser, { capture: true, passive: true }); });
+    /* scrollbar drags start on the scroller itself with the pointer outside its content box */
+    root.document.addEventListener("pointerdown", function (e) {
+      var t = e.target; if (!t || t.nodeType !== 1) return;
+      try { var r = t.getBoundingClientRect(); if (e.clientX > r.left + t.clientWidth || e.clientY > r.top + t.clientHeight) noteUser(e); } catch (err) {}
+    }, true);
     watchKnown();
     observeBody();
   }
@@ -73,11 +79,31 @@
     if (st.id !== id) st.map = {}, st.id = id;
     var key = keyFor(el, box), prev = st.map[key];
     var top = el.scrollTop || 0, left = el.scrollLeft || 0;
+    var seen = lastSeen.get ? lastSeen.get(el) : undefined;
+    if (lastSeen.set) lastSeen.set(el, top);
     /* a confirm / short page clamps scroll to 0: do not forget the real place */
     if (prev && prev.top > 2 && top <= 1 && el.scrollHeight - el.clientHeight < prev.top - 2) return;
+    /* v94b r224 (Scott pt1947u): a jump straight to 0 while the list can still hold the saved place, with no finger / wheel /
+       key / scrollbar input just before it, is a layout clamp (a re-fit, a style rewrite), not the player. Keep the saved place. */
+    if (prev && prev.top > 2 && top <= 1 && left <= 1 && el.scrollHeight - el.clientHeight >= prev.top - 2 && (seen == null || seen > 4 || !userRecent(el))) return;
     st.map[key] = { top: top, left: left, sel: selUid() };
   }
 
+  var lastSeen = typeof WeakMap === "function" ? new WeakMap() : { get: function () { return undefined; }, set: function () {} };
+  var lastUser = typeof WeakMap === "function" ? new WeakMap() : null, lastUserAny = -1e9;
+  function now() { return root.performance ? performance.now() : Date.now(); }
+  function noteUser(e) {
+    var t = e && e.target, n = t && t.nodeType === 1 ? t : (t && t.parentElement);
+    lastUserAny = now();
+    if (!lastUser) return;
+    while (n) { lastUser.set(n, now()); n = n.parentElement; }
+  }
+  function userRecent(el) {
+    var t = now(), best = -1e9;
+    if (lastUser) { var n = el; while (n) { var v = lastUser.get(n); if (v != null && v > best) best = v; n = n.parentElement; } }
+    else best = lastUserAny;
+    return t - best < 900;
+  }
   function isHidden(el) {
     if (!el) return true;
     if (el.hidden || (el.classList && el.classList.contains("hidden"))) return true;

@@ -522,7 +522,7 @@
       var z = f.lift ? zOf(Math.floor(f.x) + .5, Math.floor(f.y) + .5) + 1e-3 : zOf(f.x, f.y);
       k.push({ y: z, draw: function () {
         var hgt = s * (FO.h && FO.h[f.n] || (f.n === "sedge" ? .55 : 1.25)) * f.s, wd = hgt * im.width / im.height;
-        var al = 1; if (hb.z < z && Math.abs(hb.x - S.x) < wd * .6 && hb.y < S.y + 2 && hb.y > S.y - hgt * 1.1) al = .45;
+        var al = 1; if (hb.z < z && Math.abs(hb.x - S.x) < wd * .42 && hb.y < S.y - s * .08 && hb.y > S.y - hgt * .96) al = .56;
         var sk = 0; if (SW) sk = SW.amp * Math.sin(time * SW.speed + f.ph + (f.x + f.y) * (SW.wave || .2)) + SW.amp * (SW.gust || 0) * Math.max(0, Math.sin(time * (SW.gustSpeed || .17) * 6.28 + f.x * .1));
         e.save(); e.globalAlpha = al; e.translate(S.x, S.y + s * .04 - (f.lift ? ISO.wallH * ISO.hs * ISO.cp * s : 0)); if (f.f) e.scale(-1, 1); if (sk) e.transform(1, 0, f.f ? sk : -sk, 1, 0, 0);
         e.imageSmoothingEnabled = true; e.drawImage(fit(im, hgt), -wd / 2, -hgt, wd, hgt); e.restore();
@@ -536,7 +536,8 @@
       var LG = LA.glow != null ? LA.glow : 1; if (pts && pts.length < 240 && LG > .05) pts.push(lx, ly + s * .3, s * (LA.light || 2.8) * fl * Math.min(1, LG + .3), 1);
       var z = zOf(f.x, f.y);
       k.push({ y: z, draw: function () {
-        e.save(); e.imageSmoothingEnabled = true; e.drawImage(fit(im, hgt), S.x - wd * .62, S.y - hgt + s * .05, wd, hgt);
+        var lal = (hb.z < z && Math.abs(hb.x - S.x) < wd * .45 && hb.y < S.y - s * .08 && hb.y > S.y - hgt * .95) ? .56 : 1;
+        e.save(); e.globalAlpha = lal; e.imageSmoothingEnabled = true; e.drawImage(fit(im, hgt), S.x - wd * .62, S.y - hgt + s * .05, wd, hgt);
         e.globalCompositeOperation = "lighter"; e.globalAlpha = .55 * fl * LG; var gl = stamp(LA.color || "#ffb45a"), r = s * .55 * fl; e.drawImage(gl, lx - r, ly - r, r * 2, r * 2);
         e.globalAlpha = .9 * Math.min(1, LG * 1.5); var r2 = s * .12 * fl; e.drawImage(stamp("#fff0c8"), lx - r2, ly - r2, r2 * 2, r2 * 2); e.restore();
       } });
@@ -545,7 +546,8 @@
     if (BA && bim) L.ban.forEach(function (f) {
       var S = g(f.x, f.y); if (!vis(S, 1.5)) return; var hgt = s * (BA.poleH || 2.1), wd = hgt * bim.width / bim.height, z = zOf(f.x, f.y);
       k.push({ y: z, draw: function () {
-        e.save(); e.imageSmoothingEnabled = true; var x0 = S.x - wd / 2, y0 = S.y - hgt + s * .05, N = 24, sh = bim.height / N, dh = hgt / N;
+        var bal = (hb.z < z && Math.abs(hb.x - S.x) < wd * .45 && hb.y < S.y - s * .08 && hb.y > S.y - hgt * .95) ? .56 : 1;
+        e.save(); e.globalAlpha = bal; e.imageSmoothingEnabled = true; var x0 = S.x - wd / 2, y0 = S.y - hgt + s * .05, N = 24, sh = bim.height / N, dh = hgt / N;
         var c0 = (BA.clothTop || .22), c1 = (BA.clothBottom || .78);
         for (var i = 0; i < N; i++) {
           var fr = i / N, off = 0;
@@ -628,7 +630,7 @@
     var TS = (w.st.S.live || {}).treeSway, sk = 0;
     if (TS && P(w.st, "sway") !== false && sw.sway !== false) sk = (TS.amp || .02) * Math.sin((time || 0) * (TS.speed || .9) + h * 40);
     var al = alpha == null ? 1 : alpha, OC = (w.st.S.live || {}).occlude; // fade a tall sprite that hides the hero (hero stands behind it)
-    if (OC && HB && HB.y < P0.y - s * .1 && HB.y > P0.y - hgt * (OC.top || .95) && Math.abs(HB.x - P0.x) < wd * (OC.w || .38)) al = Math.min(al, OC.alpha || .42);
+    if (OC && HB && HB.z < (HB.z + 1) && HB.y < P0.y - s * .12 && HB.y > P0.y - hgt * (OC.top || .9) && Math.abs(HB.x - P0.x) < wd * Math.min(OC.w || .38, .34)) al = Math.min(al, Math.max(OC.alpha || .42, .54));
     e.save(); e.globalAlpha = al; e.imageSmoothingEnabled = true; e.translate(P0.x, P0.y + s * (sw.dy || .1));
     if (flip) e.scale(-1, 1); if (sk) e.transform(1, 0, sk, 1, 0, 0);
     e.drawImage(fit(im, hgt), -wd * (sw.ax || .5), -hgt, wd, hgt); e.restore();
@@ -645,7 +647,7 @@
   function drawProp(e, R, P, s, b, time, al) {
     var df = R.df, im = R.im, hgt = s * (df.h || 1), wd = hgt * im.width / im.height, ay = df.ay != null ? df.ay : .97;
     var x0 = P.x - wd * (df.ax != null ? df.ax : .5), y0 = P.y - hgt * ay + s * (df.dy || 0);
-    if (HB && df.occlude !== false && HB.y < P.y - s * .1 && HB.y > y0 && HB.x > x0 && HB.x < x0 + wd && hgt > s * 1.2) al = Math.min(al, .5);
+    if (HB && df.occlude !== false && HB.y < P.y - s * .12 && HB.y > y0 && HB.x > x0 + wd * .1 && HB.x < x0 + wd * .9 && hgt > s * 1.15) al = Math.min(al, .56);
     e.save(); e.globalAlpha = al; e.imageSmoothingEnabled = true; if (df.flip) { e.translate(P.x * 2, 0); e.scale(-1, 1); }
     e.drawImage(fit(im, hgt), x0, y0, wd, hgt); e.restore();
     var G = df.glow; if (G) { // [x, up, r (tiles), colour, pulse]

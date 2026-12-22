@@ -166,6 +166,8 @@
     if (typeof root.ABBossLoot !== "undefined" && root.ABBossLoot.migrateSave) root.ABBossLoot.migrateSave(e);
     // v94a (t1907u-t1908u): per-difficulty campaign progress, player.diffProgress + player.diffUnlocks (js/ab-diffcamp.js). Fill-missing, idempotent, SAVE_VERSION 9.
     if (typeof root.ABDiffCamp !== "undefined" && root.ABDiffCamp.migrateSave) root.ABDiffCamp.migrateSave(e);
+    // v94b (TTPC-168): campaign side quests + permanent quest boons (js/ab-campaign.js). Fill-missing, idempotent, SAVE_VERSION 9.
+    if (typeof root.ABCampaign !== "undefined" && root.ABCampaign.migrateSave) root.ABCampaign.migrateSave(e);
     // v86: skill books, player.tree.books (fill-missing); a slot whose book tree no longer resolves goes back to its class tree. Idempotent.
     if (typeof root.ABBooks !== "undefined" && root.ABBooks.migrateSave) root.ABBooks.migrateSave(e);
     e.v = VERSION;

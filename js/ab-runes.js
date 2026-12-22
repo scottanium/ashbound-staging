@@ -31,7 +31,14 @@
   /* ---------- what the hero holds ---------- */
   function bagItems(p) { return [].concat(p.inventory && p.inventory.items || [], p.stash && p.stash.items || [], p.cube && p.cube.items || []); }
   function allGear(p) { var eq = p.equipment || {}; return bagItems(p).concat(Object.keys(eq).map(function (k) { return eq[k]; })).filter(Boolean); }
-  function owned(p) { var c = {}; bagItems(p).forEach(function (it) { if (it && it.rarity === "rune" && it.runeId) c[it.runeId] = (c[it.runeId] || 0) + 1; }); return c; }
+  function owned(p) {
+    var c = {}; bagItems(p).forEach(function (it) { if (it && it.rarity === "rune" && it.runeId) c[it.runeId] = (c[it.runeId] || 0) + 1; });
+    /* v94b (Scott Dec 21): stowed runes ("Stow makings", player.mats {"rune:<id>": n}, js/ab-lemats.js) count too,
+       so the Runewords codex "Can make now" and "You have N" match what the hero really owns. */
+    var m = (p && p.mats) || {};
+    for (var k in m) { if (k.indexOf("rune:") !== 0) continue; var id = k.slice(5), n = m[k] | 0; if (id && n > 0) c[id] = (c[id] || 0) + n; }
+    return c;
+  }
   /* v94a TTPC-111: rune tiers (Low / Mid / High · Elder) with level gating + D4-style runewords on any socketed rarity. */
   function runeReqLevel(r) { var d = typeof r === "string" ? rune(r) : (r && r.runeId ? (rune(r.runeId) || r) : r); return (d && d.reqLevel) || 1; }
   function runeBandKey(r) { var d = typeof r === "string" ? rune(r) : (r && r.runeId ? (rune(r.runeId) || r) : r); if (!d) return "low"; return d.tierBand || (d.elder || d.tier >= 9 ? "high" : d.tier >= 5 ? "mid" : "low"); }
@@ -69,8 +76,11 @@
   function sigText(item, spec) {
     if (!spec) return "";
     var typ = ((D().uniqueEffects || {}).types || []).find(function (t) { return t.id === spec.type; }); if (!typ) return spec.name || "";
-    var nums = {}; for (var k in spec) if (k !== "type" && k !== "name") nums[k] = spec[k];
-    if (item && root.ABPower) { var m = ABPower.effectMul ? ABPower.effectMul(item) : 1; (typ.scale || []).forEach(function (k) { if (typeof nums[k] === "number") nums[k] = Math.round(nums[k] * m * 10) / 10; }); }
+    var nums = { _type: spec.type, _rw: true }; for (var k in spec) if (k !== "type" && k !== "name") nums[k] = spec[k];
+    /* v94b standing socket rule: never apply hidden host multipliers (ABPower.effectMul) to runeword signatures. */
+    if (root.ABEffects && ABEffects.shownNums) nums = ABEffects.shownNums(nums, item) || nums;
+    if (nums._type === "rw_chain_pulse" && nums.cdText == null) nums.cdText = nums.cdCut ? (" & -" + nums.cdCut + "s CD") : "";
+    if (!nums.element) nums.element = "adaptive";
     return (spec.name || typ.name) + ": " + String(typ.text || "").replace(/\{(\w+)\}/g, function (_, k) { return nums[k] != null ? nums[k] : ""; });
   }
   /* ---------- preview: the word's stats on a base at the hero's level ---------- */
@@ -271,12 +281,21 @@
     var p = (S() || {}).player, pin = pinned(p), w = pin ? word(pin) : null, mn = C().elderMinMlvl || 40, wt = (C().drop || {}).pinnedWeight || 2;
     var lv = mlvl || 1;
     var l = list.filter(function (r) { return (!r.elder || lv >= mn) && lv >= (r.dropMinMlvl || 1); });
+    l = bandGate(l, lv); /* v94b: stronger flat runes only once their band's monster level is reached */
     if (!l.length) l = list.filter(function (r) { return !r.elder; });
     if (!l.length) l = list;
-    var tot = 0, ws = l.map(function (r) { var x = w && w.runes.indexOf(r.id) >= 0 ? wt : 1; tot += x; return x; }), x = rng() * tot;
+    var tot = 0, ws = l.map(function (r) { var x = (r.dropWeight > 0 ? r.dropWeight : 1) * (w && w.runes.indexOf(r.id) >= 0 ? wt : 1); tot += x; return x; }), x = rng() * tot; /* v94b: dropWeight keeps the 12 old runes common */
     for (var i = 0; i < l.length; i++) { x -= ws[i]; if (x < 0) return l[i]; }
     return l[l.length - 1];
   }
+  /* v94b flat-rune rework: a rune that names dropBands (new flat stat / elemental runes) joins the drop pool only when the monster
+     level reaches bandDropFrom[band] (data/power.json runewords). Low band: from monster level 1 (same as An / Cal). Mid: 24. High: 42.
+     Runes without dropBands (the original 12) are never touched, so their drops stay as before. */
+  function bandGate(l, lv) {
+    var F = C().bandDropFrom || { low: 1, mid: 24, high: 42 };
+    return l.filter(function (r) { if (!r.dropBands) return true; var b = r.tierBand || "low"; return lv >= (F[b] != null ? F[b] : 1); });
+  }
+  function upgradeOf(id) { var r = rune(id); if (!r) return null; if ("upgradeTo" in r) return r.upgradeTo ? rune(r.upgradeTo) : null; var all = runes(), i = all.findIndex(function (x) { return x.id === id; }); return i >= 0 && i < all.length - 1 ? all[i + 1] : null; }
   function bossRunes(rng, mlvl) {
     var d = C().drop || {}, SD = (((D().difficulty || {}).drops) || {}).socketables || {}; /* v94a: boss rune count / Elder chance from difficulty.drops.socketables */
     var n = SD.bossRunes != null ? SD.bossRunes : (d.bossRunes || 1), out = [], base = runes().filter(function (r) { return r.tier <= (d.bossMaxTier || 6); });
@@ -332,6 +351,6 @@
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(wrap);
   root.ABRunes = { on: on, rune: rune, word: word, isElder: isElder, wordMods: wordMods, signature: signature, runeReqLevel: runeReqLevel, runeBand: runeBand, wordReqLevel: wordReqLevel, owned: owned, bases: bases, status: status,
     pinned: pinned, setPin: setPin, sigText: sigText, codexHtml: codexHtml, tabLabel: tabLabel, spelling: spelling, putRune: putRune, takeRune: takeRune,
-    lyeHtml: lyeHtml, firstTake: firstTake, onWord: onWord, pick: pick, bossRunes: bossRunes, dropChance: dropChance, marks: marks, sockLine: sockLine, scan: scan, wrap: wrap,
+    lyeHtml: lyeHtml, firstTake: firstTake, onWord: onWord, pick: pick, bossRunes: bossRunes, dropChance: dropChance, marks: marks, sockLine: sockLine, upgradeOf: upgradeOf, bandGate: bandGate, scan: scan, wrap: wrap,
     _st: st };
 })(typeof window !== "undefined" ? window : self);

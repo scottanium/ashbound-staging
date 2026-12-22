@@ -619,7 +619,11 @@
     if (!t || t.friendly || !(amt > 0)) return;
     var minion = false;
     // servant hits are tagged minion on the packet; combat:hit does not carry it, so detect by the flag we set in preDamage
-    if (t._ttpcMinionHit) { minion = true; t._ttpcMinionHit = false; }
+    if (t._ttpcMinionHit || ev.minion) { minion = true; t._ttpcMinionHit = false; }
+    if (minion && !ev._forceMinionProc) {
+      var mRate = (root.ASHBOUND_DATA && ASHBOUND_DATA.tune && ASHBOUND_DATA.tune.minionOnHitProcRate != null) ? +ASHBOUND_DATA.tune.minionOnHitProcRate : 0.07;
+      if (Math.random() >= mRate) return;
+    }
 
     // Echo Palms: delayed physical echo
     if (w.echo_palms && !minion) {

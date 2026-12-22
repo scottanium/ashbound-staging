@@ -1235,7 +1235,7 @@
         add({ kind: "runeword", id: w.id, name: w.name, slot: (w.slots && w.slots[0]) || "weapon", def: w });
       });
     }
-    if (cat === "all" || cat === "weapon" || cat === "armor" || cat === "jewelry") {
+    if (cat === "all" || cat === "bases" || cat === "weapon" || cat === "armor" || cat === "jewelry") {
       ((B && B.bases) || []).forEach(function (b) {
         if (cat === "weapon" && b.slot !== "weapon") return;
         if (cat === "armor" && armor.indexOf(b.slot) < 0) return;
@@ -1391,6 +1391,25 @@
     it.identified = true;
     if (V.maxUp) applyMaxUpgrades(it);
     applyAwaken(it, V.awaken, V.awakenLevel);
+    applyVendorSockets(it);
+    return it;
+  }
+  /* v94b N-TestVendor (Scott Dec 21, t1980u): Sockets picker Auto / 0 / 1 / 2 / 3. Auto keeps the rolled sockets.
+     A number sets exactly that many empty sockets, clamped to the item's own max (ABForge.maxSockets: base max,
+     unique/set per-slot cap, Mythical 0-1). Runewords keep their recipe sockets; charms, potions, runes and gems have none. */
+  function socketChoice() { var v = V.sockets; return (v == null || v === "" || v === "auto") ? null : Math.max(0, Math.min(3, Number(v) | 0)); }
+  function socketCapOf(it) {
+    if (!it || it.charm || it.rarity === "potion" || it.rarity === "rune" || it.rarity === "gem" || it.rarity === "lens" || !it.slot) return 0;
+    if (root.ABForge && ABForge.maxSockets) { try { return ABForge.maxSockets(it) | 0; } catch (e) {} }
+    var b = it.baseId ? baseById(it.baseId) : null; return (b && b.maxSockets) | 0;
+  }
+  function applyVendorSockets(it) {
+    var want = socketChoice(); if (want == null || !it || it.runeword) return it;
+    var cap = socketCapOf(it); if (!(cap > 0) && !(it.socketMax > 0)) return it;
+    var n = Math.min(want, cap);
+    it.socketMax = n;
+    it.sockets = [];
+    for (var i = 0; i < n; i++) it.sockets.push(null);
     return it;
   }
   function previewItem() { return V.preview || null; }
@@ -1535,7 +1554,17 @@
     if (!p) return '<p class="small">Start a hero first.</p>';
     if (!V.ilvl) V.ilvl = Math.min(P().ilvlCap || 54, p.level || 20);
     if (!V.rarity) V.rarity = "rare";
-    var cats = P().vendorCats || [], rares = (P().rarities || []).slice();
+    /* v94b N-TestVendor: Category used to list Weapons / Armor / Jewelry, which repeated the Slot picker next to it.
+       Category now picks the item kind only (All, Item bases, Uniques, ...); Slot picks the equipment slot. */
+    var SLOT_CATS = { weapon: 1, armor: 1, jewelry: 1 };
+    var cats = [], sawBases = false;
+    (P().vendorCats || []).forEach(function (c) {
+      if (SLOT_CATS[c[0]]) { if (!sawBases) { cats.push(["bases", "Item bases"]); sawBases = true; } return; }
+      cats.push(c);
+    });
+    if (!sawBases && !cats.some(function (c) { return c[0] === "bases"; })) cats.splice(Math.min(1, cats.length), 0, ["bases", "Item bases"]);
+    var catSel = SLOT_CATS[V.cat] ? "bases" : (V.cat || "all");
+    var rares = (P().rarities || []).slice();
     if (!rares.some(function (x) { return x[0] === "rare"; })) rares.unshift(["rare", "Rare"]);
     if (!rares.some(function (x) { return x[0] === "magic"; })) rares.unshift(["magic", "Magic"]);
     var slots = ["", "weapon", "offhand", "helm", "armor", "gloves", "boots", "belt", "ring", "amulet"];
@@ -1546,7 +1575,7 @@
        One Category dropdown lists every tab (data testkitPresets.vendorCats, plus any later tab such as v91c Potions). */
     h.push('<div class="tv-filters tv-grid">');
     h.push('<label class="tt-row"><span>' + esc(T("category")) + '</span><select class="tt-in" id="tv-cat" data-tv="cat">' + cats.map(function (c) {
-      return '<option value="' + esc(c[0]) + '"' + ((V.cat || "all") === c[0] ? " selected" : "") + ">" + esc(c[1]) + "</option>";
+      return '<option value="' + esc(c[0]) + '"' + (catSel === c[0] ? " selected" : "") + ">" + esc(c[1]) + "</option>";
     }).join("") + "</select></label>");
     h.push('<label class="tt-row"><span>Slot</span><select class="tt-in" data-tv="slot">' + slots.map(function (s) {
       return '<option value="' + esc(s) + '"' + (V.slot === s ? " selected" : "") + ">" + (s || "Any") + "</option>";
@@ -1571,6 +1600,11 @@
     h.push('<label class="tt-row"><span>Max upgrades</span><select class="tt-in" data-tv="maxUp">' +
       '<option value="0"' + (!V.maxUp ? " selected" : "") + ">Off</option>" +
       '<option value="1"' + (V.maxUp ? " selected" : "") + ">Temper and tier maxed</option></select></label>");
+    var sockCur = socketChoice();
+    h.push('<label class="tt-row tv-sockets"><span>Sockets</span><select class="tt-in" id="tv-sockets" data-tv="sockets">' +
+      [["auto", "Auto"], ["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"]].map(function (x) {
+        return '<option value="' + x[0] + '"' + ((sockCur == null ? "auto" : String(sockCur)) === x[0] ? " selected" : "") + ">" + x[1] + "</option>";
+      }).join("") + "</select></label>");
     h.push("</div>");
     h.push('<div class="tv-list" id="tv-list">');
     h.push(vendorListHtml());
@@ -1653,7 +1687,12 @@
       if (k2 === "awakenLevel") v2 = Number(v2);
       if (k2 === "ilvl") v2 = capVendorIlvl(Number(v2) || 1, pickedRow(), V.preview);
       if (k2 === "cat" && v2 !== V.cat) V.pick = "";
+      if (k2 === "sockets") v2 = (v2 === "auto" || v2 === "") ? "auto" : String(Math.max(0, Math.min(3, Number(v2) | 0)));
       V[k2] = v2; V.msg = ""; V.preview = null;
+      if (k2 === "sockets" && V.pick) {
+        var rowS = catalog().find(function (r) { return r.id === V.pick; });
+        if (rowS) { openPreview(makeVendorItem(rowS)); return; }
+      }
       var o3 = S(); if (o3 && o3.ui && o3.ui.selected && o3.ui.selected.from === "testvendor") o3.ui.selected = null;
       if (B && B.refresh) B.refresh();
     }

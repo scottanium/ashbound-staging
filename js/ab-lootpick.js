@@ -12,10 +12,26 @@
   function baseOf(id) { var b = bases(); for (var i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; }
   function kindW(kind) { var w = (cfg().kindWeights || {})[kind]; return (w == null ? 1 : w) * classKindW(kind); }
   /* v94a gentle class-leaning smart loot (data/lootpick.json classLean): kind weight x the hero class's lean. */
+  /* v94a TTPC-251 (Scott t1918u): campaign drops lean harder toward the hero's class (+50% class-specific share);
+     Rift drops have no class lean at all (free-farm for any class / alt). data/lootpick.json classLean.campaignStrength / riftStrength.
+     Only WHICH item is picked changes; how many items drop is decided elsewhere and is untouched. */
+  function inRift() {
+    var st = root.ASHBOUND && root.ASHBOUND.state, w = st && st.world;
+    if (w && (w.kind === "rift" || w.id === "rift")) return true;
+    if (st && st.mode === "dead" && st.ui && st.ui.deathRift) return true;
+    return false;
+  }
+  function leanStrength() {
+    var c = cfg().classLean; if (!c || c.enabled === false) return 0;
+    var s = inRift() ? (c.riftStrength != null ? c.riftStrength : 1) : (c.campaignStrength != null ? c.campaignStrength : 1);
+    return Math.max(0, +s || 0);
+  }
+  function scaleLean(w, s) { w = +w; return w >= 1 ? 1 + (w - 1) * s : Math.max(0.25, 1 - (1 - w) * s); /* off-class leans shrink but never below 0.25, so off-class finds keep dropping */ }
   function classKindW(kind) {
     var c = cfg().classLean; if (!c || c.enabled === false) return 1;
+    var s = leanStrength(); if (!(s > 0)) return 1;
     var p = player(), row = p && c.byClass && c.byClass[p.classId], k = row && row.kinds;
-    var w = k ? k[kind] : null; return w == null ? 1 : Math.max(0, +w);
+    var w = k ? k[kind] : null; return w == null ? 1 : scaleLean(w, s);
   }
   function weighted(rng, list, wf) {
     var tot = 0, ws = [];
@@ -198,5 +214,5 @@
     return s;
   }
   root.ABLootPick = { cfg: cfg, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickSet: pickSet,
-    rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
+    inRift: inRift, leanStrength: leanStrength, rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
 })(typeof window !== "undefined" ? window : globalThis);

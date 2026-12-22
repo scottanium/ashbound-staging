@@ -40,8 +40,14 @@
   /* v94a gentle class lean on DROPS only (data/lootpick.json classLean). Forge crafts pass no drop flag and are not leaned. */
   function dropLean(d) {
     var c = (D().lootPick || {}).classLean; if (!c || c.enabled === false) return 1;
+    /* v94a TTPC-251: same campaign boost / Rift free-farm as the gear-kind lean (js/ab-lootpick.js leanStrength). */
+    var s = 1;
+    if (root.ABLootPick && ABLootPick.leanStrength) s = ABLootPick.leanStrength();
+    else { var w0 = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.world; if (w0 && (w0.kind === "rift" || w0.id === "rift")) s = c.riftStrength != null ? +c.riftStrength : 1; else s = c.campaignStrength != null ? +c.campaignStrength : 1; }
+    if (!(s > 0)) return 1;
     var p = hero(), row = p && c.byClass && c.byClass[p.classId]; var g = row && row.affixGroups;
-    var w = g ? g[d.group] : null; return w == null ? 1 : Math.max(0, +w);
+    var w = g ? g[d.group] : null; if (w == null) return 1; w = +w;
+    return w >= 1 ? 1 + (w - 1) * s : Math.max(0.25, 1 - (1 - w) * s); /* off-class leans shrink but never below 0.25, so off-class finds keep dropping */
   }
   var dropPick = false;
   function pickW(arr, ws, rng) { var t = 0, i; for (i = 0; i < ws.length; i++) t += ws[i]; if (!(t > 0)) return arr[Math.floor(rng() * arr.length)]; var r = rng() * t; for (i = 0; i < arr.length; i++) { r -= ws[i]; if (r < 0) return arr[i]; } return arr[arr.length - 1]; }

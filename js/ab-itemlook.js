@@ -36,7 +36,7 @@
       if (art.saturate != null) s.push("saturate(" + art.saturate + ")");
       if (art.brightness != null) s.push("brightness(" + art.brightness + ")");
     }
-    s.push("drop-shadow(0 1px 1px rgba(0,0,0,.7))");
+    s.push("drop-shadow(1px 0 0 #050302) drop-shadow(-1px 0 0 #050302) drop-shadow(0 1px 0 #050302) drop-shadow(0 -1px 0 #050302) drop-shadow(0.8px 0.8px 0 #050302) drop-shadow(-0.8px 0.8px 0 #050302) drop-shadow(0.8px -0.8px 0 #050302) drop-shadow(-0.8px -0.8px 0 #050302)");
     if (t.inner) s.push("drop-shadow(0 0 " + (t.innerPx || 1) + "px " + t.inner + ")");
     if (t.ring) s.push("drop-shadow(0 0 " + t.ring + "px " + col + ")");
     s.push("drop-shadow(0 0 " + px + "px " + hexA(col, a) + ")");
@@ -121,7 +121,7 @@
     if (art.contrast != null) comFilt.push("contrast(" + art.contrast + ")");
     if (art.saturate != null) comFilt.push("saturate(" + Math.max(1, (art.saturate + 1) / 2) + ")");
     if (art.brightness != null) comFilt.push("brightness(" + art.brightness + ")");
-    comFilt.push("drop-shadow(0 1px 1px rgba(0,0,0,.7))");
+    comFilt.push("drop-shadow(1px 0 0 #050302) drop-shadow(-1px 0 0 #050302) drop-shadow(0 1px 0 #050302) drop-shadow(0 -1px 0 #050302) drop-shadow(0.8px 0.8px 0 #050302) drop-shadow(-0.8px 0.8px 0 #050302) drop-shadow(0.8px -0.8px 0 #050302) drop-shadow(-0.8px -0.8px 0 #050302)");
     out.push("html.ua-ready.il-ready .gitem.rar-common .item-ico.art,html.ua-ready.il-ready .doll-slot.rar-common .item-ico.art,html.ua-ready.il-ready .detail-ico.rar-common .item-ico.art{filter:" + comFilt.join(" ") + "}");
     var edge = sel.edge || "rgba(255,210,140,.7)", glow = sel.glow || "rgba(255,170,80,.45)", gpx = sel.glowPx != null ? sel.glowPx : 6;
     out.push("html.ua-ready.il-ready .gitem.is-sel,html.ua-ready.il-ready .doll-slot.is-sel{box-shadow:inset 0 0 0 1px " + edge + ",0 0 " + gpx + "px " + glow + " !important;outline:0 !important}");

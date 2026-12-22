@@ -263,8 +263,8 @@
   }
   function gemSvg(color, filled) {
     return filled
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 7-8 13L4 9z" fill="' + esc(color) + '" stroke="#1a0f08" stroke-width="1.2"/><path d="M12 2l3 7h-6z" fill="#fff" opacity=".35"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="#0a0705" stroke="#9a8262" stroke-width="1.6" stroke-dasharray="3 2.2"/></svg>';
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l11 11-11 11L1 12z" fill="#2a1c10" stroke="#0a0604" stroke-width="1"/><path d="M12 3l9 9-9 9-9-9z" fill="#6b4a28"/><path d="M12 4.6l7.4 7.4-7.4 7.4-7.4-7.4z" fill="#120b06"/><path d="M12 6.4l5.6 5.6-5.6 5.6-5.6-5.6z" fill="' + esc(color) + '"/><path d="M12 6.4l5.6 5.6h-5.6z" fill="#fff" opacity=".28"/><path d="M12 12l5.6 0-5.6 5.6z" fill="#000" opacity=".25"/><path d="M12 3.6l1.3 1.3-1.3 1.3-1.3-1.3z" fill="#e8c27a"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l11 11-11 11L1 12z" fill="#241810" stroke="#0a0604" stroke-width="1"/><path d="M12 3l9 9-9 9-9-9z" fill="#5a3f26"/><path d="M12 4.6l7.4 7.4-7.4 7.4-7.4-7.4z" fill="#8a6840" opacity=".55"/><path d="M12 6.2l5.8 5.8-5.8 5.8-5.8-5.8z" fill="#070504"/><path d="M6.2 12l5.8-5.8 5.8 5.8" fill="none" stroke="#000" stroke-width="1.4" opacity=".8"/><path d="M6.2 12l5.8 5.8 5.8-5.8" fill="none" stroke="#6a5236" stroke-width=".8" opacity=".6"/></svg>';
   }
   function rowHtml(it) {
     var socks = it.sockets || [], n = it.socketMax || 0, h = '<div class="abs-row" data-abs-row="' + esc(it.uid) + '"><span class="abs-lab">' + esc(fill(T("socketsHead", "Sockets {used} / {n}"), { used: socks.filter(Boolean).length, n: n })) + '</span><span class="abs-cells">';
@@ -277,9 +277,49 @@
     if (hasOpen(it)) h += '<button type="button" class="abs-socket-btn" data-abs-act="open" data-uid="' + esc(it.uid) + '">' + esc(T("socketBtn", "Socket")) + "</button>";
     h += "</div>";
     var lines = [];
-    for (var j = 0; j < n; j++) { var g = socks[j]; if (!g) continue; var e = effectText(it, g, j); lines.push('<div class="abs-line" data-abs-fill="' + j + '"><i style="background:' + esc(gemColor(g)) + '"></i><b>' + esc(g.name) + "</b>" + (e ? ": " + esc(e) : "") + "</div>"); }
+    for (var j = 0; j < n; j++) { var g = socks[j]; if (!g) continue; var e = effectText(it, g, j); /* v94b (Scott Dec 18 item box rule): one stat per line */
+      var parts = e ? String(e).split(/, (?![^()]*\))/) : [];
+      /* v94b r224 (Scott t1945u): a clear tappable remove button on every filled socket line; tapping it (or the filled socket pip) takes the gem/rune out for free. */
+      lines.push('<div class="abs-line" data-abs-fill="' + j + '" data-abs-act="remove" data-i="' + j + '" title="' + esc(T("removeAria", "Take out") + " " + g.name) + '"><i style="background:' + esc(gemColor(g)) + '"></i><b>' + esc(g.name) + "</b>" + (parts.length ? ": " + esc(parts[0]) : "") + parts.slice(1).map(function (x) { return '<span class="abs-sub">' + esc(x) + "</span>"; }).join("") +
+        ' <button type="button" class="abs-unsock" data-abs-act="remove" data-i="' + j + '" aria-label="' + esc(T("removeAria", "Take out") + " " + g.name) + '" title="' + esc(T("removeAria", "Take out") + " " + g.name) + '">\u00d7</button></div>'); }
     if (lines.length) h += '<div class="abs-lines">' + lines.join("") + "</div>";
     return h;
+  }
+  /* v94b N-CompareGains (Scott Dec 21): socketed gem / rune lines on the viewed card get the same green / red compare numbers
+     (and the green GAIN tag for a stat the worn item lacks) as the affix lines. A stat already compared on an earlier line is not
+     repeated; a Lose line for that stat (the worn item has it, this item's only copy is in a socket) is dropped, since it is not lost. */
+  function sockMods(it, g) {
+    if (!g) return null;
+    var D = root.ASHBOUND_DATA || {};
+    if (g.gemId) { var gm = (D.shards || []).find(function (x) { return x.id === g.gemId; }); var n = gm && gm.modsBySlot || {}; return gm ? (n[it.slot] || n["default"] || null) : null; }
+    if (g.runeId) { var rn = (D.runes || []).find(function (x) { return x.id === g.runeId; }); return rn ? rn.mods : null; }
+    return g.mods || g.fixedMods || null;
+  }
+  function cmpMarks(html, it) {
+    var C = root.__abCmpCard, A = root.ABCompare;
+    if (!C || !C.ctx || !A || !A.mark || !it || C.item !== it || html.indexOf("data-abs-fill") < 0 || typeof DOMParser === "undefined") return html;
+    var doc = new DOMParser().parseFromString('<div id="w">' + html + "</div>", "text/html"), w = doc.getElementById("w");
+    var lines = w.querySelectorAll(".abs-line[data-abs-fill]"), card = mainCard(), changed = false;
+    for (var j = 0; j < lines.length; j++) {
+      var ln = lines[j], g = (it.sockets || [])[+ln.getAttribute("data-abs-fill")], m = sockMods(it, g);
+      if (!m) continue;
+      var ks = A.keys(m), subs = ln.querySelectorAll(".abs-sub"), btn = ln.querySelector(".abs-unsock");
+      var fi = ln.getAttribute("data-abs-fill"); C.sock = C.sock || {};
+      ks.forEach(function (k, i) {
+        var id = fi + ":" + k, mk;
+        if (Object.prototype.hasOwnProperty.call(C.sock, id)) mk = C.sock[id]; /* redraw: reuse the mark this socket line already earned */
+        else { if (C.ctx.shown[k]) return; mk = C.sock[id] = A.mark(C.ctx, k); }
+        if (!mk) return;
+        var tpl = doc.createElement("template"); tpl.innerHTML = mk;
+        var ref = i === 0 ? (subs.length ? subs[0] : btn) : (subs[i] || btn);
+        var nodes = Array.prototype.slice.call(tpl.content.childNodes);
+        if (ref && i === 0) ln.insertBefore(doc.createTextNode(" "), ref);
+        nodes.forEach(function (nd) { if (ref) ln.insertBefore(nd, ref); else ln.appendChild(nd); });
+        changed = true;
+        if (C.lost && C.lost.indexOf(k) >= 0 && card) { var ll = card.querySelector('.affix.cmp-lost[data-cmp="' + k.replace(/"/g, "") + '"]'); if (ll) ll.remove(); }
+      });
+    }
+    return changed ? w.innerHTML : html;
   }
   function decorate() {
     if (!on() || !root.document) return;
@@ -298,6 +338,7 @@
     var old = scroll.querySelector(".sockets");
     var mine = scroll.querySelector("[data-abs-row]");
     var html = rowHtml(it);
+    try { html = cmpMarks(html, it); } catch (eC) {}
     if (mine) {
       var wrap = mine.parentNode;
       if (wrap.getAttribute("data-abs-sig") !== html) { wrap.setAttribute("data-abs-sig", html); wrap.innerHTML = html; refit(card); }
@@ -500,9 +541,18 @@
       ".abs-cell svg{width:18px;height:18px;display:block}",
       ".abs-cell.full{cursor:pointer;filter:drop-shadow(0 0 3px rgba(255,200,120,.35))}",
       ".abs-socket-btn{min-height:26px;padding:2px 14px;border-radius:8px;border:1px solid #ffb060;background:linear-gradient(#5a3418,#3a2010);color:#ffd9a6;font:700 13px/1 'Noto Sans',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 0 8px rgba(255,150,60,.25)}",
-      ".abs-lines{margin-top:1px;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:12px;row-gap:0}",
+      ".abs-lines{margin-top:1px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;row-gap:1px}",
+      ".abs-line .abs-sub{display:block;padding-left:13px}",
       ".abs-line{font-size:11px;color:#e8dcc4;line-height:1.2;text-align:center}",
       ".abs-line i{display:inline-block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg);margin-right:5px;vertical-align:middle}",
+      ".abs-line .abs-unsock{display:inline-grid;place-items:center;width:22px;height:18px;min-width:22px;min-height:0;margin:0 0 0 6px;padding:0;border-radius:6px;border:1px solid #b5483a;background:linear-gradient(#4a1c16,#2a100c);color:#ffb3a6;font:700 14px/1 'Noto Sans',system-ui,sans-serif;vertical-align:middle;cursor:pointer;touch-action:manipulation}",
+      ".abs-line .abs-unsock:active{background:#6a241c;color:#fff}",
+      /* v94b r224: when the item box had to shrink text to fit, the socket rows shrink with it so the whole Sockets block stays visible */
+      ".detail.item-pop[data-ib-shrink] .abs-cell{width:16px;height:16px}",
+      ".detail.item-pop[data-ib-shrink] .abs-cell svg{width:14px;height:14px}",
+      ".detail.item-pop[data-ib-shrink] .abs-row{min-height:0}",
+      ".detail.item-pop[data-ib-shrink] .abs-line .abs-unsock{width:18px;height:14px;min-width:18px;font-size:11px;margin-left:4px}",
+      ".detail.item-pop[data-ib-shrink] .abs-socket-btn{min-height:20px;padding:1px 10px;font-size:11px}",
       ".rw-sockline{max-width:100%}",
       ".rw-sockline .bench-gated{max-width:100%;white-space:normal}",
       "#ab-socket-pick{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:calc(var(--safe-t,0px) + 6px) calc(var(--safe-r,0px) + 10px) calc(var(--safe-b,0px) + 6px) calc(var(--safe-l,0px) + 10px)}",
@@ -543,7 +593,22 @@
       "#panel.abs-cube .abs-c-cubesort .btn{min-height:32px;padding:2px 8px;font-size:11px}",
       "#panel.abs-cube .abs-c-pack .gitem .iname{font-size:8px}",
       "#panel.abs-cube .abs-c-packrow{display:none !important}",
-      "#panel.abs-cube .abs-c-cubesort{display:none !important}"
+      "#panel.abs-cube .abs-c-cubesort{display:none !important}",
+      /* v94b N-ItemCardReskin (Scott Dec 21, t2016u): SOCKET button, socket bezels and stat / gem / rune lines in the painted dark-fantasy card language. */
+      ".abs-socket-btn{border-radius:3px;border:1px solid transparent;background:linear-gradient(180deg,#4a2c16,#241408);color:#ffe2b0;font:400 12.5px/1 'AB Cinzel',Georgia,serif;letter-spacing:.12em;text-shadow:0 1px 1px #000,0 0 6px rgba(255,140,60,.35);box-shadow:inset 0 0 0 1px #8a6234,inset 0 0 0 2px #1a0f08,inset 0 1px 0 rgba(255,210,150,.18),0 1px 3px rgba(0,0,0,.7)}",
+      "html.ua-ready .abs-socket-btn{background:none !important;box-shadow:none;border-image:var(--ua-btn-ember) 0 65 fill / 0 12px stretch;color:#ffe9c8}",
+      ".abs-socket-btn:active{filter:brightness(1.15)}",
+      ".abs-lab{font-family:'AB Marcellus',Georgia,serif;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:#d8bd90}",
+      ".abs-cell.full{filter:drop-shadow(0 0 3px rgba(255,190,110,.45)) drop-shadow(0 1px 1px #000)}",
+      ".abs-lines{row-gap:2px}",
+      ".abs-line{font-family:'AB Marcellus',Georgia,serif;color:#ecdcbd;letter-spacing:.015em;text-shadow:0 1px 1px rgba(0,0,0,.8)}",
+      ".abs-line b{font-weight:400;color:#f3dcb0}",
+      ".abs-line i{width:7px;height:7px;border-radius:1px;box-shadow:0 0 0 1px #1a0f08,0 0 0 2px #8a6234,0 0 4px rgba(255,190,110,.35)}",
+      ".abs-line .abs-unsock{border-radius:3px;border:1px solid #8a3428;background:linear-gradient(#4a1c16,#240c09);box-shadow:inset 0 0 0 1px #1a0a08;font-family:'AB Cinzel',Georgia,serif}",
+      ".detail.item-pop .detail-scroll .affix{font-family:'AB Marcellus',Georgia,serif;letter-spacing:.012em;text-shadow:0 1px 1px rgba(0,0,0,.75)}",
+      ".detail.item-pop .detail-scroll .le-base{font-family:'AB Marcellus',Georgia,serif;color:#f0e2c6}",
+      ".detail.item-pop .detail-scroll .affix::before{border-left-color:#d8a552;filter:drop-shadow(0 0 2px rgba(255,170,80,.35))}",
+      ".detail.item-pop .detail-scroll .affix .affix-meta{font-family:'AB Marcellus',Georgia,serif}",
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }

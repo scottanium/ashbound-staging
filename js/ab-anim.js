@@ -174,6 +174,8 @@
   }
   function rootStart(pl, id) {
     var sec = commitSecOf(id); if (!(sec > 0) || !RC || !pl) return;
+    var fcr = (root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.sheet && ASHBOUND.state.sheet.fcr) || 0;
+    if (fcr > 0) sec = Math.max(0.06, sec / (1 + Math.min(200, fcr) / 100)); /* v94b N-FcrSplit: FCR speeds up cast-lock animations */
     RC.set(pl, { t0: C, until: C + sec, sec: sec, id: id });
     pl.vx = 0; pl.vy = 0;
   }
@@ -637,7 +639,13 @@
     if (low) {
       g.fillStyle = "rgba(0,0,0," + (S.lowAlpha || 0.3) + ")"; g.beginPath(); g.ellipse(0, dy, rx * 0.8, ry * 0.8, 0, 0, Math.PI * 2); g.fill();
     } else {
-      var c = gsprite(S); g.globalAlpha = a0 * (S.alpha != null ? S.alpha : 0.5); g.drawImage(c, -rx, dy - ry, rx * 2, ry * 2);
+      var c = gsprite(S);
+      var DO = S.dirOffset;
+      if (DO && (S.dirAlpha || 0) > 0) {
+        g.globalAlpha = a0 * S.dirAlpha;
+        g.drawImage(c, -rx * 1.08 + rx * DO[0], dy - ry * 0.92 + rx * DO[1], rx * 2.16, ry * 1.84);
+      }
+      g.globalAlpha = a0 * (S.alpha != null ? S.alpha : 0.68); g.drawImage(c, -rx, dy - ry, rx * 2, ry * 2);
       var K = S.core; if (K && K.alpha) { g.globalAlpha = a0 * K.alpha; g.drawImage(c, -rx * K.rx, dy - ry * K.rx, rx * K.rx * 2, ry * K.rx * 2); }
       g.globalAlpha = a0;
     }

@@ -97,7 +97,9 @@
     var mods = r.mods || it.mods, ls = lines(mods);
     var L = ((D().ui || {}).runeTips || {}).labels || {};
     var req = r.reqLevel || it.reqLevel || 1;
-    h.push('<div class="gc-row gc-rune-req"><span class="gc-slot">' + esc(fill(t.reqLine || "Requires level {lvl}", { lvl: req })) + '</span><span class="gc-val">' + esc(ls.join(", ")) + "</span></div>");
+    /* v94b: one stat per line (Scott Dec 18 item box rule) */
+    h.push('<div class="gc-row gc-rune-req"><span class="gc-slot">' + esc(fill(t.reqLine || "Requires level {lvl}", { lvl: req })) + '</span><span class="gc-val">' + esc(ls[0] || "") + "</span></div>");
+    ls.slice(1).forEach(function (x) { h.push('<div class="gc-row gc-rune-req"><span class="gc-slot"></span><span class="gc-val">' + esc(x) + "</span></div>"); });
     if (words.length) {
       h.push('<div class="gc-head">' + esc(t.wordsHead || "Runewords:") + "</div>");
       words.forEach(function (w) {
@@ -111,7 +113,8 @@
     h.push(noteLines());
     if (!words.length) h.push('<div class="gc-note">' + esc(L.none || "Not part of a runeword yet.") + "</div>");
     var all = D().runes || [], i = all.findIndex(function (x) { return x.id === r.id; });
-    if (t.upgrade && i >= 0 && i < all.length - 1) h.push('<div class="gc-note gc-cube">' + esc(fill(t.upgrade, { name: r.name, next: all[i + 1].name })) + "</div>");
+    var nx = "upgradeTo" in r ? (r.upgradeTo ? all.find(function (x) { return x.id === r.upgradeTo; }) : null) : (i >= 0 && i < all.length - 1 ? all[i + 1] : null); /* v94b: explicit Cube step */
+    if (t.upgrade && nx) h.push('<div class="gc-note gc-cube">' + esc(fill(t.upgrade, { name: r.name, next: nx.name })) + "</div>");
     else if (t.upgradeTop) h.push('<div class="gc-note gc-cube">' + esc(t.upgradeTop) + "</div>");
     return '<div class="gc-body gc-rune" data-gc="rune">' + h.join("") + "</div>";
   }
@@ -186,6 +189,11 @@
     });
   }
 
+  var gemFitTried = typeof WeakMap === "function" ? new WeakMap() : { m: [], get: function (k) { for (var i = 0; i < this.m.length; i++) if (this.m[i][0] === k) return this.m[i][1]; }, set: function (k, v) { for (var i = 0; i < this.m.length; i++) if (this.m[i][0] === k) { this.m[i][1] = v; return; } this.m.push([k, v]); } };
+  function gemFitSig(box, sc) {
+    var st = root.ASHBOUND && root.ASHBOUND.state, sel = st && st.ui && st.ui.selected;
+    return [box.id, (sel && sel.uid) || "", sc.childNodes.length, (sc.textContent || "").length, root.innerWidth, root.innerHeight].join("|");
+  }
   function each() {
     if (!ready || !C || C.enabled === false) return;
     [].slice.call(document.querySelectorAll(".detail.item-pop")).forEach(function (box) {
@@ -194,7 +202,14 @@
         if (it && (it.rarity === "gem" || it.rarity === "rune") && box.querySelector(".detail-head")) decorateFill(box, it);
         rangesBtn(box, it);
         lockLabel(box);
-        var sc0 = box.querySelector(".detail-scroll"); if (sc0 && sc0.scrollHeight > sc0.clientHeight) refit(box);
+        /* v94b r224 (Scott pt1947u): this runs on every DOM mutation, and scrolling an overflowing card toggles its
+           is-overflow / is-at-end classes. Re-laying out on every scroll snapped the card back to the top, and when the card
+           still overflowed after the fit it looped forever. Re-fit only when the card or its content changed since the last try. */
+        var sc0 = box.querySelector(".detail-scroll");
+        if (sc0 && sc0.scrollHeight > sc0.clientHeight) {
+          var sig = gemFitSig(box, sc0);
+          if (gemFitTried.get(box) !== sig) { gemFitTried.set(box, sig); refit(box); }
+        }
       } catch (e) { if (root.console) console.warn("gemcard", e); }
     });
   }

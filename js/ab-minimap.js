@@ -12,7 +12,9 @@
 (function (root) {
   "use strict";
   var TAU = Math.PI * 2;
-  var layer = { world: null, res: 0, sig: -1, t: -1e9, canvas: null, pad: 1, builds: 0 };
+  var lastEnv = null;
+  var miniLayer = { world: null, res: 0, sig: -1, t: -1e9, canvas: null, pad: 1, builds: 0 },
+      overlayLayer = { world: null, res: 0, sig: -1, t: -1e9, canvas: null, pad: 1, builds: 0 }, layer = miniLayer;
   var frameCache = {};
   var stat = { draws: 0, builds: 0, lastMs: 0, avgMs: 0, mode: "", markers: {}, s: 0, dpr: 1, w: 0, h: 0, focus: null, errors: 0 };
 
@@ -54,7 +56,7 @@
     var e = paintImgs[src];
     if (e) return e.ok ? e.im : null;
     e = paintImgs[src] = { im: new Image(), ok: false };
-    e.im.onload = function () { e.ok = true; layer.world = null; frameCache = {}; iconCache = {}; };
+    e.im.onload = function () { e.ok = true; miniLayer.world = null; overlayLayer.world = null; frameCache = {}; iconCache = {}; };
     e.im.onerror = function () { e.bad = true; };
     e.im.src = src; return null;
   }
@@ -472,6 +474,7 @@
 
   function draw(canvas, env) {
     var C = cfg(); if (!C || !env || !env.world) return false;
+    if (!env.overlay) lastEnv = env;
     var t0 = now();
     try { drawInner(canvas, env, C); } catch (err) { stat.errors++; stat.lastError = String(err && err.message || err); return false; }
     var ms = now() - t0; stat.draws++; stat.lastMs = ms; stat.avgMs += (ms - stat.avgMs) * 0.05;
@@ -479,6 +482,7 @@
   }
 
   function drawInner(canvas, env, C) {
+    layer = env.overlay ? overlayLayer : miniLayer; /* v94b N-Map: the full-zone overlay keeps its own terrain layer so the HUD minimap is not rebuilt */
     injectCss();
     var world = env.world, pl = env.player, T = env.T, full = !!env.full, V = full ? C.full : C.mini;
     var dpr = Math.max(1, Math.min(C.maxDpr || 3, root.devicePixelRatio || 1));
@@ -496,7 +500,7 @@
     var g = canvas.getContext("2d");
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     var mapW = W, legendW = 0;
-    if (full && C.full.legendWidth && W / dpr >= (C.full.legendMinCanvasWidth || 460)) { legendW = Math.round(C.full.legendWidth * dpr); mapW = W - legendW; }
+    if (full && !env.overlay && C.full.legendWidth && W / dpr >= (C.full.legendMinCanvasWidth || 460)) { legendW = Math.round(C.full.legendWidth * dpr); mapW = W - legendW; }
     var fc = frames(mapW, H, dpr, C, full);
     g.drawImage(fc.bg, 0, 0);
     var M = matrix(env.iso, V.squash), w = world.w, h = world.h;
@@ -645,5 +649,5 @@
     return true;
   }
 
-  root.ABMinimap = { on: on, draw: draw, sizeFull: sizeFull, debug: function () { return stat; }, cfg: cfg, reset: function () { layer.world = null; frameCache = {}; } };
+  root.ABMinimap = { on: on, draw: draw, sizeFull: sizeFull, debug: function () { return stat; }, cfg: cfg, reset: function () { miniLayer.world = null; overlayLayer.world = null; frameCache = {}; }, matrix: matrix, fitScale: fitScale, revealAll: revealAll, env: function () { return lastEnv ? { world: lastEnv.world, player: lastEnv.player, T: lastEnv.T, pal: lastEnv.pal, iso: lastEnv.iso } : null; } };
 })(typeof window !== "undefined" ? window : this);
