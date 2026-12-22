@@ -20,7 +20,7 @@
         "sentinel_girdle",
         "sentinel_gloves",
         "sentinel_boots",
-        "sentinel_shield"
+        "sentinel_seal"
       ],
       "newPieces": [
         {
@@ -48,15 +48,15 @@
           "baseRarity": "epic"
         },
         {
-          "id": "sentinel_shield",
-          "name": "Sentinel Shield",
-          "baseId": "wicker_shield",
+          "id": "sentinel_seal",
+          "name": "Sentinel Seal",
+          "baseId": "copper_ring",
           "qlvl": 6,
           "mods": {
-            "defense": 10,
+            "life": 10,
             "fireResist": 8
           },
-          "flavor": "Wicker bound with kiln wire.",
+          "flavor": "Kiln wire twisted into a ring. Still warm from the watch.",
           "baseRarity": "epic"
         }
       ],
@@ -112,6 +112,21 @@
             "radius": 1.8
           },
           "fullSet": true
+        }
+      ],
+      "legacyPieces": [
+        {
+          "id": "sentinel_shield",
+          "name": "Sentinel Shield",
+          "baseId": "wicker_shield",
+          "qlvl": 6,
+          "mods": {
+            "defense": 10,
+            "fireResist": 8
+          },
+          "flavor": "Wicker bound with kiln wire.",
+          "baseRarity": "epic",
+          "legacy": true
         }
       ]
     },
@@ -590,7 +605,7 @@
         "bell_hood",
         "bell_coat",
         "bell_boots",
-        "bell_shield"
+        "bell_gloves"
       ],
       "newPieces": [
         {
@@ -630,15 +645,15 @@
           "baseRarity": "epic"
         },
         {
-          "id": "bell_shield",
-          "name": "Bell Shield",
-          "baseId": "wicker_shield",
+          "id": "bell_gloves",
+          "name": "Bell Gloves",
+          "baseId": "wrap_gloves",
           "qlvl": 18,
           "mods": {
-            "defense": 12,
+            "defense": 6,
             "coldResist": 8
           },
-          "flavor": "A quiet face, a loud back.",
+          "flavor": "Wrapped tight so the bells at the wrists stay quiet.",
           "baseRarity": "epic"
         }
       ],
@@ -691,6 +706,21 @@
           },
           "fullSet": true
         }
+      ],
+      "legacyPieces": [
+        {
+          "id": "bell_shield",
+          "name": "Bell Shield",
+          "baseId": "wicker_shield",
+          "qlvl": 18,
+          "mods": {
+            "defense": 12,
+            "coldResist": 8
+          },
+          "flavor": "A quiet face, a loud back.",
+          "baseRarity": "epic",
+          "legacy": true
+        }
       ]
     },
     "pale_watch": {
@@ -704,7 +734,7 @@
         "pale_gloves",
         "pale_boots",
         "pale_belt",
-        "pale_shield"
+        "pale_signet"
       ],
       "newPieces": [
         {
@@ -744,15 +774,15 @@
           "baseRarity": "fabled"
         },
         {
-          "id": "pale_shield",
-          "name": "Pale Shield",
-          "baseId": "kiln_shield",
+          "id": "pale_signet",
+          "name": "Pale Signet",
+          "baseId": "silver_signet",
           "qlvl": 30,
           "mods": {
-            "defense": 16,
+            "life": 12,
             "allResist": 4
           },
-          "flavor": "The last door of the watch.",
+          "flavor": "A pale band worn by those who kept the last watch.",
           "baseRarity": "fabled"
         }
       ],
@@ -806,6 +836,21 @@
             "heal": 11
           },
           "fullSet": true
+        }
+      ],
+      "legacyPieces": [
+        {
+          "id": "pale_shield",
+          "name": "Pale Shield",
+          "baseId": "kiln_shield",
+          "qlvl": 30,
+          "mods": {
+            "defense": 16,
+            "allResist": 4
+          },
+          "flavor": "The last door of the watch.",
+          "baseRarity": "fabled",
+          "legacy": true
         }
       ]
     },

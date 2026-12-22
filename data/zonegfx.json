@@ -177,10 +177,10 @@
      -1
     ],
     "water": {
-     "deep": "#06171a",
-     "shallow": "#163a3c",
+     "deep": "#063038",
+     "shallow": "#12707a",
      "edgeWet": 0.55,
-     "shore": "#86b8ae",
+     "shore": "#a8ecd8",
      "shoreAlpha": 0.45,
      "depth": 0.5
     },
@@ -346,10 +346,10 @@
       -0.03,
       0.04
      ],
-     "reflect": "#8fd0c6",
+     "reflect": "#6fe0d0",
      "reflectAlpha": 0.34,
      "glints": 40,
-     "glintCol": "#cfeee6",
+     "glintCol": "#d0fff4",
      "every": 2
     },
     "foliage": {
@@ -1275,7 +1275,7 @@
      "nearPath": true,
      "light": 2.9,
      "flicker": 0.12,
-     "color": "#ff8a3c",
+     "color": "#ff9430",
      "scale": 0.62
     },
     "banners": {
@@ -4167,7 +4167,7 @@
      "nearPath": true,
      "light": 2.9,
      "flicker": 0.1,
-     "color": "#ffb060",
+     "color": "#ffc04a",
      "scale": 0.58,
      "offBuilding": 1
     },
@@ -4642,10 +4642,10 @@
      -1
     ],
     "water": {
-     "deep": "#04141a",
-     "shallow": "#123038",
+     "deep": "#03283a",
+     "shallow": "#0c6c8c",
      "edgeWet": 0.5,
-     "shore": "#8fd0c6",
+     "shore": "#a8f0f0",
      "shoreAlpha": 0.25,
      "depth": 0.6
     },
@@ -4738,10 +4738,10 @@
       -0.02,
       0.03
      ],
-     "reflect": "#8fd0c6",
+     "reflect": "#70e8f0",
      "reflectAlpha": 0.3,
      "glints": 30,
-     "glintCol": "#cfeee6",
+     "glintCol": "#dcfeff",
      "every": 2
     },
     "foliage": {
@@ -5263,10 +5263,10 @@
      -1
     ],
     "water": {
-     "deep": "#04141a",
-     "shallow": "#123038",
+     "deep": "#03263c",
+     "shallow": "#0a6890",
      "edgeWet": 0.6,
-     "shore": "#8fd0c6",
+     "shore": "#a0ecf4",
      "shoreAlpha": 0.25,
      "depth": 0.6
     },
@@ -5372,10 +5372,10 @@
       -0.02,
       0.03
      ],
-     "reflect": "#8fd0c6",
+     "reflect": "#66dcf4",
      "reflectAlpha": 0.3,
      "glints": 30,
-     "glintCol": "#cfeee6",
+     "glintCol": "#d8fbff",
      "every": 2
     },
     "foliage": {
@@ -5842,10 +5842,10 @@
      -1
     ],
     "water": {
-     "deep": "#0a161c",
-     "shallow": "#1e3640",
+     "deep": "#0a2a44",
+     "shallow": "#1f6a96",
      "edgeWet": 0.5,
-     "shore": "#dfe8e4",
+     "shore": "#e4f6ff",
      "shoreAlpha": 0.5,
      "depth": 0.5
     },
@@ -5973,10 +5973,10 @@
       -0.03,
       0.04
      ],
-     "reflect": "#e8f4ff",
+     "reflect": "#bfe8ff",
      "reflectAlpha": 0.45,
      "glints": 70,
-     "glintCol": "#f4fbff",
+     "glintCol": "#ffffff",
      "every": 2
     },
     "foliage": {
@@ -6547,10 +6547,10 @@
      -1
     ],
     "water": {
-     "deep": "#06171a",
-     "shallow": "#163a3c",
+     "deep": "#04384a",
+     "shallow": "#0e8a96",
      "edgeWet": 0.55,
-     "shore": "#86b8ae",
+     "shore": "#9ff2e2",
      "shoreAlpha": 0.45,
      "depth": 0.5
     },
@@ -6653,10 +6653,10 @@
       -0.03,
       0.04
      ],
-     "reflect": "#8fd0c6",
+     "reflect": "#6ff0e0",
      "reflectAlpha": 0.34,
      "glints": 40,
-     "glintCol": "#cfeee6",
+     "glintCol": "#d8fff6",
      "every": 2
     },
     "foliage": {
@@ -6733,7 +6733,7 @@
      "nearPath": true,
      "light": 2.9,
      "flicker": 0.1,
-     "color": "#ffc890",
+     "color": "#ffc45a",
      "scale": 0.58,
      "offBuilding": 1
     },
@@ -8084,7 +8084,7 @@
      "nearPath": true,
      "light": 2.9,
      "flicker": 0.1,
-     "color": "#ffc060",
+     "color": "#ffcc55",
      "scale": 0.58,
      "offBuilding": 1
     },
@@ -9720,10 +9720,10 @@
      -1
     ],
     "water": {
-     "deep": "#04141a",
-     "shallow": "#123038",
+     "deep": "#03303e",
+     "shallow": "#0c7e8e",
      "edgeWet": 0.5,
-     "shore": "#8fd0c6",
+     "shore": "#a8f6ea",
      "shoreAlpha": 0.25,
      "depth": 0.6
     },
@@ -9817,10 +9817,10 @@
       -0.02,
       0.03
      ],
-     "reflect": "#8fd0c6",
+     "reflect": "#6ff0e4",
      "reflectAlpha": 0.3,
      "glints": 30,
-     "glintCol": "#cfeee6",
+     "glintCol": "#dcfff8",
      "every": 2
     },
     "foliage": {
@@ -12039,7 +12039,7 @@
      "nearPath": true,
      "light": 2.9,
      "flicker": 0.1,
-     "color": "#ffc070",
+     "color": "#ffc860",
      "scale": 0.58,
      "offBuilding": 1
     },
@@ -15615,5 +15615,203 @@
    "#flask-mana",
    "[id^=skill-]"
   ]
+ },
+ "vibrant": {
+  "_doc": "v94b TTPC-289 vibrant color pass (Scott t2082u). Read by js/ab-vibrant.js, applied once to the cached ground picture after ABZoneGfx/ABWalls/ABAct4Art bake. sat = saturation multiplier; grayPush = extra saturation added to grey/muddy pixels (scaled by how grey); grayAt = saturation below which a pixel counts as grey; hueTo/hueAmt = accent hue that grey pixels are pulled toward (hueFrom [h0,h1] instead pulls pixels whose own hue is in that range); lift = midtone brightening; darkKeep/darkRamp = luma below which pixels stay untouched (shadows/outlines). sets keyed by zonegfx set id, zones by zone id, riftThemes by ABAct4Art rift theme id.",
+  "enabled": true,
+  "sets": {
+   "town": {
+    "sat": 1.4,
+    "grayPush": 0.16,
+    "grayAt": 0.2,
+    "lift": 0.08
+   },
+   "mere": {
+    "sat": 1.4,
+    "grayPush": 0.14,
+    "grayAt": 0.22,
+    "lift": 0.05
+   },
+   "wood": {
+    "sat": 1.4,
+    "grayPush": 0.14,
+    "grayAt": 0.22,
+    "lift": 0.06
+   },
+   "salt": {
+    "sat": 1.35,
+    "grayPush": 0.3,
+    "grayAt": 0.26,
+    "lift": 0.09,
+    "hueTo": "#4cc4f0",
+    "hueAmt": 1.0,
+    "hueAll": true
+   },
+   "spire": {
+    "sat": 1.45,
+    "grayPush": 0.16,
+    "grayAt": 0.18,
+    "lift": 0.06,
+    "hueTo": "#b9a0ff",
+    "hueAmt": 0.3
+   },
+   "kiln": {
+    "sat": 1.45,
+    "grayPush": 0.16,
+    "grayAt": 0.22,
+    "lift": 0.06
+   },
+   "brine": {
+    "sat": 1.45,
+    "grayPush": 0.16,
+    "grayAt": 0.22,
+    "lift": 0.08,
+    "hueTo": "#f0b860",
+    "hueAmt": 0.3
+   },
+   "cave": {
+    "sat": 1.55,
+    "grayPush": 0.18,
+    "grayAt": 0.22,
+    "lift": 0.08
+   },
+   "archive": {
+    "sat": 1.55,
+    "grayPush": 0.18,
+    "grayAt": 0.22,
+    "lift": 0.08
+   },
+   "pool": {
+    "sat": 1.6,
+    "grayPush": 0.18,
+    "grayAt": 0.22,
+    "lift": 0.08
+   },
+   "flats": {
+    "sat": 1.35,
+    "grayPush": 0.3,
+    "grayAt": 0.24,
+    "lift": 0.09,
+    "hueTo": "#4cc0f4",
+    "hueAmt": 1.0,
+    "hueAll": true
+   },
+   "orchard": {
+    "sat": 1.4,
+    "grayPush": 0.12,
+    "grayAt": 0.22,
+    "lift": 0.06
+   },
+   "orchtown": {
+    "sat": 1.4,
+    "grayPush": 0.12,
+    "grayAt": 0.22,
+    "lift": 0.06
+   },
+   "nave": {
+    "sat": 1.5,
+    "grayPush": 0.18,
+    "grayAt": 0.2,
+    "lift": 0.07,
+    "hueTo": "#a070ff",
+    "hueAmt": 0.35
+   },
+   "hush": {
+    "sat": 1.5,
+    "grayPush": 0.18,
+    "grayAt": 0.2,
+    "lift": 0.07,
+    "hueTo": "#9a6cff",
+    "hueAmt": 0.3
+   },
+   "pale": {
+    "sat": 1.5,
+    "grayPush": 0.22,
+    "grayAt": 0.22,
+    "lift": 0.05,
+    "hueTo": "#f6c070",
+    "hueAmt": 0.85,
+    "hueAll": false
+   },
+   "fields": {
+    "sat": 1.45,
+    "grayPush": 0.16,
+    "grayAt": 0.24,
+    "lift": 0.05,
+    "hueTo": "#e0a060",
+    "hueAmt": 0.8,
+    "hueAll": false
+   },
+   "ashtown": {
+    "sat": 1.4,
+    "grayPush": 0.14,
+    "grayAt": 0.24,
+    "lift": 0.05,
+    "hueTo": "#ffc070",
+    "hueAmt": 0.8,
+    "hueAll": false
+   },
+   "names": {
+    "sat": 1.55,
+    "grayPush": 0.2,
+    "grayAt": 0.18,
+    "lift": 0.08,
+    "hueTo": "#a880ff",
+    "hueAmt": 0.45
+   },
+   "tombs": {
+    "sat": 1.55,
+    "grayPush": 0.22,
+    "grayAt": 0.22,
+    "lift": 0.08
+   },
+   "firstk": {
+    "sat": 1.6,
+    "grayPush": 0.26,
+    "grayAt": 0.24,
+    "lift": 0.08
+   },
+   "rift": {
+    "sat": 1.4,
+    "grayPush": 0.12,
+    "grayAt": 0.22,
+    "lift": 0.05
+   }
+  },
+  "riftThemes": {
+   "basalt": {
+    "sat": 1.55,
+    "grayPush": 0.2,
+    "grayAt": 0.25,
+    "lift": 0.06
+   },
+   "crypt": {
+    "sat": 1.5,
+    "grayPush": 0.3,
+    "grayAt": 0.3,
+    "lift": 0.12,
+    "hueTo": "#6fe6dc",
+    "hueAmt": 0.95,
+    "hueAll": false
+   },
+   "mire": {
+    "sat": 1.55,
+    "grayPush": 0.16,
+    "grayAt": 0.25,
+    "lift": 0.06
+   },
+   "frost": {
+    "sat": 1.45,
+    "grayPush": 0.12,
+    "grayAt": 0.22,
+    "lift": 0.05
+   },
+   "blood": {
+    "sat": 1.55,
+    "grayPush": 0.18,
+    "grayAt": 0.25,
+    "lift": 0.07
+   }
+  }
  }
 }

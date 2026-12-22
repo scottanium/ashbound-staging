@@ -1,0 +1,446 @@
+{
+  "version": 1,
+  "bosses": {
+    "veyra": {
+      "id": "veyra",
+      "title": "Veyra the Kiln Tyrant",
+      "themeName": "kiln",
+      "element": "fire",
+      "palette": {
+        "primary": "22,224,122",
+        "hot": "255,212,72",
+        "secondary": "255,168,38",
+        "deep": "12,92,56",
+        "rim": "#3dff9e",
+        "scar": "#0b281c",
+        "scarRim": "42,238,142",
+        "barA": "#0fa85c",
+        "barB": "#ffd24a",
+        "bodyColor": "#148f58",
+        "accentColor": "#ffc83d"
+      },
+      "phases": [
+        {
+          "phase": 1,
+          "minHpPct": 0.5,
+          "label": "Phase 1/2",
+          "sublabel": "Wildfire",
+          "banner": null,
+          "moveMul": 1,
+          "attacks": [
+            "dashCleave",
+            "wildfireSlam"
+          ]
+        },
+        {
+          "phase": 2,
+          "minHpPct": 0,
+          "label": "Phase 2/2",
+          "sublabel": "Ember Bloom",
+          "banner": "VEYRA IGNITES — EMBER BLOOM",
+          "toast": "Veyra erupts in emerald wildfire! Watch for the safe gaps in her bloom rings!",
+          "moveMul": 1.12,
+          "summonOnce": {
+            "id": "kiln_imp",
+            "count": 2,
+            "toast": "Emerald kiln imps burst from the floor!"
+          },
+          "attacks": [
+            "emberBloom",
+            "dashCleave",
+            "wildfireSlam"
+          ]
+        }
+      ],
+      "abilities": {
+        "dashCleave": {
+          "type": "line",
+          "len": 5.4,
+          "width": 1.55,
+          "windup": 0.95,
+          "cdP1": 4.8,
+          "cdP2": 4.1,
+          "minRange": 1.6,
+          "maxRange": 8.5,
+          "dmgMul": 1.15,
+          "element": "fire",
+          "dashDistance": 4.2,
+          "shake": 0.22
+        },
+        "wildfireSlam": {
+          "type": "circle",
+          "radius": 2.35,
+          "windup": 1.05,
+          "cdP1": 5.6,
+          "cdP2": 5,
+          "maxRange": 3.6,
+          "dmgMul": 1.15,
+          "element": "fire",
+          "shake": 0.26
+        },
+        "emberBloom": {
+          "type": "ring",
+          "rings": [
+            {
+              "innerRadius": 1.35,
+              "outerRadius": 3.15,
+              "delay": 0,
+              "windup": 1.05,
+              "gapWidth": 1.18
+            },
+            {
+              "innerRadius": 3.1,
+              "outerRadius": 5.15,
+              "delay": 0.45,
+              "windup": 1.05,
+              "gapWidth": 1.18
+            }
+          ],
+          "cdP2": 5.4,
+          "maxRange": 9,
+          "dmgMul": 1.1,
+          "element": "fire",
+          "shake": 0.24
+        }
+      }
+    },
+    "morra": {
+      "id": "morra",
+      "title": "Morra the Silt Queen",
+      "themeName": "silt",
+      "element": "cold",
+      "palette": {
+        "primary": "0,229,204",
+        "hot": "204,255,255",
+        "secondary": "56,214,255",
+        "deep": "8,78,102",
+        "rim": "#3cf5ff",
+        "scar": "#062530",
+        "scarRim": "48,236,248",
+        "barA": "#0098b8",
+        "barB": "#4efce8",
+        "bodyColor": "#0e8ca3",
+        "accentColor": "#5ef7ff"
+      },
+      "phases": [
+        {
+          "phase": 1,
+          "minHpPct": 0.5,
+          "label": "Phase 1/2",
+          "sublabel": "High Tide",
+          "banner": null,
+          "moveMul": 1,
+          "attacks": [
+            "tidalWave",
+            "brineGeyser"
+          ]
+        },
+        {
+          "phase": 2,
+          "minHpPct": 0,
+          "label": "Phase 2/2",
+          "sublabel": "Riptide Surge",
+          "banner": "MORRA CALLS THE SURGE",
+          "toast": "Morra floods the chamber! Step between the intersecting surge lines!",
+          "moveMul": 1.1,
+          "summonOnce": {
+            "id": "glass_minnow",
+            "count": 2,
+            "toast": "Electric glass minnows dart through the tide!"
+          },
+          "attacks": [
+            "surgeCross",
+            "tidalWave",
+            "brineGeyser"
+          ]
+        }
+      ],
+      "abilities": {
+        "tidalWave": {
+          "type": "cone",
+          "range": 5.2,
+          "cone": 1.05,
+          "windup": 0.95,
+          "cdP1": 4.6,
+          "cdP2": 4.3,
+          "maxRange": 6.2,
+          "dmgMul": 1.15,
+          "element": "cold",
+          "slow": 1.4,
+          "shake": 0.2
+        },
+        "brineGeyser": {
+          "type": "circle",
+          "radius": 2,
+          "windup": 0.95,
+          "cdP1": 5.2,
+          "cdP2": 4.8,
+          "maxRange": 9,
+          "dmgMul": 1.1,
+          "element": "cold",
+          "slow": 1.2,
+          "shake": 0.18
+        },
+        "surgeCross": {
+          "type": "cross",
+          "len": 9,
+          "width": 1.35,
+          "windup": 1.05,
+          "cdP2": 5,
+          "maxRange": 10,
+          "dmgMul": 1.15,
+          "element": "cold",
+          "shake": 0.25
+        }
+      }
+    },
+    "sallow": {
+      "id": "sallow",
+      "title": "Sallow the Root King",
+      "themeName": "blight",
+      "element": "poison",
+      "palette": {
+        "primary": "180,76,255",
+        "hot": "255,232,120",
+        "secondary": "255,212,68",
+        "deep": "64,20,112",
+        "rim": "#d67cff",
+        "scar": "#1e0d33",
+        "scarRim": "255,214,82",
+        "barA": "#8a2be2",
+        "barB": "#ffda4f",
+        "bodyColor": "#6e2cc4",
+        "accentColor": "#ffda4f"
+      },
+      "phases": [
+        {
+          "phase": 1,
+          "minHpPct": 0.5,
+          "label": "Phase 1/2",
+          "sublabel": "Chime Toll",
+          "banner": null,
+          "moveMul": 1,
+          "attacks": [
+            "resonanceRing",
+            "gildedVolley"
+          ]
+        },
+        {
+          "phase": 2,
+          "minHpPct": 0,
+          "label": "Phase 2/2",
+          "sublabel": "Harmonic Chorus",
+          "banner": "SALLOW RINGS THE CHORUS",
+          "toast": "Sallow raises his orbiting chimes! Step inside the golden Safe Dome during pulses!",
+          "moveMul": 1.08,
+          "orbitChimes": {
+            "count": 3,
+            "radius": 2.35,
+            "speed": 1.65,
+            "hitRadius": 0.55,
+            "hitCd": 0.85,
+            "dmgMul": 0.55
+          },
+          "attacks": [
+            "harmonicDome",
+            "resonanceRing",
+            "gildedVolley"
+          ]
+        }
+      ],
+      "abilities": {
+        "resonanceRing": {
+          "type": "ring",
+          "innerRadius": 1.65,
+          "outerRadius": 3.95,
+          "windup": 1,
+          "cdP1": 4.8,
+          "cdP2": 4.6,
+          "maxRange": 8.5,
+          "dmgMul": 1.15,
+          "element": "poison",
+          "shake": 0.22
+        },
+        "gildedVolley": {
+          "type": "volley",
+          "count": 3,
+          "spread": 0.3,
+          "speed": 5.8,
+          "cdP1": 4.6,
+          "cdP2": 4.2,
+          "maxRange": 9.5,
+          "dmgMul": 0.8,
+          "element": "light",
+          "color": "#ffe05c"
+        },
+        "harmonicDome": {
+          "type": "ring",
+          "safeDome": true,
+          "innerRadius": 2.25,
+          "outerRadius": 7.4,
+          "windup": 1.25,
+          "cdP2": 6.2,
+          "maxRange": 10,
+          "dmgMul": 1.2,
+          "element": "poison",
+          "shake": 0.3
+        }
+      }
+    },
+    "mael": {
+      "id": "mael",
+      "title": "Mael the Unbanked",
+      "themeName": "unbanked",
+      "element": "fire",
+      "palette": {
+        "primary": "255,42,75",
+        "hot": "255,214,88",
+        "secondary": "194,77,255",
+        "deep": "110,10,32",
+        "rim": "#ff4d6d",
+        "scar": "#260812",
+        "scarRim": "255,196,64",
+        "barA": "#d9163a",
+        "barB": "#ffd24a",
+        "bodyColor": "#b81d3a",
+        "accentColor": "#ffcc40"
+      },
+      "phases": [
+        {
+          "phase": 1,
+          "minHpPct": 0.7,
+          "label": "Phase 1/3",
+          "sublabel": "Sovereign",
+          "banner": null,
+          "moveMul": 1,
+          "escortHpPct": 0.85,
+          "summonOnce": {
+            "id": "kiln_drake",
+            "count": 2,
+            "toast": "Radiant kiln drakes descend into the First Kiln!"
+          },
+          "attacks": [
+            "sovereignSlash",
+            "crimsonSlam"
+          ]
+        },
+        {
+          "phase": 2,
+          "minHpPct": 0.4,
+          "label": "Phase 2/3",
+          "sublabel": "Ascendant",
+          "banner": "MAEL ASCENDS — AMETHYST & GOLD",
+          "toast": "Mael draws the amethyst kiln-fire into his crown!",
+          "moveMul": 1.12,
+          "attacks": [
+            "ascendantRing",
+            "orbVolley",
+            "sovereignSlash"
+          ]
+        },
+        {
+          "phase": 3,
+          "minHpPct": 0,
+          "label": "Phase 3/3",
+          "sublabel": "Colossal Form",
+          "banner": "MAEL UNBOUND — COLOSSAL TRUE FORM",
+          "toast": "Mael towers above the northern rim! Dodge his colossal fists, meteors, and radiant sweep!",
+          "colossal": true,
+          "anchor": {
+            "x": 12,
+            "y": 4.2
+          },
+          "colossalRadius": 1.9,
+          "cycleCd": 3.3,
+          "attacks": [
+            "colossalFistSlam",
+            "meteorBarrage",
+            "radiantSweep"
+          ]
+        }
+      ],
+      "abilities": {
+        "sovereignSlash": {
+          "type": "cone",
+          "range": 4.4,
+          "cone": 1,
+          "windup": 0.9,
+          "cdP1": 4,
+          "cdP2": 3.8,
+          "maxRange": 5.5,
+          "dmgMul": 1.15,
+          "element": "fire",
+          "shake": 0.22
+        },
+        "crimsonSlam": {
+          "type": "circle",
+          "radius": 2.35,
+          "windup": 0.95,
+          "cdP1": 5.2,
+          "maxRange": 4,
+          "dmgMul": 1.15,
+          "element": "fire",
+          "shake": 0.26
+        },
+        "ascendantRing": {
+          "type": "ring",
+          "innerRadius": 1.55,
+          "outerRadius": 4.4,
+          "windup": 0.95,
+          "cdP2": 4.8,
+          "maxRange": 9,
+          "dmgMul": 1.15,
+          "element": "fire",
+          "shake": 0.26
+        },
+        "orbVolley": {
+          "type": "volley",
+          "count": 5,
+          "spread": 0.24,
+          "speed": 5.6,
+          "cdP2": 4.2,
+          "maxRange": 10,
+          "dmgMul": 0.72,
+          "element": "fire",
+          "color": "#d45eff"
+        },
+        "colossalFistSlam": {
+          "type": "colossalSlam",
+          "radius": 2.35,
+          "windup": 1.05,
+          "dmgMul": 1.25,
+          "element": "fire",
+          "shake": 0.36
+        },
+        "meteorBarrage": {
+          "type": "meteorBarrage",
+          "count": 6,
+          "radius": 1.65,
+          "windup": 1.05,
+          "stagger": 0.28,
+          "dmgMul": 0.95,
+          "element": "fire",
+          "colors": [
+            "22,235,128",
+            "255,204,56",
+            "255,46,84"
+          ],
+          "shake": 0.22
+        },
+        "radiantSweep": {
+          "type": "sweep",
+          "range": 10.8,
+          "width": 1.35,
+          "windup": 1.05,
+          "sweepDur": 2.1,
+          "tickCd": 0.45,
+          "arcStart": 0.52,
+          "arcEnd": 2.62,
+          "dmgMul": 0.7,
+          "element": "fire",
+          "shake": 0.28
+        }
+      }
+    }
+  }
+}

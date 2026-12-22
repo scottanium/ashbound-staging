@@ -6,6 +6,52 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94c": {
+   "title": "What's new in v94c",
+   "intro": "Morning batch: multi-phase Act bosses, brighter colors, new Ashen uniques, and Forge changes.",
+   "changes": [
+    "Act bosses now fight in phases. Veyra, Morra and Sallow each gain a second phase at 50% life with new telegraphed attacks. Mael gains a third phase at 40% life: a colossal form with fist slams, a meteor barrage and a sweeping breath beam. A phase badge shows the current phase.",
+    "Brighter, richer colors across zones, Rift themes and skill effects: turquoise Act 2 brine, warmer lanterns, and more vivid fire, cold, lightning, poison and physical effects.",
+    "Camera sits at a 28 degree tilt with taller walls and roofs, and the hero's walk and run use a longer, calmer stride. Movement speed is unchanged.",
+    "Generators and plain Strike briefly plant you in place (0.20 s, shorter with Attack Speed or Cast Speed, at least 0.07 s), so holding move while firing no longer kites at full speed. Dodge or a movement skill clears it.",
+    "Three new Ashen uniques let generators fire while you move: The Gale-Woven Treads (attack generators), The Quicksilver Signet (spell generators) and The Unbroken Stride (all generators).",
+    "11 new caster and summoner Ashen uniques fill thin slots, including The Emberglass Band, The Peal Signet, The Chorus Band, The Glassloom Coat and The Flock Crown. Each has two passives.",
+    "Ashen slot uniques, Ember Tithe and Ashen weapon uniques now have a second Mythical capstone. The Spoken Grip now gives +10-14% Elemental Damage. New Ashen gloves: The Rimebound Grip (Cold) and The Pealbound Grip (Lightning).",
+    "Uniques and Set pieces now have Temper like normal gear of their rank. Hone, Reforge, Punch, Seal, Swap element and unique rerolls spend Temper. The 'Line budget full' block on Unique and Set Hone and Reforge is removed.",
+    "Natural Unique drops now roll extra affixes up to their rank's line count. Rift boss Rift-only uniques drop at the Rift boss's item level.",
+    "Rift loot scales past Tier 30: +1 guardian bonus drop per 5 tiers, and Legendary, Fabled and Mythical chances keep climbing from T30 to T100.",
+    "Forge can reroll a charm with Charm Dust (Small 2, Large 4, Grand 6), keeping its size, rarity and item level. Large and Grand charms drop more often; the overall charm drop chance is unchanged.",
+    "Charms no longer roll flat +Focus.",
+    "Mythical items are no longer capped at 1 socket, so runewords work on Mythical uniques, sets and class weapons.",
+    "Ashmarch Sentinel, Wrapped Bells and Pale Watch swap their set shield for Sentinel Seal, Bell Gloves and Pale Signet. Old shields still count if you have them saved.",
+    "Reed Caller Bond ultimate They Come Back costs no Focus: active for 6 s, then a 10 s cooldown.",
+    "Ward tooltips show the real absorb, such as 'Absorbs X damage', including Vitality or Energy scaling.",
+    "Character sheet core stats and their Base/Gear/Bonus breakdown show whole numbers.",
+    "Test Vendor and Build station hide retired legacy set pieces. TEST tools add a charm reroller and +20 All Runes."
+   ],
+   "lookAt": [
+    {
+     "what": "Act boss phases",
+     "where": "Veyra, Morra, Sallow, and Mael in Act 4",
+     "feel": "Watch the phase badge and the new telegraphs, and see whether Mael's colossal third phase feels fair and readable."
+    },
+    {
+     "what": "Brighter colors and 28 degree camera",
+     "where": "Town, Act 2 brine, Act 4 and Rifts",
+     "feel": "Colors should look richer, not washed out, and the new tilt should show more depth."
+    },
+    {
+     "what": "Generator cast stop",
+     "where": "Any class, hold move while using the generator button",
+     "feel": "You should plant briefly while firing, and the pause should shrink as Attack Speed or Cast Speed rises."
+    },
+    {
+     "what": "Temper on Uniques and Sets",
+     "where": "Forge, pick a Unique or Set piece",
+     "feel": "Temper X / Y should show, and Hone or Reforge should spend it."
+    }
+   ]
+  },
   "v94b": {
    "title": "What's new in v94b",
    "intro": "Rune rework, part 2: Dexterity, Vitality and Energy runes, cold, lightning and poison damage runes, and stronger Mid and High tiers for the flat stat and flat damage runes. Early game runes are unchanged.",

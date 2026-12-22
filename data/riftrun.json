@@ -59,6 +59,10 @@
     "orbLife": 45,
     "bossCache": 28,
     "bossCacheAbout": "extra elite-grade item rolls on the guardian (items only, no gold), on top of its normal boss loot, to replace the trash item drops. Sim (tools/r184_timedsim.py, 6 P100 presets, T40/T55, 2 seeds) vs v93o (13.8 items/min, 3 normal : 1 boss tier): 24 gave +12%, 21 lands within a few % (docs/TIMED-v93p.md). v93p1: 4 levels make rifts longer, so items/min fell to 11.5 (-16% vs v93o 13.8) with 21 rolls; 28 rolls (+19% pile) to bring items/min back within 5% of v93o. Same elite-grade rolls.",
+    "bossCacheFromTier": 30,
+    "bossCacheEveryTiers": 5,
+    "bossCachePerStep": 1,
+    "bossCacheTierAbout": "v94c N-RiftTierLootScaling (Scott t2054u/t2058u): guardian bonus rolls = bossCache + floor(max(0, tier - bossCacheFromTier) / bossCacheEveryTiers) x bossCachePerStep. T1-T30 = 28, T35 = 29, T40 = 30, T50 = 32, T75 = 37, T100 = 42. overTimeLootMul still halves the scaled pile. js/ab-riftrun.js bossCacheFor(tier).",
     "overTimeLootMul": 0.5,
     "overTimeAbout": "over time: this fraction of the guardian's item drops are kept (half the rolls)."
   },

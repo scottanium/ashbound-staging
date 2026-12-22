@@ -283,7 +283,7 @@
     ],
     "about": "A shell of ash absorbs hits. It grows with Energy, and your Ember spells refresh it.",
     "notes": [
-      "Lasts {duration}s and gives +{perRank.fireResist@now}% fire resist.",
+      "Lasts {duration}s or until the shield breaks, with +{perRank.fireResist@now}% Fire Resist. Includes +45% Energy.",
       "Each Ember skill you cast restores {refreshOnCastPct}% of the shell."
     ],
     "params": {
@@ -730,7 +730,7 @@
     ],
     "about": "A short shield of brine absorbs the next hits.",
     "notes": [
-      "Lasts {duration}s. Each rank adds +{perRank.coldResist}% cold resist while it lasts."
+      "Lasts {duration}s or until the shield breaks, with +{perRank.coldResist@now}% Cold Resist. Includes +20% Vitality."
     ],
     "params": {
       "absorb": [
@@ -1301,7 +1301,7 @@
     ],
     "about": "A bitter sip. It absorbs the next hits and clears poison from you.",
     "notes": [
-      "Lasts {duration}s. Each rank adds +{perRank.poisonResist}% poison resist while it lasts."
+      "Lasts {duration}s or until the shield breaks, with +{perRank.poisonResist@now}% Poison Resist. Includes +20% Vitality."
     ],
     "params": {
       "absorb": [
@@ -1652,7 +1652,7 @@
     ],
     "about": "A tight guard that absorbs the next few hits, even up close.",
     "notes": [
-      "Lasts {duration}s. Each rank adds +{perRank.defense} defense while it lasts."
+      "Lasts {duration}s or until the shield breaks, with +{perRank.defense@now} Defense. Includes +20% Vitality."
     ],
     "params": {
       "absorb": [
@@ -1990,8 +1990,7 @@
     ],
     "about": "A ward of iron song. Slowed foes hit you softest while it rings.",
     "notes": [
-      "For {holdSec}s you take {holdPct}% less damage, {holdSlowPct}% from slowed foes.",
-      "Each rank adds +{perRank.lightningResist}% lightning resist while the ward lasts."
+      "{holdSec}s: {holdPct}% less damage taken, {holdSlowPct}% from slowed foes, even if shield breaks. Shield lasts {duration}s or until broken: +{perRank.lightningResist@now}% Lightning Resist, includes +20% Vitality."
     ],
     "params": {
       "absorb": [

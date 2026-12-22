@@ -1484,8 +1484,8 @@
       "lightning": 12,
       "poison": 15
     },
-    "color": "#3a221c",
-    "accent": "#ff5a1f"
+    "color": "#148f58",
+    "accent": "#ffc83d"
   },
   "bossMorra": {
     "id": "morra",
@@ -1512,8 +1512,8 @@
       "lightning": 15,
       "poison": 25
     },
-    "color": "#1d3a40",
-    "accent": "#7fd1c4"
+    "color": "#0e8ca3",
+    "accent": "#5ef7ff"
   },
   "bossSallow": {
     "id": "sallow",
@@ -1540,8 +1540,8 @@
       "lightning": 10,
       "poison": 40
     },
-    "color": "#2a241c",
-    "accent": "#c6e07a"
+    "color": "#6e2cc4",
+    "accent": "#ffda4f"
   },
   "bossMael": {
     "id": "mael",
@@ -1568,7 +1568,7 @@
       "lightning": 12,
       "poison": 12
     },
-    "color": "#2a1814",
-    "accent": "#ffb067"
+    "color": "#b81d3a",
+    "accent": "#ffcc40"
   }
 }

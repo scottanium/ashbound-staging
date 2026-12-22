@@ -187,7 +187,16 @@
       "bossMul": 6,
       "packMul": 2,
       "magicFindMul": 1,
-      "epicMax": 0.28
+      "epicMax": 0.28,
+      "post30": {
+        "about": "v94c N-RiftTierLootScaling (Scott t2054u/t2058u: the higher you go, the more Mythicals you see). Tiers 1-30 unchanged. Past tier from (30) the rift chance of each grade keeps climbing: p = capped base + per[g] x (T - from), then bosses x bossMul, champion/elite packs x packMul, MF, and the White Ash multiplier. Expected Mythicals per timed White Ash guardian clear (0% MF): T30 ~0.3, T40 ~0.7, T50 ~1.1, T75 ~2.1, T100 ~3.2 (rolled Mythical grade; the guaranteed rift-only unique and Ashen uniques come on top). Elite-grade rolls at T100: Fabled ~13%, Legendary ~74% (already 65% at T50). mythicalAllowed still blocks Mythicals in Normal, Kindled and regular White Ash campaign.",
+        "from": 30,
+        "per": {
+          "legendary": 0.0001,
+          "fabled": 0.00032,
+          "mythical": 0.00025
+        }
+      }
     },
     "difficulty": {
       "about": "v94a difficulty rarity gates (Normal / Kindled / White Ash). Mythical is 0 in Normal and Kindled everywhere, and 0 in regular White Ash campaign (only White Ash Rifts, raid boss, side areas, and Act 4 final boss Mael guaranteed class Mythical).",
@@ -740,7 +749,7 @@
   },
   "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",
   "crafting": {
-    "about": "v84y Bench crafting (js/ab-forge.js). Every forge action except Rank Up spends Temper from the item (data/ui.json leui.temperSpend:true; labels in data/items.json temper). At 0 Temper it is Spent and those crafts can't run. Rank Up costs no Temper and, on a hit, adds temperGain and may grant a free affix for each newly opened slot. Affix caps are maxAffixesByRank, limited by maxAffixesByIlvl. Materials sit in the hero's wallet (player.craftMats, no bag space). Crafting XP from every Bench action; levels gate Hone T6/T7, Rank Up to Fabled/Mythical and Awaken stages 4-5. Uniques and set pieces have no Temper: only the unique range reroll works on them (costs no Temper).",
+    "about": "v84y Bench crafting (js/ab-forge.js). Every forge action except Rank Up spends Temper from the item (data/ui.json leui.temperSpend:true; labels in data/items.json temper). At 0 Temper it is Spent and those crafts can't run. Rank Up costs no Temper and, on a hit, adds temperGain and may grant a free affix for each newly opened slot. Affix caps are maxAffixesByRank, limited by maxAffixesByIlvl. Materials sit in the hero's wallet (player.craftMats, no bag space). Crafting XP from every Bench action; levels gate Hone T6/T7, Rank Up to Fabled/Mythical and Awaken stages 4-5. v94c (Scott t2051u-t2052u): uniques and set pieces have Temper too, stamped by display rank from the same table as normal gear (data/items.json temper); their Hone, Reforge, Punch, Seal, Swap element and unique range reroll spend it, and a successful Rank Up adds temperGain.",
     "materials": {
       "ember_dust": {
         "name": "Ember Dust",
@@ -756,7 +765,7 @@
       },
       "charm_dust": {
         "name": "Charm Dust",
-        "about": "Salvaged from charms by size and rarity (data/salvage-protect.json charmMat). Temporary name; Koto names later. Not used for crafting yet."
+        "about": "Salvaged from charms by size and rarity. Spend it in the Forge to reroll a charm's affixes; the charm keeps its size, rarity and item level."
       },
       "rank_stone_1": {
         "name": "Rank Stone I",
@@ -902,7 +911,8 @@
       "rankUpFail": 0,
       "punch": 3,
       "seal": 1,
-      "swapElement": 2
+      "swapElement": 2,
+      "uniqueReroll": 3
     },
     "temperFoot": "Each action except Rank Up spends Temper from the item; at 0 it is Spent. Rank Up costs no Temper and adds Temper on a success.",
     "hone": {
@@ -946,6 +956,12 @@
           "chance": "{pct}%"
         }
       }
+    },
+    "charmReroll": {
+      "about": "v94c N-ForgeCharmReroll (Scott t2066u/t2068u): Forge > pick a charm > Reroll charm. Costs Charm Dust by charm size (about 1-2 salvaged charms of that size). Keeps the charm's size, rarity, item level and grid cell; rolls fresh lines with the normal charm roller (no flat +Focus). Costs no Temper.",
+      "mat": "charm_dust",
+      "cost": { "small": 2, "large": 4, "grand": 6 },
+      "xp": 2
     },
     "reforge": {
       "cost": {
@@ -1075,13 +1091,13 @@
         },
         "xp": 1
       },
-      "about": "Punch adds one socket up to the item's max; Seal removes one empty socket. Runewords work in any socketed item rarity (Common-Fabled, Set, Unique). Mythical items cap at 0-1 sockets. Not on finished runewords.",
+      "about": "Punch adds one socket up to the item's max; Seal removes one empty socket. Runewords work in any socketed item rarity (Common-Fabled, Set, Unique, Mythical). v94c: Mythicals have no 1-socket cap. Not on finished runewords.",
       "jewelrySlots": [
         "ring",
         "amulet"
       ],
       "caps": {
-        "about": "v94a socket caps: Mythicals (unique/ashen/normal) cap at 1 socket so capstone Mythicals cannot stack 2+ rune runewords. Non-Mythical uniques/sets take min(base maxSockets, caps.uniqueSet[slot]); jewelry takes caps.jewelry[slot]; Common-Fabled weapons/armor take base maxSockets.",
+        "about": "v94c (Scott t2045u-t2047u): Mythicals use the same socket caps as their kind, so D4-style runewords work on endgame Mythicals. Uniques/sets/class weapons (any rank incl. Mythical) take min(base maxSockets, caps.uniqueSet[slot]): weapon/offhand/armor 2. Normal Common-Mythical weapons/armor take base maxSockets. Jewelry takes caps.jewelry[slot] (1).",
         "uniqueSet": {
           "weapon": 2,
           "offhand": 2,
@@ -1094,14 +1110,13 @@
         "jewelry": {
           "ring": 1,
           "amulet": 1
-        },
-        "mythical": 1
+        }
       },
       "text": {
         "label": "Sockets",
         "head": "{used} / {n} filled · max {max}",
         "socketBtn": "Socket gem",
-        "gemsOnly": "Gems, runes, or runewords (Mythicals cap at 1 socket).",
+        "gemsOnly": "Gems, runes, or runewords.",
         "notGear": "Only gear takes sockets.",
         "noSockets": "This item can't hold sockets.",
         "atMax": "Already at this item's max ({max}).",
@@ -1109,7 +1124,7 @@
       }
     },
     "rankUpFamily": {
-      "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; uniques and sets have no Temper). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold). v87h: the Mythical step is 3 Rank Stone IV (was 7; Stone IV was too grindy), so in stones it is now under a normal item's expected 6.7, but it still costs 30 Ichor Shards + 300000 gold.",
+      "about": "v87f (Scott t853u, t857u): Rank Up for uniques and set pieces at the Forge. +1 rank for a steep but certain cost (chance 1.0 = no fail; costs no Temper and, on a hit, adds temperGain like normal gear). The item keeps its name, fixed stat list and rolls. lineFloor[rank]: each fixed stat line is lifted to that share of the best pool line for the stat at the item's level on a normal item of the new rank (never lowered; stored as item.lineFloor). A unique then gains random legal affix lines until its stat lines reach power.affixCount[rank] (6 at Mythical), within the item level's affix cap; a set piece tops up to lootpick.json setAffixes. Item Power uses the new rank; with blendForged the premium above the drop rank is blended by item level like normal gear (power-budget.json rarityBlend). effectMul[rank] multiplies the unique effect + capstone numbers of a forged item (matches its Ashen twin's effect scale). Cost is above a normal item's expected cost for the same step (normal Mythical: 1 Stone IV + 40000 gold at 15% = about 6.7 stones + 267000 gold). v87h: the Mythical step is 3 Rank Stone IV (was 7; Stone IV was too grindy), so in stones it is now under a normal item's expected 6.7, but it still costs 30 Ichor Shards + 300000 gold.",
       "kotoPolish": true,
       "enabled": true,
       "cost": {
@@ -1369,7 +1384,7 @@
         "gold": 1000
       },
       "xp": 5,
-      "about": "Reroll one of a unique's ranged stats inside its range (js/ab-uroll.js). Uniques have no Temper, so this costs only materials."
+      "about": "Reroll one of a unique's ranged stats inside its range (js/ab-uroll.js). Costs materials and temperCost.uniqueReroll Temper (v94c)."
     },
     "level": {
       "xpToLevel": [
@@ -1436,14 +1451,14 @@
     ],
     "famAffixForge": {
       "enabled": true,
-      "about": "v93x TTPC-243 (Scott t1738u/t1742u): Reforge and Hone work on the ROLLED lines (item.affixes) of uniques and set pieces, with the same material cost as normal items and no Temper. Fixed lines (fixedMods, unique effects, set bonuses, class weapons) stay locked. Power budget: a line may only be honed or reforged while the item's line score (forge famScore) stays within famBudget(rank) x (1 + budgetSlack); budgetSlack matches data/power-budget.json systemShares.hone. A reforge rolls up to reforgeTries times to fit, else the weakest try is trimmed to fit. Reforge never picks a stat the item already has as a fixed line.",
+      "about": "v93x TTPC-243 (Scott t1738u/t1742u): Reforge and Hone work on the ROLLED lines (item.affixes) of uniques and set pieces, with the same material cost as normal items and spending Temper like normal items (v94c). Fixed lines (fixedMods, unique effects, set bonuses, class weapons) stay locked. v94c N-RemoveFamLineBudgetCap (Scott t2055u/t2057u): the old line-budget ceiling on Hone and Reforge is removed; Temper, item level and crafting level are the only limits, and a reforge rolls one full normal affix value with no trimming (budgetSlack / reforgeTries / text.budgetFull are unused leftovers). famBudget / famScore still shape lines on drop and Rank Up. Reforge never picks a stat the item already has as a fixed line.",
       "budgetSlack": 0.15,
       "reforgeTries": 8,
       "text": {
         "honeOnly": "Only rolled lines can be honed.",
         "reforgeOnly": "Only rolled lines can be reforged.",
         "budgetFull": "Line budget full ({cap} for {rank}).",
-        "rolledHead": "Rolled lines: Reforge / Hone (no Temper). Fixed lines stay locked.",
+        "rolledHead": "Rolled lines: Reforge / Hone (spends Temper). Fixed lines stay locked.",
         "noRolled": "No rolled lines to Reforge or Hone. Fixed lines stay locked.",
         "setNoRanges": "Set pieces have no ranged stats to reroll."
       }

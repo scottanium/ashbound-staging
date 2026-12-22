@@ -63,9 +63,14 @@
     "about": "v87g (Scott t854u/t855u): how a dropped charm rolls. js/ab-charms.js roll() reads this; index.html calls it on every random charm drop (Go) and reads drop.chance for the monster drop roll. enabled:false gives the v87f charms back (always Magic, fixed T5/T2 labels, 8%/22% drop).",
     "enabled": true,
     "drop": {
-      "about": "Chance a kill drops a charm, by monster rank. v87f was 0.08 for every rank and 0.22 for elites; v87g is about a third of that.",
+      "about": "Chance a kill drops a charm, by monster rank. v87f was 0.08 for every rank and 0.22 for elites; v87g is about a third of that. v94c N-BigCharmDropRateAudit left this unchanged (tests/r56 pins it to about a third of v87f); more big charms come from sizeWeights.",
       "default": 0.027,
       "elite": 0.073
+    },
+    "sizeWeights": {
+      "about": "v94c N-BigCharmDropRateAudit (Scott t2067u): chance a dropped charm is Small (1x1 Mote) / Large (1x2 Tablet) / Grand (2x2 Slate). index.html Go() reads this. Before: 62 / 28 / 10 everywhere. base = Banked Fire and Kindled; late = White Ash or any Rift. Overall charm drop chance is unchanged, so Grand charms drop about 3x (base) to 4x (late) as often as before.",
+      "base": { "small": 32, "large": 38, "grand": 30 },
+      "late": { "small": 24, "large": 36, "grand": 40 }
     },
     "rarity": {
       "about": "Charm rarity weights by item level. The row with the highest fromIlvl at or under the charm's item level is used. Rarity sets the ground-filter rank (groundCharms), adds lines (lines.bonus) and lifts the tier floor (tiers.floorOffset). Item power still comes from ABPower: Magic..Epic share the same rarity power, Legendary gets its premium blended by item level (power-budget.json rarityBlend), so a charm stays inside the level-gated budget. Charms never roll Fabled or Mythical.",

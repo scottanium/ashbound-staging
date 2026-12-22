@@ -5199,5 +5199,48 @@
   "eliteColor": "#ff7a20",
   "bossColor": "#ff3020",
   "bossEdge": true
+ },
+ "skillVfxPalettes": {
+  "_doc": "v94b TTPC-289 vibrant skill/projectile VFX (Scott t2082u). Read by js/ab-skillvfx.js and merged over its built-in elemental palettes (fire solar gold/crimson, cold electric cyan/sapphire, lightning/chime bright gold/violet, poison vivid emerald/chartreuse, physical warm steel sparks).",
+  "fire": {
+   "core": "#fff6c2",
+   "main": "#ff6a1a",
+   "edge": "#3a1408",
+   "glow": "#ff7a1c",
+   "trail": "#e23a12",
+   "spark": "#ffe07a"
+  },
+  "cold": {
+   "core": "#f2feff",
+   "main": "#3cc8ff",
+   "edge": "#0a1c3a",
+   "glow": "#2ab4ff",
+   "trail": "#2a86e0",
+   "spark": "#d8f8ff"
+  },
+  "lightning": {
+   "core": "#fffbe6",
+   "main": "#b08cff",
+   "edge": "#1e1440",
+   "glow": "#a070ff",
+   "trail": "#8a6cf0",
+   "spark": "#ffe27a"
+  },
+  "poison": {
+   "core": "#f0ff8a",
+   "main": "#3ccf2a",
+   "edge": "#0c2208",
+   "glow": "#6ee82a",
+   "trail": "#3aa824",
+   "spark": "#e2ff6a"
+  },
+  "phys": {
+   "core": "#fffaf0",
+   "main": "#b4bcc8",
+   "edge": "#14161a",
+   "glow": "#d8c8a8",
+   "trail": "#6a6e78",
+   "spark": "#ffd27a"
+  }
  }
 }

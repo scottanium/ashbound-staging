@@ -343,7 +343,15 @@
         "type": "ember_tithe",
         "name": "Ember Tithe"
       },
-      "v91z": "Scott pt1636u: the life-cost Ashen unique (skills cost 10% of current life, no Focus, can't kill). Mechanic in js/ab-ttpc.js (rules.items.ashen_ember_tithe in data/uniques-ttpc120.json). Stats copy the Senn's Last Count belt band. No new art: art reuses Deferred Coil's (data/awaken-art.json). Name is a placeholder for Koto."
+      "v91z": "Scott pt1636u: the life-cost Ashen unique (skills cost 10% of current life, no Focus, can't kill). Mechanic in js/ab-ttpc.js (rules.items.ashen_ember_tithe in data/uniques-ttpc120.json). Stats copy the Senn's Last Count belt band. No new art: art reuses Deferred Coil's (data/awaken-art.json). Name is a placeholder for Koto.",
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 60,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_senns_measure",
@@ -4316,6 +4324,33 @@
       "scale": [],
       "text": "Skill hits deal up to {pct}% more damage the lower your Focus is; the full bonus at empty Focus.",
       "kotoPolish": true
+    },
+    {
+      "id": "gale_woven",
+      "name": "Gale-Woven",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Attack generators fire while you move, without stopping you.",
+      "flash": "#2ee68a",
+      "chaseMoveWhile": "moveWhileAttacking"
+    },
+    {
+      "id": "quicksilver_flow",
+      "name": "Quicksilver Flow",
+      "trigger": "passive",
+      "scale": [],
+      "text": "Spell generators fire while you move, without stopping you.",
+      "flash": "#3ad8ff",
+      "chaseMoveWhile": "moveWhileCasting"
+    },
+    {
+      "id": "unbroken_stride",
+      "name": "Unbroken Stride",
+      "trigger": "passive",
+      "scale": [],
+      "text": "All generators (attacks and spells) fire while you move, without stopping you.",
+      "flash": "#ffc83d",
+      "chaseMoveWhile": "moveWhileCastingAll"
     }
   ],
   "slotEffectPct": {
@@ -4442,7 +4477,16 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "nth_strike",
+        "every": 5,
+        "damage": 28,
+        "element": "cold",
+        "chains": 1,
+        "radius": 2.2
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_coalcheek_ring",
@@ -4502,7 +4546,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "life_on_hit",
+        "heal": 8
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_turnabout_band",
@@ -4552,7 +4601,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "crit_ignite",
+        "damage": 26
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_answered_rim",
@@ -4603,7 +4657,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "thorns_nova",
+        "damage": 26,
+        "element": "phys",
+        "radius": 1.4
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_borrowed_cup",
@@ -4654,7 +4715,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 12,
+        "absorbMax": 40,
+        "duration": 6
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_many_hands",
@@ -4705,7 +4773,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 22
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_spoken_grip",
@@ -4718,7 +4791,7 @@
         "castSpeed": 14,
         "cooldownReduction": 6,
         "energy": 8,
-        "fireDamagePercent": 10
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "castSpeed": [
@@ -4733,9 +4806,9 @@
           6,
           10
         ],
-        "fireDamagePercent": [
-          8,
-          12
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Stitched with the first word of every skill its owner ever cast.",
@@ -4755,7 +4828,13 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 20
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques.",
+      "elemNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): not Fire-themed, so +10% Fire Damage became universal +12% Elemental Damage (10-14)."
     },
     {
       "id": "ashen_plain_hand",
@@ -4805,7 +4884,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "execute",
+        "hpPct": 30,
+        "damage": 30,
+        "element": "phys"
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_road_warm",
@@ -4855,7 +4941,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "haste_on_kill",
+        "move": 18,
+        "ias": 14,
+        "duration": 3
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_unstruck_hour",
@@ -4907,7 +5000,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "freeze_attackers",
+        "duration": 2
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_flask_oath",
@@ -4958,7 +5056,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "life_on_kill",
+        "heal": 28
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_borrowed_second",
@@ -5008,7 +5111,15 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "hit_burst",
+        "chance": 25,
+        "damage": 24,
+        "element": "fire",
+        "radius": 1.2
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_packed_kiln",
@@ -5059,7 +5170,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 22,
+        "element": "fire",
+        "radius": 1.8
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "id": "ashen_low_cup",
@@ -5105,7 +5223,15 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 56,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
     },
     {
       "qlvl": 50,
@@ -5229,6 +5355,954 @@
         "absorbMax": 28,
         "duration": 6
       }
+    },
+    {
+      "id": "ashen_rimebound_grip",
+      "name": "The Rimebound Grip",
+      "baseId": "wrap_gloves",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "gloves",
+      "mods": {
+        "castSpeed": 14,
+        "cooldownReduction": 6,
+        "energy": 8,
+        "coldDamagePercent": 22
+      },
+      "ranges": {
+        "castSpeed": [
+          11,
+          17
+        ],
+        "cooldownReduction": [
+          5,
+          7
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "coldDamagePercent": [
+          18,
+          26
+        ]
+      },
+      "flavor": "Frost creeps along the stitching and never melts, even beside the kiln.",
+      "forBuilds": "cold casters (Tide, Bell)",
+      "effect": {
+        "type": "ashen_frost_on_hit",
+        "duration": 2,
+        "damage": 18,
+        "radius": 1.8,
+        "cooldown": 1.5
+      },
+      "capstone": {
+        "type": "nth_strike",
+        "every": 5,
+        "damage": 30,
+        "element": "cold",
+        "chains": 1,
+        "radius": 2.2
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): Ashen caster gloves themed to one element (+18-26% single-element damage, higher than the universal +10-14% on The Spoken Grip); elemLocked. Name is a placeholder for Koto. Art: ashen redraw of the base gloves (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_pealbound_grip",
+      "name": "The Pealbound Grip",
+      "baseId": "scale_gloves",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "gloves",
+      "mods": {
+        "castSpeed": 16,
+        "energy": 8,
+        "manaRegen": 2.6,
+        "lightningDamagePercent": 22
+      },
+      "ranges": {
+        "castSpeed": [
+          13,
+          19
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "manaRegen": [
+          2.1,
+          3.1
+        ],
+        "lightningDamagePercent": [
+          18,
+          26
+        ]
+      },
+      "flavor": "Copper thread runs knuckle to knuckle, and every cast rings it.",
+      "forBuilds": "lightning casters (Bell, Hymn)",
+      "effect": {
+        "type": "ashen_nth_strike",
+        "every": 5,
+        "damage": 28,
+        "element": "light",
+        "chains": 2,
+        "radius": 2,
+        "cdCut": 0.5,
+        "manaGain": 5
+      },
+      "capstone": {
+        "type": "hit_burst",
+        "chance": 22,
+        "damage": 30,
+        "element": "light",
+        "radius": 1.3
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): Ashen caster gloves themed to one element (+18-26% single-element damage, higher than the universal +10-14% on The Spoken Grip); elemLocked. Name is a placeholder for Koto. Art: ashen redraw of the base gloves (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_emberglass_band",
+      "name": "The Emberglass Band",
+      "baseId": "copper_ring",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "castSpeed": 12,
+        "elementalDamagePercent": 12,
+        "energy": 8,
+        "cooldownReduction": 6
+      },
+      "ranges": {
+        "castSpeed": [
+          10,
+          14
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "cooldownReduction": [
+          5,
+          7
+        ]
+      },
+      "flavor": "A ring of kiln glass that hums a half-beat ahead of every spell.",
+      "forBuilds": "casters of any element (Ember, Tide, Bell, Hymn)",
+      "effect": {
+        "type": "spoken_grip"
+      },
+      "capstone": {
+        "type": "ashen_mana_on_kill",
+        "mana": 18,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen universal caster ring unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Not element-themed, so universal +% Elemental Damage (10-14)."
+    },
+    {
+      "id": "ashen_peal_signet",
+      "name": "The Peal Signet",
+      "baseId": "silver_signet",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "castSpeed": 14,
+        "lightningDamagePercent": 22,
+        "energy": 8,
+        "manaRegen": 2.6
+      },
+      "ranges": {
+        "castSpeed": [
+          11,
+          17
+        ],
+        "lightningDamagePercent": [
+          18,
+          26
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "manaRegen": [
+          2.1,
+          3.1
+        ]
+      },
+      "flavor": "Struck like a bell, it rings in the bones of whoever wears it.",
+      "forBuilds": "lightning casters (Bell, Hymn)",
+      "effect": {
+        "type": "ashen_nth_strike",
+        "every": 5,
+        "damage": 28,
+        "element": "light",
+        "chains": 2,
+        "radius": 2,
+        "cdCut": 0.5,
+        "manaGain": 5
+      },
+      "capstone": {
+        "type": "hit_burst",
+        "chance": 22,
+        "damage": 30,
+        "element": "light",
+        "radius": 1.3
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen Lightning caster ring unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Lightning-themed: +18-26% Lightning Damage (higher than universal +10-14%); elemLocked."
+    },
+    {
+      "id": "ashen_chorus_band",
+      "name": "The Chorus Band",
+      "baseId": "pewter_band",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "minionDamagePercent": 24,
+        "minionLife": 40,
+        "maxMinions": 1,
+        "manaRegen": 2.6
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          20,
+          28
+        ],
+        "minionLife": [
+          34,
+          46
+        ],
+        "manaRegen": [
+          2.1,
+          3.1
+        ]
+      },
+      "flavor": "Three thin bands braided as one, each tuned to a different voice.",
+      "forBuilds": "summoners (Call, Bond)",
+      "effect": {
+        "type": "ashen_rally_extend",
+        "extraDur": 2.2,
+        "extraDmgPct": 18,
+        "extraApsPct": 15,
+        "fcr": 12,
+        "duration": 4
+      },
+      "capstone": {
+        "type": "many_hands",
+        "radius": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen summoner ring unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_kilnstep_slippers",
+      "name": "The Kilnstep Slippers",
+      "baseId": "trail_boots",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "boots",
+      "mods": {
+        "moveSpeed": 30,
+        "castSpeed": 12,
+        "elementalDamagePercent": 12,
+        "energy": 8
+      },
+      "ranges": {
+        "moveSpeed": [
+          25,
+          35
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
+        ],
+        "energy": [
+          6,
+          10
+        ]
+      },
+      "flavor": "Light as warm ash, and just as quick to lift.",
+      "forBuilds": "mobile casters of any element",
+      "effect": {
+        "type": "road_warm"
+      },
+      "capstone": {
+        "type": "ashen_haste_on_kill",
+        "move": 22,
+        "ias": 15,
+        "fcr": 12,
+        "duration": 3,
+        "cdCut": 0.5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen universal caster boots unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Not element-themed, so universal +% Elemental Damage (10-14)."
+    },
+    {
+      "id": "ashen_herd_treads",
+      "name": "The Herd Treads",
+      "baseId": "kiln_boots",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "boots",
+      "mods": {
+        "moveSpeed": 28,
+        "minionDamagePercent": 22,
+        "minionLife": 36,
+        "allResist": 12
+      },
+      "ranges": {
+        "moveSpeed": [
+          24,
+          32
+        ],
+        "minionDamagePercent": [
+          18,
+          26
+        ],
+        "minionLife": [
+          30,
+          42
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Worn thin by a hundred small feet following close behind.",
+      "forBuilds": "summoners (Call, Bond)",
+      "effect": {
+        "type": "many_hands",
+        "radius": 5
+      },
+      "capstone": {
+        "type": "ashen_life_on_kill",
+        "heal": 26,
+        "manaPct": 6,
+        "dr": 10,
+        "duration": 4
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen summoner boots unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_glassloom_coat",
+      "name": "The Glassloom Coat",
+      "baseId": "hide_coat",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "armor",
+      "mods": {
+        "energy": 8,
+        "castSpeed": 12,
+        "elementalDamagePercent": 14,
+        "allResist": 12,
+        "life": 40
+      },
+      "ranges": {
+        "energy": [
+          6,
+          10
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "elementalDamagePercent": [
+          12,
+          16
+        ],
+        "allResist": [
+          10,
+          14
+        ],
+        "life": [
+          34,
+          46
+        ]
+      },
+      "flavor": "Woven from spun glass thread that drinks in every kind of spell.",
+      "forBuilds": "casters of any element (Ember, Tide, Bell, Hymn)",
+      "effect": {
+        "type": "low_cup"
+      },
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 12,
+        "absorbMax": 40,
+        "duration": 6
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen universal caster armor unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Not element-themed, so universal +% Elemental Damage (12-16)."
+    },
+    {
+      "id": "ashen_shepherd_locket",
+      "name": "The Shepherd's Locket",
+      "baseId": "silver_locket",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "amulet",
+      "mods": {
+        "maxMinions": 1,
+        "minionDamagePercent": 22,
+        "minionLife": 40,
+        "allSkills": 1
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          18,
+          26
+        ],
+        "minionLife": [
+          34,
+          46
+        ]
+      },
+      "flavor": "Holds a lock of ash-white wool from the first flock ever called.",
+      "forBuilds": "summoners (Call, Bond)",
+      "effect": {
+        "type": "ashen_pyre_zombie",
+        "damage": 38,
+        "radius": 2.4,
+        "speedPct": 55,
+        "manaGain": 8,
+        "cdCut": 0.6
+      },
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 20
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen summoner amulet unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_braided_cuffs",
+      "name": "The Braided Cuffs",
+      "baseId": "wrap_gloves",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "gloves",
+      "mods": {
+        "minionDamagePercent": 22,
+        "minionLife": 36,
+        "castSpeed": 12,
+        "energy": 8
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          18,
+          26
+        ],
+        "minionLife": [
+          30,
+          42
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "energy": [
+          6,
+          10
+        ]
+      },
+      "flavor": "Braided cords wind from wrist to knuckle, one strand for each servant.",
+      "forBuilds": "summoners (Call, Bond)",
+      "effect": {
+        "type": "many_hands",
+        "radius": 5
+      },
+      "capstone": {
+        "type": "ashen_mana_on_kill",
+        "mana": 18,
+        "fcr": 12,
+        "crit": 6,
+        "duration": 4
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen summoner gloves unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_flock_crown",
+      "name": "The Flock Crown",
+      "baseId": "salt_cap",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "helm",
+      "mods": {
+        "maxMinions": 1,
+        "minionDamagePercent": 22,
+        "minionLife": 40,
+        "allResist": 12
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          18,
+          26
+        ],
+        "minionLife": [
+          34,
+          46
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "A circlet of small bells; every servant turns its head when one rings.",
+      "forBuilds": "summoners (Call, Bond)",
+      "effect": {
+        "type": "ashen_rally_extend",
+        "extraDur": 2.2,
+        "extraDmgPct": 18,
+        "extraApsPct": 15,
+        "fcr": 12,
+        "duration": 4
+      },
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 52,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen summoner helm unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_bellglass_circlet",
+      "name": "The Bellglass Circlet",
+      "baseId": "cloth_hood",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "helm",
+      "mods": {
+        "castSpeed": 14,
+        "lightningDamagePercent": 22,
+        "energy": 8,
+        "cooldownReduction": 6
+      },
+      "ranges": {
+        "castSpeed": [
+          11,
+          17
+        ],
+        "lightningDamagePercent": [
+          18,
+          26
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "cooldownReduction": [
+          5,
+          7
+        ]
+      },
+      "flavor": "Thin glass beads chime along the brow with every spark cast.",
+      "forBuilds": "lightning casters (Bell, Hymn)",
+      "effect": {
+        "type": "spoken_grip"
+      },
+      "capstone": {
+        "type": "ashen_nth_strike",
+        "every": 5,
+        "damage": 30,
+        "element": "light",
+        "chains": 2,
+        "radius": 2.2,
+        "cdCut": 0.5,
+        "manaGain": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen Lightning caster helm unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Lightning-themed: +18-26% Lightning Damage (higher than universal +12-16% on armor/helm); elemLocked."
+    },
+    {
+      "id": "ashen_tether_sash",
+      "name": "The Tether Sash",
+      "baseId": "rope_belt",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "belt",
+      "mods": {
+        "minionDamagePercent": 20,
+        "cooldownReduction": 7,
+        "manaRegen": 2.6,
+        "life": 38,
+        "allResist": 10
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          17,
+          23
+        ],
+        "cooldownReduction": [
+          6,
+          8
+        ],
+        "manaRegen": [
+          2.1,
+          3.1
+        ],
+        "life": [
+          32,
+          44
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Knotted with a loop for every servant that ever answered.",
+      "forBuilds": "summoners and cooldown casters",
+      "effect": {
+        "type": "borrowed_second"
+      },
+      "capstone": {
+        "type": "many_hands",
+        "radius": 5
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen summoner/caster belt unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_gale_woven_treads",
+      "name": "The Gale-Woven Treads",
+      "baseId": "trail_boots",
+      "slot": "boots",
+      "mods": {
+        "moveSpeed": 30,
+        "attackSpeed": 12,
+        "life": 30,
+        "defense": 28
+      },
+      "ranges": {
+        "moveSpeed": [
+          25,
+          35
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "life": [
+          25,
+          35
+        ],
+        "defense": [
+          24,
+          32
+        ]
+      },
+      "flavor": "Woven from a gale that never once stopped to catch its breath.",
+      "forBuilds": "mobile attack builds (melee, bows)",
+      "effect": {
+        "type": "gale_woven"
+      },
+      "moveWhileFlag": "moveWhileAttacking",
+      "capstone": {
+        "type": "haste_on_kill",
+        "move": 16,
+        "ias": 12,
+        "duration": 3
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-MoveWhileCastingChase (Scott t2077u): chase Ashen unique whose signature lets generators fire without the generator movement stop (js/ab-anim.js castStop reads sheet.moveWhile*). Normal Ashen drop gate (monster level >= 45, late zones or any rift). Custom vibrant awaken art (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_quicksilver_signet",
+      "name": "The Quicksilver Signet",
+      "baseId": "silver_signet",
+      "slot": "ring",
+      "mods": {
+        "castSpeed": 14,
+        "moveSpeed": 20,
+        "energy": 10,
+        "allResist": 12
+      },
+      "ranges": {
+        "castSpeed": [
+          11,
+          17
+        ],
+        "moveSpeed": [
+          16,
+          24
+        ],
+        "energy": [
+          8,
+          12
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "The metal runs like water and never waits for the hand that wears it.",
+      "forBuilds": "mobile casters of any element",
+      "effect": {
+        "type": "quicksilver_flow"
+      },
+      "moveWhileFlag": "moveWhileCasting",
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 16
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-MoveWhileCastingChase (Scott t2077u): chase Ashen unique whose signature lets generators fire without the generator movement stop (js/ab-anim.js castStop reads sheet.moveWhile*). Normal Ashen drop gate (monster level >= 45, late zones or any rift). Custom vibrant awaken art (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_unbroken_stride",
+      "name": "The Unbroken Stride",
+      "baseId": "silver_locket",
+      "slot": "amulet",
+      "mods": {
+        "moveSpeed": 22,
+        "allResist": 14,
+        "allSkills": 1,
+        "life": 30
+      },
+      "ranges": {
+        "moveSpeed": [
+          18,
+          26
+        ],
+        "allResist": [
+          12,
+          16
+        ],
+        "life": [
+          25,
+          35
+        ]
+      },
+      "flavor": "Every step carries the last, and nothing along the way breaks it.",
+      "forBuilds": "mobile builds of every class (attacks and spells)",
+      "effect": {
+        "type": "unbroken_stride"
+      },
+      "moveWhileFlag": "moveWhileCastingAll",
+      "capstone": {
+        "type": "life_on_kill",
+        "heal": 18
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "v94c N-MoveWhileCastingChase (Scott t2077u): chase Ashen unique whose signature lets generators fire without the generator movement stop (js/ab-anim.js castStop reads sheet.moveWhile*). Normal Ashen drop gate (monster level >= 45, late zones or any rift). Custom vibrant awaken art (assets/awaken/<id>-awake-0.png)."
     }
   ],
   "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",
@@ -5424,7 +6498,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "life_on_hit",
+        "heal": 8
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_lone_quarry",
@@ -5485,7 +6564,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "execute",
+        "hpPct": 30,
+        "damage": 30,
+        "element": "cold"
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_untouched_prey",
@@ -5537,7 +6623,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "crit_ignite",
+        "damage": 26
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_opening_shot",
@@ -5588,7 +6679,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "haste_on_kill",
+        "move": 16,
+        "ias": 16,
+        "duration": 3
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_kilns_measure",
@@ -5648,7 +6746,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "ward_on_hit",
+        "absorb": 12,
+        "absorbMax": 40,
+        "duration": 6
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_unbroken_kiln",
@@ -5700,7 +6805,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "life_on_kill",
+        "heal": 28
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_empty_row",
@@ -5751,7 +6861,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "kill_explode",
+        "damage": 22,
+        "element": "fire",
+        "radius": 1.8
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_closing_ring",
@@ -5803,7 +6920,14 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "thorns_nova",
+        "damage": 26,
+        "element": "phys",
+        "radius": 1.4
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_traded_cut",
@@ -5855,7 +6979,15 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 56,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_back_cut",
@@ -5907,7 +7039,15 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "hit_burst",
+        "chance": 25,
+        "damage": 24,
+        "element": "phys",
+        "radius": 1.2
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "id": "ashen_full_cup",
@@ -5967,7 +7107,12 @@
         "first_kiln"
       ],
       "craftable": false,
-      "cubable": false
+      "cubable": false,
+      "capstone": {
+        "type": "mana_on_kill",
+        "mana": 22
+      },
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone follow-through: the 11 Ashen-only weapon uniques also had only 1 signature; given a second Mythical capstone so every Ashen unique has 2 unique passives."
     },
     {
       "qlvl": 50,

@@ -757,6 +757,54 @@
   },
   "ashen_full_cup": {
    "0": "assets/awaken/ashen_full_cup-awake-0.png"
+  },
+  "ashen_rimebound_grip": {
+   "0": "assets/awaken/ashen_rimebound_grip-awake-0.png"
+  },
+  "ashen_pealbound_grip": {
+   "0": "assets/awaken/ashen_pealbound_grip-awake-0.png"
+  },
+  "ashen_emberglass_band": {
+   "0": "assets/awaken/ashen_emberglass_band-awake-0.png"
+  },
+  "ashen_peal_signet": {
+   "0": "assets/awaken/ashen_peal_signet-awake-0.png"
+  },
+  "ashen_chorus_band": {
+   "0": "assets/awaken/ashen_chorus_band-awake-0.png"
+  },
+  "ashen_kilnstep_slippers": {
+   "0": "assets/awaken/ashen_kilnstep_slippers-awake-0.png"
+  },
+  "ashen_herd_treads": {
+   "0": "assets/awaken/ashen_herd_treads-awake-0.png"
+  },
+  "ashen_glassloom_coat": {
+   "0": "assets/awaken/ashen_glassloom_coat-awake-0.png"
+  },
+  "ashen_shepherd_locket": {
+   "0": "assets/awaken/ashen_shepherd_locket-awake-0.png"
+  },
+  "ashen_braided_cuffs": {
+   "0": "assets/awaken/ashen_braided_cuffs-awake-0.png"
+  },
+  "ashen_flock_crown": {
+   "0": "assets/awaken/ashen_flock_crown-awake-0.png"
+  },
+  "ashen_bellglass_circlet": {
+   "0": "assets/awaken/ashen_bellglass_circlet-awake-0.png"
+  },
+  "ashen_tether_sash": {
+   "0": "assets/awaken/ashen_tether_sash-awake-0.png"
+  },
+  "ashen_gale_woven_treads": {
+   "0": "assets/awaken/ashen_gale_woven_treads-awake-0.png"
+  },
+  "ashen_quicksilver_signet": {
+   "0": "assets/awaken/ashen_quicksilver_signet-awake-0.png"
+  },
+  "ashen_unbroken_stride": {
+   "0": "assets/awaken/ashen_unbroken_stride-awake-0.png"
   }
  },
  "ashenUseOriginal": false,

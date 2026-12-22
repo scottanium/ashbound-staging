@@ -11,15 +11,15 @@
     "fire": {
       "base": "#140804",
       "baseAlpha": 0.42,
-      "rim": "#ff7a2a",
+      "rim": "#ff8a22",
       "rimAlpha": 0.7,
       "r": 0.57,
       "cracks": 5
     },
     "cold": {
-      "base": "#c8e6ff",
+      "base": "#bfeeff",
       "baseAlpha": 0.22,
-      "rim": "#9fd8ff",
+      "rim": "#4fd0ff",
       "rimAlpha": 0.65,
       "r": 0.59,
       "cracks": 6
@@ -27,7 +27,7 @@
     "poison": {
       "base": "#1a3a10",
       "baseAlpha": 0.38,
-      "rim": "#8be04a",
+      "rim": "#8cff3a",
       "rimAlpha": 0.5,
       "r": 0.54,
       "cracks": 0
@@ -35,7 +35,7 @@
     "holy": {
       "base": "#3a3018",
       "baseAlpha": 0.25,
-      "rim": "#ffe9a8",
+      "rim": "#ffe070",
       "rimAlpha": 0.7,
       "r": 0.54,
       "cracks": 4
@@ -43,7 +43,7 @@
     "phys": {
       "base": "#0c0806",
       "baseAlpha": 0.3,
-      "rim": "#e8d2b0",
+      "rim": "#ffdca0",
       "rimAlpha": 0.35,
       "r": 0.43,
       "cracks": 4

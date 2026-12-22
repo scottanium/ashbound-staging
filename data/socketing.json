@@ -108,7 +108,7 @@
     "dropZeroLines": true
   },
   "runewords": {
-    "about": "v94a TTPC-111 D4-style runewords: runewords form in ANY socketed item rarity (Common through Fabled, Set, or Unique) with matching slot and exact socket count. Jewelry and Mythicals cap at 1 socket (hold gems and single runes).",
+    "about": "v94a TTPC-111 D4-style runewords: runewords form in ANY socketed item rarity (Common through Fabled, Set, or Unique) with matching slot and exact socket count. Jewelry caps at 1 socket. v94c: Mythicals have no 1-socket cap.",
     "normalOnly": false
   },
   "jewelrySlots": [

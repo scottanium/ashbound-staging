@@ -6,7 +6,7 @@
     "max": 1
   },
   "temper": {
-    "about": "v84y Temper (TTPC-80). temperMax = base[rank] + round(ilvl * perIlvl) + a stable jitter of -jitter..+jitter from the item's id; temper starts full. Uniques and set pieces have none. On a successful Rank Up the item also gains crafting.rankUp.temperGain (js/ab-forge.js). version stamps the formula so old saves top up (spent Temper is kept; never reduced). Names are Koto's; labels were changed so empty Temper is Spent, never Set.",
+    "about": "v84y Temper (TTPC-80). temperMax = base[rank] + round(ilvl * perIlvl) + a stable jitter of -jitter..+jitter from the item's id; temper starts full. v94c: uniques and set pieces get Temper too, by their display rank (same table and roll). On a successful Rank Up the item also gains crafting.rankUp.temperGain (js/ab-forge.js). version stamps the formula so old saves top up (spent Temper is kept; never reduced). Names are Koto's; labels were changed so empty Temper is Spent, never Set.",
     "version": 2,
     "name": "Temper",
     "spentLabel": "Spent",
@@ -4609,7 +4609,9 @@
       "name": "of Breath",
       "mods": {
         "mana": 10
-      }
+      },
+      "retired": true,
+      "retiredNote": "v94c (Scott Dec 22, t2042u): flat +Focus is out of the charm affix pool, matching the v94a retired vivid / of_the_owl gear affixes. The row stays here so saved charms that already rolled it keep their name and numbers; retired:true stops it rolling on new charm drops, Cube-pressed charms and Test Vendor charms."
     },
     {
       "id": "aim",
