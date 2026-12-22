@@ -96,6 +96,7 @@
   function setRows(sid, slot) {
     var l = (B && B.sets) || [], out = [], i, sl;
     for (i = 0; i < l.length; i++) {
+      if (l[i] && l[i].legacy) continue; /* v94c N-TestVendorHideLegacySetWeapons: retired legacy set pieces never listed */
       if (sid && (l[i].setId || l[i].set) !== sid) continue;
       sl = baseSlot(l[i].baseId) || l[i].slot || "";
       if (slot && sl !== slot) continue;
@@ -108,6 +109,7 @@
     var l = (B && B.sets) || [], i, sid;
     for (i = 0; i < l.length; i++) {
       sid = l[i] && (l[i].setId || l[i].set);
+      if (l[i] && l[i].legacy) continue;
       if (!sid || seen[sid]) continue;
       seen[sid] = 1;
       out.push({ id: sid, name: (names[sid] && names[sid].name) || l[i].setName || sid.replace(/_/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }) });

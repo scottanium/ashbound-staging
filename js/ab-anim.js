@@ -135,6 +135,24 @@
     var ph0 = B.phase != null ? B.phase : 0.4;
     return -amp * 0.5 * (1 + Math.cos(2 * TAU * (phase - ph0)));
   }
+  /* v94c N-FlowyMoveAnims (Scott t2079u/t2080u): hero-only longer, calmer stride. Returns the cycle length in tiles the
+     hero's walk / run phase advances over (data/anim.json locomotion.stride). Visual only: movement speed is never touched. */
+  /* The soft cap needs the hero's real speed in tiles per GAME second. mot.speed is distance / wall-clock frame time, which drifts
+     from game speed whenever frames are slow or the game clock is scaled, so use the hero's own velocity (vx, vy: tiles per game second). */
+  function strideSpeed(ent, mot, pl, speed) {
+    if (pl && ent && isFinite(ent.vx) && isFinite(ent.vy)) return Math.hypot(ent.vx, ent.vy);
+    return speed;
+  }
+  function strideCy(cy, pl, speed) {
+    var ST = L().stride; if (!pl || !ST || ST.on === false) return cy;
+    var m = ST.cycleMul > 0 ? ST.cycleMul : 1, SC = ST.softCap;
+    if (SC && SC.refSpeed > 0 && speed > SC.refSpeed) {
+      var ex = 1 + (SC.k != null ? SC.k : 0.4) * (speed / SC.refSpeed - 1);
+      m *= Math.min(SC.maxMul != null ? SC.maxMul : 1.45, ex);
+    }
+    stats.strideMul = m;
+    return cy * m;
+  }
   /* facing: exponential approach with a turn-rate cap per second, so the sprite turns through the in-between directions */
   function faceFor(S, pl, face, strike) {
     var F = L().face; if (!F || F.on === false || face == null || !isFinite(face)) return face;
@@ -202,6 +220,7 @@
       PLANT_OFF = false;
     }   /* v93q1 attack plant: a new attack re-arms the plant after a dodge */
     rootStart(pl, id);
+    if (behavior === "dash") castStopCancel(pl, "dash"); else castStopStart(pl, id, behavior);   /* v94c N-GeneratorCastStop */
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return;
     var ex = A.exempt || []; if (id && ex.indexOf(id) >= 0) return;
     var v = A.perSkill && id != null ? A.perSkill[id] : null;
@@ -301,6 +320,94 @@
     return Math.min(pm, 1 - (1 - c.mul) * f);
   }
   function commitCancel(pl) { if (CM && pl) CM.delete(pl); PLANT_OFF = true; }   /* v93q1: a dodge also lifts the attack plant until the next attack */
+
+  /* v94c N-GeneratorCastStop (Scott t2075u): every generator cast (the big button: any class's generator, and plain Strike when no generator is
+     learned) plants the hero's feet for a brief moment, so holding move while firing no longer kites at full speed.
+     Duration = baseSec / speed factor, never below minSec:
+       attack generators (usesWeapon: Searing Brand, Salt Cut, Red Line, Open Vein, plain Strike) -> factor = Attack Speed multiplier
+         = sheet.aps / weapon aps (1 + IAS/100 before the aps clamps);
+       spell generators (Cinder Spark, Iron Call, Fracture Whistle, Reed Bolt, Binding Shard, Thorn Snare, Needle, Mark the Quarry,
+         Bell Note, The Swell, Draining Toll) -> factor = 1 + FCR/100.
+     While it runs the hero does not move (index.html Cl asks castStopHolds); the stick still turns / aims the hero and held input is kept,
+     so movement resumes on its own when the stop ends. A dodge (ABCombat.dodge) or any dash / movement skill ends it at once.
+     Future hook for N-MoveWhileCastingChase (t2077u): sheet.moveWhileAttacking (attack generators) / sheet.moveWhileCasting (spell generators),
+     or sheet.moveWhileCastingAll for both, skip the stop. Also read from player.* and sheet.mods.*.
+     Numbers: data/anim.json locomotion.castStop. Timed on the anim clock (pauses with hitstop, like the swing). */
+  var CS = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  var csStats = { starts: 0, bypass: 0, cancels: {}, last: null };
+  function csCfg() { var A = L().castStop; return A && A.on !== false ? A : null; }
+  function csDef(id) {
+    try { if (root.ABTree && ABTree.skillDef) { var d = ABTree.skillDef(id); if (d) return d; } } catch (e) {}
+    var L2 = root.ASHBOUND_DATA && root.ASHBOUND_DATA.skills;
+    if (Array.isArray(L2)) for (var i = 0; i < L2.length; i++) if (L2[i] && L2[i].id === id) return L2[i];
+    return null;
+  }
+  function csIsGen(id, A) {
+    if (id === "basic" || id === "basic_ranged") return A.includeStrike !== false;
+    try { return !!(root.ABGen && ABGen.isGen && ABGen.isGen(id)); } catch (e) { return false; }
+  }
+  function csSpell(id, def) {
+    if (id === "basic" || id === "basic_ranged") return false;
+    if (!def) return true;
+    if (def.usesWeapon) return false;
+    return def.damageKind !== "attack";
+  }
+  function csFlag(pl, names) {
+    var g = game(), sh = g && g.player === pl ? g.sheet : null;
+    for (var i = 0; i < names.length; i++) {
+      var n = names[i];
+      if (pl && pl[n]) return true;
+      if (sh && (sh[n] || (sh.mods && sh.mods[n]))) return true;
+    }
+    return false;
+  }
+  function csBypass(pl, spell) { return csFlag(pl, [spell ? "moveWhileCasting" : "moveWhileAttacking", "moveWhileCastingAll"]); }
+  function csDuration(pl, id, spell, A) {
+    var g = game(), sh = (g && g.sheet) || {}, base = A.baseSec != null ? +A.baseSec : 0.2, floor = A.minSec != null ? +A.minSec : 0.07, f = 1;
+    if (spell) f = 1 + Math.max(0, +sh.fcr || 0) / 100;
+    else {
+      var w = sh.weapon && +sh.weapon.aps > 0 ? +sh.weapon.aps : 1.15;
+      var TU = root.AB_TUNE || (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {}, gm = +TU.playerApsMul > 0 ? +TU.playerApsMul : 1;   /* global tune multiplier is not IAS */
+      f = +sh.aps > 0 ? +sh.aps / w / gm : 1;
+    }
+    if (!(f > 0.05)) f = 0.05;
+    return { sec: Math.max(floor, base / f), factor: f, base: base, floor: floor };
+  }
+  function castStopStart(pl, id, behavior) {
+    var A = csCfg(); if (!A || !CS || !pl) return null;
+    if (!csIsGen(id, A)) return null;
+    var def = (id === "basic" || id === "basic_ranged") ? null : csDef(id);
+    var spell = csSpell(id, def);
+    if (csBypass(pl, spell)) { CS.delete(pl); csStats.bypass++; return null; }
+    var d = csDuration(pl, id, spell, A);
+    CS.set(pl, { t0: C, until: C + d.sec, sec: d.sec, id: id, spell: spell, factor: d.factor });
+    csStats.starts++; csStats.last = { id: id, spell: spell, sec: +d.sec.toFixed(4), factor: +d.factor.toFixed(4), at: +C.toFixed(3) };
+    return csStats.last;
+  }
+  function castStopCancel(pl, why) {
+    if (!CS || !pl) return false;
+    var r = CS.get(pl); if (!r) return false;
+    CS.delete(pl); if (C < r.until) { var k = why || "?"; csStats.cancels[k] = (csStats.cancels[k] || 0) + 1; }
+    return C < r.until;
+  }
+  function castStopLeft(pl) {
+    if (!CS || !pl) return 0;
+    var r = CS.get(pl); if (!r) return 0;
+    if (C >= r.until || pl.hp <= 0) { CS.delete(pl); return 0; }
+    if (csBypass(pl, r.spell)) { CS.delete(pl); return 0; }
+    return r.until - C;
+  }
+  function castStopHolds(pl) { return !!csCfg() && castStopLeft(pl) > 0; }
+  function castStopInfo(pl) {
+    var r = CS && pl && CS.get(pl), left = castStopLeft(pl);
+    return { active: left > 0, left: +left.toFixed(4), id: r ? r.id : null, spell: r ? r.spell : null, sec: r ? +r.sec.toFixed(4) : null,
+      stats: JSON.parse(JSON.stringify(csStats)), cfg: L().castStop || null };
+  }
+  function castStopDurationFor(id) {
+    var A = csCfg() || L().castStop || {}; var g = game();
+    var def = (id === "basic" || id === "basic_ranged") ? null : csDef(id), spell = csSpell(id, def);
+    var d = csDuration(g && g.player, id, spell, A); return { id: id, spell: spell, gen: csIsGen(id, A), sec: +d.sec.toFixed(4), factor: +d.factor.toFixed(4) };
+  }
   /* v90v: true while a commit with lockFacing (data/anim.json perSkill.<id>.lockFacing) is running. The stick then no longer re-aims the hero every frame,
      so a planted heavy (Iron Call) keeps facing the way it was cast instead of turning to the stick while the feet stay put. */
   function facingLocked(pl) { if (!CM || !pl) return false; var c = CM.get(pl); return !!(c && c.lock && C < c.until); }
@@ -380,6 +487,7 @@
       name = mode; loop = true;
       var dist = (mot && mot.dist) || 0, cy = cyc || 2, EC = c.enemy || {};
       if (!pl) cy *= (ent.defId && EC.cycleByDef && EC.cycleByDef[ent.defId]) || EC.cycleMul || 1;
+      cy = strideCy(cy, pl, strideSpeed(ent, mot, pl, speed));
       phase = ((dist / cy) % 1 + 1) % 1;
       footfall(ent, S, phase, pl, speed);
       var W = X[mode], ls = clamp(speed / (W.leanSpeed || 3), 0, 1);
@@ -420,12 +528,12 @@
         msG = { phase: phase, seq: seq, k: a ? clamp(ael / Math.max(1e-3, a.w + a.s + a.r), 0, 1) : (R.fxp != null ? R.fxp : 0) };   /* the strike pose, kept for the ghost read below */
         var GL = MSK.legs, inLegs = GL && GL.on !== false && msG.k >= (GL.win || [0.1, 0.9])[0] && msG.k <= (GL.win || [0.1, 0.9])[1];
         if (inLegs) {   /* blow window: keep the baked swing body, then lay the stepping run legs over its lower part (below) */
-          msLegs = { mode: gm, phase: ((((mot && mot.dist) || 0) / (cyc || 2)) % 1 + 1) % 1, from: GL.from != null ? GL.from : 0.58, mask: GL.mask || null };
+          msLegs = { mode: gm, phase: ((((mot && mot.dist) || 0) / strideCy(cyc || 2, pl, strideSpeed(ent, mot, pl, speed))) % 1 + 1) % 1, from: GL.from != null ? GL.from : 0.58, mask: GL.mask || null };
           xf = { bob: (xf && xf.bob) || 0, lean: ((xf && xf.lean) || 0) * (GL.xfScale != null ? GL.xfScale : 1), lunge: ((xf && xf.lunge) || 0) * (GL.xfScale != null ? GL.xfScale : 1), sq: ((xf && xf.sq) || 0) * (GL.xfScale != null ? GL.xfScale : 1) };
           stats.moveStrike = (stats.moveStrike || 0) + 1;
           if (MSK.faceTravel !== false && mot && mot.face != null && isFinite(mot.face)) msFace = mot.face;
         } else {
-        phase = ((((mot && mot.dist) || 0) / (cyc || 2)) % 1 + 1) % 1; mode = gm; loop = true; seq = null; out.trail = a ? out.trail : null;
+        phase = ((((mot && mot.dist) || 0) / strideCy(cyc || 2, pl, strideSpeed(ent, mot, pl, speed))) % 1 + 1) % 1; mode = gm; loop = true; seq = null; out.trail = a ? out.trail : null;
         xf = { bob: bobOf(phase, Wm, lsm), lean: Wm.lean * lsm + ((xf && xf.lean) || 0) * xs, lunge: ((xf && xf.lunge) || 0) * xs, sq: ((xf && xf.sq) || 0) * xs };
         stats.moveStrike = (stats.moveStrike || 0) + 1;
         if (MSK.faceTravel !== false && mot && mot.face != null && isFinite(mot.face)) msFace = mot.face;   /* a stepping body faces the way it travels; the blow's arc is still aimed by the logic facing */
@@ -657,7 +765,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, castStopStart: castStopStart, castStopCancel: castStopCancel, castStopLeft: castStopLeft, castStopHolds: castStopHolds, castStopInfo: castStopInfo, castStopDurationFor: castStopDurationFor, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

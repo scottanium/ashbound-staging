@@ -90,6 +90,14 @@
       if (AR.help) h.push('<p class="small muted">' + esc(AR.help) + "</p>");
     }
     h.push("</section>");
+    /* v94c N-ForgeCharmReroll (Scott t2066u/t2068u): quick charm reroller for staging playtests. */
+    var chN = ttCharms(p), dust = (p.craftMats && p.craftMats.charm_dust) || 0;
+    h.push('<section class="tt-card" data-tt-charms="1"><h3>Charms</h3>');
+    h.push('<p class="small muted">Reroll keeps each charm\'s size, rarity, item level and spot (free here). Charm Dust: ' + dust + ' \u00b7 charms: ' + chN.pouch.length + ' in pouch, ' + chN.bag.length + ' in pack.</p>');
+    h.push('<div class="row"><button class="btn" data-act="tt-charmdust">+100 Charm Dust</button><button class="btn" data-act="tt-rerollpouch">Reroll pouch charms</button></div>');
+    h.push('<button class="btn" data-act="tt-rerollbag">Reroll pack charms</button>');
+    /* v94c N-TestToolsAllRunes (Scott t2072u): 20 of every rune, stowed in Makings so the pack never floods. */
+    h.push('<button class="btn" data-act="tt-allrunes">+20 All Runes</button></section>');
     h.push('<section class="tt-card"><h3>Hero</h3>');
     h.push(row("Level (now " + p.level + (p.paragonLevel ? ", P" + p.paragonLevel : "") + ")", num("lvl", 1, B.maxLevel))); h.push('<button class="btn" data-act="tt-level">Set level now</button>');
     h.push('<div class="row"><button class="btn" data-act="tt-level50">Set level 50</button><button class="btn" data-act="tt-paragon10">+10 Paragon</button></div>');
@@ -111,6 +119,31 @@
     h.push('<button class="btn" data-act="tt-tp">Go</button></section>');
     h.push('<button class="btn" data-act="panel" data-panel="menu">Back to Menu</button></div>');
     return h.join("");
+  }
+  /* v94c N-ForgeCharmReroll: reroll charms in place with the game's charm roller, rarity pinned. */
+  function ttCharms(p) {
+    return { pouch: ((p.charms && p.charms.items) || []).filter(function (x) { return x && x.charm; }), bag: ((p.inventory && p.inventory.items) || []).filter(function (x) { return x && x.charm; }) };
+  }
+  function ttRerollCharm(it) {
+    if (!self.ABCharms || !ABCharms.roll) return false;
+    var ilvl = Math.max(1, it.ilvl || 1), rar = it.tier || it.rarity || "magic", size = it.charmSize, w = it.w, h = it.h;
+    ABCharms.roll(it, ilvl, Math.random, null, rar);
+    it.ilvl = ilvl; it.rarity = rar; it.tier = rar; if (size) it.charmSize = size; if (w) it.w = w; if (h) it.h = h;
+    return true;
+  }
+  /* v94c N-TestToolsAllRunes: add n of every rune to the stowed Makings counts (player.mats["rune:<id>"]),
+     keeping one prototype per rune (player.matsProto) so tapping a count puts a real rune back in the pack. */
+  function ttAllRunes(p, n) {
+    var runes = B.runes || [], added = 0, i, r, it, k;
+    if (!p.mats || typeof p.mats !== "object") p.mats = {};
+    if (!p.matsProto || typeof p.matsProto !== "object") p.matsProto = {};
+    for (i = 0; i < runes.length; i++) {
+      r = runes[i]; if (!r || !r.id) continue;
+      k = "rune:" + r.id;
+      if (!p.matsProto[k] && B.Oe) { it = B.Oe(r.id); if (it) { delete it.uid; delete it.x; delete it.y; p.matsProto[k] = it; } }
+      p.mats[k] = (p.mats[k] || 0) + n; added++;
+    }
+    return added;
   }
   function give(item) { return B.q(B.o.player.inventory, item) || B.q(B.o.player.stash, item); }
   function arCfg() { var f = ((self.ASHBOUND_DATA || {}).forge || {}).testKit; return (f && f.allRunewords) || {}; }
@@ -215,6 +248,12 @@
     return 0;
   }
   function applySetRank(it, tier, rng) {
+    var r = applySetRankCore(it, tier, rng);
+    /* v94c N-UniqueSetTemper: the picker can change the rank after the maker stamped Temper; restamp an untouched piece for its final rank */
+    if (r && self.ABLeData && ABLeData.restampFamTemper) ABLeData.restampFamTemper(r);
+    return r;
+  }
+  function applySetRankCore(it, tier, rng) {
     if (!it || !tier) return it;
     rng = rng || Math.random;
     it.spawnTier = tier;
@@ -349,6 +388,13 @@
     else if (e === "tt-skill") {
       if (typeof ABTree !== "undefined" && ABTree.active(p)) { p.tree.testBonus = (p.tree.testBonus || 0) + Math.max(1, S.pts | 0); B.se(); say("+" + (S.pts | 0) + " tree points (test)."); }
       else { p.skillPoints += Math.max(1, S.pts | 0); say("+" + (S.pts | 0) + " skill points."); }
+    }
+    else if (e === "tt-allrunes") { var nr = ttAllRunes(p, 20); say("+" + 20 + " of every rune (" + nr + " runes) stowed in Makings."); }
+    else if (e === "tt-charmdust") { if (self.ABAwaken && ABAwaken.addMat) ABAwaken.addMat(p, "charm_dust", 100); else { p.craftMats = p.craftMats || {}; p.craftMats.charm_dust = (p.craftMats.charm_dust || 0) + 100; } say("+100 Charm Dust."); }
+    else if (e === "tt-rerollpouch" || e === "tt-rerollbag") {
+      var cc = ttCharms(p), lst = e === "tt-rerollpouch" ? cc.pouch : cc.bag, done = 0;
+      lst.forEach(function (it) { if (ttRerollCharm(it)) done++; });
+      say(done ? ("Rerolled " + done + (e === "tt-rerollpouch" ? " pouch" : " pack") + (done === 1 ? " charm." : " charms.")) : (e === "tt-rerollpouch" ? "No charms in the pouch." : "No charms in the pack."));
     }
     else if (e === "tt-gold") { p.gold += Math.max(1, S.gold | 0); say("+" + (S.gold | 0) + " gold."); }
     else if (e === "tt-heal") { B.se(); p.hp = o.sheet.life; p.mana = o.sheet.mana; say("Healed."); }

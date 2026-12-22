@@ -1,0 +1,997 @@
+// v94b N-BossPhaseRework + N-VibrantColorPass: Data-driven multi-phase Act Boss encounters
+// & Colossal Mael Phase 3 (Belial-inspired) climax.
+// All tuning, thresholds, palettes, telegraph windows & damage scales live in data/boss-phases.json.
+(function (root) {
+  "use strict";
+
+  var TAU = Math.PI * 2;
+  var bossStates = new WeakMap(); // ent -> runtime encounter state
+  var activeSweeps = [];          // { x, y, boss, bossId, angle0, angle1, t, dur, range, width, damage, tickCd, hitCd, world, rgb }
+  var pendingSpawns = [];         // { delay, world, boss, fn }
+  var phaseBanner = null;         // { text, sub, rgb, hot, t, dur, world }
+  var host = { dealDamage: null, spawnAdd: null, randRange: null, moveEnt: null };
+
+  var STATS = {
+    phaseTransitions: 0,
+    attacksFired: 0,
+    colossalEntries: 0,
+    fistSlams: 0,
+    meteorBarrages: 0,
+    sweepsStarted: 0,
+    chimeHits: 0,
+    byBoss: {}
+  };
+
+  function attach(h) {
+    if (!h) return;
+    if (h.dealDamage) host.dealDamage = h.dealDamage;
+    if (h.spawnAdd) host.spawnAdd = h.spawnAdd;
+    if (h.randRange) host.randRange = h.randRange;
+    if (h.moveEnt) host.moveEnt = h.moveEnt;
+  }
+
+  function cfgFor(entOrId) {
+    var id = typeof entOrId === "string" ? entOrId : (entOrId && (entOrId.defId || entOrId.bossId));
+    if (!id) return null;
+    var bp = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases && root.ASHBOUND_DATA.bossPhases.bosses);
+    return (bp && bp[id]) || null;
+  }
+
+  function phaseOf(ent) {
+    if (root.ABBossFx && root.ABBossFx.phaseOf) return root.ABBossFx.phaseOf(ent);
+    if (!ent || !ent.maxHp) return 1;
+    var pct = Math.max(0, Math.min(1, (ent.hp || 0) / Math.max(1, ent.maxHp)));
+    var cfg = cfgFor(ent);
+    if (cfg && cfg.phases) {
+      for (var i = cfg.phases.length - 1; i >= 0; i--) {
+        if (i === 0) return cfg.phases[0].phase || 1;
+        if (pct <= cfg.phases[i - 1].minHpPct) return cfg.phases[i].phase || (i + 1);
+      }
+    }
+    return 1;
+  }
+
+  function baseDmg(ent, mul) {
+    var lo = ent.dmgMin || 18, hi = ent.dmgMax || 30;
+    var roll = host.randRange ? host.randRange(lo, hi) : (lo + Math.random() * (hi - lo));
+    return Math.max(4, Math.round(roll * (mul || 1)));
+  }
+
+  function dmgPacket(ent, mul, element) {
+    var amt = baseDmg(ent, mul);
+    var pk = {};
+    if (element === "fire") { pk.fire = Math.round(amt * 0.72); pk.phys = Math.round(amt * 0.28); }
+    else if (element === "cold") { pk.cold = Math.round(amt * 0.72); pk.phys = Math.round(amt * 0.28); }
+    else if (element === "poison") { pk.poison = Math.round(amt * 0.70); pk.phys = Math.round(amt * 0.30); }
+    else if (element === "light") { pk.light = Math.round(amt * 0.75); pk.phys = Math.round(amt * 0.25); }
+    else { pk.phys = amt; }
+    return pk;
+  }
+
+  function ensureState(ent, cfg) {
+    var bs = bossStates.get(ent);
+    if (!bs) {
+      bs = {
+        phase: 1,
+        cds: {},
+        summoned: {},
+        escortDone: false,
+        colossalIdx: 0,
+        slamVariant: 0,
+        sweepDir: 1,
+        cycleCd: 1.6,
+        chimeAngle: 0,
+        chimeHitCd: 0,
+        baseMove: ent.move || 2.0,
+        baseRadius: ent.radius || 1.0,
+        pose: { kind: "idle", t: 0, dur: 0, side: "both", targetX: 12, targetY: 9 }
+      };
+      bossStates.set(ent, bs);
+    }
+    return bs;
+  }
+
+  function showBanner(st, text, sub, cfg) {
+    if (!text) return;
+    var pal = (cfg && cfg.palette) || {};
+    phaseBanner = {
+      text: text,
+      sub: sub || "",
+      rgb: pal.primary || "255,42,75",
+      hot: pal.hot || "255,214,88",
+      t: 0,
+      dur: 2.6,
+      world: st && st.world
+    };
+  }
+
+  function addShake(st, amt) {
+    if (!st || !amt) return;
+    st.shake = Math.max(st.shake || 0, amt);
+  }
+
+  function applyDamage(st, target, pkt) {
+    if (!st || !target) return;
+    if (host.dealDamage) {
+      host.dealDamage(st, target, pkt);
+    } else if (root.ASHBOUND && root.ASHBOUND.dealDamage) {
+      root.ASHBOUND.dealDamage(st, target, pkt);
+    }
+  }
+
+  function spawnAdds(st, ent, spec) {
+    if (!spec || !st || !st.world || !host.spawnAdd) return;
+    var count = spec.count || 2;
+    for (var i = 0; i < count; i++) {
+      var a = (i / count) * TAU + 0.5;
+      host.spawnAdd(st, ent, spec.id, ent.x + Math.cos(a) * 1.8, ent.y + Math.sin(a) * 1.8);
+    }
+    if (spec.toast && st.toasts) {
+      st.toasts.push({ text: spec.toast, t: 2.4, kind: "bad" });
+    }
+  }
+
+  function enterPhase(st, ent, cfg, bs, newPhase) {
+    var pObj = (cfg.phases || []).find(function (p) { return p.phase === newPhase; });
+    bs.phase = newPhase;
+    ent.bossPhase = newPhase;
+    STATS.phaseTransitions++;
+    STATS.byBoss[cfg.id] = (STATS.byBoss[cfg.id] || 0) + 1;
+
+    if (pObj && pObj.moveMul && !pObj.colossal) {
+      ent.move = bs.baseMove * pObj.moveMul;
+    }
+    if (pObj && pObj.banner) {
+      showBanner(st, pObj.banner, pObj.sublabel || "", cfg);
+    }
+    if (pObj && pObj.toast && st.toasts) {
+      st.toasts.push({ text: pObj.toast, t: 2.8, kind: "bad" });
+    }
+    if (pObj && pObj.summonOnce && !bs.summoned[newPhase]) {
+      bs.summoned[newPhase] = true;
+      spawnAdds(st, ent, pObj.summonOnce);
+    }
+    if (root.ABBossFx && root.ABBossFx.checkPhase) {
+      root.ABBossFx.checkPhase(ent, st);
+    }
+    addShake(st, pObj && pObj.colossal ? 0.52 : 0.30);
+
+    // Phase 3 Colossal True Form (Mael, Belial-style)
+    if (pObj && pObj.colossal) {
+      ent.colossal = true;
+      ent.telegraph = null;
+      var anc = pObj.anchor || { x: 12.0, y: 4.2 };
+      ent.colossalAnchor = { x: anc.x, y: anc.y };
+      ent.x = anc.x;
+      ent.y = anc.y;
+      ent.radius = pObj.colossalRadius || 1.9;
+      ent.facing = Math.PI * 0.5;
+      bs.cycleCd = 1.1; // start first colossal attack promptly
+      bs.colossalIdx = 0;
+      bs.pose = { kind: "rise", t: 0, dur: 1.0, side: "both", targetX: anc.x, targetY: anc.y + 4 };
+      STATS.colossalEntries++;
+      // Ensure player is not stuck inside the colossal footprint
+      if (st.player) {
+        var dx = st.player.x - anc.x, dy = st.player.y - anc.y;
+        var dist = Math.hypot(dx, dy);
+        if (dist < ent.radius + 1.2) {
+          st.player.y = Math.max(st.player.y, anc.y + ent.radius + 1.5);
+        }
+      }
+      if (root.ABBossFx && root.ABBossFx.triggerShockwave) {
+        var th = root.ABBossFx.themeFor(ent);
+        root.ABBossFx.triggerShockwave(st, anc.x, anc.y, 6.2, 0.95, th, 3, true);
+        root.ABBossFx.spawnSparks(st, anc.x, anc.y, 32, th, 1.7);
+      }
+    }
+  }
+
+  // ---- Ability launchers ----
+  function fireAbility(st, ent, cfg, bs, abKey) {
+    var ab = cfg.abilities && cfg.abilities[abKey];
+    var p = st.player;
+    if (!ab || !p) return false;
+    var bossId = cfg.id;
+    var ang = Math.atan2(p.y - ent.y, p.x - ent.x);
+    ent.facing = ang;
+    STATS.attacksFired++;
+
+    if (ab.type === "line") {
+      // Veyra Dash-Cleave: crisp ground lane, dashes on impact
+      st.telegraphs.push({
+        type: "line", boss: true, bossId: bossId, src: ent,
+        x: ent.x, y: ent.y, angle: ang,
+        len: ab.len || 5.4, width: ab.width || 1.55,
+        t: ab.windup || 0.95, max: ab.windup || 0.95,
+        damage: dmgPacket(ent, ab.dmgMul, ab.element),
+        dashDistance: ab.dashDistance || 0,
+        shake: ab.shake || 0.22,
+        abKey: abKey
+      });
+      return true;
+    }
+
+    if (ab.type === "circle") {
+      var tx = abKey === "brineGeyser" ? p.x : ent.x;
+      var ty = abKey === "brineGeyser" ? p.y : ent.y;
+      st.telegraphs.push({
+        type: "circle", boss: true, bossId: bossId, src: ent,
+        x: tx, y: ty, radius: ab.radius || 2.2,
+        t: ab.windup || 1.0, max: ab.windup || 1.0,
+        slow: ab.slow || 0,
+        damage: dmgPacket(ent, ab.dmgMul, ab.element),
+        shake: ab.shake || 0.22,
+        abKey: abKey
+      });
+      return true;
+    }
+
+    if (ab.type === "cone") {
+      st.telegraphs.push({
+        type: "cone", boss: true, bossId: bossId, src: ent,
+        x: ent.x, y: ent.y, angle: ang,
+        cone: ab.cone || 1.0, range: ab.range || 4.8,
+        t: ab.windup || 0.95, max: ab.windup || 0.95,
+        slow: ab.slow || 0,
+        damage: dmgPacket(ent, ab.dmgMul, ab.element),
+        shake: ab.shake || 0.20,
+        abKey: abKey
+      });
+      return true;
+    }
+
+    if (ab.type === "cross") {
+      // Morra Phase 2: Intersecting surge lines centered on player
+      var cx = p.x, cy = p.y;
+      var baseA = (Math.random() < 0.5 ? 0 : Math.PI * 0.25);
+      var halfLen = (ab.len || 9.0) * 0.5;
+      for (var ci = 0; ci < 2; ci++) {
+        var la = baseA + ci * (Math.PI * 0.5);
+        st.telegraphs.push({
+          type: "line", boss: true, bossId: bossId, src: ent,
+          x: cx - Math.cos(la) * halfLen,
+          y: cy - Math.sin(la) * halfLen,
+          angle: la,
+          len: ab.len || 9.0, width: ab.width || 1.35,
+          t: ab.windup || 1.05, max: ab.windup || 1.05,
+          damage: dmgPacket(ent, ab.dmgMul, ab.element),
+          shake: ab.shake || 0.24,
+          abKey: abKey
+        });
+      }
+      return true;
+    }
+
+    if (ab.type === "ring") {
+      if (Array.isArray(ab.rings) && ab.rings.length) {
+        // Veyra Phase 2: Staggered expanding ember-bloom rings with safe gaps
+        var gapA = ang + (Math.random() < 0.5 ? 0.55 : -0.55);
+        ab.rings.forEach(function (rg, idx) {
+          var spawnRing = function () {
+            if (ent.dead) return;
+            st.telegraphs.push({
+              type: "ring", boss: true, bossId: bossId, src: ent,
+              x: ent.x, y: ent.y,
+              innerRadius: rg.innerRadius || 1.3,
+              radius: rg.outerRadius || 3.2,
+              gapAngle: gapA + idx * 0.65,
+              gapWidth: rg.gapWidth || 1.18,
+              t: rg.windup || 1.05, max: rg.windup || 1.05,
+              damage: dmgPacket(ent, ab.dmgMul, ab.element),
+              shake: ab.shake || 0.22,
+              abKey: abKey
+            });
+          };
+          if (rg.delay && rg.delay > 0) {
+            pendingSpawns.push({ delay: rg.delay, world: st.world, boss: ent, fn: spawnRing });
+          } else {
+            spawnRing();
+          }
+        });
+      } else {
+        // Sallow Resonance Ring / Harmonic Safe Dome / Mael Ascendant Ring
+        var rx = ab.safeDome ? ent.x : ent.x;
+        var ry = ab.safeDome ? ent.y : ent.y;
+        st.telegraphs.push({
+          type: "ring", boss: true, bossId: bossId, src: ent,
+          x: rx, y: ry,
+          innerRadius: ab.innerRadius || 1.6,
+          radius: ab.outerRadius || 4.2,
+          safeDome: !!ab.safeDome,
+          rgb: bossId === "mael" ? "194,77,255" : null,
+          t: ab.windup || 1.05, max: ab.windup || 1.05,
+          damage: dmgPacket(ent, ab.dmgMul, ab.element),
+          shake: ab.shake || 0.25,
+          abKey: abKey
+        });
+      }
+      return true;
+    }
+
+    if (ab.type === "volley") {
+      var cnt = ab.count || 3;
+      var sp = ab.spread || 0.28;
+      var spd = ab.speed || 5.6;
+      var half = (cnt - 1) * 0.5;
+      for (var vi = 0; vi < cnt; vi++) {
+        var va = ang + (vi - half) * sp;
+        st.projectiles.push({
+          x: ent.x + Math.cos(va) * 0.6,
+          y: ent.y + Math.sin(va) * 0.6,
+          vx: Math.cos(va) * spd,
+          vy: Math.sin(va) * spd,
+          radius: 0.22,
+          life: 2.2,
+          color: ab.color || "#ffd84d",
+          owner: "monster",
+          sourceRef: ent,
+          damage: Object.assign({ kind: "spell", source: "monster", sourceRef: ent, canMiss: false, canBlock: true }, dmgPacket(ent, ab.dmgMul, ab.element))
+        });
+      }
+      return true;
+    }
+
+    // ---- Colossal Mael Phase 3 Attacks ----
+    if (ab.type === "colossalSlam") {
+      var variants = ["left", "right", "double"];
+      var side = variants[bs.slamVariant % 3];
+      bs.slamVariant++;
+      STATS.fistSlams++;
+      var wind = Math.max(0.95, ab.windup || 1.05);
+      var px = Math.max(4.5, Math.min(19.5, p.x));
+      var py = Math.max(6.4, Math.min(14.5, p.y));
+      bs.pose = { kind: side === "left" ? "leftSlam" : side === "right" ? "rightSlam" : "doubleSlam", t: 0, dur: wind + 0.45, side: side, targetX: px, targetY: py };
+
+      if (side === "double") {
+        var offsets = [-2.2, 2.2];
+        offsets.forEach(function (ox) {
+          st.telegraphs.push({
+            type: "circle", boss: true, bossId: bossId, src: ent,
+            x: Math.max(3.5, Math.min(20.5, px + ox)),
+            y: py,
+            radius: ab.radius || 2.35,
+            t: wind, max: wind,
+            rgb: "255,62,82", hotRgb: "255,222,92",
+            damage: dmgPacket(ent, ab.dmgMul, ab.element),
+            shake: ab.shake || 0.38,
+            colossalAttack: "doubleSlam",
+            abKey: abKey
+          });
+        });
+      } else {
+        st.telegraphs.push({
+          type: "circle", boss: true, bossId: bossId, src: ent,
+          x: px, y: py,
+          radius: ab.radius || 2.35,
+          t: wind, max: wind,
+          rgb: side === "left" ? "255,48,88" : "255,176,44",
+          hotRgb: "255,232,118",
+          damage: dmgPacket(ent, ab.dmgMul, ab.element),
+          shake: ab.shake || 0.34,
+          colossalAttack: side + "Slam",
+          abKey: abKey
+        });
+      }
+      return true;
+    }
+
+    if (ab.type === "meteorBarrage") {
+      STATS.meteorBarrages++;
+      var count = ab.count || 6;
+      var stagger = ab.stagger || 0.28;
+      var windM = Math.max(0.95, ab.windup || 1.05);
+      var colors = ab.colors || ["22,235,128", "255,204,56", "255,46,84"];
+      bs.pose = { kind: "meteor", t: 0, dur: count * stagger + windM, side: "both", targetX: p.x, targetY: p.y };
+
+      for (var mi = 0; mi < count; mi++) {
+        (function (idx) {
+          var delay = idx * stagger;
+          var rgb = colors[idx % colors.length];
+          var spawnM = function () {
+            if (ent.dead) return;
+            var mx, my;
+            if (idx === 0 || idx === 3) {
+              mx = Math.max(3.5, Math.min(20.5, st.player.x + (Math.random() - 0.5) * 1.4));
+              my = Math.max(6.2, Math.min(14.8, st.player.y + (Math.random() - 0.5) * 1.4));
+            } else {
+              mx = 5.0 + ((idx * 3.1 + Math.random() * 2.4) % 14.0);
+              my = 6.6 + ((idx * 2.3 + Math.random() * 2.0) % 7.8);
+            }
+            st.telegraphs.push({
+              type: "circle", boss: true, bossId: bossId, src: ent,
+              x: mx, y: my,
+              radius: ab.radius || 1.65,
+              t: windM, max: windM,
+              rgb: rgb, hotRgb: "255,244,160",
+              damage: dmgPacket(ent, ab.dmgMul, ab.element),
+              shake: ab.shake || 0.22,
+              colossalAttack: "meteor",
+              abKey: abKey
+            });
+          };
+          if (delay <= 0) spawnM();
+          else pendingSpawns.push({ delay: delay, world: st.world, boss: ent, fn: spawnM });
+        })(mi);
+      }
+      return true;
+    }
+
+    if (ab.type === "sweep") {
+      STATS.sweepsStarted++;
+      var dir = bs.sweepDir;
+      bs.sweepDir = -bs.sweepDir;
+      var a0 = dir > 0 ? (ab.arcStart || 0.52) : (ab.arcEnd || 2.62);
+      var a1 = dir > 0 ? (ab.arcEnd || 2.62) : (ab.arcStart || 0.52);
+      var windS = Math.max(0.95, ab.windup || 1.05);
+      var durS = ab.sweepDur || 2.1;
+      bs.pose = { kind: "breath", t: 0, dur: windS + durS, side: "both", targetX: p.x, targetY: p.y };
+
+      st.telegraphs.push({
+        type: "sweep", boss: true, bossId: bossId, src: ent,
+        x: ent.x, y: ent.y + 0.6,
+        angle0: a0, angle1: a1,
+        range: ab.range || 10.8,
+        width: ab.width || 1.35,
+        sweepDur: durS,
+        tickCd: ab.tickCd || 0.45,
+        t: windS, max: windS,
+        rgb: "255,66,94", hotRgb: "255,230,104",
+        damage: dmgPacket(ent, ab.dmgMul, ab.element),
+        shake: ab.shake || 0.28,
+        colossalAttack: "sweep",
+        abKey: abKey
+      });
+      return true;
+    }
+
+    return false;
+  }
+
+  // ---- Main boss AI tick (called from ll() in index.html) ----
+  function tick(st, ent, dt) {
+    if (!ent || ent.dead || ent.riftSig) return false;
+    var cfg = cfgFor(ent);
+    if (!cfg) return false;
+
+    var bs = ensureState(ent, cfg);
+    var curPhase = phaseOf(ent);
+    if (curPhase > bs.phase) {
+      enterPhase(st, ent, cfg, bs, curPhase);
+    } else if (curPhase < bs.phase) {
+      // Boss reset/healed in testkit
+      bs.phase = curPhase;
+      ent.bossPhase = curPhase;
+      if (curPhase < 3 && ent.colossal) {
+        ent.colossal = false;
+        ent.radius = bs.baseRadius;
+      }
+    }
+
+    // Phase 1 escort wave (Mael <= 85% HP)
+    var p1 = cfg.phases && cfg.phases[0];
+    if (p1 && p1.escortHpPct && !bs.escortDone && (ent.hp / Math.max(1, ent.maxHp)) <= p1.escortHpPct) {
+      bs.escortDone = true;
+      if (p1.summonOnce) spawnAdds(st, ent, p1.summonOnce);
+    }
+
+    // Tick pose timer
+    if (bs.pose && bs.pose.dur > 0) {
+      bs.pose.t += dt;
+      if (bs.pose.t >= bs.pose.dur) bs.pose = { kind: "idle", t: 0, dur: 0, side: "both", targetX: 12, targetY: 9 };
+    }
+
+    // Tick Sallow Phase 2 Orbiting Chimes
+    var pObj = (cfg.phases || []).find(function (p) { return p.phase === bs.phase; });
+    if (pObj && pObj.orbitChimes && st.player && !st.player.dead) {
+      var oc = pObj.orbitChimes;
+      bs.chimeAngle = (bs.chimeAngle + (oc.speed || 1.65) * dt) % TAU;
+      bs.chimeHitCd = Math.max(0, (bs.chimeHitCd || 0) - dt);
+      if (bs.chimeHitCd <= 0) {
+        var cnt = oc.count || 3, rad = oc.radius || 2.35, hRad = (oc.hitRadius || 0.55) + (st.player.radius || 0.34);
+        for (var ci = 0; ci < cnt; ci++) {
+          var ca = bs.chimeAngle + (ci / cnt) * TAU;
+          var cx = ent.x + Math.cos(ca) * rad;
+          var cy = ent.y + Math.sin(ca) * rad;
+          if (Math.hypot(st.player.x - cx, st.player.y - cy) <= hRad) {
+            bs.chimeHitCd = oc.hitCd || 0.85;
+            STATS.chimeHits++;
+            applyDamage(st, st.player, Object.assign({ kind: "spell", source: "monster", sourceRef: ent, canMiss: false, canBlock: true }, dmgPacket(ent, oc.dmgMul || 0.55, "light")));
+            break;
+          }
+        }
+      }
+    }
+
+    // Colossal Mael Phase 3 anchored cycle
+    if (ent.colossal) {
+      if (ent.colossalAnchor) {
+        ent.x = ent.colossalAnchor.x;
+        ent.y = ent.colossalAnchor.y;
+      }
+      if (st.player) ent.facing = Math.atan2(st.player.y - ent.y, st.player.x - ent.x);
+      bs.cycleCd -= dt;
+      if (bs.cycleCd <= 0 && st.player && st.player.hp > 0) {
+        var cycle = (pObj && pObj.attacks) || ["colossalFistSlam", "meteorBarrage", "radiantSweep"];
+        var abKey = cycle[bs.colossalIdx % cycle.length];
+        bs.colossalIdx++;
+        fireAbility(st, ent, cfg, bs, abKey);
+        bs.cycleCd = (pObj && pObj.cycleCd) || 3.3;
+        if (abKey === "radiantSweep") bs.cycleCd += 1.6;
+        if (abKey === "meteorBarrage") bs.cycleCd += 0.8;
+      }
+      return true;
+    }
+
+    // Standard multi-phase Act Boss cooldown & attack selection
+    if (!st.player || st.player.hp <= 0) return true;
+    var dist = Math.hypot(st.player.x - ent.x, st.player.y - ent.y);
+    var attacks = (pObj && pObj.attacks) || [];
+    for (var k = 0; k < attacks.length; k++) {
+      var ak = attacks[k];
+      if (bs.cds[ak] === undefined) bs.cds[ak] = 1.4 + k * 1.1;
+      bs.cds[ak] -= dt;
+    }
+    for (var j = 0; j < attacks.length; j++) {
+      var key = attacks[j];
+      var ab = cfg.abilities && cfg.abilities[key];
+      if (!ab || bs.cds[key] > 0) continue;
+      if (ab.minRange && dist < ab.minRange) continue;
+      if (ab.maxRange && dist > ab.maxRange) continue;
+      if (fireAbility(st, ent, cfg, bs, key)) {
+        var cd = (bs.phase >= 2 && ab.cdP2) ? ab.cdP2 : (ab.cdP1 || ab.cdP2 || 5.0);
+        bs.cds[key] = cd;
+        // Brief global stagger so attacks don't overlap unfairly on the same frame
+        for (var m = 0; m < attacks.length; m++) {
+          if (attacks[m] !== key && bs.cds[attacks[m]] < 1.35) bs.cds[attacks[m]] = 1.35;
+        }
+        break;
+      }
+    }
+    return true;
+  }
+
+  // ---- Telegraph impact hook (called from Ra() in index.html) ----
+  function onTelegraphImpact(st, t) {
+    if (!st || !t) return;
+    if (t.shake) addShake(st, t.shake);
+
+    // Veyra Dash-Cleave lunge along telegraph lane
+    if (t.dashDistance && t.src && !t.src.dead && !t.src.colossal) {
+      var steps = 8;
+      var stepLen = t.dashDistance / steps;
+      var dx = Math.cos(t.angle || 0) * stepLen;
+      var dy = Math.sin(t.angle || 0) * stepLen;
+      for (var i = 0; i < steps; i++) {
+        if (host.moveEnt) host.moveEnt(st.world, t.src, dx, dy);
+        else { t.src.x += dx; t.src.y += dy; }
+      }
+    }
+
+    // Colossal Mael Sweeping Radiant Breath Beam transition from windup -> active sweep
+    if (t.type === "sweep") {
+      startSweep(st, t);
+    }
+  }
+
+  function startSweep(st, t) {
+    if (!st || !t) return;
+    activeSweeps.push({
+      x: t.x, y: t.y,
+      boss: t.src || null,
+      bossId: t.bossId || "mael",
+      angle0: t.angle0 || 0.52,
+      angle1: t.angle1 || 2.62,
+      t: 0,
+      dur: t.sweepDur || 2.1,
+      range: t.range || 10.8,
+      width: t.width || 1.35,
+      damage: t.damage || { fire: 28 },
+      tickCd: t.tickCd || 0.45,
+      hitCd: 0,
+      rgb: t.rgb || "255,66,94",
+      hotRgb: t.hotRgb || "255,230,104",
+      world: st.world
+    });
+  }
+
+  // ---- Per-frame world tick (active sweeps, staggered spawns, phase banner) ----
+  function tickWorld(st, dt) {
+    if (!st || !st.world) return;
+
+    // 1. Staggered spawns (ember-bloom rings, meteor-crater barrage)
+    for (var i = pendingSpawns.length - 1; i >= 0; i--) {
+      var ps = pendingSpawns[i];
+      if (ps.world !== st.world || (ps.boss && ps.boss.dead)) {
+        pendingSpawns.splice(i, 1);
+        continue;
+      }
+      ps.delay -= dt;
+      if (ps.delay <= 0) {
+        pendingSpawns.splice(i, 1);
+        ps.fn();
+      }
+    }
+
+    // 2. Active sweeping radiant breath beams
+    var p = st.player;
+    for (var j = activeSweeps.length - 1; j >= 0; j--) {
+      var sw = activeSweeps[j];
+      if (sw.world !== st.world || (sw.boss && sw.boss.dead)) {
+        activeSweeps.splice(j, 1);
+        continue;
+      }
+      sw.t += dt;
+      sw.hitCd = Math.max(0, sw.hitCd - dt);
+      if (sw.t >= sw.dur) {
+        activeSweeps.splice(j, 1);
+        continue;
+      }
+      if (p && p.hp > 0 && sw.hitCd <= 0) {
+        var frac = sw.t / Math.max(0.01, sw.dur);
+        var curA = sw.angle0 + (sw.angle1 - sw.angle0) * frac;
+        var ca = Math.cos(curA), sa = Math.sin(curA);
+        var dx = p.x - sw.x, dy = p.y - sw.y;
+        var along = dx * ca + dy * sa;
+        var perp = Math.abs(-dx * sa + dy * ca);
+        var pr = p.radius || 0.34;
+        if (along >= 0 && along <= sw.range + pr && perp <= (sw.width * 0.5) + pr) {
+          sw.hitCd = sw.tickCd;
+          applyDamage(st, p, Object.assign({ kind: "spell", source: "monster", sourceRef: sw.boss, canMiss: false, canBlock: true }, sw.damage));
+        }
+      }
+    }
+
+    // 3. Phase banner timer
+    if (phaseBanner) {
+      phaseBanner.t += dt;
+      if (phaseBanner.t >= phaseBanner.dur || phaseBanner.world !== st.world) {
+        phaseBanner = null;
+      }
+    }
+  }
+
+  // ---- Ring telegraph hit test helper (used by Ra() in index.html) ----
+  function hitRing(a, t) {
+    var d = Math.hypot(a.x - t.x, a.y - t.y);
+    var pr = a.radius || 0.34;
+    var rin = t.innerRadius || 0;
+    var rout = t.radius || 3.5;
+    if (d + pr < rin || d - pr > rout) return false;
+    // Safe inner dome: inside innerRadius is safe!
+    if (t.safeDome && d <= rin) return false;
+    // Safe gap wedge check (Veyra Ember Bloom)
+    if (typeof t.gapWidth === "number" && t.gapWidth > 0.05) {
+      var ang = Math.atan2(a.y - t.y, a.x - t.x) - (t.gapAngle || 0);
+      while (ang > Math.PI) ang -= TAU;
+      while (ang < -Math.PI) ang += TAU;
+      if (Math.abs(ang) <= t.gapWidth * 0.5) return false;
+    }
+    return true;
+  }
+
+  // ---- Colossal Mael Phase 3 Renderer (Belial-inspired towering titan at north rim) ----
+  function drawColossal(ctx, ent, tilePx, sizePx, st) {
+    if (!ent || !ent.colossal) return false;
+    var time = (st && st.time) || (performance.now() / 1000);
+    var bs = bossStates.get(ent);
+    var pose = (bs && bs.pose) || { kind: "idle", t: 0, dur: 0 };
+    var scale = tilePx * 1.42;
+    var breathe = Math.sin(time * 2.4) * scale * 0.04;
+    var riseFrac = pose.kind === "rise" ? Math.min(1, pose.t / Math.max(0.1, pose.dur)) : 1;
+    var yRise = (1 - riseFrac) * scale * 0.9;
+
+    ctx.save();
+    ctx.translate(0, yRise);
+
+    // 1. Blazing kiln-rift pedestal under colossal torso
+    var riftGrad = ctx.createRadialGradient(0, scale * 0.05, scale * 0.15, 0, scale * 0.05, scale * 1.45);
+    riftGrad.addColorStop(0, "rgba(255,220,96,0.85)");
+    riftGrad.addColorStop(0.38, "rgba(255,42,84,0.62)");
+    riftGrad.addColorStop(0.72, "rgba(180,66,255,0.34)");
+    riftGrad.addColorStop(1, "rgba(180,66,255,0)");
+    ctx.fillStyle = riftGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, scale * 0.06, scale * 1.45, scale * 0.55, 0, 0, TAU);
+    ctx.fill();
+
+    // 2. Massive radiant-crimson & obsidian armored torso
+    var torsoTop = -scale * 1.75 + breathe;
+    var torsoBot = scale * 0.10;
+    var torsoGrad = ctx.createLinearGradient(0, torsoTop, 0, torsoBot);
+    torsoGrad.addColorStop(0, "#ff3864");
+    torsoGrad.addColorStop(0.42, "#c81848");
+    torsoGrad.addColorStop(0.85, "#4a0c2e");
+    torsoGrad.addColorStop(1, "#240618");
+    ctx.fillStyle = torsoGrad;
+    ctx.strokeStyle = "#ffd24a";
+    ctx.lineWidth = Math.max(2.2, scale * 0.04);
+    ctx.beginPath();
+    ctx.moveTo(-scale * 0.92, torsoTop + scale * 0.48);
+    ctx.quadraticCurveTo(-scale * 1.05, torsoTop + scale * 1.05, -scale * 0.68, torsoBot);
+    ctx.lineTo(scale * 0.68, torsoBot);
+    ctx.quadraticCurveTo(scale * 1.05, torsoTop + scale * 1.05, scale * 0.92, torsoTop + scale * 0.48);
+    ctx.quadraticCurveTo(0, torsoTop + scale * 0.22, -scale * 0.92, torsoTop + scale * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. Towering ornate molten-gold & amethyst shoulder pauldrons
+    [-1, 1].forEach(function (side) {
+      ctx.save();
+      ctx.translate(side * scale * 0.95, torsoTop + scale * 0.55);
+      var pGrad = ctx.createRadialGradient(0, -scale * 0.1, scale * 0.05, 0, 0, scale * 0.52);
+      pGrad.addColorStop(0, "#ffe46b");
+      pGrad.addColorStop(0.45, "#ff4d6d");
+      pGrad.addColorStop(1, "#6b1894");
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = "#ffe57f";
+      ctx.lineWidth = Math.max(1.8, scale * 0.032);
+      ctx.beginPath();
+      ctx.moveTo(-side * scale * 0.35, -scale * 0.28);
+      ctx.quadraticCurveTo(side * scale * 0.32, -scale * 0.48, side * scale * 0.42, scale * 0.12);
+      ctx.quadraticCurveTo(side * scale * 0.15, scale * 0.38, -side * scale * 0.32, scale * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 4. Glowing royal-violet & molten-gold kiln heart core on chest
+    var pulse = 0.85 + 0.18 * Math.sin(time * 6.5);
+    var coreY = torsoTop + scale * 0.98;
+    var coreGrad = ctx.createRadialGradient(0, coreY, 0, 0, coreY, scale * 0.44 * pulse);
+    coreGrad.addColorStop(0, "#ffffff");
+    coreGrad.addColorStop(0.28, "#ffe46b");
+    coreGrad.addColorStop(0.60, "#d45eff");
+    coreGrad.addColorStop(1, "rgba(194,77,255,0)");
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(0, coreY, scale * 0.44 * pulse, 0, TAU);
+    ctx.fill();
+
+    // 5. Colossal Head & Horned Molten-Gold Crown
+    var headY = torsoTop + scale * 0.16;
+    ctx.fillStyle = "#5c0f30";
+    ctx.strokeStyle = "#ffd654";
+    ctx.lineWidth = Math.max(2, scale * 0.032);
+    ctx.beginPath();
+    ctx.ellipse(0, headY, scale * 0.38, scale * 0.42, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Towering twin horns & crown spikes
+    ctx.fillStyle = "#ffd24a";
+    ctx.strokeStyle = "#ff4d6d";
+    ctx.lineWidth = 1.6;
+    [-1, 1].forEach(function (side) {
+      ctx.beginPath();
+      ctx.moveTo(side * scale * 0.24, headY - scale * 0.26);
+      ctx.quadraticCurveTo(side * scale * 0.72, headY - scale * 0.62, side * scale * 0.52, headY - scale * 0.95);
+      ctx.quadraticCurveTo(side * scale * 0.38, headY - scale * 0.52, side * scale * 0.10, headY - scale * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+    // Center crown spire
+    ctx.beginPath();
+    ctx.moveTo(-scale * 0.12, headY - scale * 0.36);
+    ctx.lineTo(0, headY - scale * 0.88);
+    ctx.lineTo(scale * 0.12, headY - scale * 0.36);
+    ctx.closePath();
+    ctx.fill();
+
+    // Blazing eyes + glowing breath maw
+    ctx.fillStyle = pose.kind === "breath" ? "#ffffff" : "#ffe866";
+    ctx.shadowColor = "#ff4d6d";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.ellipse(-scale * 0.13, headY - scale * 0.04, scale * 0.075, scale * 0.042, -0.2, 0, TAU);
+    ctx.ellipse(scale * 0.13, headY - scale * 0.04, scale * 0.075, scale * 0.042, 0.2, 0, TAU);
+    ctx.fill();
+    if (pose.kind === "breath") {
+      ctx.fillStyle = "#ffdf5c";
+      ctx.beginPath();
+      ctx.ellipse(0, headY + scale * 0.18, scale * 0.18, scale * 0.14 * pulse, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // 6. Articulated Colossal Left & Right Gauntlets (wind up & slam!)
+    [-1, 1].forEach(function (side) {
+      var armLift = Math.sin(time * 2.4 + side) * scale * 0.06;
+      var armOut = scale * 1.28;
+      var armY = torsoTop + scale * 1.38 + armLift;
+      var activeArm =
+        (pose.kind === "leftSlam" && side === -1) ||
+        (pose.kind === "rightSlam" && side === 1) ||
+        pose.kind === "doubleSlam" ||
+        pose.kind === "meteor";
+      if (activeArm && pose.dur > 0) {
+        var frac = Math.min(1, pose.t / pose.dur);
+        if (frac < 0.72) {
+          // Wind-up: raise fist high!
+          armY -= (frac / 0.72) * scale * 0.85;
+          armOut += (frac / 0.72) * scale * 0.18;
+        } else {
+          // Slam down!
+          var sf = (frac - 0.72) / 0.28;
+          armY += sf * scale * 0.55;
+        }
+      }
+      ctx.save();
+      ctx.translate(side * armOut, armY);
+      var fGrad = ctx.createRadialGradient(0, -scale * 0.05, scale * 0.06, 0, 0, scale * 0.42);
+      fGrad.addColorStop(0, "#ffe46b");
+      fGrad.addColorStop(0.5, "#ff2e55");
+      fGrad.addColorStop(1, "#520d36");
+      ctx.fillStyle = fGrad;
+      ctx.strokeStyle = "#ffd654";
+      ctx.lineWidth = Math.max(2, scale * 0.035);
+      ctx.beginPath();
+      ctx.arc(0, 0, scale * 0.36, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing knuckle runes
+      ctx.fillStyle = "#fff4b8";
+      for (var k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.arc(k * scale * 0.12, scale * 0.16, scale * 0.055, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Hit flash tint when damaged
+    if (ent.flash > 0) {
+      ctx.fillStyle = "rgba(255,248,224,0.34)";
+      ctx.beginPath();
+      ctx.arc(0, torsoTop + scale * 0.85, scale * 1.15, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return true;
+  }
+
+  // ---- Ground pass: Sallow's Orbiting Chimes ground halos ----
+  function drawGround(ctx, g, s, st) {
+    if (!st || !st.world || !st.world.monsters) return;
+    for (var i = 0; i < st.world.monsters.length; i++) {
+      var m = st.world.monsters[i];
+      if (!m.boss || m.dead || m.defId !== "sallow") continue;
+      var bs = bossStates.get(m);
+      if (!bs || bs.phase < 2) continue;
+      var cfg = cfgFor(m);
+      var p2 = cfg && cfg.phases && cfg.phases[1];
+      var oc = (p2 && p2.orbitChimes) || { count: 3, radius: 2.35 };
+      var cnt = oc.count || 3, rad = oc.radius || 2.35;
+      for (var ci = 0; ci < cnt; ci++) {
+        var ca = bs.chimeAngle + (ci / cnt) * TAU;
+        var pt = g(m.x + Math.cos(ca) * rad, m.y + Math.sin(ca) * rad);
+        var rPx = 0.55 * s;
+        var cg = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, rPx);
+        cg.addColorStop(0, "rgba(255,242,148,0.92)");
+        cg.addColorStop(0.5, "rgba(180,76,255,0.62)");
+        cg.addColorStop(1, "rgba(180,76,255,0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, rPx, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = "#ffe570";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, rPx * 0.62, 0, TAU);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // ---- Overlay pass: Active Sweeping Radiant Breath Beam + Phase Transition Banner ----
+  function drawOverlay(ctx, viewW, viewH, g, s, st) {
+    if (!st || !st.world) return;
+    var time = st.time || (performance.now() / 1000);
+
+    // 1. Active Sweeping Radiant Breath Beams
+    for (var i = 0; i < activeSweeps.length; i++) {
+      var sw = activeSweeps[i];
+      if (sw.world !== st.world) continue;
+      var frac = Math.min(1, sw.t / Math.max(0.01, sw.dur));
+      var curA = sw.angle0 + (sw.angle1 - sw.angle0) * frac;
+      var p0 = g(sw.x, sw.y);
+      var p1 = g(sw.x + Math.cos(curA) * sw.range, sw.y + Math.sin(curA) * sw.range);
+      var beamW = (sw.width || 1.35) * s;
+
+      ctx.save();
+      ctx.lineCap = "round";
+      // Outer amethyst-crimson plasma glow
+      ctx.strokeStyle = "rgba(194,77,255,0.42)";
+      ctx.lineWidth = beamW * 1.38;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+
+      // Radiant crimson-gold body
+      ctx.strokeStyle = "rgba(255,56,92,0.82)";
+      ctx.lineWidth = beamW * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+
+      // White-hot molten-gold core
+      ctx.strokeStyle = "rgba(255,244,180,0.96)";
+      ctx.lineWidth = beamW * 0.34 * (0.9 + 0.15 * Math.sin(time * 28));
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Dramatic Phase Transition Banner (compact, upper-mid canvas, auto-fading)
+    if (phaseBanner && phaseBanner.world === st.world) {
+      var bt = phaseBanner.t, bd = phaseBanner.dur;
+      var alpha = bt < 0.25 ? (bt / 0.25) : (bt > bd - 0.55 ? Math.max(0, (bd - bt) / 0.55) : 1);
+      if (alpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        var bw = Math.min(viewW * 0.66, 420);
+        var bh = 38;
+        var bx = (viewW - bw) * 0.5;
+        var by = Math.max(46, viewH * 0.14);
+        var bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+        bg.addColorStop(0, "rgba(18,8,20,0)");
+        bg.addColorStop(0.18, "rgba(18,8,20,0.84)");
+        bg.addColorStop(0.82, "rgba(18,8,20,0.84)");
+        bg.addColorStop(1, "rgba(18,8,20,0)");
+        ctx.fillStyle = bg;
+        ctx.fillRect(bx, by, bw, bh);
+
+        ctx.strokeStyle = "rgba(" + phaseBanner.rgb + ",0.85)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.12, by);
+        ctx.lineTo(bx + bw * 0.88, by);
+        ctx.moveTo(bx + bw * 0.12, by + bh);
+        ctx.lineTo(bx + bw * 0.88, by + bh);
+        ctx.stroke();
+
+        ctx.font = "700 13px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgb(" + phaseBanner.hot + ")";
+        ctx.shadowColor = "rgba(" + phaseBanner.rgb + ",0.9)";
+        ctx.shadowBlur = 8;
+        ctx.fillText(phaseBanner.text, viewW * 0.5, by + bh * 0.5);
+        ctx.restore();
+      }
+    }
+  }
+
+  root.ABBossPhases = {
+    attach: attach,
+    cfgFor: cfgFor,
+    phaseOf: phaseOf,
+    tick: tick,
+    tickWorld: tickWorld,
+    onTelegraphImpact: onTelegraphImpact,
+    startSweep: startSweep,
+    hitRing: hitRing,
+    drawColossal: drawColossal,
+    drawGround: drawGround,
+    drawOverlay: drawOverlay,
+    triggerAttack: function (st, ent, abKey) {
+      var cfg = cfgFor(ent);
+      if (!cfg) return false;
+      var bs = ensureState(ent, cfg);
+      return fireAbility(st, ent, cfg, bs, abKey);
+    },
+    stateOf: function (ent) {
+      return bossStates.get(ent) || null;
+    },
+    activeSweeps: function () { return activeSweeps.length; },
+    banner: function () { return phaseBanner; },
+    stats: function () { return Object.assign({}, STATS, { activeSweeps: activeSweeps.length, pendingSpawns: pendingSpawns.length }); }
+  };
+})(typeof window !== "undefined" ? window : this);

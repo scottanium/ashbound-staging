@@ -7,6 +7,8 @@
    - v92b (Scott pt1640u): an ult entry may carry drainRamp {per, everySec, max} (the drain climbs while it stays on), startMinFocus (its own switch-on threshold) and relockSec
      (seconds after it turns off, by hand or by itself, before it can be switched on again; the ULT button counts it down). Missing = the global numbers. run.lock is runtime only.
    - Saved as player.ultOn (optional; missing = defaultOn). SAVE_VERSION unchanged. enabled false = v91r behaviour.
+   - v94c (Scott t2053u, t2056u): a per-ult onSec makes the ult a free timed ultimate: it switches itself off after onSec seconds on, then waits
+     its relockSec (cooldown). An ult whose drain is 0 never switches itself off for low Focus. Text: tipTimed / btn*Timed / toastTimedEnd.
    Hooks: ABTree.postSheet -> gate; ABGen.tick -> tick; index.html Je(4) -> press; ab-skillbar button; ab-skilltree detail line. */
 (function (root) {
   "use strict";
@@ -36,6 +38,9 @@
   /* v93l: a worn item's toggle-ult rule (ABTtpc.ultRule: Ember Tithe): onSec = switches off after that long on, lockSec = wait after any switch-off. null = none */
   function extra(p) { return root.ABTtpc && root.ABTtpc.ultRule ? root.ABTtpc.ultRule(p) : null; }
   function lockFor(c, p) { var x = extra(p); return Math.max(lockOf(c), x ? x.lockSec : 0); }
+  function onSecOf(c) { return Math.max(0, num(c && c.onSec, 0)); } /* v94c: per-ult active window (0 = none) */
+  function timed(c) { return onSecOf(c) > 0; }
+  function leftOn(c) { return Math.max(0, Math.ceil(onSecOf(c) - run.t - 1e-9)); }
   function isOn(p) { var d = D(); if (p && p.ultOn != null) return !!p.ultOn; return !!(d && d.defaultOn !== false); }
   // ramp at t seconds on: startPct .. 100 in stepSec steps over rampSec
   function rampAt(t) {
@@ -98,12 +103,14 @@
     if (!isOn(p)) { run.t = 0; run.step = -1; return; }
     if (e.mode && e.mode !== "play") return;
     run.t += dt; run.onSec += dt;
+    var own = onSecOf(o.cfg); /* v94c: the ult's own active window */
+    if (own > 0 && run.t >= own) { setOn(e, false, "timer"); say(e, txt("toastTimedEnd", { name: nameOf(o.id), lock: fmt(lockFor(o.cfg, p)) }), "good"); return; }
     var lim = extra(p); if (lim && lim.onSec > 0 && run.t >= lim.onSec) { setOn(e, false, "limit"); say(e, txt("toastLimit", { name: nameOf(o.id), item: lim.name, on: fmt(lim.onSec) })); return; } /* v93l */
     var q = Math.max(0.05, num(d.stepSec, 1)), step = Math.floor(run.t / q + 1e-9), maxStep = Math.ceil(num(d.rampSec, 10) / q);
     if (step !== run.step) { var capped = Math.min(step, maxStep); if (capped !== Math.min(run.step, maxStep)) { recalc(); refreshBuffs(p); } run.step = step; }
     var per = drainAt(o.cfg, run.t); run.last = per; /* v92b: climbs while it stays on */
     var cost = per * dt;
-    if ((p.mana || 0) - cost <= num(d.offBelowFocus, 4)) { setOn(e, false, "focus"); say(e, txt("toastAuto", { name: nameOf(o.id) })); return; }
+    if (num(o.cfg.drain, 0) > 0 && (p.mana || 0) - cost <= num(d.offBelowFocus, 4)) { /* v94c: a 0-drain ult never fades for low Focus */ setOn(e, false, "focus"); say(e, txt("toastAuto", { name: nameOf(o.id) })); return; }
     p.mana -= cost; run.spent += cost;
   }
   function pct(p) { return Math.round(100 * (isOn(p) ? rampAt(run.t) : 0)); }
@@ -112,6 +119,7 @@
   function tipLine(id) {
     var d = D(), c = cfgOf(id); if (!on() || !c) return "";
     var e = st(), p0 = e && e.player, rp = c.drainRamp, lk = lockFor(c, p0), x = extra(p0); /* v93l: a worn item's limit and its wait, with real numbers */
+    if (timed(c)) return txt("tipTimed", { on: fmt(onSecOf(c)), lock: fmt(lockFor(c, p0)) }); /* v94c: free timed ultimate */
     var head = rp ? txt("tipLineRamp", { min: fmt(minOf(c)), drain: fmt(c.drain), per: fmt(rp.per), every: fmt(rp.everySec), max: fmt(rp.max), start: fmt(d.startPct), ramp: fmt(d.rampSec) }) : txt("tipLine", { drain: fmt(c.drain), start: fmt(d.startPct), ramp: fmt(d.rampSec) });
     return head + " " + txt("tipAuto", { off: fmt(d.offBelowFocus) }) + (x && x.onSec > 0 ? " " + txt("tipLimit", { item: x.name, on: fmt(x.onSec), lock: fmt(lk) }) : lk > 0 ? " " + txt("tipLock", { lock: fmt(lk) }) : ""); /* v93l: one line for the limit and its wait (shorter than the plain wait line) */
   }
@@ -121,8 +129,14 @@
     var c = o.cfg, rp = c.drainRamp, now = drainAt(c, onn ? run.t : 0), lk = !onn && run.lock > 0 ? Math.ceil(run.lock) : 0;
     var vals = { name: nameOf(o.id), pct: pct(p), drain: fmt(onn ? now : c.drain), ramp: fmt(d.rampSec), min: fmt(minOf(c)), lock: lk, per: fmt(rp && rp.per), every: fmt(rp && rp.everySec), max: fmt(rp && rp.max) };
     var tkey = lk > 0 ? "btnLock" : onn ? (rp ? "btnOnRamp" : "btnOn") : (rp ? "btnOffRamp" : "btnOff");
-    return { id: o.id, on: onn, pct: onn ? pct(p) : 0, lock: lk, lockPct: lk > 0 && run.lockMax > 0 ? Math.round(100 * run.lock / run.lockMax) : 0, label: lk > 0 ? String(lk) : txt(onn ? "on" : "off"), title: txt(tkey, vals),
-      key: (onn ? "1" : "0") + ":" + (onn ? Math.round(pct(p) / 10) + ":" + fmt(now) : 0) + (lk > 0 ? ":L" + lk : "") };
+    var tm = timed(c), label = lk > 0 ? String(lk) : txt(onn ? "on" : "off"), pc = onn ? pct(p) : 0;
+    if (tm) { /* v94c: free timed ultimate: button counts the active window down, then the cooldown */
+      vals.on = fmt(onSecOf(c)); vals.left = leftOn(c); if (!lk) vals.lock = fmt(lockFor(c, p)); /* ready: the full cooldown; cooling down: seconds left */
+      tkey = lk > 0 ? "btnTimedLock" : onn ? "btnTimedOn" : "btnTimedOff";
+      if (onn) { label = String(leftOn(c)); pc = Math.round(100 * Math.max(0, onSecOf(c) - run.t) / onSecOf(c)); }
+    }
+    return { id: o.id, on: onn, pct: pc, lock: lk, lockPct: lk > 0 && run.lockMax > 0 ? Math.round(100 * run.lock / run.lockMax) : 0, label: label, title: txt(tkey, vals),
+      key: (onn ? "1" : "0") + ":" + (onn ? Math.round(pct(p) / 10) + ":" + fmt(now) : 0) + (lk > 0 ? ":L" + lk : "") + (tm && onn ? ":T" + label : "") };
   }
   root.ABUltToggle = { on: on, owned: owned, isOn: isOn, press: press, tick: tick, gate: gate, f: f, live: live, val: val, tipLine: tipLine, view: view, setOn: setOn, txt: txt, run: run, rampAt: rampAt, refreshBuffs: refreshBuffs, drainAt: drainAt, minOf: minOf, lockOf: lockOf, lockFor: lockFor };
 })(typeof window !== "undefined" ? window : self);

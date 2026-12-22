@@ -9,6 +9,7 @@
     ["skills", "data/skills.json"],
     ["content", "data/content.json"],
     ["monsters", "data/monsters.json"],
+    ["bossPhases", "data/boss-phases.json", true],
     ["items", "data/items.json"],
     ["rarity", "data/rarity.json"],
     ["telling", "data/telling.json"],
@@ -198,6 +199,7 @@
     }
     D.consume = bag.consume || {};
     D.power = bag.power || null;
+    D.bossPhases = bag.bossPhases || null;
     D.eventsCfg = bag.eventsCfg || null; // v85: data/events.json (cursed chests)
     D.powerBudget = bag.powerBudget || null; // v84w: item-level caps on every power system (js/ab-budget.js)
     D.awakenArt = bag.awakenArt || null; // v84q: per-item awaken stage art (data/awaken-art.json), missing = normal icon

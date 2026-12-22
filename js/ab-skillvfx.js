@@ -220,7 +220,7 @@
     return p;
   }
   var SKILLFX_DATA = null;
-  try { fetch("data/skill-fx.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { SKILLFX_DATA = d; }).catch(function () {}); } catch (e) {}
+  try { fetch("data/skill-fx.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { SKILLFX_DATA = d; try { var VP = d && d.skillVfxPalettes; if (VP) { for (var vk in VP) if (PAL[vk] && VP[vk] && typeof VP[vk] === "object") for (var kk in VP[vk]) if (typeof VP[vk][kk] === "string" && VP[vk][kk][0] === "#") PAL[vk][kk] = VP[vk][kk]; CACHE = {}; } } catch (e2) {} }) /* v94b TTPC-289 vibrant palettes from data */.catch(function () {}); } catch (e) {}
   function dmgPal(dm) {
     if (!dm) return null;
     var f = +dm.fire || 0, c = +dm.cold || 0, p = +dm.poison || 0, l = +dm.light || +dm.lightning || 0, ph = +dm.phys || 0;

@@ -8,89 +8,108 @@
   var THEMES = {
     veyra: {
       name: "kiln",
-      primary: "255,90,31",
-      hot: "255,212,130",
-      deep: "92,22,10",
-      rim: "#ff7232",
-      scar: "#140805",
-      scarRim: "255,104,40",
-      barA: "#b82e12",
-      barB: "#ff7b32",
+      primary: "22,224,122",
+      hot: "255,212,72",
+      secondary: "255,168,38",
+      deep: "12,92,56",
+      rim: "#3dff9e",
+      scar: "#0b281c",
+      scarRim: "42,238,142",
+      barA: "#0fa85c",
+      barB: "#ffd24a",
       element: "fire"
     },
     morra: {
       name: "silt",
-      primary: "110,218,204",
-      hot: "214,252,248",
-      deep: "16,66,74",
-      rim: "#7fe4d8",
-      scar: "#0b1a1f",
-      scarRim: "127,218,210",
-      barA: "#1b6e78",
-      barB: "#7fd8cc",
+      primary: "0,229,204",
+      hot: "204,255,255",
+      secondary: "56,214,255",
+      deep: "8,78,102",
+      rim: "#3cf5ff",
+      scar: "#062530",
+      scarRim: "48,236,248",
+      barA: "#0098b8",
+      barB: "#4efce8",
       element: "cold"
     },
     sallow: {
       name: "blight",
-      primary: "178,224,86",
-      hot: "236,255,176",
-      deep: "44,64,18",
-      rim: "#c4eb68",
-      scar: "#101609",
-      scarRim: "176,222,82",
-      barA: "#4d7818",
-      barB: "#c6e86b",
+      primary: "180,76,255",
+      hot: "255,232,120",
+      secondary: "255,212,68",
+      deep: "64,20,112",
+      rim: "#d67cff",
+      scar: "#1e0d33",
+      scarRim: "255,214,82",
+      barA: "#8a2be2",
+      barB: "#ffda4f",
       element: "poison"
     },
     mael: {
       name: "unbanked",
-      primary: "255,168,74",
-      hot: "255,238,184",
-      deep: "112,30,14",
-      rim: "#ffc066",
-      scar: "#180a06",
-      scarRim: "255,164,68",
-      barA: "#b84414",
-      barB: "#ffc468",
+      primary: "255,42,75",
+      hot: "255,214,88",
+      secondary: "194,77,255",
+      deep: "110,10,32",
+      rim: "#ff4d6d",
+      scar: "#260812",
+      scarRim: "255,196,64",
+      barA: "#d9163a",
+      barB: "#ffd24a",
       element: "fire"
     },
     cinder_maw: {
       name: "maw",
-      primary: "255,108,34",
-      hot: "255,220,144",
-      deep: "108,24,8",
-      rim: "#ff7a28",
-      scar: "#160704",
-      scarRim: "255,112,38",
-      barA: "#c43010",
-      barB: "#ff8c38",
+      primary: "255,112,32",
+      hot: "255,228,132",
+      deep: "116,24,8",
+      rim: "#ff8832",
+      scar: "#1e0804",
+      scarRim: "255,128,44",
+      barA: "#d43612",
+      barB: "#ff9e38",
       element: "fire"
     },
     bell_warden: {
       name: "bell",
-      primary: "238,192,84",
-      hot: "255,244,196",
-      deep: "42,58,88",
-      rim: "#f2ca68",
-      scar: "#0d1320",
-      scarRim: "238,194,88",
-      barA: "#3b5684",
-      barB: "#f0c864",
+      primary: "255,204,72",
+      hot: "255,248,200",
+      deep: "44,68,120",
+      rim: "#ffd85c",
+      scar: "#10182b",
+      scarRim: "255,210,88",
+      barA: "#3d68b8",
+      barB: "#ffe066",
       element: "cold"
     },
     unbanked_shade: {
       name: "shade",
-      primary: "184,136,255",
-      hot: "236,218,255",
-      deep: "48,22,88",
-      rim: "#caa4ff",
-      scar: "#110a1e",
-      scarRim: "186,140,255",
-      barA: "#5b2ea8",
-      barB: "#d0b2ff",
+      primary: "196,120,255",
+      hot: "242,222,255",
+      deep: "56,22,110",
+      rim: "#d69eff",
+      scar: "#160a28",
+      scarRim: "200,136,255",
+      barA: "#6e32d4",
+      barB: "#dcb8ff",
       element: "void"
     }
   };
+
+  function syncThemeFromData(id) {
+    var bp = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases && root.ASHBOUND_DATA.bossPhases.bosses) && root.ASHBOUND_DATA.bossPhases.bosses[id];
+    if (!bp || !bp.palette || !THEMES[id]) return;
+    var p = bp.palette, t = THEMES[id];
+    if (p.primary) t.primary = p.primary;
+    if (p.hot) t.hot = p.hot;
+    if (p.secondary) t.secondary = p.secondary;
+    if (p.deep) t.deep = p.deep;
+    if (p.rim) t.rim = p.rim;
+    if (p.scar) t.scar = p.scar;
+    if (p.scarRim) t.scarRim = p.scarRim;
+    if (p.barA) t.barA = p.barA;
+    if (p.barB) t.barB = p.barB;
+  }
 
   var DEFAULT_THEME = THEMES.mael;
 
@@ -139,14 +158,14 @@
   function themeFor(entOrId) {
     if (!entOrId) return DEFAULT_THEME;
     if (typeof entOrId === "string") {
-      if (THEMES[entOrId]) return THEMES[entOrId];
+      if (THEMES[entOrId]) { syncThemeFromData(entOrId); return THEMES[entOrId]; }
       if (entOrId === "maw") return THEMES.cinder_maw;
       if (entOrId === "bell") return THEMES.bell_warden;
       if (entOrId === "shade") return THEMES.unbanked_shade;
       return DEFAULT_THEME;
     }
     var id = entOrId.defId || entOrId.bossId || "";
-    if (THEMES[id]) return THEMES[id];
+    if (THEMES[id]) { syncThemeFromData(id); return THEMES[id]; }
     var sig = entOrId.riftSig || "";
     if (sig === "maw") return THEMES.cinder_maw;
     if (sig === "bell") return THEMES.bell_warden;
@@ -164,6 +183,25 @@
   function phaseOf(ent) {
     if (!ent || !ent.maxHp) return 1;
     var pct = Math.max(0, Math.min(1, (ent.hp || 0) / Math.max(1, ent.maxHp)));
+    var id = ent.defId || ent.bossId || "";
+    var bp = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases && root.ASHBOUND_DATA.bossPhases.bosses) && root.ASHBOUND_DATA.bossPhases.bosses[id];
+    if (bp && Array.isArray(bp.phases) && bp.phases.length) {
+      // Phases ordered 1..N with descending minHpPct (e.g. [0.70, 0.40, 0.0] or [0.50, 0.0])
+      for (var i = bp.phases.length - 1; i >= 0; i--) {
+        if (i === 0) return bp.phases[0].phase || 1;
+        var prevThresh = bp.phases[i - 1].minHpPct;
+        if (pct <= prevThresh) return bp.phases[i].phase || (i + 1);
+      }
+      return 1;
+    }
+    if (id === "veyra" || id === "morra" || id === "sallow") {
+      return pct <= 0.50 ? 2 : 1;
+    }
+    if (id === "mael") {
+      if (pct <= 0.40) return 3;
+      if (pct <= 0.70) return 2;
+      return 1;
+    }
     if (pct <= 0.30) return 3;
     if (pct <= 0.60) return 2;
     return 1;
@@ -505,10 +543,11 @@
 
   // ---- 3) Crisp painted boss ground telegraph decals (circle / cone / line) ----
   function telegraph(ctx, t, G, s, time) {
-    if (!t || (t.type !== "circle" && t.type !== "cone" && t.type !== "line")) return false;
+    if (!t || (t.type !== "circle" && t.type !== "cone" && t.type !== "line" && t.type !== "ring" && t.type !== "sweep")) return false;
     var o = G(t.x, t.y);
     var prog = t.max ? Math.max(0, Math.min(1, 1 - t.t / t.max)) : 0.5;
-    var th = themeFor(t.bossId || t.src || t);
+    var baseTh = themeFor(t.bossId || t.src || t);
+    var th = t.rgb ? Object.assign({}, baseTh, { primary: t.rgb, scarRim: t.rgb, hot: t.hotRgb || baseTh.hot }) : baseTh;
     var low = lowFx();
     var urgent = prog > 0.72 ? (0.5 + 0.5 * Math.sin(time * 24)) : 0;
 
@@ -670,6 +709,134 @@
       ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.88 + 0.12 * urgent).toFixed(3) + ")";
       ctx.lineWidth = 2.2;
       ctx.strokeRect(0, -W2, L, W2 * 2);
+    } else if (t.type === "ring") {
+      var Rout = (t.radius || 3.8) * s;
+      var Rin = Math.max(0, (t.innerRadius || 1.4) * s);
+      var hasGap = typeof t.gapWidth === "number" && t.gapWidth > 0.05;
+      var gapA = t.gapAngle || 0;
+      var halfGap = hasGap ? t.gapWidth / 2 : 0;
+      var a0 = hasGap ? (gapA + halfGap) : 0;
+      var a1 = hasGap ? (gapA - halfGap + Math.PI * 2) : (Math.PI * 2);
+
+      // Safe inner sanctuary dome (Sallow Harmonic Dome)
+      if (t.safeDome && Rin > 4) {
+        var sg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rin);
+        sg.addColorStop(0, "rgba(76,255,190,0.22)");
+        sg.addColorStop(0.75, "rgba(255,226,102,0.18)");
+        sg.addColorStop(1, "rgba(255,232,120,0.42)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(0, 0, Rin, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(120,255,204," + (0.78 + 0.2 * Math.sin(time * 8)).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(2.2, s * 0.055);
+        ctx.beginPath();
+        ctx.arc(0, 0, Rin, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Annulus danger wash
+      ctx.beginPath();
+      ctx.arc(0, 0, Rout, a0, a1, false);
+      if (Rin > 0) ctx.arc(0, 0, Rin, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(" + th.primary + "," + (0.18 + 0.14 * prog).toFixed(3) + ")";
+      ctx.fill();
+
+      // Expanding danger wave from inner to outer radius
+      var Rcur = Rin + (Rout - Rin) * prog;
+      ctx.beginPath();
+      ctx.arc(0, 0, Rcur, a0, a1, false);
+      if (Rin > 0) ctx.arc(0, 0, Rin, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(" + th.hot + "," + (0.16 + 0.28 * prog).toFixed(3) + ")";
+      ctx.fill();
+
+      // Crisp leading edge + outer & inner perimeter strokes
+      ctx.strokeStyle = "rgba(" + th.hot + "," + (0.85 + 0.15 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(2.2, s * 0.05);
+      ctx.beginPath();
+      ctx.arc(0, 0, Rcur, a0, a1, false);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.90 + 0.1 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, Rout, a0, a1, false);
+      ctx.stroke();
+      if (Rin > 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, Rin, a0, a1, false);
+        ctx.stroke();
+      }
+
+      // Safe-gap glowing emerald/gold chevron guides when gap exists
+      if (hasGap) {
+        ctx.save();
+        ctx.rotate(gapA);
+        ctx.strokeStyle = "rgba(110,255,196,0.92)";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(Rin, 0);
+        ctx.lineTo(Rout, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    } else if (t.type === "sweep") {
+      var Rs = (t.range || 10.5) * s;
+      var Ws = ((t.width || 1.35) * s) / 2;
+      var sa0 = t.angle0 || 0.55;
+      var sa1 = t.angle1 || 2.60;
+      var cw = sa1 >= sa0;
+
+      // Translucent sweep arc preview across the arena floor
+      var arcGrad = ctx.createRadialGradient(0, 0, s * 0.5, 0, 0, Rs);
+      arcGrad.addColorStop(0, "rgba(" + th.hot + ",0.16)");
+      arcGrad.addColorStop(0.65, "rgba(" + th.primary + ",0.12)");
+      arcGrad.addColorStop(1, "rgba(" + (th.secondary || th.primary) + ",0.22)");
+      ctx.fillStyle = arcGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, Rs, sa0, sa1, !cw);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pulsing directional sweep chevrons along the arc
+      for (var ci = 1; ci <= 5; ci++) {
+        var frac = ci / 6;
+        var ca = sa0 + (sa1 - sa0) * frac;
+        var cr = Rs * 0.68;
+        ctx.save();
+        ctx.rotate(ca);
+        ctx.strokeStyle = "rgba(" + th.hot + "," + (0.45 + 0.45 * Math.sin(time * 10 - ci)).toFixed(3) + ")";
+        ctx.lineWidth = 2.4;
+        var dir = cw ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(cr - 7, -8 * dir);
+        ctx.lineTo(cr, 4 * dir);
+        ctx.lineTo(cr + 7, -8 * dir);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Bright charging wind-up beam line at angle0
+      ctx.save();
+      ctx.rotate(sa0);
+      var bl = ctx.createLinearGradient(0, 0, Rs, 0);
+      bl.addColorStop(0, "rgba(" + th.hot + "," + (0.55 + 0.35 * prog).toFixed(3) + ")");
+      bl.addColorStop(0.5, "rgba(" + th.primary + "," + (0.45 + 0.35 * prog).toFixed(3) + ")");
+      bl.addColorStop(1, "rgba(" + (th.secondary || th.hot) + ",0.25)");
+      ctx.fillStyle = bl;
+      ctx.fillRect(0, -Ws * (0.4 + 0.6 * prog), Rs, Ws * 2 * (0.4 + 0.6 * prog));
+      ctx.strokeStyle = "rgba(" + th.hot + ",0.98)";
+      ctx.lineWidth = Math.max(2.6, s * 0.065);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Rs, 0);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -904,6 +1071,7 @@
       }
     }
 
+    if (root.ABBossPhases && root.ABBossPhases.drawOverlay) root.ABBossPhases.drawOverlay(ctx, viewW, viewH, g, s, st);
     S.overlayDraws++;
   }
 
@@ -912,10 +1080,48 @@
     if (!barEl || !fillEl || !ent) return;
     var th = themeFor(ent);
     var ph = phaseOf(ent);
+    var id = ent.defId || ent.bossId || "";
+    var bp = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases && root.ASHBOUND_DATA.bossPhases.bosses) && root.ASHBOUND_DATA.bossPhases.bosses[id];
+    var totalPhases = (bp && bp.phases && bp.phases.length) ? bp.phases.length : (id === "veyra" || id === "morra" || id === "sallow" ? 2 : 3);
+    var pObj = (bp && bp.phases) ? bp.phases.find(function (p) { return p.phase === ph; }) : null;
     barEl.dataset.phase = String(ph);
+    barEl.dataset.phases = String(totalPhases);
     barEl.dataset.theme = th.name;
     barEl.style.borderColor = th.rim;
     fillEl.style.background = "linear-gradient(90deg, " + th.barA + " 0%, " + th.barB + " 100%)";
+
+    // Update phase badge (#boss-phase) cleanly without cluttering phone HUD
+    var badge = barEl.querySelector("#boss-phase");
+    if (badge) {
+      var label = pObj ? (pObj.label + (pObj.sublabel ? " · " + pObj.sublabel : "")) : ("Phase " + ph + "/" + totalPhases);
+      if (badge.textContent !== label) badge.textContent = label;
+      badge.style.color = th.rim;
+      badge.style.borderColor = "rgba(" + th.primary + ",0.55)";
+    }
+
+    // Sync phase-tick markers on track when boss changes
+    var track = barEl.querySelector(".track");
+    if (track && track.dataset.bossId !== id) {
+      track.dataset.bossId = id;
+      var ticks = [];
+      if (bp && bp.phases && bp.phases.length > 1) {
+        for (var i = 0; i < bp.phases.length - 1; i++) {
+          ticks.push(Math.round((bp.phases[i].minHpPct || 0.5) * 100));
+        }
+      } else if (id === "veyra" || id === "morra" || id === "sallow") {
+        ticks = [50];
+      } else {
+        ticks = [30, 60];
+      }
+      var existing = track.querySelectorAll("i.phase-tick");
+      existing.forEach(function (el) { el.remove(); });
+      for (var k = 0; k < ticks.length; k++) {
+        var el = document.createElement("i");
+        el.className = "phase-tick";
+        el.style.left = ticks[k] + "%";
+        track.appendChild(el);
+      }
+    }
   }
 
   root.ABBossFx = {
@@ -929,6 +1135,9 @@
     styleBossBar: styleBossBar,
     themeFor: themeFor,
     phaseOf: phaseOf,
+    checkPhase: checkPhase,
+    triggerShockwave: triggerShockwave,
+    spawnSparks: spawnSparks,
     stats: function () {
       return {
         auraBakes: S.auraBakes,

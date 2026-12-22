@@ -237,6 +237,15 @@
     if (opts && opts.maelGuaranteed && diff === "whiteash") return true;
     return specialMythSource(ctx, opts).any;
   }
+  /* v94c N-RiftTierLootScaling (Scott t2054u/t2058u): past drops.rift.post30.from the capped rift chance keeps climbing. */
+  function riftPost30(r, g, T0, pr) {
+    var p3 = r && r.post30; if (!p3 || !p3.per || p3.per[g] == null) return pr;
+    var from = p3.from == null ? 30 : +p3.from;
+    if (!(T0 > from)) return pr;
+    pr += (+p3.per[g] || 0) * (T0 - from);
+    if (p3.max && p3.max[g] > 0) pr = Math.min(pr, p3.max[g]);
+    return pr;
+  }
   function dropAdj(T, g, p, mlvl, opts, ctx) {
     if (!on() || !TOP[g]) return p;
     var d = (cfg() || {}).drops || {}, w = ctx && ctx.world, diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
@@ -248,6 +257,7 @@
       if (src.isRift && d.rift) {
         var rM = d.rift, T0M = (w && w.riftTier) || opts.riftTier || 1;
         var pm = Math.min((rM.max || {}).mythical || 1, ((rM.per || {}).mythical || 0) * Math.max(0, T0M - ((rM.from || {}).mythical || 1) + 1));
+        pm = riftPost30(rM, "mythical", T0M, pm);
         pm *= 1 + (rM.magicFindMul == null ? 1 : rM.magicFindMul) * mf;
         if (opts.boss) pm *= rM.bossMul || 1; else if (opts.elite || opts.champion) pm *= rM.packMul || 1;
         return Math.max(0, pm * dmul);
@@ -261,6 +271,7 @@
       var r = d.rift, T0 = (w && w.riftTier) || opts.riftTier || 1, pr;
       if (g === "epic") { pr = (r.epicBase || 0) + (r.epicPerTier || 0) * T0; if (r.epicMax > 0) pr = Math.min(pr, r.epicMax); }
       else pr = Math.min((r.max || {})[g] || 1, ((r.per || {})[g] || 0) * Math.max(0, T0 - ((r.from || {})[g] || 1) + 1));
+      pr = riftPost30(r, g, T0, pr);
       pr *= 1 + (r.magicFindMul == null ? 1 : r.magicFindMul) * mf;
       if (opts.boss) pr *= r.bossMul || 1; else if (opts.elite || opts.champion) pr *= r.packMul || 1;
       return Math.max(0, pr * dmul);

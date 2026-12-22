@@ -1562,6 +1562,29 @@
     return walk(mods, "");
   }
 
+  /* v94c N-MoveWhileCastingChase (Scott t2077u): chase Ashen uniques (data/uniques-ashen.json slotUniques, moveWhileFlag) put
+     moveWhileAttacking / moveWhileCasting / moveWhileCastingAll on the freshly built sheet, which js/ab-anim.js castStop reads.
+     Only gear that counts on the sheet (sheet.gear: worn, requirements met) grants it; a new sheet is built on every recalc,
+     so taking the item off removes the flag at once. Called from Re0 in index.html right after ABGen.postSheet. */
+  var MW_FLAGS = ["moveWhileAttacking", "moveWhileCasting", "moveWhileCastingAll"];
+  function moveWhileFlags(player, sheet) {
+    if (!sheet) return sheet;
+    try {
+      var gear = sheet.gear || (player && player.equipment) || {}, k, it, def, f;
+      sheet.moveWhileFrom = null;
+      for (k in gear) {
+        it = gear[k];
+        if (!it || !it.uniqueId || it.identified === false) continue;
+        def = uniqueDef(it.uniqueId);
+        f = def && def.moveWhileFlag;
+        if (!f || MW_FLAGS.indexOf(f) < 0) continue;
+        sheet[f] = true;
+        (sheet.moveWhileFrom || (sheet.moveWhileFrom = [])).push(def.id);
+      }
+    } catch (e) {}
+    return sheet;
+  }
+
   root.ABEffects = {
     applyHit: applyHit, // v84q: Mimic Strike (js/ab-awaken.js)
     elemPacket: elemPacket,
@@ -1569,6 +1592,7 @@
     handle: handle,
     tooltipHtml: tooltipHtml, shownNums: shownNums,
     resolved: resolved,
+    moveWhileFlags: moveWhileFlags,
     resolvedRuneword: resolvedRuneword,
     resolvedCapstone: resolvedCapstone,
     effectsOn: effectsOn,

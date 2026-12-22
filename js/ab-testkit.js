@@ -1226,6 +1226,7 @@
     }
     if (cat === "set" || (cat === "all" && (V.q || slotF))) {
       sets().forEach(function (s) {
+        if (s && s.legacy) return; /* v94c N-TestVendorHideLegacySetWeapons */
         var bb = baseById(s.baseId);
         add({ kind: "set", id: s.id, name: s.name + " · " + (s.setId || "set"), slot: (bb && bb.slot) || "", def: s });
       });

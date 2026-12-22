@@ -45,12 +45,21 @@
   }
   function runOf(w) { return w && w.kind === "rift" && w.riftRun ? w.riftRun : null; }
 
+  /* v94c N-RiftTierLootScaling (Scott t2054u/t2058u): +bossCachePerStep guardian bonus rolls per bossCacheEveryTiers tiers past bossCacheFromTier. */
+  function bossCacheFor(tier) {
+    var L = cfg().loot || {}, base = num(L.bossCache, 0) | 0;
+    var from = num(L.bossCacheFromTier, 30), every = num(L.bossCacheEveryTiers, 5), step = num(L.bossCachePerStep, 1);
+    if (!(every > 0)) return base;
+    tier = num(+tier, 1);
+    return base + Math.floor(Math.max(0, tier - from) / every) * step;
+  }
+
   /* ---- kills: called from index.html abOnCombatKilled with the drop list (a) before it hits the floor ---- */
   function drops(s, m, a, roll) {
     var w = s.world, run = runOf(w); if (!run || !on()) return a;
     var L = cfg().loot || {};
     if (m.boss && m === run.boss) {
-      var out = a.slice(), k = num(L.bossCache, 0) | 0, j;
+      var out = a.slice(), k = bossCacheFor(w.riftTier || run.tier || 1) | 0, j; /* v94c: scales with rift tier past T30 */
       for (j = 0; j < k; j++) { var r = roll ? roll("elite") : []; for (var q = 0; q < r.length; q++) if (r[q] && r[q].rarity !== "gold" && r[q].rarity !== "potion") out.push(r[q]); }
       if (run.t > run.limit) { /* over time: keep half the item rolls (gold kept) */
         var keep = num(L.overTimeLootMul, 0.5), items = out.filter(function (x) { return x && x.rarity !== "gold"; }), goldx = out.filter(function (x) { return x && x.rarity === "gold"; });
@@ -284,6 +293,6 @@
   }
   function fastClear() { return on() ? (cfg().fastClear || null) : null; }
   if (root.setInterval) setInterval(function () { try { hud(); } catch (e) {} }, 100);
-  root.ABRiftRun = { on: on, cfg: cfg, spec: spec, setup: setup, runOf: runOf, drops: drops, onKill: onKill, clearRemaining: clearRemaining, tick: tick, done: done, beat: beat, finish: finish,
+  root.ABRiftRun = { on: on, cfg: cfg, spec: spec, setup: setup, runOf: runOf, drops: drops, bossCacheFor: bossCacheFor, onKill: onKill, clearRemaining: clearRemaining, tick: tick, done: done, beat: beat, finish: finish,
     interact: interact, usePortal: usePortal, ground: ground, hud: hud, metaText: metaText, fastClear: fastClear, fmt: fmt, bossTiers: bossTiers, endCard: endCard };
 })(typeof window !== "undefined" ? window : this);

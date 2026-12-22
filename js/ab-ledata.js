@@ -48,44 +48,59 @@
   function isGear(it) { return !!(it && it.slot && !NOGEAR[it.rarity] && it.baseId); }
   function stampItem(it) {
     if (!isGear(it)) return it;
-    var fam = it.rarity === "unique" || it.rarity === "set", h = hash((it.uid || "") + "|" + it.baseId + "|" + (it.ilvl || 1));
+    var fam = it.rarity === "unique" || it.rarity === "set" || !!it.uniqueId || !!it.setId, h = hash((it.uid || "") + "|" + it.baseId + "|" + (it.ilvl || 1));
+    var famRank = null;
     if (fam) {
-      delete it.temper; delete it.temperMax;
+      /* v94c N-UniqueSetTemper (Scott t2051u-t2052u): uniques and set pieces get Temper like normal gear of their display rank
+         (same table, same Fabled / Mythical roll). Fill-missing only: saved pieces without Temper get a full stamp; a piece that
+         already has Temper keeps what it spent. Ashmarks unchanged. */
+      famRank = (root.ABCraft && ABCraft.displayId) ? ABCraft.displayId(it) : (it.tier || it.rarity);
       if (!ashOn()) {
         /* off: do not roll, do not clear existing ashPot / ashBound (save data stays) */
         if (it.ashPot == null) it.ashPot = 0;
-        return it;
-      }
-      if (it.ashPot == null) {
+      } else if (it.ashPot == null) {
         var w = (D().ashmarks && D().ashmarks.weights) || [50, 30, 14, 5, 1], sum = w.reduce(function (a, b) { return a + b; }, 0), r = h % sum, n = 0;
         while (n < w.length - 1 && r >= w[n]) { r -= w[n]; n++; }
         it.ashPot = n;
       }
-      return it;
-    }
-    delete it.ashPot;
-    var c = D().temper || {}, ver = c.version || 1, j = c.jitter == null ? 2 : c.jitter;
-    var formulaMax = Math.max(1, ((c.base || {})[it.tier] || (c.base || {})[it.rarity] || (c.base || {}).common || 20) + Math.round((it.ilvl || 1) * (c.perIlvl == null ? 0.5 : c.perIlvl)) + (j ? (h % (2 * j + 1)) - j : 0));
-    if (it.temperMax == null || !(it.temperMax >= 0)) {
-      /* v88k TTPC-108: Fabled / Mythical Temper is rolled once per item (data/items.json temper.rankRoll), stable from the item's id */
-      var rr = (c.rankRoll || {})[it.tier];
-      if (Array.isArray(rr) && rr.length === 2) { var u = (hash("tr|" + (it.uid || "") + "|" + it.baseId) % 10007) / 10006; it.temperRoll = Math.round((rr[0] + (rr[1] - rr[0]) * u) * 1000) / 1000; formulaMax = Math.max(1, Math.round(formulaMax * it.temperRoll)); }
-      it.temperMax = formulaMax;
-      it.temper = it.temperMax;
-      it.temperVer = ver;
     } else {
-      if (it.temper == null || it.temper > it.temperMax) it.temper = it.temperMax;
-      /* v84y: top up old stamps to the new formula, minus already-spent Temper. Never reduce. */
-      if (it.temperRoll > 0) formulaMax = Math.max(1, Math.round(formulaMax * it.temperRoll));
-      if ((it.temperVer || 1) < ver) {
-        var spent = Math.max(0, (it.temperMax | 0) - (it.temper | 0));
-        if (formulaMax > it.temperMax) {
-          it.temperMax = formulaMax;
-          var topped = formulaMax - spent;
-          if (topped > it.temper) it.temper = topped;
-        }
+      delete it.ashPot;
+    }
+      var c = D().temper || {}, ver = c.version || 1, j = c.jitter == null ? 2 : c.jitter;
+      var formulaMax = Math.max(1, ((c.base || {})[famRank || it.tier] || (c.base || {})[famRank || it.rarity] || (c.base || {}).common || 20) + Math.round((it.ilvl || 1) * (c.perIlvl == null ? 0.5 : c.perIlvl)) + (j ? (h % (2 * j + 1)) - j : 0));
+      if (it.temperMax == null || !(it.temperMax >= 0)) {
+        /* v88k TTPC-108: Fabled / Mythical Temper is rolled once per item (data/items.json temper.rankRoll), stable from the item's id */
+        var rr = (c.rankRoll || {})[famRank || it.tier];
+        if (Array.isArray(rr) && rr.length === 2) { var u = (hash("tr|" + (it.uid || "") + "|" + it.baseId) % 10007) / 10006; it.temperRoll = Math.round((rr[0] + (rr[1] - rr[0]) * u) * 1000) / 1000; formulaMax = Math.max(1, Math.round(formulaMax * it.temperRoll)); }
+        it.temperMax = formulaMax;
+        it.temper = it.temperMax;
         it.temperVer = ver;
+        if (fam) it.temperRank = famRank;
+      } else {
+        if (it.temper == null || it.temper > it.temperMax) it.temper = it.temperMax;
+        /* v84y: top up old stamps to the new formula, minus already-spent Temper. Never reduce. */
+        if (it.temperRoll > 0) formulaMax = Math.max(1, Math.round(formulaMax * it.temperRoll));
+        if ((it.temperVer || 1) < ver) {
+          var spent = Math.max(0, (it.temperMax | 0) - (it.temper | 0));
+          if (formulaMax > it.temperMax) {
+            it.temperMax = formulaMax;
+            var topped = formulaMax - spent;
+            if (topped > it.temper) it.temper = topped;
+          }
+          it.temperVer = ver;
+        }
       }
+      return it;
+  }
+  /* v94c N-UniqueSetTemper: a drop can change a unique's rank after the maker stamped it (dropUnique explicit tier, capstone
+     Mythical drop). If that freshly stamped piece is still untouched (full Temper), restamp it for the rank it ends up at. */
+  function restampFamTemper(it) {
+    if (!it || typeof it !== "object" || !(it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId)) return it;
+    if (it.temperMax == null) return stampItem(it);
+    var rank = (root.ABCraft && ABCraft.displayId) ? ABCraft.displayId(it) : (it.tier || it.rarity);
+    if (it.temperRank && it.temperRank !== rank && (it.temper | 0) === (it.temperMax | 0)) {
+      delete it.temper; delete it.temperMax; delete it.temperRoll; delete it.temperVer; delete it.temperRank;
+      stampItem(it);
     }
     return it;
   }
@@ -295,5 +310,5 @@
   }
   root.ABLeData = { ashOn: ashOn, tierForLevel: tierForLevel, tierOf: tierOf, fixItem: fixItem, eachItem: eachItem, migrateSave: migrateSave, migrateShared: migrateShared, chipHtml: chipHtml,
     stashCfg: scfg, ensureTabs: ensureTabs, tabs: tabs, activeTab: activeTab, setActive: setActive, addTab: addTab, tabPrice: tabPrice, canBuy: canBuy, snapshotStash: snapshotStash,
-    parseQuery: parseQuery, matchItem: matchItem, searchCounts: searchCounts, ruleEmpty: ruleEmpty, ruleMatch: ruleMatch, routeTab: routeTab, sortKey: sortKey, sortGrid: sortGrid, stampItem: stampItem, forgeHtml: forgeHtml, isGear: isGear };
+    parseQuery: parseQuery, matchItem: matchItem, searchCounts: searchCounts, ruleEmpty: ruleEmpty, ruleMatch: ruleMatch, routeTab: routeTab, sortKey: sortKey, sortGrid: sortGrid, stampItem: stampItem, restampFamTemper: restampFamTemper, forgeHtml: forgeHtml, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);
