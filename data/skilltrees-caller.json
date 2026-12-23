@@ -499,7 +499,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Servants gain +2% damage per rank and foes hold +1 Prey stack. When a Glassling or Salt Wisp dies, it has a 30% (+1.5%/rank) chance to automatically resummon with +35% attack speed for 4s.",
+      "about": "Servants gain +2% damage per rank and foes hold +1 Prey stack. When one of your summons dies, it has a 30% (+1.5%/rank) chance to automatically resummon with +35% attack speed for 4s.",
       "notes": [
         "Each rank adds +{perRank.minionDamagePercent}% servant damage.",
         "Foes can carry {sig.maxWith} Prey stacks."

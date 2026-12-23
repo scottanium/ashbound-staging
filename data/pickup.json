@@ -247,7 +247,7 @@
       "twinkleS": 1.6,
       "label": "#9cf0a8",
       "tag": "Charm",
-      "format": "{tag} \u00b7 {name}",
+      "format": "{tag} · {name}",
       "mark": "star"
     },
     "markPx": 5
@@ -387,7 +387,7 @@
           "plate": "rgba(4,16,7,0.94)"
         },
         "mythical": {
-          "text": "#cc7dff",
+          "text": "#a855ff",
           "border": "#b55cff",
           "glow": "#a844ff",
           "beam": "#c26eff",
@@ -466,10 +466,10 @@
         "magic": "#8fbde6",
         "rare": "#e8cf72",
         "elite": "#62c9b4",
-        "epic": "#f0a050",
-        "legendary": "#ff6ad8",
+        "epic": "#4d7cff",
+        "legendary": "#ff7ab8",
         "fabled": "#ff473e",
-        "mythical": "#cc7dff",
+        "mythical": "#a855ff",
         "rune": "#e8ad78",
         "charm": "#a6dca0",
         "gold": "#e2bf62",
@@ -556,12 +556,12 @@
       },
       "rarityGlow": {
         "epic": {
-          "color": "#ff9a3c",
-          "blur": 3,
-          "alpha": 0.3
+          "color": "#4d7cff",
+          "blur": 2,
+          "alpha": 0.22
         },
         "legendary": {
-          "color": "#ff5fd2",
+          "color": "#ff7ab8",
           "blur": 6,
           "alpha": 0.55
         },
@@ -571,11 +571,12 @@
           "alpha": 0.7
         },
         "mythical": {
-          "color": "#c060ff",
+          "color": "#a855ff",
           "blur": 11,
           "alpha": 0.85
         }
-      }
+      },
+      "epicNote": "TTPC-294 N-EpicVsUniqueGroundLabelDistinction: non-unique Epics use a violet label colour and a faint thin violet pill edge, never the gold Unique frame / gold glow."
     }
   }
 }

@@ -1,0 +1,27 @@
+{
+  "enabled": true,
+  "about": "TTPC-295 (Scott t2171u-t2174u): unified per-stack poison. stackDps = (base + flat poison) x (1 + Dex core) x (1 + poison %) x (1 + Venom tree bonus) x per-stack bonuses, then foe poison resist after shred. base = baseDps + perLevel x (level - 1) + perVenomRank x total Venom skill ranks.",
+  "baseDps": 3.5,
+  "perLevel": 0.7,
+  "perVenomRank": 0.12,
+  "flatShare": 0.055,
+  "treeFlatShare": 0.03,
+  "deepRotPctPerRank": 1.0,
+  "fullSacsPctPerRank": 1.5,
+  "fullSacsCapPerRank": 0.5,
+  "eightfoldPct": 20,
+  "eightfoldPctPerRank": 1.5,
+  "eightfoldTick": 0.3,
+  "eightfoldShred": 10,
+  "eightfoldShredPerRank": 0.5,
+  "nextHostShredPerRank": 0.5,
+  "shredPerStack": 1,
+  "shredCap": 60,
+  "cap": 30,
+  "weaponStacks": 1,
+  "needleBounce": {
+    "base": 1,
+    "everyRanks": 6,
+    "radius": 5.5
+  }
+}

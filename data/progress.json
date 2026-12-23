@@ -47,7 +47,7 @@
   },
   "difficultyXpMul": {
     "about": "v94b N-SlowLeveling (Scott t2026u): per-difficulty campaign XP multipliers so a 1-pass campaign clear (~75-85% kills + bosses + quests) hits ~Lv 25 end of Normal, ~Lv 40 end of Nightmare, and Lv 50 + ~20-25 Paragon end of White Ash. riftXpMul keeps Ember Rift Paragon XP at its pre-v94b rate.",
-    "normal": 1,
+    "normal": 1.9,
     "kindled": 2.75,
     "whiteash": 6.4,
     "riftXpMul": 3.1,

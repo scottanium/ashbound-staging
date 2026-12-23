@@ -1,4 +1,9 @@
 {
+ "phaseGate": {
+  "enabled": true,
+  "sec": 1.25,
+  "about": "TTPC-293 N-Act1BossVeyraTuningAndPhases (Scott t2143u): a hit that would carry an act boss across a phase threshold (Veyra/Morra/Sallow 50%, Mael 70%/40%) stops at that threshold and the boss is shielded for sec seconds, so burst damage cannot skip a phase. One gate per threshold per fight. TTPC-296: a boss may add extraGates (HP fractions, e.g. Mael 50%) that shield the same way without changing the phase."
+ },
   "version": 1,
   "bosses": {
     "veyra": {
@@ -297,6 +302,8 @@
       }
     },
     "mael": {
+      "extraGates": [0.5],
+      "extraGatesAbout": "TTPC-296 N-AllActBossHPPoolAudit (Scott t2175u): Mael also gets a 50% HP shield gate (phaseGate.sec = 1.25 s) between his 70% and 40% phase thresholds, so Phase 2 always plays out and cannot be burst past.",
       "id": "mael",
       "title": "Mael the Unbanked",
       "themeName": "unbanked",

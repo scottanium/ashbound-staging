@@ -59,6 +59,11 @@
   "monsterPlayerPad": 0.02,
   "damageModel": "core",
   "coreStatK": 0.001,
+  "coreDexStatClasses": [
+    "briar_stalker",
+    "salt_reaver"
+  ],
+  "coreDexStatAbout": "TTPC-295 (Scott t2144u-t2148u): these classes use Dexterity as their core damage stat for every skill (attacks and spells, all 3 trees).",
   "coreCrossStatPct": 50,
   "coreCrossStatClasses": [
     "cinder_warden"
@@ -120,8 +125,7 @@
   "coreSocketMul": 1,
   "coreSocketAbout": "v90r core only: a rune / gem / shard in a socket ignores the host item's rarity, awaken stage and budget. Power stats on the fill = base x levelPower(host item level)^coreSocketLevelExp x coreSocketMul. Baseline: fills scale with the full host item power.",
   "coreTwoHandMul": 1.25,
-  "coreFlatCapPct": 100,
-  "coreBaseAbout": "v90r core only: base hit normalizing. coreTwoHandMul replaces power.json twoHandDmgMul (1.5) for two-hand weapon damage. coreFlatCapPct: flat elemental damage (fire/cold/lightning/poison adds from gear, sockets, runewords) is capped at this % of the weapon hit, so gear can at most double the base hit.",
+  "coreBaseAbout": "v90r core only: base hit normalizing. coreTwoHandMul replaces power.json twoHandDmgMul (1.5) for two-hand weapon damage. v94d: the flat elemental weapon-hit cap is removed (Scott t2090u); flat elemental adds always add in full.",
   "coreTankBaseMul": 0.6,
   "coreTankPayKeep": 1,
   "coreRoleAbout": "v90r roles (Scott t1420u), core only: a tank hero (Warden tree points >= Brand and Ember tree points) deals coreTankBaseMul of its unconditional damage. Stack payoff (pay bucket: Anvil Bash Challenged spent) is scaled by coreTankPayKeep before the payoff cap. 1 / 1 = off. coreTankLowLifeDmgMul: tank-role damage multiplier while The Wall That Burns is active (life under 40%).",

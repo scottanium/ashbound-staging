@@ -151,13 +151,13 @@
       "legendary": 0.08
     },
     "minMlvl": {
-      "epic": 6,
+      "epic": 18,
       "legendary": 36
     },
     "ramp": {
       "about": "campaign only: chance grows smoothly across the act range",
       "epic": [
-        6,
+        18,
         28
       ],
       "legendary": [
@@ -203,6 +203,7 @@
       "normal": {
         "elite": 1.35,
         "epic": 1,
+        "epicMinAct": 3,
         "legendary": 0.45,
         "legendaryMinAct": 4,
         "fabled": 0,
@@ -1640,6 +1641,115 @@
         "name": "Still Chord",
         "type": "mana_on_kill",
         "mana": 10
+      },
+      "ashfall": {
+        "name": "Ashfall",
+        "type": "nth_strike",
+        "every": 3,
+        "damage": 16,
+        "element": "fire"
+      },
+      "coalbrand": {
+        "name": "Coalbrand",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 22,
+        "element": "fire"
+      },
+      "ember_hymn": {
+        "name": "Ember Hymn",
+        "type": "hit_burst",
+        "chance": 20,
+        "damage": 18,
+        "element": "fire",
+        "radius": 1.4
+      },
+      "rime_edge": {
+        "name": "Rime Edge",
+        "type": "frost_on_hit",
+        "duration": 1.5
+      },
+      "stormcall": {
+        "name": "Stormcall",
+        "type": "rw_chain_pulse",
+        "chance": 25,
+        "targets": 3,
+        "radius": 3.8,
+        "damage": 22,
+        "cd": 1.2
+      },
+      "longstride": {
+        "name": "Longstride",
+        "type": "rw_kill_surge",
+        "cdCut": 0.5,
+        "ias": 8,
+        "fcr": 8,
+        "move": 14,
+        "duration": 3
+      },
+      "briar_latch": {
+        "name": "Briar Latch",
+        "type": "thorns_nova",
+        "damage": 18,
+        "element": "poison",
+        "radius": 1.6
+      },
+      "glass_bulwark": {
+        "name": "Glass Bulwark",
+        "type": "low_life_shield",
+        "hpPct": 35,
+        "absorb": 40,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "wardglass": {
+        "name": "Wardglass",
+        "type": "ward_on_hit",
+        "absorb": 5,
+        "absorbMax": 25,
+        "duration": 6
+      },
+      "reed_mantle": {
+        "name": "Reed Mantle",
+        "type": "mana_on_kill",
+        "mana": 8
+      },
+      "root_shield": {
+        "name": "Root Rally",
+        "type": "rw_minion_frenzy",
+        "minionDmg": 20,
+        "minionAps": 15,
+        "duration": 4,
+        "damage": 18,
+        "cd": 2.5
+      },
+      "elder_crown": {
+        "name": "Elder Crown",
+        "type": "rw_ward_strike",
+        "absorb": 30,
+        "absorbMax": 120,
+        "move": 6,
+        "duration": 5,
+        "every": 4,
+        "radius": 2.6,
+        "damage": 30,
+        "cd": 1.5
+      },
+      "elder_mantle": {
+        "name": "Elder Mantle",
+        "type": "low_life_shield",
+        "hpPct": 40,
+        "absorb": 70,
+        "cooldown": 12,
+        "duration": 6
+      },
+      "elder_brand": {
+        "name": "Elder Brand",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 60,
+        "mana": 12,
+        "cd": 1
       },
       "kilnheart": {
         "name": "Elder Echo",

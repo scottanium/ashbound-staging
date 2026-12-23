@@ -1688,6 +1688,267 @@
       "flavor": "The hymn stays in the cloth. The room slows down around whoever wears it."
     },
     {
+      "id": "ashfall",
+      "name": "Ashfall",
+      "runes": [
+        "an",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "enhancedDamage": 20,
+        "strength": 5,
+        "attackRating": 30
+      },
+      "flavor": "Struck once, and the ash keeps falling."
+    },
+    {
+      "id": "coalbrand",
+      "name": "Coalbrand",
+      "runes": [
+        "bri",
+        "cal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "fireDamage": [
+          3,
+          8
+        ],
+        "enhancedDamage": 12,
+        "critChance": 3
+      },
+      "flavor": "A coal pressed into the fuller. It brands what it cuts."
+    },
+    {
+      "id": "ember_hymn",
+      "name": "Ember Hymn",
+      "runes": [
+        "cal",
+        "gar"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "fireDamage": [
+          3,
+          7
+        ],
+        "elementalDamagePercent": 12,
+        "castSpeed": 10,
+        "mana": 14
+      },
+      "flavor": "Sung over coals until the song caught."
+    },
+    {
+      "id": "rime_edge",
+      "name": "Rime Edge",
+      "runes": [
+        "gar",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "coldDamage": [
+          3,
+          9
+        ],
+        "critChance": 4,
+        "attackSpeed": 8
+      },
+      "flavor": "The edge never quite thaws."
+    },
+    {
+      "id": "stormcall",
+      "name": "Stormcall",
+      "runes": [
+        "ix",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "elementalDamagePercent": 12,
+        "cooldownReduction": 6,
+        "castSpeed": 12,
+        "lightningDamage": [
+          1,
+          10
+        ]
+      },
+      "flavor": "Call it once and the sky answers twice."
+    },
+    {
+      "id": "longstride",
+      "name": "Longstride",
+      "runes": [
+        "an",
+        "ix"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "mods": {
+        "moveSpeed": 14,
+        "dexterity": 5,
+        "life": 18,
+        "attackSpeed": 6
+      },
+      "flavor": "Every stride is longer than the last."
+    },
+    {
+      "id": "briar_latch",
+      "name": "Briar Latch",
+      "runes": [
+        "bri",
+        "dor"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "mods": {
+        "defense": 24,
+        "life": 20,
+        "poisonResist": 12
+      },
+      "flavor": "Latched with briar. It holds, and it bites back."
+    },
+    {
+      "id": "glass_bulwark",
+      "name": "Glass Bulwark",
+      "runes": [
+        "dor",
+        "fen"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "mods": {
+        "defense": 30,
+        "blockChance": 6,
+        "coldResist": 10,
+        "life": 14
+      },
+      "flavor": "Clear as glass, and it does not break first."
+    },
+    {
+      "id": "wardglass",
+      "name": "Wardglass",
+      "runes": [
+        "dor",
+        "ix"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "mods": {
+        "defense": 26,
+        "allResist": 6,
+        "life": 18
+      },
+      "flavor": "A ward set in glass. Every blow thickens it."
+    },
+    {
+      "id": "reed_mantle",
+      "name": "Reed Mantle",
+      "runes": [
+        "bri",
+        "gar"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "mods": {
+        "life": 24,
+        "coldResist": 10,
+        "fireResist": 10,
+        "mana": 12
+      },
+      "flavor": "Woven from marsh reed. It drinks the cold and the heat."
+    },
+    {
+      "id": "root_shield",
+      "name": "Root Shield",
+      "runes": [
+        "hal",
+        "dor"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "mods": {
+        "minionLife": 22,
+        "minionDamagePercent": 16,
+        "defense": 20
+      },
+      "flavor": "Roots remember the ones who fought beside them."
+    },
+    {
+      "id": "elder_crown",
+      "name": "Elder Crown",
+      "elder": true,
+      "runes": [
+        "kel",
+        "mor"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "mods": {
+        "allSkills": 1,
+        "life": 32,
+        "allResist": 8,
+        "defense": 30
+      },
+      "flavor": "Worn by the kiln-keepers who outlived their kilns."
+    },
+    {
+      "id": "elder_mantle",
+      "name": "Elder Mantle",
+      "elder": true,
+      "runes": [
+        "mor",
+        "ost"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "mods": {
+        "defense": 60,
+        "life": 40,
+        "allResist": 10
+      },
+      "flavor": "Ash from the First Kiln, pressed into cloth."
+    },
+    {
+      "id": "elder_brand",
+      "name": "Elder Brand",
+      "elder": true,
+      "runes": [
+        "ost",
+        "kel"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "mods": {
+        "enhancedDamage": 24,
+        "elementalDamagePercent": 16,
+        "critChance": 5,
+        "attackSpeed": 10,
+        "castSpeed": 10
+      },
+      "flavor": "The brand the elders left on every blade worth keeping."
+    },
+    {
       "id": "kilnheart",
       "name": "Kilnheart",
       "elder": true,

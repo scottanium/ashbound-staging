@@ -1464,8 +1464,8 @@
     "name": "Veyra the Kiln Tyrant",
     "shape": "tyrant",
     "boss": true,
-    "hp": 860,
-    "hpLvl": 30,
+    "hp": 6561,
+    "hpLvl": 229,
     "dmg": [
       18,
       28
@@ -1492,8 +1492,8 @@
     "name": "Morra the Silt Queen",
     "shape": "tyrant",
     "boss": true,
-    "hp": 960,
-    "hpLvl": 28,
+    "hp": 7862,
+    "hpLvl": 230,
     "dmg": [
       20,
       32
@@ -1520,8 +1520,8 @@
     "name": "Sallow the Root King",
     "shape": "tyrant",
     "boss": true,
-    "hp": 1300,
-    "hpLvl": 33,
+    "hp": 7389,
+    "hpLvl": 188,
     "dmg": [
       24,
       38
@@ -1548,8 +1548,8 @@
     "name": "Mael the Unbanked",
     "shape": "tyrant",
     "boss": true,
-    "hp": 5600,
-    "hpLvl": 40,
+    "hp": 8463,
+    "hpLvl": 60,
     "dmg": [
       32,
       48

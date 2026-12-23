@@ -19,7 +19,7 @@
    "drain": 0,
    "startMinFocus": 0,
    "onSec": 6,
-   "relockSec": 10,
+   "relockSec": 7.5,
    "ramp": {
     "burstMul": 2,
     "reformSec": 1.5

@@ -1138,7 +1138,11 @@
         8.3,
         10.2
       ],
-      "sigApply": 1
+      "sigApply": 1,
+      "poisonStacks": [
+        1,
+        0.05
+      ]
     },
     "kotoPolish": true
   },
@@ -1218,7 +1222,12 @@
         6.4,
         8
       ],
-      "sigApply": 1
+      "sigApply": 1,
+      "poisonStacks": [
+        2,
+        0.15
+      ],
+      "poisonDur": 0.05
     },
     "kotoPolish": true
   },
@@ -2488,7 +2497,12 @@
         5.8,
         7
       ],
-      "sigApply": 2
+      "sigApply": 2,
+      "poisonStacks": [
+        2,
+        0.1
+      ],
+      "poisonDur": 0.05
     },
     "kotoPolish": true
   },

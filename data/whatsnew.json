@@ -6,6 +6,42 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94e": {
+   "title": "What's new in v94e",
+   "intro": "Morning batch: boss reworks and reskins, quest tracking, runeword cards, Normal pacing fixes and bug fixes.",
+   "changes": [
+    "All four Act bosses (Veyra, Morra, Sallow, Mael) have new vibrant painted looks, and Mael Phase 2 is rebuilt as a colossal titan mounted on the shattered north wall.",
+    "Act 1-4 boss HP pools are raised on every difficulty, and Morra, Sallow and Mael stop at their phase gates so burst damage cannot skip their phases.",
+    "Bosses, monsters with cone attacks, and grounded player casts now stay planted while winding up instead of sliding (no more moonwalking).",
+    "Active side quests show under the main objective on the HUD, town NPCs show ! and ? markers, and toasts tell you when a side quest is ready to turn in or complete. The Quest Journal is split into Main quest and Side quests, grouped by Act.",
+    "Socketed runewords show a highlighted Runeword block on the item card: name, runes in order, effect with real numbers, and bonus stats. The 2-rune runeword list grew from 8 to 22.",
+    "Tapping a rune or gem in Makings opens an info popup with its effects and a Send to bag button.",
+    "Briar Stalker Venom and Snare now scale with Dexterity, and poison uses unified stacks: every poison hit adds stacks, and stack damage scales with Dexterity, +% poison and flat +poison.",
+    "Normal difficulty: drops no longer roll above your level as often, Normal XP is 1.9x, and Fabled/Mythical items no longer drop in Normal (Epics start in Act 3).",
+    "Rarity colors are easier to tell apart: Legendary rose, Epic blue, Mythical purple, Fabled red.",
+    "Wild-zone keeps and castle keeps are grounded with stone foundations.",
+    "Briar Stalker and Reed Caller worn weapons now sit in their hands.",
+    "Bug fixes: force-stop dead-stop, the weapon-hit cap removed, \"+0 to All Skills\" on dormant set bonuses, Bell Shield and Mereheart fixes, the +skill generator chain, and the expanded map X button reopening the map.",
+    "Each class now gets its own default hero name (Ashwyn, Brakka, Thistle, Mirelle, Solenne); names you typed are kept."
+   ],
+   "lookAt": [
+    {
+     "what": "Mael Phase 2 wall fight",
+     "where": "Act 4 boss Mael",
+     "feel": "He should rise behind the shattered north wall and slam down with his arms."
+    },
+    {
+     "what": "Side-quest tracker",
+     "where": "Campaign, and towns with side quests",
+     "feel": "You should always see which side quest to do next without opening the journal."
+    },
+    {
+     "what": "Runeword item cards",
+     "where": "Any item with a completed runeword",
+     "feel": "The runeword name, runes and real bonus numbers should be easy to read."
+    }
+   ]
+  },
   "v94d": {
    "title": "What's new in v94d",
    "intro": "Evening batch: fairer Rift fights, a Death Recount, and cleaner Rift Guardian fights.",

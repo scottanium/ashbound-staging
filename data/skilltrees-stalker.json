@@ -93,7 +93,7 @@
         },
         {
           "at": 5,
-          "skill": "gall_shot"
+          "skill": "virulence"
         },
         {
           "at": 10,
@@ -117,7 +117,7 @@
         },
         {
           "at": 35,
-          "skill": "virulence"
+          "skill": "gall_shot"
         },
         {
           "at": 40,
@@ -318,7 +318,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "When a poisoned foe dies, its poison spreads to foes within 2.5 range and lasts 2 seconds longer.",
+      "about": "When a poisoned foe dies, its poison stacks spread to foes within 2.5 range and last 2 seconds longer. Poisoned foes lose 0.5% Poison Resistance per rank of this skill.",
       "notes": [
         "Envenomed foes also burst with poison when they die."
       ],
@@ -385,7 +385,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Up to 8 poison doses on a foe can tick at once. Normally only the strongest counts.",
+      "about": "Every poison stack deals +25% damage (+1.5% per rank) and ticks every 0.3 seconds. Poisoned foes lose 10% Poison Resistance (+0.5% per rank).",
       "notes": [],
       "params": {
         "maxStacks": 8
@@ -576,7 +576,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Foes can carry more Envenomed stacks, and your poison hits harder.",
+      "about": "Each poison stack deals +2% damage per rank, and foes can carry more poison stacks (+1 per 2 ranks).",
       "notes": [
         "Each rank adds +{perRank.poisonDamage} poison damage.",
         "Foes can carry {sig.maxWith} Envenomed stacks."
@@ -727,7 +727,11 @@
           0.6,
           1.0
         ],
-        "sigApply": 2
+        "sigApply": 2,
+        "poisonStacks": [
+          2,
+          0.1
+        ]
       },
       "v92v": "Scott t1689u: Venom 5-point active (replaces the Deep Rot tile; Deep Rot is now the Venom class passive). FX and art from bramble_bed.",
       "kotoPolish": true

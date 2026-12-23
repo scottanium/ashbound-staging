@@ -443,6 +443,22 @@
         "k": 0.4,
         "maxMul": 1.45
       }
+    },
+    "deadStop": {
+      "about": "v94d N-ForceStopDeadStopFix (Scott t2114u): real ARPG dead-stop, zero moonwalking. Every attack, spell, spender and summon (not only generators) plants the hero's feet for its swing / cast window: skill pose duration x windowFrac (strikeAt x pose + 0.06 s for heavy blows), divided by the Attack Speed multiplier for weapon skills or by 1 + FCR/100 for spells, clamped to minSec..maxSec. Generators and plain Strike keep the v94c castStop timing. While the attack button (or a held skill button) stays down after an attack, the hero stays planted between swings (holdPlant) unless it is walking to a tapped target; the stick still turns / aims. Releasing the button, Dodge or a movement skill (dash behavior, moveSkills) frees the feet at once. softSlow false = the old attackCommit partial-speed slowdown is off. The r258 chase uniques (moveWhileAttacking / moveWhileCasting / moveWhileCastingAll) still skip the stop. on:false = v94c behaviour. js/ab-anim.js.",
+      "on": true,
+      "holdPlant": true,
+      "softSlow": false,
+      "holdAllowsWalkTo": true,
+      "keepLonger": true,
+      "windowFrac": 0.75,
+      "skillSec": 0.34,
+      "minSec": 0.16,
+      "maxSec": 0.6,
+      "moveBehaviors": [
+        "dash"
+      ],
+      "moveSkills": []
     }
   },
   "grounding": {
