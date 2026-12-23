@@ -1,3 +1,4 @@
+// v94d: evening batch stacked on v94c (Rift fairness, Death Recount, Guardian trash clear, no Fortune Shrines in Rifts). No new modules. SAVE_VERSION 9; testKit on.
 // v94c: morning batch stacked on v94b (multi-phase Act bosses, vibrant color pass, Ashen uniques, Temper on uniques/sets, charm reroll, camera, movement). New js/ab-bossphases.js, js/ab-vibrant.js and data/boss-phases.json precached. SAVE_VERSION 9.
 // v94b: evening batch stacked on v94a (side quests, minion crits, rune rework part 2, UI/map/menu, world depth, visuals, VFX, elite modifiers). New v94b modules and data/elite-mods.json precached. SAVE_VERSION 9.
 // v94a: morning polish batch stacked on v93z (Reed Caller Cinder Staff, skill books disabled behind flag with saved books preserved, item box affix inline flow + shortened Life Stolen boss cap + Upgrades left fit, unlocked set piece salvage + concise salvage helper). SAVE_VERSION 9.
