@@ -199,10 +199,10 @@
     if (ab.type === "line") {
       // Veyra Dash-Cleave: crisp ground lane, dashes on impact
       st.telegraphs.push({
-        type: "line", boss: true, bossId: bossId, src: ent,
+        type: "line", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
         x: ent.x, y: ent.y, angle: ang,
         len: ab.len || 5.4, width: ab.width || 1.55,
-        t: ab.windup || 0.95, max: ab.windup || 0.95,
+        t: Math.max(1.25, ab.windup || 1.25), max: Math.max(1.25, ab.windup || 1.25),
         damage: dmgPacket(ent, ab.dmgMul, ab.element),
         dashDistance: ab.dashDistance || 0,
         shake: ab.shake || 0.22,
@@ -215,9 +215,9 @@
       var tx = abKey === "brineGeyser" ? p.x : ent.x;
       var ty = abKey === "brineGeyser" ? p.y : ent.y;
       st.telegraphs.push({
-        type: "circle", boss: true, bossId: bossId, src: ent,
+        type: "circle", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
         x: tx, y: ty, radius: ab.radius || 2.2,
-        t: ab.windup || 1.0, max: ab.windup || 1.0,
+        t: Math.max(1.25, ab.windup || 1.25), max: Math.max(1.25, ab.windup || 1.25),
         slow: ab.slow || 0,
         damage: dmgPacket(ent, ab.dmgMul, ab.element),
         shake: ab.shake || 0.22,
@@ -228,10 +228,10 @@
 
     if (ab.type === "cone") {
       st.telegraphs.push({
-        type: "cone", boss: true, bossId: bossId, src: ent,
+        type: "cone", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
         x: ent.x, y: ent.y, angle: ang,
         cone: ab.cone || 1.0, range: ab.range || 4.8,
-        t: ab.windup || 0.95, max: ab.windup || 0.95,
+        t: Math.max(1.25, ab.windup || 1.25), max: Math.max(1.25, ab.windup || 1.25),
         slow: ab.slow || 0,
         damage: dmgPacket(ent, ab.dmgMul, ab.element),
         shake: ab.shake || 0.20,
@@ -248,12 +248,12 @@
       for (var ci = 0; ci < 2; ci++) {
         var la = baseA + ci * (Math.PI * 0.5);
         st.telegraphs.push({
-          type: "line", boss: true, bossId: bossId, src: ent,
+          type: "line", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
           x: cx - Math.cos(la) * halfLen,
           y: cy - Math.sin(la) * halfLen,
           angle: la,
           len: ab.len || 9.0, width: ab.width || 1.35,
-          t: ab.windup || 1.05, max: ab.windup || 1.05,
+          t: Math.max(1.25, ab.windup || 1.25), max: Math.max(1.25, ab.windup || 1.25),
           damage: dmgPacket(ent, ab.dmgMul, ab.element),
           shake: ab.shake || 0.24,
           abKey: abKey
@@ -270,13 +270,13 @@
           var spawnRing = function () {
             if (ent.dead) return;
             st.telegraphs.push({
-              type: "ring", boss: true, bossId: bossId, src: ent,
+              type: "ring", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
               x: ent.x, y: ent.y,
               innerRadius: rg.innerRadius || 1.3,
               radius: rg.outerRadius || 3.2,
               gapAngle: gapA + idx * 0.65,
               gapWidth: rg.gapWidth || 1.18,
-              t: rg.windup || 1.05, max: rg.windup || 1.05,
+              t: Math.max(1.25, rg.windup || 1.25), max: Math.max(1.25, rg.windup || 1.25),
               damage: dmgPacket(ent, ab.dmgMul, ab.element),
               shake: ab.shake || 0.22,
               abKey: abKey
@@ -293,13 +293,13 @@
         var rx = ab.safeDome ? ent.x : ent.x;
         var ry = ab.safeDome ? ent.y : ent.y;
         st.telegraphs.push({
-          type: "ring", boss: true, bossId: bossId, src: ent,
+          type: "ring", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
           x: rx, y: ry,
           innerRadius: ab.innerRadius || 1.6,
           radius: ab.outerRadius || 4.2,
           safeDome: !!ab.safeDome,
           rgb: bossId === "mael" ? "194,77,255" : null,
-          t: ab.windup || 1.05, max: ab.windup || 1.05,
+          t: Math.max(1.25, ab.windup || 1.25), max: Math.max(1.25, ab.windup || 1.25),
           damage: dmgPacket(ent, ab.dmgMul, ab.element),
           shake: ab.shake || 0.25,
           abKey: abKey
@@ -337,7 +337,7 @@
       var side = variants[bs.slamVariant % 3];
       bs.slamVariant++;
       STATS.fistSlams++;
-      var wind = Math.max(0.95, ab.windup || 1.05);
+      var wind = Math.max(1.25, ab.windup || 1.25);
       var px = Math.max(4.5, Math.min(19.5, p.x));
       var py = Math.max(6.4, Math.min(14.5, p.y));
       bs.pose = { kind: side === "left" ? "leftSlam" : side === "right" ? "rightSlam" : "doubleSlam", t: 0, dur: wind + 0.45, side: side, targetX: px, targetY: py };
@@ -346,7 +346,7 @@
         var offsets = [-2.2, 2.2];
         offsets.forEach(function (ox) {
           st.telegraphs.push({
-            type: "circle", boss: true, bossId: bossId, src: ent,
+            type: "circle", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
             x: Math.max(3.5, Math.min(20.5, px + ox)),
             y: py,
             radius: ab.radius || 2.35,
@@ -360,7 +360,7 @@
         });
       } else {
         st.telegraphs.push({
-          type: "circle", boss: true, bossId: bossId, src: ent,
+          type: "circle", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
           x: px, y: py,
           radius: ab.radius || 2.35,
           t: wind, max: wind,
@@ -379,7 +379,7 @@
       STATS.meteorBarrages++;
       var count = ab.count || 6;
       var stagger = ab.stagger || 0.28;
-      var windM = Math.max(0.95, ab.windup || 1.05);
+      var windM = Math.max(1.25, ab.windup || 1.25);
       var colors = ab.colors || ["22,235,128", "255,204,56", "255,46,84"];
       bs.pose = { kind: "meteor", t: 0, dur: count * stagger + windM, side: "both", targetX: p.x, targetY: p.y };
 
@@ -398,7 +398,7 @@
               my = 6.6 + ((idx * 2.3 + Math.random() * 2.0) % 7.8);
             }
             st.telegraphs.push({
-              type: "circle", boss: true, bossId: bossId, src: ent,
+              type: "circle", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
               x: mx, y: my,
               radius: ab.radius || 1.65,
               t: windM, max: windM,
@@ -422,12 +422,12 @@
       bs.sweepDir = -bs.sweepDir;
       var a0 = dir > 0 ? (ab.arcStart || 0.52) : (ab.arcEnd || 2.62);
       var a1 = dir > 0 ? (ab.arcEnd || 2.62) : (ab.arcStart || 0.52);
-      var windS = Math.max(0.95, ab.windup || 1.05);
+      var windS = Math.max(1.25, ab.windup || 1.25);
       var durS = ab.sweepDur || 2.1;
       bs.pose = { kind: "breath", t: 0, dur: windS + durS, side: "both", targetX: p.x, targetY: p.y };
 
       st.telegraphs.push({
-        type: "sweep", boss: true, bossId: bossId, src: ent,
+        type: "sweep", boss: true, bossId: bossId, src: ent, name: (typeof ab !== "undefined" && ab && ab.name) || undefined,
         x: ent.x, y: ent.y + 0.6,
         angle0: a0, angle1: a1,
         range: ab.range || 10.8,

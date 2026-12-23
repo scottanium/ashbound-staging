@@ -41,6 +41,9 @@
   function heavyShapeFor(m) {
     var H = sect("heavy"); if (!H) return null;
     if (m.boss || m.dummy || m.friendly) return null;
+    /* v94d N-RiftTelegraphSpamToneDown: heavies only for champions / elites (never normal trash) */
+    var w = state() && state().world, ranks = (w && w.kind === "rift" && H.riftRanks) ? H.riftRanks : H.ranks;
+    if (ranks && ranks.indexOf(m.mini ? "elite" : (m.rank || "normal")) < 0) return null;
     var s = (H.monsters || {})[m.defId];
     return s || null;
   }
@@ -65,11 +68,13 @@
     var H = sect("heavy"), p = st.player, S = (H.shapes || {})[shape] || {};
     var ang = Math.atan2(p.y - m.y, p.x - m.x);
     var wind = (H.windup || 1) * lerpLevel(p.level || 1, H.earlyLevel || 5, H.fullLevel || 25, H.windupEarlyMul || 1.25, 1);
+    if (H.windupFloor > 0 && wind < H.windupFloor) wind = H.windupFloor; /* v94d: never below the fair floor */
     var tg = { cd: true, heavy: true, type: shape, t: wind, max: wind, angle: ang, src: m,
       damage: { phys: heavyDamage(st, m, shape) }, source: "monster", look: H.look || {} };
     if (shape === "circle") { tg.x = p.x; tg.y = p.y; tg.radius = S.radius || 1.6; }
     else if (shape === "cone") { tg.x = m.x; tg.y = m.y; tg.range = S.range || 5.2; tg.cone = (S.angleDeg || 46) * Math.PI / 180; }
     else { tg.x = m.x; tg.y = m.y; tg.len = S.len || 6.4; tg.width = S.width || 1.15; }
+    tg.name = ((H.names || {})[shape]) || (shape === "cone" ? "Heavy Sweep" : shape === "line" ? "Charge" : "Heavy Slam");
     st.telegraphs.push(tg);
     m._cdHeavy = tg; m.facing = ang;
     /* hold: the engine skips a monster that carries a telegraph; "hold" is not drawn or resolved by it */
@@ -91,6 +96,12 @@
   }
   function releaseMonster(m) {
     if (m.telegraph && m.telegraph.cdHold) m.telegraph = null;
+  }
+  /* v94d: at most maxConcurrent non-boss heavy markers at once; maxConcurrentWithBoss while a boss / guardian is alive */
+  function heavyCap(st, H) {
+    var cap = H.maxConcurrent || 1, ms = (st.world && st.world.monsters) || [];
+    if (H.maxConcurrentWithBoss) for (var i = 0; i < ms.length; i++) if (ms[i] && ms[i].boss && !ms[i].dead) return Math.max(cap, H.maxConcurrentWithBoss);
+    return cap;
   }
   function heavyTick(st, dt, freeze) {
     var H = sect("heavy"); if (!H) return;
@@ -133,7 +144,7 @@
       var S = (H.shapes || {})[shape] || {};
       var d = dist(m, p);
       if (d < (S.triggerMin || 0) || d > (S.triggerMax || 3)) continue;
-      if (activeMarkers(st) >= (H.maxConcurrent || 2)) continue;
+      if (activeMarkers(st) >= heavyCap(st, H)) continue;
       if (clock - lastGap < (H.globalGap || 1)) continue;
       if (!los(w, m, p)) continue;
       startHeavy(st, m, shape);
@@ -267,10 +278,10 @@
     m._cdExploded = true;
     var life = Math.max(1, (st.sheet && st.sheet.life) || 1);
     var pct = (E.damagePctLife || 0.1) * lerpLevel(st.player.level || 1, ((data().heavy) || {}).earlyLevel || 5, ((data().heavy) || {}).fullLevel || 25, E.earlyDamageMul || 0.6, 1);
-    var warn = E.warn || 0.95;
+    var warn = Math.max(1.3, E.warn || 1.3);
     st.telegraphs = st.telegraphs || [];
     st.telegraphs.push({ cd: true, explode: true, type: "circle", x: m.x, y: m.y, radius: E.radius || 1.7, t: warn, max: warn,
-      damage: { fire: life * pct }, source: "monster", color: E.color || "#ff5a2a", look: Object.assign({}, ((data().heavy) || {}).look || {}, { color: E.color || "#ff5a2a" }) });
+      damage: { fire: life * pct }, source: "monster", name: E.name || "Corpse Burst", src: m, color: E.color || "#ff5a2a", look: Object.assign({}, ((data().heavy) || {}).look || {}, { color: E.color || "#ff5a2a" }) });
     stats.explosions++;
   }
 

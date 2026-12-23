@@ -97,6 +97,46 @@
     }
     return cleared;
   }
+  /* v94d N-RiftBossSpawnClearsTrash (Scott t2107u): the instant the Rift bar fills (guardian coming) and again when the
+     guardian arrives, remove every remaining non-boss Rift monster on every level quietly: no combat:killed event, so no volatile /
+     frost-death / exploder bursts, no loot, no orbs, no progress. Also drop enemy projectiles, non-boss telegraphs, monster warn
+     telegraphs and elite-mod ground hazards, so the guardian fight is a clean arena (like D3 Greater Rifts). data/riftrun.json bossClear. */
+  var clearStats = { runs: 0, mobs: 0, projectiles: 0, telegraphs: 0 };
+  function isEnemyProj(pr) { return !!(pr && (pr.owner === "monster" || pr.fromMonster || pr.hostile || pr.team === "enemy")); }
+  function clearForGuardian(s, w) {
+    var run = runOf(w || (s && s.world)); if (!run || !s) return 0;
+    var C = cfg().bossClear || {}; if (C.enabled === false) return 0;
+    var cleared = 0, lvls = run.levels || (w ? [w] : []);
+    for (var i = 0; i < lvls.length; i++) {
+      var lw = lvls[i]; if (!lw) continue;
+      var ms = lw.monsters || [], keep = [];
+      for (var j = 0; j < ms.length; j++) {
+        var e = ms[j];
+        if (!e || e.friendly || e.boss || e === run.boss || e.hireling) { keep.push(e); continue; }
+        if (e.dead) { if (C.despawn === false) keep.push(e); continue; }
+        e.hp = 0; e.dead = true; e.aggro = false; e.rp = 0; e.bossCleared = true; e.riftClearedQuiet = true;
+        e.telegraph = null; e._cdHeavy = null;
+        cleared++;
+        if (C.despawn === false) keep.push(e);
+      }
+      lw.monsters = keep;
+      if (Array.isArray(lw.projectiles) && lw.projectiles.length) lw.projectiles = lw.projectiles.filter(function (pr) { return !isEnemyProj(pr); });
+    }
+    if (Array.isArray(s.projectiles)) {
+      var n0 = s.projectiles.length;
+      s.projectiles = s.projectiles.filter(function (pr) { return !isEnemyProj(pr); });
+      clearStats.projectiles += n0 - s.projectiles.length;
+    }
+    if (Array.isArray(s.telegraphs)) {
+      var t0 = s.telegraphs.length;
+      s.telegraphs = s.telegraphs.filter(function (t) { if (!t) return false; var src = t.src || t.sourceRef; return !!(t.boss || (src && src.boss) || (src && src === run.boss)); });
+      clearStats.telegraphs += t0 - s.telegraphs.length;
+    }
+    try { if (root.ABEliteMods && ABEliteMods.clear) ABEliteMods.clear(); } catch (err) {}
+    run.guardianCleared = (run.guardianCleared || 0) + cleared;
+    clearStats.runs++; clearStats.mobs += cleared;
+    return cleared;
+  }
   function onKill(s, m) {
     var run = runOf(s.world); if (!run || !on() || run.done) return;
     run.kills++;
@@ -138,12 +178,14 @@
     if (run.bossState === "wait" && run.prog >= 1 && run.boss) {
       run.bossState = "tele"; run.bossAt = run.t + num((cfg().boss || {}).telegraph, 1.4); run.bossSpot = spot(s); run.bossWorld = w;
       s.toasts.push({ text: T("bossComing", "The rift guardian is coming!"), t: 2.2, kind: "bad" });
+      if ((cfg().bossClear || {}).onComing !== false) clearForGuardian(s, w);
     }
     if (run.bossState === "tele" && run.bossWorld !== w) { run.bossSpot = spot(s); run.bossWorld = w; run.bossAt = Math.max(run.bossAt, run.t + 0.6); }
     if (run.bossState === "tele" && run.t >= run.bossAt) {
       var b = run.boss; b.x = run.bossSpot.x; b.y = run.bossSpot.y; b.dead = false; w.monsters.push(b); run.bossState = "up"; run.bossLevel = run.cur;
       if (b.aggro !== undefined) b.aggro = true;
       s.toasts.push({ text: fill(T("bossHere", "{name} has arrived."), { name: b.name || "The guardian" }), t: 2, kind: "bad" });
+      clearForGuardian(s, w);
       try { s.camera && (s.camera.shake = Math.max(s.camera.shake || 0, 0.25)); } catch (e) {}
     }
   }
@@ -293,6 +335,6 @@
   }
   function fastClear() { return on() ? (cfg().fastClear || null) : null; }
   if (root.setInterval) setInterval(function () { try { hud(); } catch (e) {} }, 100);
-  root.ABRiftRun = { on: on, cfg: cfg, spec: spec, setup: setup, runOf: runOf, drops: drops, bossCacheFor: bossCacheFor, onKill: onKill, clearRemaining: clearRemaining, tick: tick, done: done, beat: beat, finish: finish,
+  root.ABRiftRun = { on: on, cfg: cfg, spec: spec, setup: setup, runOf: runOf, drops: drops, bossCacheFor: bossCacheFor, onKill: onKill, clearRemaining: clearRemaining, clearForGuardian: clearForGuardian, clearStats: function () { return JSON.parse(JSON.stringify(clearStats)); }, tick: tick, done: done, beat: beat, finish: finish,
     interact: interact, usePortal: usePortal, ground: ground, hud: hud, metaText: metaText, fastClear: fastClear, fmt: fmt, bossTiers: bossTiers, endCard: endCard };
 })(typeof window !== "undefined" ? window : this);

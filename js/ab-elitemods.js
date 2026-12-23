@@ -115,7 +115,7 @@
     if (grace()) { stats.graceBlocked++; return 0; }
     var p = st.player; if (!p || p.hp <= 0 || p.dead) return 0;
     var A = root.ASHBOUND; if (!A || !A.dealDamage) return 0;
-    packet.source = "monster"; packet.sourceRef = m; packet.canMiss = false; packet.canCrit = false; packet.canLeech = false; packet.eliteMod = id;
+    packet.source = "monster"; packet.sourceRef = m; packet.canMiss = false; packet.canCrit = false; packet.canLeech = false; packet.eliteMod = id; packet.attackName = (md(id) || {}).name || id; /* v94d Death Recount name */
     var before = p.hp;
     try { A.dealDamage(st, p, packet); } catch (e) { stats.errors++; }
     return Math.max(0, before - p.hp);
@@ -187,7 +187,7 @@
         if (E.stepT <= 0 && m.state === "chase" && dd <= (A.triggerRange || 8) && dd >= (A.minRange || 0)) {
           var spot = null, base = Math.atan2(m.y - p.y, m.x - p.x), rr = (A.besideTiles || 1.15) + (m.radius || 0.35);
           for (var q = 0; q < 8 && !spot; q++) { var ang = base + (q % 2 ? 1 : -1) * Math.ceil(q / 2) * 0.7, sx = p.x + Math.cos(ang) * rr, sy = p.y + Math.sin(ang) * rr; if (!blocked(w, sx, sy, m.radius || 0.35)) spot = { x: sx, y: sy }; }
-          if (spot) { var sig = { x: spot.x, y: spot.y, t: A.telegraph || 0.65, max: A.telegraph || 0.65, m: m }; SIGILS.push(sig); E.step = { x: spot.x, y: spot.y, t: A.telegraph || 0.65, sig: sig }; }
+          if (spot) { var sig = { x: spot.x, y: spot.y, t: Math.max(1.0, A.telegraph || 1.0), max: Math.max(1.0, A.telegraph || 1.0), m: m }; SIGILS.push(sig); E.step = { x: spot.x, y: spot.y, t: Math.max(1.0, A.telegraph || 1.0), sig: sig }; }
           else { E.stepT = 1.0; stats.ashStepBlocked++; }
         } else if (E.stepT <= 0) E.stepT = 0.5;
       }
@@ -198,7 +198,7 @@
     try {
       var st = ev && ev.state, m = ev && ev.target; if (!st || !m || !has(m, "frost_death")) return;
       var F = md("frost_death");
-      RINGS.push({ x: m.x, y: m.y, t: F.telegraph || 1.1, max: F.telegraph || 1.1, r: F.radius || 2.7, m: m, world: st.world, burst: 0 });
+      RINGS.push({ x: m.x, y: m.y, t: Math.max(1.3, F.telegraph || 1.3), max: Math.max(1.3, F.telegraph || 1.3), r: F.radius || 2.7, m: m, world: st.world, burst: 0 });
       stats.frostRings++;
     } catch (e) { stats.errors++; }
   }
