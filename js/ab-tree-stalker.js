@@ -101,7 +101,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
         T.veilBreaks = (T.veilBreaks || 0) + 1; T.veilPoison = a.poison; T.veilBrokeBy = (a.kind || "") + "/" + (a.tag || "");
       }
       // Thousandfold Venom: every dose is its own stack (same math the game uses for one dose).
-      if (X.rankOf(e, "thousandfold_venom") > 0 && a.poison > 0) {
+      if (!(window.ABPoison && ABPoison.on(e)) && X.rankOf(e, "thousandfold_venom") > 0 && a.poison > 0) {
         const pen = (e && e.sheet && e.sheet.elemPen) || 0;
         const res = Math.min(75, Math.max(-30, ((m.resist && m.resist.poison) || 0) - pen));
         const dps = a.poison * (1 - res / 100) * (m.hexT > 0 ? 0.85 : 1) / 3;
@@ -117,6 +117,12 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
     },
     onKilled(ev, e) {
       const t = ev.target;
+      if (window.ABPoison && ABPoison.on(e) && X.rankOf(e, "virulence") > 0 && t && t._abPs && t._abPs.length) {
+        const pr2 = P("virulence"); let n2 = 0;
+        for (const m of X.near(e, t.x, t.y, pr2.radius || 2.5, t)) { ABPoison.copyStacks(e, t, m, pr2.extraSec || 2); n2++; }
+        if (n2) { e.effects.push({ type: "ring", x: t.x, y: t.y, radius: pr2.radius || 2.5, t: 0.4, max: 0.4, color: "#9dce6a" }); T.spreads = (T.spreads || 0) + n2; }
+        return;
+      }
       if (X.rankOf(e, "virulence") <= 0 || !t || !t.poison || !(t.poison.t > 0) || !(t.poison.dps > 0)) return;
       const pr = P("virulence"); let n = 0;
       for (const m of X.near(e, t.x, t.y, pr.radius || 2.5, t)) {

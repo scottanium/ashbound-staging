@@ -81,7 +81,7 @@
     if (root.ABEffects && ABEffects.shownNums) nums = ABEffects.shownNums(nums, item) || nums;
     if (nums._type === "rw_chain_pulse" && nums.cdText == null) nums.cdText = nums.cdCut ? (" & -" + nums.cdCut + "s CD") : "";
     if (!nums.element) nums.element = "adaptive";
-    return (spec.name || typ.name) + ": " + String(typ.text || "").replace(/\{(\w+)\}/g, function (_, k) { return nums[k] != null ? nums[k] : ""; });
+    return (spec.name || typ.name) + ": " + String(typ.text || "").replace(/\{(\w+)\}(st|nd|rd|th)?/g, function (m, k, suf) { if (nums[k] == null) return ""; if (!suf || !isFinite(Number(nums[k]))) return String(nums[k]) + (suf || ""); var n = Math.abs(Number(nums[k])), a = n % 100, b = a % 10; return String(nums[k]) + ((a >= 11 && a <= 13) ? "th" : b === 1 ? "st" : b === 2 ? "nd" : b === 3 ? "rd" : "th"); });
   }
   /* ---------- preview: the word's stats on a base at the hero's level ---------- */
   function previewItem(p, w) {
@@ -349,8 +349,103 @@
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(wrap);
+  /* ---------- v94c TTPC-301 N-RunewordItemCardClarity (Scott Dec 22, t2102u) ----------
+     A socketed runeword gets one highlighted block on the item card: "Runeword · Name" + the rune sequence in socket order,
+     the trigger effect with its real numbers, then the runeword bonuses one per line. The old loose pieces (the signature line
+     above the sockets, the plain runeword name and its bonus lines under the sockets) are folded into that block, and the
+     runeword flavor line is dropped (it repeated the name's mood without numbers). Each socketed rune keeps its own line. */
+  function findUid(uid) {
+    var s = S(), p = s && s.player; if (!p || !uid) return null;
+    var eq = p.equipment || {}, k;
+    for (k in eq) if (eq[k] && eq[k].uid === uid) return eq[k];
+    if (p.consume && p.consume.uid === uid) return p.consume;
+    var grids = [p.inventory, p.stash, p.shared, p.cube].concat(p.stashTabs || [], p.sharedTabs || []);
+    try { if (root.ABLeData && ABLeData.tabs) grids = grids.concat(ABLeData.tabs(p) || []); } catch (e) {}
+    for (var i = 0; i < grids.length; i++) { var g = grids[i], f = g && (g.items || []).find(function (x) { return x && x.uid === uid; }); if (f) return f; }
+    if (root.ABSocket && ABSocket.locate) { try { var l = ABSocket.locate(uid); if (l && l.item) return l.item; } catch (e) {} }
+    return null;
+  }
+  function cardItem(box) {
+    var s = S(); if (!s || !s.ui) return null;
+    var row = box.querySelector("[data-abs-row]"); var uid = row && row.getAttribute("data-abs-row");
+    if (!uid) { var u = box.querySelector("[data-uid]"); uid = u && u.getAttribute("data-uid"); }
+    if (!uid && box.id !== "detail-compare" && s.ui.selected) uid = s.ui.selected.uid;
+    if (!uid && box.id === "detail-compare") { try { var peer = root.ABCompare && ABCompare.peerOf ? ABCompare.peerOf() : null; uid = peer && peer.uid; } catch (e) {} }
+    var it = uid ? findUid(uid) : null;
+    if (!it && box.id === "detail-compare" && s.ui.selected) { try { var c = root.__abCmpCard; if (c && c.ctx && c.ctx.peer) it = c.ctx.peer; } catch (e) {} }
+    return it;
+  }
+  function runeName(id) { var r = rune(id); return r ? r.name : id; }
+  function blockHtml(it) {
+    var w = word(it.runeword); if (!w) return "";
+    var seq = (it.sockets || []).filter(Boolean).map(function (x) { return x.name || runeName(x.runeId); });
+    if (!seq.length) seq = w.runes.map(runeName);
+    var sig = signature(it), sigLine = "";
+    if (sig) { var t = sigText(it, sig); var nm = sig.name || ""; if (nm && t.indexOf(nm + ": ") === 0) t = t.slice(nm.length + 2); sigLine = '<div class="rw-block-sig">' + (nm ? '<b>' + esc(nm) + "</b> " : "") + esc(t) + "</div>"; }
+    var stats = modLines(w.mods).map(function (x) { var d = document.createElement("div"); d.innerHTML = String(x); return (d.textContent || "").replace(/\s+/g, " ").trim(); }).filter(Boolean);
+    return '<div class="rw-block-head"><span class="rw-block-k">' + (w.elder ? "Elder Runeword" : "Runeword") + '</span> <b class="rw-block-nm">' + esc(w.name) + '</b><span class="rw-block-seq">' + esc(seq.join(" + ")) + "</span></div>" +
+      sigLine + (stats.length ? '<div class="rw-block-stats">' + stats.map(function (x) { return '<div class="rw-block-stat">' + esc(x) + "</div>"; }).join("") + "</div>" : "");
+  }
+  function hideEl(e) { if (e && !e.classList.contains("rw-folded")) e.classList.add("rw-folded"); }
+  function foldCard(box) {
+    var scroll = box.querySelector(".detail-scroll"); if (!scroll) return;
+    var it = cardItem(box);
+    var old = scroll.querySelector(":scope > .rw-block");
+    if (!on() || !it || !it.runeword || !word(it.runeword)) { if (old) old.remove(); [].slice.call(scroll.querySelectorAll(".rw-folded")).forEach(function (e) { e.classList.remove("rw-folded"); }); return; }
+    css(); blockCss();
+    var html = blockHtml(it), w = word(it.runeword), sig = signature(it);
+    /* fold the loose runeword pieces */
+    var nmEl = null;
+    [].slice.call(scroll.querySelectorAll(":scope > .rar-runeword")).forEach(function (e) { if (e.textContent.trim() === w.name) { nmEl = e; hideEl(e); } });
+    if (nmEl) { var n = nmEl.nextElementSibling; while (n && n.classList.contains("affix")) { hideEl(n); n = n.nextElementSibling; } }
+    if (sig) {
+      var snm = sig.name || "";
+      [].slice.call(scroll.querySelectorAll(":scope > .unique-sig")).forEach(function (e) {
+        if (e.classList.contains("capstone")) return;
+        var ne = e.querySelector(".unique-sig-name");
+        if (ne && ne.textContent.trim() === snm) hideEl(e);
+      });
+    }
+    if (it.flavor && w.flavor && it.flavor === w.flavor) [].slice.call(scroll.querySelectorAll(":scope > .le-flavor")).forEach(function (e) { if (e.textContent.trim() === w.flavor) hideEl(e); });
+    var socks = scroll.querySelector(":scope > .abs-socks");
+    var anchor = socks || nmEl;
+    if (!old) {
+      old = document.createElement("div"); old.className = "rw-block";
+      if (socks) socks.parentNode.insertBefore(old, socks.nextSibling);
+      else if (nmEl) nmEl.parentNode.insertBefore(old, nmEl);
+      else scroll.appendChild(old);
+    } else if (socks && socks.nextSibling !== old) socks.parentNode.insertBefore(old, socks.nextSibling);
+    if (old.getAttribute("data-rw-sig") !== html || old.innerHTML !== html) { old.innerHTML = html; old.setAttribute("data-rw-sig", html); old.setAttribute("data-rw-word", w.id);
+      try { if (root.ABItemBox && ABItemBox.fitActive) { var sc = scroll; if (sc.scrollHeight > sc.clientHeight) { ABItemBox.fitActive(); if (ABItemBox.layout) ABItemBox.layout(); } } } catch (e) {} }
+  }
+  var blockCssDone = false;
+  function blockCss() {
+    if (blockCssDone || !root.document) return; blockCssDone = true;
+    var s = document.createElement("style"); s.id = "ab-rwblock-style";
+    s.textContent = [
+      "html.ua-ready :is(#panel,body) .detail.item-pop .detail-scroll .rw-folded,html.ua-ready :is(#panel,body) .detail.item-pop .detail-scroll .affix.rw-folded,.detail .rw-folded{display:none !important}",
+      ".detail .detail-scroll > .rw-block{display:block;margin:3px auto 2px;padding:3px 7px 3px;max-width:96%;box-sizing:border-box;border:1px solid #e0a24a;border-radius:6px;background:linear-gradient(180deg,rgba(120,62,18,.42),rgba(48,24,10,.55));box-shadow:0 0 8px rgba(255,150,60,.22), inset 0 0 10px rgba(0,0,0,.35);text-align:center}",
+      ".detail .rw-block .rw-block-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 7px;line-height:1.15}",
+      ".detail .rw-block .rw-block-k{font-size:.82em;letter-spacing:.09em;text-transform:uppercase;color:#ffbf6a}",
+      ".detail .rw-block .rw-block-nm{font-family:Georgia,serif;color:#ffe3a3;font-size:1.08em;letter-spacing:.03em}",
+      ".detail .rw-block .rw-block-seq{color:#ffd08a;font-size:.92em;border-left:1px solid rgba(224,162,74,.6);padding-left:7px}",
+      ".detail .rw-block .rw-block-sig{color:#ffd34d;line-height:1.15;margin-top:1px}",
+      ".detail .rw-block .rw-block-sig b{color:#ffe79a}",
+      ".detail .rw-block .rw-block-stat{color:#9fc0ff;line-height:1.15}",
+      /* socketed rune lines in a runeword item use the card width (they were shrink-wrapped to ~100px and broke into 3-4 lines) */
+      "html.ua-ready :is(#panel,body) .detail.item-pop .detail-scroll .abs-socks:has(+ .rw-block) .abs-line{align-self:stretch;width:100%;box-sizing:border-box}",
+      ".detail .detail-scroll > .rw-block{padding:2px 6px;margin:2px auto 1px}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(s);
+  }
+  var blockPend = 0;
+  function foldAll() { if (!root.document) return; [].slice.call(document.querySelectorAll(".detail.item-pop")).forEach(function (b) { try { foldCard(b); } catch (e) { if (root.console) console.warn("rwblock", e); } }); }
+  function scheduleFold() { if (blockPend) return; blockPend = setTimeout(function () { blockPend = 0; foldAll(); }, 0); }
+  function initFold() { if (!root.document || !root.MutationObserver) return; new MutationObserver(scheduleFold).observe(document.body, { childList: true, subtree: true }); scheduleFold(); }
+  if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initFold); else initFold(); }
+
   root.ABRunes = { on: on, rune: rune, word: word, isElder: isElder, wordMods: wordMods, signature: signature, runeReqLevel: runeReqLevel, runeBand: runeBand, wordReqLevel: wordReqLevel, owned: owned, bases: bases, status: status,
     pinned: pinned, setPin: setPin, sigText: sigText, codexHtml: codexHtml, tabLabel: tabLabel, spelling: spelling, putRune: putRune, takeRune: takeRune,
-    lyeHtml: lyeHtml, firstTake: firstTake, onWord: onWord, pick: pick, bossRunes: bossRunes, dropChance: dropChance, marks: marks, sockLine: sockLine, upgradeOf: upgradeOf, bandGate: bandGate, scan: scan, wrap: wrap,
+    lyeHtml: lyeHtml, firstTake: firstTake, onWord: onWord, pick: pick, bossRunes: bossRunes, dropChance: dropChance, marks: marks, sockLine: sockLine, foldAll: foldAll, blockHtml: blockHtml, upgradeOf: upgradeOf, bandGate: bandGate, scan: scan, wrap: wrap,
     _st: st };
 })(typeof window !== "undefined" ? window : self);

@@ -791,7 +791,7 @@
   function onFriendHit(ev) {
     var e = ev.state, t = ev.target; if (!on() || !e || !e.player || !t || t.hireling || t._cwFell || t.hp > 0) return;
     var pm = e.player, sdc = has(pm, "mereheart") ? +T("mereheart").servantDeathLifePct || 0 : 0; /* v91z cost: a servant falling costs current life */
-    if (sdc > 0 && !t._cwPaid && pm.hp > 1) { t._cwPaid = true; var lost = pm.hp * sdc / 100; pm.hp = Math.max(1, pm.hp - lost); stats.servantCost = (stats.servantCost || 0) + lost; floats(e, pm.x, pm.y, "-" + Math.round(lost), "#d86a5a"); }
+    if (sdc > 0 && !t._cwPaid && pm.hp > 1 && !cwCap(pm, "mereheart")) {   /* v94d: never charge life while The Mere Keeps heals on a servant fall */ t._cwPaid = true; var lost = pm.hp * sdc / 100; pm.hp = Math.max(1, pm.hp - lost); stats.servantCost = (stats.servantCost || 0) + lost; floats(e, pm.x, pm.y, "-" + Math.round(lost), "#d86a5a"); }
     var mk = cwCap(e.player, "mereheart"); if (!mk) return;
     t._cwFell = true;
     heal(e, maxLife(e) * (mk.healPct || 8) / 100, "#9ad8ff");

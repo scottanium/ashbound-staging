@@ -116,6 +116,74 @@
     return mods;
   }
 
+  /* TTPC-300 N-SideQuestTrackerAndCompletionToast: clear side-quest announcements.
+     "ready" = objective done, go turn in; "done" = turned in (with the reward). Shown as a dedicated
+     toast card (#ab-sq-toast) placed in the TTPC-294 lane below the boss HP / Rift bars, plus the quest banner. */
+  var announceQueue = [];
+  function npcOf(q) { return q.npcName || NPC_NAMES[q.npc] || q.npc; }
+  function townOf(q) { return q.townName || TOWN_NAMES[q.town || NPC_TOWN[q.npc]] || "town"; }
+  function zoneNameOf(id) { var z = zoneOf(id); return (z && z.name) || id || ""; }
+  function announce(state, kind, q, title, text) {
+    var a = { kind: kind, id: q && q.id, name: q && q.name, title: title, text: text, at: Date.now() };
+    announceQueue.push(a);
+    if (announceQueue.length > 8) announceQueue.shift();
+    if (state && state.ui) state.ui.qNote = { text: title + " " + text, until: (state.time || 0) + 5 };
+    showAnnounce(a);
+    return a;
+  }
+  var annEl = null, annTimer = null;
+  function ensureAnnCss() {
+    if (typeof document === "undefined" || document.getElementById("ab-sq-toast-css")) return;
+    var st = document.createElement("style");
+    st.id = "ab-sq-toast-css";
+    st.textContent = [
+      "#ab-sq-toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(112px + var(--safe-t, 0px));z-index:60;pointer-events:none;box-sizing:border-box;"
+        + "width:min(420px, calc(100vw - 250px));min-width:240px;padding:6px 12px 7px;border-radius:12px;text-align:center;"
+        + "background:linear-gradient(180deg, rgba(46,30,16,0.97), rgba(22,14,9,0.97));border:1px solid #f0b85a;box-shadow:0 0 0 2px #1a1410, 0 0 18px rgba(255,170,60,0.45), 0 10px 24px rgba(0,0,0,0.5);"
+        + "color:#fff1d6;font-family:var(--sans, sans-serif);opacity:0;transition:opacity .18s ease}",
+      "#ab-sq-toast.on{opacity:1}",
+      "#ab-sq-toast.done{border-color:#8ff0b0;box-shadow:0 0 0 2px #1a1410, 0 0 18px rgba(110,230,150,0.45), 0 10px 24px rgba(0,0,0,0.5)}",
+      "#ab-sq-toast .sq-k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#ffc76a;line-height:1.2}",
+      "#ab-sq-toast.done .sq-k{color:#9ef5bc}",
+      "#ab-sq-toast .sq-n{font-family:var(--serif, serif);font-size:15px;font-weight:700;line-height:1.2;color:#fff6e4}",
+      "#ab-sq-toast .sq-t{font-size:12px;line-height:1.25;color:#f1dfbf;margin-top:1px}",
+      "body.ab-topbars #ab-sq-toast{top:var(--ab-topbar-bottom) !important}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function placeAnnounce() {
+    if (!annEl) return;
+    /* stay clear of the left quest tracker column and the minimap: centre in the free middle band */
+    var vw = window.innerWidth || 800, left = 8, right = vw - 8;
+    var qt = document.getElementById("quest-track");
+    if (qt && qt.offsetParent !== null) { var qr = qt.getBoundingClientRect(); if (qr.width > 0 && qr.left < vw / 2) left = Math.max(left, qr.right + 6); }
+    var mm = document.getElementById("minimap");
+    if (mm && mm.offsetParent !== null) { var mr = mm.getBoundingClientRect(); if (mr.width > 0 && mr.left > vw / 2) right = Math.min(right, mr.left - 6); }
+    var w = Math.max(200, Math.min(420, right - left));
+    annEl.style.width = w + "px";
+    annEl.style.left = Math.round((left + right) / 2) + "px";
+  }
+  function showAnnounce(a) {
+    if (typeof document === "undefined" || !document.body) return;
+    ensureAnnCss();
+    if (!annEl || !annEl.isConnected) {
+      annEl = document.createElement("div");
+      annEl.id = "ab-sq-toast";
+      annEl.setAttribute("role", "status");
+      annEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(annEl);
+    }
+    annEl.className = a.kind === "done" ? "done" : "ready";
+    annEl.setAttribute("data-kind", a.kind);
+    annEl.setAttribute("data-quest", a.id || "");
+    annEl.innerHTML = '<div class="sq-k">' + esc(a.title) + '</div><div class="sq-n">' + esc(a.name || "") + '</div><div class="sq-t">' + esc(a.text) + '</div>';
+    placeAnnounce();
+    void annEl.offsetWidth;
+    annEl.classList.add("on");
+    if (annTimer) clearTimeout(annTimer);
+    annTimer = setTimeout(function () { if (annEl) annEl.classList.remove("on"); }, 4600);
+  }
+
   function talk(p, npcId, helpers) {
     var q = quests().find(function (x) { return x && x.npc === npcId; });
     if (!q || !p) return null;
@@ -128,6 +196,11 @@
     }
     if (st.step === 0) {
       st.step = 1;
+      var readyNow = (st.kills || 0) >= (q.need || 1);
+      announce(helpers && helpers.state, readyNow ? "ready" : "accepted", q,
+        readyNow ? "Side quest ready to turn in" : "Side quest accepted",
+        readyNow ? ("Return to " + npcOf(q) + " in " + townOf(q) + ".")
+          : (q.kind === "named" ? ("Slay " + (q.targetName || "the bounty") + " in " + zoneNameOf(q.zone) + ".") : ("Defeat " + (q.need || 1) + " in " + zoneNameOf(q.zone) + ".")));
       return q.offer;
     }
     if (st.step === 1) {
@@ -143,6 +216,7 @@
   function giveItem(state, item, helpers) {
     if (!item || !state || !state.player) return;
     item.identified = true;
+    if (root.ABPower && ABPower.capDropItem) ABPower.capDropItem(item, null, state); /* TTPC-294 difficulty ceiling (named-unique quest rewards too) */
     var placed = helpers.putInv ? helpers.putInv(state.player.inventory, item) : false;
     if (!placed && helpers.dropGround) helpers.dropGround(state, state.player.x, state.player.y, item);
   }
@@ -164,6 +238,7 @@
         if (state.sfx) state.sfx.push("unique");
         if (helpers.toast) helpers.toast(uItem.name + " is yours.", "good");
         st.rewardSummary = uItem.name;
+        announce(state, "done", q, "Side quest complete", "Reward: " + uItem.name + ".");
         return { items: [uItem], summary: uItem.name };
       }
       return null;
@@ -270,6 +345,7 @@
     st.rewardSummary = parts.join(" · ");
     if (state.sfx) state.sfx.push("unique");
     if (helpers.toast) helpers.toast(q.name + ": " + st.rewardSummary + ".", "good");
+    announce(state, "done", q, "Side quest complete", st.rewardSummary ? "Reward: " + st.rewardSummary + "." : "Turned in.");
     state.pendingSave = true;
     return out;
   }
@@ -295,18 +371,15 @@
         hit = true;
         var npcName = q.npcName || NPC_NAMES[q.npc] || q.npc;
         var townName = q.townName || TOWN_NAMES[q.town || NPC_TOWN[q.npc]] || "town";
-        var msg = discovered
-          ? "Bounty slain: " + (q.targetName || monster.name) + ". Report to " + npcName + " in " + townName + "."
-          : q.name + " is done. Return to " + npcName + " in " + townName + ".";
-        if (state.toasts) state.toasts.push({ text: msg, t: 3.2, kind: "good" });
-        if (helpers && helpers.banner) helpers.banner(msg);
+        announce(state, "ready", q, "Side quest ready to turn in",
+          (discovered ? "Bounty slain: " + (q.targetName || monster.name) + ". " : "") + "Return to " + npcName + " in " + townName + ".");
       } else {
         if (st.step !== 1 || st.kills >= need) continue;
         st.kills += 1;
         hit = true;
         if (st.kills >= need) {
-          if (state.toasts) state.toasts.push({ text: q.name + ". Go back and tell them.", t: 2.6, kind: "good" });
-          if (helpers && helpers.banner) helpers.banner(q.name + " is done. Go back and tell them.");
+          announce(state, "ready", q, "Side quest ready to turn in",
+            "Return to " + (q.npcName || NPC_NAMES[q.npc] || q.npc) + " in " + (q.townName || TOWN_NAMES[q.town || NPC_TOWN[q.npc]] || "town") + ".");
         } else if (helpers && helpers.banner) {
           helpers.banner(q.name + " " + st.kills + "/" + need);
         }
@@ -401,7 +474,30 @@
       ".ab-qcard .ab-qtag{font-size:10px;font-weight:600;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.08);color:#cdbda3;white-space:nowrap}",
       ".ab-qcard .ab-qtag.side{background:rgba(120,185,255,0.15);color:#a9d4ff}",
       ".ab-qcard .ab-qtag.ready{background:rgba(110,230,150,0.2);color:#9ef5bc}",
-      ".ab-qcard .ab-qrew{margin:3px 0 0;font-size:11px;color:#e7c98b;line-height:1.25}"
+      ".ab-qcard .ab-qrew{margin:3px 0 0;font-size:11px;color:#e7c98b;line-height:1.25}",
+      /* TTPC-300 N-QuestScreenClarity: compact journal, clear Main / Side sections and Act groups */
+      "#panel .panel-body:has(.ab-qsum){gap:4px;padding-bottom:4px}",
+      "#panel .ab-qcard{padding:5px 8px !important;margin:0 0 4px !important;border-radius:9px}",
+      "#panel .ab-qcard strong{font-size:14px !important;line-height:1.2}",
+      "#panel .ab-qcard p.small{margin:1px 0 0 !important;font-size:12px;line-height:1.25}",
+      "#panel .ab-qcard p.ab-qturnin{color:#9ef5bc;font-weight:600}",
+      "#panel .ab-qcard .ab-qrew{margin:1px 0 0}",
+      "#panel .ab-qsum{margin:0 0 4px;padding:4px 6px;gap:4px}",
+      "#panel h3.ab-qsec{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:6px 0 2px !important;padding:2px 6px;border-radius:6px;font-size:13px !important;letter-spacing:.08em;text-transform:uppercase}",
+      "#panel h3.ab-qsec.main{color:#ffd08a;background:linear-gradient(90deg, rgba(255,170,70,0.22), rgba(255,170,70,0.02));border-left:3px solid #ffb454}",
+      "#panel h3.ab-qsec.side{color:#a9d4ff;background:linear-gradient(90deg, rgba(110,175,255,0.22), rgba(110,175,255,0.02));border-left:3px solid #7db8ff}",
+      "#panel h3.ab-qsec .ab-qsec-n{font-size:10.5px;letter-spacing:.02em;text-transform:none;color:#d9ccb4;font-weight:600}",
+      "#panel h4.ab-qact{display:flex;justify-content:space-between;margin:3px 0 2px !important;padding:0 2px 0 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#c9b695}",
+      "#panel h4.ab-qact span{font-weight:600;color:#a89880}",
+      "#panel .ab-qcard .ab-qstat{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:0 5px;border-radius:4px;white-space:nowrap;margin-left:auto}",
+      "#panel .ab-qcard .ab-qstat.now{background:rgba(255,180,80,0.25);color:#ffd9a0}",
+      "#panel .ab-qcard .ab-qstat.ready{background:rgba(110,230,150,0.25);color:#9ef5bc}",
+      "#panel .ab-qcard .ab-qstat.done{background:rgba(255,255,255,0.08);color:#b9ad98}",
+      "#panel .ab-qcard .ab-qstat.todo{background:rgba(255,210,74,0.16);color:#ffd978}",
+      "#panel .ab-qcard .ab-qstat.later{background:rgba(255,255,255,0.06);color:#a89c88}",
+      "#panel .ab-qcard[data-qkind=side]{border-left:2px solid rgba(125,184,255,0.55)}",
+      "#panel .ab-qcard[data-qkind=main]{border-left:2px solid rgba(255,180,84,0.55)}",
+      "#panel .ab-qcard[data-qstatus=ready]{border-left-color:#7dff9e}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -449,12 +545,14 @@
       var body = done
         ? ("Done." + (st.rewardSummary ? " Earned: " + st.rewardSummary + "." : ""))
         : ready
-          ? ("Objective complete — return to " + npcName + " in " + townName + ".")
+          ? ("Objective complete. Turn in to " + npcName + " in " + townName + ".")
           : active
-            ? (q.kind === "named" ? (q.text + " (0/1)") : (q.text + " " + (st.kills || 0) + " of " + need + "."))
-            : (q.text + " Speak to " + npcName + " in " + townName + ".");
+            ? (q.kind === "named" ? ("Slay " + (q.targetName || "the bounty") + " in " + zoneNameOf(q.zone) + " (0/1).") : ("Objective: " + (st.kills || 0) + " of " + need + " defeated in " + zoneNameOf(q.zone) + "."))
+            : (st.kills || 0) >= need
+              ? ("Already done. Talk to " + npcName + " in " + townName + " to turn it in.")
+              : (q.text + " Start it with " + npcName + " in " + townName + ".");
       return {
-        id: q.id, name: q.name, text: body, done: done, current: active || ready, ready: ready,
+        id: q.id, name: q.name, text: body, done: done, current: active || ready, ready: ready, step: st.step | 0,
         isSide: true, npcName: npcName, act: actOfQuest(q),
         rewardLine: done ? "" : rewardPreview(q, diff)
       };
@@ -482,25 +580,43 @@
       + '<button type="button" data-act="q-filter" data-qfilter="main" class="' + (filter === "main" ? "on" : "") + '">Main</button>'
       + '</div></div>';
 
-    for (var a = 1; a <= 4; a++) {
-      var list = [];
-      if (filter !== "side") list = list.concat(mainRows.filter(function (u) { return u.act === a; }));
-      if (filter !== "main") list = list.concat(sideRows.filter(function (u) { return u.act === a; }));
-      if (!list.length) continue;
-      html += "<h3>Act " + a + "</h3>";
-      html += list.map(function (u) {
-        var prefix = u.done ? "Done · " : u.ready ? "Turn in · " : u.current ? "Now · " : "";
-        var tag = u.isSide
-          ? '<span class="ab-qtag ' + (u.ready ? "ready" : "side") + '">' + esc(u.ready ? "Ready" : "Side · " + u.npcName) + '</span>'
-          : '<span class="ab-qtag">Main</span>';
-        var rew = u.rewardLine ? '<div class="ab-qrew">Reward: ' + esc(u.rewardLine) + '</div>' : "";
-        return '<article data-qkind="' + (u.isSide ? "side" : "main") + '" class="class-card ab-qcard ' + (u.done ? "is-done" : "") + " " + (u.current ? "is-now" : "") + '">'
-          + '<div class="ab-qhead"><strong>' + esc(prefix + u.name) + '</strong>' + tag + '</div>'
-          + '<p class="small">' + esc(u.text) + '</p>'
-          + rew
-          + '</article>';
-      }).join("");
+    /* TTPC-300 N-QuestScreenClarity: Main and Side quests in separate, labelled sections, each grouped by Act,
+       with a clear status chip and objective / turn-in line on every card. Compact spacing for phone landscape. */
+    var ACT_TOWN = { 1: "Hearthveil", 2: "Brinehollow", 3: "Vesper Orchard", 4: "Ashgate" };
+    function card(u) {
+      var status, scls;
+      if (u.done) { status = "Done"; scls = "done"; }
+      else if (u.ready) { status = "Turn in"; scls = "ready"; }
+      else if (u.current) { status = u.isSide ? "In progress" : "Now"; scls = "now"; }
+      else if (u.isSide && u.step === 0) { status = "Not started"; scls = "todo"; }
+      else { status = "Later"; scls = "later"; }
+      var tag = u.isSide
+        ? '<span class="ab-qtag side">Side / ' + esc(u.npcName) + '</span>'
+        : '<span class="ab-qtag">Main</span>';
+      var rew = u.rewardLine ? '<div class="ab-qrew">Reward: ' + esc(u.rewardLine) + '</div>' : "";
+      return '<article data-qkind="' + (u.isSide ? "side" : "main") + '" data-qstatus="' + scls + '" class="class-card ab-qcard ' + (u.done ? "is-done" : "") + " " + (u.current || u.ready ? "is-now" : "") + '">'
+        + '<div class="ab-qhead"><strong>' + esc(u.name) + '</strong><span class="ab-qstat ' + scls + '">' + status + '</span>' + tag + '</div>'
+        + '<p class="small' + (u.ready ? " ab-qturnin" : "") + '">' + esc(u.text) + '</p>'
+        + rew
+        + '</article>';
     }
+    function section(kind, title, rows, countText) {
+      var out = '<h3 class="ab-qsec ' + kind + '" data-qsec="' + kind + '">' + title + '<span class="ab-qsec-n">' + esc(countText) + '</span></h3>';
+      var any = false;
+      for (var a = 1; a <= 4; a++) {
+        var list = rows.filter(function (u) { return u.act === a; });
+        if (!list.length) continue;
+        any = true;
+        var dn = list.filter(function (u) { return u.done; }).length;
+        out += '<h4 class="ab-qact">Act ' + a + ' / ' + ACT_TOWN[a] + '<span>' + dn + '/' + list.length + '</span></h4>';
+        out += list.map(card).join("");
+      }
+      if (!any) out += '<p class="small muted">None yet.</p>';
+      return out;
+    }
+    var mainDone = mainRows.filter(function (m) { return m.done; }).length;
+    if (filter !== "side") html += section("main", "Main quest", mainRows, mainDone + "/" + mainRows.length + " done");
+    if (filter !== "main") html += section("side", "Side quests", sideRows, sideDone + "/" + sideRows.length + " done");
 
     var seen = (p.progress && p.progress.seen) || {};
     var bosses = (p.progress && p.progress.bosses) || {};
@@ -510,12 +626,172 @@
       ["act1end", !!(bosses.veyra || (p.progress && p.progress.bossDefeated))],
       ["act2end", !!bosses.morra], ["act3end", !!bosses.sallow], ["finale", !!bosses.mael]
     ].filter(function (x) { return x[1]; }).map(function (x) { return story[x[0]]; }).filter(Boolean);
-    html += "<h3>Lore</h3>";
+    html += '<h3 class="ab-qsec lore">Lore</h3>';
     html += lore.length
       ? lore.map(function (c) { return '<article data-qkind="lore" class="class-card ab-qcard"><strong>' + esc(c.title) + '</strong><p class="small">' + esc(c.lines[0]) + '</p></article>'; }).join("")
       : '<p class="small muted">Nothing written down yet.</p>';
     return html;
   }
+
+  /* TTPC-300 N-SideQuestTrackerAndCompletionToast: HUD side-quest list + town NPC ! / ? markers. */
+  function sideInfo(p, q) {
+    var sides = (p.progress && p.progress.sides) || {};
+    var st = sides[q.id] || { step: 0, kills: 0 };
+    var need = q.need || 1;
+    var ready = st.step === 1 && (st.kills || 0) >= need;
+    var active = st.step === 1 && !ready;
+    var line;
+    if (ready) line = "Turn in to " + npcOf(q) + " in " + townOf(q);
+    else if (q.kind === "named") line = "Slay " + (q.targetName || "the bounty") + " in " + zoneNameOf(q.zone);
+    else line = (st.kills || 0) + "/" + need + " in " + zoneNameOf(q.zone);
+    return { id: q.id, name: q.name, line: line, kind: "side", ready: ready, active: active, fresh: st.step === 0 && (st.kills || 0) >= need,
+      step: st.step | 0, act: actOfQuest(q), npc: q.npc, zone: q.zone };
+  }
+  function currentAct(p, world) {
+    var z = world && zoneOf(world.id);
+    return (z && z.act) ? (z.act | 0) : 1;
+  }
+  function hudSides(p, world, max) {
+    if (!p || !p.progress) return [];
+    max = max || 2;
+    var wid = world && world.id, inTown = world && world.kind === "town";
+    var qs = quests().filter(Boolean);
+    var byId = {};
+    qs.forEach(function (q) { byId[q.id] = q; });
+    var rows = qs.map(function (q) { return sideInfo(p, q); });
+    var act = currentAct(p, world);
+    var pick = rows.filter(function (r) { return r.ready || r.active; });
+    function townFor(r) { var q = byId[r.id] || {}; return q.town || NPC_TOWN[q.npc]; }
+    function score(r) {
+      var sc = 0;
+      if (r.ready) sc -= 100;
+      if (r.zone === wid) sc -= 40;
+      if (inTown && townFor(r) === wid) sc -= 20;
+      sc += Math.abs(r.act - act);
+      return sc;
+    }
+    pick.sort(function (a, b) { return score(a) - score(b); });
+    if (inTown) {
+      /* in town also point at side quests waiting to be picked up here */
+      var fresh = rows.filter(function (r) { return r.step === 0 && townFor(r) === wid; });
+      fresh.forEach(function (r) {
+        var who = npcOf(byId[r.id]);
+        if (r.fresh) { r.line = "Turn in to " + who; r.ready = true; }
+        else { r.line = "Ask " + who + " in " + townOf(byId[r.id]); r.available = true; }
+      });
+      pick = pick.concat(fresh);
+    }
+    pick.total = pick.length;
+    return max >= 99 ? pick : pick.slice(0, max);
+  }
+  function npcMark(p, npcId) {
+    if (!p || !p.progress || !npcId) return null;
+    var q = quests().find(function (x) { return x && x.npc === npcId; });
+    if (!q) return null;
+    var sides = p.progress.sides || {}, st = sides[q.id] || { step: 0, kills: 0 }, need = q.need || 1;
+    if (st.step >= 2 || st.paid) return null;
+    if (st.step === 0) return (st.kills || 0) >= need ? "?" : "!";
+    if ((st.kills || 0) >= need) return "?";
+    return "progress";
+  }
+  function drawNpcMark(e, t, a, n) {
+    try {
+      var A = root.ASHBOUND, p = A && A.state && A.state.player;
+      if (!e || !t || !a || !p) return;
+      var m = npcMark(p, t.uid);
+      if (!m) return;
+      var time = (A.state.time || 0);
+      var bob = Math.sin(time * 3) * 2;
+      var size = Math.max(16, Math.min(24, (n || 60) * 0.34));
+      var x = a.x, y = a.y - (n || 60) * 1.62 - size * 1.25 + bob;
+      e.save();
+      e.textAlign = "center"; e.textBaseline = "middle";
+      e.font = "900 " + Math.round(size * 1.25) + "px Georgia, serif";
+      e.lineWidth = 4; e.lineJoin = "round"; e.strokeStyle = "rgba(20,10,4,0.9)";
+      var glyph = m === "progress" ? "?" : m;
+      var col = m === "!" ? "#ffd24a" : m === "?" ? "#7dff9e" : "#b9c4cc";
+      e.shadowColor = col; e.shadowBlur = m === "progress" ? 0 : 10;
+      e.globalAlpha = m === "progress" ? 0.75 : 1;
+      e.strokeText(glyph, x, y);
+      e.shadowBlur = 0;
+      e.fillStyle = col;
+      e.fillText(glyph, x, y);
+      e.restore();
+    } catch (err) {}
+  }
+
+  function mainDoneQ(p, t) {
+    var pr = p.progress || {}, need = t.need || {};
+    if (need.boss === true) return !!(pr.bossDefeated || (pr.bosses && pr.bosses.veyra));
+    if (typeof need.boss === "string") return !!(pr.bosses && pr.bosses[need.boss]);
+    if (need.enter) return !!((pr.seen && pr.seen.entered && pr.seen.entered[need.enter]) || (need.orWaypoint && pr.waypoints && pr.waypoints[need.orWaypoint]));
+    if (need.waypoint) return !!(pr.waypoints && pr.waypoints[need.waypoint]);
+    return false;
+  }
+  function mainNow(p) {
+    var mains = D().quests || [];
+    for (var i = 0; i < mains.length; i++) {
+      var t = mains[i];
+      if (t && !mainDoneQ(p, t)) return { name: t.name, line: (t.track || t.text || "").replace(/\.$/, "") };
+    }
+    return { name: "The march", line: "The rift stone in Ashgate is warm" };
+  }
+  var trkEl = null, trkSig = "";
+  function ensureTrkCss() {
+    if (typeof document === "undefined" || document.getElementById("ab-sq-track-css")) return;
+    var st = document.createElement("style");
+    st.id = "ab-sq-track-css";
+    st.textContent = [
+      "#ab-side-track{display:flex;flex-direction:column;gap:1px;margin-top:2px;padding-top:2px;border-top:1px solid rgba(140,190,255,0.28);pointer-events:none;text-align:left}",
+      "#ab-side-track .sq-row{display:flex;flex-direction:column;line-height:1.15;min-width:0}",
+      "#ab-side-track .sq-h{font-size:9px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#9cc8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#ab-side-track .sq-h.ready{color:#8ff0b0}",
+      "#ab-side-track .sq-h.avail{color:#ffd24a}",
+      "#ab-side-track .sq-h.main{color:#ffc76a}",
+      "#ab-side-track .sq-l{font-size:10.5px;color:#e8dcc6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#ab-side-track .sq-more{font-size:9.5px;color:#b9c4cc}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function paintTracker() {
+    if (typeof document === "undefined") return;
+    var qt = document.getElementById("quest-track");
+    var A = root.ASHBOUND, S = A && A.state;
+    if (!qt || !S || !S.player) return;
+    ensureTrkCss();
+    if (!trkEl || !trkEl.isConnected || trkEl.parentNode !== qt) {
+      trkEl = document.getElementById("ab-side-track") || document.createElement("span");
+      trkEl.id = "ab-side-track";
+      qt.appendChild(trkEl);
+    }
+    var show = S.mode === "play" && S.world && S.world.kind !== "rift";
+    var all = show ? hudSides(S.player, S.world, 99) : [];
+    var rows = all.slice(0, 2), total = all.length;
+    /* the headline already shows a side quest while you stand in its zone / town: don't repeat it below */
+    var kick = document.getElementById("quest-kicker"), goal = document.getElementById("hud-goal");
+    var head = kick ? (kick.textContent || "").trim().toLowerCase() : "";
+    var headSide = all.find(function (r) { return r.name.toLowerCase() === head; }) || quests().find(function (q) { return q && q.name.toLowerCase() === head; });
+    var mainLine = null;
+    if (headSide) {
+      rows = rows.filter(function (r) { return r.name.toLowerCase() !== head; });
+      total = all.filter(function (r) { return r.name.toLowerCase() !== head; }).length;
+      rows = rows.slice(0, 2);
+      var mq = mainNow(S.player);
+      if (mq) mainLine = mq;
+    }
+    var sig = (mainLine ? "M:" + mainLine.name + ":" + mainLine.line + "|" : "") + rows.map(function (r) { return r.id + ":" + r.line + ":" + (r.ready ? 1 : 0) + (r.available ? "a" : ""); }).join("|") + "#" + total;
+    if (sig === trkSig && trkEl.getAttribute("data-sig") === sig) return;
+    trkSig = sig;
+    trkEl.setAttribute("data-sig", sig);
+    if (!rows.length && !mainLine) { trkEl.style.display = "none"; trkEl.innerHTML = ""; return; }
+    trkEl.style.display = "";
+    trkEl.innerHTML = (mainLine ? '<span class="sq-row" data-main="1"><span class="sq-h main">Main \u00b7 ' + esc(mainLine.name) + '</span><span class="sq-l">' + esc(mainLine.line) + '</span></span>' : "") + rows.map(function (r) {
+      var cls = r.ready ? "ready" : r.available ? "avail" : "";
+      var tag = r.ready ? "Side \u00b7 Turn in" : r.available ? "Side \u00b7 New" : "Side";
+      return '<span class="sq-row" data-side="' + esc(r.id) + '"><span class="sq-h ' + cls + '">' + esc(tag + " \u00b7 " + r.name) + '</span><span class="sq-l">' + esc(r.line) + '</span></span>';
+    }).join("") + (total > rows.length ? '<span class="sq-more">+' + (total - rows.length) + ' more in Journal</span>' : "");
+  }
+  if (typeof document !== "undefined" && root.setInterval) root.setInterval(paintTracker, 200);
 
   function migrateSave(dto) {
     if (!dto || !dto.player) return dto;
@@ -538,6 +814,10 @@
     pay: pay,
     onKill: onKill,
     hudEntry: hudEntry,
+    hudSides: hudSides,
+    npcMark: npcMark,
+    drawNpcMark: drawNpcMark,
+    announcements: function () { return announceQueue.slice(); },
     questLogHtml: questLogHtml,
     migrateSave: migrateSave,
     setFilter: function (f) { filter = (f === "side" || f === "main") ? f : "all"; },

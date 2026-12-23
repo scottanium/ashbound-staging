@@ -1170,84 +1170,413 @@
     return res;
   }
 
+  var KEEP = {
+    wood:  { stone: "#8a7356", stoneHi: "#b89a70", stoneLo: "#55432f", dark: "#2a1f15", plinth: "#6e5a40", plinthHi: "#9c8260",
+             roof: "#7a6248", roofHi: "#a98a62", trim: "#c9a46a", banner: "#d8402a", banner2: "#ff8a3a", torch: "#ffb040", glow: "#ff9a30", path: "#a88c64" },
+    reed:  { stone: "#5f7a6e", stoneHi: "#8fb09e", stoneLo: "#354a41", dark: "#16241e", plinth: "#4a6258", plinthHi: "#7a9a8a",
+             roof: "#4f6a5f", roofHi: "#7fa08f", trim: "#b8d8a0", banner: "#2fae8a", banner2: "#7ff0c8", torch: "#ffd070", glow: "#ffc050", path: "#7f9a86" },
+    salt:  { stone: "#b9c6bf", stoneHi: "#e6efe8", stoneLo: "#7c8c85", dark: "#3a4642", plinth: "#9aa9a2", plinthHi: "#d4e0d8",
+             roof: "#a6b6ae", roofHi: "#d6e4dc", trim: "#f0c870", banner: "#2f7fd0", banner2: "#70c0ff", torch: "#ffd890", glow: "#ffe0a0", path: "#c8d2c8" },
+    briar: { stone: "#7d7050", stoneHi: "#b0a070", stoneLo: "#4a412c", dark: "#241f14", plinth: "#645a40", plinthHi: "#948458",
+             roof: "#6e6246", roofHi: "#a09060", trim: "#d0b060", banner: "#7a3fa0", banner2: "#c080f0", torch: "#ffb850", glow: "#ffa840", path: "#9a8a60" },
+    pale:  { stone: "#b3aa98", stoneHi: "#e2d9c4", stoneLo: "#756d5f", dark: "#332f29", plinth: "#968d7c", plinthHi: "#cfc5b0",
+             roof: "#a49b89", roofHi: "#d6ccb6", trim: "#e8c878", banner: "#2d5fc8", banner2: "#78a8ff", torch: "#ffd27a", glow: "#ffbf55", path: "#cfc3a6" },
+    kiln:  { stone: "#6a4738", stoneHi: "#a06a4c", stoneLo: "#3c261d", dark: "#1a0e0a", plinth: "#553629", plinthHi: "#8a543c",
+             roof: "#5c3a2c", roofHi: "#8e5a40", trim: "#e0904a", banner: "#e0481c", banner2: "#ff9040", torch: "#ff8030", glow: "#ff6020", path: "#8a5a42" }
+  };
+  function keepPal(pal) { return KEEP[pal] || KEEP.wood; }
+  /* TTPC-298 (polish of TTPC-297, Scott t2161u): the keep no longer sits on a flat light-grey stone apron that
+     cantilevered past cliff edges (it read as floating), and the entrance steps no longer stick out like a diving
+     board. The overhanging apron and the paved lead-in are gone. Instead a deep, solid stone foundation /
+     retaining wall runs straight down from the keep's base walls (flush with the footprint, never beyond it) into
+     the terrain or cliffside below, in heavy weathered foundation blocks with a dark mossy base and a soft contact
+     shadow, so the keep reads as built INTO the rock. The entrance steps are compact and hug the threshold.
+     Stone is painterly weathered masonry (pixel-level texture shared with the cliff faces: tonal variation,
+     dark mortar, block bevels, moss / soot at the base, ambient occlusion under the parapet, directional light),
+     with no hard black cartoon outlines; warm torchlight spills on the arched entrance and the banners are rich cloth. */
   function bakeCaveRoof(cave, cam, s, n) {
     var k = Math.round(s * n);
-    var key = "cr3:" + cave.pal + ":" + cave.w + "x" + cave.h + ":" + k;
+    var key = "cr8root:" + cave.pal + ":" + cave.w + "x" + cave.h + ":" + k;
     var hit = cache.get(key);
     if (hit) { stats.cacheHits++; return hit; }
 
+    var K = keepPal(cave.pal);
     var th = themeFor(cave.pal);
     var c = cam.c, sn = cam.sn, p = cam.p, hz = (cam.hs || 1) * (cam.cp || 0.819);
     var cw = cave.w, ch = cave.h;
     var ex0 = cave.ex0 - cave.x0, ex1 = cave.ex1 - cave.x0;
-    var roofH = 1.28;
-    var pad = 1.5;
+    var roofH = 1.36;
+    var pad = 1.9;
+    var FD = 1.3;          // foundation depth below ground level
     var W = Math.ceil(((cw + pad * 2) * c + (ch + pad * 2) * sn) * k) + 16;
-    var H = Math.ceil(((cw + pad * 2) * sn + (ch + pad * 2) * c) * p * k + (roofH + 0.9) * hz * k) + 16;
+    var H = Math.ceil(((cw + pad * 2) * sn + (ch + pad * 2) * c) * p * k + (roofH + 1.2 + FD + 0.5) * hz * k) + 16;
     var ox = Math.round((ch + pad) * sn * k + 8);
-    var oy = Math.round((roofH + 0.7) * hz * k + pad * p * k + 8);
+    var oy = Math.round((roofH + 0.9) * hz * k + pad * p * k + 8);
 
     var cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
-    var x = cv.getContext("2d");
+    var x = cv.getContext("2d", { willReadFrequently: true });
     x.lineJoin = "round"; x.lineCap = "round";
 
     function X(wx, wy, wz) {
-      return {
-        x: ox + (wx * c - wy * sn) * k,
-        y: oy + ((wx * sn + wy * c) * p - (wz || 0) * hz) * k
-      };
+      return { x: ox + (wx * c - wy * sn) * k, y: oy + ((wx * sn + wy * c) * p - (wz || 0) * hz) * k };
+    }
+    var rng = mulberry32(hashStr("keepbake:" + cave.pal + ":" + cw + "x" + ch));
+    var lw = Math.max(1, k * 0.018);
+    var PL = 0.2;          // plinth height
+    var WALL = 1.2;        // wall top
+    var PAR = 1.5;         // parapet / crenel top
+    var PO = 0.1;          // plinth outset (small footing, stays on the footprint edge)
+    function rgb(a) { return "rgb(" + Math.round(a[0]) + "," + Math.round(a[1]) + "," + Math.round(a[2]) + ")"; }
+    function rgba(a, al) { return "rgba(" + Math.round(a[0]) + "," + Math.round(a[1]) + "," + Math.round(a[2]) + "," + al + ")"; }
+
+    function faceS(Yf, xa, xb, za, zb, col) {
+      makePoly(x, [X(xa, Yf, za), X(xb, Yf, za), X(xb, Yf, zb), X(xa, Yf, zb)], col, null, 0);
+    }
+    function faceE(Xf, ya, yb, za, zb, col) {
+      makePoly(x, [X(Xf, ya, za), X(Xf, yb, za), X(Xf, yb, zb), X(Xf, ya, zb)], col, null, 0);
+    }
+    function topRect(x0, y0, x1, y1, z, col) {
+      makePoly(x, [X(x0, y0, z), X(x1, y0, z), X(x1, y1, z), X(x0, y1, z)], col, null, 0);
+    }
+    function pathOf(pts) {
+      x.beginPath(); x.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i < pts.length; i++) x.lineTo(pts[i].x, pts[i].y);
+      x.closePath();
     }
 
-    var rng = mulberry32(hashStr("crbake2:" + cave.pal + ":" + cw + "x" + ch));
+    var yS = ch + PO, xE = cw + PO, xW = -PO, yN = -PO;
+    var archTop = 1.02, spring = 0.62, ac = (ex0 + ex1) * 0.5, ar = (ex1 - ex0) * 0.5;
 
-    // 1) Cast shadow around cave exterior
-    makePoly(x, [X(0.2, ch, 0), X(cw + 0.85, ch, 0), X(cw + 0.95, ch + 0.95, 0), X(0.3, ch + 0.95, 0)], "rgba(0,0,0,0.46)");
-    makePoly(x, [X(cw, 0.2, 0), X(cw + 0.95, 0.4, 0), X(cw + 0.95, ch + 0.85, 0), X(cw, ch, 0)], "rgba(0,0,0,0.50)");
+    // ---------- 0) soft contact shadow: hugs the foundation foot and fades into the ground ----------
+    (function () {
+      var foot = -FD + 0.05;
+      // south side
+      var a0 = X(-0.35, ch + 0.02, foot), a1 = X(cw + 0.35, ch + 0.02, foot);
+      x.save();
+      var gs = x.createLinearGradient(0, a0.y - k * 0.1, 0, a0.y + k * 0.42);
+      gs.addColorStop(0, "rgba(0,0,0,0)"); gs.addColorStop(0.35, "rgba(0,0,0,0.42)"); gs.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gs;
+      pathOf([X(-0.4, ch, foot + 0.12), X(cw + 0.45, ch, foot + 0.12), X(cw + 0.75, ch + 0.75, foot - 0.05), X(-0.1, ch + 0.75, foot - 0.05)]);
+      x.fill();
+      // east side
+      pathOf([X(cw, -0.3, foot + 0.12), X(cw, ch + 0.05, foot + 0.12), X(cw + 0.7, ch + 0.45, foot - 0.05), X(cw + 0.7, 0.1, foot - 0.05)]);
+      x.fill();
+      x.restore();
+    })();
 
-    // 2) Exterior rocky cave walls with painted stone grain
-    var wallH = 0.96;
-    var swL = [X(0, ch, 0), X(ex0, ch, 0), X(ex0, ch, wallH), X(0, ch, wallH)];
-    var swR = [X(ex1, ch, 0), X(cw, ch, 0), X(cw, ch, wallH), X(ex1, ch, wallH)];
-    var ew = [X(cw, 0, 0), X(cw, ch, 0), X(cw, ch, wallH), X(cw, 0, wallH)];
-    makePoly(x, swL, th.roofMid, th.crack, Math.max(1, k * 0.025));
-    paintRockGrain(x, swL, rng, th.cliffDark, th.cliffS, th.moss, 14, k);
-    makePoly(x, swR, th.roofMid, th.crack, Math.max(1, k * 0.025));
-    paintRockGrain(x, swR, rng, th.cliffDark, th.cliffS, th.moss, 14, k);
-    makePoly(x, ew, th.roofDark, th.crack, Math.max(1, k * 0.025));
-    paintRockGrain(x, ew, rng, th.crack, th.roofMid, th.moss, 24, k);
+    // ---------- 1) deep foundation / retaining wall straight down from the base walls ----------
+    var fLo = -FD;
+    faceS(ch, 0, cw, fLo, PL, K.stoneLo);
+    faceE(cw, 0, ch, fLo, PL, K.dark);
+    // jagged buried bottom edge: rough broken stone sinking into the earth
+    (function () {
+      var segs = Math.max(6, Math.round(cw / 0.45));
+      var pts = [];
+      for (var i = 0; i <= segs; i++) { var wx = (cw * i) / segs; pts.push(X(wx, ch, fLo + (i === 0 || i === segs ? 0.02 : rng() * 0.22))); }
+      pts.push(X(cw, ch, fLo + 0.3)); pts.push(X(0, ch, fLo + 0.3));
+      makePoly(x, pts, K.dark, null, 0);
+      var segsE = Math.max(6, Math.round(ch / 0.45));
+      var pe = [];
+      for (var j = 0; j <= segsE; j++) { var wy = (ch * j) / segsE; pe.push(X(cw, wy, fLo + (j === 0 || j === segsE ? 0.02 : rng() * 0.22))); }
+      pe.push(X(cw, ch, fLo + 0.3)); pe.push(X(cw, 0, fLo + 0.3));
+      makePoly(x, pe, K.dark, null, 0);
+    })();
+    // plinth cap (small footing course) top
+    topRect(xW, yN, xE, yS, PL, K.plinthHi);
 
-    // Painted stone arch lintel over South cave entrance
-    var archPts = [X(ex0, ch, 0.72), X(ex1, ch, 0.72), X(ex1, ch, wallH + 0.16), X(ex0, ch, wallH + 0.16)];
-    makePoly(x, archPts, th.cliffS, th.crack, Math.max(1.2, k * 0.03));
-    paintRockGrain(x, archPts, rng, th.cliffDark, th.rampEdge, th.moss, 10, k);
-    for (var v = 1; v < 5; v++) {
-      var vt = ex0 + (ex1 - ex0) * (v / 5);
-      var va = X(vt, ch, 0.72), vb = X(vt, ch, wallH + 0.16);
-      x.strokeStyle = th.crack; x.lineWidth = Math.max(1, k * 0.024);
+    // ---------- 2) walls rising straight from the plinth ----------
+    function inDoor(a, z0, z1) {
+      if (a < ex0 - 0.05 || a > ex1 + 0.05) return false;
+      var dx = a - ac; var top = z1 > spring ? spring + Math.sqrt(Math.max(0, ar * ar - dx * dx)) * ((archTop - spring) / ar) : spring;
+      return z0 < top;
+    }
+    faceS(ch, 0, ex0, PL, WALL, K.stone);
+    faceS(ch, ex1, cw, PL, WALL, K.stone);
+    faceS(ch, ex0, ex1, archTop - 0.02, WALL, K.stone);
+    faceE(cw, 0, ch, PL, WALL, K.stoneLo);
+
+    // ---------- 3) compact entrance steps: hug the threshold, never wider than the doorway surround ----------
+    var sN = 2, stepD = 0.15, stepH = PL / sN;
+    var stepsGeo = [];
+    for (var si = sN - 1; si >= 0; si--) {
+      var y0s = ch + si * stepD, y1s = ch + (si + 1) * stepD;
+      var zt = stepH * (sN - 1 - si);
+      var xa = ex0 - 0.14, xb = ex1 + 0.14;
+      topRect(xa, y0s, xb, y1s, zt + stepH, K.stoneHi);
+      faceS(y1s, xa, xb, zt, zt + stepH, K.stone);
+      faceE(xb, y0s, y1s, zt, zt + stepH, K.stoneLo);
+      stepsGeo.push([xa, y0s, xb, y1s, zt, zt + stepH]);
+    }
+
+    // ---------- 4) roof slab seated on the walls + crenellated parapet ----------
+    topRect(-0.08, -0.08, cw + 0.08, ch + 0.08, WALL, K.roof);
+    var PT = 0.26; // parapet thickness
+    faceS(ch + 0.08, -0.08, cw + 0.08, WALL, PAR - 0.12, K.stone);
+    faceE(cw + 0.08, -0.08, ch + 0.08, WALL, PAR - 0.12, K.stoneLo);
+    var crenS = [], crenE = [];
+    function crenelS(xa, xb) {
+      faceS(ch + 0.08, xa, xb, PAR - 0.12, PAR, K.stoneHi);
+      topRect(xa, ch + 0.08 - PT, xb, ch + 0.08, PAR, K.trim);
+      crenS.push([xa, xb]);
+    }
+    function crenelE(ya, yb) {
+      faceE(cw + 0.08, ya, yb, PAR - 0.12, PAR, K.stone);
+      topRect(cw + 0.08 - PT, ya, cw + 0.08, yb, PAR, K.trim);
+      crenE.push([ya, yb]);
+    }
+    topRect(-0.08, -0.08, cw + 0.08, -0.08 + PT, PAR - 0.12, K.stone);
+    topRect(-0.08, -0.08, -0.08 + PT, ch + 0.08, PAR - 0.12, K.stone);
+    for (var cs = -0.08; cs < cw - 0.2; cs += 0.8) crenelS(cs, Math.min(cw + 0.08, cs + 0.46));
+    for (var ce = -0.08; ce < ch - 0.2; ce += 0.8) crenelE(ce, Math.min(ch + 0.08, ce + 0.46));
+    crenelS(cw + 0.08 - 0.46, cw + 0.08);
+    // south-east corner turret cap
+    faceS(ch + 0.12, cw - 0.5, cw + 0.12, WALL, PAR + 0.16, K.stoneHi);
+    faceE(cw + 0.12, ch - 0.5, ch + 0.12, WALL, PAR + 0.16, K.stone);
+    topRect(cw - 0.5, ch - 0.5, cw + 0.12, ch + 0.12, PAR + 0.16, K.trim);
+
+    // ---------- 5) painterly weathered masonry pass (pixel level, bake-time only) ----------
+    (function () {
+      var P = makePainter(x, W, H, ox, oy, k, cam);
+      // ids: 1 foundation S, 2 foundation E, 3 wall S, 4 wall E, 5 roof, 6 parapet S, 7 parapet E,
+      //      8 crenel S faces, 9 crenel E faces, 10 crenel/parapet tops, 11 steps, 12 plinth top, 13 turret
+      P.region([X(0, ch, fLo - 0.02), X(cw, ch, fLo - 0.02), X(cw, ch, PL), X(0, ch, PL)], 1);
+      P.region([X(cw, 0, fLo - 0.02), X(cw, ch, fLo - 0.02), X(cw, ch, PL), X(cw, 0, PL)], 2);
+      P.region([X(0, ch, PL), X(cw, ch, PL), X(cw, ch, WALL), X(0, ch, WALL)], 3);
+      P.region([X(cw, 0, PL), X(cw, ch, PL), X(cw, ch, WALL), X(cw, 0, WALL)], 4);
+      P.region([X(-0.08, -0.08, WALL), X(cw + 0.08, -0.08, WALL), X(cw + 0.08, ch + 0.08, WALL), X(-0.08, ch + 0.08, WALL)], 5);
+      P.region([X(-0.08, ch + 0.08, WALL), X(cw + 0.08, ch + 0.08, WALL), X(cw + 0.08, ch + 0.08, PAR - 0.12), X(-0.08, ch + 0.08, PAR - 0.12)], 6);
+      P.region([X(cw + 0.08, -0.08, WALL), X(cw + 0.08, ch + 0.08, WALL), X(cw + 0.08, ch + 0.08, PAR - 0.12), X(cw + 0.08, -0.08, PAR - 0.12)], 7);
+      crenS.forEach(function (q) { P.region([X(q[0], ch + 0.08, PAR - 0.12), X(q[1], ch + 0.08, PAR - 0.12), X(q[1], ch + 0.08, PAR), X(q[0], ch + 0.08, PAR)], 8); });
+      crenE.forEach(function (q) { P.region([X(cw + 0.08, q[0], PAR - 0.12), X(cw + 0.08, q[1], PAR - 0.12), X(cw + 0.08, q[1], PAR), X(cw + 0.08, q[0], PAR)], 9); });
+      stepsGeo.forEach(function (g) {
+        P.region([X(g[0], g[1], g[5]), X(g[2], g[1], g[5]), X(g[2], g[3], g[5]), X(g[0], g[3], g[5])], 11);
+        P.region([X(g[0], g[3], g[4]), X(g[2], g[3], g[4]), X(g[2], g[3], g[5]), X(g[0], g[3], g[5])], 11);
+      });
+      P.region([X(cw - 0.5, ch + 0.12, WALL), X(cw + 0.12, ch + 0.12, WALL), X(cw + 0.12, ch + 0.12, PAR + 0.16), X(cw - 0.5, ch + 0.12, PAR + 0.16)], 13);
+      P.region([X(cw + 0.12, ch - 0.5, WALL), X(cw + 0.12, ch + 0.12, WALL), X(cw + 0.12, ch + 0.12, PAR + 0.16), X(cw + 0.12, ch - 0.5, PAR + 0.16)], 14);
+
+      var sd = hashStr("keeptex:" + cave.pal + ":" + cw + "x" + ch) & 65535;
+      var stS = mix3(hexRgb(K.stone), hexRgb(th.cliffS), 0.3), stE = mix3(hexRgb(K.stoneLo), hexRgb(th.cliffE), 0.3);
+      var stHi = hexRgb(K.stoneHi), stDark = mix3(hexRgb(th.cliffDark), [0, 0, 0], 0.15);
+      var moss = hexRgb(th.moss), mossHi = hexRgb(th.mossHi);
+      var roofB = mix3(hexRgb(K.roof), hexRgb(th.roofMid), 0.35), roofH2 = mix3(hexRgb(K.roofHi), hexRgb(th.roofHi), 0.3);
+      var torchC = hexRgb(K.torch), warm = [255, 176, 90];
+      var torchZ = 0.64, tLx = ex0 - 0.28, tRx = ex1 + 0.28;
+      var out = [0, 0, 0];
+      function light(col, f) { return [col[0] * f, col[1] * f, col[2] * f]; }
+      function torchSpill(col, u, z, face) {
+        var best = 0;
+        var d1 = Math.sqrt((u - tLx) * (u - tLx) + (z - torchZ) * (z - torchZ) * 1.3);
+        var d2 = Math.sqrt((u - tRx) * (u - tRx) + (z - torchZ) * (z - torchZ) * 1.3);
+        best = Math.max(Math.max(0, 1 - d1 / 1.25), Math.max(0, 1 - d2 / 1.25));
+        // doorway glow spilling onto the surround and threshold
+        var dd = Math.sqrt((u - ac) * (u - ac) * 0.8 + Math.max(0, z - 0.2) * Math.max(0, z - 0.2));
+        best = Math.max(best, Math.max(0, 1 - dd / 1.35) * 0.55);
+        if (best <= 0) return col;
+        var flick = 0.9 + 0.1 * fbm(u * 5, z * 5, sd + 77);
+        return mix3(col, warm, Math.min(0.5, best * best * 0.55 * flick));
+      }
+      P.apply(function (id, px, py, o) {
+        var col, u, z, w;
+        if (id === 1 || id === 3) {
+          w = P.planeY(px, py, ch); u = w[0]; z = w[1];
+          if (id === 3 && inDoor(u, z, z + 0.001) && z < archTop + 0.02 && u > ex0 - 0.02 && u < ex1 + 0.02) return false;
+          var found = id === 1 && z < 0.02;
+          masonry(u, z + 4, sd + (found ? 3 : 0), found ? mix3(stS, stDark, 0.22) : stS, stDark, stHi, found ? 0.32 : 0.25, found ? 0.78 : 0.62, out, moss, found ? 0.55 : 0.25);
+          col = out.slice();
+          // directional top-left light: lighter toward the top and the west end
+          col = light(col, 0.9 + 0.16 * Math.max(0, Math.min(1, (z + FD) / (WALL + FD))) - 0.06 * (u / cw));
+          if (id === 3 && z > WALL - 0.22) col = light(col, 1 - 0.42 * (z - (WALL - 0.22)) / 0.22); // AO under parapet
+          if (z < 0.55) { // moss / soot toward the base and down the foundation
+            var mAmt = Math.max(0, Math.min(1, (0.55 - z) / (0.55 + FD)));
+            var mn = fbm(u * 2.3, z * 2.3, sd + 41);
+            col = mix3(col, mix3(col, [0, 0, 0], 0.45), mAmt * 0.75);
+            if (mn > 0.52) col = mix3(col, moss, Math.min(0.6, (mn - 0.52) * 2.2) * (0.35 + mAmt));
+          }
+          if (z < fLo + 0.35) col = mix3(col, [6, 5, 4], Math.min(0.85, (fLo + 0.35 - z) / 0.35 * 0.85)); // buried foot
+          if (id === 3) col = torchSpill(col, u, z, "s");
+          // plinth course line
+          if (Math.abs(z - PL) < 0.018) col = mix3(col, stDark, 0.6);
+          if (z > PL - 0.05 && z < PL - 0.012) col = mix3(col, stHi, 0.25);
+        } else if (id === 2 || id === 4) {
+          w = P.planeX(px, py, cw); u = w[0]; z = w[1];
+          var foundE = id === 2 && z < 0.02;
+          masonry(u, z + 4, sd + 11 + (foundE ? 3 : 0), foundE ? mix3(stE, stDark, 0.25) : stE, stDark, stHi, foundE ? 0.32 : 0.25, foundE ? 0.78 : 0.62, out, moss, foundE ? 0.5 : 0.2);
+          col = light(out.slice(), 0.78 + 0.12 * Math.max(0, Math.min(1, (z + FD) / (WALL + FD))));
+          if (id === 4 && z > WALL - 0.22) col = light(col, 1 - 0.4 * (z - (WALL - 0.22)) / 0.22);
+          if (z < 0.55) {
+            var mAmtE = Math.max(0, Math.min(1, (0.55 - z) / (0.55 + FD)));
+            var mnE = fbm(u * 2.3, z * 2.3, sd + 43);
+            col = mix3(col, mix3(col, [0, 0, 0], 0.45), mAmtE * 0.75);
+            if (mnE > 0.52) col = mix3(col, moss, Math.min(0.6, (mnE - 0.52) * 2.2) * (0.35 + mAmtE));
+          }
+          if (z < fLo + 0.35) col = mix3(col, [6, 5, 4], Math.min(0.85, (fLo + 0.35 - z) / 0.35 * 0.85));
+          if (Math.abs(z - PL) < 0.018) col = mix3(col, stDark, 0.6);
+        } else if (id === 5) {
+          w = P.horiz(px, py, WALL); u = w[0]; z = w[1];
+          masonry(u, z, sd + 21, roofB, mix3(stDark, roofB, 0.42), roofH2, 0.95, 0.95, out, moss, 0.12);
+          col = out.slice();
+          // roof: slightly darker toward the back, weathered patches
+          col = light(col, 0.86 + 0.12 * ((u + z) / (cw + ch)));
+          var pt = fbm(u * 1.7, z * 1.7, sd + 51);
+          if (pt > 0.62) col = mix3(col, moss, (pt - 0.62) * 0.9);
+        } else if (id === 6 || id === 8 || id === 13) {
+          w = P.planeY(px, py, id === 13 ? ch + 0.12 : ch + 0.08); u = w[0]; z = w[1];
+          masonry(u, z, sd + 31, id === 6 ? stS : mix3(stS, stHi, 0.18), stDark, stHi, 0.22, 0.46, out, moss, 0.1);
+          col = light(out.slice(), id === 6 ? 0.92 : 1.02);
+          if (id === 6 && z < WALL + 0.08) col = light(col, 0.78); // shadow line where parapet meets the roof edge
+        } else if (id === 7 || id === 9 || id === 14) {
+          w = P.planeX(px, py, id === 14 ? cw + 0.12 : cw + 0.08); u = w[0]; z = w[1];
+          masonry(u, z, sd + 33, stE, stDark, stHi, 0.22, 0.46, out, moss, 0.1);
+          col = light(out.slice(), id === 7 ? 0.76 : 0.86);
+        } else if (id === 11) {
+          w = P.planeY(px, py, ch + stepD * 2); u = w[0]; z = w[1];
+          var hh = P.horiz(px, py, 0);
+          masonry(hh[0], hh[1], sd + 61, mix3(stS, stHi, 0.25), stDark, stHi, 0.3, 0.5, out, moss, 0.3);
+          col = out.slice();
+          col = torchSpill(col, u, 0.2, "s");
+        } else return false;
+        o[0] = col[0]; o[1] = col[1]; o[2] = col[2];
+      });
+    })();
+
+    // crenel / parapet tops: weathered caps with a soft lit lip (drawn after the texture pass)
+    (function () {
+      crenS.forEach(function (q) {
+        topRect(q[0], ch + 0.08 - PT, q[1], ch + 0.08, PAR, rgba(mix3(hexRgb(K.stoneHi), hexRgb(th.rim), 0.35), 0.55));
+      });
+      crenE.forEach(function (q) {
+        topRect(cw + 0.08 - PT, q[0], cw + 0.08, q[1], PAR, rgba(mix3(hexRgb(K.stone), hexRgb(th.rim), 0.3), 0.5));
+      });
+    })();
+    // soft edge shading on the silhouette corners (no hard outline): thin dark seam at the south-east corner
+    (function () {
+      var q0 = X(cw, ch, fLo + 0.2), q1 = X(cw, ch, WALL);
+      x.save(); x.strokeStyle = "rgba(8,6,5,0.45)"; x.lineWidth = Math.max(1, k * 0.02);
+      x.beginPath(); x.moveTo(q0.x, q0.y); x.lineTo(q1.x, q1.y); x.stroke(); x.restore();
+    })();
+
+    // ---------- 6) lit arched doorway ----------
+    function archPts(inset, zLift) {
+      var pts = [], a0 = ex0 + inset, a1 = ex1 - inset, rr = (a1 - a0) * 0.5, cc = (a0 + a1) * 0.5;
+      pts.push(X(a0, ch, PL - 0.02));
+      pts.push(X(a0, ch, spring));
+      for (var i = 1; i < 14; i++) {
+        var t = Math.PI - (Math.PI * i) / 14;
+        pts.push(X(cc + Math.cos(t) * rr, ch, spring + Math.sin(t) * (archTop - spring - inset * 0.6) + (zLift || 0)));
+      }
+      pts.push(X(a1, ch, spring));
+      pts.push(X(a1, ch, PL - 0.02));
+      return pts;
+    }
+    // stone surround: weathered lighter voussoirs, soft dark seam instead of a black outline
+    var sur = archPts(-0.2, 0.12);
+    makePoly(x, sur, rgb(mix3(hexRgb(K.stoneHi), hexRgb(th.rim), 0.2)), rgba(hexRgb(th.cliffDark), 0.7), lw);
+    x.save(); pathOf(sur); x.clip();
+    (function () {
+      var s0 = X(ac, ch, archTop + 0.3), s1 = X(ac, ch, PL);
+      var sg = x.createLinearGradient(s0.x, s0.y, s1.x, s1.y);
+      sg.addColorStop(0, "rgba(255,236,200,0.22)"); sg.addColorStop(0.6, "rgba(255,170,80,0.12)"); sg.addColorStop(1, "rgba(255,150,60,0.28)");
+      x.fillStyle = sg; x.fillRect(0, 0, W, H);
+    })();
+    x.restore();
+    // warm lit interior: dark at top, glowing floor at the bottom
+    var dp = archPts(0.02, 0);
+    x.save();
+    pathOf(dp);
+    var dTop = X(ac, ch, archTop), dBot = X(ac, ch, PL);
+    var dg = x.createLinearGradient(dTop.x, dTop.y, dBot.x, dBot.y);
+    dg.addColorStop(0, "#140a06"); dg.addColorStop(0.45, "#5a2a10"); dg.addColorStop(0.8, K.glow); dg.addColorStop(1, "#ffe2a0");
+    x.fillStyle = dg; x.fill();
+    x.clip();
+    var fp = X(ac, ch, PL + 0.05);
+    var fg = x.createRadialGradient(fp.x, fp.y, 1, fp.x, fp.y, k * 1.1);
+    fg.addColorStop(0, "rgba(255,236,180,0.85)"); fg.addColorStop(1, "rgba(255,180,80,0)");
+    x.fillStyle = fg; x.beginPath(); x.arc(fp.x, fp.y, k * 1.1, 0, Math.PI * 2); x.fill();
+    // inner shadow at the arch rim (depth of the doorway)
+    x.strokeStyle = "rgba(10,5,3,0.55)"; x.lineWidth = Math.max(2, k * 0.06); pathOf(dp); x.stroke();
+    x.restore();
+    // voussoir joints on the surround arch
+    x.save(); x.strokeStyle = rgba(hexRgb(th.cliffDark), 0.75); x.lineWidth = Math.max(0.8, k * 0.014);
+    for (var v = 1; v < 7; v++) {
+      var tv = Math.PI - (Math.PI * v) / 7;
+      var ri = ar - 0.02, ro = ar + 0.2;
+      var va = X(ac + Math.cos(tv) * ri, ch, spring + Math.sin(tv) * (archTop - spring)), vb = X(ac + Math.cos(tv) * ro, ch, spring + Math.sin(tv) * (archTop - spring + 0.12));
       x.beginPath(); x.moveTo(va.x, va.y); x.lineTo(vb.x, vb.y); x.stroke();
     }
-    makePoly(x, [X(ex0 + 0.08, ch, 0.02), X(ex1 - 0.08, ch, 0.02), X(ex1 - 0.08, ch, 0.72), X(ex0 + 0.08, ch, 0.72)], "rgba(6,4,3,0.74)");
+    x.restore();
+    // keystone
+    makePoly(x, [X(ac - 0.16, ch, archTop - 0.1), X(ac + 0.16, ch, archTop - 0.1), X(ac + 0.2, ch, archTop + 0.2), X(ac - 0.2, ch, archTop + 0.2)], rgb(mix3(hexRgb(K.trim), hexRgb(K.stoneHi), 0.35)), rgba(hexRgb(th.cliffDark), 0.7), lw * 0.8);
+    // warm light spilling out of the doorway onto the steps and ground in front
+    (function () {
+      var sp = X(ac, ch + 0.25, 0.05);
+      x.save();
+      var sgr = x.createRadialGradient(sp.x, sp.y, 1, sp.x, sp.y, k * 1.3);
+      sgr.addColorStop(0, "rgba(255,190,100,0.38)"); sgr.addColorStop(1, "rgba(255,150,60,0)");
+      x.fillStyle = sgr; x.beginPath(); x.ellipse(sp.x, sp.y, k * 1.3, k * 0.55, 0, 0, Math.PI * 2); x.fill();
+      x.restore();
+    })();
 
-    // 3) Layered painted rocky roof canopy dome with boulder strata & moss drapes
-    var roofBase = [X(-0.1, -0.1, wallH), X(cw + 0.1, -0.1, wallH), X(cw + 0.1, ch + 0.08, wallH), X(-0.1, ch + 0.08, wallH)];
-    makePoly(x, roofBase, th.roofTop, th.crack, Math.max(1.2, k * 0.03));
-    paintRockGrain(x, roofBase, rng, th.roofDark, th.roofHi, th.moss, 56, k);
-
-    var inX = 0.85, inY = 0.75;
-    makePoly(x, [X(inX, ch - inY, wallH), X(cw - inX, ch - inY, wallH), X(cw - inX, ch - inY, roofH), X(inX, ch - inY, roofH)], th.roofMid, th.crack, 1);
-    makePoly(x, [X(cw - inX, inY, wallH), X(cw - inX, ch - inY, wallH), X(cw - inX, ch - inY, roofH), X(cw - inX, inY, roofH)], th.roofDark, th.crack, 1);
-    var crownPts = [X(inX, inY, roofH), X(cw - inX, inY, roofH), X(cw - inX, ch - inY, roofH), X(inX, ch - inY, roofH)];
-    makePoly(x, crownPts, th.roofHi, th.crack, Math.max(1, k * 0.025));
-    paintRockGrain(x, crownPts, rng, th.roofDark, th.rim, th.mossHi, 38, k);
-
-    // Subtle rim light along crown ridge
-    var rNW = X(inX, inY, roofH), rNE = X(cw - inX, inY, roofH), rSW = X(inX, ch - inY, roofH);
-    x.strokeStyle = "rgba(255,238,210,0.30)";
-    x.lineWidth = Math.max(1.2, k * 0.03);
-    x.beginPath(); x.moveTo(rSW.x, rSW.y); x.lineTo(rNW.x, rNW.y); x.lineTo(rNE.x, rNE.y); x.stroke();
-
-    textureCaveRoof(cv, cave, cam, s, n, ox, oy, k);
+    // ---------- 7) banners and torches flanking the doorway ----------
+    function banner(bx) {
+      var top = WALL - 0.08, bot = 0.5, hw = 0.24;
+      var r0 = X(bx - hw - 0.08, ch + 0.01, top + 0.04), r1 = X(bx + hw + 0.08, ch + 0.01, top + 0.04);
+      x.strokeStyle = rgb(mix3(hexRgb(K.trim), [60, 40, 20], 0.25)); x.lineWidth = Math.max(1.4, k * 0.035);
+      x.beginPath(); x.moveTo(r0.x, r0.y); x.lineTo(r1.x, r1.y); x.stroke();
+      var pts = [X(bx - hw, ch + 0.02, top), X(bx + hw, ch + 0.02, top), X(bx + hw, ch + 0.02, bot + 0.12), X(bx, ch + 0.02, bot - 0.1), X(bx - hw, ch + 0.02, bot + 0.12)];
+      var bA = hexRgb(K.banner), bB = hexRgb(K.banner2);
+      makePoly(x, pts, rgb(mix3(bA, [0, 0, 0], 0.08)), rgba(mix3(bA, [0, 0, 0], 0.6), 0.8), lw * 0.7);
+      x.save(); pathOf(pts); x.clip();
+      // cloth folds: vertical light / shade bands
+      var f0 = X(bx - hw, ch, top), f1 = X(bx + hw, ch, top);
+      var cg = x.createLinearGradient(f0.x, f0.y, f1.x, f1.y);
+      cg.addColorStop(0, "rgba(0,0,0,0.42)"); cg.addColorStop(0.22, "rgba(255,255,255,0.2)"); cg.addColorStop(0.45, "rgba(0,0,0,0.22)");
+      cg.addColorStop(0.62, "rgba(255,255,255,0.16)"); cg.addColorStop(0.82, "rgba(0,0,0,0.18)"); cg.addColorStop(1, "rgba(0,0,0,0.48)");
+      x.fillStyle = cg; x.fillRect(0, 0, W, H);
+      var t0 = X(bx, ch, top), t1 = X(bx, ch, bot);
+      var vg = x.createLinearGradient(t0.x, t0.y, t1.x, t1.y);
+      vg.addColorStop(0, "rgba(255,230,190,0.12)"); vg.addColorStop(1, "rgba(0,0,0,0.35)");
+      x.fillStyle = vg; x.fillRect(0, 0, W, H);
+      x.restore();
+      // stripe
+      makePoly(x, [X(bx - 0.06, ch + 0.03, top), X(bx + 0.06, ch + 0.03, top), X(bx + 0.06, ch + 0.03, bot), X(bx, ch + 0.03, bot - 0.1), X(bx - 0.06, ch + 0.03, bot)], rgba(bB, 0.92), null, 0);
+      var ep = X(bx, ch + 0.03, top - 0.26);
+      x.fillStyle = K.trim; x.beginPath(); x.arc(ep.x, ep.y, Math.max(1.6, k * 0.06), 0, Math.PI * 2); x.fill();
+      x.fillStyle = "rgba(255,250,230,0.55)"; x.beginPath(); x.arc(ep.x - k * 0.02, ep.y - k * 0.02, Math.max(0.8, k * 0.025), 0, Math.PI * 2); x.fill();
+    }
+    function torch(tx) {
+      var bz = 0.62;
+      var b0 = X(tx, ch + 0.02, bz - 0.22), b1 = X(tx, ch + 0.02, bz);
+      x.strokeStyle = "#2e1d10"; x.lineWidth = Math.max(1.6, k * 0.05);
+      x.beginPath(); x.moveTo(b0.x, b0.y); x.lineTo(b1.x, b1.y); x.stroke();
+      var fp2 = X(tx, ch + 0.02, bz + 0.02);
+      var tg = x.createRadialGradient(fp2.x, fp2.y, 1, fp2.x, fp2.y, k * 1.15);
+      tg.addColorStop(0, "rgba(255,200,110,0.62)"); tg.addColorStop(0.45, "rgba(255,150,50,0.26)"); tg.addColorStop(1, "rgba(255,120,30,0)");
+      x.fillStyle = tg; x.beginPath(); x.arc(fp2.x, fp2.y, k * 1.15, 0, Math.PI * 2); x.fill();
+      var fl = X(tx, ch + 0.02, bz + 0.2);
+      x.fillStyle = K.torch; x.beginPath(); x.moveTo(fp2.x - k * 0.08, fp2.y); x.quadraticCurveTo(fp2.x - k * 0.09, fl.y + k * 0.04, fl.x, fl.y - k * 0.06); x.quadraticCurveTo(fp2.x + k * 0.09, fl.y + k * 0.04, fp2.x + k * 0.08, fp2.y); x.closePath(); x.fill();
+      x.fillStyle = "#fff4c8"; x.beginPath(); x.ellipse(fp2.x, fp2.y - k * 0.05, k * 0.035, k * 0.07, 0, 0, Math.PI * 2); x.fill();
+    }
+    banner(ex0 - 0.72);
+    banner(ex1 + 0.72);
+    torch(ex0 - 0.28);
+    torch(ex1 + 0.28);
+    // east wall banner
+    (function () {
+      var by = ch * 0.5, top = WALL - 0.08, bot = 0.52, hw = 0.26;
+      var pts = [X(cw + 0.02, by - hw, top), X(cw + 0.02, by + hw, top), X(cw + 0.02, by + hw, bot + 0.12), X(cw + 0.02, by, bot - 0.1), X(cw + 0.02, by - hw, bot + 0.12)];
+      var bA = hexRgb(K.banner), bB = hexRgb(K.banner2);
+      makePoly(x, pts, rgb(mix3(bA, [0, 0, 0], 0.18)), rgba(mix3(bA, [0, 0, 0], 0.6), 0.8), lw * 0.7);
+      x.save(); pathOf(pts); x.clip();
+      var f0 = X(cw, by - hw, top), f1 = X(cw, by + hw, top);
+      var cg = x.createLinearGradient(f0.x, f0.y, f1.x, f1.y);
+      cg.addColorStop(0, "rgba(0,0,0,0.4)"); cg.addColorStop(0.3, "rgba(255,255,255,0.16)"); cg.addColorStop(0.6, "rgba(0,0,0,0.2)"); cg.addColorStop(1, "rgba(0,0,0,0.45)");
+      x.fillStyle = cg; x.fillRect(0, 0, W, H);
+      x.restore();
+      makePoly(x, [X(cw + 0.03, by - 0.06, top), X(cw + 0.03, by + 0.06, top), X(cw + 0.03, by + 0.06, bot), X(cw + 0.03, by, bot - 0.1), X(cw + 0.03, by - 0.06, bot)], rgba(bB, 0.9), null, 0);
+    })();
+    try { cv.__abKeep = { k: k, ox: ox, oy: oy, cw: cw, ch: ch, ex0: ex0, ex1: ex1, c: c, sn: sn, p: p, hz: hz }; } catch (eK) {}
     var res = { c: cv, ox: ox / n, oy: oy / n, w: W / n, h: H / n };
     cachePut(key, res);
     stats.caveRoofBakes++;
@@ -1315,6 +1644,7 @@
     if (!data) return { active: false, plateaus: [], caves: [] };
     return {
       active: true,
+      structureStyle: "grounded-keep",
       pal: data.pal,
       playerElev: player ? elevAt(d, player.x, player.y) : 0,
       plateaus: data.plateaus.map(function (pl) {

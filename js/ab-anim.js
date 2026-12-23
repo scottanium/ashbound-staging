@@ -193,7 +193,8 @@
   function rootStart(pl, id) {
     var sec = commitSecOf(id); if (!(sec > 0) || !RC || !pl) return;
     var fcr = (root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.sheet && ASHBOUND.state.sheet.fcr) || 0;
-    if (fcr > 0) sec = Math.max(0.06, sec / (1 + Math.min(200, fcr) / 100)); /* v94b N-FcrSplit: FCR speeds up cast-lock animations */
+    if (iasSpellId(id)) { var fi = iasFactor(ASHBOUND.state.sheet); if (fi > 0) sec = Math.max(0.06, sec / fi); } /* TTPC-295: Stalker Venom / Snare cast-locks follow Attack Speed */
+    else if (fcr > 0) sec = Math.max(0.06, sec / (1 + Math.min(200, fcr) / 100)); /* v94b N-FcrSplit: FCR speeds up cast-lock animations */
     RC.set(pl, { t0: C, until: C + sec, sec: sec, id: id });
     pl.vx = 0; pl.vy = 0;
   }
@@ -207,6 +208,7 @@
   function rootCancel(pl) { if (RC && pl) RC.delete(pl); }
   function rootInfo(pl) { var r = RC && pl && RC.get(pl); if (!r || C >= r.until) return null; return { id: r.id, sec: r.sec, left: r.until - C, frac: (C - r.t0) / r.sec }; }
   function commitStart(pl, id, behavior) {
+    castRootStart(pl, id, behavior);   /* TTPC-296 */
     if (pl) {
       var A0 = L().attackCommit || {}, P0 = A0.plantNear || {}, ex0 = A0.exempt || [];
       var v0 = A0.perSkill && id != null ? A0.perSkill[id] : null;
@@ -220,7 +222,7 @@
       PLANT_OFF = false;
     }   /* v93q1 attack plant: a new attack re-arms the plant after a dodge */
     rootStart(pl, id);
-    if (behavior === "dash") castStopCancel(pl, "dash"); else castStopStart(pl, id, behavior);   /* v94c N-GeneratorCastStop */
+    if (behavior === "dash" || csIsMove(id, behavior)) { castStopCancel(pl, "dash"); HOLD_OFF = true; } else castStopStart(pl, id, behavior);   /* v94c N-GeneratorCastStop; v94d dead-stop: movement skills end the stop and the held plant */
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return;
     var ex = A.exempt || []; if (id && ex.indexOf(id) >= 0) return;
     var v = A.perSkill && id != null ? A.perSkill[id] : null;
@@ -233,6 +235,44 @@
     if (!(mul < 1) || !(dur > 0)) return;
     CM.set(pl, { t0: C, until: C + dur, mul: mul, id: id, lock: lock });
   }
+  /* TTPC-296 N-NoMoonwalkingCastAndTelegraphRoot (Scott t2175u): brief grounded cast / swing commitment.
+     Every grounded attack or spell sets player.castRootT (swingRootT mirrors it) to 0.24 s / speed factor
+     (IAS for weapon swings, 1 + FCR/100 for spells), clamped to 0.16..0.28 s, and remembers where the feet were planted.
+     While it runs, castRootTick (end of the monster/separation step in index.html) puts the hero back on that spot,
+     so separation pushes and knockback cannot slide the hero mid-cast. Movement skills (dash / vault / step),
+     instant self buffs (ward / vigil / last_coal) and passives never root. The v94d dead-stop (castStopHolds) is unchanged. */
+  var CR_BUFFS = ["ward", "vigil", "last_coal", "passive", "buff", "aura", "toggle"];
+  var crStats = { starts: 0, skips: 0, pinned: 0, last: null };
+  function castRootStart(pl, id, behavior) {
+    if (!pl) return;
+    if (behavior === "dash" || csIsMove(id, behavior)) { pl.castRootT = 0; pl.swingRootT = 0; crStats.skips++; return; }
+    var def = (id === "basic" || id === "basic_ranged") ? null : csDef(id);
+    if (def && (def.type === "passive" || CR_BUFFS.indexOf(def.behavior) >= 0)) { crStats.skips++; return; }
+    var spell = csSpell(id, def);
+    var g = game(), sh = (g && g.sheet) || {}, f = 1;
+    if (spell) f = 1 + Math.max(0, +sh.fcr || 0) / 100;
+    else {
+      var w = sh.weapon && +sh.weapon.aps > 0 ? +sh.weapon.aps : 1.15;
+      var TU = root.AB_TUNE || (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {}, gm = +TU.playerApsMul > 0 ? +TU.playerApsMul : 1;
+      f = +sh.aps > 0 ? +sh.aps / w / gm : 1;
+    }
+    if (!(f > 0.05)) f = 0.05;
+    var sec = Math.min(0.28, Math.max(0.16, 0.24 / f));
+    pl.castRootT = sec; pl.swingRootT = sec; pl.castRootSec = sec;
+    pl._crX = pl.x; pl._crY = pl.y;
+    crStats.starts++; crStats.last = { id: id, sec: +sec.toFixed(3), spell: spell };
+  }
+  function castRootTick(st, dt, freeze) {
+    var pl = st && st.player; if (!pl) return;
+    if (!(pl.castRootT > 0)) { pl.swingRootT = 0; return; }
+    var ds = root.ABCombat && ABCombat.dodgeState ? ABCombat.dodgeState() : null; var dodging = !!(ds && ds.active) || pl.dashT > 0;
+    if (dodging || pl.hp <= 0) { pl.castRootT = 0; pl.swingRootT = 0; return; }
+    if (pl._crX != null && (pl.x !== pl._crX || pl.y !== pl._crY)) { pl.x = pl._crX; pl.y = pl._crY; crStats.pinned++; }
+    pl.vx = 0; pl.vy = 0;
+    if (!freeze) { pl.castRootT = Math.max(0, pl.castRootT - (dt || 0)); pl.swingRootT = pl.castRootT; }
+  }
+  function castRootInfo(pl) { return { left: pl ? +(pl.castRootT || 0).toFixed(3) : 0, sec: pl ? pl.castRootSec || 0 : 0, stats: JSON.parse(JSON.stringify(crStats)) }; }
+
   /* v93h recovery cancel: Iron Call / Anvil Bash keep their full swing and hit timing, but once the blow has landed (recover.after) another skill,
      a dodge or the stick ends the settle/recover at once (slow + facing lock off, swing pose cross-fades out over recover.blend s). */
   var RX = typeof WeakMap !== "undefined" ? new WeakMap() : null;
@@ -317,9 +357,11 @@
     if (C >= c.until) { CM.delete(pl); return pm; }
     var e = A.ease != null ? A.ease : 0.04, f = e > 0 ? Math.min(1, (C - c.t0) / e + 0.5, (c.until - C) / e) : 1;   /* soft edges: 50% in at once, easing out */
     if (f < 0) f = 0;
+    var DS = L().deadStop;
+    if (DS && DS.on !== false && DS.softSlow === false) return pm;   /* v94d N-ForceStopDeadStopFix: no partial-speed slide; the dead-stop (castStopHolds) plants the feet instead */
     return Math.min(pm, 1 - (1 - c.mul) * f);
   }
-  function commitCancel(pl) { if (CM && pl) CM.delete(pl); PLANT_OFF = true; }   /* v93q1: a dodge also lifts the attack plant until the next attack */
+  function commitCancel(pl) { if (CM && pl) CM.delete(pl); PLANT_OFF = true; HOLD_OFF = true; }   /* v94d dead-stop: a dodge also lifts the held-attack plant until the next attack */   /* v93q1: a dodge also lifts the attack plant until the next attack */
 
   /* v94c N-GeneratorCastStop (Scott t2075u): every generator cast (the big button: any class's generator, and plain Strike when no generator is
      learned) plants the hero's feet for a brief moment, so holding move while firing no longer kites at full speed.
@@ -346,8 +388,19 @@
     if (id === "basic" || id === "basic_ranged") return A.includeStrike !== false;
     try { return !!(root.ABGen && ABGen.isGen && ABGen.isGen(id)); } catch (e) { return false; }
   }
+  /* TTPC-295 N-SkillTagCoreStatMismatch: Briar Stalker Venom / Snare skills cast and lay at Attack Speed (D2 Trapsin style), not Faster Cast Rate. */
+  function iasSpellId(id, def) {
+    try { var g = game(); if (!g || !g.player || g.player.classId !== "briar_stalker") return false; def = def || csDef(id); return !!def && !def.usesWeapon && (def.branch === "venom" || def.branch === "snare"); } catch (e) { return false; }
+  }
+  function iasFactor(sh) {
+    sh = sh || {};
+    var w = sh.weapon && +sh.weapon.aps > 0 ? +sh.weapon.aps : 1.15;
+    var TU = root.AB_TUNE || (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {}, gm = +TU.playerApsMul > 0 ? +TU.playerApsMul : 1;
+    return +sh.aps > 0 ? +sh.aps / w / gm : 1;
+  }
   function csSpell(id, def) {
     if (id === "basic" || id === "basic_ranged") return false;
+    if (iasSpellId(id, def)) return false;
     if (!def) return true;
     if (def.usesWeapon) return false;
     return def.damageKind !== "attack";
@@ -375,11 +428,17 @@
   }
   function castStopStart(pl, id, behavior) {
     var A = csCfg(); if (!A || !CS || !pl) return null;
-    if (!csIsGen(id, A)) return null;
+    var gen = csIsGen(id, A), DS = dsCfg();
+    if (!gen && !DS) return null;                                   /* v94d dead-stop off: generators only (v94c) */
     var def = (id === "basic" || id === "basic_ranged") ? null : csDef(id);
+    if (!gen && def && def.type === "passive") return null;
+    if (csIsMove(id, behavior)) return null;
     var spell = csSpell(id, def);
+    HOLD_OFF = false; LASTSTOP = { pl: pl, spell: spell, id: id };
     if (csBypass(pl, spell)) { CS.delete(pl); csStats.bypass++; return null; }
-    var d = csDuration(pl, id, spell, A);
+    var d = gen || !DS ? csDuration(pl, id, spell, A) : csSkillDuration(pl, id, spell, DS);
+    var prev = CS.get(pl);
+    if (prev && C < prev.until && prev.until > C + d.sec && DS && DS.keepLonger !== false) { prev.spell = spell; return csStats.last; }   /* a quick follow-up never cuts a longer running stop short */
     CS.set(pl, { t0: C, until: C + d.sec, sec: d.sec, id: id, spell: spell, factor: d.factor });
     csStats.starts++; csStats.last = { id: id, spell: spell, sec: +d.sec.toFixed(4), factor: +d.factor.toFixed(4), at: +C.toFixed(3) };
     return csStats.last;
@@ -397,7 +456,63 @@
     if (csBypass(pl, r.spell)) { CS.delete(pl); return 0; }
     return r.until - C;
   }
-  function castStopHolds(pl) { return !!csCfg() && castStopLeft(pl) > 0; }
+  /* v94d N-ForceStopDeadStopFix (Scott t2114u): real ARPG dead-stop.
+     - every attack / spell / spender / summon (not only generators) plants the feet for its swing / cast window
+       (data/anim.json locomotion.deadStop: skill pose duration x windowFrac, split by IAS for weapon skills / FCR for spells);
+     - while the attack button (or a skill button via hold-to-repeat) is held after an attack, the hero stays planted between
+       swings, unless it is walking to a tapped target (walkTo) - the stick still turns / aims the hero;
+     - releasing the button, a dodge or a movement skill frees the feet at once;
+     - the old attackCommit soft slowdown (partial speed = moonwalk) is off (deadStop.softSlow false);
+     - the r258 chase uniques (moveWhileAttacking / moveWhileCasting / moveWhileCastingAll) still skip the stop. */
+  var HOLD_OFF = false, LASTSTOP = null;
+  var holdStats = { frames: 0 };
+  function dsCfg() { var A = csCfg(); if (!A) return null; var D = L().deadStop; return D && D.on !== false ? D : null; }
+  function csIsMove(id, behavior) {
+    if (behavior === "dash") return true;
+    var D = L().deadStop || {}, mv = D.moveSkills || [];
+    if (id && mv.indexOf(id) >= 0) return true;
+    var mb = D.moveBehaviors || ["dash"];
+    return !!(behavior && mb.indexOf(behavior) >= 0);
+  }
+  function csSkillDuration(pl, id, spell, D) {
+    var sec = D.skillSec != null ? +D.skillSec : 0.34, pose = null;
+    try {
+      var FX = root.ABSkillFx, fd = FX && FX.data && FX.data();
+      var sk = fd && fd.skills && fd.skills[id], ps = sk && fd.poses && fd.poses[sk.pose];
+      if (ps && ps.dur > 0) { pose = ps.dur; sec = ps.strikeAt > 0 ? ps.dur * ps.strikeAt + 0.06 : ps.dur * (D.windowFrac != null ? +D.windowFrac : 0.75); }
+    } catch (e) {}
+    var g = game(), sh = (g && g.sheet) || {}, f = 1;
+    var def = csDef(id);
+    if (spell) f = 1 + Math.max(0, +sh.fcr || 0) / 100;
+    else {
+      var w = sh.weapon && +sh.weapon.aps > 0 ? +sh.weapon.aps : 1.15;
+      var TU = root.AB_TUNE || (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {}, gm = +TU.playerApsMul > 0 ? +TU.playerApsMul : 1;
+      f = +sh.aps > 0 ? +sh.aps / w / gm : 1;
+    }
+    if (!(f > 0.05)) f = 0.05;
+    var lo = D.minSec != null ? +D.minSec : 0.16, hi = D.maxSec != null ? +D.maxSec : 0.6;
+    var per = D.perSkill && D.perSkill[id]; if (per > 0) sec = +per;
+    return { sec: Math.min(hi, Math.max(lo, sec / f)), factor: f, pose: pose, def: def };
+  }
+  function heldAttack(pl) {
+    var g = game(); if (!g || g.player !== pl) return false;
+    var inp = g.input || {};
+    if (inp.attack) return true;
+    try { var TH = root.ABTouchHold; if (TH && TH.attackHeld && TH.attackHeld()) return true; if (TH && TH.holding && TH.holding() != null) return true; } catch (e) {}
+    return false;
+  }
+  function holdPlant(pl) {
+    var D = dsCfg(); if (!D || D.holdPlant === false || !pl || !LASTSTOP || LASTSTOP.pl !== pl) return false;
+    if (pl.hp <= 0 || pl.dead) return false;
+    if (!heldAttack(pl)) { HOLD_OFF = false; return false; }
+    if (HOLD_OFF) return false;
+    if (pl.walkTo && D.holdAllowsWalkTo !== false) return false;   /* walking up to a tapped foe keeps walking */
+    if (csBypass(pl, LASTSTOP.spell)) return false;
+    holdStats.frames++;
+    return true;
+  }
+  function castStopHolds(pl) { if (!csCfg()) return false; if (castStopLeft(pl) > 0) return true; return holdPlant(pl); }
+  function deadStopInfo(pl) { return { on: !!dsCfg(), holdOff: HOLD_OFF, held: heldAttack(pl), holdPlant: holdPlant(pl), last: LASTSTOP ? { id: LASTSTOP.id, spell: LASTSTOP.spell } : null, holdFrames: holdStats.frames, commitMul: commitMul(pl), cfg: L().deadStop || null }; }
   function castStopInfo(pl) {
     var r = CS && pl && CS.get(pl), left = castStopLeft(pl);
     return { active: left > 0, left: +left.toFixed(4), id: r ? r.id : null, spell: r ? r.spell : null, sec: r ? +r.sec.toFixed(4) : null,
@@ -765,7 +880,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, castStopStart: castStopStart, castStopCancel: castStopCancel, castStopLeft: castStopLeft, castStopHolds: castStopHolds, castStopInfo: castStopInfo, castStopDurationFor: castStopDurationFor, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, castStopStart: castStopStart, castStopCancel: castStopCancel, castStopLeft: castStopLeft, castRootStart: castRootStart, castRootTick: castRootTick, castRootInfo: castRootInfo, castStopHolds: castStopHolds, deadStopInfo: deadStopInfo, castStopInfo: castStopInfo, castStopDurationFor: castStopDurationFor, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

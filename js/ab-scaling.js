@@ -47,16 +47,45 @@
   }
   function sep() { return ((cfg().tag || {}).sep) || " · "; }
 
+  /* TTPC-295 N-SkillTagCoreStatMismatch: the pill shows the stat the live core damage math uses (ABTree.coreStatName):
+     weapon / attack skills Strength, spells Energy, and Dexterity for every Briar Stalker / Salt Reaver skill. Wards keep their own stat. */
+  function liveState() { return root.ASHBOUND && root.ASHBOUND.state; }
+  function coreOn() { return (((root.ASHBOUND_DATA || {}).tune) || {}).damageModel === "core"; }
+  function isWard(sk) { var v = sk.scaleVia || []; return kindOf(sk) === "ward" || v.indexOf("absorbPerEnergy") >= 0 || v.indexOf("vitality") >= 0; }
+  function viaWeapon(sk) { return (sk.scaleVia || []).indexOf("weapon") >= 0 || !!sk.usesWeapon; }
+  function dmgSkillOf(sk) { var via = sk.scaleVia || []; return via.indexOf("weapon") >= 0 || via.indexOf("skillMul") >= 0 || via.indexOf("tree.scaling") >= 0 || sk.usesWeapon || kindOf(sk) === "spell"; }
+  function liveStats(sk) {
+    var stats = sk.scaleStats || [];
+    if (!sk || !coreOn() || isWard(sk) || !dmgSkillOf(sk)) return stats;
+    var st = liveState(), spell = !sk.usesWeapon && kindOf(sk) !== "attack";
+    if (root.ABTree && ABTree.coreStatName && st && st.player) return [ABTree.coreStatName(st, spell)];
+    return [viaWeapon(sk) ? "strength" : "energy"];
+  }
+  /* Speed stat: Attack Speed for weapon skills; Cast Speed for spells, except Briar Stalker Venom / Snare skills (traps, darts) which use Attack Speed (D2 Trapsin style). */
+  function iasSpell(sk) {
+    if (!sk || sk.usesWeapon) return false;
+    var st = liveState(), cid = st && st.player && st.player.classId;
+    return cid === "briar_stalker" && (sk.branch === "venom" || sk.branch === "snare");
+  }
+  function speedStat(sk) {
+    if (!sk || sk.type !== "active") return "";
+    if (isWard(sk)) return "";
+    if (sk.usesWeapon || kindOf(sk) === "attack") return "ias";
+    return iasSpell(sk) ? "ias" : "fcr";
+  }
   function tagColorKey(sk) {
     var stats = (sk && sk.scaleStats) || [];
+    if (sk && stats[0]) { var lv = liveStats(sk); if (lv[0]) return lv[0]; }
     if (stats[0]) return stats[0];
     return kindOf(sk) || "buff";
   }
   function tagText(sk) {
     if (!sk || !showTag(sk)) return "";
     var parts = [kindLabel(kindOf(sk)).toUpperCase()];
-    var stats = sk.scaleStats || [];
+    var stats = liveStats(sk);
     for (var i = 0; i < stats.length; i++) parts.push(statShort(stats[i]));
+    var sp = speedStat(sk);
+    if (sp) parts.push(sp === "ias" ? "Atk Spd" : "Cast Spd");
     return parts.join(sep());
   }
   function minPx() { return Math.max(11, +((cfg().minFontPx) || 11)); }
@@ -144,13 +173,17 @@
       out = out.filter(function (x) { return !/per point of|Damage does not rise|Damage rises with/.test(x); });
       if (dmgSkill) {
         var cs = (via.indexOf("weapon") >= 0 || sk.usesWeapon) ? "strength" : "energy";
-        var shc = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet, cv = shc ? (cs === "strength" ? shc.str : shc.ene) || 0 : 0, ck = TU.coreStatK || 0;
+        var _st = root.ASHBOUND && root.ASHBOUND.state;
+        if (root.ABTree && ABTree.coreStatName && _st && _st.player) cs = ABTree.coreStatName(_st, !sk.usesWeapon && kindOf(sk) !== "attack"); /* TTPC-295: Dex classes */
+        var shc = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet, cv = shc ? (cs === "dexterity" ? shc.dex : cs === "strength" ? shc.str : shc.ene) || 0 : 0, ck = TU.coreStatK || 0;
         /* v91c: classes in tune.coreCrossStatClasses (Warden) also count a share of the other stat; the total and the extra line use the same ABTree.coreStat the damage uses */
         var cf = (root.ABTree && ABTree.crossFrac && shc) ? ABTree.crossFrac(root.ASHBOUND.state) : 0, os = cs === "strength" ? "energy" : "strength", ov = shc ? (os === "strength" ? shc.str : shc.ene) || 0 : 0;
         /* v91d integration: the cross-stat share rides on the same line (one line, so the tip's fit pass keeps every number note): "(+x% per point; includes 50% of Energy)" */
         out.push(fill(cf > 0 ? (L.coreCrossLine || "+{tot}% damage from {stat} (+{pct}% per point; includes {share}% of your {other}).") : (L.coreLine || "+{tot}% damage from {stat} (+{pct}% per point)."), { tot: fmtPct((cv + Math.max(0, ov) * cf) * ck * 100), pct: fmtPct(ck * 100), stat: statFull(cs), share: fmtPct(cf * 100), other: statFull(os), bonus: fmtPct(Math.max(0, ov) * cf * ck * 100) }));
       }
     }
+    var spd = speedStat(sk);
+    if (spd) out.push(spd === "ias" ? (iasSpell(sk) ? "Cast and lay speed rises with Attack Speed." : "Attack speed rises with Attack Speed.") : "Cast speed rises with Cast Speed.");
     return out;
   }
 
@@ -184,7 +217,9 @@
       if (((root.ASHBOUND_DATA || {}).tune || {}).damageModel === "core") { /* v90w: core model: crit comes only from Dexterity; main-stat spell / skill damage rows are 0 */
         lst = lst.filter(function (b) { return b !== "spellDamage" && b !== "skillDamage" && (b !== "crit" || attrId === "dexterity"); });
         if (attrId === "dexterity" && lst.indexOf("crit") < 0) lst = lst.concat(["crit"]);
-        if (attrId === "energy") lst = lst.concat(["spellDamage"]); /* Energy is the core spell stat for every class */
+        var _s2 = liveState(), _dx = !!(root.ABTree && ABTree.dexCore && _s2 && ABTree.dexCore(_s2));
+        if (attrId === "energy" && !_dx) lst = lst.concat(["spellDamage"]); /* Energy is the core spell stat for every class except the Dex classes */
+        if (attrId === "dexterity" && _dx && lst.indexOf("spellDamage") < 0) lst = lst.concat(["spellDamage"]); /* TTPC-295: Dexterity is the core damage stat for Briar Stalker / Salt Reaver */
       }
       var names = lst.map(function (b) { return N[b] || b; });
       if (names.length) out.push(fill(out.length ? S.also : S.raises, { stat: stat, list: joinList(names, S) }));
@@ -330,6 +365,6 @@
 
   root.ABScale = {
     cfg: cfg, kindOf: kindOf, showTag: showTag, tagText: tagText, tagHtml: tagHtml, headerHtml: headerHtml,
-    lines: lines, sheetLine: sheetLine, sheetParts: sheetParts, showTip: showTip, hideTip: hideTip, css: css
+    lines: lines, sheetLine: sheetLine, speedStat: speedStat, liveStats: liveStats, iasSpell: iasSpell, sheetParts: sheetParts, showTip: showTip, hideTip: hideTip, css: css
   };
 })(typeof window !== "undefined" ? window : self);

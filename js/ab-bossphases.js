@@ -447,6 +447,43 @@
     return false;
   }
 
+
+  // ---- TTPC-293 N-Act1BossVeyraTuningAndPhases: phase-transition HP gate ----
+  function gateCfg() { var b = root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases; return (b && b.phaseGate) || { enabled: true, sec: 1.25 }; }
+  function gateActive(ent) { return !!(ent && ent._pgT > 0); }
+  /* called from index.html D() before HP is subtracted. Returns the damage allowed this hit. */
+  function gateDamage(ent, dmg) {
+    var g = gateCfg();
+    if (!ent || g.enabled === false || !(dmg > 0) || ent.dead) return dmg;
+    var cfg = cfgFor(ent); if (!cfg || !cfg.phases || cfg.phases.length < 2 || !(ent.maxHp > 0)) return dmg;
+    if (ent._pgT > 0) return 0;
+    var done = ent._pgDone || (ent._pgDone = {});
+    var hp = ent.hp || 0;
+    /* TTPC-296: phase thresholds + optional extraGates (Mael 50%), checked from the highest HP fraction down */
+    var list = [];
+    for (var i = 0; i < cfg.phases.length - 1; i++) {
+      if (cfg.phases[i].minHpPct != null) list.push({ key: i, th: cfg.phases[i].minHpPct, next: cfg.phases[i + 1].phase || (i + 2) });
+    }
+    var ex = cfg.extraGates || [];
+    for (var e = 0; e < ex.length; e++) if (ex[e] > 0 && ex[e] < 1) list.push({ key: "x" + e, th: ex[e], next: null });
+    list.sort(function (a, b) { return b.th - a.th; });
+    for (var j = 0; j < list.length; j++) {
+      var G = list[j];
+      if (done[G.key]) continue;
+      var thr = G.th * ent.maxHp;
+      if (hp > thr + 1e-6 && hp - dmg <= thr + 1e-6) {
+        done[G.key] = true;
+        ent._pgT = Math.max(0.1, +g.sec || 1.25);
+        if (G.next != null) ent._pgPhase = G.next;
+        STATS.phaseGates = (STATS.phaseGates || 0) + 1;
+        if (G.next == null) STATS.extraGates = (STATS.extraGates || 0) + 1;
+        return Math.max(0, hp - thr);
+      }
+      if (hp <= thr + 1e-6) done[G.key] = true; /* already past it (e.g. loaded / test tools) */
+    }
+    return dmg;
+  }
+
   // ---- Main boss AI tick (called from ll() in index.html) ----
   function tick(st, ent, dt) {
     if (!ent || ent.dead || ent.riftSig) return false;
@@ -454,6 +491,11 @@
     if (!cfg) return false;
 
     var bs = ensureState(ent, cfg);
+    if (ent._pgT > 0) { /* shielded phase beat: hold still, no attacks (timer counts down in tickWorld) */
+      if (bs.pose) bs.pose = { kind: "idle", t: 0, dur: 0, side: "both", targetX: ent.x, targetY: ent.y };
+      if (ent._pgT > 0) return true;
+      ent._pgT = 0;
+    }
     var curPhase = phaseOf(ent);
     if (curPhase > bs.phase) {
       enterPhase(st, ent, cfg, bs, curPhase);
@@ -595,8 +637,47 @@
   }
 
   // ---- Per-frame world tick (active sweeps, staggered spawns, phase banner) ----
+
+  /* TTPC-294 N-CombatPopupsOverlapBossAndRiftBars: toasts, the durability warning, the quest banner and the phase banner get a
+     lane that starts below the boss HP bar / Rift progress bar whenever one of them is on screen. */
+  var laneLast = -1;
+  function visRect(sel) {
+    var el = document.querySelector(sel); if (!el || el.hidden) return null;
+    var cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") return null;
+    var r = el.getBoundingClientRect(); return r.height > 0 && r.width > 0 ? r : null;
+  }
+  function hudLane() {
+    if (typeof document === "undefined" || !document.body) return;
+    var bottom = 0, bb = visRect("#bossbar"), rh = visRect("#ab-rifthud");
+    if (bb) bottom = Math.max(bottom, bb.bottom);
+    if (rh) bottom = Math.max(bottom, rh.bottom);
+    var lane = bottom > 0 ? Math.ceil(bottom + 6) : 0;
+    if (lane === laneLast) return;
+    laneLast = lane;
+    if (lane > 0) { document.body.classList.add("ab-topbars"); document.body.style.setProperty("--ab-topbar-bottom", lane + "px"); }
+    else { document.body.classList.remove("ab-topbars"); document.body.style.removeProperty("--ab-topbar-bottom"); }
+    if (!document.getElementById("ab-hudlane-css")) {
+      var st = document.createElement("style"); st.id = "ab-hudlane-css";
+      st.textContent = [
+        "body.ab-topbars #hud #toasts, body.ab-topbars #toasts{top:max(var(--ab-topbar-bottom), 0px) !important}",
+        "body.ab-topbars #ab-durwarn{top:var(--ab-topbar-bottom) !important}",
+        "body.ab-topbars #quest-banner{top:max(var(--ab-topbar-bottom), 0px) !important}",
+        "body.ab-topbars #hud #hint{margin-top:0}"
+      ].join("\n");
+      (document.head || document.documentElement).appendChild(st);
+    }
+  }
+  function laneTop(viewH) {
+    var lane = laneLast > 0 ? laneLast : 0;
+    var cv = typeof document !== "undefined" ? document.getElementById("view") : null;
+    if (lane && cv) { var cr = cv.getBoundingClientRect(); if (cr.height > 0) lane = lane * (viewH / cr.height) - cr.top * (viewH / cr.height); }
+    return Math.max(Math.max(46, viewH * 0.14), lane + 4);
+  }
   function tickWorld(st, dt) {
     if (!st || !st.world) return;
+    /* TTPC-293: phase-gate shield timer runs here, because the boss AI tick is skipped while the boss is mid-telegraph. */
+    var mons = st.world.monsters || [];
+    for (var gi = 0; gi < mons.length; gi++) { var gm = mons[gi]; if (gm && gm._pgT > 0) gm._pgT = Math.max(0, gm._pgT - dt); }
 
     // 1. Staggered spawns (ember-bloom rings, meteor-crater barrage)
     for (var i = pendingSpawns.length - 1; i >= 0; i--) {
@@ -939,7 +1020,7 @@
         var bw = Math.min(viewW * 0.66, 420);
         var bh = 38;
         var bx = (viewW - bw) * 0.5;
-        var by = Math.max(46, viewH * 0.14);
+        var by = laneTop(viewH); /* TTPC-294: below the boss / rift bars */
         var bg = ctx.createLinearGradient(bx, by, bx + bw, by);
         bg.addColorStop(0, "rgba(18,8,20,0)");
         bg.addColorStop(0.18, "rgba(18,8,20,0.84)");
@@ -969,10 +1050,53 @@
     }
   }
 
+  // ---- TTPC-296 N-NoMoonwalkingCastAndTelegraphRoot (Scott t2175u) ----
+  /* A boss / monster is planted while it winds up or fires a grounded attack: its own telegraph (cone frontal,
+     heavy shot/strike warn), any live world telegraph it cast (boss phase cones, lines, circles, rings), the short
+     swing after the blow, or a phase-gate shield beat. Dash / leap lunges are movement and are not rooted. */
+  var ROOT_STATS = { monsterRoots: 0, held: 0 };
+  function monsterRooted(st, m) {
+    if (!m || m.dead) return false;
+    if (m.leapArmed) return false;
+    if (m._pgT > 0) return true;
+    if (m.telegraph) return true;
+    if (m.swing > 0) return true;
+    var list = st && st.telegraphs;
+    if (list && list.length) for (var i = 0; i < list.length; i++) { var t = list[i]; if (t && t.src === m && t.t > 0 && t.type !== "hold") return true; }
+    return false;
+  }
+  function rootMonstersBegin(st) {
+    var w = st && st.world; if (!w || !w.monsters) return;
+    for (var i = 0; i < w.monsters.length; i++) {
+      var m = w.monsters[i];
+      if (monsterRooted(st, m)) {
+        if (!m._castRoot) { m._castRoot = { x: m.x, y: m.y, f: m.facing }; ROOT_STATS.monsterRoots++; }
+      } else if (m._castRoot) m._castRoot = null;
+    }
+  }
+  function rootMonstersEnd(st) {
+    var w = st && st.world; if (!w || !w.monsters) return;
+    for (var i = 0; i < w.monsters.length; i++) {
+      var m = w.monsters[i], r = m._castRoot;
+      if (!r || m.dead) continue;
+      if (!monsterRooted(st, m)) { m._castRoot = null; continue; }
+      if (m.x !== r.x || m.y !== r.y) ROOT_STATS.held++;
+      m.x = r.x; m.y = r.y; m.facing = r.f;
+      if (m.vx != null) m.vx = 0; if (m.vy != null) m.vy = 0;
+    }
+  }
+  function rootStats() { return { monsterRoots: ROOT_STATS.monsterRoots, held: ROOT_STATS.held }; }
+
   root.ABBossPhases = {
     attach: attach,
     cfgFor: cfgFor,
     phaseOf: phaseOf,
+    gateDamage: gateDamage,
+    gateActive: gateActive,
+    monsterRooted: monsterRooted,
+    rootMonstersBegin: rootMonstersBegin,
+    rootMonstersEnd: rootMonstersEnd,
+    rootStats: rootStats,
     tick: tick,
     tickWorld: tickWorld,
     onTelegraphImpact: onTelegraphImpact,
@@ -994,4 +1118,5 @@
     banner: function () { return phaseBanner; },
     stats: function () { return Object.assign({}, STATS, { activeSweeps: activeSweeps.length, pendingSpawns: pendingSpawns.length }); }
   };
+  if (typeof document !== "undefined" && root.setInterval) root.setInterval(hudLane, 150); /* TTPC-294 HUD lane for toasts / durability warning / banners */
 })(typeof window !== "undefined" ? window : this);

@@ -497,72 +497,42 @@
 
   /* Paint subtle armor trim, shoulder pauldrons, and helm crest accents onto the hero composite */
   function drawBodyAccents(g, anc, worn) {
-    var setTheme = worn.bestSet ? worn.bestSet.theme : null;
-    var hasSetTrim = !!(setTheme && (worn.setPieces >= 1 || (worn.armor && worn.armor.isSet) || (worn.helm && worn.helm.isSet)));
-    var hasAshenTrim = !!(worn.ashenCount > 0 || (worn.armor && worn.armor.isAshen) || (worn.helm && worn.helm.isAshen));
-    var hasUniqueArmor = !!(worn.armor && !worn.armor.isSet && !worn.armor.isAshen);
+    /* TTPC-296 N-WornWeaponHandAttachmentFix (Scott t2157u): the neon-green / orange geometric shoulder caps, chest
+       chevron and helm crest lines drawn over the torso and hood are removed. */
+    return;
+  }
 
-    var trimCol = hasSetTrim ? setTheme.primary : (hasAshenTrim ? "#ff9a3c" : (hasUniqueArmor ? "#e5be6a" : null));
-    var hiCol   = hasSetTrim ? setTheme.accent  : (hasAshenTrim ? "#ffe090" : (hasUniqueArmor ? "#fff0be" : null));
-    if (!trimCol) return;
-
-    /* 1. Masked subtle tint along hero's existing torso silhouette (source-atop keeps it cleanly inside sprite!) */
-    g.save();
-    g.globalCompositeOperation = "source-atop";
-    var torsoG = g.createLinearGradient(anc.footX - 24, anc.chestY - 12, anc.footX + 24, anc.waistY + 18);
-    torsoG.addColorStop(0, trimCol);
-    torsoG.addColorStop(0.5, hiCol);
-    torsoG.addColorStop(1, "rgba(0,0,0,0)");
-    g.globalAlpha = hasSetTrim ? 0.28 : (hasAshenTrim ? 0.26 : 0.18);
-    g.fillStyle = torsoG;
-    g.fillRect(anc.footX - 28, anc.chestY - 14, 56, 48);
-    g.restore();
-
-    /* 2. Sculpted angled shoulder armor caps & chest trim chevron */
-    var sLx = anc.footX - anc.rx * 15, sLy = anc.chestY - anc.ry * 3 - 6;
-    var sRx = anc.footX + anc.rx * 15, sRy = anc.chestY + anc.ry * 3 - 6;
-    g.save();
-    [ [sLx, sLy, -1], [sRx, sRy, 1] ].forEach(function (pt) {
-      var sx = pt[0], sy = pt[1], side = pt[2];
-      g.fillStyle = hasAshenTrim ? "#362720" : "#20322a";
-      g.beginPath();
-      g.moveTo(sx - side * 5, sy - 3);
-      g.quadraticCurveTo(sx + side * 4, sy - 6, sx + side * 8, sy + 2);
-      g.quadraticCurveTo(sx + side * 2, sy + 5, sx - side * 5, sy + 2);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = trimCol; g.lineWidth = 1.7; g.stroke();
-      /* Subtle upper bevel ridge */
-      g.strokeStyle = hiCol; g.lineWidth = 1.1; g.globalAlpha = 0.8;
-      g.beginPath();
-      g.moveTo(sx - side * 3, sy - 2.5);
-      g.quadraticCurveTo(sx + side * 3, sy - 4.2, sx + side * 6, sy + 0.5);
-      g.stroke();
-      g.globalAlpha = 1;
-    });
-    /* Chest/cloak emerald or ash-gold trim clasp */
-    g.strokeStyle = trimCol; g.lineWidth = 1.8;
-    g.beginPath();
-    g.moveTo(anc.footX - 8, anc.chestY + 2);
-    g.lineTo(anc.footX, anc.chestY + 11);
-    g.lineTo(anc.footX + 8, anc.chestY + 2);
-    g.stroke();
-
-    /* 3. Helm crest / crown accent when wearing unique, ashen, or set helm (or 2+ set) */
-    if (worn.helm || (worn.bestSet && worn.bestSet.count >= 2)) {
-      var hCol = (worn.helm && worn.helm.isAshen) ? "#ffb85c" : (setTheme ? setTheme.primary : hiCol);
-      var hHi  = (worn.helm && worn.helm.isAshen) ? "#fff0c4" : (setTheme ? setTheme.accent  : "#fff6d6");
-      g.fillStyle = hCol;
-      g.beginPath();
-      g.moveTo(anc.footX - 7, anc.headY - 2);
-      g.lineTo(anc.footX, anc.headY - 11);
-      g.lineTo(anc.footX + 7, anc.headY - 2);
-      g.lineTo(anc.footX, anc.headY - 5);
-      g.closePath(); g.fill();
-      g.fillStyle = hHi;
-      g.beginPath(); g.arc(anc.footX, anc.headY - 7.5, 1.9, 0, Math.PI * 2); g.fill();
-    }
-    g.restore();
+  /* TTPC-296 N-WornWeaponHandAttachmentFix (Scott t2139u / t2157u): weapon-hand anchors measured from the baked
+     sprites (offsets from the foot, sprite px; idle pose), per baked direction (row 0 = screen down, counter-clockwise).
+     [handX, handY, tipDirX, tipDirY] */
+  var HAND_ANCHORS = {
+    briar_stalker: [[-18, -73, -0.8, 0.6], [-20, -71, -0.9, 0.35], [-6, -67, -0.55, 0.83], [13, -67, 0.75, 0.66],
+                    [22, -69, 0.9, 0.45], [17, -69, 0.95, 0.3], [12, -68, 0.7, 0.7], [-17, -71, -0.95, 0.3]],
+    reed_caller:   [[-18, -72, -0.85, 0.5], [-19, -70, -0.95, 0.3], [-8, -67, -0.6, 0.8], [10, -66, 0.8, 0.6],
+                    [17, -69, 0.9, 0.45], [15, -69, 0.95, 0.3], [6, -68, 0.6, 0.8], [-15, -71, -0.95, 0.3]]
+  };
+  function heroKeyOf(worn) {
+    var k = String((worn && worn.key) || "").split("|")[0];
+    if (k === "stalker") return "briar_stalker";
+    if (k === "caller") return "reed_caller";
+    return k;
+  }
+  function applyHandAnchor(anc, info, worn) {
+    var hk = heroKeyOf(worn), tab = HAND_ANCHORS[hk];
+    if (!tab) return anc;
+    var d = ((Math.round(info.dir || 0) % 8) + 8) % 8, h = tab[d];
+    var bob = anc.bob || 0;
+    var anim = info.anim;
+    var moving = anim === "walk" || anim === "run";
+    anc.handX = anc.footX + h[0];
+    anc.handY = anc.footY + h[1] + bob * (moving ? 1 : 0.6);
+    /* blade points away from the body along the hand's outward direction, tilted down */
+    anc.wAngle = Math.atan2(h[2], -h[3]);
+    anc.handAnchored = hk;
+    var oh = tab[(d + 4) % 8]; /* off hand: opposite side, mirrored x */
+    anc.offX = anc.footX - h[0] * 0.9;
+    anc.offY = anc.handY + 1;
+    return anc;
   }
 
   /* Main composite bake entry point (called ONCE per cached composite in js/ab-heroreal.js) */
@@ -572,6 +542,7 @@
     paintCalls++;
     var P = info.px || 1;
     var anc = anchors(info);
+    applyHandAnchor(anc, info, worn);
 
     g.save();
     if (P !== 1) g.scale(P, P);

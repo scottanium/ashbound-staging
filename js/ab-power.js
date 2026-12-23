@@ -229,6 +229,95 @@
   }
   /* v94a (Scott t1874u-t1875u): Mythicals NEVER drop in Normal or Kindled, and NEVER drop from regular White Ash campaign mobs/chests.
      Only White Ash Rifts, raid boss, side areas, and Act 4 White Ash final boss Mael (guaranteed class Mythical). */
+  /* TTPC-293 N-NormalAct1EpicDropGate: true when a Rank 5 Epic (incl. Epic-tier uniques / sets, boss first-kill
+     guarantees) must not drop here: Normal difficulty, campaign (not a Rift), and either the act is before
+     drops.difficulty.normal.epicMinAct or the monster level is below drops.minMlvl.epic. */
+  function epicLocked(ctx, mlvl) {
+    if (!on()) return false;
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    if (diff !== "normal") return false;
+    var w = ctx && ctx.world;
+    if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return false;
+    var d = (cfg() || {}).drops || {}, dm = (d.difficulty || {}).normal || {};
+    var act = actOf(ctx, mlvl, diff);
+    if (dm.epicMinAct && act < dm.epicMinAct) return true;
+    var mn = (d.minMlvl || {}).epic;
+    return mn != null && (mlvl || 0) < mn;
+  }
+  var RK = { common: 1, magic: 2, rare: 3, elite: 4, epic: 5, legendary: 6, fabled: 7, mythical: 8 };
+  function tierOfItem(it) { return it && (it.tier || (it.rarity !== "unique" && it.rarity !== "set" ? it.rarity : null)); }
+  /* downgrade one dropped Epic to Elite (the best grade still allowed there) */
+  function epicDowngrade(it, mlvl, ctx) {
+    if (!it || !epicLocked(ctx, mlvl)) return it;
+    var t = tierOfItem(it);
+    if (!t || (RK[t] || 0) < 5) return it;
+    if (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId) { it.tier = "elite"; return it; }
+    it.rarity = "elite"; if (it.tier) it.tier = "elite";
+    return it;
+  }
+  function epicGateList(list, mlvl, ctx) {
+    if (!Array.isArray(list) || !epicLocked(ctx, mlvl)) return list;
+    for (var i = 0; i < list.length; i++) epicDowngrade(list[i], mlvl, ctx);
+    return list;
+  }
+  /* TTPC-294 N-NormalBossFabledDropLeak (Scott t2158u / t2164u): ONE hard difficulty max-rarity ceiling for every dropped item,
+     whatever path rolled, upgraded or forced it (mob / elite / boss drops, ABBossLoot first-kill unique/set, unique baseRarity,
+     capstone / Ashen Mythical upgrades, set tier rolls, quest rewards).
+       Normal (Banked Fire): Acts 1-2 max Elite, Act 3 max Epic, Act 4 max Legendary. Never Fabled / Mythical.
+       Kindled: Acts 1-2 max Legendary, Acts 3-4 max Fabled. Never Mythical.
+       White Ash: max Fabled; Mythical only where mythicalAllowed (Rifts, raid, side areas, White Ash Act 4 Mael). */
+  var CAPR = ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"];
+  function dropCeiling(ctx, mlvl, opts) {
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    var w = ctx && ctx.world;
+    var rift = !!(w && (w.kind === "rift" || w.id === "rift" || w.riftRun));
+    var act = actOf(ctx, mlvl, diff);
+    if (diff === "normal") { if (rift) return "legendary"; /* v94e: Rifts are exempt from the Normal campaign act ceiling (as epicLocked already exempts them); Normal still never drops Fabled/Mythical. */ return act >= 4 ? "legendary" : act === 3 ? "epic" : "elite"; }
+    if (diff === "kindled") { if (rift) return "fabled"; return act >= 3 ? "fabled" : "legendary"; }
+    if (mythicalAllowed(ctx, opts)) return "mythical";
+    /* White Ash Act 4 Mael (first_kiln): its guaranteed class Mythical and Mythical drops stay. */
+    var mael = !!(w && (w.id === "first_kiln" || w.bossId === "mael"));
+    return mael ? "mythical" : "fabled";
+  }
+  function isUSItem(it) { return !!(it && (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId)); }
+  function capDropItem(it, mlvl, ctx) {
+    if (!it || typeof it !== "object" || it.charm) return it;
+    if (!it.slot && !isUSItem(it)) return it;
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var ml = mlvl != null ? mlvl : (it.ilvl || 1);
+    epicDowngrade(it, ml, ctx);
+    var us = isUSItem(it);
+    var g = us ? (it.tier || "epic") : ((it.tier && CAPR.indexOf(it.tier) >= 0) ? it.tier : it.rarity);
+    var gi = CAPR.indexOf(g); if (gi < 0) return it;
+    var max = dropCeiling(ctx, ml), mi = CAPR.indexOf(max);
+    if (gi > mi) {
+      it.diffCapped = g;
+      if (us) it.tier = max;
+      else { it.rarity = max; if (it.tier && CAPR.indexOf(it.tier) >= 0) it.tier = max; }
+      if (it.forgeRank && CAPR.indexOf(it.forgeRank) > mi) it.forgeRank = max;
+    }
+    normalReqClamp(it, ctx);
+    return it;
+  }
+  /* TTPC-294 N-NormalCampaignXPPacingAndItemReqLevel: Normal campaign drops never need a higher level than the Normal
+     Lv 1-25 curve for that act (Act 4 zones are mlvl 36-54, which made ilvl 36 / req 32 drops for a ~Lv 18 hero). */
+  var NORMAL_REQ_CAP = { 1: 8, 2: 15, 3: 21, 4: 26 };
+  function normalReqClamp(it, ctx) {
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    if (diff !== "normal" || !it) return it;
+    var w = ctx && ctx.world; if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return it;
+    var act = actOf(ctx, it.ilvl, diff), cap = NORMAL_REQ_CAP[act] || 26;
+    if ((it.reqLevel || 1) > cap) { it.reqLevelRaw = it.reqLevel; it.reqLevel = cap; }
+    return it;
+  }
+  function capDropList(list, mlvl, ctx) {
+    if (!Array.isArray(list)) return list;
+    for (var i = 0; i < list.length; i++) capDropItem(list[i], mlvl, ctx);
+    return list;
+  }
   function mythicalAllowed(ctx, opts) {
     ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
     var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
@@ -293,6 +382,8 @@
     }
     if (g === "epic") {
       if (diff === "normal") {
+        /* TTPC-293 N-NormalAct1EpicDropGate (Scott t2141u/t2142u): no Rank 5 Epics in Normal Acts 1-2. */
+        if (dm.epicMinAct && act < dm.epicMinAct) return 0;
         var mnE = (d.minMlvl || {}).epic;
         if (mnE != null && (mlvl || 0) < mnE) return 0;
         var rpE = (d.ramp || {}).epic;
@@ -464,5 +555,5 @@
   }
   root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, vitalMul: vitalMul, actOf: actOf, mythicalAllowed: mythicalAllowed, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, epicLocked: epicLocked, epicDowngrade: epicDowngrade, epicGateList: epicGateList, dropCeiling: dropCeiling, capDropItem: capDropItem, capDropList: capDropList, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

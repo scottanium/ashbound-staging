@@ -51,7 +51,7 @@
   }
   function maybePackResummon(e, f) {
     if (f._abColossus || f._abNonCombat || f._abShard || f._abAmalgam) return;
-    if (f.minionId !== "glassling" && f.minionId !== "salt_wisp") return;
+    if (!f.minionId || f._abUlt || !summonSkillFor(f.minionId)) return; /* TTPC-293: every non-ultimate core summon (Glassling, Salt Wisp, Lantern Keeper, future ones) */
     const r = X.rankOf(e, "pack_sense");
     if (r <= 0) return;
     const pr = P("pack_sense");

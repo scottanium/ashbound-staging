@@ -75,7 +75,9 @@
   // learned generators of this hero, in tree order
   function owned(p) {
     var out = [];
-    for (var t of classTrees(p)) { var g = genOfTree(t); if (g && ((p.skills && p.skills[g]) || 0) > 0) out.push(g); }
+    /* TTPC-294 N-PlusSkillGeneratorEquipBug: a generator unlocked only by +Specific Skill gear (0 hard points) counts as owned,
+       the same rule the Skills window uses to show + Chain (sheet.ranks / rankOf). */
+    for (var t of classTrees(p)) { var g = genOfTree(t); if (g && (((p.skills && p.skills[g]) || 0) > 0 || rankOf(p, g) > 0)) out.push(g); }
     return out;
   }
   function chainMax() { return Math.max(1, Math.floor(num(G().chainMax, 3))); }
@@ -219,10 +221,13 @@
   function afterCast(e, def) { if (on() && def && isGen(def.id) && !cur) gain(e, def.id, null); }
 
   // ---- big button ---------------------------------------------------------------------------------------------------
+  function iasSpellGen(e, def) { var p = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player; return !!(p && p.classId === "briar_stalker" && def && !def.usesWeapon && (def.branch === "venom" || def.branch === "snare")); }
+  function iasFactorOf(sh) { sh = sh || {}; var w = sh.weapon && +sh.weapon.aps > 0 ? +sh.weapon.aps : 1.15; var TU = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.tune) || {}, gm = +TU.playerApsMul > 0 ? +TU.playerApsMul : 1; return +sh.aps > 0 ? Math.max(0.05, +sh.aps / w / gm) : 1; }
   function period(e, def) {
     var g = G();
     var t = def.usesWeapon ? (root.ABFeel && ABFeel.attackPeriod ? ABFeel.attackPeriod(e.sheet.aps) : 1 / (e.sheet.aps || 1))
-      : Math.max(0.22, num(g.spellPeriod, 0.62) * (100 / (100 + Math.max(0, e.sheet.fcr || 0) * 0.85)));
+      : (iasSpellGen(e, def) ? Math.max(0.22, num(g.spellPeriod, 0.62) / iasFactorOf(e.sheet)) /* TTPC-295: Stalker Venom / Snare generators repeat at Attack Speed */
+      : Math.max(0.22, num(g.spellPeriod, 0.62) * (100 / (100 + Math.max(0, e.sheet.fcr || 0) * 0.85))));
     return Math.max(num(g.minPeriod, 0.2), t);
   }
   function reachOf(e, def) {

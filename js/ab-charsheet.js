@@ -358,11 +358,11 @@
       ids.forEach(function (sid) {
         def = defs[sid];
         if (!def) return;
-        total = items.filter(function (x) { return x.setId === sid; }).length;
+        total = items.filter(function (x) { return x.setId === sid && (!x.legacy || worn[sid].includes(x.id)); }).length;
         n = [...new Set(worn[sid])].length;
         pieceOf = cfg.pieces || "{n} of {m} pieces worn";
         body += '<div class="stats-set"><div class="stats-set-head"><div class="rar-set">' + esc(def.name) + '</div><div class="small">' + esc(pieceOf.replace("{n}", String(n)).replace("{m}", String(total))) + "</div></div>";
-        items.filter(function (x) { return x.setId === sid; }).forEach(function (piece) {
+        items.filter(function (x) { return x.setId === sid && (!x.legacy || worn[sid].includes(x.id)); }).forEach(function (piece) {
           body += '<div class="small ' + (worn[sid].includes(piece.id) ? "rar-set" : "muted") + '">' + esc(piece.name) + "</div>";
         });
         (def.bonuses || []).forEach(function (b) {

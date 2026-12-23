@@ -113,8 +113,7 @@
 
   /* ---------- v92w TTPC-217: effective gem values (Scott: a tooltip shows what it really gives) ----------
      Two existing rules can make a socketed gem / rune give less than its printed value:
-     - flat elemental adds (fire/cold/lightning/poison) from all gear together are capped at tune.coreFlatCapPct % of the weapon hit
-       (js/ab-skilltree.js postSheet, sheet.coreFlatCut = the share cut);
+     - (v94d N-RemoveWeaponHitCap: the flat elemental weapon-hit cap is gone; flat adds always show in full, sheet.coreFlatCut stays 0)
      - flat "+Focus" from gear and trees counts up to genspend economy.pool.gearCap (js/ab-genspend.js postSheet).
      The shown value is the gem's printed value x the share that survives the cap, measured on the hero's stat sheet with THIS item
      worn (a pack / stash item is tried on in its slot, the same way the compare card does) and, for the picker, with the gem in the
@@ -191,8 +190,6 @@
     lines = lines.filter(function (l) { return !/(^|[^\d.])0(\.0+)?([^\d.]|$)/.test(l) || !g.dropZeroLines; });
     var t = lines.join(", ");
     var notes = [];
-    var pct = ((root.AB_TUNE || D().tune || {}).coreFlatCapPct);
-    if (res.flatCapped) notes.push(pct != null && pct !== 100 ? fill(g.flatCapPct || "capped at {pct}% of weapon hit", { pct: pct }) : (g.flatCap || "capped at weapon hit"));
     if (res.focusCapped) notes.push(fill(g.focusCap || "Focus from gear caps at {cap}", { cap: focusCap() }));
     if (notes.length) t += (t ? " " : "") + "(" + notes.join("; ") + ")";
     res.text = t;

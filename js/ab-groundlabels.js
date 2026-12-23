@@ -382,6 +382,8 @@
       var hasFilterCol = !!(root.ABLeFilter && ABLeFilter.color && ABLeFilter.color(e.it));
       if (LK0) { wantFont(LK0.over && LK0.over.font); var TC = LK0.textColors || {};
         if (!hasFilterCol) { var gt = root.ABGroundType && ABGroundType.kind ? ABGroundType.kind(e.it) : null; if (gt && TC[gt]) e.fill = TC[gt]; else if (TC[tk]) e.fill = TC[tk]; } }
+      /* TTPC-294 N-EpicVsUniqueGroundLabelDistinction: a Unique keeps the Unique gold text at every tier (non-unique Epics moved to violet). */
+      if (LK0 && !hasFilterCol && LK0.uniqueText && isUq(e.it) && !(root.ABClassLook && ABClassLook.isCW && ABClassLook.isCW(e.it))) e.fill = LK0.uniqueText;
       e.sp = special(e.it);
       if (e.sp && !hasFilterCol) {
         if (!LK0 || e.sp === "classWeapon" || !(LK0.textColors && LK0.textColors[tk])) {

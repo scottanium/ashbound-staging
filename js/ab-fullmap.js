@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   var doc = root.document; if (!doc) return;
-  var box = null, cv = null, raf = 0, openWorld = null;
+  var box = null, cv = null, raf = 0, openWorld = null, closedAt = 0;
   function S() { return root.ASHBOUND && ASHBOUND.state; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function css() {
@@ -14,11 +14,11 @@
     s.textContent = [
       "#hud #minimap, #minimap{cursor:pointer;pointer-events:auto !important}",
       "#ab-fullmap{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;background:rgba(4,3,2,.62);padding:calc(var(--safe-t,0px) + 6px) calc(var(--safe-r,0px) + 8px) calc(var(--safe-b,0px) + 6px) calc(var(--safe-l,0px) + 8px);box-sizing:border-box}",
-      "#ab-fullmap .fm-card{position:relative;display:flex;flex-direction:column;width:min(720px,100%);height:100%;max-height:100%;box-sizing:border-box;padding:6px 10px 6px;border-radius:6px;border:1px solid #8a6a3c;background:linear-gradient(180deg,#1d140d,#0c0907 70%);box-shadow:0 0 0 2px #2a1c10,0 0 0 3px #6b4d2a,0 14px 40px rgba(0,0,0,.8),inset 0 0 30px rgba(0,0,0,.7);color:#efe4cc}",
+      "#ab-fullmap .fm-card{position:relative;display:flex;flex-direction:column;width:min(720px,100%);height:100%;max-height:100%;box-sizing:border-box;padding:6px 10px 6px;border-radius:10px;border:2px solid #b98a4a;background:radial-gradient(120% 90% at 50% 0%,#2a1c12,#120c08 60%,#0a0705);box-shadow:0 0 0 1px #3a2614,0 0 0 4px #1a110a,0 0 0 5px #7a5630,inset 0 1px 0 rgba(255,214,150,.28),inset 0 0 34px rgba(0,0,0,.75),0 14px 40px rgba(0,0,0,.8),inset 0 0 30px rgba(0,0,0,.7);color:#efe4cc}",
       "#ab-fullmap .fm-head{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 0 4px;border-bottom:1px solid rgba(160,120,70,.35)}",
       "#ab-fullmap .fm-title{flex:1 1 auto;min-width:0;font:700 15px/1.2 'AB Cinzel',Georgia,serif;letter-spacing:.08em;color:#f0d9ae;text-shadow:0 1px 2px #000,0 0 10px rgba(255,140,60,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       "#ab-fullmap .fm-title small{font:400 11px/1 'AB Marcellus',Georgia,serif;letter-spacing:.04em;color:#b9a485;margin-left:8px}",
-      "#ab-fullmap .fm-x{flex:0 0 auto;width:32px;height:28px;min-height:0;padding:0;border-radius:4px;border:1px solid #7a5a34;background:linear-gradient(#3a2a1c,#1c130c);color:#f0d9ae;font:700 18px/1 'AB Cinzel',Georgia,serif;cursor:pointer}",
+      "#ab-fullmap .fm-x{flex:0 0 auto;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1.5px solid #c9975a;background:radial-gradient(circle at 35% 30%,#4a3320,#1a110a 75%);box-shadow:inset 0 1px 0 rgba(255,220,160,.35),0 2px 6px rgba(0,0,0,.6);color:#ffdca0;font:700 18px/1 'AB Cinzel',Georgia,serif;cursor:pointer}",
       "#ab-fullmap .fm-body{flex:1 1 auto;min-height:0;display:flex;gap:8px;padding-top:5px}",
       "#ab-fullmap .fm-map{flex:1 1 auto;min-width:0;position:relative;border:1px solid rgba(140,104,60,.55);border-radius:4px;background:#070605;box-shadow:inset 0 0 18px #000;overflow:hidden}",
       "#ab-fullmap .fm-map canvas{display:block;width:100%;height:100%}",
@@ -55,8 +55,19 @@
       '<div><i><svg viewBox="0 0 14 14" width="14" height="14"><rect x="1.5" y="2.5" width="11" height="9" fill="#0b0908" stroke="#5a4a38" stroke-dasharray="2 1.5"/></svg></i>Unexplored</div>' +
       '</div></div></div>';
     cv = box.querySelector("canvas");
+    /* TTPC-294 N-MinimapCloseTapThroughAndReskin: close on pointerup / click, never on pointerdown. Closing on pointerdown hid the
+       overlay before the finger lifted, so the click that followed landed on the HUD mini map underneath and reopened it. */
+    var swallow = function (e) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); };
+    var closeTap = function (e) { swallow(e); closedAt = Date.now(); close(); };
     box.addEventListener("pointerdown", function (e) {
-      if (e.target === box || (e.target.closest && e.target.closest(".fm-x"))) { e.preventDefault(); e.stopPropagation(); close(); }
+      if (e.target === box || (e.target.closest && e.target.closest(".fm-x"))) swallow(e);
+    });
+    box.addEventListener("pointerup", function (e) {
+      if (e.target === box || (e.target.closest && e.target.closest(".fm-x"))) closeTap(e);
+    });
+    box.addEventListener("click", function (e) {
+      swallow(e);
+      if (e.target === box || (e.target.closest && e.target.closest(".fm-x"))) { closedAt = Date.now(); close(); }
     });
     doc.body.appendChild(box);
   }
@@ -133,6 +144,8 @@
   function isOpen() { return !!(box && box.style.display !== "none" && openWorld); }
   doc.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
+    if (t.closest("#ab-fullmap")) return;
+    if (Date.now() - closedAt < 450) { var mm0 = t.closest("#minimap"); if (mm0) { e.preventDefault(); e.stopPropagation(); } return; } /* TTPC-294: the tap that closed the map never reopens it */
     var mm = t.closest("#minimap"); if (!mm) return;
     if (doc.body.classList.contains("hud-editing") || doc.documentElement.classList.contains("hud-editing")) return;
     e.preventDefault(); e.stopPropagation(); open();

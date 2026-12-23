@@ -234,12 +234,8 @@
       sheet.treeMul[t.id] = tm.mul;
       sheet.treeBandMul[t.id] = tm.bandMul;
     }
-    if (coreOn() && T_().coreFlatCapPct > 0 && sheet.physMax > 0) { // v90r core: flat elemental adds into the base hit are capped at coreFlatCapPct % of the weapon hit
-      const els = ["fire", "cold", "light", "poison"], phys = ((sheet.physMin || 0) + sheet.physMax) / 2;
-      let el = 0; for (const k of els) el += ((sheet[k + "Min"] || 0) + (sheet[k + "Max"] || 0)) / 2;
-      const cap = phys * T_().coreFlatCapPct / 100;
-      if (el > cap && el > 0) { const f = cap / el; for (const k of els) { sheet[k + "Min"] = (sheet[k + "Min"] || 0) * f; sheet[k + "Max"] = (sheet[k + "Max"] || 0) * f; } sheet.coreFlatCut = 1 - f; } else sheet.coreFlatCut = 0;
-    }
+    sheet.coreFlatCut = 0; // v94d N-RemoveWeaponHitCap (Scott t2090u): flat elemental adds are no longer capped at the weapon hit
+
     if (coreOn() && T_().coreVitLifePct > 0 && sheet.life > 0) { const add = Math.round(sheet.life * (sheet.vit || 0) * T_().coreVitLifePct / 100); sheet.life += add; sheet.coreVitLife = add; }
     if (coreOn() && T_().coreTankBaseMul > 0 && T_().coreTankBaseMul !== 1 && p && p.tree && p.tree.pts) { /* v90r roles (Scott t1420u): tank heroes (Warden tree ahead of Brand / Ember) deal coreTankBaseMul of unconditional damage */
       const tp = p.tree.pts, w = tp.warden || 0;
@@ -331,7 +327,10 @@
   /* v91c (Scott Dec 9): cross-stat for the classes in tune.coreCrossStatClasses (Cinder Warden): an Energy spell counts ene + coreCrossStatPct % of str,
      a Strength attack / weapon skill counts str + coreCrossStatPct % of ene. Damage only: Ash Ward and Blood for Iron read their own numbers. */
   function crossFrac(e) { const T = T_(), cl = T.coreCrossStatClasses; return (cl && cl.indexOf(e && e.player && e.player.classId) >= 0) ? Math.max(0, T.coreCrossStatPct || 0) / 100 : 0; }
-  function coreStat(e, spell) { const sh = e.sheet || {}, main = Math.max(0, (spell ? sh.ene : sh.str) || 0), other = Math.max(0, (spell ? sh.str : sh.ene) || 0); return main + other * crossFrac(e); }
+  /* TTPC-295 N-SkillTagCoreStatMismatch (Scott t2144u-t2148u): Dexterity classes (tune.coreDexStatClasses: Briar Stalker, Salt Reaver) use Dexterity as the ONE core stat for every skill in all 3 trees, attacks and spells alike. */
+  function dexCore(e) { const cl = T_().coreDexStatClasses || ["briar_stalker", "salt_reaver"]; return cl.indexOf(e && e.player && e.player.classId) >= 0; }
+  function coreStatName(e, spell) { return dexCore(e) ? "dexterity" : spell ? "energy" : "strength"; }
+  function coreStat(e, spell) { const sh = e.sheet || {}; if (dexCore(e)) return Math.max(0, sh.dex || 0); const main = Math.max(0, (spell ? sh.ene : sh.str) || 0), other = Math.max(0, (spell ? sh.str : sh.ene) || 0); return main + other * crossFrac(e); }
   function coreStatMul(e, a, spell) { return 1 + coreStat(e, spell) * (T_().coreStatK || 0); }
   /* v91c: kill bursts (sigburst: Brandfall and the other signature bursts; detonation: Ash Detonation's death burst; kind explode: an item's explode-on-kill effect) deal tune.bossBurstMul of their damage to a boss, so a pack dying next to a boss cannot take a third of its life. Trash and elites are unchanged. */
   function bossBurstCut(target, a) {
@@ -804,6 +803,7 @@
   // ---- tick ---------------------------------------------------------------
   function tick(e, dt, freeze) {
     if (coreOn()) coreWrap();
+    if (root.ABPoison && e && e.world && !freeze) ABPoison.tick(e, dt); /* TTPC-295 unified poison stacks age for every class */
     const p = e.player; if (!p) return;
     if (p.progress && p.progress.treeNotice === "pending" && e.mode === "play") {
       p.progress.treeNotice = "shown"; strCls = p.classId;
@@ -1292,6 +1292,7 @@
       if (extra && (lines || []).indexOf(extra) < 0) lines = (lines || []).concat([extra]);
     }
     if (d && d.classPassive) lines = cpLines(d, rank, lines || []);
+    try { const pe = root.ASHBOUND && root.ASHBOUND.state; if (root.ABPoison && pe && pe.player) for (const pl of ABPoison.tipLines(pe, d, rank)) if (lines.indexOf(pl) < 0) lines.push(pl); } catch (x) {} /* TTPC-295 poison stack lines */
     return (lines || []).filter(Boolean).map(sigTokens);
   }
   /* v92u: class passive text gives the totals at this rank ("+20-40 fire damage now") instead of a per-rank line. Labels: data/skilltrees-common.json classPassive.labels. */
@@ -1444,7 +1445,7 @@
   Object.assign(api, {
     data, supports, active, fresh, totalPoints, spentPoints, freePoints, canSpend, spend, unspend, resetFree, derive,
     nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, bandMul, bandSeparate, treeDef, treeOfSkill,
-    registerTree, replaceTree, sheetMods, postSheet, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
+    registerTree, replaceTree, sheetMods, postSheet, dexCore, coreStatName, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
     migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, previewOpen, previewClose, previewState: pvState, attach, kit, kitOf, kitFor, kitsOf, ownerClass,
     // kit tools
     tools: { hooks, now, str, skillDef, rankOf, hasBuff, getBuff, addBuff, treeOfSkill, treeMul, skillMul, scaled, withMul,

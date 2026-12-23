@@ -650,10 +650,17 @@
     return rec.on !== false;
   }
 
+  const RANK_KEYS = { allSkills: 1, skills: 1, treeSkills: 1, skill: 1, skillRanks: 1 };
   function scaleModBag(mods, mul, skip) {
     if (!mods || mul === 1) return mods ? JSON.parse(JSON.stringify(mods)) : mods;
     const out = {};
     const skipKeys = skip || { skills: 1, treeSkills: 1 };
+    /* v94d N-SetBonusZeroAllSkillsFix (Scott t2100u): +skill rank mods are whole ranks. Scaling down (dormant 25%) never turns
+       +1 to All Skills into +0: keep at least the printed rank's sign-safe floor of 1 (and never below the printed rank when scaling down). */
+    const rankFloor = function (k, v, out) {
+      if (!RANK_KEYS[k] || typeof v !== "number" || !(v >= 1) || mul >= 1) return out;
+      return Math.max(out, Math.round(v));
+    };
     for (const k of Object.keys(mods)) {
       const v = mods[k];
       if (skipKeys[k]) {
@@ -662,6 +669,7 @@
       }
       if (typeof v === "number") {
         const s = v * mul;
+        if (RANK_KEYS[k]) { out[k] = rankFloor(k, v, Math.round(s)); continue; }
         if (k === "lifePct") { out[k] = Math.round(s * 100) / 100; continue; } /* v93n: % max life keeps 2 decimals (never rounds to 0) */
         out[k] = Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(s) : Math.round(s * 100) / 100;
       } else if (Array.isArray(v)) {

@@ -37,7 +37,13 @@
   }
   /* v93l: a worn item's toggle-ult rule (ABTtpc.ultRule: Ember Tithe): onSec = switches off after that long on, lockSec = wait after any switch-off. null = none */
   function extra(p) { return root.ABTtpc && root.ABTtpc.ultRule ? root.ABTtpc.ultRule(p) : null; }
-  function lockFor(c, p) { var x = extra(p); return Math.max(lockOf(c), x ? x.lockSec : 0); }
+  /* TTPC-293 N-TheyComeBackUltTuning (Scott t2140u): Cooldown Reduction applies to ultimate relocks, using the same CDR the sheet already caps (cooldownReduction cap). */
+  function cdrMul() {
+    var e = st(), cdr = e && e.sheet ? +e.sheet.cdr || 0 : 0;
+    return 1 - Math.min(75, Math.max(0, cdr)) / 100;
+  }
+  function lockFor(c, p) { var x = extra(p); return Math.round(Math.max(lockOf(c), x ? x.lockSec : 0) * cdrMul() * 10) / 10; }
+  function lockBase(c, p) { var x = extra(p); return Math.max(lockOf(c), x ? x.lockSec : 0); }
   function onSecOf(c) { return Math.max(0, num(c && c.onSec, 0)); } /* v94c: per-ult active window (0 = none) */
   function timed(c) { return onSecOf(c) > 0; }
   function leftOn(c) { return Math.max(0, Math.ceil(onSecOf(c) - run.t - 1e-9)); }

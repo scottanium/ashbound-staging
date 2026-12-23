@@ -455,8 +455,14 @@
     var text = (nums && nums._pctMode && typ && typ.textPct) ? typ.textPct : (typ.text || typ.name || typ.id);
     if (nums && nums._hasteCapped) { var hb = (((root.ASHBOUND_DATA || {}).feel || {}).affix) || {}; if (hb.frwBuffTipText) text = String(hb.frwBuffTipText).split("{buffCap}").join(String(nums._buffCap)); }
     if (nums && (nums._basic || nums._ref)) { var stx = table().shownText || {}, suf = nums._ref ? String(stx.refHit || " on {skill}").split("{skill}").join(nums._ref) : (stx.basicHit || " on a basic hit"); text = String(text).replace(/damage\)/, "damage" + suf + ")"); }
-    return String(text).replace(/\{(\w+)\}/g, function (_, k) {
-      return nums && nums[k] != null ? nums[k] : "";
+    return String(text).replace(/\{(\w+)\}(st|nd|rd|th)?/g, function (m, k, suf) {
+      if (!nums || nums[k] == null) return "";
+      if (!suf) return nums[k];
+      var n = Number(nums[k]);
+      if (!isFinite(n)) return String(nums[k]) + suf;
+      var a = Math.abs(n) % 100, b = a % 10;
+      var o = (a >= 11 && a <= 13) ? "th" : b === 1 ? "st" : b === 2 ? "nd" : b === 3 ? "rd" : "th";
+      return String(nums[k]) + o;
     });
   }
 

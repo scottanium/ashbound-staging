@@ -81,6 +81,10 @@
             return x;
           });
           if (!done) out.push(txt);
+          /* v94c TTPC-301: when the base line is already worded "+% max life", the rewrite above and the push both
+             produced the same text, so socket lines printed the Bri-style life line twice. Keep one copy. */
+          var seenLp = false;
+          out = out.filter(function (x) { if (String(x).replace(/<[^>]*>/g, "").trim() !== txt) return true; if (seenLp) return false; seenLp = true; return true; });
         }
       } catch (e) {}
       return out;
