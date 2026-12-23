@@ -1,3 +1,4 @@
+// v94e: morning batch stacked on v94d (TTPC-292..301: force-stop & bug fixes, Normal drops/XP, boss HP & phase gates, Dex/poison rework, cast root, grounded keeps, boss reskins & Mael wall fight, side-quest tracker & journal, runeword cards & 22 runewords). New js/ab-bossart.js, js/ab-poison.js, js/ab-heronames.js, data/poison-stacks.json and assets/bossart/*.webp precached. SAVE_VERSION 9; testKit on.
 // v94d: evening batch stacked on v94c (Rift fairness, Death Recount, Guardian trash clear, no Fortune Shrines in Rifts). No new modules. SAVE_VERSION 9; testKit on.
 // v94c: morning batch stacked on v94b (multi-phase Act bosses, vibrant color pass, Ashen uniques, Temper on uniques/sets, charm reroll, camera, movement). New js/ab-bossphases.js, js/ab-vibrant.js and data/boss-phases.json precached. SAVE_VERSION 9.
 // v94b: evening batch stacked on v94a (side quests, minion crits, rune rework part 2, UI/map/menu, world depth, visuals, VFX, elite modifiers). New v94b modules and data/elite-mods.json precached. SAVE_VERSION 9.
@@ -472,6 +473,18 @@ self.addEventListener('install', (event) => {
     './data/events.json',
     './js/ab-forgeyard.js',
     './js/ab-forgeui.js',
+    // v94e new modules and art
+    './js/ab-bossart.js',
+    './js/ab-poison.js',
+    './js/ab-heronames.js',
+    './data/poison-stacks.json',
+    './assets/bossart/veyra.webp',
+    './assets/bossart/morra.webp',
+    './assets/bossart/sallow.webp',
+    './assets/bossart/mael.webp',
+    './assets/bossart/colossal-grip.webp',
+    './assets/bossart/colossal-windup.webp',
+    './assets/bossart/colossal-slam.webp',
     './assets/forge/hall.webp',
     './assets/forge/anvil.webp',
     './assets/forge/crucible.webp',
