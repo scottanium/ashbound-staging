@@ -57,7 +57,7 @@
           "type": "line",
           "len": 5.4,
           "width": 1.55,
-          "windup": 0.95,
+          "windup": 1.25,
           "cdP1": 4.8,
           "cdP2": 4.1,
           "minRange": 1.6,
@@ -65,18 +65,20 @@
           "dmgMul": 1.15,
           "element": "fire",
           "dashDistance": 4.2,
-          "shake": 0.22
+          "shake": 0.22,
+          "name": "Dash-Cleave"
         },
         "wildfireSlam": {
           "type": "circle",
           "radius": 2.35,
-          "windup": 1.05,
+          "windup": 1.25,
           "cdP1": 5.6,
           "cdP2": 5,
           "maxRange": 3.6,
           "dmgMul": 1.15,
           "element": "fire",
-          "shake": 0.26
+          "shake": 0.26,
+          "name": "Wildfire Slam"
         },
         "emberBloom": {
           "type": "ring",
@@ -85,14 +87,14 @@
               "innerRadius": 1.35,
               "outerRadius": 3.15,
               "delay": 0,
-              "windup": 1.05,
+              "windup": 1.25,
               "gapWidth": 1.18
             },
             {
               "innerRadius": 3.1,
               "outerRadius": 5.15,
               "delay": 0.45,
-              "windup": 1.05,
+              "windup": 1.25,
               "gapWidth": 1.18
             }
           ],
@@ -100,7 +102,8 @@
           "maxRange": 9,
           "dmgMul": 1.1,
           "element": "fire",
-          "shake": 0.24
+          "shake": 0.24,
+          "name": "Ember Bloom"
         }
       }
     },
@@ -160,37 +163,40 @@
           "type": "cone",
           "range": 5.2,
           "cone": 1.05,
-          "windup": 0.95,
+          "windup": 1.25,
           "cdP1": 4.6,
           "cdP2": 4.3,
           "maxRange": 6.2,
           "dmgMul": 1.15,
           "element": "cold",
           "slow": 1.4,
-          "shake": 0.2
+          "shake": 0.2,
+          "name": "Tidal Wave"
         },
         "brineGeyser": {
           "type": "circle",
           "radius": 2,
-          "windup": 0.95,
+          "windup": 1.25,
           "cdP1": 5.2,
           "cdP2": 4.8,
           "maxRange": 9,
           "dmgMul": 1.1,
           "element": "cold",
           "slow": 1.2,
-          "shake": 0.18
+          "shake": 0.18,
+          "name": "Brine Geyser"
         },
         "surgeCross": {
           "type": "cross",
           "len": 9,
           "width": 1.35,
-          "windup": 1.05,
+          "windup": 1.25,
           "cdP2": 5,
           "maxRange": 10,
           "dmgMul": 1.15,
           "element": "cold",
-          "shake": 0.25
+          "shake": 0.25,
+          "name": "Surge Cross"
         }
       }
     },
@@ -253,13 +259,14 @@
           "type": "ring",
           "innerRadius": 1.65,
           "outerRadius": 3.95,
-          "windup": 1,
+          "windup": 1.25,
           "cdP1": 4.8,
           "cdP2": 4.6,
           "maxRange": 8.5,
           "dmgMul": 1.15,
           "element": "poison",
-          "shake": 0.22
+          "shake": 0.22,
+          "name": "Resonance Ring"
         },
         "gildedVolley": {
           "type": "volley",
@@ -271,7 +278,8 @@
           "maxRange": 9.5,
           "dmgMul": 0.8,
           "element": "light",
-          "color": "#ffe05c"
+          "color": "#ffe05c",
+          "name": "Gilded Volley"
         },
         "harmonicDome": {
           "type": "ring",
@@ -283,7 +291,8 @@
           "maxRange": 10,
           "dmgMul": 1.2,
           "element": "poison",
-          "shake": 0.3
+          "shake": 0.3,
+          "name": "Harmonic Dome"
         }
       }
     },
@@ -364,34 +373,37 @@
           "type": "cone",
           "range": 4.4,
           "cone": 1,
-          "windup": 0.9,
+          "windup": 1.25,
           "cdP1": 4,
           "cdP2": 3.8,
           "maxRange": 5.5,
           "dmgMul": 1.15,
           "element": "fire",
-          "shake": 0.22
+          "shake": 0.22,
+          "name": "Sovereign Slash"
         },
         "crimsonSlam": {
           "type": "circle",
           "radius": 2.35,
-          "windup": 0.95,
+          "windup": 1.25,
           "cdP1": 5.2,
           "maxRange": 4,
           "dmgMul": 1.15,
           "element": "fire",
-          "shake": 0.26
+          "shake": 0.26,
+          "name": "Crimson Slam"
         },
         "ascendantRing": {
           "type": "ring",
           "innerRadius": 1.55,
           "outerRadius": 4.4,
-          "windup": 0.95,
+          "windup": 1.25,
           "cdP2": 4.8,
           "maxRange": 9,
           "dmgMul": 1.15,
           "element": "fire",
-          "shake": 0.26
+          "shake": 0.26,
+          "name": "Ascendant Ring"
         },
         "orbVolley": {
           "type": "volley",
@@ -402,21 +414,23 @@
           "maxRange": 10,
           "dmgMul": 0.72,
           "element": "fire",
-          "color": "#d45eff"
+          "color": "#d45eff",
+          "name": "Orb Volley"
         },
         "colossalFistSlam": {
           "type": "colossalSlam",
           "radius": 2.35,
-          "windup": 1.05,
+          "windup": 1.25,
           "dmgMul": 1.25,
           "element": "fire",
-          "shake": 0.36
+          "shake": 0.36,
+          "name": "Colossal Fist Slam"
         },
         "meteorBarrage": {
           "type": "meteorBarrage",
           "count": 6,
           "radius": 1.65,
-          "windup": 1.05,
+          "windup": 1.25,
           "stagger": 0.28,
           "dmgMul": 0.95,
           "element": "fire",
@@ -425,20 +439,22 @@
             "255,204,56",
             "255,46,84"
           ],
-          "shake": 0.22
+          "shake": 0.22,
+          "name": "Meteor Barrage"
         },
         "radiantSweep": {
           "type": "sweep",
           "range": 10.8,
           "width": 1.35,
-          "windup": 1.05,
+          "windup": 1.25,
           "sweepDur": 2.1,
           "tickCd": 0.45,
           "arcStart": 0.52,
           "arcEnd": 2.62,
           "dmgMul": 0.7,
           "element": "fire",
-          "shake": 0.28
+          "shake": 0.28,
+          "name": "Radiant Sweep"
         }
       }
     }

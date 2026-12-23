@@ -6,6 +6,36 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94d": {
+   "title": "What's new in v94d",
+   "intro": "Evening batch: fairer Rift fights, a Death Recount, and cleaner Rift Guardian fights.",
+   "changes": [
+    "Rift Guardian ground circles now give you time to react: Cinder Maw 1.35 s (was 0.85 s), Bell Warden 1.50 s (was 0.70 s), Unbanked Shade 1.35 s (was 0.45 s), with longer cooldowns between them. Boss breath and boss phase attacks warn for at least 1.25 s.",
+    "Pack death bursts are telegraphed: the Ash Moth ember burst (was instant), Volatile bursts, exploders and frost death rings warn for 1.3 s, and the ash step sigil for 1.0 s.",
+    "Big heavy-attack telegraphs now come only from champions and elites, never normal monsters. They warn for at least 1.25 s, come less often (11-15 s), and at most 1 shows at a time (2 while a boss is up).",
+    "When the Rift Guardian appears, the remaining Rift monsters, enemy projectiles and hazards are cleared so the boss fight is readable.",
+    "The death screen now shows a Death Recount: what killed you, and the last 5 hits you took with the monster, attack, damage and damage type.",
+    "Enemy danger telegraphs are drawn on top of minions and skill effects, with a brighter outline.",
+    "Fortune Shrines no longer appear in Rifts, where Rift monsters drop no loot."
+   ],
+   "lookAt": [
+    {
+     "what": "Rift Guardian circles",
+     "where": "Any Rift, the Guardian fight",
+     "feel": "You should be able to see the circle and step out before it hits."
+    },
+    {
+     "what": "Death Recount",
+     "where": "Die anywhere",
+     "feel": "The death screen should tell you clearly what killed you and what hit you just before."
+    },
+    {
+     "what": "Telegraph clutter",
+     "where": "Rift packs with champions and elites",
+     "feel": "Fewer overlapping circles, and danger markers should stay visible over minions and effects."
+    }
+   ]
+  },
   "v94c": {
    "title": "What's new in v94c",
    "intro": "Morning batch: multi-phase Act bosses, brighter colors, new Ashen uniques, and Forge changes.",

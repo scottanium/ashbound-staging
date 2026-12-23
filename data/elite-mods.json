@@ -22,7 +22,7 @@
       "name": "Frost Death",
       "about": "Bursts into a glacial ring 1.1s after it falls. Walk out of the ring.",
       "color": "#bfe6ff",
-      "telegraph": 1.1,
+      "telegraph": 1.3,
       "radius": 2.7,
       "chillSec": 1.6,
       "dmg": {
@@ -60,7 +60,7 @@
       "about": "Marks a dark-ember sigil beside you, then blinks there 0.65s later.",
       "color": "#d0704a",
       "period": 7.5,
-      "telegraph": 0.65,
+      "telegraph": 1.0,
       "besideTiles": 1.15,
       "triggerRange": 8,
       "minRange": 0,

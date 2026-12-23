@@ -96,5 +96,46 @@
     "ok": "Got it",
     "lootHint": "Your loot is on the ground. Pick it up, then leave.",
     "leave": "Leave rift"
+  },
+  "telegraphFair": {
+    "about": "v94d N-RiftBossInstantCircleWindupFix (Scott t2109u/t2110u/t2113u): fair, reactable windups and cooldowns for Rift Guardian signature circles and boss telegraphs. Seconds. floor = every boss/guardian telegraph lasts at least this long (never shrinks with tier/level). cooldown = seconds between guardian signature circles (was 5.2 maw / 6.4 bell / 5.6 shade). Read by index.html abTgWind/abTgCd/abTgName.",
+    "floor": 1.25,
+    "guardian": {
+      "maw": {
+        "windup": 1.35,
+        "name": "Maw Eruption",
+        "cooldown": 8.5
+      },
+      "bell": {
+        "windup": 1.5,
+        "name": "Bell Toll",
+        "cooldown": 9.5
+      },
+      "shade": {
+        "windup": 1.35,
+        "name": "Shade Rift",
+        "cooldown": 8.5
+      }
+    },
+    "bossSlam": {
+      "windup": 1.25,
+      "name": "Heavy Slam"
+    },
+    "bossBreath": {
+      "windup": 1.25,
+      "name": "Flame Breath"
+    }
+  },
+  "bossClear": {
+    "about": "v94d N-RiftBossSpawnClearsTrash (Scott t2107u): when the Rift progress bar fills and the guardian is coming (and again the moment it arrives), every remaining non-boss Rift monster on every level is removed quietly (no death bursts, no loot, no progress), plus enemy projectiles, non-boss telegraphs, elite ember patches / frost rings / ash-step sigils. js/ab-riftrun.js clearForGuardian.",
+    "enabled": true,
+    "onComing": true,
+    "despawn": true
+  },
+  "shrines": {
+    "about": "v94d N-RemoveRiftFortuneShrine (Scott t2095u): shrine ids never placed inside Rifts (Rift trash drops no loot, so Fortune is useless there). index.html Os().",
+    "riftExclude": [
+      "fortune_shrine"
+    ]
   }
 }

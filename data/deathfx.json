@@ -128,5 +128,12 @@
       "glow": 0.55,
       "drift": 0.06
     }
+  },
+  "recount": {
+    "about": "v94d N-DeathRecapAndTelegraphClarity (Scott t2097u/t2108u): Death Recount on the death card: killing blow headline + last `lines` hits within windowSec.",
+    "enabled": true,
+    "lines": 5,
+    "windowSec": 12,
+    "buffer": 10
   }
 }
