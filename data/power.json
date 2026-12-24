@@ -201,14 +201,19 @@
     "difficulty": {
       "about": "v94a difficulty rarity gates (Normal / Kindled / White Ash). Mythical is 0 in Normal and Kindled everywhere, and 0 in regular White Ash campaign (only White Ash Rifts, raid boss, side areas, and Act 4 final boss Mael guaranteed class Mythical).",
       "normal": {
-        "elite": 1.35,
+        "elite": 0.2,
         "epic": 1,
         "epicMinAct": 3,
         "legendary": 0.45,
         "legendaryMinAct": 4,
         "fabled": 0,
         "mythical": 0,
-        "allowMythical": false
+        "allowMythical": false,
+        "eliteEarly": {
+          "about": "TTPC-307 N-NormalAct1EliteDropRateTooHigh (Scott t2199u-t2200u): in Normal Act 1 the Elite grade multiplier ramps from 'from' (monster level 1) to the full normal.elite multiplier at 'to' (monster level 14, end of Act 1), so a Lv 8 hero finds about 1 Elite instead of a full suit. Acts 2+ unchanged.",
+          "from": 0.08,
+          "to": 14
+        }
       },
       "kindled": {
         "elite": 1.15,

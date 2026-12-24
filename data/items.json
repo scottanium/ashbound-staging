@@ -130,7 +130,11 @@
       "reqStr": 32,
       "reqDex": 0,
       "dur": 34,
-      "maxSockets": 4
+      "maxSockets": 4,
+      "implicit": {
+        "enhancedDamage": 15,
+        "strength": 3
+      }
     },
     {
       "id": "cinder_staff",
@@ -263,7 +267,11 @@
       "reqDex": 22,
       "dur": 24,
       "maxSockets": 4,
-      "ranged": true
+      "ranged": true,
+      "implicit": {
+        "attackSpeed": 8,
+        "dexterity": 3
+      }
     },
     {
       "id": "glass_dirk",
@@ -326,7 +334,11 @@
       "reqStr": 52,
       "reqDex": 0,
       "dur": 40,
-      "maxSockets": 4
+      "maxSockets": 4,
+      "implicit": {
+        "enhancedDamage": 25,
+        "strength": 6
+      }
     },
     {
       "id": "wander_wrap",
@@ -1079,8 +1091,7 @@
       "band": "sturdy",
       "implicit": {
         "energy": 6,
-        "elementalDamagePercent": 8,
-        "castSpeed": 5
+        "elementalDamagePercent": 8
       },
       "about": "v94a: universal caster off-hand, mid tier. Pairs with the Glassmere Wand."
     },
@@ -1100,9 +1111,7 @@
       "band": "ornate",
       "implicit": {
         "energy": 9,
-        "elementalDamagePercent": 12,
-        "castSpeed": 8,
-        "manaRegen": 0.6
+        "elementalDamagePercent": 12
       },
       "about": "v94a: universal caster off-hand, endgame tier. Pairs with the Spire Wand."
     },

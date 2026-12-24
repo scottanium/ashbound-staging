@@ -6,6 +6,51 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94f": {
+   "title": "What's new in v94f",
+   "intro": "Evening batch: painted set icons, distinct unique effects, your Dec 23 playtest fixes, Reed Caller Pyre Zombie tuning, and per-stat charm rerolling.",
+   "changes": [
+    "All 8 gear sets now have dark oil-painted set piece icons on dark charcoal backgrounds, and the two legacy set weapons fill most of their tall weapon slot.",
+    "Every unique item now has its own distinct unique effect (131 effects rewritten so all 216 uniques are unique), and 128 awaken-eligible uniques get Awaken stages written for that item instead of the generic ladder. Ashen Tether Sash echo damage went from 50% to 30% to keep endgame balance.",
+    "Poison stacks last 5.5 s (was 3 s) and hit harder early: base stack damage went from 3.5 + 0.7 per level to 7 + 1.3 per level. Poison still cannot crit. Enemies and the boss bar show a green poison stack badge.",
+    "Needle's tooltip shows its real per-stack poison damage and duration, and skill tooltips now shrink their text to fit instead of hiding extra lines, so Needle's bounce and Venom's poison lines stay visible.",
+    "Holding a generator press now keeps you stopped until the shot actually fires, so moving no longer cancels the cast early.",
+    "Normal difficulty elites drop much less often (elite multiplier 1.35 to 0.2, ramping up across Act 1). Ruined Spire is now level 6-9, and early Act 1 drops no longer require more than your level + 1.",
+    "Bows and two-handed mauls now have built-in stat lines like staves. Focus bases show at most 2 built-in lines under a Base label, and items no longer roll a duplicate flat Defense line.",
+    "Character select has a Delete button on each hero with a confirmation. It removes only that hero; other heroes and the shared stash are untouched.",
+    "Reed Caller Pyre Zombies now arm for 0.6 s before they can explode on contact, so ones that re-form next to a foe no longer burst instantly. While They Come Back re-forms a fallen servant, Pack Sense no longer adds a second copy. The Shepherd's Locket no longer secretly turns Glasslings into Pyre Zombies.",
+    "Forge > Charms: each rolled line on a charm now has its own Reforge button for half the whole-charm cost (1 / 2 / 3 Charm Dust for Small / Large / Grand). Only that line changes. On staging, a 'Test kit: free charm rerolls' toggle makes charm rerolls free.",
+    "Menu > TEST tools has a 'Finish all side quests' button that turns in all 12 side quests of the current difficulty and grants their rewards once.",
+    "Cinder Warden and Salt Reaver damage was tuned so their Tier 100 boss damage is back in line with the other classes."
+   ],
+   "lookAt": [
+    {
+     "what": "Set piece icons",
+     "where": "Any set item in your pack or on the ground",
+     "feel": "Icons should look dark and oil-painted, and set weapons should fill the tall slot."
+    },
+    {
+     "what": "Per-stat charm Reforge",
+     "where": "Forge > Charms, pick a charm",
+     "feel": "Each line should have its own Reforge button, and only that line should change."
+    },
+    {
+     "what": "Poison stacks",
+     "where": "Briar Stalker Needle or Venom on a boss",
+     "feel": "Stacks should last longer and the green stack badge should show on the enemy."
+    },
+    {
+     "what": "Generator cast-stop",
+     "where": "Hold or tap a generator, then move",
+     "feel": "You should stay stopped until the shot fires."
+    },
+    {
+     "what": "Pyre Zombies",
+     "where": "Reed Caller with Ash-Dipped Reed",
+     "feel": "Re-formed zombies should wait a moment before exploding, and should not pile up in pairs."
+    }
+   ]
+  },
   "v94e": {
    "title": "What's new in v94e",
    "intro": "Morning batch: boss reworks and reskins, quest tracking, runeword cards, Normal pacing fixes and bug fixes.",

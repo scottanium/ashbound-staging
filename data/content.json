@@ -354,10 +354,10 @@
       "name": "Ruined Spire",
       "act": 1,
       "kind": "dungeon",
-      "rec": "9–13",
+      "rec": "6–9",
       "mlvl": [
-        9,
-        13
+        6,
+        9
       ],
       "width": 42,
       "height": 42,

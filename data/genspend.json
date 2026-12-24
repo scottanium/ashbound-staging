@@ -100,6 +100,11 @@
     "costMul": 2.6,
     "skills": {
       "about": "v89a cooldown retune: every damage spender that could be pressed back to back (under 3 s) now has at least a 3 s cooldown; impact (damage per cast) and costMul rise with it so its damage per second is about the same but each press matters. Generators (first skill of each combat tree) have no cooldown of their own: the big button paces them.",
+      "anvil_bash": {
+        "cooldown": 0.4,
+        "impact": 1,
+        "about": "TTPC-304 (T100 parity): Anvil Bash is the Warden tank's only damage spender; its 3 s spender cooldown held it to ~33 casts per 90 s. 0.4 s lets it follow the generator rhythm, impact stays 1 so each hit keeps its size (single-hit feel unchanged)."
+      },
       "kiln_hook": {
         "cooldown": 3,
         "impact": 2,

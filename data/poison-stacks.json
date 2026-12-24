@@ -1,10 +1,10 @@
 {
   "enabled": true,
-  "about": "TTPC-295 (Scott t2171u-t2174u): unified per-stack poison. stackDps = (base + flat poison) x (1 + Dex core) x (1 + poison %) x (1 + Venom tree bonus) x per-stack bonuses, then foe poison resist after shred. base = baseDps + perLevel x (level - 1) + perVenomRank x total Venom skill ranks.",
-  "baseDps": 3.5,
-  "perLevel": 0.7,
+  "about": "TTPC-295 (Scott t2171u-t2174u): unified per-stack poison. stackDps = (base + flat poison) x (1 + Dex core) x (1 + poison %) x (1 + Venom tree bonus) x per-stack bonuses, then foe poison resist after shred. base = baseDps + perLevel x (level - 1) + perVenomRank x total Venom skill ranks. TTPC-307 (Scott t2205u/t2208u, Dec 23): stacks last baseDuration 5.5 s (was 3 s) so Needle can ramp on bosses; per-stack DPS raised for early/mid game (baseDps 3.5 -> 7, perLevel 0.7 -> 1.3, flatShare 0.055 -> 0.08). Poison ticks stay non-crit (t2207u).",
+  "baseDps": 7,
+  "perLevel": 1.3,
   "perVenomRank": 0.12,
-  "flatShare": 0.055,
+  "flatShare": 0.08,
   "treeFlatShare": 0.03,
   "deepRotPctPerRank": 1.0,
   "fullSacsPctPerRank": 1.5,
@@ -23,5 +23,6 @@
     "base": 1,
     "everyRanks": 6,
     "radius": 5.5
-  }
+  },
+  "baseDuration": 5.5
 }

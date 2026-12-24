@@ -1154,5 +1154,29 @@
       "rowBg": "#211812",
       "rowOn": "#ffb060"
     }
+  },
+  "charmLineReroll": {
+    "about": "TTPC-312 N-CharmPerStatForgeReroll (Scott t2086u): Forge > Charms > pick a charm. Each rolled charm line has its own Reforge button that rerolls just that line for Charm Dust (by size, half the whole-charm Reroll cost in power.json crafting.charmReroll). The new line never repeats the old stat, never duplicates a stat already on the charm, never rolls flat +Focus, and never rolls a single-element %. Size, item level, rarity, uid, grid cell and the other lines stay. testFree: staging only (needs testKit.enabled true) shows a 'Test kit: free charm rerolls' toggle on the charm card; while ON, line Reforge and whole-charm Reroll cost 0 Charm Dust.",
+    "enabled": true,
+    "cost": {
+      "small": 1,
+      "large": 2,
+      "grand": 3
+    },
+    "xp": 1,
+    "testFree": {
+      "enabled": true
+    },
+    "text": {
+      "btn": "Reforge",
+      "cost": "Reforge:",
+      "about": "Reforge rerolls just that line. Keeps the other lines, size, rarity and item level.",
+      "toast": "Reforged line: {old} -> {new}",
+      "off": "Charm line rerolling is off.",
+      "noLine": "That line is not there.",
+      "none": "No other stat can roll on this charm.",
+      "freeOn": "Test kit: free charm rerolls ON",
+      "freeOff": "Test kit: free charm rerolls OFF"
+    }
   }
 }
