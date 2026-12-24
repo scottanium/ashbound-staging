@@ -506,25 +506,19 @@
     if (pl.hp <= 0 || pl.dead) return false;
     if (!heldAttack(pl)) { HOLD_OFF = false; return false; }
     if (HOLD_OFF) return false;
+    /* TTPC-314 N-GeneratorMatchSpitOrbWalk (Scott t2212u-t2215u): orb-walking / attack-moving. While the stick is pushed, a held
+       generator or skill no longer plants the feet between shots; only the brief cast-stop of each shot holds them, then the hero
+       walks on. With the stick at rest the held plant is unchanged (stand and fire). */
+    { var gi = game(), ip = (gi && gi.input) || {}; if (Math.hypot(ip.x || 0, ip.y || 0) > 0.12) return false; }
     if (pl.walkTo && D.holdAllowsWalkTo !== false) return false;   /* walking up to a tapped foe keeps walking */
     if (csBypass(pl, LASTSTOP.spell)) return false;
     holdStats.frames++;
     return true;
   }
-  /* TTPC-307 N-GeneratorMoveCancelAndProjectileDelay (Scott t2193u-t2196u): a generator press made while the generator period
-     (player.attackTimer) is still running is latched (input.attackLatch) and fires when the period ends. Before, the force-stop
-     ended after ~0.25 s and the hero walked off, then the latched Needle spawned ~0.5 s later. While such a latched generator
-     press is waiting, keep the feet planted until it actually fires (the latch is cleared by the cast, a drag, or a panel). */
-  function latchPending(pl) {
-    var g = game(); if (!g || g.player !== pl || !g.input || !g.input.attackLatch) return false;
-    if (!(pl.attackTimer > 0) || pl.hp <= 0) return false;
-    if (!LASTSTOP) return false;
-    var ds = root.ABCombat && ABCombat.dodgeState ? ABCombat.dodgeState() : null;
-    if ((ds && ds.active) || pl.dashT > 0) return false;
-    if (csBypass(pl, LASTSTOP.spell)) return false;
-    return true;
-  }
-  function castStopHolds(pl) { if (!csCfg()) return false; if (castStopLeft(pl) > 0) return true; if (latchPending(pl)) return true; return holdPlant(pl); }
+  /* TTPC-314 N-GeneratorMatchSpitOrbWalk (Scott t2212u-t2215u): the TTPC-307 latchPending plant (feet held for the whole generator
+     period while a latched press waited) bricked orb-walking and is removed. A generator now stops the feet only for its brief
+     cast-stop, exactly like a Spit cast; between shots the stick moves the hero. */
+  function castStopHolds(pl) { if (!csCfg()) return false; if (castStopLeft(pl) > 0) return true; return holdPlant(pl); }
   function deadStopInfo(pl) { return { on: !!dsCfg(), holdOff: HOLD_OFF, held: heldAttack(pl), holdPlant: holdPlant(pl), last: LASTSTOP ? { id: LASTSTOP.id, spell: LASTSTOP.spell } : null, holdFrames: holdStats.frames, commitMul: commitMul(pl), cfg: L().deadStop || null }; }
   function castStopInfo(pl) {
     var r = CS && pl && CS.get(pl), left = castStopLeft(pl);

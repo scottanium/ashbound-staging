@@ -162,7 +162,7 @@
     if (!st.sel || (st.sel !== "new" && !list.some(function (h) { return "h" + h.slot === st.sel; })) || (st.sel === "new" && emp < 0)) st.sel = "h" + (lp || list[0]).slot;
     var cards = list.map(function (h) { return '<div class="cs-slot' + (st.sel === "h" + h.slot ? " is-sel" : "") + '">' + cardHtml(h, st.sel === "h" + h.slot, lp && h === lp && list.length > 1) +
       /* TTPC-307 N-CharSelDeleteHero (Scott t2190u): Delete on each hero card; asks for confirmation naming the hero */
-      '<button type="button" class="cs-del" data-act="charsel-delete" data-slot="' + h.slot + '" id="cs-del-' + h.slot + '" aria-label="' + esc("Delete " + h.name) + '">' + esc(T("delete")) + "</button></div>"; });
+      '<button type="button" class="cs-del" data-act="charsel-delete" data-slot="' + h.slot + '" id="cs-del-' + h.slot + '" aria-label="' + esc("Delete " + h.name) + '">' + "&#10005;</button></div>"; });
     if (emp >= 0) cards.push('<button type="button" class="cs-card cs-new' + (st.sel === "new" ? " is-sel" : "") + '" data-act="charsel-card" data-slot="' + emp + '" data-kind="new" id="cs-new" aria-pressed="' + (st.sel === "new" ? "true" : "false") + '">' +
       '<span class="cs-plus" aria-hidden="true">+</span><strong class="cs-name">' + esc(T("newHero")) + '</strong><span class="cs-class">' + esc(T("emptySlot")) + "</span></button>");
     return '<div class="cs-wrap" id="charsel">' +
@@ -284,7 +284,10 @@
       ".cs-slot{position:relative;display:flex;flex:0 0 auto;min-width:0}",
       ".cs-slot > .cs-card{flex:1 1 auto;width:100%}",
       ".cs-cards.cs-many .cs-slot{flex:none;width:100%}",
-      ".cs-del{position:absolute;right:10px;bottom:8px;z-index:3;min-height:22px;padding:1px 7px;border-radius:6px;border:1px solid rgba(255,110,90,.65);background:rgba(50,12,10,.82);color:#ffb3a6;font:700 11px inherit;line-height:1.2}",
+      /* TTPC-314 N-CharSelDeleteButtonLayout (Scott t2211u): small muted corner x in the card's top-right, clear of portrait, name, class, level and played lines */
+      ".cs-del{position:absolute;right:3px;top:3px;bottom:auto;z-index:3;width:22px;height:22px;min-width:0;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(200,120,100,.38);background:rgba(24,12,10,.55);color:rgba(232,170,156,.78);font:700 11px/20px inherit;text-align:center;box-shadow:none;opacity:.85}",
+      ".cs-del:active{opacity:1;background:rgba(70,18,14,.85)}",
+      ".cs-cards.cs-many .cs-del{right:2px;top:2px;width:20px;height:20px;font-size:10px;line-height:18px}",
       ".cs-confirm{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}",
       ".cs-wrap{position:relative !important}",
       ".cs-confirm-box{max-width:min(420px,88%);padding:12px 14px;border:1px solid rgba(255,110,90,.6);border-radius:10px;background:#1c120e;color:#f4e6d0;text-align:center}",
