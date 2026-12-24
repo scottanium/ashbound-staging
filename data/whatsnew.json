@@ -6,6 +6,53 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94h": {
+   "title": "What's new in v94h",
+   "intro": "Morning batch: painted socket picker, 129 runewords with an easier browser and tracker, Briar Stalker dual-wield, painted boss and mercenary animations, dark oil-painted icons for every unique, and your recent playtest fixes.",
+   "changes": [
+    "Sockets: the socket picker is now a painted picker with Gems / Runes tabs, tier filters, a search box and compact cards using the painted gem and rune icons. It remembers your tab, filter, search and scroll.",
+    "Runewords: there are now 129 runewords across Fire, Cold, Lightning, Poison, Physical and Utility, including 7 class-specific runewords per class. The Runewords page has filters (slot, sockets, element, class, Ready, Have Runes, Missing 1, Pinned), a Track button and a Tracked strip that stays saved, and a one-tap Socket into [Item] flow. Pinning or tracking never sends the list back to the top.",
+    "Briar Stalker can dual-wield: a one-handed dagger or sword can go in the offhand slot, with +15% Attack Speed while dual-wielding.",
+    "Bosses: Veyra, Morra, Sallow and Mael have painted walk, windup and swing animations, and boss telegraphs are now painted molten lanes and rune seals instead of flat boxes. Mael has more HP and poison resist, damage reduction in Phase 2 and 3, and faster attacks.",
+    "Quill, the hired mercenary, has painted idle, walk and bow-attack art, and the stray flat circles under hirelings are gone.",
+    "Every unique item now has a dark oil-painted icon, including the 5 early Rare leveling uniques.",
+    "Five early Rank 3 Rare leveling uniques were added (Ember Tine, Marsh Thorn, Brine Crook, Kiln Apron, Wayfarer's Loop). Normal Rank 4 Elite drops stay locked until you beat Veyra.",
+    "Item cards: the affix box no longer snaps back to the top while you scroll.",
+    "Poison kills now trigger unique on-kill effects. Poison uniques no longer carry dead crit lines; they get +% Poison Damage instead. Spit applies Blighted and spreads on kill.",
+    "Ashen uniques only drop where Mythical drops are possible, so they no longer show up downgraded in Normal.",
+    "Side quests have their own teal pointer labelled Side; the gold pointer always follows the main story.",
+    "Fixes: arriving in a zone no longer bounces you back through the door, buildings no longer float or cover your hero, enemies no longer spawn in unreachable ravines or Drowned Archive rooms, and the title screen loads reliably.",
+    "Fixes: Normal Act 3 Epic drops are less common, midgame XP and Act 2-4 required levels are adjusted, quest rewards respect the Normal rarity cap, Epic items are the same colour in your pack as on the ground, the Hooded Lamp minimap icon is removed, Upgrades left is no longer blank, and set bonus % max life shows and applies its full value.",
+    "Heavy item cards and the Forge charm card fit better on the smaller 844x390 phone."
+   ],
+   "lookAt": [
+    {
+     "what": "Runeword browser and tracking",
+     "where": "Journal > Runewords",
+     "feel": "Filters, Track and one-tap socketing should be easy to follow, and the list should stay where you scrolled."
+    },
+    {
+     "what": "Socket picker",
+     "where": "Any socketed item > Sockets",
+     "feel": "Painted Gems / Runes tabs with filters and search; it should remember where you were."
+    },
+    {
+     "what": "Briar Stalker dual-wield",
+     "where": "Briar Stalker Gear, offhand slot",
+     "feel": "A dagger or sword should equip in the offhand and show +15% Attack Speed."
+    },
+    {
+     "what": "Boss and mercenary animations",
+     "where": "Act bosses; hire Quill in town",
+     "feel": "Painted walk, windup and swing frames, painted telegraphs, no flat circles under hirelings."
+    },
+    {
+     "what": "Unique icons",
+     "where": "Any unique in your pack",
+     "feel": "Every unique should show dark oil-painted art."
+    }
+   ]
+  },
   "v94f": {
    "title": "What's new in v94f",
    "intro": "Evening batch: painted set icons, distinct unique effects, your Dec 23 playtest fixes, Reed Caller Pyre Zombie tuning, and per-stat charm rerolling.",

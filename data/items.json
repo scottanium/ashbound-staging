@@ -2400,7 +2400,7 @@
           6,
           14
         ],
-        "critChance": 6,
+        "poisonDamagePercent": 20,
         "attackSpeed": 10
       },
       "ranges": {
@@ -2418,13 +2418,13 @@
             16
           ]
         ],
-        "critChance": [
-          5,
-          7
-        ],
         "attackSpeed": [
           8,
           12
+        ],
+        "poisonDamagePercent": [
+          17,
+          23
         ]
       },
       "flavor": "Used on fruit that should not have been red. The edge still smells sweet and wrong.",
@@ -2440,7 +2440,8 @@
         "hpPct": 30,
         "damage": 22,
         "element": "poison"
-      }
+      },
+      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage."
     },
     {
       "id": "branded_saber",

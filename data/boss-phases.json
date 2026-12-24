@@ -1,9 +1,9 @@
 {
- "phaseGate": {
-  "enabled": true,
-  "sec": 1.25,
-  "about": "TTPC-293 N-Act1BossVeyraTuningAndPhases (Scott t2143u): a hit that would carry an act boss across a phase threshold (Veyra/Morra/Sallow 50%, Mael 70%/40%) stops at that threshold and the boss is shielded for sec seconds, so burst damage cannot skip a phase. One gate per threshold per fight. TTPC-296: a boss may add extraGates (HP fractions, e.g. Mael 50%) that shield the same way without changing the phase."
- },
+  "phaseGate": {
+    "enabled": true,
+    "sec": 1.25,
+    "about": "TTPC-293 N-Act1BossVeyraTuningAndPhases (Scott t2143u): a hit that would carry an act boss across a phase threshold (Veyra/Morra/Sallow 50%, Mael 70%/40%) stops at that threshold and the boss is shielded for sec seconds, so burst damage cannot skip a phase. One gate per threshold per fight. TTPC-296: a boss may add extraGates (HP fractions, e.g. Mael 50%) that shield the same way without changing the phase."
+  },
   "version": 1,
   "bosses": {
     "veyra": {
@@ -12,17 +12,17 @@
       "themeName": "kiln",
       "element": "fire",
       "palette": {
-        "primary": "22,224,122",
-        "hot": "255,212,72",
-        "secondary": "255,168,38",
-        "deep": "12,92,56",
-        "rim": "#3dff9e",
-        "scar": "#0b281c",
-        "scarRim": "42,238,142",
-        "barA": "#0fa85c",
-        "barB": "#ffd24a",
-        "bodyColor": "#148f58",
-        "accentColor": "#ffc83d"
+        "primary": "255,112,28",
+        "hot": "255,238,142",
+        "secondary": "255,66,22",
+        "deep": "126,28,8",
+        "rim": "#ff9b3d",
+        "scar": "#1a0a06",
+        "scarRim": "255,136,42",
+        "barA": "#e85a14",
+        "barB": "#ffd858",
+        "bodyColor": "#b84014",
+        "accentColor": "#ffd24a"
       },
       "phases": [
         {
@@ -302,7 +302,9 @@
       }
     },
     "mael": {
-      "extraGates": [0.5],
+      "extraGates": [
+        0.5
+      ],
       "extraGatesAbout": "TTPC-296 N-AllActBossHPPoolAudit (Scott t2175u): Mael also gets a 50% HP shield gate (phaseGate.sec = 1.25 s) between his 70% and 40% phase thresholds, so Phase 2 always plays out and cannot be burst past.",
       "id": "mael",
       "title": "Mael the Unbanked",
@@ -338,7 +340,8 @@
           "attacks": [
             "sovereignSlash",
             "crimsonSlam"
-          ]
+          ],
+          "damageReduction": 0
         },
         {
           "phase": 2,
@@ -351,8 +354,25 @@
           "attacks": [
             "ascendantRing",
             "orbVolley",
+            "crimsonSlam",
             "sovereignSlash"
-          ]
+          ],
+          "damageReduction": 0.18,
+          "phasePurge": true,
+          "keepPoisonFrac": 0.35,
+          "phaseBurst": {
+            "radius": 4.4,
+            "windup": 1.25,
+            "dmgMul": 0.9,
+            "element": "fire",
+            "shake": 0.32,
+            "name": "Ascendant Nova"
+          },
+          "summonOnce": {
+            "id": "kiln_drake",
+            "count": 2,
+            "toast": "Amethyst kiln drakes answer Mael's ascension!"
+          }
         },
         {
           "phase": 3,
@@ -367,12 +387,15 @@
             "y": 4.2
           },
           "colossalRadius": 1.9,
-          "cycleCd": 3.3,
+          "cycleCd": 2.35,
           "attacks": [
             "colossalFistSlam",
             "meteorBarrage",
             "radiantSweep"
-          ]
+          ],
+          "damageReduction": 0.25,
+          "phasePurge": true,
+          "keepPoisonFrac": 0.35
         }
       ],
       "abilities": {
@@ -382,9 +405,9 @@
           "cone": 1,
           "windup": 1.25,
           "cdP1": 4,
-          "cdP2": 3.8,
+          "cdP2": 3.1,
           "maxRange": 5.5,
-          "dmgMul": 1.15,
+          "dmgMul": 1.22,
           "element": "fire",
           "shake": 0.22,
           "name": "Sovereign Slash"
@@ -395,31 +418,32 @@
           "windup": 1.25,
           "cdP1": 5.2,
           "maxRange": 4,
-          "dmgMul": 1.15,
+          "dmgMul": 1.22,
           "element": "fire",
           "shake": 0.26,
-          "name": "Crimson Slam"
+          "name": "Crimson Slam",
+          "cdP2": 4.4
         },
         "ascendantRing": {
           "type": "ring",
           "innerRadius": 1.55,
           "outerRadius": 4.4,
           "windup": 1.25,
-          "cdP2": 4.8,
+          "cdP2": 3.6,
           "maxRange": 9,
-          "dmgMul": 1.15,
+          "dmgMul": 1.25,
           "element": "fire",
           "shake": 0.26,
           "name": "Ascendant Ring"
         },
         "orbVolley": {
           "type": "volley",
-          "count": 5,
+          "count": 7,
           "spread": 0.24,
           "speed": 5.6,
-          "cdP2": 4.2,
+          "cdP2": 3.2,
           "maxRange": 10,
-          "dmgMul": 0.72,
+          "dmgMul": 0.8,
           "element": "fire",
           "color": "#d45eff",
           "name": "Orb Volley"
@@ -428,18 +452,18 @@
           "type": "colossalSlam",
           "radius": 2.35,
           "windup": 1.25,
-          "dmgMul": 1.25,
+          "dmgMul": 1.35,
           "element": "fire",
           "shake": 0.36,
           "name": "Colossal Fist Slam"
         },
         "meteorBarrage": {
           "type": "meteorBarrage",
-          "count": 6,
+          "count": 8,
           "radius": 1.65,
           "windup": 1.25,
-          "stagger": 0.28,
-          "dmgMul": 0.95,
+          "stagger": 0.24,
+          "dmgMul": 1,
           "element": "fire",
           "colors": [
             "22,235,128",
@@ -458,7 +482,7 @@
           "tickCd": 0.45,
           "arcStart": 0.52,
           "arcEnd": 2.62,
-          "dmgMul": 0.7,
+          "dmgMul": 0.82,
           "element": "fire",
           "shake": 0.28,
           "name": "Radiant Sweep"

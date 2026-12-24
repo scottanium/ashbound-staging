@@ -202,7 +202,7 @@
       "about": "v94a difficulty rarity gates (Normal / Kindled / White Ash). Mythical is 0 in Normal and Kindled everywhere, and 0 in regular White Ash campaign (only White Ash Rifts, raid boss, side areas, and Act 4 final boss Mael guaranteed class Mythical).",
       "normal": {
         "elite": 0.2,
-        "epic": 1,
+        "epic": 0.08,
         "epicMinAct": 3,
         "legendary": 0.45,
         "legendaryMinAct": 4,
@@ -213,7 +213,9 @@
           "about": "TTPC-307 N-NormalAct1EliteDropRateTooHigh (Scott t2199u-t2200u): in Normal Act 1 the Elite grade multiplier ramps from 'from' (monster level 1) to the full normal.elite multiplier at 'to' (monster level 14, end of Act 1), so a Lv 8 hero finds about 1 Elite instead of a full suit. Acts 2+ unchanged.",
           "from": 0.08,
           "to": 14
-        }
+        },
+        "eliteRequiresAct1Boss": true,
+        "eliteRequiresAct1BossAbout": "TTPC-319 N-EarlyLevelingRareUniquesAndBossEliteGate (Scott t2229u): Rank 4 Elite drops in Normal are locked until Act 1 boss Veyra is defeated (progress.bosses.veyra); before Veyra, Normal campaign drops cap at Rank 3 Rare (including early Rare-tier leveling uniques)."
       },
       "kindled": {
         "elite": 1.15,
@@ -240,6 +242,11 @@
         "allowMythical": true,
         "maelGuaranteedMythical": true
       }
+    },
+    "normalReqClamp": {
+      "about": "TTPC-317 N-NormalMidgameXPCurveAndAct2to4ReqLevelClamp (Scott t2246u): in Normal Acts 2-4 (campaign, not Rifts) a drop never needs more than the hero's level + plus, within the act cap NORMAL_REQ_CAP {2: 15, 3: 21, 4: 26}. Act 1 keeps its own plv + 1 rule.",
+      "enabled": true,
+      "plus": 2
     }
   },
   "awaken": {
@@ -966,7 +973,11 @@
     "charmReroll": {
       "about": "v94c N-ForgeCharmReroll (Scott t2066u/t2068u): Forge > pick a charm > Reroll charm. Costs Charm Dust by charm size (about 1-2 salvaged charms of that size). Keeps the charm's size, rarity, item level and grid cell; rolls fresh lines with the normal charm roller (no flat +Focus). Costs no Temper.",
       "mat": "charm_dust",
-      "cost": { "small": 2, "large": 4, "grand": 6 },
+      "cost": {
+        "small": 2,
+        "large": 4,
+        "grand": 6
+      },
       "xp": 2
     },
     "reforge": {
@@ -1471,9 +1482,9 @@
     }
   },
   "runewords": {
-    "about": "v94a D4-style runewords (TTPC-111): runewords activate in ANY socketed item rarity (Common through Fabled, Set, or Unique) with matching slot and exact socket count, adding their exact printed stats and signature effect on top of the host item without wiping or downgrading host rank/affixes. Zero hidden host multipliers (ec293914). Runes are organized into Low (T1-T4, Lv 1-12), Mid (T5-T8, Lv 18-34), and High/Elder (T9-T12, Lv 40-50) tiers with clean level gating. Mythicals cap at 0-1 sockets.",
+    "about": "v94c 129-runeword overhaul (TTPC-321): runewords activate in any socketed item rarity with matching slot and exact socket count, adding their exact printed stats and signature effect on top of the host item without wiping host affixes. Zero hidden host multipliers. Uniques and Sets cap at 2 sockets max on weapons, offhands, and armor (1 on helms/gloves/belts/boots/jewelry). Non-uniques (Common through Mythical) use the base item's full socket cap (up to 4 sockets on 2H weapons and high-tier chest armor, 3 on 1H swords/wands/shields/grimoires/helms).",
     "tabLabel": "Runewords",
-    "how": "Put runes in any socketed item rarity (Common–Fabled, Set, or Unique) in the right order. Keeps all host stats and adds the runeword's exact printed bonuses on top. Mythicals cap at 1 socket. Runes can always be taken back out.",
+    "how": "Socket runes in exact order into a matching item. Uniques & Sets cap at 2 sockets max (1 on helms); non-uniques (Common–Mythical) use full base sockets up to 4. Keeps all host stats and adds exact printed bonuses. Runes can always be removed.",
     "filters": [
       [
         "make",
@@ -1780,6 +1791,684 @@
         "damage": 56,
         "cdCut": 0.4,
         "cd": 1
+      },
+      "kiln_brand": {
+        "name": "Kiln Brand",
+        "type": "hit_burst",
+        "chance": 28,
+        "damage": 28,
+        "element": "fire"
+      },
+      "cinder_aegis": {
+        "name": "Cinder Aegis",
+        "type": "thorns_nova",
+        "damage": 34,
+        "element": "fire"
+      },
+      "slag_hammer": {
+        "name": "Slag Impact",
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 46,
+        "element": "physical"
+      },
+      "hearth_bastion": {
+        "name": "Hearth Bastion",
+        "type": "low_life_shield",
+        "hpPct": 45,
+        "absorb": 85,
+        "cooldown": 11,
+        "duration": 6
+      },
+      "ember_creed": {
+        "name": "Ember Creed",
+        "type": "crit_ignite",
+        "damage": 48
+      },
+      "anvil_sovereign": {
+        "name": "Anvil Shock",
+        "type": "rw_ward_strike",
+        "absorb": 24,
+        "absorbMax": 120,
+        "move": 8,
+        "every": 3,
+        "damage": 82,
+        "element": "physical",
+        "radius": 3.4
+      },
+      "furnace_mantle": {
+        "name": "Furnace Bulwark",
+        "type": "low_life_shield",
+        "hpPct": 45,
+        "absorb": 160,
+        "cooldown": 10,
+        "duration": 7
+      },
+      "marsh_choir": {
+        "name": "Marsh Choir",
+        "type": "rw_minion_frenzy",
+        "minionDmg": 16,
+        "minionAps": 12,
+        "duration": 4,
+        "damage": 18,
+        "element": "cold"
+      },
+      "fen_lantern": {
+        "name": "Fen Chill",
+        "type": "frost_on_hit",
+        "duration": 2
+      },
+      "silt_shepherd": {
+        "name": "Silt Shepherd",
+        "type": "rw_minion_frenzy",
+        "minionDmg": 24,
+        "minionAps": 18,
+        "duration": 5,
+        "damage": 34,
+        "element": "cold"
+      },
+      "bog_spores": {
+        "name": "Bog Spores",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 46,
+        "element": "poison"
+      },
+      "tide_shroud": {
+        "name": "Tide Shroud",
+        "type": "freeze_attackers",
+        "duration": 2.5
+      },
+      "mire_sovereign": {
+        "name": "Mire Sovereign",
+        "type": "rw_minion_frenzy",
+        "minionDmg": 34,
+        "minionAps": 24,
+        "duration": 6,
+        "damage": 68,
+        "element": "cold"
+      },
+      "rot_canopy": {
+        "name": "Rot Canopy",
+        "type": "kill_explode",
+        "damage": 88,
+        "element": "poison"
+      },
+      "thorn_bite": {
+        "name": "Thorn Bite",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 24,
+        "element": "poison"
+      },
+      "hedgerow_step": {
+        "name": "Hedgerow Step",
+        "type": "haste_on_kill",
+        "move": 14,
+        "ias": 12,
+        "duration": 4
+      },
+      "adder_coil": {
+        "name": "Adder Coil",
+        "type": "kill_explode",
+        "damage": 52,
+        "element": "poison"
+      },
+      "snare_hook": {
+        "name": "Snare Hook",
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 44,
+        "element": "physical"
+      },
+      "bramble_cloak": {
+        "name": "Bramble Cloak",
+        "type": "thorns_nova",
+        "damage": 48,
+        "element": "poison"
+      },
+      "nightshade_fang": {
+        "name": "Nightshade Burst",
+        "type": "kill_explode",
+        "damage": 108,
+        "element": "poison"
+      },
+      "stalker_shroud": {
+        "name": "Stalker Rush",
+        "type": "rw_kill_surge",
+        "cdCut": 0.9,
+        "ias": 16,
+        "fcr": 10,
+        "move": 16,
+        "duration": 4.5
+      },
+      "brine_cut": {
+        "name": "Brine Cut",
+        "type": "life_on_hit",
+        "heal": 8
+      },
+      "squall_blade": {
+        "name": "Squall Arc",
+        "type": "rw_chain_pulse",
+        "chance": 26,
+        "targets": 2,
+        "radius": 3.4,
+        "damage": 24,
+        "element": "lightning",
+        "cd": 1.2
+      },
+      "undertow_edge": {
+        "name": "Undertow Chill",
+        "type": "frost_on_hit",
+        "duration": 2.2
+      },
+      "crimson_cadence": {
+        "name": "Crimson Cadence",
+        "type": "rw_kill_surge",
+        "cdCut": 0.7,
+        "ias": 16,
+        "fcr": 10,
+        "move": 14,
+        "duration": 4
+      },
+      "galeforce_plate": {
+        "name": "Galeforce Pulse",
+        "type": "rw_ward_strike",
+        "absorb": 18,
+        "absorbMax": 84,
+        "move": 10,
+        "every": 4,
+        "damage": 46,
+        "element": "lightning",
+        "radius": 3.2
+      },
+      "maelstrom_reaver": {
+        "name": "Maelstrom Rend",
+        "type": "execute",
+        "hpPct": 30,
+        "damage": 96,
+        "element": "physical"
+      },
+      "glacier_corsair": {
+        "name": "Glacier Reprisal",
+        "type": "freeze_attackers",
+        "duration": 3
+      },
+      "chime_spark": {
+        "name": "Chime Spark",
+        "type": "rw_chain_pulse",
+        "chance": 28,
+        "targets": 2,
+        "radius": 3.6,
+        "damage": 26,
+        "element": "lightning",
+        "cd": 1.1
+      },
+      "vesper_coal": {
+        "name": "Vesper Coal",
+        "type": "hit_burst",
+        "chance": 26,
+        "damage": 26,
+        "element": "fire"
+      },
+      "peal_of_thunder": {
+        "name": "Thunder Peal",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 60,
+        "mana": 16,
+        "element": "lightning",
+        "cd": 1.1
+      },
+      "sanctuary_bell": {
+        "name": "Sanctuary Ward",
+        "type": "ward_on_hit",
+        "absorb": 22,
+        "absorbMax": 100
+      },
+      "frost_canticle": {
+        "name": "Frost Canticle",
+        "type": "hit_burst",
+        "chance": 28,
+        "damage": 48,
+        "element": "cold"
+      },
+      "tempest_carillon": {
+        "name": "Tempest Carillon",
+        "type": "rw_chain_pulse",
+        "chance": 34,
+        "targets": 4,
+        "radius": 4.4,
+        "damage": 96,
+        "element": "lightning",
+        "cd": 0.9,
+        "cdCut": 0.5
+      },
+      "pyre_vestment": {
+        "name": "Pyre Echo",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 68,
+        "mana": 20,
+        "element": "fire",
+        "cd": 1
+      },
+      "hearth_spark": {
+        "name": "Hearth Spark",
+        "type": "mana_on_kill",
+        "mana": 14
+      },
+      "cinder_kiss": {
+        "name": "Cinder Kiss",
+        "type": "crit_ignite",
+        "damage": 24
+      },
+      "ash_mantle": {
+        "name": "Ash Mantle",
+        "type": "thorns_nova",
+        "damage": 38,
+        "element": "fire"
+      },
+      "slag_crown": {
+        "name": "Slag Crown",
+        "type": "hit_burst",
+        "chance": 24,
+        "damage": 36,
+        "element": "fire"
+      },
+      "pyre_fang": {
+        "name": "Pyre Fang",
+        "type": "crit_ignite",
+        "damage": 76
+      },
+      "kiln_lash": {
+        "name": "Kiln Lash",
+        "type": "hit_burst",
+        "chance": 30,
+        "damage": 46,
+        "element": "fire"
+      },
+      "char_wall": {
+        "name": "Char Wall",
+        "type": "thorns_nova",
+        "damage": 44,
+        "element": "fire"
+      },
+      "sunforge": {
+        "name": "Sunforge",
+        "type": "kill_explode",
+        "damage": 64,
+        "element": "fire"
+      },
+      "ember_diadem": {
+        "name": "Ember Diadem",
+        "type": "mana_on_kill",
+        "mana": 24
+      },
+      "cinder_warden_oath": {
+        "name": "Brazier Flare",
+        "type": "hit_burst",
+        "chance": 32,
+        "damage": 78,
+        "element": "fire"
+      },
+      "inferno_choir": {
+        "name": "Inferno Choir",
+        "type": "kill_explode",
+        "damage": 112,
+        "element": "fire"
+      },
+      "caldera_plate": {
+        "name": "Caldera Nova",
+        "type": "thorns_nova",
+        "damage": 84,
+        "element": "fire"
+      },
+      "ashen_pyre": {
+        "name": "Ashen Pyre",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 72,
+        "mana": 20,
+        "element": "fire",
+        "cd": 1
+      },
+      "hoarfrost": {
+        "name": "Hoarfrost",
+        "type": "frost_on_hit",
+        "duration": 2
+      },
+      "winter_cap": {
+        "name": "Winter Cap",
+        "type": "freeze_attackers",
+        "duration": 2
+      },
+      "rime_cloak": {
+        "name": "Rime Cloak",
+        "type": "freeze_attackers",
+        "duration": 2.4
+      },
+      "glacial_edge": {
+        "name": "Glacial Edge",
+        "type": "frost_on_hit",
+        "duration": 2.8
+      },
+      "sleet_lance": {
+        "name": "Sleet Lance",
+        "type": "hit_burst",
+        "chance": 28,
+        "damage": 46,
+        "element": "cold"
+      },
+      "frost_bulwark": {
+        "name": "Frost Bulwark",
+        "type": "freeze_attackers",
+        "duration": 2.6
+      },
+      "icebound_crown": {
+        "name": "Icebound Ward",
+        "type": "ward_on_hit",
+        "absorb": 20,
+        "absorbMax": 90
+      },
+      "permafrost": {
+        "name": "Permafrost",
+        "type": "hit_burst",
+        "chance": 32,
+        "damage": 74,
+        "element": "cold"
+      },
+      "winter_sovereign": {
+        "name": "Winter Sovereign",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 70,
+        "mana": 20,
+        "element": "cold",
+        "cd": 1
+      },
+      "tundra_bastion": {
+        "name": "Tundra Bastion",
+        "type": "freeze_attackers",
+        "duration": 3.2
+      },
+      "rime_requiem": {
+        "name": "Rime Requiem",
+        "type": "kill_explode",
+        "damage": 106,
+        "element": "cold"
+      },
+      "spark_needle": {
+        "name": "Spark Needle",
+        "type": "rw_chain_pulse",
+        "chance": 26,
+        "targets": 2,
+        "radius": 3.4,
+        "damage": 22,
+        "element": "lightning",
+        "cd": 1.2
+      },
+      "static_visor": {
+        "name": "Static Visor",
+        "type": "thorns_nova",
+        "damage": 24,
+        "element": "lightning"
+      },
+      "arc_buckler": {
+        "name": "Arc Buckler",
+        "type": "ward_on_hit",
+        "absorb": 14,
+        "absorbMax": 60
+      },
+      "volt_weave": {
+        "name": "Volt Weave",
+        "type": "haste_on_kill",
+        "move": 14,
+        "ias": 14,
+        "duration": 4
+      },
+      "storm_diadem": {
+        "name": "Storm Diadem",
+        "type": "mana_on_kill",
+        "mana": 22
+      },
+      "fulgur_edge": {
+        "name": "Fulgur Edge",
+        "type": "rw_chain_pulse",
+        "chance": 32,
+        "targets": 3,
+        "radius": 4,
+        "damage": 74,
+        "element": "lightning",
+        "cd": 1
+      },
+      "thunder_lash": {
+        "name": "Thunder Lash",
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 52,
+        "element": "lightning"
+      },
+      "coil_aegis": {
+        "name": "Coil Aegis",
+        "type": "thorns_nova",
+        "damage": 48,
+        "element": "lightning"
+      },
+      "arc_conductor": {
+        "name": "Arc Conductor",
+        "type": "rw_chain_pulse",
+        "chance": 30,
+        "targets": 3,
+        "radius": 3.8,
+        "damage": 56,
+        "element": "lightning",
+        "cd": 1
+      },
+      "sky_mantle": {
+        "name": "Sky Mantle",
+        "type": "rw_kill_surge",
+        "cdCut": 0.7,
+        "ias": 14,
+        "fcr": 14,
+        "move": 14,
+        "duration": 4
+      },
+      "lightning_spire": {
+        "name": "Lightning Spire",
+        "type": "rw_chain_pulse",
+        "chance": 34,
+        "targets": 3,
+        "radius": 4.2,
+        "damage": 82,
+        "element": "lightning",
+        "cd": 0.9
+      },
+      "thunder_sovereign": {
+        "name": "Thunder Sovereign",
+        "type": "rw_chain_pulse",
+        "chance": 36,
+        "targets": 4,
+        "radius": 4.5,
+        "damage": 104,
+        "element": "lightning",
+        "cd": 0.85,
+        "cdCut": 0.4
+      },
+      "stormguard_plate": {
+        "name": "Stormguard Nova",
+        "type": "thorns_nova",
+        "damage": 86,
+        "element": "lightning"
+      },
+      "fulmination": {
+        "name": "Fulmination",
+        "type": "rw_echo",
+        "every": 3,
+        "pct": 72,
+        "mana": 22,
+        "element": "lightning",
+        "cd": 1
+      },
+      "tempest_shroud": {
+        "name": "Tempest Shroud",
+        "type": "rw_kill_surge",
+        "cdCut": 1,
+        "ias": 18,
+        "fcr": 18,
+        "move": 18,
+        "duration": 4.5
+      },
+      "mire_fang": {
+        "name": "Mire Fang",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 24,
+        "element": "poison"
+      },
+      "rot_mask": {
+        "name": "Rot Mask",
+        "type": "life_on_kill",
+        "heal": 18
+      },
+      "venom_targe": {
+        "name": "Venom Targe",
+        "type": "thorns_nova",
+        "damage": 26,
+        "element": "poison"
+      },
+      "blight_coat": {
+        "name": "Blight Coat",
+        "type": "thorns_nova",
+        "damage": 42,
+        "element": "poison"
+      },
+      "plague_needle": {
+        "name": "Plague Needle",
+        "type": "kill_explode",
+        "damage": 52,
+        "element": "poison"
+      },
+      "septic_ward": {
+        "name": "Septic Ward",
+        "type": "ward_on_hit",
+        "absorb": 20,
+        "absorbMax": 88
+      },
+      "spores_crown": {
+        "name": "Spore Crown",
+        "type": "life_on_kill",
+        "heal": 28
+      },
+      "bile_edge": {
+        "name": "Bile Edge",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 58,
+        "element": "poison"
+      },
+      "miasma_shroud": {
+        "name": "Miasma Burst",
+        "type": "kill_explode",
+        "damage": 78,
+        "element": "poison"
+      },
+      "viper_fang": {
+        "name": "Viper Fang",
+        "type": "life_on_hit",
+        "heal": 18
+      },
+      "plague_sovereign": {
+        "name": "Plague Sovereign",
+        "type": "kill_explode",
+        "damage": 112,
+        "element": "poison"
+      },
+      "pestilent_plate": {
+        "name": "Pestilent Nova",
+        "type": "thorns_nova",
+        "damage": 88,
+        "element": "poison"
+      },
+      "venom_requiem": {
+        "name": "Venom Requiem",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 104,
+        "element": "poison"
+      },
+      "iron_vow": {
+        "name": "Iron Vow",
+        "type": "ward_on_hit",
+        "absorb": 14,
+        "absorbMax": 64
+      },
+      "quarry_maul": {
+        "name": "Quarry Blow",
+        "type": "nth_strike",
+        "every": 4,
+        "damage": 42,
+        "element": "physical"
+      },
+      "reaver_crest": {
+        "name": "Reaver Crest",
+        "type": "life_on_kill",
+        "heal": 22
+      },
+      "steel_rend": {
+        "name": "Steel Rend",
+        "type": "execute",
+        "hpPct": 28,
+        "damage": 56,
+        "element": "physical"
+      },
+      "bastion_plate": {
+        "name": "Bastion Plate",
+        "type": "low_life_shield",
+        "hpPct": 40,
+        "absorb": 105,
+        "cooldown": 11,
+        "duration": 6
+      },
+      "vanguard_targe": {
+        "name": "Vanguard Bash",
+        "type": "rw_ward_strike",
+        "absorb": 20,
+        "absorbMax": 92,
+        "move": 6,
+        "every": 4,
+        "damage": 52,
+        "element": "physical",
+        "radius": 3
+      },
+      "warlord_helm": {
+        "name": "Warlord Cry",
+        "type": "haste_on_kill",
+        "move": 14,
+        "ias": 16,
+        "duration": 4.5
+      },
+      "executioner": {
+        "name": "Executioner",
+        "type": "execute",
+        "hpPct": 32,
+        "damage": 84,
+        "element": "physical"
+      },
+      "titan_breaker": {
+        "name": "Titan Breaker",
+        "type": "nth_strike",
+        "every": 3,
+        "damage": 112,
+        "element": "physical"
+      },
+      "juggernaut": {
+        "name": "Juggernaut",
+        "type": "low_life_shield",
+        "hpPct": 45,
+        "absorb": 175,
+        "cooldown": 10,
+        "duration": 7
       }
     },
     "firstWord": {

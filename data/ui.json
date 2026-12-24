@@ -430,6 +430,13 @@
             "dp": 2
           },
           {
+            "label": "Dual wield speed",
+            "metric": "dualWieldIas",
+            "unit": "%",
+            "dp": 0,
+            "hideZero": true
+          },
+          {
             "label": "Crit chance",
             "metric": "crit",
             "unit": "%",
@@ -785,7 +792,6 @@
       "maxLevel": 5,
       "equippedPlaque": "overlay",
       "levels": {
-        "about": "Cumulative. 1 = tighter spacing. 2 = no flavor line, no drops-from line, inactive text (locked capstone, Not active / Overrides notes) at lockedPx / notePx. 3 = slim Item level row (the rank pip repeats the kind line), no sub-title line, ring pair compare blocks hidden. 4 = stats and effects 12px (never below), set piece list hidden, smaller 'Lose' tag. 5 = last resort: inactive text 10px / 9.5px, minimum line gaps, DPS line dropped, short 'Lose' lines two to a row, set bonus lines 9.5px. Info lines stay 9.5px. Cards at least headMergeW wide (level 1+) put the kind line and the Item level row on one row.",
         "1": {
           "affixMinH": 0,
           "lineHeight": 1.2,
@@ -798,6 +804,10 @@
           "actionsPadTop": 1,
           "footPad": "1px 8px"
         },
+        "2": {
+          "lockedPx": 11,
+          "notePx": 10
+        },
         "4": {
           "statPx": 12,
           "affixPx": 12,
@@ -806,10 +816,6 @@
           "lineHeight": 1.12,
           "infoLineHeight": 1.1
         },
-        "2": {
-          "lockedPx": 11,
-          "notePx": 10
-        },
         "5": {
           "lockedPx": 10,
           "notePx": 9.5,
@@ -817,7 +823,8 @@
           "setBonusPx": 9.5,
           "setNamePx": 10.5,
           "shortLostChars": 24
-        }
+        },
+        "about": "Cumulative. 1 = tighter spacing. 2 = no flavor line, no drops-from line, inactive text (locked capstone, Not active / Overrides notes) at lockedPx / notePx. 3 = slim Item level row (the rank pip repeats the kind line), no sub-title line, ring pair compare blocks hidden. 4 = stats and effects 12px (never below), set piece list hidden, smaller 'Lose' tag. 5 = last resort: inactive text 10px / 9.5px, minimum line gaps, DPS line dropped, short 'Lose' lines two to a row, set bonus lines 9.5px. Info lines stay 9.5px. Cards at least headMergeW wide (level 1+) put the kind line and the Item level row on one row."
       },
       "headMergeW": 420,
       "dpsLabel": "vs equipped",
@@ -1820,7 +1827,7 @@
         "labelPx": 9,
         "selector": "#bossbar"
       },
-      "hideBelowScale": 0.0
+      "hideBelowScale": 0
     },
     "player": {
       "placement": "orb",

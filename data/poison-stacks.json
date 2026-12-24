@@ -24,5 +24,14 @@
     "everyRanks": 6,
     "radius": 5.5
   },
-  "baseDuration": 5.5
+  "baseDuration": 5.5,
+  "spitDebuff": {
+    "enabled": true,
+    "about": "TTPC-318 N-StalkerSpitSkillIdentityAndScaling (Scott t2233u-t2234u): Spit gives Briar Stalker a setup / spread job next to Needle. A Spit hit Blights the foe for duration seconds. While Blighted, every poison application on that foe (any skill, trap or weapon hit) adds extraStacks more stacks (still capped by the stack cap). When a Blighted foe dies (any killing blow, poison ticks included), the Blight spreads to foes within spreadRadius tiles along with spreadStackShare of its remaining poison stacks (at least 1), and the Blight on those foes lasts duration seconds again.",
+    "name": "Blighted",
+    "duration": 6,
+    "extraStacks": 1,
+    "spreadRadius": 3.8,
+    "spreadStackShare": 0.5
+  }
 }

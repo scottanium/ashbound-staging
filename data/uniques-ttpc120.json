@@ -618,7 +618,7 @@
           18
         ],
         "attackSpeed": 14,
-        "critChance": 5,
+        "poisonDamagePercent": 18,
         "dexterity": 10
       },
       "ranges": {
@@ -639,6 +639,10 @@
         "attackSpeed": [
           12,
           16
+        ],
+        "poisonDamagePercent": [
+          15,
+          21
         ]
       },
       "flavor": "Every row she planted bit back.",
@@ -660,7 +664,8 @@
         "snareSec": 2,
         "lessDmgPct": 25
       },
-      "powerTrimV90c": 1.12
+      "powerTrimV90c": 1.12,
+      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage."
     },
     {
       "id": "unspent_cut",

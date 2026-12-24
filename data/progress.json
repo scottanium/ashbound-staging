@@ -52,5 +52,13 @@
     "whiteash": 6.4,
     "riftXpMul": 3.1,
     "campaignOnly": true
+  },
+  "normalActXpMul": {
+    "about": "TTPC-317 N-NormalMidgameXPCurveAndAct2to4ReqLevelClamp (Scott t2246u): extra Normal (Banked Fire) campaign kill-XP multiplier by act, on top of difficultyXpMul.normal. Act 2 x2.6 lifts a single clear from ~Lv 14-17 to ~Lv 18-21 on entering Act 3; Acts 3-4 x1.2 keep the hero near the Lv 21 / 26 drop req caps; a full clear now ends Normal ~Lv 33-37. Kindled, White Ash and Rifts unchanged. js/ab-progress.js normalActXpMul.",
+    "enabled": true,
+    "1": 1,
+    "2": 2.6,
+    "3": 1.2,
+    "4": 1.2
   }
 }

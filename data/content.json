@@ -1421,7 +1421,8 @@
         "elementalDamagePercent": 10,
         "attackSpeed": 10,
         "castSpeed": 10
-      }
+      },
+      "element": "utility"
     },
     {
       "id": "hearthwall",
@@ -1439,7 +1440,8 @@
         "defense": 40,
         "life": 28,
         "fireResist": 12
-      }
+      },
+      "element": "utility"
     },
     {
       "id": "glasspath",
@@ -1456,7 +1458,8 @@
         "castSpeed": 14,
         "moveSpeed": 10,
         "dexterity": 5
-      }
+      },
+      "element": "physical"
     },
     {
       "id": "coalfire",
@@ -1474,7 +1477,8 @@
         "critChance": 6,
         "lifeLeech": 4,
         "mana": 18
-      }
+      },
+      "element": "utility"
     },
     {
       "id": "reedwalk",
@@ -1493,7 +1497,8 @@
         "coldResist": 14,
         "dexterity": 6
       },
-      "flavor": "A path marked in reed water. These boots keep their footing on the way across."
+      "flavor": "A path marked in reed water. These boots keep their footing on the way across.",
+      "element": "cold"
     },
     {
       "id": "briarbind",
@@ -1516,7 +1521,8 @@
         "life": 18,
         "poisonResist": 12
       },
-      "flavor": "Bound with living thorn. It holds tight, and it does not like being worn."
+      "flavor": "Bound with living thorn. It holds tight, and it does not like being worn.",
+      "element": "poison"
     },
     {
       "id": "siltward",
@@ -1536,7 +1542,8 @@
         "allResist": 6,
         "life": 16
       },
-      "flavor": "A ward that settled like silt. Slow to rise, harder to wash off."
+      "flavor": "A ward that settled like silt. Slow to rise, harder to wash off.",
+      "element": "utility"
     },
     {
       "id": "lantern_oath",
@@ -1554,7 +1561,8 @@
         "attackSpeed": 10,
         "castSpeed": 10
       },
-      "flavor": "Sworn under a coal lamp. The light went out. The oath did not."
+      "flavor": "Sworn under a coal lamp. The light went out. The oath did not.",
+      "element": "utility"
     },
     {
       "id": "rootking",
@@ -1572,7 +1580,8 @@
         "elementalDamagePercent": 12,
         "castSpeed": 10
       },
-      "flavor": "A name the orchard does not want spoken into steel."
+      "flavor": "A name the orchard does not want spoken into steel.",
+      "element": "utility"
     },
     {
       "id": "saltedge",
@@ -1589,7 +1598,8 @@
         "attackRating": 28,
         "critChance": 3
       },
-      "flavor": "Two runes, one edge. Made for someone who would not stand still."
+      "flavor": "Two runes, one edge. Made for someone who would not stand still.",
+      "element": "physical"
     },
     {
       "id": "bellnote",
@@ -1607,7 +1617,8 @@
         "attackSpeed": 10,
         "mana": 20
       },
-      "flavor": "The note stays in the steel after you stop singing."
+      "flavor": "The note stays in the steel after you stop singing.",
+      "element": "utility"
     },
     {
       "id": "palestep",
@@ -1624,7 +1635,8 @@
         "moveSpeed": 10,
         "coldResist": 12
       },
-      "flavor": "Armor made for the stair. It is lighter on the way down."
+      "flavor": "Armor made for the stair. It is lighter on the way down.",
+      "element": "cold"
     },
     {
       "id": "maelbank",
@@ -1643,7 +1655,8 @@
         "cooldownReduction": 8,
         "life": 24
       },
-      "flavor": "A word for putting the fire back to sleep. It works better in a blade than in a prayer."
+      "flavor": "A word for putting the fire back to sleep. It works better in a blade than in a prayer.",
+      "element": "utility"
     },
     {
       "id": "emberwake",
@@ -1665,7 +1678,8 @@
           "kindle": 2
         }
       },
-      "flavor": "Two runes, and the fire is ready. Kindle comes easier after that."
+      "flavor": "Two runes, and the fire is ready. Kindle comes easier after that.",
+      "element": "fire"
     },
     {
       "id": "stillchord",
@@ -1685,7 +1699,8 @@
           "slow_hymn": 2
         }
       },
-      "flavor": "The hymn stays in the cloth. The room slows down around whoever wears it."
+      "flavor": "The hymn stays in the cloth. The room slows down around whoever wears it.",
+      "element": "cold"
     },
     {
       "id": "ashfall",
@@ -1702,7 +1717,8 @@
         "strength": 5,
         "attackRating": 30
       },
-      "flavor": "Struck once, and the ash keeps falling."
+      "flavor": "Struck once, and the ash keeps falling.",
+      "element": "physical"
     },
     {
       "id": "coalbrand",
@@ -1722,7 +1738,8 @@
         "enhancedDamage": 12,
         "critChance": 3
       },
-      "flavor": "A coal pressed into the fuller. It brands what it cuts."
+      "flavor": "A coal pressed into the fuller. It brands what it cuts.",
+      "element": "fire"
     },
     {
       "id": "ember_hymn",
@@ -1743,7 +1760,8 @@
         "castSpeed": 10,
         "mana": 14
       },
-      "flavor": "Sung over coals until the song caught."
+      "flavor": "Sung over coals until the song caught.",
+      "element": "fire"
     },
     {
       "id": "rime_edge",
@@ -1763,7 +1781,8 @@
         "critChance": 4,
         "attackSpeed": 8
       },
-      "flavor": "The edge never quite thaws."
+      "flavor": "The edge never quite thaws.",
+      "element": "cold"
     },
     {
       "id": "stormcall",
@@ -1784,7 +1803,8 @@
           10
         ]
       },
-      "flavor": "Call it once and the sky answers twice."
+      "flavor": "Call it once and the sky answers twice.",
+      "element": "lightning"
     },
     {
       "id": "longstride",
@@ -1802,7 +1822,8 @@
         "life": 18,
         "attackSpeed": 6
       },
-      "flavor": "Every stride is longer than the last."
+      "flavor": "Every stride is longer than the last.",
+      "element": "physical"
     },
     {
       "id": "briar_latch",
@@ -1819,7 +1840,8 @@
         "life": 20,
         "poisonResist": 12
       },
-      "flavor": "Latched with briar. It holds, and it bites back."
+      "flavor": "Latched with briar. It holds, and it bites back.",
+      "element": "poison"
     },
     {
       "id": "glass_bulwark",
@@ -1837,7 +1859,8 @@
         "coldResist": 10,
         "life": 14
       },
-      "flavor": "Clear as glass, and it does not break first."
+      "flavor": "Clear as glass, and it does not break first.",
+      "element": "cold"
     },
     {
       "id": "wardglass",
@@ -1854,7 +1877,8 @@
         "allResist": 6,
         "life": 18
       },
-      "flavor": "A ward set in glass. Every blow thickens it."
+      "flavor": "A ward set in glass. Every blow thickens it.",
+      "element": "utility"
     },
     {
       "id": "reed_mantle",
@@ -1872,7 +1896,8 @@
         "fireResist": 10,
         "mana": 12
       },
-      "flavor": "Woven from marsh reed. It drinks the cold and the heat."
+      "flavor": "Woven from marsh reed. It drinks the cold and the heat.",
+      "element": "utility"
     },
     {
       "id": "root_shield",
@@ -1889,7 +1914,8 @@
         "minionDamagePercent": 16,
         "defense": 20
       },
-      "flavor": "Roots remember the ones who fought beside them."
+      "flavor": "Roots remember the ones who fought beside them.",
+      "element": "utility"
     },
     {
       "id": "elder_crown",
@@ -1908,7 +1934,8 @@
         "allResist": 8,
         "defense": 30
       },
-      "flavor": "Worn by the kiln-keepers who outlived their kilns."
+      "flavor": "Worn by the kiln-keepers who outlived their kilns.",
+      "element": "utility"
     },
     {
       "id": "elder_mantle",
@@ -1926,7 +1953,8 @@
         "life": 40,
         "allResist": 10
       },
-      "flavor": "Ash from the First Kiln, pressed into cloth."
+      "flavor": "Ash from the First Kiln, pressed into cloth.",
+      "element": "utility"
     },
     {
       "id": "elder_brand",
@@ -1946,7 +1974,8 @@
         "attackSpeed": 10,
         "castSpeed": 10
       },
-      "flavor": "The brand the elders left on every blade worth keeping."
+      "flavor": "The brand the elders left on every blade worth keeping.",
+      "element": "utility"
     },
     {
       "id": "kilnheart",
@@ -1968,7 +1997,8 @@
         "castSpeed": 16,
         "life": 40
       },
-      "flavor": "Four old runes and a heart that will not cool. The kiln remembers every hand that fed it."
+      "flavor": "Four old runes and a heart that will not cool. The kiln remembers every hand that fed it.",
+      "element": "utility"
     },
     {
       "id": "ashen_vow",
@@ -1989,7 +2019,8 @@
         "allResist": 14,
         "thorns": 30
       },
-      "flavor": "Spoken once, over ash. It keeps the speaker standing when the rest of the line has fallen."
+      "flavor": "Spoken once, over ash. It keeps the speaker standing when the rest of the line has fallen.",
+      "element": "utility"
     },
     {
       "id": "last_ember",
@@ -2010,7 +2041,2251 @@
         "critChance": 8,
         "cooldownReduction": 10
       },
-      "flavor": "The last coal of the First Kiln, carried in a blade. It burns brighter the closer the end is."
+      "flavor": "The last coal of the First Kiln, carried in a blade. It burns brighter the closer the end is.",
+      "element": "utility"
+    },
+    {
+      "id": "kiln_brand",
+      "name": "Kiln Brand",
+      "runes": [
+        "cal",
+        "kern"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 18,
+        "fireDamage": [
+          8,
+          16
+        ],
+        "strength": 8,
+        "treeSkills": {
+          "brand": 1
+        }
+      },
+      "classId": "cinder_warden"
+    },
+    {
+      "id": "cinder_aegis",
+      "name": "Cinder Aegis",
+      "runes": [
+        "sol",
+        "ashr"
+      ],
+      "slots": [
+        "offhand",
+        "armor"
+      ],
+      "element": "fire",
+      "mods": {
+        "defense": 58,
+        "life": 42,
+        "fireResist": 18,
+        "fireDamagePercent": 16,
+        "treeSkills": {
+          "warden": 1
+        }
+      },
+      "classId": "cinder_warden"
+    },
+    {
+      "id": "slag_hammer",
+      "name": "Slag Hammer",
+      "runes": [
+        "an",
+        "kern",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 34,
+        "physicalDamage": [
+          8,
+          18
+        ],
+        "strength": 12,
+        "attackSpeed": 10,
+        "treeSkills": {
+          "brand": 1
+        }
+      },
+      "classId": "cinder_warden"
+    },
+    {
+      "id": "hearth_bastion",
+      "name": "Hearth Bastion",
+      "runes": [
+        "dor",
+        "oren",
+        "gar"
+      ],
+      "slots": [
+        "offhand",
+        "helm"
+      ],
+      "element": "utility",
+      "mods": {
+        "defense": 76,
+        "blockChance": 10,
+        "life": 54,
+        "allResist": 10,
+        "damageReduction": 6,
+        "treeSkills": {
+          "warden": 2
+        }
+      },
+      "classId": "cinder_warden"
+    },
+    {
+      "id": "ember_creed",
+      "name": "Ember Creed",
+      "runes": [
+        "ashr",
+        "wen",
+        "cal"
+      ],
+      "slots": [
+        "weapon",
+        "helm"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 28,
+        "fireDamage": [
+          12,
+          24
+        ],
+        "castSpeed": 12,
+        "critChance": 6,
+        "treeSkills": {
+          "ember": 2
+        }
+      },
+      "classId": "cinder_warden"
+    },
+    {
+      "id": "anvil_sovereign",
+      "name": "Anvil Sovereign",
+      "runes": [
+        "torr",
+        "kel",
+        "kern",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 62,
+        "physicalDamage": [
+          16,
+          34
+        ],
+        "strength": 22,
+        "attackSpeed": 16,
+        "lifeLeech": 5,
+        "treeSkills": {
+          "brand": 2
+        }
+      },
+      "classId": "cinder_warden",
+      "elder": true
+    },
+    {
+      "id": "furnace_mantle",
+      "name": "Furnace Mantle",
+      "runes": [
+        "bran",
+        "mor",
+        "pyrr",
+        "dor"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "utility",
+      "mods": {
+        "defense": 145,
+        "life": 110,
+        "allResist": 16,
+        "damageReduction": 10,
+        "elementalDamagePercent": 22,
+        "treeSkills": {
+          "warden": 2
+        }
+      },
+      "classId": "cinder_warden",
+      "elder": true
+    },
+    {
+      "id": "marsh_choir",
+      "name": "Marsh Choir",
+      "runes": [
+        "wen",
+        "sol"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "utility",
+      "mods": {
+        "minionDamagePercent": 26,
+        "minionLife": 24,
+        "mana": 24,
+        "energy": 6,
+        "treeSkills": {
+          "call": 1
+        }
+      },
+      "classId": "reed_caller"
+    },
+    {
+      "id": "fen_lantern",
+      "name": "Fen Lantern",
+      "runes": [
+        "niv",
+        "wen"
+      ],
+      "slots": [
+        "offhand",
+        "helm"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 18,
+        "coldDamage": [
+          4,
+          10
+        ],
+        "minionLife": 20,
+        "manaRegen": 4,
+        "treeSkills": {
+          "tide": 1
+        }
+      },
+      "classId": "reed_caller"
+    },
+    {
+      "id": "silt_shepherd",
+      "name": "Silt Shepherd",
+      "runes": [
+        "quin",
+        "oren",
+        "bri"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "utility",
+      "mods": {
+        "minionDamagePercent": 38,
+        "minionLife": 34,
+        "maxMinions": 1,
+        "castSpeed": 12,
+        "treeSkills": {
+          "bond": 2
+        }
+      },
+      "classId": "reed_caller"
+    },
+    {
+      "id": "bog_spores",
+      "name": "Bog Spores",
+      "runes": [
+        "thal",
+        "blight",
+        "sol"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 30,
+        "poisonDamage": [
+          12,
+          24
+        ],
+        "minionDamagePercent": 22,
+        "life": 40,
+        "treeSkills": {
+          "call": 2
+        }
+      },
+      "classId": "reed_caller"
+    },
+    {
+      "id": "tide_shroud",
+      "name": "Tide Shroud",
+      "runes": [
+        "rime",
+        "quin",
+        "dor"
+      ],
+      "slots": [
+        "armor",
+        "helm"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 28,
+        "defense": 68,
+        "coldResist": 20,
+        "life": 52,
+        "cooldownReduction": 8,
+        "treeSkills": {
+          "tide": 2
+        }
+      },
+      "classId": "reed_caller"
+    },
+    {
+      "id": "mire_sovereign",
+      "name": "Mire Sovereign",
+      "runes": [
+        "lume",
+        "vael",
+        "quin",
+        "oren"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "utility",
+      "mods": {
+        "allSkills": 2,
+        "minionDamagePercent": 56,
+        "minionLife": 48,
+        "maxMinions": 1,
+        "elementalDamagePercent": 24,
+        "treeSkills": {
+          "bond": 2
+        }
+      },
+      "classId": "reed_caller",
+      "elder": true
+    },
+    {
+      "id": "rot_canopy",
+      "name": "Rot Canopy",
+      "runes": [
+        "vesk",
+        "bran",
+        "blight",
+        "sol"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 44,
+        "dotDamagePercent": 24,
+        "minionLife": 42,
+        "life": 96,
+        "poisonResist": 26,
+        "treeSkills": {
+          "call": 2
+        }
+      },
+      "classId": "reed_caller",
+      "elder": true
+    },
+    {
+      "id": "thorn_bite",
+      "name": "Thorn Bite",
+      "runes": [
+        "ira",
+        "thal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 20,
+        "poisonDamage": [
+          6,
+          12
+        ],
+        "attackSpeed": 12,
+        "dexterity": 6,
+        "treeSkills": {
+          "venom": 1
+        }
+      },
+      "classId": "briar_stalker"
+    },
+    {
+      "id": "hedgerow_step",
+      "name": "Hedgerow Step",
+      "runes": [
+        "ira",
+        "fen"
+      ],
+      "slots": [
+        "armor",
+        "helm"
+      ],
+      "element": "utility",
+      "mods": {
+        "moveSpeed": 16,
+        "attackSpeed": 10,
+        "dexterity": 8,
+        "life": 34,
+        "cooldownReduction": 6,
+        "treeSkills": {
+          "hide": 1
+        }
+      },
+      "classId": "briar_stalker"
+    },
+    {
+      "id": "adder_coil",
+      "name": "Adder Coil",
+      "runes": [
+        "lys",
+        "blight",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 32,
+        "poisonDamage": [
+          14,
+          28
+        ],
+        "attackSpeed": 16,
+        "dexterity": 12,
+        "lifeOnKill": 14,
+        "treeSkills": {
+          "venom": 2
+        }
+      },
+      "classId": "briar_stalker"
+    },
+    {
+      "id": "snare_hook",
+      "name": "Snare Hook",
+      "runes": [
+        "lys",
+        "hal",
+        "an"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 36,
+        "attackSpeed": 14,
+        "dexterity": 12,
+        "moveSpeed": 10,
+        "lifeLeech": 4,
+        "treeSkills": {
+          "snare": 2
+        }
+      },
+      "classId": "briar_stalker"
+    },
+    {
+      "id": "bramble_cloak",
+      "name": "Bramble Cloak",
+      "runes": [
+        "blight",
+        "oren",
+        "ira"
+      ],
+      "slots": [
+        "armor",
+        "helm"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 28,
+        "dotDamagePercent": 18,
+        "life": 64,
+        "poisonResist": 22,
+        "moveSpeed": 12,
+        "treeSkills": {
+          "hide": 2
+        }
+      },
+      "classId": "briar_stalker"
+    },
+    {
+      "id": "nightshade_fang",
+      "name": "Nightshade Fang",
+      "runes": [
+        "vesk",
+        "syl",
+        "blight",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 48,
+        "poisonDamage": [
+          24,
+          48
+        ],
+        "dotDamagePercent": 26,
+        "attackSpeed": 22,
+        "dexterity": 20,
+        "lifeOnKill": 24,
+        "treeSkills": {
+          "venom": 2
+        }
+      },
+      "classId": "briar_stalker",
+      "elder": true
+    },
+    {
+      "id": "stalker_shroud",
+      "name": "Stalker Shroud",
+      "runes": [
+        "syl",
+        "mor",
+        "lys",
+        "oren"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "physical",
+      "mods": {
+        "defense": 128,
+        "life": 92,
+        "dexterity": 22,
+        "moveSpeed": 20,
+        "attackSpeed": 14,
+        "allResist": 14,
+        "treeSkills": {
+          "snare": 2
+        }
+      },
+      "classId": "briar_stalker",
+      "elder": true
+    },
+    {
+      "id": "brine_cut",
+      "name": "Brine Cut",
+      "runes": [
+        "an",
+        "ira"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 22,
+        "attackSpeed": 12,
+        "attackRating": 40,
+        "lifeLeech": 3,
+        "treeSkills": {
+          "edge": 1
+        }
+      },
+      "classId": "salt_reaver"
+    },
+    {
+      "id": "squall_blade",
+      "name": "Squall Blade",
+      "runes": [
+        "ryn",
+        "ira"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 18,
+        "lightningDamage": [
+          3,
+          20
+        ],
+        "attackSpeed": 14,
+        "dexterity": 6,
+        "treeSkills": {
+          "tempo": 1
+        }
+      },
+      "classId": "salt_reaver"
+    },
+    {
+      "id": "undertow_edge",
+      "name": "Undertow Edge",
+      "runes": [
+        "rime",
+        "lys",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 30,
+        "coldDamage": [
+          12,
+          24
+        ],
+        "attackSpeed": 16,
+        "critChance": 6,
+        "lifeLeech": 4,
+        "treeSkills": {
+          "edge": 2
+        }
+      },
+      "classId": "salt_reaver"
+    },
+    {
+      "id": "crimson_cadence",
+      "name": "Crimson Cadence",
+      "runes": [
+        "kern",
+        "ix",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 38,
+        "attackSpeed": 18,
+        "critChance": 8,
+        "lifeLeech": 6,
+        "life": 42,
+        "treeSkills": {
+          "vein": 2
+        }
+      },
+      "classId": "salt_reaver"
+    },
+    {
+      "id": "galeforce_plate",
+      "name": "Galeforce Plate",
+      "runes": [
+        "jolt",
+        "lys",
+        "dor"
+      ],
+      "slots": [
+        "armor",
+        "helm"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 26,
+        "defense": 66,
+        "attackSpeed": 12,
+        "moveSpeed": 14,
+        "lightningResist": 22,
+        "treeSkills": {
+          "tempo": 2
+        }
+      },
+      "classId": "salt_reaver"
+    },
+    {
+      "id": "maelstrom_reaver",
+      "name": "Maelstrom Reaver",
+      "runes": [
+        "torr",
+        "syl",
+        "kel",
+        "ix"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 66,
+        "physicalDamage": [
+          18,
+          36
+        ],
+        "attackSpeed": 22,
+        "critChance": 10,
+        "critDamage": 32,
+        "lifeLeech": 6,
+        "treeSkills": {
+          "edge": 2
+        }
+      },
+      "classId": "salt_reaver",
+      "elder": true
+    },
+    {
+      "id": "glacier_corsair",
+      "name": "Glacier Corsair",
+      "runes": [
+        "glac",
+        "syl",
+        "rime",
+        "mor"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 42,
+        "defense": 132,
+        "life": 94,
+        "attackSpeed": 16,
+        "coldResist": 28,
+        "allResist": 12,
+        "treeSkills": {
+          "vein": 2
+        }
+      },
+      "classId": "salt_reaver",
+      "elder": true
+    },
+    {
+      "id": "chime_spark",
+      "name": "Chime Spark",
+      "runes": [
+        "ryn",
+        "wen"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 20,
+        "lightningDamage": [
+          3,
+          22
+        ],
+        "castSpeed": 14,
+        "mana": 24,
+        "treeSkills": {
+          "bell": 1
+        }
+      },
+      "classId": "bell_chanter"
+    },
+    {
+      "id": "vesper_coal",
+      "name": "Vesper Coal",
+      "runes": [
+        "cal",
+        "wen"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 20,
+        "fireDamage": [
+          6,
+          14
+        ],
+        "castSpeed": 14,
+        "manaRegen": 4,
+        "treeSkills": {
+          "hymn": 1
+        }
+      },
+      "classId": "bell_chanter"
+    },
+    {
+      "id": "peal_of_thunder",
+      "name": "Peal of Thunder",
+      "runes": [
+        "jolt",
+        "quin",
+        "wen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 34,
+        "lightningDamage": [
+          6,
+          44
+        ],
+        "castSpeed": 18,
+        "cooldownReduction": 8,
+        "energy": 12,
+        "treeSkills": {
+          "bell": 2
+        }
+      },
+      "classId": "bell_chanter"
+    },
+    {
+      "id": "sanctuary_bell",
+      "name": "Sanctuary Bell",
+      "runes": [
+        "quin",
+        "dor",
+        "gar"
+      ],
+      "slots": [
+        "offhand",
+        "helm"
+      ],
+      "element": "utility",
+      "mods": {
+        "defense": 64,
+        "allResist": 12,
+        "castSpeed": 14,
+        "cooldownReduction": 10,
+        "mana": 44,
+        "treeSkills": {
+          "keep": 2
+        }
+      },
+      "classId": "bell_chanter"
+    },
+    {
+      "id": "frost_canticle",
+      "name": "Frost Canticle",
+      "runes": [
+        "rime",
+        "quin",
+        "niv"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 32,
+        "coldDamage": [
+          14,
+          28
+        ],
+        "castSpeed": 16,
+        "manaRegen": 6,
+        "coldResist": 18,
+        "treeSkills": {
+          "hymn": 2
+        }
+      },
+      "classId": "bell_chanter"
+    },
+    {
+      "id": "tempest_carillon",
+      "name": "Tempest Carillon",
+      "runes": [
+        "volt",
+        "lume",
+        "jolt",
+        "quin"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 48,
+        "lightningDamage": [
+          12,
+          78
+        ],
+        "castSpeed": 24,
+        "critChance": 10,
+        "cooldownReduction": 12,
+        "energy": 22,
+        "treeSkills": {
+          "bell": 2
+        }
+      },
+      "classId": "bell_chanter",
+      "elder": true
+    },
+    {
+      "id": "pyre_vestment",
+      "name": "Pyre Vestment",
+      "runes": [
+        "pyrr",
+        "lume",
+        "ashr",
+        "mor"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 44,
+        "defense": 124,
+        "life": 88,
+        "castSpeed": 18,
+        "fireResist": 28,
+        "allResist": 12,
+        "treeSkills": {
+          "hymn": 2
+        }
+      },
+      "classId": "bell_chanter",
+      "elder": true
+    },
+    {
+      "id": "hearth_spark",
+      "name": "Hearth Spark",
+      "runes": [
+        "cal",
+        "sol"
+      ],
+      "slots": [
+        "helm",
+        "offhand"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 16,
+        "life": 28,
+        "fireResist": 16,
+        "manaRegen": 3
+      }
+    },
+    {
+      "id": "cinder_kiss",
+      "name": "Cinder Kiss",
+      "runes": [
+        "cal",
+        "ira"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 18,
+        "fireDamage": [
+          5,
+          11
+        ],
+        "attackSpeed": 12,
+        "critChance": 4
+      }
+    },
+    {
+      "id": "ash_mantle",
+      "name": "Ash Mantle",
+      "runes": [
+        "ashr",
+        "dor"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 22,
+        "defense": 56,
+        "fireResist": 20,
+        "life": 44
+      }
+    },
+    {
+      "id": "slag_crown",
+      "name": "Slag Crown",
+      "runes": [
+        "ashr",
+        "kern"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 22,
+        "strength": 10,
+        "fireResist": 18,
+        "critChance": 5
+      }
+    },
+    {
+      "id": "pyre_fang",
+      "name": "Pyre Fang",
+      "runes": [
+        "pyrr",
+        "ost"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 32,
+        "fireDamage": [
+          18,
+          36
+        ],
+        "critChance": 8,
+        "critDamage": 24
+      },
+      "elder": true
+    },
+    {
+      "id": "kiln_lash",
+      "name": "Kiln Lash",
+      "runes": [
+        "cal",
+        "fen",
+        "ashr"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 30,
+        "fireDamage": [
+          12,
+          24
+        ],
+        "attackSpeed": 16,
+        "castSpeed": 12
+      }
+    },
+    {
+      "id": "char_wall",
+      "name": "Char Wall",
+      "runes": [
+        "ashr",
+        "dor",
+        "oren"
+      ],
+      "slots": [
+        "offhand",
+        "armor"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 26,
+        "defense": 78,
+        "life": 58,
+        "fireResist": 24,
+        "blockChance": 8
+      }
+    },
+    {
+      "id": "sunforge",
+      "name": "Sunforge",
+      "runes": [
+        "ashr",
+        "hal",
+        "ix"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 32,
+        "enhancedDamage": 28,
+        "critChance": 8,
+        "lifeLeech": 4
+      }
+    },
+    {
+      "id": "ember_diadem",
+      "name": "Ember Diadem",
+      "runes": [
+        "ashr",
+        "quin",
+        "gar"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 28,
+        "castSpeed": 14,
+        "mana": 38,
+        "fireResist": 22,
+        "cooldownReduction": 8
+      }
+    },
+    {
+      "id": "cinder_warden_oath",
+      "name": "Brazier Oath",
+      "runes": [
+        "pyrr",
+        "ashr",
+        "cal"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 38,
+        "fireDamage": [
+          20,
+          42
+        ],
+        "elementalPenetration": 10,
+        "castSpeed": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "inferno_choir",
+      "name": "Inferno Choir",
+      "runes": [
+        "pyrr",
+        "ost",
+        "ashr",
+        "quin"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 48,
+        "fireDamage": [
+          26,
+          54
+        ],
+        "castSpeed": 20,
+        "critChance": 10,
+        "elementalPenetration": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "caldera_plate",
+      "name": "Caldera Plate",
+      "runes": [
+        "pyrr",
+        "mor",
+        "oren",
+        "gar"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "fire",
+      "mods": {
+        "fireDamagePercent": 40,
+        "defense": 140,
+        "life": 104,
+        "fireResist": 32,
+        "allResist": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "ashen_pyre",
+      "name": "Ashen Pyre",
+      "runes": [
+        "vael",
+        "pyrr",
+        "kel",
+        "ashr"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "fire",
+      "mods": {
+        "allSkills": 2,
+        "fireDamagePercent": 46,
+        "fireDamage": [
+          22,
+          48
+        ],
+        "enhancedDamage": 38,
+        "attackSpeed": 16,
+        "castSpeed": 16
+      },
+      "elder": true
+    },
+    {
+      "id": "hoarfrost",
+      "name": "Hoarfrost",
+      "runes": [
+        "niv",
+        "an"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 18,
+        "coldDamage": [
+          5,
+          11
+        ],
+        "attackSpeed": 10,
+        "attackRating": 32
+      }
+    },
+    {
+      "id": "winter_cap",
+      "name": "Winter Cap",
+      "runes": [
+        "niv",
+        "dor"
+      ],
+      "slots": [
+        "helm",
+        "offhand"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 16,
+        "defense": 38,
+        "coldResist": 18,
+        "life": 26
+      }
+    },
+    {
+      "id": "rime_cloak",
+      "name": "Rime Cloak",
+      "runes": [
+        "rime",
+        "sol"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 22,
+        "defense": 58,
+        "life": 48,
+        "coldResist": 22
+      }
+    },
+    {
+      "id": "glacial_edge",
+      "name": "Glacial Edge",
+      "runes": [
+        "glac",
+        "kel"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 32,
+        "coldDamage": [
+          16,
+          34
+        ],
+        "enhancedDamage": 26,
+        "critChance": 6
+      },
+      "elder": true
+    },
+    {
+      "id": "sleet_lance",
+      "name": "Sleet Lance",
+      "runes": [
+        "niv",
+        "rime",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 30,
+        "coldDamage": [
+          14,
+          28
+        ],
+        "attackSpeed": 16,
+        "castSpeed": 12
+      }
+    },
+    {
+      "id": "frost_bulwark",
+      "name": "Frost Bulwark",
+      "runes": [
+        "rime",
+        "dor",
+        "oren"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 26,
+        "defense": 82,
+        "blockChance": 10,
+        "coldResist": 24,
+        "life": 54
+      }
+    },
+    {
+      "id": "icebound_crown",
+      "name": "Icebound Crown",
+      "runes": [
+        "rime",
+        "quin",
+        "gar"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 28,
+        "castSpeed": 14,
+        "mana": 40,
+        "coldResist": 24,
+        "cooldownReduction": 8
+      }
+    },
+    {
+      "id": "permafrost",
+      "name": "Permafrost",
+      "runes": [
+        "glac",
+        "rime",
+        "niv"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 38,
+        "coldDamage": [
+          18,
+          38
+        ],
+        "elementalPenetration": 10,
+        "castSpeed": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "winter_sovereign",
+      "name": "Winter Sovereign",
+      "runes": [
+        "glac",
+        "lume",
+        "rime",
+        "quin"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 48,
+        "coldDamage": [
+          24,
+          50
+        ],
+        "castSpeed": 22,
+        "cooldownReduction": 12,
+        "elementalPenetration": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "tundra_bastion",
+      "name": "Tundra Bastion",
+      "runes": [
+        "glac",
+        "bran",
+        "mor",
+        "oren"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "cold",
+      "mods": {
+        "coldDamagePercent": 40,
+        "defense": 148,
+        "life": 112,
+        "coldResist": 32,
+        "allResist": 14,
+        "damageReduction": 8
+      },
+      "elder": true
+    },
+    {
+      "id": "rime_requiem",
+      "name": "Rime Requiem",
+      "runes": [
+        "vael",
+        "glac",
+        "kel",
+        "rime"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "cold",
+      "mods": {
+        "allSkills": 2,
+        "coldDamagePercent": 46,
+        "coldDamage": [
+          22,
+          46
+        ],
+        "critChance": 9,
+        "attackSpeed": 16,
+        "castSpeed": 16
+      },
+      "elder": true
+    },
+    {
+      "id": "spark_needle",
+      "name": "Spark Needle",
+      "runes": [
+        "ryn",
+        "an"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 18,
+        "lightningDamage": [
+          2,
+          18
+        ],
+        "attackSpeed": 12,
+        "critChance": 4
+      }
+    },
+    {
+      "id": "static_visor",
+      "name": "Static Visor",
+      "runes": [
+        "ryn",
+        "dor"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 16,
+        "defense": 36,
+        "lightningResist": 18,
+        "castSpeed": 10
+      }
+    },
+    {
+      "id": "arc_buckler",
+      "name": "Arc Buckler",
+      "runes": [
+        "ryn",
+        "sol"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 16,
+        "defense": 42,
+        "blockChance": 7,
+        "lightningResist": 18
+      }
+    },
+    {
+      "id": "volt_weave",
+      "name": "Volt Weave",
+      "runes": [
+        "jolt",
+        "fen"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 24,
+        "attackSpeed": 12,
+        "castSpeed": 12,
+        "moveSpeed": 12,
+        "lightningResist": 20
+      }
+    },
+    {
+      "id": "storm_diadem",
+      "name": "Storm Diadem",
+      "runes": [
+        "jolt",
+        "quin"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 24,
+        "castSpeed": 14,
+        "mana": 34,
+        "cooldownReduction": 8
+      }
+    },
+    {
+      "id": "fulgur_edge",
+      "name": "Fulgur Edge",
+      "runes": [
+        "volt",
+        "ost"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 34,
+        "lightningDamage": [
+          8,
+          56
+        ],
+        "critChance": 9,
+        "critDamage": 24
+      },
+      "elder": true
+    },
+    {
+      "id": "thunder_lash",
+      "name": "Thunder Lash",
+      "runes": [
+        "ryn",
+        "jolt",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 30,
+        "lightningDamage": [
+          6,
+          46
+        ],
+        "attackSpeed": 18,
+        "castSpeed": 14
+      }
+    },
+    {
+      "id": "coil_aegis",
+      "name": "Coil Aegis",
+      "runes": [
+        "jolt",
+        "dor",
+        "gar"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 26,
+        "defense": 76,
+        "blockChance": 9,
+        "lightningResist": 26,
+        "allResist": 8
+      }
+    },
+    {
+      "id": "arc_conductor",
+      "name": "Arc Conductor",
+      "runes": [
+        "jolt",
+        "ix",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 32,
+        "enhancedDamage": 26,
+        "critChance": 8,
+        "attackSpeed": 14
+      }
+    },
+    {
+      "id": "sky_mantle",
+      "name": "Sky Mantle",
+      "runes": [
+        "jolt",
+        "oren",
+        "gar"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 28,
+        "defense": 80,
+        "life": 62,
+        "moveSpeed": 14,
+        "lightningResist": 24
+      }
+    },
+    {
+      "id": "lightning_spire",
+      "name": "Lightning Spire",
+      "runes": [
+        "volt",
+        "jolt",
+        "ryn"
+      ],
+      "slots": [
+        "weapon",
+        "offhand"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 38,
+        "lightningDamage": [
+          10,
+          66
+        ],
+        "elementalPenetration": 10,
+        "castSpeed": 16
+      },
+      "elder": true
+    },
+    {
+      "id": "thunder_sovereign",
+      "name": "Thunder Sovereign",
+      "runes": [
+        "volt",
+        "kel",
+        "jolt",
+        "ix"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 48,
+        "lightningDamage": [
+          12,
+          82
+        ],
+        "attackSpeed": 22,
+        "critChance": 10,
+        "critDamage": 28
+      },
+      "elder": true
+    },
+    {
+      "id": "stormguard_plate",
+      "name": "Stormguard Plate",
+      "runes": [
+        "volt",
+        "mor",
+        "jolt",
+        "dor"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 40,
+        "defense": 138,
+        "life": 98,
+        "lightningResist": 34,
+        "allResist": 14,
+        "cooldownReduction": 10
+      },
+      "elder": true
+    },
+    {
+      "id": "fulmination",
+      "name": "Fulmination",
+      "runes": [
+        "vael",
+        "volt",
+        "lume",
+        "jolt"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "lightning",
+      "mods": {
+        "allSkills": 2,
+        "lightningDamagePercent": 46,
+        "lightningDamage": [
+          10,
+          74
+        ],
+        "castSpeed": 22,
+        "cooldownReduction": 12,
+        "elementalPenetration": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "tempest_shroud",
+      "name": "Tempest Shroud",
+      "runes": [
+        "volt",
+        "syl",
+        "mor",
+        "fen"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "lightning",
+      "mods": {
+        "lightningDamagePercent": 42,
+        "defense": 126,
+        "life": 90,
+        "attackSpeed": 18,
+        "moveSpeed": 20,
+        "lightningResist": 30
+      },
+      "elder": true
+    },
+    {
+      "id": "mire_fang",
+      "name": "Mire Fang",
+      "runes": [
+        "thal",
+        "an"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 18,
+        "poisonDamage": [
+          6,
+          12
+        ],
+        "attackSpeed": 12,
+        "lifeOnKill": 8
+      }
+    },
+    {
+      "id": "rot_mask",
+      "name": "Rot Mask",
+      "runes": [
+        "thal",
+        "sol"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 16,
+        "life": 32,
+        "poisonResist": 18,
+        "lifeRegen": 4
+      }
+    },
+    {
+      "id": "venom_targe",
+      "name": "Venom Targe",
+      "runes": [
+        "thal",
+        "dor"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 16,
+        "defense": 44,
+        "blockChance": 7,
+        "poisonResist": 20
+      }
+    },
+    {
+      "id": "blight_coat",
+      "name": "Blight Coat",
+      "runes": [
+        "blight",
+        "sol"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 24,
+        "dotDamagePercent": 14,
+        "life": 54,
+        "poisonResist": 24,
+        "moveSpeed": 10
+      }
+    },
+    {
+      "id": "plague_needle",
+      "name": "Plague Needle",
+      "runes": [
+        "thal",
+        "blight",
+        "ira"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 30,
+        "poisonDamage": [
+          14,
+          28
+        ],
+        "attackSpeed": 16,
+        "dexterity": 10,
+        "lifeOnKill": 14
+      }
+    },
+    {
+      "id": "septic_ward",
+      "name": "Septic Ward",
+      "runes": [
+        "blight",
+        "dor",
+        "sol"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 26,
+        "defense": 76,
+        "life": 58,
+        "poisonResist": 26,
+        "blockChance": 8
+      }
+    },
+    {
+      "id": "spores_crown",
+      "name": "Spore Crown",
+      "runes": [
+        "blight",
+        "oren",
+        "gar"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 28,
+        "dotDamagePercent": 18,
+        "life": 60,
+        "poisonResist": 24,
+        "lifeRegen": 6
+      }
+    },
+    {
+      "id": "bile_edge",
+      "name": "Bile Edge",
+      "runes": [
+        "blight",
+        "hal",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 32,
+        "poisonDamage": [
+          16,
+          32
+        ],
+        "enhancedDamage": 24,
+        "attackSpeed": 16,
+        "lifeLeech": 4
+      }
+    },
+    {
+      "id": "miasma_shroud",
+      "name": "Miasma Shroud",
+      "runes": [
+        "vesk",
+        "blight",
+        "thal"
+      ],
+      "slots": [
+        "armor",
+        "helm"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 38,
+        "dotDamagePercent": 22,
+        "life": 78,
+        "poisonResist": 28,
+        "moveSpeed": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "viper_fang",
+      "name": "Viper Fang",
+      "runes": [
+        "vesk",
+        "syl",
+        "ira"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 38,
+        "poisonDamage": [
+          20,
+          42
+        ],
+        "attackSpeed": 18,
+        "dexterity": 16,
+        "lifeOnKill": 18
+      },
+      "elder": true
+    },
+    {
+      "id": "plague_sovereign",
+      "name": "Plague Sovereign",
+      "runes": [
+        "vesk",
+        "vael",
+        "blight",
+        "lys"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "allSkills": 2,
+        "poisonDamagePercent": 48,
+        "poisonDamage": [
+          24,
+          50
+        ],
+        "dotDamagePercent": 24,
+        "attackSpeed": 20,
+        "dexterity": 18
+      },
+      "elder": true
+    },
+    {
+      "id": "pestilent_plate",
+      "name": "Pestilent Plate",
+      "runes": [
+        "vesk",
+        "mor",
+        "oren",
+        "blight"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 42,
+        "dotDamagePercent": 22,
+        "defense": 136,
+        "life": 108,
+        "poisonResist": 34,
+        "allResist": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "venom_requiem",
+      "name": "Venom Requiem",
+      "runes": [
+        "vesk",
+        "kel",
+        "blight",
+        "fen"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "mods": {
+        "poisonDamagePercent": 46,
+        "poisonDamage": [
+          24,
+          48
+        ],
+        "enhancedDamage": 36,
+        "attackSpeed": 22,
+        "lifeLeech": 5,
+        "moveSpeed": 14
+      },
+      "elder": true
+    },
+    {
+      "id": "iron_vow",
+      "name": "Iron Vow",
+      "runes": [
+        "an",
+        "sol"
+      ],
+      "slots": [
+        "armor",
+        "offhand"
+      ],
+      "element": "physical",
+      "mods": {
+        "defense": 48,
+        "life": 36,
+        "strength": 6,
+        "damageReduction": 5
+      }
+    },
+    {
+      "id": "quarry_maul",
+      "name": "Quarry Maul",
+      "runes": [
+        "kern",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 34,
+        "physicalDamage": [
+          8,
+          16
+        ],
+        "strength": 10,
+        "attackRating": 48
+      }
+    },
+    {
+      "id": "reaver_crest",
+      "name": "Reaver Crest",
+      "runes": [
+        "kern",
+        "ix"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 22,
+        "strength": 10,
+        "critChance": 6,
+        "lifeLeech": 4,
+        "defense": 48
+      }
+    },
+    {
+      "id": "steel_rend",
+      "name": "Steel Rend",
+      "runes": [
+        "an",
+        "hal",
+        "ix"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 40,
+        "physicalDamage": [
+          10,
+          20
+        ],
+        "critChance": 7,
+        "lifeLeech": 5,
+        "attackSpeed": 12
+      }
+    },
+    {
+      "id": "bastion_plate",
+      "name": "Bastion Plate",
+      "runes": [
+        "kern",
+        "dor",
+        "oren"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "physical",
+      "mods": {
+        "defense": 104,
+        "life": 74,
+        "strength": 12,
+        "physicalDamageReduction": 8,
+        "thorns": 24
+      }
+    },
+    {
+      "id": "vanguard_targe",
+      "name": "Vanguard Targe",
+      "runes": [
+        "kern",
+        "dor",
+        "hal"
+      ],
+      "slots": [
+        "offhand"
+      ],
+      "element": "physical",
+      "mods": {
+        "defense": 88,
+        "blockChance": 12,
+        "enhancedDamage": 20,
+        "life": 56,
+        "strength": 10
+      }
+    },
+    {
+      "id": "warlord_helm",
+      "name": "Warlord Helm",
+      "runes": [
+        "torr",
+        "kern",
+        "dor"
+      ],
+      "slots": [
+        "helm"
+      ],
+      "element": "physical",
+      "mods": {
+        "defense": 96,
+        "strength": 18,
+        "enhancedDamage": 26,
+        "life": 74,
+        "critChance": 6
+      },
+      "elder": true
+    },
+    {
+      "id": "executioner",
+      "name": "Executioner",
+      "runes": [
+        "torr",
+        "kel",
+        "ix"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "enhancedDamage": 54,
+        "physicalDamage": [
+          14,
+          28
+        ],
+        "critChance": 9,
+        "critDamage": 26,
+        "lifeLeech": 5
+      },
+      "elder": true
+    },
+    {
+      "id": "titan_breaker",
+      "name": "Titan Breaker",
+      "runes": [
+        "vael",
+        "torr",
+        "kel",
+        "hal"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "mods": {
+        "allSkills": 2,
+        "enhancedDamage": 72,
+        "physicalDamage": [
+          20,
+          42
+        ],
+        "strength": 22,
+        "attackSpeed": 18,
+        "critChance": 9,
+        "lifeLeech": 6
+      },
+      "elder": true
+    },
+    {
+      "id": "juggernaut",
+      "name": "Juggernaut",
+      "runes": [
+        "torr",
+        "bran",
+        "mor",
+        "dor"
+      ],
+      "slots": [
+        "armor"
+      ],
+      "element": "physical",
+      "mods": {
+        "defense": 164,
+        "life": 124,
+        "strength": 20,
+        "damageReduction": 12,
+        "allResist": 14,
+        "thorns": 42
+      },
+      "elder": true
     }
   ],
   "hirelings": [

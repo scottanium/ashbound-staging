@@ -113,5 +113,16 @@
     ],
     "liftOnExitSeen": true,
     "liftIfPassed": true
+  },
+  "sidePointer": {
+    "enabled": true,
+    "about": "TTPC-318 N-SeparateSideQuestIndicatorAndMainQuestPointerFix (Scott t2231u): side quests get their own pointer (edge arrow, ground beacon, minimap mark) in a cool teal / silver-blue, separate from the gold main story pointer. While a side quest's kill objective is not done it points at the nearest quest foe (the named bounty for named bounties); once done (kills >= need) it points to the way back to town, and in the NPC's town to the turn-in NPC. The gold main pointer always follows the main story quest.",
+    "color": "#6fe3e0",
+    "stroke": "#0b2f33",
+    "label": "#e3fbff",
+    "labelBorder": "rgba(111,227,224,.75)",
+    "labelBg": "rgba(8,30,34,.88)",
+    "beacon": "111,227,224",
+    "prefix": "Side"
   }
 }

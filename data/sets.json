@@ -1010,6 +1010,8 @@
   },
   "bonusPower": {
     "enabled": true,
+    "lifePctFull": true,
+    "lifePctFullAbout": "TTPC-317 N-SetBonusMaxLifeScalingBug (Scott t2224u): set bonus % max life (lifePct) is not cut by bonusPower.mul, so it shows and applies the number defined in the set bonuses (Ashmarch Sentinel +2.5% at 2 pieces, +1.2% at 6). Set false to restore the old x mul.",
     "mul": 0.25,
     "mulAbout": "v87h: was 1.0. At 1.0 every bonus stat scaled like a full gear line and awakened (x4) on top, so a full awakened set was worth about 2x the best non-set Mythical gear at L40-50 (line value) and 2-8x on the hero sheet (v87h-notes/SETS.md). 0.25 puts a natural Fabled full set at about 1.25x the best of 9 Mythical rolls for the same slots, and a Forge-ranked Mythical set about 1.4x. Raise it to make sets stronger.",
     "bestPieces": true,

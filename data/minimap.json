@@ -1,6 +1,8 @@
 {
   "about": "v91j mini map rework (Scott, Dec 10 2026: hard to read, still the old pixel art). Everything the mini map and the Journal > Map draw reads from here: colours, sizes, marker shapes. js/ab-minimap.js draws it as smooth vector art at devicePixelRatio (no tile blocks, no upscaled pixels). Set enabled false to get the old pixel mini map back. Sizes are CSS px (radius for markers). Colours are any CSS colour.",
   "enabled": true,
+  "hideProps": ["kiln"],
+  "hidePropsAbout": "TTPC-317 N-RemoveHoodedLampMinimapIcon (Scott t2237u): these prop kinds draw no minimap / full-map icon. kiln = the town kilns (Public Kiln, Stilts Kiln, Hooded Lamp in Vesper Orchard, Ashgate Rift Kiln decor).",
   "maxDpr": 3,
   "phoneSize": {
     "about": "Mini map box on phone landscape (max-height 430px). Was 92 x 72; a little bigger so the new markers read at a glance. Top-right corner, same anchor as before.",

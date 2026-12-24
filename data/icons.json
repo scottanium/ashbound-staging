@@ -462,7 +462,7 @@
       "j": "#2fd6c0"
     },
     "epic": {
-      "j": "#ff9a3c"
+      "j": "#4d7cff"
     },
     "legendary": {
       "j": "#ff66d4",
@@ -527,11 +527,11 @@
       "img": 2
     },
     "epic": {
-      "border": "#ff9a3c",
-      "glow": "#ffb060",
+      "border": "#4d7cff",
+      "glow": "#7a9bff",
       "blur": 11,
       "spread": 0,
-      "bg": "rgba(255, 154, 60, 0.22)",
+      "bg": "rgba(77, 124, 255, 0.22)",
       "img": 3
     },
     "legendary": {

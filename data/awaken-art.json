@@ -805,6 +805,198 @@
   },
   "ashen_unbroken_stride": {
    "0": "assets/awaken/ashen_unbroken_stride-awake-0.png"
+  },
+  "ember_tine": {
+   "0": "assets/awaken/ember_tine-awake-0.webp"
+  },
+  "marsh_thorn": {
+   "0": "assets/awaken/marsh_thorn-awake-0.webp"
+  },
+  "brine_crook": {
+   "0": "assets/awaken/brine_crook-awake-0.webp"
+  },
+  "kiln_apron": {
+   "0": "assets/awaken/kiln_apron-awake-0.webp"
+  },
+  "wayfarer_loop": {
+   "0": "assets/awaken/wayfarer_loop-awake-0.webp"
+  },
+  "ashen_ashglass_spire": {
+   "0": "assets/awaken/ashen_ashglass_spire-awake-0.webp"
+  },
+  "ashen_cantor_codex": {
+   "0": "assets/awaken/ashen_cantor_codex-awake-0.webp"
+  },
+  "ashen_choirglass_orb": {
+   "0": "assets/awaken/ashen_choirglass_orb-awake-0.webp"
+  },
+  "ashen_chorus_aegis": {
+   "0": "assets/awaken/ashen_chorus_aegis-awake-0.webp"
+  },
+  "ashen_chorus_twig": {
+   "0": "assets/awaken/ashen_chorus_twig-awake-0.webp"
+  },
+  "ashen_cinder_refrain": {
+   "0": "assets/awaken/ashen_cinder_refrain-awake-0.webp"
+  },
+  "ashen_ember_stylus": {
+   "0": "assets/awaken/ashen_ember_stylus-awake-0.webp"
+  },
+  "ashen_emberglass_buckler": {
+   "0": "assets/awaken/ashen_emberglass_buckler-awake-0.webp"
+  },
+  "ashen_kiln_echo_crown": {
+   "0": "assets/awaken/ashen_kiln_echo_crown-awake-0.webp"
+  },
+  "ashen_peal_baton": {
+   "0": "assets/awaken/ashen_peal_baton-awake-0.webp"
+  },
+  "ashen_pyre_reed": {
+   "0": "assets/awaken/ashen_pyre_reed-awake-0.webp"
+  },
+  "ashen_rime_spindle": {
+   "0": "assets/awaken/ashen_rime_spindle-awake-0.webp"
+  },
+  "ashen_saltkiln_bulwark": {
+   "0": "assets/awaken/ashen_saltkiln_bulwark-awake-0.webp"
+  },
+  "ashen_slagheart_torc": {
+   "0": "assets/awaken/ashen_slagheart_torc-awake-0.webp"
+  },
+  "ashglass_spire": {
+   "0": "assets/awaken/ashglass_spire-awake-0.webp"
+  },
+  "cantor_codex": {
+   "0": "assets/awaken/cantor_codex-awake-0.webp"
+  },
+  "choirglass_orb": {
+   "0": "assets/awaken/choirglass_orb-awake-0.webp"
+  },
+  "chorus_aegis": {
+   "0": "assets/awaken/chorus_aegis-awake-0.webp"
+  },
+  "chorus_twig": {
+   "0": "assets/awaken/chorus_twig-awake-0.webp"
+  },
+  "cinder_refrain": {
+   "0": "assets/awaken/cinder_refrain-awake-0.webp"
+  },
+  "clinker_mitts": {
+   "0": "assets/awaken/clinker_mitts-awake-0.webp"
+  },
+  "coalcaller_staff": {
+   "0": "assets/awaken/coalcaller_staff-awake-0.webp"
+  },
+  "ember_stylus": {
+   "0": "assets/awaken/ember_stylus-awake-0.webp"
+  },
+  "emberglass_buckler": {
+   "0": "assets/awaken/emberglass_buckler-awake-0.webp"
+  },
+  "kiln_echo_crown": {
+   "0": "assets/awaken/kiln_echo_crown-awake-0.webp"
+  },
+  "kindlers_hood": {
+   "0": "assets/awaken/kindlers_hood-awake-0.webp"
+  },
+  "peal_baton": {
+   "0": "assets/awaken/peal_baton-awake-0.webp"
+  },
+  "pyre_reed": {
+   "0": "assets/awaken/pyre_reed-awake-0.webp"
+  },
+  "rime_spindle": {
+   "0": "assets/awaken/rime_spindle-awake-0.webp"
+  },
+  "saltkiln_bulwark": {
+   "0": "assets/awaken/saltkiln_bulwark-awake-0.webp"
+  },
+  "slagheart_torc": {
+   "0": "assets/awaken/slagheart_torc-awake-0.webp"
+  },
+  "bellows_maul": {
+   "0": "assets/awaken/bellows_maul-awake-0.webp"
+  },
+  "black_glass_pendant": {
+   "0": "assets/awaken/black_glass_pendant-awake-0.webp"
+  },
+  "bronze_hush": {
+   "0": "assets/awaken/bronze_hush-awake-0.webp"
+  },
+  "chorus_cord": {
+   "0": "assets/awaken/chorus_cord-awake-0.webp"
+  },
+  "dusk_knife": {
+   "0": "assets/awaken/dusk_knife-awake-0.webp"
+  },
+  "hymn_board": {
+   "0": "assets/awaken/hymn_board-awake-0.webp"
+  },
+  "keepers_loop": {
+   "0": "assets/awaken/keepers_loop-awake-0.webp"
+  },
+  "kindling_heart": {
+   "0": "assets/awaken/kindling_heart-awake-0.webp"
+  },
+  "tempo_wraps": {
+   "0": "assets/awaken/tempo_wraps-awake-0.webp"
+  },
+  "vein_belt": {
+   "0": "assets/awaken/vein_belt-awake-0.webp"
+  },
+  "ashen_bellglass_orb": {
+   "0": "assets/awaken/ashen_bellglass_orb-awake-0.webp"
+  },
+  "ashen_cinder_folio": {
+   "0": "assets/awaken/ashen_cinder_folio-awake-0.webp"
+  },
+  "ashen_cinder_notch": {
+   "0": "assets/awaken/ashen_cinder_notch-awake-0.webp"
+  },
+  "ashen_ember_edge": {
+   "0": "assets/awaken/ashen_ember_edge-awake-0.webp"
+  },
+  "ashen_kiln_conductor": {
+   "0": "assets/awaken/ashen_kiln_conductor-awake-0.webp"
+  },
+  "ashen_kiln_crozier": {
+   "0": "assets/awaken/ashen_kiln_crozier-awake-0.webp"
+  },
+  "ashen_slag_needle": {
+   "0": "assets/awaken/ashen_slag_needle-awake-0.webp"
+  },
+  "deferred_coil": {
+   "0": "assets/awaken/deferred_coil-awake-0.webp"
+  },
+  "echo_palms": {
+   "0": "assets/awaken/echo_palms-awake-0.webp"
+  },
+  "feintboard": {
+   "0": "assets/awaken/feintboard-awake-0.webp"
+  },
+  "firstblow_targe": {
+   "0": "assets/awaken/firstblow_targe-awake-0.webp"
+  },
+  "graven_debt": {
+   "0": "assets/awaken/graven_debt-awake-0.webp"
+  },
+  "mereheart": {
+   "0": "assets/awaken/mereheart-awake-0.webp"
+  },
+  "open_palms": {
+   "0": "assets/awaken/open_palms-awake-0.webp"
+  },
+  "splitreed": {
+   "0": "assets/awaken/splitreed-awake-0.webp"
+  },
+  "standing_tower": {
+   "0": "assets/awaken/standing_tower-awake-0.webp"
+  },
+  "sunderwrists": {
+   "0": "assets/awaken/sunderwrists-awake-0.webp"
+  },
+  "wakers_wraps": {
+   "0": "assets/awaken/wakers_wraps-awake-0.webp"
   }
  },
  "ashenUseOriginal": false,

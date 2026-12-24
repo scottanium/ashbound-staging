@@ -160,7 +160,15 @@
       ],
       "skillDamageMul": 1.62,
       "weaponStat": "dexterity",
-      "weaponStatToDamage": 0.008
+      "weaponStatToDamage": 0.008,
+      "dualWield": {
+        "enabled": true,
+        "kinds": [
+          "dagger",
+          "sword"
+        ],
+        "attackSpeedPct": 15
+      }
     },
     {
       "id": "salt_reaver",

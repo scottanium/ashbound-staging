@@ -1548,8 +1548,8 @@
     "name": "Mael the Unbanked",
     "shape": "tyrant",
     "boss": true,
-    "hp": 8463,
-    "hpLvl": 60,
+    "hp": 11200,
+    "hpLvl": 240,
     "dmg": [
       32,
       48
@@ -1564,9 +1564,9 @@
     "range": 1.4,
     "resist": {
       "fire": 40,
-      "cold": 12,
-      "lightning": 12,
-      "poison": 12
+      "cold": 25,
+      "lightning": 25,
+      "poison": 30
     },
     "color": "#b81d3a",
     "accent": "#ffcc40"

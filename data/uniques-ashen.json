@@ -53,7 +53,9 @@
     ],
     "outlierNote": "Ashen Mythical signature, capstone, and Last Watch absorb are trimmed so each of the five outliers stays within ~15% of its slot's next-best Ashen Mythical. Ordinary mods still use the full ashen scale. Campaign (non-Ashen) uniques are not trimmed and cap at Fabled.",
     "campaignTarget": "Original uniques cap at Fabled and are tuned for the campaign. The light 4% boss heal cap only stops on-hit heals and life steal from fully cancelling incoming damage. There is no Mael-difficulty floor for a unique kit: Mael is paced separately against level-appropriate Elite gear.",
-    "endgameTarget": "Ashen L50 uniques can be Mythical and are stronger (x1.15–x2.00 by original qlvl) for rifts and later First Kiln / White Ash Mael. The same heal cap applies so they can still be threatened. Outlier signatures stay within ~15% of the slot's next-best Ashen."
+    "endgameTarget": "Ashen L50 uniques can be Mythical and are stronger (x1.15–x2.00 by original qlvl) for rifts and later First Kiln / White Ash Mael. The same heal cap applies so they can still be threatened. Outlier signatures stay within ~15% of the slot's next-best Ashen.",
+    "requireMythicalCeiling": true,
+    "requireMythicalCeilingAbout": "TTPC-318 (Scott t2254u): Ashen uniques only drop where Mythical drops are allowed (drop ceiling Mythical: White Ash rifts, raid, side areas, White Ash Act 4 Mael). Never in Normal or Kindled, where they would be downgraded to Legendary."
   },
   "uniques": [
     {
@@ -1788,7 +1790,7 @@
           10,
           24
         ],
-        "critChance": 10,
+        "poisonDamagePercent": 30,
         "attackSpeed": 17
       },
       "ranges": {
@@ -1806,13 +1808,13 @@
             28
           ]
         ],
-        "critChance": [
-          8,
-          12
-        ],
         "attackSpeed": [
           14,
           20
+        ],
+        "poisonDamagePercent": [
+          26,
+          34
         ]
       },
       "flavor": "Used on fruit that should not have been red. The edge still smells sweet and wrong.",
@@ -1845,7 +1847,8 @@
         "hpPct": 30,
         "damage": 37,
         "element": "poison"
-      }
+      },
+      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage."
     },
     {
       "id": "ashen_branded_saber",

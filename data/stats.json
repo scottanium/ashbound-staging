@@ -14,7 +14,7 @@
     "level": "Level",
     "xp": "Experience",
     "pointsLeft": "{n} to spend",
-    "previewArrow": "\u2192",
+    "previewArrow": "→",
     "class": "Class",
     "previewHold": "Hold + to add fast. Hold a stat name to preview.",
     "plusN": "+{n}",
@@ -134,6 +134,13 @@
           "label": "Attacks per second",
           "metric": "aps",
           "dp": 2
+        },
+        {
+          "label": "Dual wield speed",
+          "metric": "dualWieldIas",
+          "unit": "%",
+          "dp": 0,
+          "hideZero": true
         },
         {
           "label": "Crit chance",
