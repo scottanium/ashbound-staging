@@ -85,7 +85,9 @@
     if (prev && prev.top > 2 && top <= 1 && el.scrollHeight - el.clientHeight < prev.top - 2) return;
     /* v94b r224 (Scott pt1947u): a jump straight to 0 while the list can still hold the saved place, with no finger / wheel /
        key / scrollbar input just before it, is a layout clamp (a re-fit, a style rewrite), not the player. Keep the saved place. */
-    if (prev && prev.top > 2 && top <= 1 && left <= 1 && el.scrollHeight - el.clientHeight >= prev.top - 2 && (seen == null || seen > 4 || !userRecent(el))) return;
+    if (prev && prev.top > 2 && top <= 1 && left <= 1 && el.scrollHeight - el.clientHeight >= prev.top - 2 && !userRecent(el)) return;
+    /* r316: the old test also threw away a jump to 0 whenever the previous event was > 4 px down, even when the player did it,
+       so scrolling an item card back to the top bounced it down again. With no recent finger / wheel / key input it is a clamp. */
     st.map[key] = { top: top, left: left, sel: selUid() };
   }
 
@@ -189,6 +191,9 @@
 
   function keyFor(el, panel) {
     if (!el || el === panel) return ":root";
+    /* r316: #detail and #detail-compare both have a .detail-scroll, so the shared ".detail-scroll" key made scrolling the
+       equipped compare card move the viewed card (and back). Key item-card scroll boxes by their card id. */
+    if (el.classList && el.classList.contains("detail-scroll") && el.parentElement && el.parentElement.classList.contains("item-pop") && el.parentElement.id) return "#" + el.parentElement.id + " .detail-scroll";
     if (el.id) return "#" + el.id;
     if (el.getAttribute && el.getAttribute("data-keep")) return '[data-keep="' + el.getAttribute("data-keep") + '"]';
     if (el.classList) {

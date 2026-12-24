@@ -546,10 +546,16 @@
   }
 
   function equippedUniques(player) {
-    var out = [], eq = player && player.equipment || {}, k, it;
+    var out = [], seenU = {}, eq = player && player.equipment || {}, k, it;
     for (k in eq) {
       it = eq[k];
-      if (it && (it.uniqueId || (it.rarity === "unique") || (it.runeword && root.ABRunes && ABRunes.signature(it))) && it.identified !== false) out.push(it);
+      if (it && (it.uniqueId || (it.rarity === "unique") || (it.runeword && root.ABRunes && ABRunes.signature(it))) && it.identified !== false) {
+        if (it.uniqueId) {
+          if (seenU[it.uniqueId]) continue;
+          seenU[it.uniqueId] = true;
+        }
+        out.push(it);
+      }
     }
     return out;
   }
@@ -1437,6 +1443,14 @@
     /* v88v (Scott t1134u): proc damage cannot trigger other signature effects. */
     if ((event === "combat:hit" || event === "combat:killed" || event === "combat:playerHurt") && isProcKind(payloadKind(payload))) {
       /* r107: a kill is a kill whatever dealt the last hit. Non-damage on-kill rewards (data/unique-effects.json procKills.allowTypes) still fire. */
+      /* TTPC-318 N-PoisonDotKillsBlockedFromUniqueOnKill: a foe finished by the player's own poison / DoT tick is a normal kill, so every
+         on-kill effect fires (kill_explode / ashen_kill_explode still refuse kind "explode", so explosions never chain). DoT ticks on
+         combat:hit / combat:playerHurt stay proc-guarded below. */
+      if (event === "combat:killed" && payloadKind(payload) === "dot" && ((table().procKills || {}).dotKillsFireAll !== false)) {
+        var outD = [], listD = activeEffects(state.player), id_, gd;
+        for (id_ = 0; id_ < listD.length; id_++) { gd = fireEffect(listD[id_].fx, event, payload, listD[id_].item); if (gd) outD.push(gd); }
+        return outD;
+      }
       var allowK = event === "combat:killed" ? ((table().procKills || {}).allowTypes || null) : null;
       if (!allowK || !allowK.length) return [];
       var outK = [], listK = activeEffects(state.player), ik, gk;

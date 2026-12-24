@@ -143,6 +143,13 @@
     // Keep clear of spawn & exit
     if (d.spawn && pointInRect(d.spawn.x, d.spawn.y, rect, 3.6)) return false;
     if (d.exit && pointInRect(d.exit.x, d.exit.y, rect, 4.5)) return false;
+    // TTPC-315: Keep clear of the main road/walkway spine so buildings and steps never drop in the middle of a walkway
+    if (d.roadSpine && d.roadSpine.length) {
+      for (var rs = 0; rs < d.roadSpine.length; rs++) {
+        var rp = d.roadSpine[rs];
+        if (rp && pointInRect(rp.x, rp.y, rect, 2.8)) return false;
+      }
+    }
     // Keep clear of ravines
     if (d.ravines) {
       for (var r = 0; r < d.ravines.length; r++) {
@@ -234,8 +241,8 @@
       [x1, y0, x1, y1],       // East cliff
       [x0, y1, rx0, y1],      // South-west cliff
       [rx1, y1, x1, y1],      // South-east cliff
-      [rx0, ry0, rx0, ry1 - 0.15], // Ramp west curb
-      [rx1, ry0, rx1, ry1 - 0.15]  // Ramp east curb
+      [rx0, ry0, rx0, ry1 - 0.28], // Ramp west curb
+      [rx1, ry0, rx1, ry1 - 0.28]  // Ramp east curb
     ];
     return {
       x0: x0, y0: y0, x1: x1, y1: y1, w: w, h: h,
@@ -326,7 +333,7 @@
       placed.push(pl1.box);
       // Clear trees/rocks on plateau top, ramp, and 1.5-tile ramp landing apron
       clearTiles(d, pl1.x0, pl1.y0, pl1.x1, pl1.y1);
-      clearTiles(d, pl1.rx0 - 0.6, pl1.ry0, pl1.rx1 + 0.6, pl1.ry1 + 1.5);
+      clearTiles(d, pl1.rx0 - 1.0, pl1.ry0, pl1.rx1 + 1.0, pl1.ry1 + 2.2);
     }
 
     // 2) Place walk-in cutaway cave / grotto
@@ -348,7 +355,7 @@
         data.plateaus.push(pl2);
         placed.push(pl2.box);
         clearTiles(d, pl2.x0, pl2.y0, pl2.x1, pl2.y1);
-        clearTiles(d, pl2.rx0 - 0.6, pl2.ry0, pl2.rx1 + 0.6, pl2.ry1 + 1.5);
+        clearTiles(d, pl2.rx0 - 1.0, pl2.ry0, pl2.rx1 + 1.0, pl2.ry1 + 2.2);
       }
     }
 
@@ -406,6 +413,11 @@
     return x > cv.x0 + 0.12 && x < cv.x1 - 0.12 && y > cv.y0 + 0.12 && y < cv.y1 + 0.35;
   }
 
+  // TTPC-315: also fade the keep roof when the hero walks behind it so the stone building never covers the hero
+  function occludesHero(cv, x, y) {
+    return x >= cv.x0 - 2.2 && x <= cv.x1 + 0.8 && y >= cv.y0 - 2.4 && y <= cv.y1 + 0.35;
+  }
+
   function tick(d, player, dt) {
     var data = ensure(d);
     if (!data || !player) return;
@@ -413,8 +425,9 @@
     for (var i = 0; i < data.caves.length; i++) {
       var cv = data.caves[i];
       var inside = inCave(cv, player.x, player.y);
+      var behind = !inside && occludesHero(cv, player.x, player.y);
       cv.inside = inside;
-      var target = inside ? ROOF_FADE_IN : 1.0;
+      var target = inside ? ROOF_FADE_IN : (behind ? 0.24 : 1.0);
       cv.roofAlpha += (target - cv.roofAlpha) * step;
       if (Math.abs(target - cv.roofAlpha) < 0.004) cv.roofAlpha = target;
     }
@@ -1207,7 +1220,7 @@
     var ex0 = cave.ex0 - cave.x0, ex1 = cave.ex1 - cave.x0;
     var roofH = 1.36;
     var pad = 1.9;
-    var FD = 1.3;          // foundation depth below ground level
+    var FD = 0.0;          // TTPC-315: foundation ends at ground level so the keep sits ON the ground (1.3 hung below the ground line and read as floating)
     var W = Math.ceil(((cw + pad * 2) * c + (ch + pad * 2) * sn) * k) + 16;
     var H = Math.ceil(((cw + pad * 2) * sn + (ch + pad * 2) * c) * p * k + (roofH + 1.2 + FD + 0.5) * hz * k) + 16;
     var ox = Math.round((ch + pad) * sn * k + 8);

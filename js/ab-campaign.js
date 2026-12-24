@@ -459,6 +459,30 @@
     return null;
   }
 
+  /* TTPC-318 N-SeparateSideQuestIndicatorAndMainQuestPointerFix: the side quest the separate teal side pointer should guide.
+     Order: an accepted side quest for this zone (hunting, or done -> leave toward town), then in town a side quest ready to turn in. */
+  function pointerSide(p, world) {
+    if (!p || !p.progress || !world) return null;
+    var sides = p.progress.sides || {}, qs = quests(), i, q, st;
+    for (i = 0; i < qs.length; i++) {
+      q = qs[i]; if (!q || q.zone !== world.id) continue;
+      st = sides[q.id]; if (!st || st.step !== 1) continue;
+      return { id: q.id, q: q, kind: "side", step: 1, done: st.kills || 0, need: q.need || 1, ready: (st.kills || 0) >= (q.need || 1),
+        named: q.kind === "named", targetName: q.targetName || null, npc: q.npc, npcName: q.npcName || NPC_NAMES[q.npc] || q.npc,
+        town: q.town || NPC_TOWN[q.npc] || null, name: q.name };
+    }
+    if (world.kind === "town") {
+      for (i = 0; i < qs.length; i++) {
+        q = qs[i]; if (!q) continue;
+        if ((q.town || NPC_TOWN[q.npc]) !== world.id) continue;
+        st = sides[q.id]; if (!st || st.step !== 1 || (st.kills || 0) < (q.need || 1)) continue;
+        return { id: q.id, q: q, kind: "side", step: 1, done: st.kills || 0, need: q.need || 1, ready: true, named: q.kind === "named",
+          npc: q.npc, npcName: q.npcName || NPC_NAMES[q.npc] || q.npc, town: world.id, name: q.name, inTown: true };
+      }
+    }
+    return null;
+  }
+
   function rewardPreview(q, diff) {
     if (!q) return "";
     if (q.reward && !q.rewards) return "Unique gear";
@@ -849,6 +873,7 @@
     finishAllSides: finishAllSides,
     onKill: onKill,
     hudEntry: hudEntry,
+    pointerSide: pointerSide,
     hudSides: hudSides,
     npcMark: npcMark,
     drawNpcMark: drawNpcMark,

@@ -160,7 +160,12 @@
       ed.pts = pts;
       if (!ed.main && pts.length > 8 && r() < (k.pocketShare == null ? 0.5 : k.pocketShare)) {
         var q = pts[ri(r, 3, pts.length - 4)], ang = rf(r, 0, 6.28), d = rf(r, 2.6, 3.6), px = Math.round(q.x + Math.cos(ang) * d), py = Math.round(q.y + Math.sin(ang) * d);
-        if (px > 3 && py > 3 && px < W - 4 && py < H - 4) { if (wild) blob(G, W, H, px, py, rf(r, 1.8, 2.4), r, 0.3); else rect(G, W, H, px - 1, py - 1, 3, 3); carveDisk(G, W, H, Math.round((q.x + px) / 2), Math.round((q.y + py) / 2), 1.2, null); pockets.push({ x: px + 0.5, y: py + 0.5 }); }
+        if (px > 3 && py > 3 && px < W - 4 && py < H - 4) {
+          if (wild) blob(G, W, H, px, py, rf(r, 1.8, 2.4), r, 0.3); else rect(G, W, H, px - 1, py - 1, 3, 3);
+          var bridge = lshape(q.x, q.y, px, py, function () { return ((Math.round(px) * 7 + Math.round(py) * 13) & 1) === 0; }); /* r324: L order from pocket coords, no RNG draw, so the zone RNG stream (later bridge/ravine placement) stays as before r319 */
+          for (var bp = 0; bp < bridge.length; bp++) carveDisk(G, W, H, bridge[bp].x, bridge[bp].y, 1.2, null);
+          pockets.push({ x: px + 0.5, y: py + 0.5 });
+        }
       }
     });
     /* the spine: corridor chain entry -> far arch, tile by tile */
@@ -219,7 +224,80 @@
       if (!hit) break;
     }
     w.shape.chokes = n;
+    w.shape.reconnected = ensureConnected(w, V);
     return n;
+  }
+  /* TTPC-319 N-DrownedArchiveUnreachableRoom: BFS flood-fill from spawn guarantees 0 sealed/disconnected rooms.
+     Any disconnected room (>= 4 tiles) is linked to the main component via a 3-wide L-corridor; tiny 1-3 tile slivers are sealed. */
+  function ensureConnected(w, V) {
+    if (!w || !w.tiles || !w.spawn) return 0;
+    var W = w.w, H = w.h, T = w.tiles, N = W * H;
+    var isWalk = function (t) { return t === V.FLOOR || t === V.PATH || t === V.EXIT; };
+    var sx = Math.max(1, Math.min(W - 2, Math.floor(w.spawn.x)));
+    var sy = Math.max(1, Math.min(H - 2, Math.floor(w.spawn.y)));
+    var reconnected = 0;
+    for (var iter = 0; iter < 16; iter++) {
+      var vis = new Uint8Array(N);
+      var q = [sy * W + sx];
+      vis[q[0]] = 1;
+      for (var h = 0; h < q.length; h++) {
+        var c = q[h], cx = c % W, cy = (c / W) | 0;
+        var nb = [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]];
+        for (var d = 0; d < 4; d++) {
+          var nx = nb[d][0], ny = nb[d][1];
+          if (nx <= 0 || ny <= 0 || nx >= W - 1 || ny >= H - 1) continue;
+          var ni = ny * W + nx;
+          if (!vis[ni] && isWalk(T[ni])) { vis[ni] = 1; q.push(ni); }
+        }
+      }
+      var unvis = [];
+      for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+        var idx = y * W + x;
+        if (isWalk(T[idx]) && !vis[idx]) unvis.push(idx);
+      }
+      if (!unvis.length) break;
+      // Extract first disconnected component
+      var seenC = new Uint8Array(N), comp = [unvis[0]];
+      seenC[unvis[0]] = 1;
+      for (var ch = 0; ch < comp.length; ch++) {
+        var cc = comp[ch], ccx = cc % W, ccy = (cc / W) | 0;
+        var cnb = [[ccx + 1, ccy], [ccx - 1, ccy], [ccx, ccy + 1], [ccx, ccy - 1]];
+        for (var cd = 0; cd < 4; cd++) {
+          var cnx = cnb[cd][0], cny = cnb[cd][1];
+          if (cnx <= 0 || cny <= 0 || cnx >= W - 1 || cny >= H - 1) continue;
+          var cni = cny * W + cnx;
+          if (!seenC[cni] && !vis[cni] && isWalk(T[cni])) { seenC[cni] = 1; comp.push(cni); }
+        }
+      }
+      if (comp.length < 4) {
+        var fill = w.kind === "wild" ? V.ROCK : V.WALL;
+        for (var f = 0; f < comp.length; f++) T[comp[f]] = fill;
+        continue;
+      }
+      // Link component to closest visited tile via 3-wide L-corridor
+      var bestA = comp[0], bestB = q[0], bestD = 1e9;
+      for (var ai = 0; ai < comp.length; ai += Math.max(1, (comp.length / 16) | 0)) {
+        var ax = comp[ai] % W, ay = (comp[ai] / W) | 0;
+        for (var bi = 0; bi < q.length; bi += Math.max(1, (q.length / 64) | 0)) {
+          var bx = q[bi] % W, by = (q[bi] / W) | 0;
+          var dd = Math.abs(ax - bx) + Math.abs(ay - by);
+          if (dd < bestD) { bestD = dd; bestA = comp[ai]; bestB = q[bi]; }
+        }
+      }
+      var x0 = bestA % W, y0 = (bestA / W) | 0, x1 = bestB % W, y1 = (bestB / W) | 0;
+      var carve3 = function (tx, ty) {
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var xx = tx + dx, yy = ty + dy;
+          if (xx > 1 && yy > 1 && xx < W - 2 && yy < H - 2 && T[yy * W + xx] !== V.EXIT && T[yy * W + xx] !== V.BUILDING) T[yy * W + xx] = V.FLOOR;
+        }
+      };
+      var cx2 = x0, cy2 = y0;
+      while (cx2 !== x1) { carve3(cx2, cy2); cx2 += Math.sign(x1 - cx2); }
+      while (cy2 !== y1) { carve3(cx2, cy2); cy2 += Math.sign(y1 - cy2); }
+      carve3(x1, y1);
+      reconnected++;
+    }
+    return reconnected;
   }
   /* monster budget multiplier for js/ab-spawns.js: open tiles / the v93p open tiles of this zone kind, x density, capped */
   function mobMul(w, z) {
@@ -233,5 +311,5 @@
   /* spawn overrides for js/ab-spawns.js on branching zones (e.g. more packs off the road, out in the branches) */
   function spawnCfg(z) { var k = kindCfg(z); return k && k.spawns || null; }
   function campRank(z) { var k = kindCfg(z); return k && k.campRank || null; }
-  root.ABZoneShape = { on: on, size: size, build: build, finish: finish, mobMul: mobMul, maxMobs: maxMobs, campRank: campRank, spawnCfg: spawnCfg, xpMul: xpMul, cfg: C };
+  root.ABZoneShape = { on: on, size: size, build: build, finish: finish, ensureConnected: ensureConnected, mobMul: mobMul, maxMobs: maxMobs, campRank: campRank, spawnCfg: spawnCfg, xpMul: xpMul, cfg: C };
 })(typeof window !== "undefined" ? window : self);

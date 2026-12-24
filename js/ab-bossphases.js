@@ -147,6 +147,32 @@
     if (pObj && pObj.toast && st.toasts) {
       st.toasts.push({ text: pObj.toast, t: 2.8, kind: "bad" });
     }
+    // TTPC-319 N-MaelFinalBossFightAndPhase2Underwhelming: purge runaway debuff/poison stacks on phase shift
+    if (pObj && pObj.phasePurge) {
+      if (ent._abSpit) ent._abSpit = 0;
+      if (ent.slowT) ent.slowT = 0;
+      if (ent.hexT) ent.hexT = 0;
+      if (Array.isArray(ent._abPs) && ent._abPs.length > 0) {
+        var keep = Math.max(0, Math.floor(ent._abPs.length * (pObj.keepPoisonFrac != null ? pObj.keepPoisonFrac : 0.35)));
+        ent._abPs.length = keep;
+      }
+      if (ent.poison && ent.poison.dps) ent.poison.dps *= (pObj.keepPoisonFrac != null ? pObj.keepPoisonFrac : 0.35);
+      STATS.phasePurges = (STATS.phasePurges || 0) + 1;
+    }
+    if (pObj && pObj.phaseBurst && st && st.telegraphs) {
+      var pb = pObj.phaseBurst;
+      var pw = Math.max(1.25, pb.windup || 1.25);
+      st.telegraphs.push({
+        type: "circle", boss: true, bossId: cfg.id, src: ent, name: pb.name || "Phase Nova",
+        x: ent.x, y: ent.y, radius: pb.radius || 4.4,
+        t: pw, max: pw,
+        rgb: (cfg.palette && cfg.palette.secondary) || "194,77,255",
+        hotRgb: (cfg.palette && cfg.palette.hot) || "255,214,88",
+        damage: dmgPacket(ent, pb.dmgMul || 0.9, pb.element || "fire"),
+        shake: pb.shake || 0.32,
+        abKey: "phaseBurst"
+      });
+    }
     if (pObj && pObj.summonOnce && !bs.summoned[newPhase]) {
       bs.summoned[newPhase] = true;
       spawnAdds(st, ent, pObj.summonOnce);
@@ -451,6 +477,14 @@
   // ---- TTPC-293 N-Act1BossVeyraTuningAndPhases: phase-transition HP gate ----
   function gateCfg() { var b = root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases; return (b && b.phaseGate) || { enabled: true, sec: 1.25 }; }
   function gateActive(ent) { return !!(ent && ent._pgT > 0); }
+  function takenMul(ent) {
+    if (!ent || !ent.boss) return 1;
+    var cfg = cfgFor(ent); if (!cfg || !cfg.phases) return 1;
+    var ph = phaseOf(ent);
+    var pObj = cfg.phases.find(function (p) { return p.phase === ph; });
+    var dr = (pObj && typeof pObj.damageReduction === "number") ? pObj.damageReduction : 0;
+    return Math.max(0.4, Math.min(1, 1 - dr));
+  }
   /* called from index.html D() before HP is subtracted. Returns the damage allowed this hit. */
   function gateDamage(ent, dmg) {
     var g = gateCfg();
@@ -558,8 +592,8 @@
         bs.colossalIdx++;
         fireAbility(st, ent, cfg, bs, abKey);
         bs.cycleCd = (pObj && pObj.cycleCd) || 3.3;
-        if (abKey === "radiantSweep") bs.cycleCd += 1.6;
-        if (abKey === "meteorBarrage") bs.cycleCd += 0.8;
+        if (abKey === "radiantSweep") bs.cycleCd += 0.9;
+        if (abKey === "meteorBarrage") bs.cycleCd += 0.45;
       }
       return true;
     }
@@ -1093,6 +1127,7 @@
     phaseOf: phaseOf,
     gateDamage: gateDamage,
     gateActive: gateActive,
+    takenMul: takenMul,
     monsterRooted: monsterRooted,
     rootMonstersBegin: rootMonstersBegin,
     rootMonstersEnd: rootMonstersEnd,

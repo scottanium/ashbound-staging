@@ -541,7 +541,22 @@
     S.overDraws++;
   }
 
-  // ---- 3) Crisp painted boss ground telegraph decals (circle / cone / line) ----
+  // ---- 3) Vibrant painterly boss ground telegraph VFX (circle / cone / line / ring / sweep) ----
+  function traceLane(ctx, x0, x1, w2, capR) {
+    var r = Math.min(capR, w2, Math.max(2, (x1 - x0) * 0.45));
+    ctx.beginPath();
+    ctx.moveTo(x0 + r, -w2);
+    ctx.lineTo(x1 - r, -w2);
+    ctx.quadraticCurveTo(x1, -w2, x1, -w2 + r);
+    ctx.lineTo(x1, w2 - r);
+    ctx.quadraticCurveTo(x1, w2, x1 - r, w2);
+    ctx.lineTo(x0 + r, w2);
+    ctx.quadraticCurveTo(x0, w2, x0, w2 - r);
+    ctx.lineTo(x0, -w2 + r);
+    ctx.quadraticCurveTo(x0, -w2, x0 + r, -w2);
+    ctx.closePath();
+  }
+
   function telegraph(ctx, t, G, s, time) {
     if (!t || (t.type !== "circle" && t.type !== "cone" && t.type !== "line" && t.type !== "ring" && t.type !== "sweep")) return false;
     var o = G(t.x, t.y);
@@ -549,7 +564,7 @@
     var baseTh = themeFor(t.bossId || t.src || t);
     var th = t.rgb ? Object.assign({}, baseTh, { primary: t.rgb, scarRim: t.rgb, hot: t.hotRgb || baseTh.hot }) : baseTh;
     var low = lowFx();
-    var urgent = prog > 0.72 ? (0.5 + 0.5 * Math.sin(time * 24)) : 0;
+    var urgent = prog > 0.72 ? (0.5 + 0.5 * Math.sin(time * 26)) : 0;
 
     ctx.save();
     ctx.translate(o.x, o.y);
@@ -557,158 +572,246 @@
     if (t.type === "circle") {
       var R = (t.radius || 2.0) * s;
 
-      // 1) Base translucent elemental wash (keeps boss silhouette razor-sharp while perimeter pops)
-      var bg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-      bg.addColorStop(0, "rgba(" + th.deep + ",0.12)");
-      bg.addColorStop(0.72, "rgba(" + th.primary + ",0.10)");
-      bg.addColorStop(1, "rgba(" + th.primary + ",0.24)");
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(0, 0, R, 0, Math.PI * 2);
-      ctx.fill();
+      // 1) Soft outer dark scorch halo so fiery glow pops on bright or dark floors
+      var sh = ctx.createRadialGradient(0, 0, R * 0.72, 0, 0, R * 1.16);
+      sh.addColorStop(0, "rgba(10,4,2,0)");
+      sh.addColorStop(0.7, "rgba(10,4,2,0.44)");
+      sh.addColorStop(1, "rgba(10,4,2,0)");
+      ctx.fillStyle = sh;
+      ctx.beginPath(); ctx.arc(0, 0, R * 1.16, 0, Math.PI * 2); ctx.fill();
 
-      // 2) Painted grain texture inside circle
+      // 2) Rich vibrant molten-ember radial wash
+      var bg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+      bg.addColorStop(0, "rgba(" + th.deep + ",0.16)");
+      bg.addColorStop(0.58, "rgba(" + th.primary + ",0.14)");
+      bg.addColorStop(0.88, "rgba(" + th.primary + ",0.30)");
+      bg.addColorStop(1, "rgba(" + th.hot + ",0.46)");
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+
+      // 3) Painted grain texture inside circle
       var pat = getGrainPattern(ctx);
       if (pat) {
         ctx.save();
-        ctx.globalAlpha = 0.24 * (0.6 + 0.4 * prog);
+        ctx.globalAlpha = 0.26 * (0.6 + 0.4 * prog);
         ctx.fillStyle = pat;
-        ctx.beginPath();
-        ctx.arc(0, 0, R, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
-      // 3) Expanding inner fill (translucent core + bright outer rim for crisp dodge timing)
-      var Ri = Math.max(R * 0.06, R * prog);
-      var fg = ctx.createRadialGradient(0, 0, 0, 0, 0, Ri);
-      fg.addColorStop(0, "rgba(" + th.hot + "," + (0.04 + 0.06 * prog).toFixed(3) + ")");
-      fg.addColorStop(0.74, "rgba(" + th.primary + "," + (0.12 + 0.12 * prog).toFixed(3) + ")");
-      fg.addColorStop(1, "rgba(" + th.hot + "," + (0.34 + 0.22 * prog).toFixed(3) + ")");
+      // 4) Expanding fiery shockwave fill with bright molten leading edge
+      var Ri = Math.max(R * 0.08, R * prog);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var fg = ctx.createRadialGradient(0, 0, Math.max(0, Ri * 0.15), 0, 0, Ri);
+      fg.addColorStop(0, "rgba(" + th.primary + "," + (0.06 + 0.08 * prog).toFixed(3) + ")");
+      fg.addColorStop(0.68, "rgba(" + th.primary + "," + (0.18 + 0.18 * prog).toFixed(3) + ")");
+      fg.addColorStop(0.92, "rgba(" + th.hot + "," + (0.42 + 0.28 * prog).toFixed(3) + ")");
+      fg.addColorStop(1, "rgba(255,250,220," + (0.55 + 0.30 * prog).toFixed(3) + ")");
       ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.arc(0, 0, Ri, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, Ri, 0, Math.PI * 2); ctx.fill();
 
-      // Sharp glowing leading edge of the expanding fill
-      ctx.strokeStyle = "rgba(" + th.hot + "," + (0.78 + 0.22 * prog).toFixed(3) + ")";
-      ctx.lineWidth = Math.max(1.8, s * 0.045);
-      ctx.beginPath();
-      ctx.arc(0, 0, Ri, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,248,216," + (0.78 + 0.22 * prog).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(2.0, s * 0.05);
+      ctx.beginPath(); ctx.arc(0, 0, Ri, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
 
-      // 4) Cached painted glowing rune perimeter stamp
+      // 5) Cached rotating ornate rune seal perimeter stamp
       var stamp = getTelegraphStamp(th);
       ctx.save();
-      ctx.rotate(time * 0.35);
-      ctx.globalAlpha = Math.min(1, 0.85 + 0.15 * urgent);
+      ctx.rotate(time * 0.42);
+      ctx.globalAlpha = Math.min(1, 0.88 + 0.12 * urgent);
       var drawR = R * (128 / 112);
       ctx.drawImage(stamp, -drawR, -drawR, drawR * 2, drawR * 2);
       ctx.restore();
 
-      // 5) Final-stretch urgency flash ring
+      // 6) Orbiting vibrant ember sparks around the perimeter
+      if (!low) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (var ei = 0; ei < 8; ei++) {
+          var ea = time * (1.2 + prog * 1.4) + ei * (Math.PI / 4);
+          var er = R * (0.94 + 0.05 * Math.sin(time * 8 + ei * 2));
+          var ex = Math.cos(ea) * er, ey = Math.sin(ea) * er;
+          ctx.fillStyle = (ei % 2 === 0) ? ("rgba(" + th.hot + ",0.92)") : ("rgba(" + th.primary + ",0.85)");
+          ctx.beginPath(); ctx.arc(ex, ey, Math.max(1.8, s * 0.045), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
       if (urgent > 0 && !low) {
-        ctx.strokeStyle = "rgba(" + th.hot + "," + (0.45 * urgent).toFixed(3) + ")";
-        ctx.lineWidth = Math.max(2.5, s * 0.07);
-        ctx.beginPath();
-        ctx.arc(0, 0, R, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = "rgba(" + th.hot + "," + (0.52 * urgent).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(2.6, s * 0.075);
+        ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
       }
     } else if (t.type === "cone") {
       var Rc = (t.range || 4.6) * s;
       var half = (t.cone || 0.85) / 2;
       ctx.rotate(t.angle || 0);
 
-      // 1) Base cone wash
+      // 1) Rich radial flame cone wash
       var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rc);
       cg.addColorStop(0, "rgba(" + th.deep + ",0.34)");
-      cg.addColorStop(0.7, "rgba(" + th.primary + ",0.20)");
-      cg.addColorStop(1, "rgba(" + th.primary + ",0.36)");
+      cg.addColorStop(0.55, "rgba(" + th.primary + ",0.22)");
+      cg.addColorStop(0.88, "rgba(" + th.primary + ",0.38)");
+      cg.addColorStop(1, "rgba(" + th.hot + ",0.52)");
       ctx.fillStyle = cg;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, Rc, -half, half);
-      ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Rc, -half, half); ctx.closePath(); ctx.fill();
 
-      // 2) Expanding inner cone fill
-      var Rci = Math.max(Rc * 0.06, Rc * prog);
+      // 2) Expanding fiery wavefront inside cone
+      var Rci = Math.max(Rc * 0.08, Rc * prog);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
       var cfg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rci);
       cfg.addColorStop(0, "rgba(" + th.hot + ",0.16)");
-      cfg.addColorStop(0.75, "rgba(" + th.primary + "," + (0.30 + 0.25 * prog).toFixed(3) + ")");
-      cfg.addColorStop(1, "rgba(" + th.hot + "," + (0.62 + 0.28 * prog).toFixed(3) + ")");
+      cfg.addColorStop(0.72, "rgba(" + th.primary + "," + (0.28 + 0.24 * prog).toFixed(3) + ")");
+      cfg.addColorStop(1, "rgba(255,246,210," + (0.65 + 0.28 * prog).toFixed(3) + ")");
       ctx.fillStyle = cfg;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, Rci, -half, half);
-      ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Rci, -half, half); ctx.closePath(); ctx.fill();
 
-      // Leading edge arc
-      ctx.strokeStyle = "rgba(" + th.hot + ",0.94)";
-      ctx.lineWidth = Math.max(2.0, s * 0.05);
-      ctx.beginPath();
-      ctx.arc(0, 0, Rci, -half, half);
-      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,250,224,0.95)";
+      ctx.lineWidth = Math.max(2.2, s * 0.055);
+      ctx.beginPath(); ctx.arc(0, 0, Rci, -half, half); ctx.stroke();
+      ctx.restore();
 
-      // Crisp dark underline + glowing rune perimeter
+      // 3) Soft dark scorch underline + glowing ember border + rune ticks
       ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, Rc, -half, half);
-      ctx.closePath();
-      ctx.strokeStyle = "rgba(8,4,3,0.75)";
-      ctx.lineWidth = 5.5;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.88 + 0.12 * urgent).toFixed(3) + ")";
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Rc, -half, half); ctx.closePath();
+      ctx.strokeStyle = "rgba(12,5,3,0.68)"; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.90 + 0.10 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 2.4; ctx.stroke();
 
-      // Rune ticks along outer arc
       for (var k = 0; k <= 8; k++) {
         var ka = -half + (k / 8) * (half * 2);
-        ctx.strokeStyle = "rgba(" + th.hot + ",0.85)";
-        ctx.lineWidth = (k % 2 === 0) ? 2.0 : 1.2;
+        ctx.strokeStyle = "rgba(" + th.hot + ",0.90)";
+        ctx.lineWidth = (k % 2 === 0) ? 2.2 : 1.3;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(ka) * (Rc - 9), Math.sin(ka) * (Rc - 9));
+        ctx.moveTo(Math.cos(ka) * (Rc - 10), Math.sin(ka) * (Rc - 10));
         ctx.lineTo(Math.cos(ka) * Rc, Math.sin(ka) * Rc);
         ctx.stroke();
       }
     } else if (t.type === "line") {
       var L = (t.len || 5) * s;
       var W2 = ((t.width || 1.1) * s) / 2;
+      var capR = Math.min(W2 * 0.65, s * 0.45);
       ctx.rotate(t.angle || 0);
 
-      // 1) Base lane wash
-      var lg = ctx.createLinearGradient(0, 0, L, 0);
-      lg.addColorStop(0, "rgba(" + th.deep + ",0.32)");
-      lg.addColorStop(1, "rgba(" + th.primary + ",0.34)");
+      // 1) Soft dark scorch outer halo (replaces harsh boxy black strokeRect)
+      ctx.save();
+      traceLane(ctx, -4, L + 4, W2 + 4, capR + 3);
+      ctx.fillStyle = "rgba(10,4,2,0.42)";
+      ctx.fill();
+      ctx.restore();
+
+      // 2) Rich layered molten-ember lane wash (clipped to rounded capsule)
+      ctx.save();
+      traceLane(ctx, 0, L, W2, capR);
+      ctx.clip();
+
+      var lg = ctx.createLinearGradient(0, -W2, 0, W2);
+      lg.addColorStop(0, "rgba(" + th.primary + ",0.40)");
+      lg.addColorStop(0.22, "rgba(" + th.deep + ",0.22)");
+      lg.addColorStop(0.50, "rgba(" + th.primary + ",0.16)");
+      lg.addColorStop(0.78, "rgba(" + th.deep + ",0.22)");
+      lg.addColorStop(1, "rgba(" + th.primary + ",0.40)");
       ctx.fillStyle = lg;
       ctx.fillRect(0, -W2, L, W2 * 2);
 
-      // 2) Expanding inner beam fill
-      var Li = Math.max(L * 0.05, L * prog);
-      var lfg = ctx.createLinearGradient(0, 0, Li, 0);
-      lfg.addColorStop(0, "rgba(" + th.primary + ",0.25)");
-      lfg.addColorStop(1, "rgba(" + th.hot + "," + (0.62 + 0.25 * prog).toFixed(3) + ")");
+      // Painted grain inside lane
+      var lpat = getGrainPattern(ctx);
+      if (lpat) {
+        ctx.save();
+        ctx.globalAlpha = 0.25 * (0.6 + 0.4 * prog);
+        ctx.fillStyle = lpat;
+        ctx.fillRect(0, -W2, L, W2 * 2);
+        ctx.restore();
+      }
+
+      // 3) Animated flowing ember streaks rushing down the lunge lane
+      if (!low) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (var si = 0; si < 5; si++) {
+          var sy = ((si - 2) / 2.6) * W2;
+          var sp = ((time * (1.8 + si * 0.22) + si * 0.31) % 1);
+          var sx0 = sp * L * 1.15 - L * 0.15;
+          var slen = L * (0.22 + 0.10 * (si % 2));
+          var sg2 = ctx.createLinearGradient(sx0, sy, sx0 + slen, sy);
+          sg2.addColorStop(0, "rgba(" + th.primary + ",0)");
+          sg2.addColorStop(0.5, "rgba(" + th.hot + ",0.42)");
+          sg2.addColorStop(1, "rgba(" + th.primary + ",0)");
+          ctx.strokeStyle = sg2;
+          ctx.lineWidth = Math.max(1.8, W2 * 0.12);
+          ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.lineTo(sx0 + slen, sy); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 4) Expanding fiery charge wave sweeping cleanly from 0 -> Li
+      var Li = Math.max(L * 0.06, L * prog);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var lfg = ctx.createLinearGradient(Math.max(0, Li - L * 0.48), 0, Li, 0);
+      lfg.addColorStop(0, "rgba(" + th.primary + ",0.08)");
+      lfg.addColorStop(0.65, "rgba(" + th.primary + "," + (0.34 + 0.24 * prog).toFixed(3) + ")");
+      lfg.addColorStop(0.92, "rgba(" + th.hot + "," + (0.58 + 0.28 * prog).toFixed(3) + ")");
+      lfg.addColorStop(1, "rgba(255,252,224," + (0.72 + 0.25 * prog).toFixed(3) + ")");
       ctx.fillStyle = lfg;
       ctx.fillRect(0, -W2, Li, W2 * 2);
 
-      // Leading edge bar
-      ctx.strokeStyle = "rgba(" + th.hot + ",0.95)";
-      ctx.lineWidth = Math.max(2.2, s * 0.055);
+      // Curved molten-blade leading wavefront (looks like an impending slash, not a flat bar)
+      ctx.strokeStyle = "rgba(255,250,220,0.96)";
+      ctx.lineWidth = Math.max(2.6, s * 0.065);
       ctx.beginPath();
-      ctx.moveTo(Li, -W2);
-      ctx.lineTo(Li, W2);
+      ctx.moveTo(Math.max(0, Li - W2 * 0.26), -W2);
+      ctx.quadraticCurveTo(Li + W2 * 0.22, 0, Math.max(0, Li - W2 * 0.26), W2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5) Pulsing directional ember chevrons showing cleave direction
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var chevCount = Math.max(2, Math.floor(L / (s * 1.35)));
+      for (var ci2 = 0; ci2 < chevCount; ci2++) {
+        var cx2 = ((ci2 + 0.5) / chevCount) * L;
+        var ca2 = 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(time * 10 - ci2 * 1.1));
+        ctx.strokeStyle = "rgba(" + th.hot + "," + ca2.toFixed(3) + ")";
+        ctx.lineWidth = Math.max(1.8, s * 0.045);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx2 - W2 * 0.30, -W2 * 0.48);
+        ctx.lineTo(cx2 + W2 * 0.22, 0);
+        ctx.lineTo(cx2 - W2 * 0.30, W2 * 0.48);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore(); // end lane clip
+
+      // 6) Glowing rune-etched outer border (soft tapered capsule, no ugly hard box!)
+      ctx.save();
+      traceLane(ctx, 0, L, W2, capR);
+      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.88 + 0.12 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.globalCompositeOperation = "lighter";
+      traceLane(ctx, 1.5, L - 1.5, Math.max(2, W2 - 2), Math.max(2, capR - 1));
+      ctx.strokeStyle = "rgba(" + th.hot + "," + (0.55 + 0.35 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Perimeter rails
-      ctx.strokeStyle = "rgba(8,4,3,0.75)";
-      ctx.lineWidth = 5;
-      ctx.strokeRect(0, -W2, L, W2 * 2);
-      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.88 + 0.12 * urgent).toFixed(3) + ")";
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(0, -W2, L, W2 * 2);
+      // Flickering ember rune nodes along both rails
+      var nodes = Math.max(3, Math.floor(L / (s * 1.1)));
+      for (var ni = 1; ni < nodes; ni++) {
+        var nx = (ni / nodes) * L;
+        var nr = Math.max(2.0, s * 0.048) * (0.85 + 0.25 * Math.sin(time * 9 + ni));
+        ctx.fillStyle = "rgba(" + th.hot + ",0.90)";
+        ctx.beginPath(); ctx.arc(nx, -W2, nr, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(nx, W2, nr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     } else if (t.type === "ring") {
       var Rout = (t.radius || 3.8) * s;
       var Rin = Math.max(0, (t.innerRadius || 1.4) * s);
@@ -725,62 +828,55 @@
         sg.addColorStop(0.75, "rgba(255,226,102,0.18)");
         sg.addColorStop(1, "rgba(255,232,120,0.42)");
         ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.arc(0, 0, Rin, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, Rin, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "rgba(120,255,204," + (0.78 + 0.2 * Math.sin(time * 8)).toFixed(3) + ")";
         ctx.lineWidth = Math.max(2.2, s * 0.055);
-        ctx.beginPath();
-        ctx.arc(0, 0, Rin, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, Rin, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // Annulus danger wash
+      // Layered molten annulus danger wash
+      var rg2 = ctx.createRadialGradient(0, 0, Rin, 0, 0, Rout);
+      rg2.addColorStop(0, "rgba(" + th.deep + ",0.28)");
+      rg2.addColorStop(0.5, "rgba(" + th.primary + "," + (0.20 + 0.14 * prog).toFixed(3) + ")");
+      rg2.addColorStop(1, "rgba(" + th.hot + "," + (0.34 + 0.18 * prog).toFixed(3) + ")");
       ctx.beginPath();
       ctx.arc(0, 0, Rout, a0, a1, false);
       if (Rin > 0) ctx.arc(0, 0, Rin, a1, a0, true);
       ctx.closePath();
-      ctx.fillStyle = "rgba(" + th.primary + "," + (0.18 + 0.14 * prog).toFixed(3) + ")";
+      ctx.fillStyle = rg2;
       ctx.fill();
 
-      // Expanding danger wave from inner to outer radius
+      // Expanding fiery danger wave from inner to outer radius
       var Rcur = Rin + (Rout - Rin) * prog;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
       ctx.beginPath();
       ctx.arc(0, 0, Rcur, a0, a1, false);
       if (Rin > 0) ctx.arc(0, 0, Rin, a1, a0, true);
       ctx.closePath();
-      ctx.fillStyle = "rgba(" + th.hot + "," + (0.16 + 0.28 * prog).toFixed(3) + ")";
+      ctx.fillStyle = "rgba(" + th.hot + "," + (0.18 + 0.28 * prog).toFixed(3) + ")";
       ctx.fill();
 
-      // Crisp leading edge + outer & inner perimeter strokes
-      ctx.strokeStyle = "rgba(" + th.hot + "," + (0.85 + 0.15 * urgent).toFixed(3) + ")";
-      ctx.lineWidth = Math.max(2.2, s * 0.05);
-      ctx.beginPath();
-      ctx.arc(0, 0, Rcur, a0, a1, false);
-      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,250,220," + (0.85 + 0.15 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(2.4, s * 0.055);
+      ctx.beginPath(); ctx.arc(0, 0, Rcur, a0, a1, false); ctx.stroke();
+      ctx.restore();
 
-      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.90 + 0.1 * urgent).toFixed(3) + ")";
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, Rout, a0, a1, false);
-      ctx.stroke();
+      ctx.strokeStyle = "rgba(" + th.primary + "," + Math.min(1, 0.92 + 0.08 * urgent).toFixed(3) + ")";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, Rout, a0, a1, false); ctx.stroke();
       if (Rin > 0) {
-        ctx.beginPath();
-        ctx.arc(0, 0, Rin, a0, a1, false);
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, Rin, a0, a1, false); ctx.stroke();
       }
 
-      // Safe-gap glowing emerald/gold chevron guides when gap exists
+      // Safe-gap glowing emerald/gold beacon guide when gap exists
       if (hasGap) {
         ctx.save();
         ctx.rotate(gapA);
-        ctx.strokeStyle = "rgba(110,255,196,0.92)";
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.moveTo(Rin, 0);
-        ctx.lineTo(Rout, 0);
-        ctx.stroke();
+        ctx.strokeStyle = "rgba(96,255,188,0.95)";
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(Rin, 0); ctx.lineTo(Rout, 0); ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
       }
@@ -791,19 +887,13 @@
       var sa1 = t.angle1 || 2.60;
       var cw = sa1 >= sa0;
 
-      // Translucent sweep arc preview across the arena floor
       var arcGrad = ctx.createRadialGradient(0, 0, s * 0.5, 0, 0, Rs);
       arcGrad.addColorStop(0, "rgba(" + th.hot + ",0.16)");
       arcGrad.addColorStop(0.65, "rgba(" + th.primary + ",0.12)");
       arcGrad.addColorStop(1, "rgba(" + (th.secondary || th.primary) + ",0.22)");
       ctx.fillStyle = arcGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, Rs, sa0, sa1, !cw);
-      ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Rs, sa0, sa1, !cw); ctx.closePath(); ctx.fill();
 
-      // Pulsing directional sweep chevrons along the arc
       for (var ci = 1; ci <= 5; ci++) {
         var frac = ci / 6;
         var ca = sa0 + (sa1 - sa0) * frac;
@@ -813,15 +903,10 @@
         ctx.strokeStyle = "rgba(" + th.hot + "," + (0.45 + 0.45 * Math.sin(time * 10 - ci)).toFixed(3) + ")";
         ctx.lineWidth = 2.4;
         var dir = cw ? 1 : -1;
-        ctx.beginPath();
-        ctx.moveTo(cr - 7, -8 * dir);
-        ctx.lineTo(cr, 4 * dir);
-        ctx.lineTo(cr + 7, -8 * dir);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cr - 7, -8 * dir); ctx.lineTo(cr, 4 * dir); ctx.lineTo(cr + 7, -8 * dir); ctx.stroke();
         ctx.restore();
       }
 
-      // Bright charging wind-up beam line at angle0
       ctx.save();
       ctx.rotate(sa0);
       var bl = ctx.createLinearGradient(0, 0, Rs, 0);
@@ -832,10 +917,7 @@
       ctx.fillRect(0, -Ws * (0.4 + 0.6 * prog), Rs, Ws * 2 * (0.4 + 0.6 * prog));
       ctx.strokeStyle = "rgba(" + th.hot + ",0.98)";
       ctx.lineWidth = Math.max(2.6, s * 0.065);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Rs, 0);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Rs, 0); ctx.stroke();
       ctx.restore();
     }
 
@@ -869,6 +951,11 @@
 
     triggerShockwave(st, t.x, t.y, Math.max(1.8, r * 1.18), 0.55, th, 2, false);
     spawnSparks(st, t.x, t.y, lowFx() ? 6 : 16, th, 1.15);
+    if (t.type === "line" && !lowFx()) {
+      var ca = Math.cos(t.angle || 0), sa = Math.sin(t.angle || 0), ln = t.len || 5.0;
+      spawnSparks(st, t.x + ca * ln * 0.45, t.y + sa * ln * 0.45, 8, th, 1.1);
+      spawnSparks(st, t.x + ca * ln * 0.88, t.y + sa * ln * 0.88, 10, th, 1.25);
+    }
   }
 
   // ---- 5) Memorable boss defeat burst ----

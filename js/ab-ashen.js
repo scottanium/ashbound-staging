@@ -41,7 +41,19 @@
     const rules = rulesOf();
     const min = (def && def.dropMinLevel != null) ? def.dropMinLevel : (rules.dropMinLevel || 45);
     if ((mlvl || 0) < min) return false;
-    return inLateZone(world(), rules);
+    if (!inLateZone(world(), rules)) return false;
+    return endgameMythicalOk(rules);
+  }
+
+  /* TTPC-318 N-AshenUniqueDowngradedToLegendaryInNormal (Scott t2254u): Ashen uniques are Level-50 Mythicals. They used to roll in
+     Normal Act 4 late zones and Normal rifts (monster level >= 45) and ABPower.capDropItem then downgraded them to Legendary.
+     Now they only roll where the difficulty's drop ceiling is Mythical (White Ash rifts / raid / side areas / White Ash Act 4 Mael),
+     so an Ashen unique is never downgraded. rules.requireMythicalCeiling:false restores the old behaviour. */
+  function endgameMythicalOk(rules) {
+    if (rules && rules.requireMythicalCeiling === false) return true;
+    var P = root.ABPower;
+    if (!P || !P.dropCeiling) return true;
+    try { return P.dropCeiling(root.ASHBOUND && root.ASHBOUND.state) === "mythical"; } catch (e) { return false; }
   }
 
   function originals(list) {

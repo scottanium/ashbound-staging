@@ -180,6 +180,93 @@
   function spawnSafe(w, portal) { // spawnspread: no fight on arrival at the entry, waypoint or a town portal
     if (window.ABSpawns && w) ABSpawns.safeProps(w, function (x, y) { return A.solid(w, x, y); }, portal);
   }
+
+  // ---- TTPC-315: zone-load kickback guard + reachable monster spawns ----
+  var ARRIVE_GRACE_S = 1.0, ARRIVE_CLEAR = 3.4, arriveDt = 0, arriveArmed = true, arriveWorld = null, arriveLeft = false, pendingReach = null;
+  function doorsOf(w) { return (w && w.props || []).filter(function (q) { return q && (q.kind === "entry" || q.kind === "exit" || q.kind === "gate"); }); }
+  function pBlocked(w, x, y, rad) {
+    try { if (window.ASHBOUND && ASHBOUND.colBlocked && S() && S().world === w) return !!ASHBOUND.colBlocked(x, y, rad || 0.34); } catch (e) {}
+    return A && A.solid ? !!A.solid(w, x, y) : false;
+  }
+  function doorDist(w, x, y) { var m = 1e9; doorsOf(w).forEach(function (q) { m = Math.min(m, Math.hypot(q.x - x, q.y - y)); }); return m; }
+  function clearArrival(w) {
+    var st = S(), pl = st && st.player; if (!pl || !w || !w.props) return;
+    pl.walkTo = null; pl.vx = 0; pl.vy = 0;
+    if (!doorsOf(w).length) return;
+    if (doorDist(w, pl.x, pl.y) >= ARRIVE_CLEAR) return;
+    var best = null, nd = doorsOf(w).slice().sort(function (a, b) { return Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y); })[0];
+    var baseAng = Math.atan2(pl.y - nd.y, pl.x - nd.x);
+    for (var r = 0.4; r <= 9 && !best; r += 0.4) {
+      for (var a = 0; a < 32; a++) {
+        var off = (a % 2 ? 1 : -1) * Math.ceil(a / 2) * (Math.PI / 16);
+        var ang = baseAng + off;
+        var x = pl.x + Math.cos(ang) * r, y = pl.y + Math.sin(ang) * r;
+        if (x < 1.5 || y < 1.5 || x > w.w - 1.5 || y > w.h - 1.5) continue;
+        if (pBlocked(w, x, y) || pBlocked(w, x + 0.3, y) || pBlocked(w, x - 0.3, y) || pBlocked(w, x, y + 0.3) || pBlocked(w, x, y - 0.3)) continue;
+        if (doorDist(w, x, y) < ARRIVE_CLEAR) continue;
+        best = { x: x, y: y }; break;
+      }
+    }
+    if (best) { pl.x = best.x; pl.y = best.y; pl.vx = 0; pl.vy = 0; }
+  }
+  function markArrival(w) { arriveDt = 0; arriveArmed = false; arriveWorld = w; arriveLeft = doorDist(w, S().player.x, S().player.y) > 2.3; }
+  function doorLocked(w) {
+    if (arriveArmed || arriveWorld !== w) return false;
+    var pl = S().player;
+    var outside = doorDist(w, pl.x, pl.y) > 2.3;
+    if (outside) arriveLeft = true;
+    if (arriveDt >= ARRIVE_GRACE_S && arriveLeft) { arriveArmed = true; return false; }
+    return true;
+  }
+  function reachableFix(w) {
+    var ms = w && w.monsters; if (!ms || !ms.length || !w.spawn) return 0;
+    if (!(window.ASHBOUND && ASHBOUND.colBlocked) || S().world !== w) return 0;
+    var W = w.w, Hh = w.h, ok = new Uint8Array(W * Hh), seen = new Uint8Array(W * Hh);
+    for (var y = 0; y < Hh; y++) for (var x = 0; x < W; x++) ok[y * W + x] = pBlocked(w, x + 0.5, y + 0.5) ? 0 : 1;
+    var sx = Math.floor(w.spawn.x), sy = Math.floor(w.spawn.y);
+    if (!ok[sy * W + sx]) {
+      var f = false;
+      for (var rr = 1; rr < 8 && !f; rr++) for (var dy = -rr; dy <= rr && !f; dy++) for (var dx = -rr; dx <= rr && !f; dx++) {
+        var nx = sx + dx, ny = sy + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < Hh && ok[ny * W + nx]) { sx = nx; sy = ny; f = true; }
+      }
+    }
+    var q = [sy * W + sx]; seen[q[0]] = 1;
+    for (var h = 0; h < q.length; h++) {
+      var c = q[h], cx = c % W, cy = (c - cx) / W;
+      var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var k = 0; k < 4; k++) {
+        var ax = cx + nb[k][0], ay = cy + nb[k][1];
+        if (ax < 0 || ay < 0 || ax >= W || ay >= Hh) continue;
+        var j = ay * W + ax; if (seen[j] || !ok[j]) continue; seen[j] = 1; q.push(j);
+      }
+    }
+    var moved = 0;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i]; if (!m) continue;
+      var mx = Math.floor(m.x), my = Math.floor(m.y);
+      var mrad = Math.max(0.34, m.radius || 0.34);
+      var good = mx >= 0 && my >= 0 && mx < W && my < Hh && seen[my * W + mx] && !pBlocked(w, m.x, m.y, mrad);
+      if (good) continue;
+      var spot = null;
+      for (var r2 = 1; r2 < 18 && !spot; r2++) {
+        for (var b = 0; b < 24 && !spot; b++) {
+          var an = b / 24 * Math.PI * 2, tx = Math.floor(m.x + Math.cos(an) * r2), ty = Math.floor(m.y + Math.sin(an) * r2);
+          if (tx < 1 || ty < 1 || tx >= W - 1 || ty >= Hh - 1) continue;
+          if (seen[ty * W + tx] && !pBlocked(w, tx + 0.5, ty + 0.5, mrad)) spot = { x: tx + 0.5, y: ty + 0.5 };
+        }
+      }
+      if (!spot && q.length) {
+        var bestD = 1e9;
+        for (var qi = 0; qi < q.length; qi++) {
+          var qc = q[qi], qx = (qc % W) + 0.5, qy = Math.floor(qc / W) + 0.5;
+          var qd = Math.hypot(qx - m.x, qy - m.y);
+          if (qd < bestD) { bestD = qd; spot = { x: qx, y: qy }; }
+        }
+      }
+      if (spot) { m.x = spot.x; m.y = spot.y; if (m.homeX != null) { m.homeX = m.x; m.homeY = m.y; } moved++; }
+    }
+    return moved;
+  }
   function onWorld(w, fresh) {
     decorate(w);
     if (fresh) spawnSafe(w, false);
@@ -187,6 +274,8 @@
     if (z && z.kind === "town" && S().player && typeof pcfg().scrolls === "number") S().player.tpScrolls = Math.max(S().player.tpScrolls || 0, pcfg().scrolls);
     if (z && z.kind === "town" && isWpZone(z.id) && S().player) { ensure(S().player); if (!found(z.id)) discover(z.id, true); }
     if (pendingArrive) { arrive(w, pendingArrive); pendingArrive = null; }
+    try { clearArrival(w); markArrival(w); } catch (eA) {}
+    try { if (window.ASHBOUND && ASHBOUND.colBlocked && S().world === w) reachableFix(w); else pendingReach = w; } catch (eR) {}
   }
 
 
@@ -267,6 +356,8 @@
   function tick(dt) {
     var st = S(); if (!A || !st || st.mode !== "play" || !st.world || !st.player) return;
     portalTick();
+    try { if (pendingReach && S().world === pendingReach) { var pw = pendingReach; pendingReach = null; reachableFix(pw); } } catch (eP) {}
+    try { if (!arriveArmed && S().world === arriveWorld && S().player) { arriveDt += Math.min(dt || 0.016, 0.05); if (doorDist(S().world, S().player.x, S().player.y) > 2.3) arriveLeft = true; if (arriveDt >= ARRIVE_GRACE_S && arriveLeft) arriveArmed = true; } } catch (eT) {}
     var w = st.world, wp = (w.props || []).find(function (p) { return p.uid === "zwp"; });
     if (wp && !found(wp.zone) && Math.hypot(st.player.x - wp.x, st.player.y - wp.y) < (wcfg().discoverRadius || 2.2)) discover(wp.zone);
   }
@@ -517,6 +608,7 @@
     if (e.kind === "waypoint") { discover(e.zone); A.openPanel("travel"); return true; }
     if (e.kind === "tportal") return e.side === "cast" ? true : enterPortal(e);
     var d = doorTarget(e); if (!d) return false;
+    try { if (doorLocked(S().world)) return true; } catch (eL) {}
     if (d.boss) {
       var b = aliveBoss(S().world);
       if (b) { A.toast(T("sealedToast", { boss: b.name }), "bad"); return true; }
@@ -533,6 +625,7 @@
     if (e.kind === "tportal" && e.side === "cast") return T("tpCast");
     if (e.kind === "tportal") { var pl = S().player; return e.side === "town" ? T("tpEnterTown", { zone: zname((pl.tp && pl.tp.zone) || e.zone) }) : T("tpEnterField", { town: zname(e.town) }); }
     var d = doorTarget(e); if (!d || !d.to) return "";
+    try { if (doorLocked(S().world)) return ""; } catch (eL) {}
     if (d.boss) { var b = aliveBoss(S().world); if (b) return T("sealed", { boss: b.name }); return T("roadTo", { zone: zname(d.to) }); }
     if (d.rift) return T("riftOut", { zone: zname(d.to) });
     return T(d.side === "back" ? "backTo" : "goTo", { zone: zname(d.to) });

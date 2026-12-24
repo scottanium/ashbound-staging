@@ -380,6 +380,8 @@
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
+  function sidePointerCfg() { return (((root.ASHBOUND_DATA || {}).questUi || {}).sidePointer) || {}; }
+  function sidePointerOn() { return sidePointerCfg().enabled !== false; }
   // ---- marker shapes: unit radius 1 around (0,0); fill + dark outline, all vector ----
   function shapePath(g, shape, t) {
     g.beginPath();
@@ -469,6 +471,9 @@
     if (k === "shrine") return "shrine";
     if (k === "marker" || k === "relic" || k === "cursed" || k === "escort" || k === "peddler") return u.warn ? "eventWarn" : "event";
     if (u.role && !M[k]) return "npc";
+    /* TTPC-317 N-RemoveHoodedLampMinimapIcon (Scott t2237u): prop kinds listed in data/minimap.json hideProps get no minimap icon
+       ("kiln" = the town kilns: Public Kiln, Stilts Kiln, Vesper Orchard's Hooded Lamp, Ashgate's gated Rift Kiln decor). */
+    if (k && (C.hideProps || []).indexOf(k) >= 0) return null;
     return M[k] ? k : null;
   }
 
@@ -577,6 +582,21 @@
         g.beginPath(); g.moveTo(0, -1); g.lineTo(0.9, 0.8); g.lineTo(0, 0.35); g.lineTo(-0.9, 0.8); g.closePath();
         g.lineJoin = "round"; g.lineWidth = 1.5 * px / (Q.size * px * 0.8); g.strokeStyle = Q.stroke; g.stroke(); g.fillStyle = Q.fill; g.fill(); g.restore(); used.quest = 1;
       }
+    }
+    // TTPC-318: side quest target in teal (diamond on the map, or a rim arrow), separate from the gold main quest star
+    var sqt = root.ABQuestUi && ABQuestUi.sideTarget && sidePointerOn() ? ABQuestUi.sideTarget() : null;
+    if (sqt && isFinite(sqt.x) && isFinite(sqt.y)) {
+      var SC = sidePointerCfg(), sxp = toScreen(sqt.x, sqt.y), sins = ((C.quest && C.quest.edgeInset) || 7) * px, ssz = ((C.quest && C.quest.size) || 5) * px * 0.8;
+      g.save(); g.lineJoin = "round"; g.lineWidth = 1.5 * px; g.strokeStyle = SC.stroke || "#0b2f33"; g.fillStyle = SC.color || "#6fe3e0";
+      if (sxp[0] > sins && sxp[0] < mapW - sins && sxp[1] > sins && sxp[1] < H - sins) {
+        g.translate(sxp[0], sxp[1]); g.beginPath(); g.moveTo(0, -ssz); g.lineTo(ssz * 0.8, 0); g.lineTo(0, ssz); g.lineTo(-ssz * 0.8, 0); g.closePath();
+      } else {
+        var sang = Math.atan2(sxp[1] - cy, sxp[0] - cx), sex = Math.cos(sang), sey = Math.sin(sang);
+        var skx = sex ? (sex > 0 ? mapW - sins - cx : sins - cx) / sex : 1e9, sky = sey ? (sey > 0 ? H - sins - cy : sins - cy) / sey : 1e9, skk = Math.min(skx, sky);
+        g.translate(cx + sex * skk, cy + sey * skk); g.rotate(sang + Math.PI / 2); g.scale(ssz, ssz);
+        g.beginPath(); g.moveTo(0, -1); g.lineTo(0.9, 0.8); g.lineTo(0, 0.35); g.lineTo(-0.9, 0.8); g.closePath(); g.lineWidth = 1.5 * px / ssz;
+      }
+      g.stroke(); g.fill(); g.restore(); used.sideQuest = 1;
     }
     // you: soft light, ring, and an arrowhead that points where you face
     var P = C.player, pp0 = toScreen(pl.x, pl.y);

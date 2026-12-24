@@ -175,7 +175,9 @@
     return locate(sel.uid);
   }
   function rowHtml(it, list) {
-    var h = '<div class="abu-row" data-abu-row="' + esc(it.uid) + '"><span class="abu-lab">' + esc(T("rowLabel", "Upgrades left")) + "</span>";
+    var h = '<div class="abu-row" data-abu-row="' + esc(it.uid) + '"><span class="abu-lab">' + esc(T("rowLabel", "Upgrades left")) + "</span>" +
+      /* TTPC-317 N-ItemCardBlankUpgradesLeft (Scott t2224u): the label now carries the count of upgrade paths still open on this item. */
+      (C().showCount === false ? "" : '<span class="abu-count" data-abu-count="' + list.length + '">' + list.length + "</span>");
     list.forEach(function (u) {
       h += '<span class="abu-chip" data-abu-chip="' + u.id + '">' + esc(label(u)) + '<button type="button" class="abu-q" data-abu-q="' + u.id + '" aria-label="' + esc(fill(T("qAria", "About {name}"), { name: label(u) })) + '">' + esc(T("q", "?")) + "</button></span>";
     });
@@ -335,6 +337,7 @@
       ".detail.item-pop .abu-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;max-width:100%;box-sizing:border-box;gap:" + (z.gap || 3) + "px;margin:" + (z.marginTop != null ? z.marginTop : 2) + "px 0 1px;padding:0 2px;line-height:1}",
       ".detail.item-pop .ib-foot > .abu-row{display:flex;flex:1 1 100%;max-width:100%;margin:0}",
       ".detail.item-pop .abu-lab{font-size:" + Math.min(z.labelFont || 10, 10) + "px;color:#b8a888;margin-right:1px;white-space:nowrap}",
+      ".detail.item-pop .abu-count{font-size:" + Math.min(z.labelFont || 10, 10) + "px;font-weight:700;color:#ffd98a;margin:0 2px 0 1px;white-space:nowrap}",
       ".detail.item-pop .abu-chip{display:inline-flex;align-items:center;gap:2px;font-size:" + Math.min(z.chipFont || 10, 10) + "px;font-weight:600;color:#ffe2b0;background:rgba(70,44,20,.75);border:1px solid #8a6234;border-radius:8px;padding:0 1px 0 5px;white-space:nowrap;height:" + Math.min(z.chipH || 15, 15) + "px;box-sizing:border-box}",
       ".detail.item-pop .abu-q{all:unset;display:inline-flex;align-items:center;justify-content:center;min-width:" + Math.min(z.qSize || 13, 13) + "px;height:" + Math.min(z.qSize || 13, 13) + "px;border-radius:50%;background:#3a2614;border:1px solid #c89a52;color:#ffd98a;font-size:" + Math.min(z.qFont || 10, 10) + "px;font-weight:700;cursor:pointer;position:relative}",
       ".detail.item-pop .abu-q::after{content:'';position:absolute;inset:-6px}",

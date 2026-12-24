@@ -107,6 +107,10 @@
   function slotFits(item, slot) {
     if (!item || !item.slot) return false;
     if (item.slot === "ring") return slot === "ring1" || slot === "ring2";
+    if (slot === "offhand" && item.slot === "weapon") {
+      var H = root.ABLeHost, p = H && H.o && H.o.player;
+      return !!(p && root.abCanDualWield && root.abCanDualWield(p, item));
+    }
     return item.slot === slot;
   }
   function equipTo(H, d) {

@@ -471,8 +471,8 @@
   }
   function onEvent(kind, ev) {
     var s = ev && ev.state; if (!s || !s.player || !on()) return;
-    if (PROC[ev.kind]) {
-      /* proc kills still count for tracking windows, but never trigger */
+    if (PROC[ev.kind] && !(kind === "kill" && ev.kind === "dot")) {
+      /* proc kills still count for tracking windows, but never trigger. TTPC-318: poison / DoT kills are normal kills. */
       return;
     }
     try {
@@ -578,7 +578,7 @@
   function css() {
     if (!root.document || document.getElementById("ab-dx-style")) return;
     var st = document.createElement("style"); st.id = "ab-dx-style";
-    st.textContent = ".dx-aw-box{margin:3px 0 2px;line-height:1.3}.dx-aw{font-size:.92em;color:#9d917c;margin:1px 0;overflow-wrap:anywhere}.dx-aw.on{color:#ffcf7a;font-weight:600}.dx-aw-h{font-weight:700}.dx-sig{overflow-wrap:anywhere}";
+    st.textContent = ".dx-aw-box{margin:3px 0 2px;line-height:1.3}.dx-aw{font-size:.92em;color:#9d917c;margin:1px 0;overflow-wrap:anywhere}.dx-aw.on{color:#ffcf7a;font-weight:600}.dx-aw-h{font-weight:700;font-size:1em}/* TTPC-318: Awaken stage headers stay the same size as the lines around them */.dx-sig{overflow-wrap:anywhere}";
     document.head.appendChild(st);
   }
 

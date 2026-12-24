@@ -121,6 +121,7 @@
 
   function offhandKind(it) {
     if (!it) return null;
+    if (it.slot === "weapon") return weaponKind(it);
     var k = (it.kind || "").toLowerCase();
     var b = (it.baseId || "").toLowerCase();
     if (k === "shield" || /shield|buckler|aegis|bulwark|door/.test(b)) return "shield";
@@ -183,18 +184,23 @@
     }
 
     var offVis = null;
-    if (off && (isUnique(off) || isSetItem(off))) {
+    var oCw = off && off.slot === "weapon" && CLASS_WEAPONS[itemUid(off)] ? CLASS_WEAPONS[itemUid(off)] : null;
+    if (off && (oCw || isUnique(off) || isSetItem(off))) {
       var oAsh = isAshen(off);
       var oSet = isSetItem(off);
-      var oElem = inferElem(off) || (oAsh ? "ashen" : "unique");
-      var oPal = oSet
-        ? { c1: (SET_THEMES[off.setId] || SET_THEMES._default).primary, c2: (SET_THEMES[off.setId] || SET_THEMES._default).accent, c3: "#e8fff4" }
-        : (ELEM_COLORS[oElem] || ELEM_COLORS.unique);
+      var oIsWpn = off.slot === "weapon";
+      var oElem = inferElem(off) || (oAsh ? "ashen" : (oSet ? null : "unique"));
+      var oPal = oCw || (oSet
+        ? { c1: (SET_THEMES[off.setId] || SET_THEMES._default).primary, c2: (SET_THEMES[off.setId] || SET_THEMES._default).accent, c3: "#e8fff4", metal: "#3c4b44" }
+        : Object.assign({ metal: oAsh ? "#362c28" : "#564c3e" }, ELEM_COLORS[oElem] || ELEM_COLORS.unique));
       offVis = {
         id: itemUid(off),
         kind: offhandKind(off),
+        isWeapon: oIsWpn,
+        isClassWeapon: !!oCw,
         isAshen: oAsh,
         isSet: oSet,
+        isUnique: isUnique(off),
         elem: oElem,
         pal: oPal
       };
@@ -552,9 +558,23 @@
       drawBodyAccents(g, anc, worn);
     }
 
-    /* Offhand unique / set visual */
+    /* Offhand unique / set visual (shield/orb or dual-wield 1H blade) */
     if (worn.offhand) {
-      drawOffhand(g, worn.offhand, anc.offX, anc.offY);
+      if (worn.offhand.isWeapon) {
+        g.save();
+        g.translate(anc.offX, anc.offY);
+        g.rotate(-anc.wAngle);
+        var ost = worn.offhand.kind;
+        if (ost === "kilns_due")        drawKilnsDue(g, worn.offhand.pal);
+        else if (ost === "mereheart")   drawMereheart(g, worn.offhand.pal);
+        else if (ost === "rowmother")   drawRowmother(g, worn.offhand.pal);
+        else if (ost === "unspent_cut") drawUnspentCut(g, worn.offhand.pal);
+        else if (ost === "unrung")      drawUnrung(g, worn.offhand.pal);
+        else                            drawGenericWeapon(g, worn.offhand);
+        g.restore();
+      } else {
+        drawOffhand(g, worn.offhand, anc.offX, anc.offY);
+      }
     }
 
     /* Weapon visual: always draw our signature weapon unless Warden already has a baked Blender layer for kilns_due */

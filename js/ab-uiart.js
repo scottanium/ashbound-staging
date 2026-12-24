@@ -28,9 +28,25 @@
     var c = document.createElement("canvas"); c.width = r[2]; c.height = r[3];
     c.getContext("2d").drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
     return new Promise(function (res) {
-      if (c.toBlob) c.toBlob(function (b) { st.bytes += b ? b.size : 0; res(b ? URL.createObjectURL(b) : c.toDataURL()); c.width = c.height = 0; }, "image/png");
-      else res(c.toDataURL("image/png"));
+      if (c.toBlob) {
+        // TTPC-315: some mobile browsers drop toBlob callbacks under memory pressure, which left the UI art
+        // never ready and the title / loading screens in the old unskinned look. Fall back to toDataURL.
+        var done = false;
+        var fin = function (b) { if (done) return; done = true; clearTimeout(tm); st.bytes += b ? b.size : 0; var u = b ? URL.createObjectURL(b) : c.toDataURL("image/png"); c.width = c.height = 0; res(u); };
+        var tm = setTimeout(function () { if (done) return; done = true; var u = ""; try { u = c.toDataURL("image/png"); } catch (eD) {} c.width = c.height = 0; res(u); }, 800);
+        try { c.toBlob(fin, "image/png"); } catch (eB) { fin(null); }
+      }
+      else { var u0 = c.toDataURL("image/png"); c.width = c.height = 0; res(u0); }
     });
+  }
+  function cutBatched(items, batchSize, fn) {
+    var idx = 0;
+    function next() {
+      if (idx >= items.length) return Promise.resolve();
+      var slice = items.slice(idx, idx + batchSize); idx += batchSize;
+      return Promise.all(slice.map(fn)).then(next);
+    }
+    return next();
   }
   function installVars() {
     var d = D(), css = [":root{"];
@@ -44,23 +60,34 @@
     var d = D(); if (!d || off()) { st.failed = true; st.err = d ? "off" : "no data"; flush(); return Promise.resolve(false); }
     var t0 = (root.performance && performance.now()) || Date.now();
     st.itemsSrc = itemsSrc();
-    return Promise.all([loadImg(d.chrome.src), loadImg(st.itemsSrc)]).then(function (ims) {
-      var im = ims[0], keys = Object.keys(d.chrome.rects);
-      // v84k: every item icon is cut once into its own small image too. iOS Safari blanked the old per-icon <svg> crops
-      // (each one drew the whole atlas under a CSS filter, which blew its filter memory budget once the reskin added more layers).
-      var it = ims[1], k = hd() ? 1 : 0.5, ir = d.items.rects || {};
-      var cuts = keys.map(function (key) { return cut(im, d.chrome.rects[key]).then(function (u) { st.pieces[key] = u; }); });
-      Object.keys(ir).forEach(function (id) {
-        var r = ir[id], rr = [Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)];
-        cuts.push(cut(it, rr).then(function (u) { st.items[id] = u; }, function () {}));
-      });
-      return Promise.all(cuts).then(function () {
+    // TTPC-315: load and cut chrome FIRST so the title screen and buttons skin immediately even on low-memory phones;
+    // items cut right after in small batches (with @1x fallback if @2x fails) without ever blocking chrome/ua-ready.
+    var itemsP = loadImg(st.itemsSrc).catch(function () {
+      if (st.itemsSrc !== d.items.src1x) { st.itemsSrc = d.items.src1x; return loadImg(st.itemsSrc).catch(function () { return null; }); }
+      return null;
+    });
+    return loadImg(d.chrome.src).then(function (im) {
+      var keys = Object.keys(d.chrome.rects);
+      return cutBatched(keys, 12, function (key) {
+        return cut(im, d.chrome.rects[key]).then(function (u) { if (u) st.pieces[key] = u; });
+      }).then(function () {
         im.src = ""; // release the full chrome atlas; the small pieces stay
-        st.itemsW = it.naturalWidth; st.itemsH = it.naturalHeight;
-        if (Object.keys(st.items).length === Object.keys(ir).length) it.src = ""; // every icon has its own cut: drop the decoded atlas too
         installVars(); st.ready = true; st.ms = Math.round(((root.performance && performance.now()) || Date.now()) - t0);
         document.documentElement.classList.add("ua-ready");
-        flush(); return true;
+        flush();
+        itemsP.then(function (it) {
+          if (!it) return;
+          var ir = d.items.rects || {}, k = (st.itemsSrc === d.items.src2x) ? 1 : 0.5;
+          st.itemsW = it.naturalWidth; st.itemsH = it.naturalHeight;
+          return cutBatched(Object.keys(ir), 12, function (id) {
+            var r = ir[id], rr = [Math.round(r[0] * k), Math.round(r[1] * k), Math.round(r[2] * k), Math.round(r[3] * k)];
+            return cut(it, rr).then(function (u) { if (u) st.items[id] = u; }, function () {});
+          }).then(function () {
+            if (Object.keys(st.items).length === Object.keys(ir).length) it.src = "";
+            try { root.dispatchEvent(new CustomEvent("ab-uiart", { detail: { ready: st.ready, items: true } })); } catch (e) {}
+          });
+        });
+        return true;
       });
     }).catch(function (e) { st.failed = true; st.err = String(e && e.message || e); flush(); return false; });
   }

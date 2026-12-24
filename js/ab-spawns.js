@@ -156,12 +156,29 @@
   }
   // after placement: nothing inside the entry circle (walls can push a pack member back toward it),
   // and pack monsters' experience scaled so the zone's total stays near the old one
+  function reachMask(w) {
+    if (!w || !w.tiles || !w.spawn) return null;
+    var W = w.w, H = w.h, N = W * H, T = w.tiles, vis = new Uint8Array(N);
+    var sx = Math.max(1, Math.min(W - 2, Math.floor(w.spawn.x))), sy = Math.max(1, Math.min(H - 2, Math.floor(w.spawn.y)));
+    var isW = function (t) { return t === 0 || t === 5 || t === 6; };
+    var q = [sy * W + sx]; vis[q[0]] = 1;
+    for (var h = 0; h < q.length; h++) {
+      var c = q[h], cx = c % W, cy = (c / W) | 0;
+      if (cx + 1 < W - 1) { var n1 = c + 1; if (!vis[n1] && isW(T[n1])) { vis[n1] = 1; q.push(n1); } }
+      if (cx - 1 > 0) { var n2 = c - 1; if (!vis[n2] && isW(T[n2])) { vis[n2] = 1; q.push(n2); } }
+      if (cy + 1 < H - 1) { var n3 = c + W; if (!vis[n3] && isW(T[n3])) { vis[n3] = 1; q.push(n3); } }
+      if (cy - 1 > 0) { var n4 = c - W; if (!vis[n4] && isW(T[n4])) { vis[n4] = 1; q.push(n4); } }
+    }
+    return vis;
+  }
   function sweep(e, list, P, solid) {
     if (!P || !list) return list;
+    var rm = reachMask(e);
     var c = P.cfg, sp = e.spawn, safe = c.entrySafe || 8;
     for (var i = 0; i < list.length; i++) {
       var m = list[i]; if (m.boss) continue;
-      if (Math.hypot(m.x - sp.x, m.y - sp.y) < safe) {
+      var unreach = rm && !rm[Math.floor(m.y) * e.w + Math.floor(m.x)];
+      if (unreach || Math.hypot(m.x - sp.x, m.y - sp.y) < safe) {
         var home = null;
         for (var k = 0; k < list.length && !home; k++) { var o = list[k]; if (o !== m && o.packId === m.packId && Math.hypot(o.x - sp.x, o.y - sp.y) >= safe) home = o; }
         if (!home) home = P.find(function (a) { return Math.hypot(a.x - sp.x, a.y - sp.y) >= safe; });
@@ -180,7 +197,7 @@
   }
   // keep a clear circle around a spot (entry door, waypoint, the town portal you came back through)
   function clearAround(w, x, y, r, solid, avoid) {
-    if (!w || !w.monsters) return 0; var n = 0;
+    if (!w || !w.monsters) return 0; var n = 0, rm = reachMask(w);
     for (var i = 0; i < w.monsters.length; i++) {
       var m = w.monsters[i]; if (m.dead || m.friendly || m.boss) continue;
       var dx = m.x - x, dy = m.y - y, d = Math.hypot(dx, dy); if (d >= r) continue;
@@ -189,6 +206,7 @@
       for (var k = r + 1; k <= r + 10 && !moved; k += .5) for (var a = 0; a < 12 && !moved; a++) {
         var ang = Math.atan2(dy, dx) + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * .5, nx = x + Math.cos(ang) * k, ny = y + Math.sin(ang) * k;
         if (nx < 1 || ny < 1 || nx > w.w - 1 || ny > w.h - 1 || (solid && solid(nx, ny))) continue;
+        if (rm && !rm[Math.floor(ny) * w.w + Math.floor(nx)]) continue;
         if (w.spawn && Math.hypot(nx - w.spawn.x, ny - w.spawn.y) < r) continue;
         if (avoid && avoid.some(function (o) { return Math.hypot(nx - o[0], ny - o[1]) < o[2] + .6; })) continue;
         if (w.monsters.some(function (o) { return o !== m && !o.dead && Math.hypot(nx - o.x, ny - o.y) < .8; })) continue;

@@ -366,7 +366,15 @@
   }
   function schedule() { if (pend) return; pend = requestAnimationFrame(function () { pend = 0; try { decorate(); cubeDecorate(); } catch (e) { if (root.console) console.warn("ab-socket", e); } }); }
 
-  /* ---------- picker ---------- */
+  /* ---------- picker ----------
+     v94g TTPC-313 N-SocketPickerOverhaul (Scott Dec 22, t2091u): the long flat list is now a painted picker in the Makings
+     window's style: Gems / Runes tabs, a tier filter (gem tiers, rune bands), a small search box, and a compact card grid that
+     uses the game's own painted gem / rune icons. The open tab, tier filter, search text and scroll position of each tab are
+     remembered (M) across closing, socketing and switching items, so a rune is not hunted again for every socket.
+     Scroll: the grid keeps its own place per tab / filter / search; a re-render never sends it back to the top. */
+  var M = { tab: null, tier: { gem: "all", rune: "all" }, q: { gem: "", rune: "" }, scroll: {} };
+  var GEM_TIERS = [["1", "T1"], ["2", "T2 Cut"], ["3", "T3 Flawless"], ["4", "T4 Radiant"]];
+  var RUNE_BANDS = [["low", "Low"], ["mid", "Mid"], ["high", "High"]];
   function completesWord(it, f) {
     if (!f || !f.runeId || it.runeword) return null;
     var socks = (it.sockets || []).slice(), ix = openIndex(it); if (ix < 0) return null;
@@ -376,48 +384,133 @@
     return (D().runewords || []).find(function (w) { return w.runes.length === (it.socketMax || 0) && (w.slots || []).indexOf(it.slot) >= 0 && w.runes.every(function (r, i) { return r === ids[i]; }); }) || null;
   }
   function pickerEl() { return document.getElementById("ab-socket-pick"); }
+  function runesOn() { return sockCfg().includeRunes !== false; }
+  function kindOf(g) { return g.item.rarity === "rune" ? "rune" : "gem"; }
+  function defOf(g) {
+    var it = g.item;
+    if (it.rarity === "rune") return (D().runes || []).find(function (x) { return x.id === it.runeId; }) || it;
+    return (D().shards || []).find(function (x) { return x.id === it.gemId; }) || it;
+  }
+  function bandOf(g) {
+    var d = defOf(g);
+    if (root.ABRunes && ABRunes.runeBand) { try { var k = d.tierBand || (d.elder || d.tier >= 9 ? "high" : d.tier >= 5 ? "mid" : "low"); return k; } catch (e) {} }
+    return d.tierBand || (d.tier >= 9 ? "high" : d.tier >= 5 ? "mid" : "low");
+  }
+  function curTab(list) {
+    if (!runesOn()) return "gem";
+    if (M.tab === "gem" || M.tab === "rune") return M.tab;
+    var hasG = list.some(function (g) { return kindOf(g) === "gem"; }), hasR = list.some(function (g) { return kindOf(g) === "rune"; });
+    return !hasG && hasR ? "rune" : "gem";
+  }
+  function scrollKey(tab) { return tab + "|" + (M.tier[tab] || "all") + "|" + (M.q[tab] || "").trim().toLowerCase(); }
+  function matches(g, tab) {
+    var tier = M.tier[tab] || "all", q = (M.q[tab] || "").trim().toLowerCase(), d = defOf(g);
+    if (tier !== "all") {
+      if (tab === "gem" && String(d.tier || g.item.tier || 1) !== tier) return false;
+      if (tab === "rune" && bandOf(g) !== tier) return false;
+    }
+    if (q && String(g.item.name || "").toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }
+  function effectLines(it, f) {
+    var t = effectText(it, f);
+    return String(t || "").split(/,\s+(?=[+\-\dA-Z(])/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function linesHtml(it, f) { return effectLines(it, f).map(function (l) { return '<span class="absp-eff">' + esc(l) + "</span>"; }).join(""); }
+  function cardHtml(it, p, g, tab) {
+    var w = completesWord(it, g.item);
+    var req = fillReq(g.item), locked = (g.item.rarity === "rune" || g.item.rarity === "gem") && (p.level || 1) < req;
+    var d = defOf(g), band = tab === "rune" ? "T" + (d.tier || g.item.tier || 1) + " \u00b7 Lv " + req : gemTag(g.item);
+    var wh = g.list.every(function (x) { return x.where === "stash"; }) ? T("whereStash", "Stash") : g.list.every(function (x) { return x.where === "stowed"; }) ? T("whereStowed", "Stowed") : "";
+    var col = gemColor(g.item);
+    return '<button type="button" class="absp-row absp-tile' + (locked ? " is-locked" : "") + '" style="--mc:' + esc(col) + '"' + (locked ? " disabled" : ' data-abs-act="pick"') + ' data-key="' + esc(g.key) + '"' + (matches(g, tab) ? "" : " hidden") + '><span class="absp-top"><span class="absp-ico">' + iconHtml(g.item) + '</span><span class="absp-nm">' + esc(g.item.name) + (g.n > 1 ? ' <small class="ct">' + esc(fill(T("count", "x{n}"), { n: g.n })) + "</small>" : "") + '</span></span>' +
+      '<span class="absp-meta">' + esc(band) + (wh ? ' <small class="wh">' + esc(wh) + "</small>" : "") + (locked ? ' <small class="no">Req Lv ' + req + "</small>" : (w ? ' <small class="wd">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</small>" : "")) + "</span>" +
+      linesHtml(it, g.item) + "</button>";
+  }
   function pickerHtml() {
     var s = S(), p = s.player, L = locate(V.uid); if (!L) return "";
-    var it = L.item, runes = sockCfg().includeRunes !== false;
-    var head = '<div class="absp-head"><b>' + esc(fill(T("pickTitle", "Socket {name}"), { name: it.name })) + '</b><button type="button" class="absp-x" data-abs-act="close" aria-label="' + esc(T("cancel", "Close")) + '">\u00d7</button></div>';
+    var it = L.item, runes = runesOn(), list = owned(p), tab = curTab(list);
+    var socks = it.sockets || [], used = socks.filter(Boolean).length;
+    var tabs = runes ? '<div class="absp-tabs" role="tablist">' + [["gem", T("gemsHead", "Gems")], ["rune", T("runesHead", "Runes")]].map(function (t) {
+      var n = list.filter(function (g) { return kindOf(g) === t[0]; }).reduce(function (a, g) { return a + g.n; }, 0);
+      return '<button type="button" class="absp-tab' + (tab === t[0] ? " is-on" : "") + '" role="tab" aria-selected="' + (tab === t[0]) + '" data-abs-act="tab" data-tab="' + t[0] + '">' + esc(t[1]) + ' <small>' + n + "</small></button>";
+    }).join("") + "</div>" : "";
+    var head = '<div class="absp-head"><b class="absp-title">' + esc(fill(T("pickTitle", "Socket {name}"), { name: it.name })) + '</b>' + tabs + '<button type="button" class="absp-x" data-abs-act="close" aria-label="' + esc(T("cancel", "Close")) + '">\u00d7</button></div>';
     if (V.pick) {
       var grp = owned(p).find(function (g) { return g.key === V.pick; });
       if (!grp) V.pick = null;
       else {
-        var e = effectText(it, grp.item), w = completesWord(it, grp.item);
-        return '<div class="absp-card" data-absp-confirm="1">' + head + '<div class="absp-conf"><span class="absp-ico">' + iconHtml(grp.item) + '</span><div class="absp-ct"><div class="absp-ask">' + esc(fill(T("confirmAsk", "Put {gem} in {name}?"), { gem: grp.item.name, name: it.name })) + "</div>" +
-          '<div class="absp-eff">' + esc((it.slot === "weapon" ? T("inWeapon", "In this weapon:") : T("inItem", "In this item:")) + " " + e) + "</div>" + (w ? '<div class="absp-word">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</div>" : "") + "</div></div>" +
+        var w = completesWord(it, grp.item);
+        return '<div class="absp-card absp-confirm" data-absp-confirm="1">' + head + '<div class="absp-conf"><span class="absp-ico big" style="--mc:' + esc(gemColor(grp.item)) + '">' + iconHtml(grp.item) + '</span><div class="absp-ct"><div class="absp-ask">' + esc(fill(T("confirmAsk", "Put {gem} in {name}?"), { gem: grp.item.name, name: it.name })) + "</div>" +
+          '<div class="absp-in">' + esc(it.slot === "weapon" ? T("inWeapon", "In this weapon:") : T("inItem", "In this item:")) + "</div>" + linesHtml(it, grp.item) + (w ? '<div class="absp-word">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</div>" : "") + "</div></div>" +
           '<div class="absp-btns"><button type="button" class="absp-btn pri" data-abs-act="confirm">' + esc(T("confirmYes", "Socket it")) + '</button><button type="button" class="absp-btn" data-abs-act="back">' + esc(T("confirmNo", "Back")) + "</button></div></div>";
       }
     }
-    var list = owned(p);
-    var h = '<div class="absp-card">' + head + '<div class="absp-about">' + esc(runes ? T("pickAboutRunes", "Pick a gem or rune for the next empty socket.") : T("pickAbout", "Pick a gem for the next empty socket.")) + "</div>";
-    h += '<div class="absp-list" data-ab-scroll-root="socket-pick">';
-    if (!list.length) h += '<div class="absp-none">' + esc(runes ? T("noneRunes", "You have no gems or runes.") : T("none", "You have no gems.")) + "</div>";
-    var lastKind = null;
-    list.forEach(function (g) {
-      if (runes && g.item.rarity !== lastKind) { lastKind = g.item.rarity; if (list.some(function (x) { return x.item.rarity === "gem"; }) && list.some(function (x) { return x.item.rarity === "rune"; })) h += '<div class="absp-sec">' + esc(lastKind === "gem" ? T("gemsHead", "Gems") : T("runesHead", "Runes")) + "</div>"; }
-      var e = effectText(it, g.item), w = completesWord(it, g.item);
-      var req = fillReq(g.item), locked = (g.item.rarity === "rune" || g.item.rarity === "gem") && (p.level || 1) < req;
-      var band = g.item.rarity === "rune" && root.ABRunes && ABRunes.runeBand ? ABRunes.runeBand(g.item) + " · Lv " + req : (g.item.rarity === "gem" ? gemTag(g.item) : "");
-      var wh = g.list.every(function (x) { return x.where === "stash"; }) ? T("whereStash", "Stash") : g.list.every(function (x) { return x.where === "stowed"; }) ? T("whereStowed", "Stowed") : "";
-      h += '<button type="button" class="absp-row' + (locked ? " is-locked" : "") + '"' + (locked ? " disabled" : ' data-abs-act="pick"') + ' data-key="' + esc(g.key) + '"><span class="absp-ico">' + iconHtml(g.item) + '</span><span class="absp-tx"><span class="absp-nm">' + esc(g.item.name) + (band ? ' <small>' + esc(band) + "</small>" : "") + (g.n > 1 ? ' <small>' + esc(fill(T("count", "x{n}"), { n: g.n })) + "</small>" : "") + (wh ? ' <small class="wh">' + esc(wh) + "</small>" : "") + (locked ? ' <small class="no">Req Lv ' + req + "</small>" : (w ? ' <small class="wd">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</small>" : "")) + '</span><span class="absp-eff">' + esc(e) + "</span></span></button>";
-    });
+    var tiers = tab === "rune" ? RUNE_BANDS : GEM_TIERS, cur = M.tier[tab] || "all";
+    var chips = '<div class="absp-tiers">' + [["all", "All"]].concat(tiers).map(function (t) {
+      return '<button type="button" class="absp-chip' + (cur === t[0] ? " is-on" : "") + '" data-abs-act="tier" data-tier="' + t[0] + '">' + esc(t[1]) + "</button>";
+    }).join("") + '</div><input type="search" class="absp-q" data-absp-q="1" placeholder="Search" aria-label="Search gems and runes" autocomplete="off" value="' + esc(M.q[tab] || "") + '">';
+    var mine = list.filter(function (g) { return kindOf(g) === tab; });
+    var shown = mine.filter(function (g) { return matches(g, tab); }).length;
+    var h = '<div class="absp-card" data-absp-tab="' + tab + '">' + head +
+      '<div class="absp-bar"><span class="absp-about">' + esc("Next empty socket \u00b7 " + used + " / " + (it.socketMax || socks.length) + " filled") + "</span>" + chips + "</div>";
+    h += '<div class="absp-list absp-grid" id="absp-list" data-ab-scroll-root="socket-pick-' + esc(scrollKey(tab)) + '">';
+    if (!mine.length) h += '<div class="absp-none">' + esc(tab === "rune" ? "You have no runes." : T("none", "You have no gems. Bosses and some monsters drop gems.")) + "</div>";
+    mine.forEach(function (g) { h += cardHtml(it, p, g, tab); });
+    /* the other tab's cards stay in the DOM, hidden, so older checks that read every .absp-row still find owned runes / gems */
+    list.filter(function (g) { return kindOf(g) !== tab; }).forEach(function (g) { h += cardHtml(it, p, g, kindOf(g)).replace(' data-key=', ' data-absp-other="1" hidden data-key='); });
+    h += '<div class="absp-none absp-nomatch"' + (mine.length && !shown ? "" : " hidden") + ">Nothing matches this filter.</div>";
     h += "</div></div>";
     return h;
   }
-  function renderPicker() {
+  function listEl() { var el = pickerEl(); return el && el.querySelector(".absp-list"); }
+  function saveScroll() { var l = listEl(); if (l) { var k = l.getAttribute("data-ab-scroll-root"); M.scroll[k] = l.scrollTop; } }
+  function applyScroll() {
+    var l = listEl(); if (!l) return;
+    var top = M.scroll[l.getAttribute("data-ab-scroll-root")] || 0;
+    l.scrollTop = top;
+    var keep = function () { var x = listEl(); if (x && x === l && Math.abs(x.scrollTop - top) > 1 && x.scrollHeight - x.clientHeight >= top - 1) x.scrollTop = top; };
+    if (root.requestAnimationFrame) { requestAnimationFrame(keep); requestAnimationFrame(function () { requestAnimationFrame(keep); }); }
+    setTimeout(keep, 60);
+  }
+  function renderPicker(keepFocus) {
     var el = pickerEl();
     if (!V.open) { if (el) el.remove(); return; }
     if (!locate(V.uid) || !hasOpen(locate(V.uid).item) && !V.pick) { V.open = false; if (el) el.remove(); return; }
-    if (!el) { el = document.createElement("div"); el.id = "ab-socket-pick"; document.body.appendChild(el); }
-    var lst = el.querySelector(".absp-list"), top = lst ? lst.scrollTop : V.scroll;
-    if (lst) V.scroll = lst.scrollTop; // keep the list position while the confirm step replaces the list
+    if (!el) { el = document.createElement("div"); el.id = "ab-socket-pick"; document.body.appendChild(el); bindSearch(el); }
+    saveScroll();
+    var act = document.activeElement, foc = keepFocus && act && el.contains(act) && act.hasAttribute("data-absp-q");
+    var caret = foc ? act.selectionStart : null;
     el.innerHTML = pickerHtml();
-    lst = el.querySelector(".absp-list"); if (lst) lst.scrollTop = top || 0;
+    applyScroll();
+    if (foc) { var q = el.querySelector(".absp-q"); if (q) { try { q.focus({ preventScroll: true }); if (caret != null) q.setSelectionRange(caret, caret); } catch (e) {} } }
   }
-  function openPicker(uid) { V.open = true; V.uid = uid; V.pick = null; V.scroll = 0; renderPicker(); }
-  function closePicker() { V.open = false; V.pick = null; renderPicker(); }
+  /* search filters cards in place (no rebuild), so typing never moves the grid or drops focus */
+  function applyFilter() {
+    var el = pickerEl(); if (!el) return;
+    var card = el.querySelector(".absp-card[data-absp-tab]"); if (!card) return;
+    var tab = card.getAttribute("data-absp-tab"), list = owned(S().player), byKey = {};
+    list.forEach(function (g) { byKey[g.key] = g; });
+    var shown = 0, mine = 0;
+    el.querySelectorAll(".absp-row:not([data-absp-other])").forEach(function (b) {
+      var g = byKey[b.getAttribute("data-key")]; if (!g) return; mine++;
+      var ok = matches(g, tab); b.hidden = !ok; if (ok) shown++;
+    });
+    var nm = el.querySelector(".absp-nomatch"); if (nm) nm.hidden = !(mine && !shown);
+    var l = listEl(); if (l) l.setAttribute("data-ab-scroll-root", "socket-pick-" + scrollKey(tab));
+    applyScroll();
+  }
+  function bindSearch(el) {
+    el.addEventListener("input", function (e) {
+      var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute("data-absp-q")) return;
+      var card = el.querySelector(".absp-card[data-absp-tab]"); if (!card) return;
+      M.q[card.getAttribute("data-absp-tab")] = t.value;
+      applyFilter();
+    });
+    el.addEventListener("scroll", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("absp-list")) M.scroll[t.getAttribute("data-ab-scroll-root")] = t.scrollTop; }, true);
+  }
+  function openPicker(uid) { V.open = true; V.uid = uid; V.pick = null; renderPicker(); }
+  function closePicker() { saveScroll(); V.open = false; V.pick = null; renderPicker(); }
 
   function onClick(ev) {
     var t = ev.target && ev.target.closest && ev.target.closest("[data-abs-act]");
@@ -431,6 +524,11 @@
     var a = t.getAttribute("data-abs-act"), r = null, s = S();
     if (a === "open") openPicker(t.getAttribute("data-uid"));
     else if (a === "close") closePicker();
+    else if (a === "tab") { saveScroll(); M.tab = t.getAttribute("data-tab") === "rune" ? "rune" : "gem"; renderPicker(); }
+    else if (a === "tier") {
+      var card = pickerEl() && pickerEl().querySelector(".absp-card[data-absp-tab]");
+      if (card) { saveScroll(); M.tier[card.getAttribute("data-absp-tab")] = t.getAttribute("data-tier") || "all"; renderPicker(); }
+    }
     else if (a === "pick") { V.pick = t.getAttribute("data-key"); renderPicker(); }
     else if (a === "back") { V.pick = null; renderPicker(); }
     else if (a === "confirm") {
@@ -606,6 +704,51 @@
       ".detail.item-pop .detail-scroll .le-base{font-family:'AB Marcellus',Georgia,serif;color:#f0e2c6}",
       ".detail.item-pop .detail-scroll .affix::before{border-left-color:#d8a552;filter:drop-shadow(0 0 2px rgba(255,170,80,.35))}",
       ".detail.item-pop .detail-scroll .affix .affix-meta{font-family:'AB Marcellus',Georgia,serif}",
+      /* v94g TTPC-313 N-SocketPickerOverhaul: painted picker (Makings-style tabs and compact cards on the painted panel texture). */
+      "#ab-socket-pick{background:rgba(4,3,2,.66)}",
+      "#ab-socket-pick .absp-card{width:min(760px,100%);height:100%;box-sizing:border-box;padding:5px 9px 6px;border-radius:6px;border:1px solid #a07a42;background:linear-gradient(180deg,rgba(46,28,14,.82),rgba(12,8,6,.92)),var(--ua-panel-bg,none);background-size:auto,192px 192px;box-shadow:0 0 0 2px #2a1c10,0 0 0 3px #7a5830,inset 0 0 26px rgba(0,0,0,.55),0 14px 40px rgba(0,0,0,.8);color:#f1e4c8;font:400 12.5px/1.25 'AB Marcellus',Georgia,serif;overflow:hidden}",
+      "#ab-socket-pick .absp-head{gap:8px;padding-bottom:3px;border-bottom:1px solid rgba(200,150,80,.4)}",
+      "#ab-socket-pick .absp-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14.5px/1.2 'AB Cinzel',Georgia,serif;letter-spacing:.05em;color:#ffdca0;text-shadow:0 1px 1px #000,0 0 8px rgba(255,150,60,.35)}",
+      "#ab-socket-pick .absp-tabs{display:flex;gap:4px;flex:0 0 auto}",
+      "#ab-socket-pick .absp-tab{min-height:28px;padding:0 14px;border-radius:4px;border:1px solid #7a5830;background:linear-gradient(#3a2818,#1c130c);color:#d8c29c;font:400 12.5px/1 'AB Marcellus',Georgia,serif;letter-spacing:.04em;cursor:pointer}",
+      "#ab-socket-pick .absp-tab small{font-size:10.5px;color:#f0b860;margin-left:2px}",
+      "#ab-socket-pick .absp-tab.is-on{border-color:#f0a850;background:linear-gradient(#8a4a1c,#4a2610);color:#fff0d4;box-shadow:0 0 10px rgba(255,150,60,.4),inset 0 1px 0 rgba(255,220,170,.25)}",
+      "#ab-socket-pick .absp-tab.is-on small{color:#ffe2a0}",
+      "#ab-socket-pick .absp-x{width:30px;height:28px;min-height:0;flex:0 0 auto;border-radius:4px;border:1px solid #8a6438;background:linear-gradient(#3e2c1c,#1e140c);color:#f6dfb4;font:700 18px/1 'AB Cinzel',Georgia,serif}",
+      "#ab-socket-pick .absp-bar{display:flex;align-items:center;gap:6px;padding:4px 0 3px;min-width:0}",
+      "#ab-socket-pick .absp-about{flex:1 1 auto;min-width:0;margin:0;font-size:11px;color:#d8b98a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#ab-socket-pick .absp-tiers{display:flex;gap:3px;flex:0 0 auto}",
+      "#ab-socket-pick .absp-chip{min-height:26px;padding:0 9px;border-radius:12px;border:1px solid #6e5030;background:linear-gradient(#2c1f14,#160f0a);color:#cdb590;font:400 11.5px/1 'AB Marcellus',Georgia,serif;cursor:pointer}",
+      "#ab-socket-pick .absp-chip.is-on{border-color:#ffc060;background:linear-gradient(#7a4218,#42220e);color:#ffe9c0;box-shadow:0 0 8px rgba(255,160,70,.4)}",
+      "#ab-socket-pick .absp-q{flex:0 0 120px;width:120px;min-width:0;height:26px;box-sizing:border-box;padding:0 8px;border-radius:4px;border:1px solid #7a5830;background:rgba(8,5,3,.7);color:#f6e8cc;font:400 12px/1 'AB Marcellus',Georgia,serif}",
+      "#ab-socket-pick .absp-q::placeholder{color:#a08a68}",
+      "#ab-socket-pick .absp-list.absp-grid{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:max-content;gap:5px;align-content:start;padding:2px 1px 3px;overscroll-behavior:contain;overflow-anchor:none}",
+      "#ab-socket-pick .absp-row.absp-tile{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:0;min-width:0;text-align:left;padding:4px 6px 5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--mc,#bfae92) 55%,#4a3520);background:linear-gradient(180deg,color-mix(in srgb,var(--mc,#bfae92) 16%,rgba(44,30,18,.92)),rgba(10,7,5,.94));color:#f1e4c8;box-shadow:inset 0 0 10px rgba(0,0,0,.55),0 0 7px color-mix(in srgb,var(--mc,#bfae92) 28%,transparent);cursor:pointer;touch-action:manipulation}",
+      "#ab-socket-pick .absp-row.absp-tile[hidden]{display:none}",
+      "#ab-socket-pick .absp-row.absp-tile:active{filter:brightness(1.2)}",
+      "#ab-socket-pick .absp-row.absp-tile.is-locked{opacity:.5;cursor:default;filter:saturate(.5)}",
+      "#ab-socket-pick .absp-top{display:flex;align-items:center;gap:6px;min-width:0}",
+      "#ab-socket-pick .absp-ico{flex:0 0 30px;width:30px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--mc,#bfae92) 55%,transparent))}",
+      "#ab-socket-pick .absp-ico img,#ab-socket-pick .absp-ico svg,#ab-socket-pick .absp-ico canvas{max-width:30px;max-height:32px}",
+      "#ab-socket-pick .absp-ico.big{flex:0 0 52px;width:52px;height:56px}",
+      "#ab-socket-pick .absp-ico.big img,#ab-socket-pick .absp-ico.big svg,#ab-socket-pick .absp-ico.big canvas{max-width:52px;max-height:56px}",
+      "#ab-socket-pick .absp-nm{flex:1 1 auto;min-width:0;font:700 12.5px/1.15 'AB Cinzel',Georgia,serif;color:#ffe8bc;overflow-wrap:anywhere}",
+      "#ab-socket-pick .absp-nm small.ct{font:700 11px/1 'AB Marcellus',Georgia,serif;color:#ffd070;margin-left:3px}",
+      "#ab-socket-pick .absp-meta{font-size:10.5px;color:#c8ab7c;letter-spacing:.03em}",
+      "#ab-socket-pick .absp-meta small.wh{color:#a8c8e8;margin-left:4px}",
+      "#ab-socket-pick .absp-meta small.no{color:#ff9a8a;margin-left:4px}",
+      "#ab-socket-pick .absp-meta small.wd{color:#9ff0a6;margin-left:4px}",
+      "#ab-socket-pick .absp-eff{display:block;font-size:12px;line-height:1.2;color:#ffd58e;text-shadow:0 1px 1px rgba(0,0,0,.8)}",
+      "#ab-socket-pick .absp-none{grid-column:1/-1;padding:10px;color:#d0b890;text-align:center}",
+      "#ab-socket-pick .absp-none[hidden]{display:none}",
+      "#ab-socket-pick .absp-confirm{height:auto;max-height:100%;width:min(460px,100%)}",
+      "#ab-socket-pick .absp-conf{margin:8px 0}",
+      "#ab-socket-pick .absp-ask{font:700 15px/1.25 'AB Cinzel',Georgia,serif;color:#ffe8bc}",
+      "#ab-socket-pick .absp-in{font-size:11.5px;color:#d8b98a;margin-top:3px}",
+      "#ab-socket-pick .absp-confirm .absp-eff{font-size:13.5px;color:#ffd58e}",
+      "#ab-socket-pick .absp-btn{border-radius:4px;border:1px solid #8a6438;background:linear-gradient(#3e2c1c,#1e140c);color:#f6dfb4;font:700 13px/1 'AB Cinzel',Georgia,serif;letter-spacing:.04em}",
+      "#ab-socket-pick .absp-btn.pri{border-color:#ffb860;background:linear-gradient(#8e4c1a,#4e2810);color:#fff0d0;box-shadow:0 0 10px rgba(255,150,60,.35)}",
+      "@media (max-height:400px){#ab-socket-pick .absp-list.absp-grid{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}}",
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }

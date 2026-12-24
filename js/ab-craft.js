@@ -363,7 +363,11 @@
       const cur = item.tier && rarityDef(item.tier) ? item.tier : null;
       const curRank = cur && rarityDef(cur) ? (rarityDef(cur).rank || 0) : 0;
       const floorRank = rarityDef(floor) ? (rarityDef(floor).rank || 0) : 0;
-      if (!cur || curRank < floorRank) item.tier = floor;
+      /* TTPC-317 N-QuestRewardBypassesNormalRarityCap (Scott t2227u): a unique / set piece the difficulty ceiling capped
+         (item.diffCapped, e.g. the Act 1 Normal Senn's Measure quest reward capped to Elite) is never lifted back to its
+         Epic floor by this load-time stamp. */
+      const capped = !!item.diffCapped && !!cur;
+      if ((!cur || curRank < floorRank) && !capped) item.tier = floor;
     } else if (gearIds().indexOf(item.rarity) >= 0) item.tier = item.rarity;
     return item;
   }
@@ -819,13 +823,19 @@
     return { synth: { rarity: "set", setId: "x", tier: best ? best.id : "epic", ilvl: il, forgeRank: forged ? { from: from } : undefined, tierRoll: rolled ? { from: rfrom } : undefined }, mul: bp.mul == null ? 1 : bp.mul };
   }
 
+  function setsLifePctFull() { const bp = (setTable() || {}).bonusPower || {}; return bp.lifePctFull !== false; }
   function scaleSetBonus(bonus, averageRank, awakened, worn) {
     if (!bonus) return { mods: {}, text: "", active: false };
     const dormantMul = (consumeCfg().dormantSetMul != null ? consumeCfg().dormantSetMul : 0.25);
     const sp = setBonusPower(worn, averageRank);
     if (sp) {
       const awM = awakened ? (1 / dormantMul) : 1;
+      /* TTPC-317 N-SetBonusMaxLifeScalingBug (Scott t2224u): % max life (lifePct) never takes the flat bonusPower.mul (0.25) cut
+         (data/lifepct.json: lifePct never scales with item level, rarity or awaken), so Ashmarch Sentinel shows its defined
+         +2.5% / +1.2% instead of +0.6% / +0.3%. Awakened x4 still applies, to the mods and to the text alike. */
+      const lpKeep = (bonus.mods || {}).lifePct;
       const raw = scaleModBag(bonus.mods || {}, awM * sp.mul);
+      if (typeof lpKeep === "number" && setsLifePctFull()) raw.lifePct = Math.round(lpKeep * awM * 100) / 100;
       const mods = ABPower.scaleMods(sp.synth, raw) || raw;
       const pm = ABPower.itemMul(sp.synth);
       let text;

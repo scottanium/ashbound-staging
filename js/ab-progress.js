@@ -336,13 +336,28 @@
     var m = c[diff];
     return typeof m === "number" && m > 0 ? m : 1;
   }
+  /* TTPC-317 N-NormalMidgameXPCurveAndAct2to4ReqLevelClamp (Scott t2246u): Normal Acts 2-4 campaign kill XP gets an extra
+     per-act multiplier (data/progress.json normalActXpMul) so a single clear reaches Act 3 around Lv 19-21 (a full clear now ends Normal around Lv 33-37).
+     Kindled / White Ash / Rifts unchanged. */
+  function normalActXpMul(player, kind) {
+    var c = cfg().normalActXpMul; if (!c || c.enabled === false) return 1;
+    if (kind === "rift" || kind === "town") return 1;
+    var diff = (player && player.progress && player.progress.difficulty) || "normal";
+    if (diff !== "normal") return 1;
+    var st = root.ASHBOUND && root.ASHBOUND.state, w = st && st.world;
+    if (!w || w.kind === "rift" || w.id === "rift" || w.riftRun) return 1;
+    var act = w.act;
+    if (act == null && w.id) { var zs = ((root.ASHBOUND_DATA || {}).zones) || []; for (var i = 0; i < zs.length; i++) if (zs[i] && zs[i].id === w.id) { act = zs[i].act; break; } }
+    var m = c[String(act)];
+    return typeof m === "number" && m > 0 ? m : 1;
+  }
   function killXp(player, mon, kind) {
     var x = (mon && mon.xp) || 0; if (!x || !player) return x;
-    return Math.max(1, Math.round(x * difficultyXpMul(player, kind) * overLevelMul(player.level, mon.mlvl, kind)));
+    return Math.max(1, Math.round(x * difficultyXpMul(player, kind) * overLevelMul(player.level, mon.mlvl, kind) * normalActXpMul(player, kind)));
   }
 
   root.ABProgress = {
-    overLevelMul, difficultyXpMul, killXp,
+    overLevelMul, difficultyXpMul, normalActXpMul, killXp,
     cfg, para, maxLevel, statPerLevel, skillPerLevel, skillPointsAtLevel1, skillMaxRank,
     monsterXpMul, monsterXpPerLevel, xpToNext, skillGrantAtLevel, legacySkillGrantAtLevel,
     monsterXp, paragonCap, paragonXpToNext, paragonStatPerLevel, paragonSkillEvery, paragonSkillAmount,

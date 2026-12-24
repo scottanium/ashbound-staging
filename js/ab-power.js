@@ -232,6 +232,20 @@
   /* TTPC-293 N-NormalAct1EpicDropGate: true when a Rank 5 Epic (incl. Epic-tier uniques / sets, boss first-kill
      guarantees) must not drop here: Normal difficulty, campaign (not a Rift), and either the act is before
      drops.difficulty.normal.epicMinAct or the monster level is below drops.minMlvl.epic. */
+  /* TTPC-319 N-EarlyLevelingRareUniquesAndBossEliteGate (Scott t2229u): in Normal campaign (not Rifts),
+     Rank 4 Elite drops are locked until Act 1 boss Veyra is defeated (progress.bosses.veyra). */
+  function eliteLocked(ctx) {
+    if (!on()) return false;
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    if (diff !== "normal") return false;
+    var w = ctx && ctx.world;
+    if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return false;
+    var d = (cfg() || {}).drops || {}, dm = (d.difficulty || {}).normal || {};
+    if (!dm.eliteRequiresAct1Boss) return false;
+    var bosses = ctx && ctx.player && ctx.player.progress && ctx.player.progress.bosses;
+    return !(bosses && bosses.veyra);
+  }
   function epicLocked(ctx, mlvl) {
     if (!on()) return false;
     ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
@@ -252,7 +266,7 @@
     if (!it || !epicLocked(ctx, mlvl)) return it;
     var t = tierOfItem(it);
     if (!t || (RK[t] || 0) < 5) return it;
-    if (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId) { it.tier = "elite"; return it; }
+    if (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId) { it.diffCapped = it.diffCapped || t; it.tier = "elite"; return it; }
     it.rarity = "elite"; if (it.tier) it.tier = "elite";
     return it;
   }
@@ -274,7 +288,7 @@
     var w = ctx && ctx.world;
     var rift = !!(w && (w.kind === "rift" || w.id === "rift" || w.riftRun));
     var act = actOf(ctx, mlvl, diff);
-    if (diff === "normal") { if (rift) return "legendary"; /* v94e: Rifts are exempt from the Normal campaign act ceiling (as epicLocked already exempts them); Normal still never drops Fabled/Mythical. */ return act >= 4 ? "legendary" : act === 3 ? "epic" : "elite"; }
+    if (diff === "normal") { if (rift) return "legendary"; /* v94e: Rifts are exempt from the Normal campaign act ceiling; TTPC-319: pre-Veyra Normal caps at Rare. */ if (eliteLocked(ctx)) return "rare"; return act >= 4 ? "legendary" : act === 3 ? "epic" : "elite"; }
     if (diff === "kindled") { if (rift) return "fabled"; return act >= 3 ? "fabled" : "legendary"; }
     if (mythicalAllowed(ctx, opts)) return "mythical";
     /* White Ash Act 4 Mael (first_kiln): its guaranteed class Mythical and Mythical drops stay. */
@@ -317,6 +331,11 @@
        so a Lv 5-6 hero in Ruined Spire gets wearable gear with occasional +1/+2 upgrades instead of red-locked Lv 8 items. */
     var plv = ctx && ctx.player && ctx.player.level;
     if (act <= 1 && plv > 0 && (it.ilvl || 1) <= 16) cap = Math.min(cap, Math.max(1, plv) + 1);
+    /* TTPC-317 N-NormalMidgameXPCurveAndAct2to4ReqLevelClamp (Scott t2246u): Normal Acts 2-4 drops need at most the hero's level
+       + reqPlayerPlus (data/power.json drops.normalReqClamp), within the act cap, so a hero who reaches Act 3 at Lv 17 is not
+       handed red-locked Lv 21 gear. */
+    var rc = ((cfg() || {}).drops || {}).normalReqClamp || {};
+    if (act >= 2 && rc.enabled !== false && plv > 0) cap = Math.min(cap, Math.max(1, plv) + (rc.plus != null ? +rc.plus : 2));
     if ((it.reqLevel || 1) > cap) { it.reqLevelRaw = it.reqLevel; it.reqLevel = cap; }
     return it;
   }
@@ -374,6 +393,7 @@
     }
     var act = actOf(ctx, mlvl, diff);
     if (g === "elite") {
+      if (eliteLocked(ctx)) return 0;
       /* TTPC-307: Normal Act 1 Elite ramp (drops.difficulty.normal.eliteEarly) */
       var ee = dm.eliteEarly;
       if (diff === "normal" && ee && ee.from != null && act <= 1) {
@@ -571,5 +591,5 @@
   }
   root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, vitalMul: vitalMul, actOf: actOf, mythicalAllowed: mythicalAllowed, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, epicLocked: epicLocked, epicDowngrade: epicDowngrade, epicGateList: epicGateList, dropCeiling: dropCeiling, capDropItem: capDropItem, capDropList: capDropList, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, eliteLocked: eliteLocked, epicLocked: epicLocked, epicDowngrade: epicDowngrade, epicGateList: epicGateList, dropCeiling: dropCeiling, capDropItem: capDropItem, capDropList: capDropList, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

@@ -92,7 +92,10 @@
   function add(e, m, a, legacyDps, legacyDur) {
     if (!m || m.dead) return;
     var list = m._abPs || (m._abPs = []);
+    if (a && a.skill === "spit" && a.source !== "world") spitApply(m);
     var n = stacksFor(e, a), dur = duration(e, a && a.skill), mx = cap(e);
+    /* TTPC-318: a Blighted foe takes extraStacks more poison stacks from every application */
+    if (spitOn(m)) { n += Math.max(0, num(spitCfg().extraStacks, 1)); root.ABPoison.stats.spitBonus += Math.max(0, num(spitCfg().extraStacks, 1)); }
     for (var i = 0; i < n; i++) list.push({ t: dur });
     while (list.length > mx) { // over the cap: the stack closest to expiring goes
       var k = 0; for (var q = 1; q < list.length; q++) if (list[q].t < list[k].t) k = q; list.splice(k, 1);
@@ -108,10 +111,53 @@
     refresh(e, to);
     return src.length;
   }
+  // ---- TTPC-318 Spit: Blighted debuff (data/poison-stacks.json spitDebuff) ----
+  function spitCfg() { return C().spitDebuff || {}; }
+  function spitEnabled() { return C().enabled !== false && spitCfg().enabled !== false; }
+  function spitOn(m) { return !!(spitEnabled() && m && m._abSpit > 0); }
+  function spitApply(m) {
+    if (!spitEnabled() || !m || m.dead) return false;
+    m._abSpit = num(spitCfg().duration, 6); root.ABPoison.stats.spitApplied++;
+    return true;
+  }
+  function spitSpread(e, t) {
+    if (!spitOn(t) || !e || !e.world) return 0;
+    var c = spitCfg(), R = num(c.spreadRadius, 3.8), share = num(c.spreadStackShare, 0.5);
+    var src = (t._abPs || []).slice(), give = src.length ? Math.max(1, Math.round(src.length * share)) : 0, n = 0;
+    for (var i = 0; i < e.world.monsters.length; i++) {
+      var m = e.world.monsters[i]; if (!m || m.dead || m === t || m.friendly) continue;
+      if (Math.hypot(m.x - t.x, m.y - t.y) > R) continue;
+      m._abSpit = num(c.duration, 6);
+      if (give) {
+        var list = m._abPs || (m._abPs = []), mx = cap(e);
+        for (var k = 0; k < give; k++) list.push({ t: src[k % src.length].t });
+        while (list.length > mx) { var q0 = 0; for (var q = 1; q < list.length; q++) if (list[q].t < list[q0].t) q0 = q; list.splice(q0, 1); }
+        refresh(e, m);
+      }
+      n++;
+    }
+    t._abSpit = 0;
+    if (n) { (e.effects || (e.effects = [])).push({ type: "ring", x: t.x, y: t.y, radius: R, t: 0.4, max: 0.4, color: "#b6e35a" }); root.ABPoison.stats.spitSpreads += n; }
+    return n;
+  }
+  function onKilled(ev) {
+    try {
+      var e = ev && ev.state, t = ev && ev.target; if (!e || !e.player || !t || t.friendly) return;
+      if (!on(e)) return;
+      spitSpread(e, t);
+    } catch (x) { /* never break the kill path */ }
+  }
+  var spitBound = false;
+  function bindSpit() { if (spitBound || !root.ABBus || !root.ABBus.on) return; spitBound = true; root.ABBus.on("combat:killed", onKilled); }
+  if (root.document) { if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", bindSpit); else bindSpit(); }
+  bindSpit();
+
   function tick(e, dt) {
     var w = e && e.world; if (!w || !on(e)) return;
     for (var i = 0; i < w.monsters.length; i++) {
-      var m = w.monsters[i]; if (!m._abPs) continue;
+      var m = w.monsters[i];
+      if (m._abSpit > 0) { if (m.dead) m._abSpit = 0; else { m._abSpit -= dt; if (m._abSpit <= 0) m._abSpit = 0; } }
+      if (!m._abPs) continue;
       if (m.dead) { m._abPs = null; continue; }
       for (var j = 0; j < m._abPs.length; j++) m._abPs[j].t -= dt;
       m._abPs = m._abPs.filter(function (s) { return s.t > 0; });
@@ -171,6 +217,11 @@
       if (P.perStackBonus > 0) fx.push("per-stack x" + fmt(1 + P.perStackBonus));
       out.push("Each stack/s: " + fmt(P.base) + " base + " + fmt(P.flat) + " flat poison" + (fx.length ? ", " + fx.join(", ") : "") + ". Venom ranks " + P.venomRanks + ". Cannot crit.");
     }
+    if (id === "spit" && spitEnabled()) {
+      var sc = spitCfg(), ex = Math.max(0, num(sc.extraStacks, 1));
+      out.push((sc.name || "Blighted") + " for " + fmt(num(sc.duration, 6)) + "s: every poison hit on this foe adds " + ex + " extra stack" + (ex === 1 ? "" : "s") + ".");
+      out.push("When a " + (sc.name || "Blighted") + " foe dies, the " + (sc.name || "Blighted").replace(/ed$/, "") + " spreads to foes within " + fmt(num(sc.spreadRadius, 3.8)) + " tiles with " + Math.round(num(sc.spreadStackShare, 0.5) * 100) + "% of its poison stacks.");
+    }
     if (id === "needle") { var b = bouncesFor(r); out.push("Bounces to " + b + " more foe" + (b === 1 ? "" : "s") + " nearby, unpoisoned foes first (+1 bounce every 6 ranks)."); }
     if (id === "needle" || id === "spit" || id === "miasma" || id === "gall_shot") out.push("Poisoned foes lose " + fmt(num(C().shredPerStack, 1)) + "% Poison Resistance per stack" + (isStalker(e) && treeRank(e, "virulence") ? " plus " + fmt(treeRank(e, "virulence") * num(C().nextHostShredPerRank, 0.5)) + "% from The Next Host" : "") + ".");
     if (id === "virulence") out.push("Shred: poisoned foes lose " + fmt(treeRank(e, "virulence") * num(C().nextHostShredPerRank, 0.5)) + "% Poison Resistance (rank " + treeRank(e, "virulence") + ").");
@@ -183,5 +234,6 @@
   root.ABPoison = { on: on, add: add, tick: tick, frame: frame, bounce: bounce, bouncesFor: bouncesFor, parts: parts, stackDps: stackDps, duration: duration, cap: cap,
     stacksFor: stacksFor, shredOf: shredOf, copyStacks: copyStacks, refresh: refresh, tipLines: tipLines, venomRanks: venomRanks,
     stacks: function (m) { return ((m && m._abPs) || []).length; },
-    unifiedSkill: function (d) { return !!(d && d.params && d.params.poison && C().enabled !== false); }, stats: { applied: 0, maxStacks: 0, bounces: 0 } };
+    spitOn: spitOn, spitApply: spitApply, spitSpread: spitSpread, spitCfg: spitCfg,
+    unifiedSkill: function (d) { return !!(d && d.params && d.params.poison && C().enabled !== false); }, stats: { applied: 0, maxStacks: 0, bounces: 0, spitApplied: 0, spitBonus: 0, spitSpreads: 0 } };
 })(typeof window !== "undefined" ? window : self);

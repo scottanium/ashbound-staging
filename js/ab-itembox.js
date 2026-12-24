@@ -907,15 +907,33 @@
     el.removeAttribute("data-ib-shrink");
     var sc = el.querySelector(".detail-scroll");
     if (sc) { sc.style.removeProperty("font-size"); sc.style.removeProperty("line-height"); sc.style.removeProperty("padding-top"); sc.style.removeProperty("padding-bottom"); }
-    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-head .detail-name,.detail-scroll .unique-sig-lock,.detail-scroll .unique-sig-lockname,.detail-scroll .unique-sig-lockhint,.detail-scroll .le-awfold,.detail-scroll .abs-lab,.detail-scroll .abs-none,.detail-scroll .abs-line *,.detail-scroll .rw-sockline,.detail-scroll .rw-sockline *,.detail-scroll .rw-word,.detail-scroll .rw-block,.detail-scroll .rw-block *,.detail-scroll .small,.detail-scroll .aw-card,.detail-scroll .aw-card *,.detail-scroll .le-awmimic,.detail-scroll .aw-pips,.detail-scroll > div");
+    var hd = el.querySelector(".detail-head");
+    if (hd) { hd.style.removeProperty("padding-top"); hd.style.removeProperty("padding-bottom"); hd.style.removeProperty("margin-bottom"); hd.style.removeProperty("gap"); }
+    var hdKids = el.querySelectorAll(".detail-head .detail-name,.detail-head .detail-sub,.detail-head .le-head-sub,.detail-head .ib-dps,.detail-head .small");
+    for (var h = 0; h < hdKids.length; h++) { hdKids[h].style.removeProperty("font-size"); hdKids[h].style.removeProperty("line-height"); hdKids[h].style.removeProperty("margin-top"); hdKids[h].style.removeProperty("margin-bottom"); }
+    var cells = el.querySelectorAll(".detail-scroll .abs-cell,.detail-scroll .abs-cell svg");
+    for (var c = 0; c < cells.length; c++) { cells[c].style.removeProperty("width"); cells[c].style.removeProperty("height"); }
+    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-head .detail-name,.detail-scroll .unique-sig-lock,.detail-scroll .unique-sig-lockname,.detail-scroll .unique-sig-lockhint,.detail-scroll .le-awfold,.detail-scroll .abs-lab,.detail-scroll .abs-none,.detail-scroll .abs-line *,.detail-scroll .rw-sockline,.detail-scroll .rw-sockline *,.detail-scroll .rw-word,.detail-scroll .rw-block,.detail-scroll .rw-block *,.detail-scroll .small,.detail-scroll .aw-card,.detail-scroll .aw-card *,.detail-scroll .le-awmimic,.detail-scroll .aw-pips,.detail-scroll .dx-aw-box,.detail-scroll .dx-aw,.detail-scroll .dx-aw *,.detail-scroll > div");
     for (var i = 0; i < nodes.length; i++) { nodes[i].style.removeProperty("font-size"); nodes[i].style.removeProperty("line-height"); nodes[i].style.removeProperty("margin-top"); nodes[i].style.removeProperty("margin-bottom"); nodes[i].style.removeProperty("padding-top"); nodes[i].style.removeProperty("padding-bottom"); }
   }
   function applyShrink(el, px) {
-    var lh = px <= 9.5 ? "1.03" : "1.06";
+    var lh = px <= 6 ? "1.0" : px <= 9.5 ? "1.03" : "1.06";
     el.setAttribute("data-ib-shrink", String(px));
     var sc0 = el.querySelector(".detail-scroll");
     if (sc0) { sc0.style.setProperty("padding-top", "0px", "important"); sc0.style.setProperty("padding-bottom", "0px", "important"); }
-    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-scroll .unique-sig-lock,.detail-scroll .unique-sig-lockname,.detail-scroll .unique-sig-lockhint,.detail-scroll .le-awfold,.detail-scroll .abs-lab,.detail-scroll .abs-none,.detail-scroll .abs-line *,.detail-scroll .rw-sockline,.detail-scroll .rw-sockline *,.detail-scroll .rw-word,.detail-scroll .rw-block,.detail-scroll .rw-block *,.detail-scroll .small,.detail-scroll .aw-card,.detail-scroll .aw-card *,.detail-scroll .le-awmimic,.detail-scroll .aw-pips,.detail-scroll > div");
+    if (px <= 6.5) {
+      var hd = el.querySelector(".detail-head");
+      if (hd) { hd.style.setProperty("padding-top", "2px", "important"); hd.style.setProperty("padding-bottom", "2px", "important"); hd.style.setProperty("margin-bottom", "1px", "important"); hd.style.setProperty("gap", "1px", "important"); }
+      var hdKids = el.querySelectorAll(".detail-head .detail-sub,.detail-head .le-head-sub,.detail-head .ib-dps,.detail-head .small");
+      for (var h = 0; h < hdKids.length; h++) { hdKids[h].style.setProperty("font-size", Math.max(px + 1.5, 7) + "px", "important"); hdKids[h].style.setProperty("line-height", "1.05", "important"); hdKids[h].style.setProperty("margin-top", "0px", "important"); hdKids[h].style.setProperty("margin-bottom", "0px", "important"); }
+      var dn = el.querySelector(".detail-head .detail-name");
+      if (dn) { dn.style.setProperty("font-size", Math.max(px + 4.5, 10) + "px", "important"); dn.style.setProperty("line-height", "1.06", "important"); }
+      var cs = el.querySelectorAll(".detail-scroll .abs-cell");
+      for (var c = 0; c < cs.length; c++) { cs[c].style.setProperty("width", "12px", "important"); cs[c].style.setProperty("height", "12px", "important"); }
+      var csv = el.querySelectorAll(".detail-scroll .abs-cell svg");
+      for (var s = 0; s < csv.length; s++) { csv[s].style.setProperty("width", "10px", "important"); csv[s].style.setProperty("height", "10px", "important"); }
+    }
+    var nodes = el.querySelectorAll(".detail-scroll .affix,.detail-scroll .le-base,.detail-scroll .unique-sig,.detail-scroll .unique-sig-name,.detail-scroll .ttpc-cost,.detail-scroll .ttpc-bonus,.detail-scroll .le-req,.detail-scroll .wr-req,.detail-scroll .item-set,.detail-scroll .item-set-bonus,.detail-scroll .le-flavor,.detail-scroll .abs-line,.detail-scroll .abs-head,.detail-scroll .rar-runeword,.detail-scroll .gc-row,.detail-scroll .gc-head,.detail-scroll .gc-note,.detail-scroll .unique-sig-lock,.detail-scroll .unique-sig-lockname,.detail-scroll .unique-sig-lockhint,.detail-scroll .le-awfold,.detail-scroll .abs-lab,.detail-scroll .abs-none,.detail-scroll .abs-line *,.detail-scroll .rw-sockline,.detail-scroll .rw-sockline *,.detail-scroll .rw-word,.detail-scroll .rw-block,.detail-scroll .rw-block *,.detail-scroll .small,.detail-scroll .aw-card,.detail-scroll .aw-card *,.detail-scroll .le-awmimic,.detail-scroll .aw-pips,.detail-scroll .dx-aw-box,.detail-scroll .dx-aw,.detail-scroll .dx-aw *,.detail-scroll > div");
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].style.setProperty("font-size", px + "px", "important");
       nodes[i].style.setProperty("line-height", lh, "important");
@@ -926,14 +944,14 @@
     }
     var btns = el.querySelectorAll(".detail-scroll button, .detail-scroll .btn");
     for (var b = 0; b < btns.length; b++) {
-      btns[b].style.setProperty("font-size", Math.max(px, 7) + "px", "important");
-      btns[b].style.setProperty("padding", "1px 6px", "important");
+      btns[b].style.setProperty("font-size", Math.max(px, 5.5) + "px", "important");
+      btns[b].style.setProperty("padding", px <= 6.5 ? "0px 5px" : "1px 6px", "important");
       btns[b].style.setProperty("min-height", "0", "important");
-      btns[b].style.setProperty("line-height", "1.05", "important");
+      btns[b].style.setProperty("line-height", "1.02", "important");
     }
     var nms = el.querySelectorAll(".detail-scroll .unique-sig-name");
     for (var j = 0; j < nms.length; j++) {
-      nms[j].style.setProperty("font-size", Math.max(px + 0.5, 9) + "px", "important");
+      nms[j].style.setProperty("font-size", Math.max(px + 0.5, px <= 6.5 ? 6 : 9) + "px", "important");
       nms[j].style.setProperty("line-height", lh, "important");
     }
   }
@@ -951,7 +969,7 @@
         h = Math.min(ceil, h + Math.ceil(short) + 2);
         el.style.height = h + "px"; el.style.maxHeight = h + "px";
       }
-      var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5]; /* v94b r224: heavy cards (awake + locked Mythical capstone + 2-3 filled sockets) keep shrinking past 7px */
+      var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.75, 4.5]; /* v94b r224: heavy cards (awake + locked Mythical capstone + 2-3 filled sockets) keep shrinking past 7px */
       for (var si = 0; si < steps.length && (sc.scrollHeight - sc.clientHeight) > 0.5; si++) {
         applyShrink(el, steps[si]);
       }
@@ -1126,6 +1144,20 @@
       if (max <= 0) return; /* fitted with no overflow: nothing to scroll */
       var to = Math.min(want, max);
       if (Math.abs(sc.scrollTop - to) > 0.5) { cardScrollHold++; try { sc.scrollTop = to; } finally { cardScrollHold--; } }
+    });
+  }
+  /* r316 (Scott t2248u-t2250u): scroll events are async. A scroll that lands shortly before a layout pass (the fit pass
+     unconstrains the scroll box, clamping scrollTop to 0) could have its scroll event delivered after the clamp, so the
+     listener remembered 0 and the card snapped back to the top. Read the live position BEFORE the fit pass instead: if the
+     card is scrolled, that is where the player left it. A live 0 is left to the scroll listener (user back at top, or a fresh
+     card element after a re-render, which must get the remembered place back). */
+  function cardScrollCaptureLive() {
+    cardScrollSync();
+    if (cardScroll.uid == null) return;
+    cardScrollBoxes().forEach(function (el) {
+      var sc = el.querySelector(".detail-scroll"); if (!sc) return;
+      var top = sc.scrollTop || 0;
+      if (top > 0) cardScroll.tops[cardUidOf(el)] = top;
     });
   }
   function cardScrollListen() {
@@ -1456,6 +1488,7 @@
 
   function place() {
     cardScrollListen();
+    try { cardScrollCaptureLive(); } catch (e) {}
     cardScrollHold++;
     try { placeNow(); } finally { cardScrollHold--; }
     cardScrollRestore();
