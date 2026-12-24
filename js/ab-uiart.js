@@ -94,12 +94,35 @@
     var u = st.items[id]; if (!u) return "";
     return '<img class="item-ico art ' + (cls || "") + '" data-art="' + id + '" alt="" draggable="false" src="' + u + '">';
   }
-  function itemHtml(item, cls) { if (off() || !D()) return ""; var id = itemArtId(item); return id ? (artImg(id, cls) || artSvg(id, cls)) : ""; }
+  /* TTPC-303 N-DistinctSetItemIconArt (Scott t2163u, t2178u): set pieces show their own painted raster icon
+     (assets/seticons/<setItemId>.webp, same painted style and cell size as the atlas gear icons) instead of the shared base picture.
+     If a file fails to load, the base atlas picture is put back, so there is never a broken image.
+     TTPC-310: repainted as dark oil-painted raster art on dark charcoal (Scott t2183u / t2197u); the two retired legacy set weapons
+     (saltglass_edge, briar_fang) get their own tall painted icons too, so an old saved copy never shows the shared base picture. */
+  var SET_ICON_PIECES = ("sentinel_hood sentinel_coat sentinel_girdle sentinel_gloves sentinel_boots sentinel_seal " +
+    "saltglass_grips saltglass_band saltglass_cap saltglass_coat saltglass_boots saltglass_amulet " +
+    "briar_hood briar_wrap briar_band briar_gloves briar_boots briar_belt " +
+    "march_boots march_wraps march_hood march_coat march_belt march_amulet " +
+    "lamp_hood lamp_cord lamp_coat lamp_gloves lamp_boots lamp_amulet " +
+    "bell_loop bell_cord bell_hood bell_coat bell_boots bell_gloves " +
+    "pale_hood pale_mail pale_gloves pale_boots pale_belt pale_signet " +
+    "oath_ring oath_cord oath_gauntlets oath_helm oath_coat oath_boots " +
+    "saltglass_edge briar_fang").split(" ");
+  var SET_ICONS = {}; SET_ICON_PIECES.forEach(function (k) { SET_ICONS[k] = true; });
+  function setIconId(item) { var id = item && item.setItemId; return id && SET_ICONS[id] ? id : ""; }
+  function setIconHtml(item, cls) {
+    var sid = setIconId(item); if (!sid) return "";
+    var baseId = itemArtId(item), base = baseId ? (artImg(baseId, cls) || artSvg(baseId, cls)) : "";
+    var fb = base ? ' onerror="var p=this.parentNode,b=this.getAttribute(&quot;data-base-art&quot;);this.remove();if(p&amp;&amp;b&amp;&amp;window.ABUiArt){var h=ABUiArt.artImg(b)||ABUiArt.artSvg(b);if(h)p.insertAdjacentHTML(&quot;afterbegin&quot;,h)}"' : '';
+    return '<img class="item-ico art set-art ' + (cls || "") + '" data-art="set:' + sid + '" data-set-piece="' + sid + '" data-base-art="' + baseId + '" data-set="' + (item.setId || "") + '" alt="" draggable="false" src="assets/seticons/' + sid + '.webp"' + fb + '>';
+  }
+  function itemHtml(item, cls) { if (off() || !D()) return ""; var si = setIconHtml(item, cls); if (si) return si; var id = itemArtId(item); return id ? (artImg(id, cls) || artSvg(id, cls)) : ""; }
   function piece(k) { return st.pieces[k] || ""; }
   root.ABUiArt = {
     start: start, whenReady: whenReady, ready: function () { return st.ready; }, failed: function () { return st.failed; },
     off: off, data: D, itemArtId: itemArtId, itemHtml: itemHtml, artSvg: artSvg, artImg: artImg, piece: piece,
     itemUrl: function (id) { return st.items[id] || ""; },
+    setIconId: setIconId, setIconPieces: function () { return SET_ICON_PIECES.slice(); },
     stats: function () {
       var d = D() || { chrome: { size: [0, 0], rects: {} } }, px = 0;
       Object.keys(d.chrome.rects || {}).forEach(function (k) { var r = d.chrome.rects[k]; px += r[2] * r[3]; });

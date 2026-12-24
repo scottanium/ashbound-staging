@@ -282,9 +282,12 @@
     return mael ? "mythical" : "fabled";
   }
   function isUSItem(it) { return !!(it && (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId)); }
-  function capDropItem(it, mlvl, ctx) {
+  function capDropItem(it, mlvl, ctx, opts) {
     if (!it || typeof it !== "object" || it.charm) return it;
     if (!it.slot && !isUSItem(it)) return it;
+    /* TTPC-304: test-kit gear (Quick build / Test Vendor) skips the rarity ceiling, but still gets the Normal req-level clamp below,
+       so preset uniques stay wearable on a low-level test hero (without it Lv 15 Venom lost its uniques and its Needle aim drifted onto adds). */
+    if (opts && opts.noCeiling) { normalReqClamp(it, ctx || (root.ASHBOUND && root.ASHBOUND.state) || null); return it; }
     ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
     var ml = mlvl != null ? mlvl : (it.ilvl || 1);
     epicDowngrade(it, ml, ctx);
@@ -310,6 +313,10 @@
     if (diff !== "normal" || !it) return it;
     var w = ctx && ctx.world; if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return it;
     var act = actOf(ctx, it.ilvl, diff), cap = NORMAL_REQ_CAP[act] || 26;
+    /* TTPC-307 N-RuinedSpireDropReqLevel (Scott t2195u): early Normal Act 1 drops never need more than the hero's level + 1,
+       so a Lv 5-6 hero in Ruined Spire gets wearable gear with occasional +1/+2 upgrades instead of red-locked Lv 8 items. */
+    var plv = ctx && ctx.player && ctx.player.level;
+    if (act <= 1 && plv > 0 && (it.ilvl || 1) <= 16) cap = Math.min(cap, Math.max(1, plv) + 1);
     if ((it.reqLevel || 1) > cap) { it.reqLevelRaw = it.reqLevel; it.reqLevel = cap; }
     return it;
   }
@@ -366,7 +373,15 @@
       return Math.max(0, pr * dmul);
     }
     var act = actOf(ctx, mlvl, diff);
-    if (g === "elite") return Math.max(0, p * dmul);
+    if (g === "elite") {
+      /* TTPC-307: Normal Act 1 Elite ramp (drops.difficulty.normal.eliteEarly) */
+      var ee = dm.eliteEarly;
+      if (diff === "normal" && ee && ee.from != null && act <= 1) {
+        var toM = ee.to != null ? +ee.to : 14, fE2 = Math.max(0, Math.min(1, ((mlvl || 1) - 1) / Math.max(1, toM - 1)));
+        dmul = +ee.from + (dmul - ee.from) * fE2;
+      }
+      return Math.max(0, p * dmul);
+    }
     if (g === "fabled") {
       if (dm.fabledMinAct && act < dm.fabledMinAct) return 0;
       if (dm.fabledCampaign) return Math.max(0, dm.fabledCampaign * (1 + 0.5 * mf) * (opts.boss ? 3 : (opts.elite || opts.champion ? 1.5 : 1)));
@@ -530,7 +545,8 @@
       var first = np <= ns ? pre : suf, second = first === pre ? suf : pre, picked = null, isPre = first === pre;
       [first, second].some(function (pool, j) {
         if (j === 1 && root.ABAffix && ABAffix.sideRoom && !ABAffix.sideRoom(item, pool === pre, want)) return false; /* v87 prefix/suffix split */
-        var e = pool.filter(function (a) { return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0)); }); /* v94a */
+        var fdP = (item.affixes || []).some(function (x) { return x && x.mods && typeof x.mods.defense === "number"; }); /* TTPC-307: no second flat Defense affix */
+        var e = pool.filter(function (a) { return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && !(fdP && a.mods && typeof a.mods.defense === "number") && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0)); }); /* v94a */
         if (!e.length) return false;
         picked = root.ABAffix && ABAffix.pick ? (ABAffix.pickDrop || ABAffix.pick)(e, item, rng) : e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true; /* v87 weighted group pick */
       });

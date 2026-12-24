@@ -16,7 +16,8 @@
     lastPlayed: "Played {t}", justNow: "just now", minutes: "{n}m ago", hours: "{n}h ago", days: "{n}d ago",
     weeks: "{n}w ago", months: "{n}mo ago", years: "{n}y ago", emptySlot: "Empty slot", imported: "Imported", lastTag: "Last played",
     brokenName: "Damaged save", brokenSlot: "Slot {n}", brokenKept: "Kept, not deleted", brokenLoad: "That save is damaged and could not be read. It has not been deleted or changed.",
-    slotTaken: "That slot still holds a saved hero. Go back and pick an empty slot."
+    slotTaken: "That slot still holds a saved hero. Go back and pick an empty slot.",
+    delete: "Delete", deleteAsk: "Delete {name}? This hero and everything they carry is gone for good. Your other heroes are not touched.", deleteCancel: "Keep", deleteYes: "Delete hero"
   };
   function cfg() { return ((root.ASHBOUND_DATA || {}).charsel) || {}; }
   function T(k) { var t = cfg().text || {}; return t[k] != null ? t[k] : FALLBACK[k]; }
@@ -159,7 +160,9 @@
     var st = state(host), list = heroes(host), lp = lastPlayed(list), emp = firstEmpty(host);
     if (!list.length) return "";
     if (!st.sel || (st.sel !== "new" && !list.some(function (h) { return "h" + h.slot === st.sel; })) || (st.sel === "new" && emp < 0)) st.sel = "h" + (lp || list[0]).slot;
-    var cards = list.map(function (h) { return cardHtml(h, st.sel === "h" + h.slot, lp && h === lp && list.length > 1); });
+    var cards = list.map(function (h) { return '<div class="cs-slot' + (st.sel === "h" + h.slot ? " is-sel" : "") + '">' + cardHtml(h, st.sel === "h" + h.slot, lp && h === lp && list.length > 1) +
+      /* TTPC-307 N-CharSelDeleteHero (Scott t2190u): Delete on each hero card; asks for confirmation naming the hero */
+      '<button type="button" class="cs-del" data-act="charsel-delete" data-slot="' + h.slot + '" id="cs-del-' + h.slot + '" aria-label="' + esc("Delete " + h.name) + '">' + esc(T("delete")) + "</button></div>"; });
     if (emp >= 0) cards.push('<button type="button" class="cs-card cs-new' + (st.sel === "new" ? " is-sel" : "") + '" data-act="charsel-card" data-slot="' + emp + '" data-kind="new" id="cs-new" aria-pressed="' + (st.sel === "new" ? "true" : "false") + '">' +
       '<span class="cs-plus" aria-hidden="true">+</span><strong class="cs-name">' + esc(T("newHero")) + '</strong><span class="cs-class">' + esc(T("emptySlot")) + "</span></button>");
     return '<div class="cs-wrap" id="charsel">' +
@@ -168,7 +171,16 @@
       '<div class="cs-cards' + (cards.length > manyFrom() ? " cs-many" : "") + '" data-n="' + cards.length + '" data-ab-scroll-root="charsel">' + cards.join("") + "</div>" +
       '<div class="cs-foot"><button class="btn" type="button" data-act="charsel-back" id="cs-back">' + esc(T("back")) + "</button>" +
       '<button class="btn primary" type="button" data-act="charsel-play" id="cs-play">' + esc(st.sel === "new" ? T("newHero") : T("play")) + "</button></div>" +
-      '<p class="banner cs-banner">' + esc(host.o.banner || "") + "</p></div>";
+      '<p class="banner cs-banner">' + esc(host.o.banner || "") + "</p>" + confirmHtml(host, st, list) + "</div>";
+  }
+  function confirmHtml(host, st, list) {
+    if (st.confirmDel == null) return "";
+    var h = list.filter(function (x) { return x.slot === st.confirmDel; })[0];
+    if (!h) { st.confirmDel = null; return ""; }
+    return '<div class="cs-confirm" id="cs-confirm" role="dialog" aria-modal="true"><div class="cs-confirm-box">' +
+      '<p class="cs-confirm-text">' + esc(fmt("deleteAsk", { name: h.name })) + "</p>" +
+      '<div class="cs-confirm-btns"><button class="btn" type="button" data-act="charsel-delete-cancel" id="cs-del-cancel">' + esc(T("deleteCancel")) + "</button>" +
+      '<button class="btn cs-del-yes" type="button" data-act="charsel-delete-confirm" id="cs-del-yes">' + esc(T("deleteYes")) + "</button></div></div></div>";
   }
   function activate(host, kind, slot) {
     var o = host.o, st = state(host);
@@ -191,6 +203,23 @@
       var key = kind === "new" ? "new" : "h" + slot, now = Date.now(), dbl = st.tapSlot === key && now - st.tapAt <= (cfg().doubleTapMs || 380);
       if (dbl) { st.tapSlot = null; st.tapAt = 0; st.sel = key; activate(host, kind, slot); return { save: false }; }
       st.sel = key; st.tapSlot = key; st.tapAt = now;
+      return { save: false };
+    }
+    if (e === "charsel-delete") {
+      var ds = Number(t.slot), dl = heroes(host).filter(function (h) { return h.slot === ds; })[0];
+      if (!dl) return { save: false };
+      st.confirmDel = ds; o.banner = "";
+      return { save: false };
+    }
+    if (e === "charsel-delete-cancel") { st.confirmDel = null; return { save: false }; }
+    if (e === "charsel-delete-confirm") {
+      var cs = st.confirmDel; st.confirmDel = null;
+      if (cs == null || !heroes(host).some(function (h) { return h.slot === cs; })) return { save: false };
+      try { host.store().removeItem(host.key(cs)); } catch (x) {}
+      o.slots = host.refresh ? host.refresh() : o.slots;
+      var left = heroes(host);
+      st.sel = null; st.tapSlot = null;
+      if (!left.length) { o.mode = "title"; }
       return { save: false };
     }
     if (e === "charsel-play") {
@@ -252,6 +281,16 @@
       ".cs-cards.cs-many .cs-when{font-size:10px}",
       ".cs-cards.cs-many .cs-plus{font-size:40px;margin:4px 0 2px}",
       ".cs-cards.cs-many .cs-tag{top:-4px}",
+      ".cs-slot{position:relative;display:flex;flex:0 0 auto;min-width:0}",
+      ".cs-slot > .cs-card{flex:1 1 auto;width:100%}",
+      ".cs-cards.cs-many .cs-slot{flex:none;width:100%}",
+      ".cs-del{position:absolute;right:10px;bottom:8px;z-index:3;min-height:22px;padding:1px 7px;border-radius:6px;border:1px solid rgba(255,110,90,.65);background:rgba(50,12,10,.82);color:#ffb3a6;font:700 11px inherit;line-height:1.2}",
+      ".cs-confirm{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}",
+      ".cs-wrap{position:relative !important}",
+      ".cs-confirm-box{max-width:min(420px,88%);padding:12px 14px;border:1px solid rgba(255,110,90,.6);border-radius:10px;background:#1c120e;color:#f4e6d0;text-align:center}",
+      ".cs-confirm-text{margin:0 0 10px;font-size:13px;line-height:1.3}",
+      ".cs-confirm-btns{display:flex;gap:10px;justify-content:center}",
+      ".cs-del-yes{border-color:#ff6a5a !important;color:#ffd2ca !important;background:#5a1a14 !important}",
       "@media (max-height:400px){.cs-title{font-size:19px}.cs-portrait{width:" + (S.portraitSmall || 88) + "px;height:" + (S.portraitSmall || 88) + "px}.cs-plus{font-size:46px}}"
     ].join("\n");
   }

@@ -45,7 +45,7 @@
   }
   function stackDps(e) { return parts(e).dps; }
   function duration(e, skillId) {
-    var c = C(), d = 3 + treeRank(e, "long_bite") * 0.22;
+    var c = C(), d = num(c.baseDuration, 5.5) + treeRank(e, "long_bite") * 0.22; /* TTPC-307: 3 s -> 5.5 s (data baseDuration) */
     var sd = skillId && def(skillId), r = skillId ? Math.max(1, treeRank(e, skillId)) : 1;
     if (sd && sd.params && sd.params.poisonDur) d += sd.params.poisonDur * (r - 1);
     d += Math.max(0, ((e.sheet || {}).poisonDur || 0));
@@ -163,7 +163,13 @@
       var n = stacksFor(e, { skill: id === "fang_volley" || id === "seed_scatter" || id === "garden_of_thorns" ? (id === "fang_volley" ? "needle" : "thorn_snare") : id });
       if (id === "fang_volley") n = n; // per needle
       out.push("Applies " + n + " poison stack" + (n === 1 ? "" : "s") + (id === "fang_volley" ? " per needle" : "") + ". Each stack: " + fmt(per) + " poison damage per second for " + fmt(duration(e, id)) + "s (before enemy resist).");
-      out.push("Stack damage " + fmt(per) + "/s = (" + fmt(P.base) + " base + " + fmt(P.flat) + " flat poison) x " + fmt(1 + P.dexCore) + " Dexterity x " + fmt(1 + P.pct) + " poison % x " + fmt(1 + P.venomBonus) + " Venom tree x " + fmt(1 + P.perStackBonus) + " per-stack bonuses. Your Venom skill ranks: " + P.venomRanks + ".");
+      /* TTPC-307: compact breakdown (same real factors) so the phone pane fits without hiding lines */
+      var fx = [];
+      if (P.dexCore > 0) fx.push("Dexterity x" + fmt(1 + P.dexCore));
+      if (P.pct > 0) fx.push("poison % x" + fmt(1 + P.pct));
+      if (P.venomBonus > 0) fx.push("Venom tree x" + fmt(1 + P.venomBonus));
+      if (P.perStackBonus > 0) fx.push("per-stack x" + fmt(1 + P.perStackBonus));
+      out.push("Each stack/s: " + fmt(P.base) + " base + " + fmt(P.flat) + " flat poison" + (fx.length ? ", " + fx.join(", ") : "") + ". Venom ranks " + P.venomRanks + ". Cannot crit.");
     }
     if (id === "needle") { var b = bouncesFor(r); out.push("Bounces to " + b + " more foe" + (b === 1 ? "" : "s") + " nearby, unpoisoned foes first (+1 bounce every 6 ranks)."); }
     if (id === "needle" || id === "spit" || id === "miasma" || id === "gall_shot") out.push("Poisoned foes lose " + fmt(num(C().shredPerStack, 1)) + "% Poison Resistance per stack" + (isStalker(e) && treeRank(e, "virulence") ? " plus " + fmt(treeRank(e, "virulence") * num(C().nextHostShredPerRank, 0.5)) + "% from The Next Host" : "") + ".");
@@ -176,5 +182,6 @@
 
   root.ABPoison = { on: on, add: add, tick: tick, frame: frame, bounce: bounce, bouncesFor: bouncesFor, parts: parts, stackDps: stackDps, duration: duration, cap: cap,
     stacksFor: stacksFor, shredOf: shredOf, copyStacks: copyStacks, refresh: refresh, tipLines: tipLines, venomRanks: venomRanks,
-    stacks: function (m) { return ((m && m._abPs) || []).length; }, stats: { applied: 0, maxStacks: 0, bounces: 0 } };
+    stacks: function (m) { return ((m && m._abPs) || []).length; },
+    unifiedSkill: function (d) { return !!(d && d.params && d.params.poison && C().enabled !== false); }, stats: { applied: 0, maxStacks: 0, bounces: 0 } };
 })(typeof window !== "undefined" ? window : self);

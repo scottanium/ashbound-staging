@@ -1055,7 +1055,16 @@
   }
 
   var lastBuild = null;
-  function applyQuickBuild() {
+  /* TTPC-304: test-kit gear (Quick build, Test Vendor) is made, not dropped. While it is built, the TTPC-294 difficulty drop
+     ceiling (index.html sn -> ABPower.capDropItem) is skipped, so a Mythical Quick build keeps Mythical uniques with their
+     extra lines instead of being cut to the Normal Act 1 ceiling (Elite tier, lines stripped). Real drops are unchanged. */
+  function testKitMake(fn) {
+    var w = root;
+    w.__abTestKitMake = (w.__abTestKitMake || 0) + 1;
+    try { return fn(); } finally { w.__abTestKitMake--; }
+  }
+  function applyQuickBuild() { return testKitMake(applyQuickBuildMade); }
+  function applyQuickBuildMade() {
     var p = player(), o = S();
     if (!on() || !p || !B) return "The test kit is off.";
     var level = Q.level, para = Q.paragon, rarity = Q.rarity, mix = Q.mix;
@@ -1444,7 +1453,8 @@
     return it;
   }
 
-  function makeVendorItem(row) {
+  function makeVendorItem(row) { return testKitMake(function () { return makeVendorItemMade(row); }); }
+  function makeVendorItemMade(row) {
     if (!row || !B) return null;
     var il = capVendorIlvl(V.ilvl || 1, row, null), rar = V.rarity || "rare", it = null;
     if (row.kind === "base") it = B.le(il, 0, Math.random, { baseId: row.id, rarity: rar });
@@ -3000,4 +3010,88 @@
 
   root.ABRollCtl = { on: on, open: openFor, close: close, hasRolls: hasRolls, setLine: setLine, setAll: setAll, rangeKeys: rangeKeys, state: R, curOf: curOf };
   TK.rollCtl = root.ABRollCtl;
+})(self);
+
+/* TTPC-306 N-TestToolsFinishAllSideQuests (Scott Dec 23, t2188u): Menu > TEST tools gets a "Finish all side quests" button.
+   Staging + testKit only (this file loads only then). Completes and turns in every side quest of the current difficulty through
+   ABCampaign.finishAllSides (same pay() path as a real turn-in). Clicking again grants nothing. */
+(function (root) {
+  "use strict";
+  var TK = root.ABTestKit, B = root.ABSTG_BRIDGE;
+  if (!TK || !B) return;
+  var ACT = "tt-finish-sides";
+  function on() { return !!(TK.on && TK.on()); }
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function sideCounts() {
+    var o = B.o, p = o && o.player, qs = (root.ABCampaign && ABCampaign.quests) ? ABCampaign.quests() : [];
+    var sides = (p && p.progress && p.progress.sides) || {}, done = 0;
+    qs.forEach(function (q) { var st = sides[q.id]; if (st && (st.paid || (st.step | 0) >= 2)) done += 1; });
+    return { done: done, total: qs.length };
+  }
+
+  function cardHtml() {
+    if (!on() || !B.o || !B.o.player) return "";
+    var c = sideCounts();
+    return '<section class="tt-card" data-tt-sides="1"><h3>Side quests</h3>' +
+      '<button type="button" class="btn primary" data-act="' + ACT + '">Finish all side quests</button>' +
+      '<p class="small muted">Turns in every side quest on this difficulty and grants its rewards once (' + c.done + '/' + c.total + ' done). Clicking again adds nothing.</p></section>';
+  }
+
+  /* same gem tier pick the NPC turn-in uses (index.html abPickGem) */
+  function pickGem(r, ml) {
+    var gems = B.gems || [], lv = Math.max(1, ml || 1);
+    var pool = gems.filter(function (g) { return lv >= (g.dropMinMlvl || 1) && lv <= (g.dropMaxMlvl || 999); });
+    if (!pool.length) pool = gems.filter(function (g) { return (g.tier || 1) === 1; });
+    if (!pool.length) pool = gems;
+    var tiers = [];
+    pool.forEach(function (g) { if (tiers.indexOf(g.tier || 1) < 0) tiers.push(g.tier || 1); });
+    tiers.sort(function (a, b) { return a - b; });
+    var u = r(), pt = tiers[0], v = u;
+    if (tiers.length > 1) {
+      var hi = tiers[tiers.length - 1], lo = tiers[0], hw = hi === 4 ? (lv >= 50 ? 0.6 : 0.45) : 0.65;
+      if (u < hw) { pt = hi; v = u / hw; } else { pt = lo; v = (u - hw) / (1 - hw); }
+    }
+    var sub = pool.filter(function (g) { return (g.tier || 1) === pt; }), arr = sub.length ? sub : pool;
+    return arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
+  }
+  /* pack first, then stash tabs (never lost, never dropped under the TEST tools panel), same as the other TEST tools spawns */
+  function putReward(inv, item) {
+    if (B.q(inv, item)) return true;
+    var p = B.o.player, L = root.ABLeData, tabs = (L && L.ensureTabs && L.tabs) ? (L.tabs(p) || []) : (p.stash ? [p.stash] : []);
+    for (var i = 0; i < tabs.length; i++) if (tabs[i] && B.q(tabs[i], item)) return true;
+    return false;
+  }
+  function addXp(state, xp) {
+    var a = state.player;
+    if (!xp || !a || !root.ABProgress || !ABProgress.gainXp) return;
+    if (ABProgress.ensure) ABProgress.ensure(a);
+    var r = ABProgress.gainXp(a, xp);
+    if (!r || !(r.leveled || r.paragoned)) return;
+    var s = B.Re ? B.Re(a) : null;
+    if (s) { state.sheet = s; if (r.leveled) { a.hp = s.life; a.mana = s.mana; } }
+  }
+
+  function finishAll() {
+    var o = B.o;
+    if (!on() || !o || !o.player || !root.ABCampaign || !ABCampaign.finishAllSides) return;
+    var res = ABCampaign.finishAllSides(o, {
+      makeUnique: function (id) { var d = B.Lt(id); return root.ABForge && ABForge.uniqueDrop ? ABForge.uniqueDrop(d) : d; },
+      rollGear: B.le, makeRune: B.Oe, runes: B.runes, pickGem: pickGem, makeGem: B.Tt,
+      putInv: putReward, addXp: addXp, recalc: B.se
+    });
+    var msg = res.finished
+      ? "Finished " + res.finished + " side quest" + (res.finished === 1 ? "" : "s") + (res.already ? " (" + res.already + " already done)" : "") + ". Rewards granted."
+      : "All " + res.total + " side quests are already finished. Nothing added.";
+    if (B.toast) B.toast(msg, "good");
+    root.ABSTG_LAST_SIDES = res;
+  }
+
+  var prevTools = TK.toolsHtml, prevAct = TK.act;
+  TK.toolsHtml = function () { return cardHtml() + (prevTools ? prevTools() : ""); };
+  TK.act = function (e, t) {
+    if (e === ACT) { finishAll(); return true; }
+    return prevAct ? prevAct(e, t) : false;
+  };
+  TK.finishAllSides = finishAll;
 })(self);

@@ -253,10 +253,44 @@
     return drawn;
   }
 
+  /* TTPC-307 N-ShowPoisonStackCounterOnEnemies (Scott t2204u): vibrant green poison stack badge beside the enemy's overhead
+     health bar (and on the top boss bar), showing the live unified stack count (ABPoison.stacks). Canvas UI pill + droplet. */
+  var badgeStats = { drawn: 0, last: null };
+  function poisonStacks(m) { try { return root.ABPoison && ABPoison.stacks ? ABPoison.stacks(m) : ((m && m._abPs) || []).length; } catch (x) { return 0; } }
+  function drawPoisonBadge(e, cx, cy, h, n) {
+    if (!(n > 0)) return;
+    var txt = "\u00d7" + n, fs = Math.max(9, Math.round(h * 0.95));
+    e.save();
+    e.font = "800 " + fs + "px system-ui, -apple-system, Segoe UI, sans-serif";
+    e.textBaseline = "middle"; e.textAlign = "left";
+    var tw = e.measureText(txt).width, drop = h * 0.42, padX = Math.max(3, h * 0.28);
+    var w = padX + drop * 2 + 2 + tw + padX, x = cx, y = cy - h / 2, r = h / 2;
+    e.shadowColor = "rgba(90,255,110,0.85)"; e.shadowBlur = Math.max(4, h * 0.45);
+    e.fillStyle = "rgba(8,28,10,0.92)";
+    e.beginPath(); e.moveTo(x + r, y); e.lineTo(x + w - r, y); e.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); e.lineTo(x + r, y + h); e.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); e.closePath(); e.fill();
+    e.shadowBlur = 0;
+    e.lineWidth = Math.max(1, h * 0.1); e.strokeStyle = "#7dff6a"; e.stroke();
+    // droplet
+    var dx = x + padX + drop, dy = y + h / 2;
+    e.fillStyle = "#5cff4d";
+    e.beginPath(); e.moveTo(dx, dy - drop * 1.05); e.quadraticCurveTo(dx + drop * 1.05, dy + drop * 0.25, dx, dy + drop * 0.95); e.quadraticCurveTo(dx - drop * 1.05, dy + drop * 0.25, dx, dy - drop * 1.05); e.closePath(); e.fill();
+    e.fillStyle = "#d9ffd0"; e.beginPath(); e.arc(dx - drop * 0.3, dy + drop * 0.15, drop * 0.25, 0, Math.PI * 2); e.fill();
+    e.fillStyle = "#eaffdf"; e.fillText(txt, dx + drop + 2, dy + 0.5);
+    e.restore();
+    badgeStats.drawn++; badgeStats.last = n; root.__poisonBadge = badgeStats;
+  }
+
   /* monster hook: the context is translated to the monster's feet, same numbers as the health bar (abHp). */
   function drawMon(e, m, n, sc) {
     if (!D && !cfg()) return;
     if (!flag("monster") || m.dead || m.friendly) return;
+    var psN = poisonStacks(m);
+    if (psN > 0) {
+      var bh = Math.max(3, Math.round(n * 0.075)), by = -n * (m.mini ? 1.45 : 1.05) * Math.min(1.5, sc) - bh;
+      var bw = Math.max(18, n * 0.62 * Math.min(1.6, sc));
+      var hasBar = !m.boss && m.maxHp && m.hp < m.maxHp && m.hp > 0;
+      e.save(); drawPoisonBadge(e, bw / 2 + 4, hasBar ? by + bh / 2 : by - Math.max(9, bh * 2.6) / 2 - 1, Math.max(11, bh * 2.8), psN); e.restore();
+    }
     var t0 = perf.on ? NOW() : 0, c = D.monster, tr = trackerFor(m, false);
     var cnt = collectMonster(m);
     if (!cnt && !tr) { if (perf.on) { perf.ms += NOW() - t0; perf.n++; } return; }
@@ -323,6 +357,12 @@
         var boss = null, ms = (o.world && o.world.monsters) || [], i;
         for (i = 0; i < ms.length; i++) if (ms[i].boss && !ms[i].dead) { boss = ms[i]; break; }
         if (boss) {
+          var bps = poisonStacks(boss);
+          if (bps > 0) {
+            var vb = cr.view || { left: 0, top: 0, width: W, height: H }, kxB = W / Math.max(1, vb.width), kyB = H / Math.max(1, vb.height);
+            var bhh = Math.max(15, Math.min(20, bb.size * 0.95));
+            drawPoisonBadge(e, (cr.boss.right - vb.left) * kxB - 52, (cr.boss.bottom - vb.top) * kyB + bb.drop + bhh * 0.5, bhh, bps);
+          }
           var bt = trackerFor(boss, false); collectMonster(boss); if (!bt && nR) bt = trackerFor(boss, true);
           if (bt) {
             update(bt, t0);

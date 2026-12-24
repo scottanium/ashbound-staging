@@ -148,8 +148,9 @@
   }
   function reforgePool(it, idx) {
     var a = it.affixes[idx], echo = isEchoItem(it), used = echo ? {} : groupsUsed(it, idx), pool = a.prefix ? pools().pre : pools().suf;
+    var fdR = !echo && (it.affixes || []).some(function (x, i) { return i !== idx && x && x.mods && typeof x.mods.defense === "number"; }); /* TTPC-307: no second flat Defense affix */
     var fk = {}; if (!isNormal(it) && !echo) { var fm = it.fixedMods || {}; for (var q in fm) fk[q] = 1; } /* v93x: never a stat a unique / set already has as a fixed line (unless allowDupes Echo item) */
-    return pool.filter(function (x) { if ((!echo && x.id === a.id) || (x.level || 1) > (it.ilvl || 1) || used[x.group] || !fits(it, x)) return false; for (var k in x.mods || {}) if (fk[k]) return false; return true; });
+    return pool.filter(function (x) { if ((!echo && x.id === a.id) || (x.level || 1) > (it.ilvl || 1) || used[x.group] || (fdR && x.mods && typeof x.mods.defense === "number") || !fits(it, x)) return false; for (var k in x.mods || {}) if (fk[k]) return false; return true; });
   }
   function canReforge(p, it, idx) {
     if (!affixForgeable(it) || !(it.affixes || [])[idx]) return { ok: false, reason: FFT("reforgeOnly", "Only rolled lines can be reforged.") };
@@ -223,10 +224,11 @@
   }
   function imbuePick(it) {
     var used = groupsUsed(it, -1), np = it.affixes.filter(function (a) { return a.prefix; }).length, ns = it.affixes.length - np, half = Math.ceil(imbueMax(it) / 2);
+    var fdI = (it.affixes || []).some(function (x) { return x && x.mods && typeof x.mods.defense === "number"; }); /* TTPC-307: no second flat Defense affix */
     var sides = np <= ns ? [true, false] : [false, true];
     for (var i = 0; i < 2; i++) {
       var isPre = sides[i]; if ((isPre ? np : ns) >= half) continue;
-      var l = (isPre ? pools().pre : pools().suf).filter(function (x) { return (x.level || 1) <= (it.ilvl || 1) && !used[x.group] && fits(it, x); });
+      var l = (isPre ? pools().pre : pools().suf).filter(function (x) { return (x.level || 1) <= (it.ilvl || 1) && !used[x.group] && !(fdI && x.mods && typeof x.mods.defense === "number") && fits(it, x); });
       if (l.length) return { list: l, pre: isPre };
     }
     return null;
@@ -391,6 +393,7 @@
       for (var i = 0; i < 2; i++) {
         var isPre = order[i], l = (isPre ? pools().pre : pools().suf).filter(function (x) {
           if ((x.level || 1) > (it.ilvl || 1) || used[x.group || x.id] || !fits(it, x)) return false;
+          if (x.mods && typeof x.mods.defense === "number" && (it.affixes || []).some(function (y) { return y && y.mods && typeof y.mods.defense === "number"; })) return false; /* TTPC-307: no second flat Defense */
           for (var q in x.mods || {}) if (fk[q]) return false; return true; });
         var c = l.map(function (x) { var q = lineQ(it, x.mods, r); return { x: x, q: q == null ? 0.5 : q, pre: isPre }; }).filter(function (o) { return o.q <= target + 0.05; });
         c.sort(function (a, b) { return Math.abs(a.q - target) - Math.abs(b.q - target); });
@@ -986,6 +989,7 @@
       "#ab-bench .fpl-eq{flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:1px 4px;background:" + (c.equippedBg || "#2f5a2a") + ";color:" + (c.equippedFg || "#c8f5b8") + "}",
       "#ab-bench .fpl-none{padding:8px 4px}",
       "#ab-bench .fcr-lines{margin:4px 0 6px;font-size:12px;line-height:1.35;color:#efe4d2}#ab-bench .fcr-lines div{display:block}#ab-bench .fcr-cost{white-space:normal}",
+      "#ab-bench .fcl div.fcl-row{display:flex}#ab-bench .fcl .fcl-row .t{overflow-wrap:anywhere}#ab-bench .fcl .fcl-row .c{white-space:normal}#ab-bench .fcl .btn2{flex:0 0 auto;min-height:36px}#ab-bench .fcl-fixed{display:block}#ab-bench .fcl-hint{font-size:10.5px;margin:0 0 4px}#ab-bench .fcl-free{display:block;margin:4px 0 2px;min-height:36px;max-width:100%;white-space:normal}",
       "#ab-bench .fpl-main .fa .c{white-space:normal}#ab-bench .fpl-main .fa .btn2{flex:0 0 auto}",
       "#ab-bench .fpl-main{flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}",
       /* v88p: iPhone 17 landscape — keep Salvage all + the bag list visible. The about text used to fill .bb, overflow:hidden clipped the list and the confirm, so the tab could not scroll and Salvage all looked dead. */
@@ -1218,6 +1222,16 @@
   function charmSizeOf(it) { var z = it && (it.charmSize || it.size) || "small"; return z === "large" || z === "grand" ? z : "small"; }
   function charmSizeLabel(it) { var z = charmSizeOf(it), d = ((D().charmSizes) || []).find(function (x) { return x.id === z; }); return d ? d.word + " (" + d.w + "x" + d.h + ")" : z; }
   function charmRerollCost(it) { var c = charmRR().cost || { small: 2, large: 4, grand: 6 }, n = c[charmSizeOf(it)]; if (n == null) n = c.small != null ? c.small : 2; var o = {}; o[charmDustId()] = Math.max(1, Math.round(+n || 1)); return o; }
+  /* TTPC-312 N-CharmPerStatForgeReroll: staging test-kit free charm rerolls. Only while data/forge.json testKit.enabled is true
+     AND data/forge.json charmLineReroll.testFree.enabled is not false; the toggle is session-only (never saved). */
+  function clrCfg() { return ((D().forge || {}).charmLineReroll) || {}; }
+  function clrText(k, d) { var t = clrCfg().text || {}; return t[k] != null ? t[k] : d; }
+  function testKitOn() { return (((D().forge || {}).testKit) || {}).enabled === true; }
+  var charmFree = false;
+  function charmFreeAvailable() { return testKitOn() && (clrCfg().testFree || {}).enabled !== false; }
+  function charmFreeOn() { return charmFreeAvailable() && charmFree; }
+  function setCharmFree(v) { charmFree = charmFreeAvailable() && !!v; return charmFree; }
+  function charmLineCost(it) { var c = clrCfg().cost || { small: 1, large: 2, grand: 3 }, n = c[charmSizeOf(it)]; if (n == null) n = c.small != null ? c.small : 1; var o = {}; if (charmFreeOn()) return o; o[charmDustId()] = Math.max(1, Math.round(+n || 1)); return o; }
   function charmDustHave(p) { return W().count ? W().count(p, charmDustId()) : ((p && p.craftMats || {})[charmDustId()] || 0); }
   function charmRarityOf(it) { return (it && (it.tier || it.rarity)) || "magic"; }
   function canRerollCharm(p, it) {
@@ -1225,6 +1239,7 @@
     if (charmRR().enabled === false) return { ok: false, reason: charmText("off", "Charm rerolling is off.") };
     if (!(root.ABCharms && ABCharms.roll)) return { ok: false, reason: "Charm rolling is not available." };
     var c = charmRerollCost(it);
+    if (charmFreeOn()) c = {};
     if (!W().canPay(p, c)) return { ok: false, reason: fillT(charmText("need", "Need {n} {mat} (you have {have})."), { n: c[charmDustId()], mat: W().matName(charmDustId()), have: charmDustHave(p) }), cost: c, missing: true };
     return { ok: true, cost: c };
   }
@@ -1245,16 +1260,68 @@
     return out;
   }
   function charmRerollHtml(p, it, row) {
-    var c = canRerollCharm(p, it), cost = charmRerollCost(it), id = charmDustId(), need = cost[id], have = charmDustHave(p);
+    var c = canRerollCharm(p, it), cost = charmRerollCost(it), id = charmDustId(), have = charmDustHave(p);
+    if (charmFreeOn()) cost = {};
+    var need = cost[id] || 0;
     var rank = root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : rankName(charmRarityOf(it));
     var where = row && row.pouch ? charmText("inPouch", "Pouch") : row && row.sec === "stash" ? PT("stash", "Stash") : PT("bag", "Bag");
     var h = '<div class="card" data-forge-item="' + esc(it.uid) + '" data-forge-charm-card="' + esc(it.uid) + '"><div class="nm"><span class="fnm" style="color:' + esc(root.ABCraft && ABCraft.nameColor ? ABCraft.nameColor(it) : "#efe4d2") + '">' + esc(it.name) + '</span> <span class="mut">' + esc(rank) + " \u00b7 " + esc(charmSizeLabel(it)) + " \u00b7 item level " + (it.ilvl || 1) + " \u00b7 " + esc(where) + "</span></div>";
-    h += '<div class="fcr-lines" data-charm-lines="1">' + charmLines(it).map(function (l) { return "<div>" + esc(l) + "</div>"; }).join("") + "</div>";
+    h += charmFreeHtml();
+    h += charmLineRowsHtml(p, it);
+    if (clrCfg().enabled !== false && (it.affixes || []).length) h += '<div class="mut fcl-hint">' + esc(clrText("about", "Reforge rerolls just that line. Keeps the other lines, size, rarity and item level.")) + "</div>";
     h += '<div class="facts"><div class="card" data-charm-reroll="' + esc(it.uid) + '"><div class="t"><b>' + esc(charmText("title", "Reroll charm")) + '</b><div class="mut">' + esc(charmText("about", "New affixes. Keeps size, rarity and item level.")) + '</div><div class="mut fcr-cost">' +
       esc(charmText("cost", "Cost:")) + " " + costHtml(p, cost) + " \u00b7 " + esc(fillT(charmText("have", "You have {have} {mat}"), { have: fmt(have), mat: W().matName(id) })) +
       (c.ok || !c.missing ? (c.ok ? "" : " \u00b7 " + esc(c.reason)) : (have < need ? " \u00b7 " + esc(fillT(charmText("short", "need {n} more"), { n: need - have })) : "")) + "</div></div>" +
       btn("charm-reroll", esc(charmText("btn", "Reroll charm")), c) + "</div></div>";
     return h + "</div>";
+  }
+
+  /* ---------- TTPC-312 N-CharmPerStatForgeReroll (Scott t2086u): gear-style per-affix Reforge on charms ----------
+     Each rolled charm line gets its own Reforge button. Only that line changes (ABCharms.rollLine): size, item level, rarity, uid,
+     grid cell and every other line stay. Cost: data/forge.json charmLineReroll.cost (Charm Dust by size, half the whole-charm reroll). */
+  function charmLineOf(it) {
+    var lines = [];
+    ((it && it.affixes) || []).forEach(function (a, j) { if (a) modLines(a.mods || {}).forEach(function (l) { lines.push({ i: j, text: l, tier: a.tier }); }); });
+    return lines;
+  }
+  function canReforgeCharmLine(p, it, i) {
+    if (!it || !isCharm(it)) return { ok: false, reason: charmText("notCharm", "Pick a charm first.") };
+    if (clrCfg().enabled === false) return { ok: false, reason: clrText("off", "Charm line rerolling is off.") };
+    if (!(root.ABCharms && ABCharms.rollLine)) return { ok: false, reason: "Charm rolling is not available." };
+    if (!it.affixes || !it.affixes[i]) return { ok: false, reason: clrText("noLine", "That line is not there.") };
+    if (!ABCharms.canRollLine(it, i)) return { ok: false, reason: clrText("none", "No other stat can roll on this charm.") };
+    var c = charmLineCost(it), id = charmDustId();
+    if (!W().canPay(p, c)) return { ok: false, reason: fillT(charmText("need", "Need {n} {mat} (you have {have})."), { n: c[id], mat: W().matName(id), have: charmDustHave(p) }), cost: c, missing: true };
+    return { ok: true, cost: c };
+  }
+  function reforgeCharmLine(p, it, i, rng) {
+    var c = canReforgeCharmLine(p, it, i); if (!c.ok) return c;
+    var before = charmLines(it), oldLine = modLines(it.affixes[i].mods || {}).join(", ");
+    var na = ABCharms.rollLine(it, i, rng || root.ABForge && ABForge._rng || Math.random);
+    if (!na) return { ok: false, reason: clrText("none", "No other stat can roll on this charm.") };
+    W().pay(p, c.cost);
+    addXp(p, clrCfg().xp || 1); recalc();
+    var newLine = modLines(na.mods || {}).join(", ");
+    return { ok: true, before: before, after: charmLines(it), cost: c.cost, free: charmFreeOn(), toast: fillT(clrText("toast", "Reforged line: {old} -> {new}"), { old: oldLine, "new": newLine }) };
+  }
+  function charmLineRowsHtml(p, it) {
+    if (clrCfg().enabled === false) return '<div class="fcr-lines" data-charm-lines="1">' + charmLines(it).map(function (l) { return "<div>" + esc(l) + "</div>"; }).join("") + "</div>";
+    var h = '<div class="fcr-lines fcl" data-charm-lines="1">';
+    if (it.fixedMods) h += modLines(it.fixedMods).map(function (l) { return '<div class="fcl-fixed">' + esc(l) + "</div>"; }).join("");
+    var cost = charmLineCost(it);
+    charmLineOf(it).forEach(function (ln) {
+      var c = canReforgeCharmLine(p, it, ln.i);
+      h += '<div class="fa fcl-row" data-charm-line="' + ln.i + '"><div class="t">' + (ln.tier ? '<span class="tchip">T' + esc(ln.tier) + "</span>" : "") + esc(ln.text) +
+        '<div class="c">' + esc(clrText("cost", "Reforge:")) + " " + costHtml(p, cost) + (c.ok || !c.reason || c.missing ? "" : " · " + esc(c.reason)) + "</div></div>" +
+        btn("charm-line-reforge", esc(clrText("btn", "Reforge")), c, ' data-i="' + ln.i + '" data-charm-line-btn="' + ln.i + '"') + "</div>";
+    });
+    return h + "</div>";
+  }
+  function charmFreeHtml() {
+    if (!charmFreeAvailable()) return "";
+    var on = charmFreeOn();
+    return '<button type="button" class="btn2 fcl-free' + (on ? " pri" : "") + '" data-bench-act="charm-free-toggle" data-charm-free="' + (on ? "1" : "0") + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      esc(on ? clrText("freeOn", "Test kit: free charm rerolls ON") : clrText("freeOff", "Test kit: free charm rerolls OFF")) + "</button>";
   }
 
   function forgeHtml(s, st) {
@@ -1360,10 +1427,12 @@
   function forgeAct(act, el, s) {
     var p = s.player;
     if (act === "pick") { sel = el.getAttribute("data-uid"); return null; }
+    if (act === "charm-free-toggle") { if (charmFreeAvailable()) charmFree = !charmFree; return null; }
     if (act === "fpl-slot") { pf.g = el.getAttribute("data-v") || "all"; return null; }
     if (act === "fpl-rank") { pf.r = (pf.r + 1) % Math.max(1, steps().length); return null; }
     var it = sel0(p); if (!it) return { ok: false, toast: "Pick an item.", kind: "bad" };
     if (act === "charm-reroll") { var rc = rerollCharm(p, it); if (!rc.ok && !rc.toast) rc.toast = rc.reason; return rc; }
+    if (act === "charm-line-reforge") { var rl = reforgeCharmLine(p, it, +el.getAttribute("data-i")); if (!rl.ok && !rl.toast) rl.toast = rl.reason; return rl; }
     if (isCharm(it)) return null;
     var i = +el.getAttribute("data-i"), r = act === "hone" ? hone(p, it, i) : act === "reforge" ? reforge(p, it, i) : act === "imbue" ? imbue(p, it) : act === "rankup" ? rankUp(p, it) : act === "punch" ? punch(p, it) : act === "seal" ? seal(p, it) : act === "reroll" ? reroll(p, it, el.getAttribute("data-k")) : act === "swapelem" ? swapElement(p, it, el.getAttribute("data-el")) : null;
     if (r && !r.ok && !r.toast) r.toast = r.reason;
@@ -1406,5 +1475,6 @@
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, naturalFill: naturalFill, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, isElemLocked: isElemLocked, flatElemInfo: flatElemInfo, canSwapElement: canSwapElement, swapElement: swapElement, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, salvageBelow: salvageBelow, salvageCharms: salvageCharms, previewBelow: previewBelow, previewCharms: previewCharms, ranksBelow: ranksBelow, getBelow: getBelow, setBelow: setBelow, protectWhy: protectWhy, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     canRerollCharm: canRerollCharm, rerollCharm: rerollCharm, charmRerollCost: charmRerollCost, charmLines: charmLines,
+    canReforgeCharmLine: canReforgeCharmLine, reforgeCharmLine: reforgeCharmLine, charmLineCost: charmLineCost, charmFreeAvailable: charmFreeAvailable, charmFreeOn: charmFreeOn, setCharmFree: setCharmFree,
     temperOn: temperOn, isKept: isKept, salvageRows: salvageRows, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };
 })(typeof window !== "undefined" ? window : self);

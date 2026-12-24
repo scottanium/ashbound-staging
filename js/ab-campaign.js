@@ -236,9 +236,9 @@
       if (uItem) {
         giveItem(state, uItem, helpers);
         if (state.sfx) state.sfx.push("unique");
-        if (helpers.toast) helpers.toast(uItem.name + " is yours.", "good");
+        if (helpers.toast && !helpers.quiet) helpers.toast(uItem.name + " is yours.", "good");
         st.rewardSummary = uItem.name;
-        announce(state, "done", q, "Side quest complete", "Reward: " + uItem.name + ".");
+        if (!helpers.quiet) announce(state, "done", q, "Side quest complete", "Reward: " + uItem.name + ".");
         return { items: [uItem], summary: uItem.name };
       }
       return null;
@@ -344,10 +344,44 @@
 
     st.rewardSummary = parts.join(" · ");
     if (state.sfx) state.sfx.push("unique");
-    if (helpers.toast) helpers.toast(q.name + ": " + st.rewardSummary + ".", "good");
-    announce(state, "done", q, "Side quest complete", st.rewardSummary ? "Reward: " + st.rewardSummary + "." : "Turned in.");
+    if (helpers.toast && !helpers.quiet) helpers.toast(q.name + ": " + st.rewardSummary + ".", "good");
+    if (!helpers.quiet) announce(state, "done", q, "Side quest complete", st.rewardSummary ? "Reward: " + st.rewardSummary + "." : "Turned in.");
     state.pendingSave = true;
     return out;
+  }
+
+  /* TTPC-306 N-TestToolsFinishAllSideQuests (Scott Dec 23, t2188u): TEST tools "Finish all side quests".
+     Turns in every side quest of the CURRENT difficulty's campaign (sides are per difficulty via ABDiffCamp) through the same
+     pay() path a normal turn-in uses, so rewards (named uniques, gear, runes, gems, mats, gold, XP, skill/stat points, boons)
+     are the real ones. Idempotent: a quest already turned in (step >= 2 or paid) is skipped, so a second click grants nothing. */
+  function finishAllSides(state, helpers) {
+    helpers = helpers || {};
+    var res = { total: 0, finished: 0, already: 0, names: [] };
+    if (!state || !state.player) return res;
+    var p = state.player, qs = quests();
+    res.total = qs.length;
+    var h = {}, k;
+    for (k in helpers) if (Object.prototype.hasOwnProperty.call(helpers, k)) h[k] = helpers[k];
+    h.quiet = true;
+    for (var i = 0; i < qs.length; i++) {
+      var q = qs[i];
+      if (!q || !q.id) continue;
+      var st = sideState(p, q);
+      if (st.paid || (st.step | 0) >= 2) { res.already += 1; continue; }
+      st.step = 2;
+      st.kills = Math.max(st.kills || 0, q.need || 1);
+      var out = pay(state, q.npc, h);
+      if (!st.paid) st.paid = true;
+      if (!out && !st.rewardSummary) st.rewardSummary = "";
+      res.finished += 1;
+      res.names.push(q.name);
+    }
+    if (res.finished) {
+      var txt = res.finished + (res.finished === 1 ? " side quest" : " side quests") + " finished and turned in" + (res.already ? " (" + res.already + " already done)" : "") + ".";
+      announce(state, "done", null, "Side quests complete", txt);
+      state.pendingSave = true;
+    }
+    return res;
   }
 
   function onKill(state, monster, helpers) {
@@ -812,6 +846,7 @@
     applyBoons: applyBoons,
     talk: talk,
     pay: pay,
+    finishAllSides: finishAllSides,
     onKill: onKill,
     hudEntry: hudEntry,
     hudSides: hudSides,

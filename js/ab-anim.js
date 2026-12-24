@@ -511,7 +511,20 @@
     holdStats.frames++;
     return true;
   }
-  function castStopHolds(pl) { if (!csCfg()) return false; if (castStopLeft(pl) > 0) return true; return holdPlant(pl); }
+  /* TTPC-307 N-GeneratorMoveCancelAndProjectileDelay (Scott t2193u-t2196u): a generator press made while the generator period
+     (player.attackTimer) is still running is latched (input.attackLatch) and fires when the period ends. Before, the force-stop
+     ended after ~0.25 s and the hero walked off, then the latched Needle spawned ~0.5 s later. While such a latched generator
+     press is waiting, keep the feet planted until it actually fires (the latch is cleared by the cast, a drag, or a panel). */
+  function latchPending(pl) {
+    var g = game(); if (!g || g.player !== pl || !g.input || !g.input.attackLatch) return false;
+    if (!(pl.attackTimer > 0) || pl.hp <= 0) return false;
+    if (!LASTSTOP) return false;
+    var ds = root.ABCombat && ABCombat.dodgeState ? ABCombat.dodgeState() : null;
+    if ((ds && ds.active) || pl.dashT > 0) return false;
+    if (csBypass(pl, LASTSTOP.spell)) return false;
+    return true;
+  }
+  function castStopHolds(pl) { if (!csCfg()) return false; if (castStopLeft(pl) > 0) return true; if (latchPending(pl)) return true; return holdPlant(pl); }
   function deadStopInfo(pl) { return { on: !!dsCfg(), holdOff: HOLD_OFF, held: heldAttack(pl), holdPlant: holdPlant(pl), last: LASTSTOP ? { id: LASTSTOP.id, spell: LASTSTOP.spell } : null, holdFrames: holdStats.frames, commitMul: commitMul(pl), cfg: L().deadStop || null }; }
   function castStopInfo(pl) {
     var r = CS && pl && CS.get(pl), left = castStopLeft(pl);

@@ -250,6 +250,52 @@
     if (out[0] && typeof it.name === "string") it.name = oldName && it.name.slice(-oldName.length) === oldName ? it.name.slice(0, it.name.length - oldName.length) + out[0].name : it.name;
     return it;
   }
+  // TTPC-312 N-CharmPerStatForgeReroll (Scott t2086u): reroll ONE rolled line (index i) of a charm in place, gear-style Reforge.
+  // Same pool, size scale and tier rules as roll(); the charm's rarity, item level, size and every other line stay as they are.
+  // The new line never repeats the line it replaces, never uses an affix group or stat key already on the charm (other lines + fixed lines),
+  // never rolls flat +Focus (mana), and never rolls a single-element % (Scott's elemental rule: only universal +% Elemental Damage).
+  // Returns the new affix, or null when no legal line exists (the charm is left untouched).
+  var ELEM_PCT = { fireDamagePercent: 1, coldDamagePercent: 1, lightningDamagePercent: 1, poisonDamagePercent: 1 };
+  function statKeys(mods) { var o = []; for (var k in mods || {}) o.push(k); return o; }
+  function rollLine(it, i, rng) {
+    var r = rcfg(); if (!r || !it || !it.charm || !it.affixes || !it.affixes[i]) return null;
+    rng = rng || Math.random;
+    var ilvl = Math.max(1, it.ilvl || 1), rar = it.tier || it.rarity || "magic";
+    var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
+    var usedG = {}, usedK = {}, cur = it.affixes[i];
+    function mark(a) { if (!a) return; usedG[a.group || a.id] = 1; statKeys(a.mods).forEach(function (k) { usedK[k] = 1; }); }
+    it.affixes.forEach(function (a, j) { if (j !== i) mark(a); });
+    var defs = D().affixes || [];
+    if (it.fixedMods) statKeys(it.fixedMods).forEach(function (k) { usedK[k] = 1; });
+    var curDef = defs.filter(function (a) { return a && a.id === cur.id; })[0] || cur;
+    var pool = defs.filter(function (a) {
+      if (!a || a.retired || (a.mods && a.mods.mana != null)) return false;
+      if (a.id === cur.id) return false;
+      if (usedG[a.group || a.id] && (a.group || a.id) !== (curDef.group || curDef.id)) return false;
+      var ks = statKeys(a.mods);
+      if (ks.some(function (k) { return ELEM_PCT[k]; })) return false;
+      return !ks.some(function (k) { return usedK[k]; });
+    });
+    // a reroll always changes the stat: the replaced line's own stat keys are not rolled again
+    pool = pool.filter(function (a) { return !statKeys(a.mods).some(function (k) { return statKeys(cur.mods).indexOf(k) >= 0; }); });
+    if (!pool.length) return null;
+    var a = pool[Math.floor(rng() * pool.length) % pool.length];
+    var T = r.tiers || {}, top = topTier(ilvl), ow = T.offsetWeights || [1], fo = (T.floorOffset || {})[rar];
+    if (fo == null) fo = ow.length - 1;
+    var w = {}; for (var k = 0; k < ow.length && k <= fo && top - k >= 1; k++) w[k] = ow[k];
+    var off = +(pickW(w, rng) || 0), t = Math.max(1, top - off), mul = +((T.mul || {})[t]) || 1;
+    var na = { id: a.id, name: a.name, mods: scaleMods(a.mods || {}, (size.scale || 1) * mul), level: tierMinLevel(t), tier: t, charmRoll: 1 };
+    var oldName = cur.name;
+    it.affixes[i] = na;
+    if (i === 0 && oldName && typeof it.name === "string" && it.name.slice(-oldName.length) === oldName) it.name = it.name.slice(0, it.name.length - oldName.length) + na.name;
+    return na;
+  }
+  function canRollLine(it, i) {
+    if (!rcfg() || !it || !it.charm || !it.affixes || !it.affixes[i]) return false;
+    var snap = JSON.stringify(it), copy = JSON.parse(snap), ok = !!rollLine(copy, i, function () { return 0; });
+    return ok;
+  }
+
   // v87g: the card's kind line names the charm's rarity ("Rare Charm"), text in data/charms.json text.cardKind
   function kindLine(it) {
     var id = (it && (it.tier || it.rarity)) || "magic", R = (D().rarityTable && D().rarityTable.ranks) || (D().rarity && D().rarity.ranks) || [], r = null;
@@ -269,6 +315,6 @@
   root.ABCharms = {
     cfg: cfg, text: T, ensure: ensure, items: items, isCharm: isCharm, lockedCells: lockedCells, cellLocked: cellLocked, blockedHit: blockedHit,
     stuckItems: stuckItems, packCharms: packCharms, tip: tip, lockedHtml: lockedHtml, hint: hint, boardHtml: boardHtml, css: css, install: install,
-    dropChance: dropChance, rarityWeights: rarityWeights, dropRarities: dropRarities, rarityMinIlvl: rarityMinIlvl, rarityName: rarityName, roll: roll, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
+    dropChance: dropChance, rarityWeights: rarityWeights, dropRarities: dropRarities, rarityMinIlvl: rarityMinIlvl, rarityName: rarityName, roll: roll, rollLine: rollLine, canRollLine: canRollLine, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
   };
 })(typeof window !== "undefined" ? window : globalThis);

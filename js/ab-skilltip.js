@@ -77,6 +77,15 @@
     var r; try { r = est.skill(e, d, Math.max(1, rank || 1)); } catch (x) { return null; }
     if (!r || !(r[1] > 0)) return null;
     var pr = d.params || {}, T = (D().tune || {}), o = { lo: compact(r[0]), hi: compact(r[1]), kind: "" };
+    /* TTPC-307 N-PoisonStackDamageAndRampTooWeak (Scott t2208u): unified poison skills (Needle, Spit, Miasma, Gall Shot ...) deal no direct hit;
+       their old poison roll is discarded by ABPoison.add. The headline shows the real per-stack damage per second and duration instead. */
+    if (pr.poison && !d.usesWeapon && root.ABPoison && ABPoison.unifiedSkill && ABPoison.unifiedSkill(d) && e && e.player) {
+      var ps = ABPoison.stackDps(e), ns = ABPoison.stacksFor(e, { skill: d.id }), du = ABPoison.duration(e, d.id);
+      o.poisonStack = true; o.lo = (ps < 100 ? String(Math.round(ps * 10) / 10) : compact(ps)); o.hi = o.lo; o.stacks = ns; o.dur = fmtS(du);
+      o.kind = "Poison over time: " + ns + " stack" + (ns === 1 ? "" : "s") + " per hit, each lasting " + fmtS(du) + "s. Cannot crit.";
+      o.factors = [];
+      return o;
+    }
     if (d.usesWeapon) {
       var pm = pr.physMult ? pr.physMult[0] + Math.max(0, rank - 1) * (pr.physMult[1] || 0) : 1;
       var csp = T.damageModel === "core" && T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1; /* v90r core: the skill's own % in the budget */
@@ -121,8 +130,10 @@
     if (conds.length) t += (t ? " " : "") + fill(C.head || "Not in it: {list}", { list: conds.join(", ") });
     return '<p class="sk-math">' + esc(t) + "</p>";
   }
+  function fmtS(x) { return String(Math.round((Number(x) || 0) * 10) / 10); }
   function hitHtml(h) {
     if (!h) return "";
+    if (h.poisonStack) return '<div class="sk-hit sk-poison"><b>' + esc("Poison: " + h.lo + " damage per second per stack") + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
     var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
     return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + (h.critLine ? '<span class="sk-minion-crit">' + esc(h.critLine) + "</span>" : "") + "</div>" + factorsHtml(h);
   }
@@ -152,6 +163,7 @@
     (chips || []).forEach(function (c) {
       var k = map[c.k]; if (!k) return;
       var v = elemVal(parts, k, otherParts && otherParts[k]);
+      if (k === "poison" && parts && parts.__poisonStack) v = parts.__poisonStack; /* TTPC-307: real per-stack DPS */
       if (v) c.val = v;
     });
     return chips;
@@ -230,6 +242,7 @@
     var nxt = ctx.nextRank ? chipList({ lines: ctx.nextLines, gTag: ctx.gTagNext, cd: ctx.cdNext }, ctx) : null;
     if (ctx.unlocked) {
       var pe = partsOf(ctx.e, ctx.d, ctx.shown), pn = nxt ? partsOf(ctx.e, ctx.d, ctx.nextRank) : null;
+      if (ctx.hit && ctx.hit.poisonStack) { if (pe) pe = Object.assign({}, pe, { __poisonStack: ctx.hit.lo + "/s per stack" }); if (pn) pn = Object.assign({}, pn, { __poisonStack: ctx.hit.lo + "/s per stack" }); }
       applyElemChips(cur.chips, pe, pn); if (nxt) applyElemChips(nxt.chips, pn, pe);
       applyPctChips(cur.chips, ctx.d); if (nxt) applyPctChips(nxt.chips, ctx.d);
       if (ctx.hit && (ctx.hit.factors || []).some(function (f) { return f.id === "impact"; })) { /* v90w: the Includes line already shows the spender impact */
@@ -293,6 +306,20 @@
     CSS_KEY = key;
     var q = "#panel #detail.sk-detail", o = [];
     o.push(q + " [data-sk-hid]{display:none !important}");
+    /* TTPC-307: compression steps used instead of hiding notes (data-sk-cx 1..4) */
+    var CX = { 1: [10, 1.12, 1, 2], 2: [9.5, 1.08, 1, 1], 3: [9, 1.05, 0, 1], 4: [8.5, 1.02, 0, 0], 5: [8, 1.0, 0, 0], 6: [7.5, 1.0, 0, 0] };
+    var CXO = [];
+    Object.keys(CX).forEach(function (k) { var c = CX[k], a = q + '[data-sk-cx="' + k + '"]';
+      CXO.push(a + " .sk-desc," + a + " .sk-note," + a + " .sk-up p," + a + " .sk-up h4," + a + " .sk-rank," + a + " .sk-sig," + a + " .sk-math," + a + " .sk-hit span{font-size:" + c[0] + "px !important;line-height:" + c[1] + " !important}");
+      CXO.push(a + " .sk-note{margin:0 0 " + c[3] + "px !important}" + a + " .sk-desc," + a + " .sk-notes," + a + " .sk-hit," + a + " .sk-chips," + a + " .sk-up{margin-top:" + c[2] + "px !important;margin-bottom:" + c[2] + "px !important}");
+      CXO.push(a + " .sk-chip{padding:0 4px !important}" + a + " .sk-chip b{font-size:" + Math.max(10, c[0] + 1) + "px !important}" + a + " .detail-scroll{padding-top:" + c[2] + "px !important;padding-bottom:" + c[2] + "px !important;gap:" + c[2] + "px !important}");
+    });
+    ["5","6"].forEach(function (k) { var a = q + '[data-sk-cx="' + k + '"]';
+      CXO.push(a + " .sk-hit b{font-size:" + (k === "5" ? 11 : 10.5) + "px !important;line-height:1.05 !important}");
+      CXO.push(a + " .sk-chip{padding:0 3px !important}" + a + " .sk-chip b{font-size:9.5px !important}" + a + " .sk-chip i{font-size:8px !important}");
+      CXO.push(a + " .sk-head{margin-bottom:1px !important}");
+    });
+    CXO.push(q + '[data-sk-fit="scroll"] .detail-scroll{overflow-y:auto !important}');
     var dp = num(ty.descPx, 12), lp = num(ty.chipLabelPx, 9.5), vp = num(ty.chipValuePx, 13), np = num(ty.notePx, 11), xp = num(ty.deltaPx, 11.5);
     o.push(q + " .tt-tip-wrap{flex:1 1 0;min-height:0}");
     o.push(q + " .tt-tip-fade{display:none !important}");
@@ -335,6 +362,7 @@
       if (L.mathPx) o.push(sel(".sk-math") + "{font-size:" + L.mathPx + "px !important;line-height:" + (L.mathLineHeight || 1.15) + " !important}");
       if (L.chipPx) o.push(sel(".sk-chip") + "{padding:1px 5px}" + sel(".sk-chip b") + "{font-size:" + L.chipPx + "px}");
     });
+    o = o.concat(CXO); /* TTPC-307: compression rules come last so they win over the density levels */
     var el = cur || document.createElement("style"); el.id = CSS_ID; el.textContent = o.join("\n");
     if (!cur) document.head.appendChild(el);
   }
@@ -348,21 +376,22 @@
   function fitSkill(det) {
     var max = num(C().maxLevel, 4), lv;
     det.removeAttribute("data-sk-hidden");
+    det.removeAttribute("data-sk-cx");
     [].forEach.call(det.querySelectorAll("[data-sk-hid]"), function (el) { el.removeAttribute("data-sk-hid"); });
     for (lv = 0; lv <= max; lv++) {
       if (lv) det.setAttribute("data-sk-d", String(lv)); else det.removeAttribute("data-sk-d");
       if (overflow(det) <= 1) { det.setAttribute("data-sk-fit", "1"); return lv; }
     }
-    if (C().progressive !== false) {
-      var notes = [].slice.call(det.querySelectorAll(".sk-note.t2")).map(function (el, i) { return { el: el, i: i, hp: +el.getAttribute("data-hp") || 2 }; })
-        .sort(function (a, b) { return a.hp - b.hp || b.i - a.i; });
-      var hid = 0;
-      for (var k = 0; k < notes.length; k++) {
-        if (getComputedStyle(notes[k].el).display === "none") continue;
-        notes[k].el.setAttribute("data-sk-hid", "1"); hid++;
-        if (overflow(det) <= 1) { det.setAttribute("data-sk-fit", "1"); det.setAttribute("data-sk-hidden", String(hid)); return max; }
-      }
+    /* TTPC-307 N-SkillTipHidesPoisonBounceLines (Scott t2192u): never hide .sk-note lines on overflow. Compress text, line-height,
+       spacing and padding step by step until the pane fits with 0 overflow; if it still cannot fit, allow this view-only pane to
+       scroll (scroll position is never reset) rather than dropping a mechanic line. */
+    [].forEach.call(det.querySelectorAll("[data-sk-hid]"), function (el) { el.removeAttribute("data-sk-hid"); });
+    det.removeAttribute("data-sk-hidden");
+    for (var cx = 1; cx <= 6; cx++) {
+      det.setAttribute("data-sk-cx", String(cx));
+      if (overflow(det) <= 1) { det.setAttribute("data-sk-fit", "1"); return max + cx; }
     }
+    det.setAttribute("data-sk-fit", "scroll"); return max + 6;
     det.setAttribute("data-sk-fit", "0"); return max;
   }
   function fitPlain(det) {

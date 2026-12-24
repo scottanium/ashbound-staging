@@ -143,6 +143,14 @@
       if (!p.matsProto[k] && B.Oe) { it = B.Oe(r.id); if (it) { delete it.uid; delete it.x; delete it.y; p.matsProto[k] = it; } }
       p.mats[k] = (p.mats[k] || 0) + n; added++;
     }
+    /* TTPC-311: one summary toast. Owning every rune completes every runeword set, and the runeword scan
+       (js/ab-runes.js, every 2 s) would toast "You hold every rune for <word>" once per runeword. Mark those
+       first-set notices as seen so the button only shows its own "+20 of every rune" toast. */
+    try {
+      var ws = (self.ASHBOUND_DATA && ASHBOUND_DATA.runewords) || [];
+      p.progress = p.progress || {}; var seen = p.progress.rwSetSeen = p.progress.rwSetSeen || {};
+      for (i = 0; i < ws.length; i++) if (ws[i] && ws[i].id) seen[ws[i].id] = 1;
+    } catch (err) {}
     return added;
   }
   function give(item) { return B.q(B.o.player.inventory, item) || B.q(B.o.player.stash, item); }

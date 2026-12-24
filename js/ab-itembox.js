@@ -126,6 +126,10 @@
     return [
       Pfx + " .detail-scroll .le-base{font-size:" + S + "px !important;font-weight:" + Sw + " !important;color:" + Sc + " !important;line-height:1.3 !important}",
       Pfx + " .detail-scroll .affix{font-size:" + A + "px !important;font-weight:" + Aw + " !important;color:" + Ac + " !important;line-height:1.3 !important;min-height:" + (A + 6) + "px}",
+      /* TTPC-307: built-in base (implicit) lines labeled "Base" and separated from rolled affixes by a subtle divider; one stat per line */
+      Pfx + " .detail-scroll .le-imp-head{font-size:9.5px !important;line-height:1.1 !important;letter-spacing:.08em;text-transform:uppercase;color:#9a8f7c !important;opacity:.85;margin:1px 0 0 !important;text-align:center}",
+      Pfx + " .detail-scroll .affix.le-implicit{color:#d8ccb4 !important;font-weight:600 !important}",
+      Pfx + " .detail-scroll .le-imp-div{height:0;border-top:1px solid rgba(232,168,92,.28);margin:2px 18% 2px !important}",
       Pfx + " .detail-scroll .affix.cmp-lost," + Pfx + " .detail-scroll .affix.cmp-lost *{color:#ff6a5a !important}",
       Pfx + " .detail-scroll .affix.skill-other," + Pfx + " .detail-scroll .affix.skill-other *{color:#ff6a5a !important}",
       Pfx + " .detail-scroll .affix.skill-match{color:#6fdc7a !important}",

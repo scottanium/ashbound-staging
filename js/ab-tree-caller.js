@@ -48,8 +48,10 @@
   function queueReform(e, f) {
     if (X.rankOf(e, "endless_chorus") <= 0 || f._abColossus || f._abNonCombat || f._abShard || f._abAmalgam) return;
     reform.push({ t: (window.ABUltToggle ? ABUltToggle.val("endless_chorus", "reformSec", P("endless_chorus").reformSec || 1.5) : (P("endless_chorus").reformSec || 1.5)), minionId: f.minionId, source: "endless" });
+    return true;
   }
-  function maybePackResummon(e, f) {
+  // TTPC-309: returns true when They Come Back queued the re-form for this death.
+  function maybePackResummon(e, f, endlessQueued) {
     if (f._abColossus || f._abNonCombat || f._abShard || f._abAmalgam) return;
     if (!f.minionId || f._abUlt || !summonSkillFor(f.minionId)) return; /* TTPC-293: every non-ultimate core summon (Glassling, Salt Wisp, Lantern Keeper, future ones) */
     const r = X.rankOf(e, "pack_sense");
@@ -57,6 +59,14 @@
     const pr = P("pack_sense");
     const pct = Math.min(85, (pr.resummonBasePct || 30) + Math.max(0, r - 1) * (pr.resummonPerRankPct || 1.5));
     if (Math.random() * 100 < pct) {
+      if (endlessQueued) {
+        /* TTPC-309: one death brings back one servant. While They Come Back already re-forms this servant, a successful
+           Pack Sense roll does not add a second copy; it rides on that re-form as the Pack Sense haste surge. */
+        const q = reform[reform.length - 1];
+        if (q && q.source === "endless") { q.packHaste = true; q.hasteAps = pr.hasteApsPct || 35; q.hasteDur = pr.hasteDurSec || 4; }
+        T.packResummons = (T.packResummons || 0) + 1; T.packMerged = (T.packMerged || 0) + 1;
+        return;
+      }
       reform.push({ t: pr.resummonDelaySec || 0.6, minionId: f.minionId, source: "pack", hasteAps: pr.hasteApsPct || 35, hasteDur: pr.hasteDurSec || 4 });
       T.packResummons = (T.packResummons || 0) + 1;
     }
@@ -406,8 +416,8 @@
         if (f._abColossus || f._abNonCombat) continue;
         anyDied = true;
         if (X.rankOf(e, "shatter_bond") > 0) servantBurst(e, f, P("shatter_bond").burstPct || 25, P("shatter_bond").burstRadius || 1.8, "echo");
-        queueReform(e, f);
-        maybePackResummon(e, f);
+        const endlessQueued = queueReform(e, f);
+        maybePackResummon(e, f, endlessQueued);
       }
       if (anyDied) triggerOvercharge(e);
       seen = now; offered.clear();
@@ -417,12 +427,12 @@
         reform.splice(i, 1);
         const d = summonSkillFor(q.minionId), r = d ? X.rankOf(e, d.id) : 0;
         if (!d || r <= 0) continue;
-        if (q.source === "endless" && X.rankOf(e, "endless_chorus") <= 0) continue;
+        if (q.source === "endless" && X.rankOf(e, "endless_chorus") <= 0) { if (!q.packHaste) continue; q.source = "pack"; } /* TTPC-309: ult ended first: the merged Pack Sense roll still brings it back */
         const before = new Set(((e.world && e.world.friends) || []).map((x) => x.uid));
         const { mul } = X.skillMul(p, d.id), nT = e.toasts.length;
         X.withMul(mul, () => H().melee(e, d, r));
         e.toasts.length = nT;
-        if (q.source === "pack") {
+        if (q.source === "pack" || q.packHaste) {
           const nf = ((e.world && e.world.friends) || []).find((x) => !before.has(x.uid));
           if (nf) {
             nf.frenzyT = Math.max(nf.frenzyT || 0, q.hasteDur || 4);

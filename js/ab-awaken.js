@@ -417,7 +417,7 @@
           p.hp = h.lethal ? p.hp - bite : Math.max(1, p.hp - bite);
         }
       } else if (a.starved) { a.starved = false; changed = true; }
-      if (active(it) >= 5) mimic(s, it, dt, mf);
+      if (active(it) >= 5 && !(root.ABDistinct && ABDistinct.replacesStage5 && ABDistinct.replacesStage5(it))) mimic(s, it, dt, mf); /* TTPC-308: item-specific Stage 5 */
     });
     if (changed) recalc();
     hud(s);
@@ -557,7 +557,7 @@
     if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 ' + (ilvlBlocks(item, 1) ? "Wakes at item level " + ABBudget.ilvlForStage(1) : nextLine(item)) + "</span></div></div>"; // dormant: one line, keeps the compare card short
     if (s < m) { var nl = nextLine(item); o += '<div class="aw-l' + (ready(item) ? " aw-rdy" : "") + '">' + esc(nl) + "</div>" + segs(item); }
     if (held(item) >= (h.fromStage || 3)) o += '<div class="aw-l">' + (a.starved ? "Starved: it bites and fights a stage lower" : "Hunger " + Math.round(a.hunger == null ? 100 : a.hunger)) + '</div><div class="aw-bar hu"><i style="width:' + Math.round(a.hunger == null ? 100 : a.hunger) + '%"></i></div>';
-    for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) { var rs = rewardStat(item, i); o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + (rs ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: rs }, "\u2192 " + rs)) + "</b>" : "") + "</div>"; }
+    for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) { var dxL = root.ABDistinct && ABDistinct.blockLine ? ABDistinct.blockLine(item, i) : null; if (dxL != null) { o += '<div class="aw-l">✦ ' + esc(dxL) + "</div>"; continue; } var rs = rewardStat(item, i); o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + (rs ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: rs }, "\u2192 " + rs)) + "</b>" : "") + "</div>"; }
     o += '<div class="aw-btns">' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("awaken", item.uid, "Awaken\u2026") : '<button type="button" class="btn slim" data-bench-open="awaken" data-uid="' + esc(item.uid) + '">Awaken\u2026</button>');
     if (s > 0) o += '<button type="button" class="btn slim" data-aw-act="down" data-uid="' + esc(item.uid) + '">Suppress \u2212</button><button type="button" class="btn slim" data-aw-act="up" data-uid="' + esc(item.uid) + '">Wake +</button>';
     return o + "</div></div>";

@@ -140,7 +140,9 @@
     return null;
   }
   function rollOne(rng, pool, item, used) {
+    var hasDef = (item.affixes || []).some(function (x) { return x && x.mods && typeof x.mods.defense === "number"; }); /* TTPC-307: no second flat Defense affix */
     var ok = pool.filter(function (a) {
+      if (hasDef && a && a.mods && typeof a.mods.defense === "number") return false;
       return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0));
     }); /* v94a: retired / excluded affixes never roll */
     var sp = root.ABForge && ABForge.themeSplit && (item.setId || item.setItemId) ? ABForge.themeSplit(item, ok) : null; /* v88g: set lines lean toward the piece's theme */

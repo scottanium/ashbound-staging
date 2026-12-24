@@ -72,6 +72,7 @@
     ["uniquesTrees", "data/uniques-trees.json", true],
     // v88x: TTPC-120 batch (5 class weapons + 10 regular uniques), data/uniques-ttpc120.json; behaviour in js/ab-ttpc.js
     ["uniquesTtpc", "data/uniques-ttpc120.json", true],
+    ["distinctEffects", "data/distinct-effects.json", true],
     // v90l TTPC-155: worn gear art (js/ab-gearlook.js). Optional: missing = no gear layers.
     ["gearLook", "data/gear-look.json", true],
     // v84u: pickup labels, tap boxes, door guard, zone keep (js/ab-pickup.js, js/ab-zonekeep.js). Optional: missing = the old behaviour.
@@ -187,6 +188,7 @@
     D.feel = bag.feel || null;
     D.progress = bag.progress || {};
     D.uniqueEffects = bag.uniqueEffects || {};
+    D.distinctEffects = bag.distinctEffects || null;
     D.milestoneCurve = bag.milestoneCurve || {};
     D.milestones = bag.milestones || bag.milestoneCurve || {};
     if (D.milestones && D.milestones.weights) {
