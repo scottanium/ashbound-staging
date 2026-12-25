@@ -292,7 +292,7 @@
       "reqStr": 12,
       "reqDex": 30,
       "dur": 22,
-      "maxSockets": 2
+      "maxSockets": 3
     },
     {
       "id": "spire_blade",
@@ -4382,20 +4382,22 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+2.5% max life, +12% fire resist",
+          "text": "+8% max life, +25% fire resist, +22% fire damage",
           "mods": {
-            "lifePct": 2.5,
-            "fireResist": 12
+            "lifePct": 8,
+            "fireResist": 25,
+            "fireDamagePercent": 22
           }
         },
         {
           "count": 3,
-          "text": "+18% fire damage, +1 to Searing Brand",
+          "text": "+30% fire damage, +2 to Searing Brand, +12% attack speed",
           "mods": {
-            "fireDamagePercent": 18,
+            "fireDamagePercent": 30,
             "skills": {
-              "ash_strike": 1
-            }
+              "ash_strike": 2
+            },
+            "attackSpeed": 12
           }
         }
       ],
@@ -4406,11 +4408,11 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+15% attack speed, +40 attack rating, +4% crit",
+          "text": "+15% attack speed, +6% crit, +22% enhanced damage",
           "mods": {
             "attackSpeed": 15,
-            "attackRating": 40,
-            "critChance": 4
+            "critChance": 6,
+            "enhancedDamage": 22
           }
         }
       ],
@@ -4421,21 +4423,19 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+2% max life, +8 poison damage",
+          "text": "+8% max life, +24% poison damage",
           "mods": {
-            "lifePct": 2,
-            "poisonDamage": [
-              4,
-              8
-            ]
+            "lifePct": 8,
+            "poisonDamagePercent": 24
           }
         },
         {
           "count": 3,
-          "text": "+16% poison resist, +10% attack speed",
+          "text": "+25% poison resist, +14% attack speed, +22% damage over time",
           "mods": {
-            "poisonResist": 16,
-            "attackSpeed": 10
+            "poisonResist": 25,
+            "attackSpeed": 14,
+            "dotDamagePercent": 22
           }
         }
       ],
@@ -4446,11 +4446,11 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+2% max life, +12% move speed, +10 fire resist",
+          "text": "+8% max life, +15% move speed, +22% fire resist",
           "mods": {
-            "lifePct": 2,
-            "moveSpeed": 12,
-            "fireResist": 10
+            "lifePct": 8,
+            "moveSpeed": 15,
+            "fireResist": 22
           }
         }
       ],
@@ -4461,11 +4461,11 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+6% Faster Cast Rate, +12 poison resist, +1 Focus regen",
+          "text": "+14% Faster Cast Rate, +24% poison resist, +6 Focus regen",
           "mods": {
-            "castSpeed": 6,
-            "poisonResist": 12,
-            "manaRegen": 1
+            "castSpeed": 14,
+            "poisonResist": 24,
+            "manaRegen": 6
           }
         }
       ],
@@ -4476,10 +4476,10 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+3% max life, +10% all resist",
+          "text": "+8% max life, +18% all resist",
           "mods": {
-            "lifePct": 3,
-            "allResist": 10
+            "lifePct": 8,
+            "allResist": 18
           }
         }
       ],
@@ -4490,14 +4490,11 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+2.4% max life, +6 strength, +8 fire damage",
+          "text": "+8% max life, +24% fire damage, +8 strength",
           "mods": {
-            "lifePct": 2.4,
-            "strength": 6,
-            "fireDamage": [
-              4,
-              8
-            ]
+            "lifePct": 8,
+            "fireDamagePercent": 24,
+            "strength": 8
           }
         }
       ],
@@ -4508,10 +4505,10 @@
       "bonuses": [
         {
           "count": 2,
-          "text": "+18 cold resist, +14% cold damage, +1 to all skills",
+          "text": "+25% cold resist, +26% cold damage, +1 to all skills",
           "mods": {
-            "coldResist": 18,
-            "coldDamagePercent": 14,
+            "coldResist": 25,
+            "coldDamagePercent": 26,
             "allSkills": 1
           }
         }

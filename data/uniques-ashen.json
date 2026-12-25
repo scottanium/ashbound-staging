@@ -6306,6 +6306,131 @@
       "craftable": false,
       "cubable": false,
       "newNote": "v94c N-MoveWhileCastingChase (Scott t2077u): chase Ashen unique whose signature lets generators fire without the generator movement stop (js/ab-anim.js castStop reads sheet.moveWhile*). Normal Ashen drop gate (monster level >= 45, late zones or any rift). Custom vibrant awaken art (assets/awaken/<id>-awake-0.png)."
+    },
+    {
+      "id": "ashen_mirecoil_signet",
+      "name": "Mirecoil Signet",
+      "baseId": "silver_signet",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "poisonDamagePercent": 24,
+        "dotDamagePercent": 20,
+        "attackSpeed": 14,
+        "dexterity": 10,
+        "life": 44
+      },
+      "ranges": {
+        "poisonDamagePercent": [
+          20,
+          28
+        ],
+        "dotDamagePercent": [
+          16,
+          24
+        ],
+        "attackSpeed": [
+          11,
+          17
+        ],
+        "dexterity": [
+          8,
+          12
+        ],
+        "life": [
+          38,
+          50
+        ]
+      },
+      "flavor": "Wound tight in bog-brass and veined with bitter sap. Every strike pulls the coil tighter.",
+      "forBuilds": "poison attack & DoT (Venom Spit, Needle, Briar Stalker)",
+      "effect": {
+        "type": "dx_ashen_mirecoil_signet"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_mirecoil_signet"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Attack-Speed/Dex Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon."
+    },
+    {
+      "id": "ashen_blightbloom_band",
+      "name": "Blightbloom Band",
+      "baseId": "crowned_band",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "ring",
+      "mods": {
+        "poisonDamagePercent": 24,
+        "dotDamagePercent": 22,
+        "areaOfEffect": 14,
+        "cooldownReduction": 8,
+        "allResist": 14,
+        "life": 48
+      },
+      "ranges": {
+        "poisonDamagePercent": [
+          20,
+          28
+        ],
+        "dotDamagePercent": [
+          18,
+          26
+        ],
+        "areaOfEffect": [
+          11,
+          17
+        ],
+        "cooldownReduction": [
+          6,
+          10
+        ],
+        "allResist": [
+          11,
+          17
+        ],
+        "life": [
+          40,
+          56
+        ]
+      },
+      "flavor": "Thorns that only flower in rot. Its petals drink the blight and feed it back to the wearer.",
+      "forBuilds": "poison AoE, trap & sustain (Miasma, Plague, Briar Stalker)",
+      "effect": {
+        "type": "dx_ashen_blightbloom_band"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_blightbloom_band"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Area/CDR/Sustain Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon."
     }
   ],
   "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",

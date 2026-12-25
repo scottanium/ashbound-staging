@@ -1,5 +1,5 @@
 {
-  "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, Mythical floor, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons. v89d (Scott t1213u + his rules): class weapons are the strongest items in the game. Every class weapon has a Mythical floor and must beat the best Ashen weapon by classUniqueMarginPct even on its worst roll vs that Ashen's best roll (rules.margin; tests/r89d_class_uniques.py). The lever is powerTrim on each class weapon (js/ab-power.js budget). Drawbacks never touch healing or resource gain (rules.drawbackRule); they are tithes, costs, lost defense/resists, move speed, no cheat-death and skill restrictions. v90d (TTPC-148, Scott t1265u-t1271u): Ashen uniques have an effect plus a capstone, so each class weapon now has a fixed named capstone from its own class kit (sustain / utility / control, not raw damage), shown like an Ashen capstone. The old 'Bonus: you deal 25% more damage' line is removed; the Cost keeps 'you take 25% more damage'. powerTrim was raised so the worst roll still clears the margin without the bonus.",
+  "about": "v88x-uniques (Scott approved Dec 4 2026, t1143u): the TTPC-120 batch. 5 class weapons (one per class, class-required, count as Ashen + classWeapon, Mythical floor, T30+ Ember Rift bosses only, power-budget exempt) and 10 regular uniques (in the power budget, v88v percent-based signature magnitudes). Merged into ASHBOUND_DATA.uniques by js/ab-data.js. Behaviour: js/ab-ttpc.js. Tuning for every effect and drawback is in 'rules'. Names, flavor and effect wording are working names for Koto (kotoPolish: true). No Ashen twin versions of the class weapons. v89d (Scott t1213u + his rules): class weapons are the strongest items in the game. Every class weapon has a Mythical floor and must beat the best Ashen weapon by classUniqueMarginPct even on its worst roll vs that Ashen's best roll (rules.margin; tests/r89d_class_uniques.py). The lever is powerTrim on each class weapon (js/ab-power.js budget). Drawbacks never touch healing or resource gain (rules.drawbackRule); they are tithes, costs, lost defense/resists, move speed, skill restrictions (r339: the Kiln's Due 'no cheat-death' Cost is removed). v90d (TTPC-148, Scott t1265u-t1271u): Ashen uniques have an effect plus a capstone, so each class weapon now has a fixed named capstone from its own class kit (sustain / utility / control, not raw damage), shown like an Ashen capstone. The old 'Bonus: you deal 25% more damage' line is removed; the Cost keeps 'you take 25% more damage'. powerTrim was raised so the worst roll still clears the margin without the bonus.",
   "rules": {
     "enabled": true,
     "requireActive": true,
@@ -73,7 +73,6 @@
         "4": "quadruple damage"
       },
       "mulFormat": "{n}x damage",
-      "cheatBlocked": "Kiln's Due: Last Coal and other cheat-death effects can't save you. You fall.",
       "stunned": "Graven Debt overflows: stunned for {s}s.",
       "classTag": "Drops only from T30+ Ember Rift bosses",
       "penaltyDamageTaken": "You take {n}% more damage.",
@@ -115,16 +114,14 @@
         "cleaveAbout": "v91k (Scott: Kiln's Due pack clearing should be close to Dawnkiln Brand's): every direct hit (basic attack or skill; not procs, burns or ground effects) also strikes every other foe within cleaveRadius tiles of the target for cleavePct% of the damage the hit dealt, as fire (js/ab-ttpc.js onHit). Fixed numbers, not scaled by item level. 0 = off. Tuned on tools/rift_bench.py (casual profile, Scott's save, T32, seeds 11-13, same layouts): trash-clear median no cleave 57.2 s, 20% 54.2 s, 30% 46.4 s, 40% 46.0 s; Dawnkiln Brand 53.1 s. 25% picked.",
         "lifeTithePct": 2,
         "lifeTitheSkipGenerators": true,
-        "noCheatDeath": true,
-        "about": "Weapon mods use the Uncooled Fang band. v91d: Brand/Ember skills x1.1 (was x1.2) because gear Strength/Energy now grow with item level and the Ember + Kiln's Due build reached the boss in 5.1-5.9 s (floor 6 s; with Spark 290 and x1.1 it is 6.3 s); docs/GEARSTAT-v91d.md. v91c (Scott t1551u/t1572u): Brand/Ember skills x1.2, Iron Call/Anvil Bash x1.2, every listed skill x1.1 while tanking (was x2 / x1.4 / x1.4), with powerTrim 0.15 so the card damage is about a max-level (item level 54) Dawnkiln Brand's. Bench: docs/BENCH-v91c-crossstat.md. A multiplier of 1 or less turns that line off. Cost: 2% life tithe on spenders, no cheat-death, and you take 25% more damage (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor). v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
+        "about": "Weapon mods use the Uncooled Fang band. v91d: Brand/Ember skills x1.1 (was x1.2) because gear Strength/Energy now grow with item level and the Ember + Kiln's Due build reached the boss in 5.1-5.9 s (floor 6 s; with Spark 290 and x1.1 it is 6.3 s); docs/GEARSTAT-v91d.md. v91c (Scott t1551u/t1572u): Brand/Ember skills x1.2, Iron Call/Anvil Bash x1.2, every listed skill x1.1 while tanking (was x2 / x1.4 / x1.4), with powerTrim 0.15 so the card damage is about a max-level (item level 54) Dawnkiln Brand's. Bench: docs/BENCH-v91c-crossstat.md. A multiplier of 1 or less turns that line off. Cost: 2% life tithe on spenders and you take 25% more damage (historical; r339 removed the 'no cheat-death' Cost on Dec 24 2026, Scott t2288u) (v89e: the old -30% defense / -20 fire resist is gone, so the Warden's armor-scaling skills keep every point of armor). v90d (TTPC-148, Scott t1271u): the paired 'you deal 25% more damage' bonus is gone; the weapon carries a named capstone instead (uniques[].capstone, js/ab-ttpc.js capstones).",
         "lifeTitheAbout": "Each Brand, Ember or challenge spender costs 2% of max life (cannot drop you below 1 life). Generators do not pay the tithe, so life regeneration still works on the basic attack.",
         "penalty": {
           "damageTakenPct": 0
         },
         "penaltyV91z": "v91z (Scott pt1636u): the flat +25% damage taken is gone; each class weapon carries its own cost (costLines)",
         "costLines": [
-          "Each Brand, Ember, Iron Call or Anvil Bash cast (not your basic attack) costs {lifeTithePct}% of your max life. It can't drop you below 1 life.",
-          "Cheat-death effects like Last Coal can't save you."
+          "Each Brand, Ember, Iron Call or Anvil Bash cast (not your basic attack) costs {lifeTithePct}% of your max life. It can't drop you below 1 life."
         ]
       },
       "mereheart": {
@@ -359,7 +356,7 @@
       ]
     },
     "drawbackRule": {
-      "about": "Scott's rule (Dec 5 2026, refined in four steps). PROTECTED, never cut by a class weapon Cost: the character's own life gain (life regen, leech, life on hit and on kill, heals from skills, passives and tree nodes) and resource generation (generator gain, regen, on-hit and on-kill gain, paused regen). NOT protected: potions and flasks (a Cost may weaken or remove them; none does today). ALLOWED: higher costs (life tithe on spenders), longer cooldowns, taking more damage, no cheat-death, self-damage, conditional or build restrictions, and a smaller or partly reserved MAX resource pool (penalty.maxManaPct negative, penalty.reserveManaPct positive; the test requires the effective pool to stay >= resourcePool.minPoolOverTopSpender x the most expensive spender cost for that class). v89e: Costs must not lower any sheet stat that skills scale from (defense, resists, move speed), so the stat penalty keys are forbidden and damage taken replaces them. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce all of this. v90d: there is no paired damage bonus any more (allowedBonusKeys is kept for the rule, no class weapon uses it); the upside next to the Cost is the capstone.",
+      "about": "Scott's rule (Dec 5 2026, refined in four steps). PROTECTED, never cut by a class weapon Cost: the character's own life gain (life regen, leech, life on hit and on kill, heals from skills, passives and tree nodes) and resource generation (generator gain, regen, on-hit and on-kill gain, paused regen). NOT protected: potions and flasks (a Cost may weaken or remove them; none does today). ALLOWED: higher costs (life tithe on spenders), longer cooldowns, taking more damage, self-damage, conditional or build restrictions, and a smaller or partly reserved MAX resource pool (penalty.maxManaPct negative, penalty.reserveManaPct positive; the test requires the effective pool to stay >= resourcePool.minPoolOverTopSpender x the most expensive spender cost for that class). v89e: Costs must not lower any sheet stat that skills scale from (defense, resists, move speed), so the stat penalty keys are forbidden and damage taken replaces them. tests/r89d_class_uniques.py reads rules.items[id] and the worn sheet to enforce all of this. v90d: there is no paired damage bonus any more (allowedBonusKeys is kept for the rule, no class weapon uses it); the upside next to the Cost is the capstone. r339 (TTPC-339, Scott t2288u Dec 24 2026): no class weapon may block or disable death saves / cheat-death (Last Coal, Last Briar, Last Reed, Last Salt, Last Bell). 'no cheat-death' is no longer an allowed Cost; noCheatDeath is a forbidden drawback key.",
       "forbiddenKeys": [
         "noLeech",
         "noLifeOnHit",
@@ -370,7 +367,8 @@
         "lifeRegenMul",
         "genGainMul",
         "focusGainMul",
-        "disableShieldHymns"
+        "disableShieldHymns",
+        "noCheatDeath"
       ],
       "forbiddenStatPenaltyKeys": [
         "defensePct",

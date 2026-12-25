@@ -648,7 +648,7 @@
     "riftTierDmg": 1.07,
     "riftTiers": 100,
     "riftCurve": {
-      "about": "v93o (rift ladder to 100, Tink): tiers 1-keepTo (30) keep the v88i-v91k curve exactly (riftTierHp 1.16 / riftTierDmg 1.07 a tier plus riftHpExtra / riftDmgExtra from T20). Above keepTo, monster life and damage = the T30 value x the per-tier growth of every segment passed (js/ab-power.js riftMul). boss = rift bosses, pack = every other monster. T31-70 is gentle (a P100 build climbs it), T71-100 is steep (T100 is for near-perfect builds; the top tiers may go uncleared). Sims: docs/RIFTS-v93o.md.",
+      "about": "v93o (rift ladder to 100, Tink): tiers 1-keepTo (30) keep the v88i-v91k curve exactly (riftTierHp 1.16 / riftTierDmg 1.07 a tier plus riftHpExtra / riftDmgExtra from T20). Above keepTo, monster life and damage = the T30 value x the per-tier growth of every segment passed (js/ab-power.js riftMul). boss = rift bosses, pack = every other monster. T31-70 is gentle (a P100 build climbs it), T71-100 is steep (T100 is for near-perfect builds; the top tiers may go uncleared). r338 (Scott Dec 24: T100 monsters hit for 8-10x the whole life pool through mitigations): the damage growth above T30 was x2.69 over T31-70 and x5.74 over T71-100 (x15.4 total) while player life and mitigation caps barely grow past T30. Damage growth is now x1.008 a tier over T31-70 and x1.0085 over T71-100 (x1.77 total at T100: pack 78.1, boss 127.2), so T100 stays hard but hits land as a share of life, not multiples of it. Life growth is unchanged. Sims: docs/RIFTS-v93o.md.",
       "keepTo": 30,
       "segments": [
         {
@@ -659,8 +659,8 @@
             "boss": 1.05
           },
           "dmg": {
-            "pack": 1.025,
-            "boss": 1.025
+            "pack": 1.008,
+            "boss": 1.008
           }
         },
         {
@@ -671,8 +671,8 @@
             "boss": 1.06
           },
           "dmg": {
-            "pack": 1.06,
-            "boss": 1.06
+            "pack": 1.0085,
+            "boss": 1.0085
           }
         }
       ]
@@ -1548,8 +1548,8 @@
         "chance": 25,
         "targets": 2,
         "radius": 3.5,
-        "damage": 22,
-        "cd": 1.2
+        "cd": 1.2,
+        "pct": 30
       },
       "hearthwall": {
         "name": "Ember Ward",
@@ -1604,8 +1604,8 @@
         "duration": 5,
         "every": 4,
         "radius": 2.8,
-        "damage": 34,
-        "cd": 1.5
+        "cd": 1.5,
+        "pct": 45
       },
       "rootking": {
         "name": "Pack Frenzy",
@@ -1613,8 +1613,8 @@
         "minionDmg": 25,
         "minionAps": 20,
         "duration": 4,
-        "damage": 28,
-        "cd": 2.5
+        "cd": 2.5,
+        "pct": 30
       },
       "saltedge": {
         "name": "Salt Spray",
@@ -1691,8 +1691,8 @@
         "chance": 25,
         "targets": 3,
         "radius": 3.8,
-        "damage": 22,
-        "cd": 1.2
+        "cd": 1.2,
+        "pct": 40
       },
       "longstride": {
         "name": "Longstride",
@@ -1736,8 +1736,8 @@
         "minionDmg": 20,
         "minionAps": 15,
         "duration": 4,
-        "damage": 18,
-        "cd": 2.5
+        "cd": 2.5,
+        "pct": 30
       },
       "elder_crown": {
         "name": "Elder Crown",
@@ -1748,8 +1748,8 @@
         "duration": 5,
         "every": 4,
         "radius": 2.6,
-        "damage": 30,
-        "cd": 1.5
+        "cd": 1.5,
+        "pct": 60
       },
       "elder_mantle": {
         "name": "Elder Mantle",
@@ -1788,9 +1788,9 @@
         "chance": 35,
         "targets": 4,
         "radius": 4.5,
-        "damage": 56,
         "cdCut": 0.4,
-        "cd": 1
+        "cd": 1,
+        "pct": 55
       },
       "kiln_brand": {
         "name": "Kiln Brand",
@@ -1832,9 +1832,9 @@
         "absorbMax": 120,
         "move": 8,
         "every": 3,
-        "damage": 82,
         "element": "physical",
-        "radius": 3.4
+        "radius": 3.4,
+        "pct": 60
       },
       "furnace_mantle": {
         "name": "Furnace Bulwark",
@@ -1850,8 +1850,8 @@
         "minionDmg": 16,
         "minionAps": 12,
         "duration": 4,
-        "damage": 18,
-        "element": "cold"
+        "element": "cold",
+        "pct": 20
       },
       "fen_lantern": {
         "name": "Fen Chill",
@@ -1864,8 +1864,8 @@
         "minionDmg": 24,
         "minionAps": 18,
         "duration": 5,
-        "damage": 34,
-        "element": "cold"
+        "element": "cold",
+        "pct": 30
       },
       "bog_spores": {
         "name": "Bog Spores",
@@ -1885,8 +1885,8 @@
         "minionDmg": 34,
         "minionAps": 24,
         "duration": 6,
-        "damage": 68,
-        "element": "cold"
+        "element": "cold",
+        "pct": 40
       },
       "rot_canopy": {
         "name": "Rot Canopy",
@@ -1953,9 +1953,9 @@
         "chance": 26,
         "targets": 2,
         "radius": 3.4,
-        "damage": 24,
         "element": "lightning",
-        "cd": 1.2
+        "cd": 1.2,
+        "pct": 30
       },
       "undertow_edge": {
         "name": "Undertow Chill",
@@ -1978,9 +1978,9 @@
         "absorbMax": 84,
         "move": 10,
         "every": 4,
-        "damage": 46,
         "element": "lightning",
-        "radius": 3.2
+        "radius": 3.2,
+        "pct": 45
       },
       "maelstrom_reaver": {
         "name": "Maelstrom Rend",
@@ -2000,9 +2000,9 @@
         "chance": 28,
         "targets": 2,
         "radius": 3.6,
-        "damage": 26,
         "element": "lightning",
-        "cd": 1.1
+        "cd": 1.1,
+        "pct": 30
       },
       "vesper_coal": {
         "name": "Vesper Coal",
@@ -2039,10 +2039,10 @@
         "chance": 34,
         "targets": 4,
         "radius": 4.4,
-        "damage": 96,
         "element": "lightning",
         "cd": 0.9,
-        "cdCut": 0.5
+        "cdCut": 0.5,
+        "pct": 55
       },
       "pyre_vestment": {
         "name": "Pyre Echo",
@@ -2204,9 +2204,9 @@
         "chance": 26,
         "targets": 2,
         "radius": 3.4,
-        "damage": 22,
         "element": "lightning",
-        "cd": 1.2
+        "cd": 1.2,
+        "pct": 30
       },
       "static_visor": {
         "name": "Static Visor",
@@ -2238,9 +2238,9 @@
         "chance": 32,
         "targets": 3,
         "radius": 4,
-        "damage": 74,
         "element": "lightning",
-        "cd": 1
+        "cd": 1,
+        "pct": 55
       },
       "thunder_lash": {
         "name": "Thunder Lash",
@@ -2261,9 +2261,9 @@
         "chance": 30,
         "targets": 3,
         "radius": 3.8,
-        "damage": 56,
         "element": "lightning",
-        "cd": 1
+        "cd": 1,
+        "pct": 40
       },
       "sky_mantle": {
         "name": "Sky Mantle",
@@ -2280,9 +2280,9 @@
         "chance": 34,
         "targets": 3,
         "radius": 4.2,
-        "damage": 82,
         "element": "lightning",
-        "cd": 0.9
+        "cd": 0.9,
+        "pct": 55
       },
       "thunder_sovereign": {
         "name": "Thunder Sovereign",
@@ -2290,10 +2290,10 @@
         "chance": 36,
         "targets": 4,
         "radius": 4.5,
-        "damage": 104,
         "element": "lightning",
         "cd": 0.85,
-        "cdCut": 0.4
+        "cdCut": 0.4,
+        "pct": 55
       },
       "stormguard_plate": {
         "name": "Stormguard Nova",
@@ -2437,9 +2437,9 @@
         "absorbMax": 92,
         "move": 6,
         "every": 4,
-        "damage": 52,
         "element": "physical",
-        "radius": 3
+        "radius": 3,
+        "pct": 45
       },
       "warlord_helm": {
         "name": "Warlord Cry",
@@ -2469,6 +2469,20 @@
         "absorb": 175,
         "cooldown": 10,
         "duration": 7
+      },
+      "witherfang": {
+        "name": "Witherfang",
+        "type": "brand",
+        "stacks": 4,
+        "damage": 100,
+        "element": "poison"
+      },
+      "sunder": {
+        "name": "Sunder",
+        "type": "nth_strike",
+        "every": 3,
+        "damage": 104,
+        "element": "physical"
       }
     },
     "firstWord": {

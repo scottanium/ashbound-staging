@@ -1,0 +1,33 @@
+{
+  "about": "r330 TTPC-330 N-CallerMeleeSummonT100Survivability: Rift guard for Reed Caller MELEE servants (Glassling / Pyre Zombie, Lantern Keeper, Glass Shards, Glass Amalgam, Mere Colossus). Ranged Salt Wisps, the non-attacking Resonance Chime and hirelings are not affected. Runtime: js/ab-summondef.js. The numbers below are printed on the Glassling and Lantern Pact skill tooltips.",
+  "enabled": true,
+  "riftOnly": true,
+  "minTier": 1,
+  "meleeIds": [
+    "glassling",
+    "lantern_keeper",
+    "glass_shard",
+    "glass_amalgam",
+    "mere_colossus"
+  ],
+  "dr": {
+    "tierStart": 30,
+    "tierFull": 100,
+    "maxPct": 30,
+    "about": "melee servants take dr% less damage from every hit in Rifts; 0% at tier 30 and below, rising linearly to maxPct at tierFull"
+  },
+  "hitCap": {
+    "pctOfMaxLife": 20,
+    "about": "no single hit (or poison tick) can remove more than this % of a melee servant's max life"
+  },
+  "perSecondCap": {
+    "pctOfMaxLife": 30,
+    "windowSec": 1,
+    "about": "in any 1 s window a melee servant cannot lose more than this % of its max life in total, so a whole pack cannot delete it in one instant"
+  },
+  "regen": {
+    "pctPerSec": 1.5,
+    "delayAfterHitSec": 2,
+    "about": "a melee servant that has not been hit for delayAfterHitSec recovers this % of max life per second"
+  }
+}

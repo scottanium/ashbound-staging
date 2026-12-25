@@ -22,7 +22,7 @@
   "cap": 20,
   "package": 0.5,
   "remnantMul": 0.12,
-  "dormantSetMul": 0.25,
+  "dormantSetMul": 0.74,
   "sleepRequiresCap": true,
   "hint": "A unique can be consumed once this hero has Heart-Cinder and the consume-slot recipe.",
   "hintShort": "Consume: needs Heart-Cinder.",
@@ -56,5 +56,6 @@
       "flavor": "Still beating. Opens the last two awaken stages."
     }
   },
-  "awakenNote": "v84q: the Consume slot is folded into Awaken (data/power.json awaken). Remnants and the materials stay."
+  "awakenNote": "v84q: the Consume slot is folded into Awaken (data/power.json awaken). Remnants and the materials stay.",
+  "awakenedSetMul": 1.35
 }

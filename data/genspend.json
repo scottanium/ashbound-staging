@@ -374,7 +374,7 @@
     "regenCapPerSec": 1.5,
     "impactMul": 1,
     "other": {
-      "capPerSec": 3,
+      "capPerSec": 12,
       "burstSec": 2
     },
     "leechOfMax": true

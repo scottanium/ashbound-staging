@@ -6,6 +6,20 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94i": {
+   "title": "What's new in v94i",
+   "intro": "Evening batch: stronger endgame sets, distinct Mythical capstones, two new poison Ashen rings, poison skills that aim at your target, a gentler Tier 100 Rift damage curve, and fixes for on-hit procs, runewords and death saves.",
+   "changes": [
+    "Sets: endgame set bonuses across all 8 sets were overhauled and now scale properly instead of being held down, tiny flat damage lines are gone, and set bonus numbers on item cards match your stats.",
+    "Uniques: every unique that shared a Mythical capstone template now has its own distinct capstone.",
+    "Poison rings: two new Ashen unique rings for poison and damage-over-time builds, Mirecoil Signet and Blightbloom Band, each with dark oil-painted art, its own effect, capstone and Awakens.",
+    "Briar Stalker: poison and snare skills now aim at your locked target or the nearest enemy, including while you kite away, and Venom Spit orb-walking works as before.",
+    "On-hit effects: heal, Focus and leech procs from generators, spells and pure-poison hits now fire.",
+    "Rifts: Tier 100 monster damage grows much more gently from Tier 31 up, so hits no longer one-shot. Reed Caller melee servants take less damage in high-tier Rifts.",
+    "Runewords: high-tier runeword damage now scales instead of using tiny flat numbers, signature effects use percent-of-hit damage, Glass Dirk can have 3 sockets, and there are Elder 2-socket poison and physical weapon runewords. Socket into from the Tracked strip now shows its confirmation right there, and the boss-cap note shows as normal text.",
+    "Class weapons: class weapons no longer stop cheat-death effects like Last Coal from saving you."
+   ]
+  },
   "v94h": {
    "title": "What's new in v94h",
    "intro": "Morning batch: painted socket picker, 129 runewords with an easier browser and tracker, Briar Stalker dual-wield, painted boss and mercenary animations, dark oil-painted icons for every unique, and your recent playtest fixes.",

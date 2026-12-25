@@ -1,12 +1,12 @@
 {
   "version": 1,
   "notes": "Six-piece sets. Bonuses at 2/3/5/6. Stored mods are dormant strength (what existing 2- and 3-piece saves already gave). Awakened is 4x those numbers (dormant is 25% of awakened). 6/6 awakens only when the designated consume piece is in the consume slot and not dormant. Mixed-rarity uses the average of ranks 5-8. New piece names are placeholders for Koto. v92m (Tink, TTPC-129, docs/BALANCE-v92m.md): the 3- and 5-piece all-resist rows became enhanced damage and the full set adds +10% enhanced damage, so Pale Watch pulls its weight on damage without making the Warden tankier (Scott Dec 9: maxed Warden already feels almost too tanky). 2-piece and the 6-piece resist, life, 4% less damage taken and life on hit are unchanged.",
-  "dormantMul": 0.25,
+  "dormantMul": 0.74,
   "setAverageMuls": {
     "5": 1,
-    "6": 1.15,
-    "7": 1.3,
-    "8": 1.5
+    "6": 1.2,
+    "7": 1.45,
+    "8": 1.75
   },
   "sets": {
     "ashmarch_sentinel": {
@@ -63,11 +63,11 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+2.5% max life, +12% fire resist",
+          "text": "+8% max life, +25% fire resist, +22% fire damage",
           "mods": {
-            "lifePct": 2.5,
-            "fireResist": 12
+            "lifePct": 8,
+            "fireResist": 25,
+            "fireDamagePercent": 22
           },
           "effect": {
             "type": "thorns_nova",
@@ -78,40 +78,40 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+12% fire damage, +1 to Searing Brand",
+          "text": "+30% fire damage, +2 to Searing Brand, +12% attack speed",
           "mods": {
-            "fireDamagePercent": 12,
+            "fireDamagePercent": 30,
             "skills": {
-              "ash_strike": 1
-            }
+              "ash_strike": 2
+            },
+            "attackSpeed": 12
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+10 defense, +8% fire resist, +8% fire damage",
+          "text": "+10% max life, +36% fire damage, +28% enhanced damage, +20% fire resist",
           "mods": {
-            "defense": 10,
-            "fireResist": 8,
-            "fireDamagePercent": 8
+            "lifePct": 10,
+            "fireDamagePercent": 36,
+            "enhancedDamage": 28,
+            "fireResist": 20
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+22% fire damage, +1.2% max life",
+          "text": "+52% fire damage, +36% enhanced damage, +1 to all skills, +12% elemental penetration",
           "mods": {
-            "lifePct": 1.2,
-            "fireDamagePercent": 22
+            "fireDamagePercent": 52,
+            "enhancedDamage": 36,
+            "allSkills": 1,
+            "elementalPenetration": 12
           },
           "effect": {
             "type": "kill_explode",
             "damage": 34,
             "element": "fire",
             "radius": 1.8
-          },
-          "fullSet": true
+          }
         }
       ],
       "legacyPieces": [
@@ -196,12 +196,11 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+15% attack speed, +40 attack rating, +4% crit",
+          "text": "+15% attack speed, +6% crit, +22% enhanced damage",
           "mods": {
             "attackSpeed": 15,
-            "attackRating": 40,
-            "critChance": 4
+            "critChance": 6,
+            "enhancedDamage": 22
           },
           "effect": {
             "type": "crit_ignite",
@@ -210,29 +209,31 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+8% enhanced damage, +6% attack speed",
+          "text": "+28% enhanced damage, +30% crit damage, +12% attack speed",
           "mods": {
-            "enhancedDamage": 8,
-            "attackSpeed": 6
+            "enhancedDamage": 28,
+            "critDamage": 30,
+            "attackSpeed": 12
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+20 attack rating, +3% crit",
+          "text": "+8% max life, +7% crit, +40% crit damage, +24% elemental damage",
           "mods": {
-            "attackRating": 20,
-            "critChance": 3
+            "lifePct": 8,
+            "critChance": 7,
+            "critDamage": 40,
+            "elementalDamagePercent": 24
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+6% enhanced damage, +4% attack speed",
+          "text": "+48% enhanced damage, +16% attack speed, +45% crit damage, +1 to all skills",
           "mods": {
-            "enhancedDamage": 6,
-            "attackSpeed": 4
+            "enhancedDamage": 48,
+            "attackSpeed": 16,
+            "critDamage": 45,
+            "allSkills": 1
           },
           "effect": {
             "type": "nth_strike",
@@ -241,8 +242,7 @@
             "element": "light",
             "chains": 2,
             "radius": 2.2
-          },
-          "fullSet": true
+          }
         }
       ]
     },
@@ -303,14 +303,10 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+2% max life, +8 poison damage",
+          "text": "+8% max life, +24% poison damage",
           "mods": {
-            "lifePct": 2,
-            "poisonDamage": [
-              4,
-              8
-            ]
+            "lifePct": 8,
+            "poisonDamagePercent": 24
           },
           "effect": {
             "type": "brand",
@@ -321,41 +317,37 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+16% poison resist, +10% attack speed",
+          "text": "+25% poison resist, +14% attack speed, +22% damage over time",
           "mods": {
-            "poisonResist": 16,
-            "attackSpeed": 10
+            "poisonResist": 25,
+            "attackSpeed": 14,
+            "dotDamagePercent": 22
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+4–8 poison damage, +1% max life, +6% enhanced damage",
+          "text": "+10% max life, +36% damage over time, +26% poison damage",
           "mods": {
-            "lifePct": 1,
-            "poisonDamage": [
-              4,
-              8
-            ],
-            "enhancedDamage": 6
+            "lifePct": 10,
+            "dotDamagePercent": 36,
+            "poisonDamagePercent": 26
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+22% enhanced damage, +8% attack speed",
+          "text": "+48% poison damage, +34% damage over time, +15% attack speed, +1 to all skills",
           "mods": {
-            "enhancedDamage": 22,
-            "attackSpeed": 8
+            "poisonDamagePercent": 48,
+            "dotDamagePercent": 34,
+            "attackSpeed": 15,
+            "allSkills": 1
           },
           "effect": {
             "type": "kill_explode",
             "damage": 34,
             "element": "poison",
             "radius": 1.8
-          },
-          "fullSet": true
+          }
         }
       ]
     },
@@ -425,12 +417,11 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+2% max life, +12% move speed, +10 fire resist",
+          "text": "+8% max life, +15% move speed, +22% fire resist",
           "mods": {
-            "lifePct": 2,
-            "moveSpeed": 12,
-            "fireResist": 10
+            "lifePct": 8,
+            "moveSpeed": 15,
+            "fireResist": 22
           },
           "effect": {
             "type": "haste_on_kill",
@@ -441,31 +432,31 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+8% fire resist, +0.8% max life",
+          "text": "+14% attack speed, +26% enhanced damage, +15% all resist",
           "mods": {
-            "lifePct": 0.8,
-            "fireResist": 8
+            "attackSpeed": 14,
+            "enhancedDamage": 26,
+            "allResist": 15
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+6% move speed, +1% max life, +6% enhanced damage",
+          "text": "+10% max life, +12% move speed, +34% enhanced damage, +28% elemental damage",
           "mods": {
-            "lifePct": 1,
-            "moveSpeed": 6,
-            "enhancedDamage": 6
+            "lifePct": 10,
+            "moveSpeed": 12,
+            "enhancedDamage": 34,
+            "elementalDamagePercent": 28
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+8% fire resist, +8% move speed, +18% enhanced damage",
+          "text": "+48% enhanced damage, +36% elemental damage, +15% attack speed, +12% move speed",
           "mods": {
-            "fireResist": 8,
-            "moveSpeed": 8,
-            "enhancedDamage": 18
+            "enhancedDamage": 48,
+            "elementalDamagePercent": 36,
+            "attackSpeed": 15,
+            "moveSpeed": 12
           },
           "effect": {
             "type": "hit_burst",
@@ -473,8 +464,7 @@
             "damage": 26,
             "element": "fire",
             "radius": 1.4
-          },
-          "fullSet": true
+          }
         }
       ]
     },
@@ -544,12 +534,11 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+6% Faster Cast Rate, +12 poison resist, +1 Focus regen",
+          "text": "+14% Faster Cast Rate, +24% poison resist, +6 Focus regen",
           "mods": {
-            "castSpeed": 6,
-            "poisonResist": 12,
-            "manaRegen": 1
+            "castSpeed": 14,
+            "poisonResist": 24,
+            "manaRegen": 6
           },
           "effect": {
             "type": "mana_on_kill",
@@ -558,39 +547,38 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+4% Faster Cooldowns, +8 poison resist",
+          "text": "12% Faster Cooldowns, +28% elemental damage, +14% skill area",
           "mods": {
-            "cooldownReduction": 4,
-            "poisonResist": 8
+            "cooldownReduction": 12,
+            "elementalDamagePercent": 28,
+            "areaOfEffect": 14
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+1 Focus regen, +4% Faster Cast Rate, +6% enhanced damage",
+          "text": "+8% max life, +14% Faster Cast Rate, +34% elemental damage, +16% all resist",
           "mods": {
-            "manaRegen": 1,
-            "castSpeed": 4,
-            "enhancedDamage": 6
+            "lifePct": 8,
+            "castSpeed": 14,
+            "elementalDamagePercent": 34,
+            "allResist": 16
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+12 poison resist, +4% Faster Cooldowns, +16% enhanced damage",
+          "text": "+48% elemental damage, 14% Faster Cooldowns, +18% skill area, +2 to all skills",
           "mods": {
-            "poisonResist": 12,
-            "cooldownReduction": 4,
-            "enhancedDamage": 16
+            "elementalDamagePercent": 48,
+            "cooldownReduction": 14,
+            "areaOfEffect": 18,
+            "allSkills": 2
           },
           "effect": {
             "type": "ward_on_hit",
             "absorb": 11,
             "absorbMax": 40,
             "duration": 6
-          },
-          "fullSet": true
+          }
         }
       ]
     },
@@ -660,11 +648,10 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+18 cold resist, +8% cold damage, +1 to all skills",
+          "text": "+25% cold resist, +26% cold damage, +1 to all skills",
           "mods": {
-            "coldResist": 18,
-            "coldDamagePercent": 8,
+            "coldResist": 25,
+            "coldDamagePercent": 26,
             "allSkills": 1
           },
           "effect": {
@@ -674,37 +661,38 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+5% cold damage, +8 cold resist",
+          "text": "+30% cold damage, +14% Faster Cast Rate, +14% skill area",
           "mods": {
-            "coldDamagePercent": 5,
-            "coldResist": 8
+            "coldDamagePercent": 30,
+            "castSpeed": 14,
+            "areaOfEffect": 14
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+6 cold resist, +12% cold damage",
+          "text": "+8% max life, +40% cold damage, +12% elemental penetration, 10% Faster Cooldowns",
           "mods": {
-            "coldResist": 6,
-            "coldDamagePercent": 12
+            "lifePct": 8,
+            "coldDamagePercent": 40,
+            "elementalPenetration": 12,
+            "cooldownReduction": 10
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+1 to all skills, +22% cold damage",
+          "text": "+1 to all skills, +56% cold damage, +15% Faster Cast Rate, +14% elemental penetration",
           "mods": {
             "allSkills": 1,
-            "coldDamagePercent": 22
+            "coldDamagePercent": 56,
+            "castSpeed": 15,
+            "elementalPenetration": 14
           },
           "effect": {
             "type": "execute",
             "hpPct": 30,
             "damage": 28,
             "element": "cold"
-          },
-          "fullSet": true
+          }
         }
       ],
       "legacyPieces": [
@@ -789,11 +777,10 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+3% max life, +10% all resist",
+          "text": "+8% max life, +18% all resist",
           "mods": {
-            "lifePct": 3,
-            "allResist": 10
+            "lifePct": 8,
+            "allResist": 18
           },
           "effect": {
             "type": "low_life_shield",
@@ -805,37 +792,35 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+1.6% max life, +6% enhanced damage",
+          "text": "+30% enhanced damage, +12% attack speed, +5% max life",
           "mods": {
-            "lifePct": 1.6,
-            "enhancedDamage": 6
+            "enhancedDamage": 30,
+            "attackSpeed": 12,
+            "lifePct": 5
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+2% max life, +10% enhanced damage",
+          "text": "+38% enhanced damage, +28% elemental damage, +16% all resist",
           "mods": {
-            "lifePct": 2,
-            "enhancedDamage": 10
+            "enhancedDamage": 38,
+            "elementalDamagePercent": 28,
+            "allResist": 16
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+12% all resist, +2.4% max life, +10% enhanced damage, 4% less damage taken",
+          "text": "+5% max life, +46% enhanced damage, 5% less physical damage taken, +1 to all skills",
           "mods": {
-            "lifePct": 2.4,
-            "allResist": 12,
-            "enhancedDamage": 10,
-            "damageReduction": 4
+            "lifePct": 5,
+            "enhancedDamage": 46,
+            "damageReduction": 5,
+            "allSkills": 1
           },
           "effect": {
             "type": "life_on_hit",
             "heal": 11
-          },
-          "fullSet": true
+          }
         }
       ],
       "legacyPieces": [
@@ -927,15 +912,11 @@
       "bonuses": [
         {
           "count": 2,
-          "weight": 1,
-          "text": "+2.4% max life, +6 strength, +8 fire damage",
+          "text": "+8% max life, +24% fire damage, +8 strength",
           "mods": {
-            "lifePct": 2.4,
-            "strength": 6,
-            "fireDamage": [
-              4,
-              8
-            ]
+            "lifePct": 8,
+            "fireDamagePercent": 24,
+            "strength": 8
           },
           "effect": {
             "type": "ward_on_hit",
@@ -946,45 +927,38 @@
         },
         {
           "count": 3,
-          "weight": 1.6,
-          "text": "+1% max life, +3 strength",
+          "text": "+28% enhanced damage, +28% fire damage, +12% attack speed",
           "mods": {
-            "lifePct": 1,
-            "strength": 3
+            "enhancedDamage": 28,
+            "fireDamagePercent": 28,
+            "attackSpeed": 12
           }
         },
         {
           "count": 5,
-          "weight": 2.5,
-          "text": "+4 strength, +6 fire damage, +6% fire damage",
+          "text": "+10% max life, +38% fire damage, +34% enhanced damage, +10% elemental penetration",
           "mods": {
-            "strength": 4,
-            "fireDamage": [
-              3,
-              6
-            ],
-            "fireDamagePercent": 6
+            "lifePct": 10,
+            "fireDamagePercent": 38,
+            "enhancedDamage": 34,
+            "elementalPenetration": 10
           }
         },
         {
           "count": 6,
-          "weight": 4,
-          "text": "+1.6% max life, +8 fire damage, +10% enhanced damage",
+          "text": "+52% fire damage, +46% enhanced damage, +1 to all skills, +16% skill area",
           "mods": {
-            "lifePct": 1.6,
-            "fireDamage": [
-              4,
-              8
-            ],
-            "enhancedDamage": 10
+            "fireDamagePercent": 52,
+            "enhancedDamage": 46,
+            "allSkills": 1,
+            "areaOfEffect": 16
           },
           "effect": {
             "type": "kill_explode",
             "damage": 36,
             "element": "fire",
             "radius": 1.8
-          },
-          "fullSet": true
+          }
         }
       ],
       "legacyPieces": [
@@ -1012,11 +986,12 @@
     "enabled": true,
     "lifePctFull": true,
     "lifePctFullAbout": "TTPC-317 N-SetBonusMaxLifeScalingBug (Scott t2224u): set bonus % max life (lifePct) is not cut by bonusPower.mul, so it shows and applies the number defined in the set bonuses (Ashmarch Sentinel +2.5% at 2 pieces, +1.2% at 6). Set false to restore the old x mul.",
-    "mul": 0.25,
-    "mulAbout": "v87h: was 1.0. At 1.0 every bonus stat scaled like a full gear line and awakened (x4) on top, so a full awakened set was worth about 2x the best non-set Mythical gear at L40-50 (line value) and 2-8x on the hero sheet (v87h-notes/SETS.md). 0.25 puts a natural Fabled full set at about 1.25x the best of 9 Mythical rolls for the same slots, and a Forge-ranked Mythical set about 1.4x. Raise it to make sets stronger.",
+    "mul": 1,
+    "mulAbout": "r336 (Scott t2279u-t2282u): set bonuses are authored at 100% real Epic baseline (mul: 1, no 0.25 dormant nerf), scaling cleanly with worn piece rank via utilityMul (Epic 1.0x -> Legendary 1.1x -> Fabled 1.2x -> Mythical 1.35x) and item power for attributes/defense. 6/6 Awakened adds awakenedMul (1.35x) on top of the already-strong baseline.",
     "bestPieces": true,
     "bestPiecesAbout": "v87h: an active bonus row reads the rank and item level of its best row.count worn pieces (not the average of all worn), so putting on one more, weaker piece never shrinks a bonus you already had. false = old average.",
-    "about": "v87f (Scott t843u/t844u): set bonus numbers grow with the worn pieces' average item level and average rank through Item Power (levelPower x rarity, the same multipliers as gear stats; utility stats like resists only by utilityMul). Replaces setAverageMuls while enabled. A piece ranked up at the Forge raises the average rank. mul scales every bonus."
+    "about": "v87f (Scott t843u/t844u): set bonus numbers grow with the worn pieces' average item level and average rank through Item Power (levelPower x rarity, the same multipliers as gear stats; utility stats like resists only by utilityMul). Replaces setAverageMuls while enabled. A piece ranked up at the Forge raises the average rank. mul scales every bonus.",
+    "awakenedMul": 1.35
   },
   "setEffects": {
     "about": "v88k (from held v87i TTPC-109, kept): set bonuses are build-defining. The 2-piece row carries one effect worth about one unique signature effect (Epic-base numbers, same table as data/unique-effects.json), the full-set row carries a bigger effect (fullMul on its numbers). Numbers scale like a unique effect from the best worn pieces (rank via unique-effects rarityMul, item level via power.json levelPower); sets have no awaken stage, so a maxed unique effect (stage x sigBonus) stays ahead of the set row — intended, so new uniques remain the chase. Duplicate rule applies: a set effect and a unique effect of the same type do not stack, the stronger fires. enabled:false = stat rows only.",
@@ -1045,5 +1020,6 @@
       "gold": 20000
     },
     "costAbout": "Stand-in cost until the UI pass; name_ash is the set-recipe material from CRAFTING-PLAN section 7"
-  }
+  },
+  "awakenedMul": 1.35
 }

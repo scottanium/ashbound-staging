@@ -1514,10 +1514,7 @@
       ],
       "mods": {
         "defense": 26,
-        "poisonDamage": [
-          3,
-          8
-        ],
+        "poisonDamagePercent": 6,
         "life": 18,
         "poisonResist": 12
       },
@@ -1669,11 +1666,7 @@
         "weapon"
       ],
       "mods": {
-        "fireDamage": [
-          4,
-          10
-        ],
-        "fireDamagePercent": 8,
+        "fireDamagePercent": 14,
         "skills": {
           "kindle": 2
         }
@@ -1731,10 +1724,7 @@
         "weapon"
       ],
       "mods": {
-        "fireDamage": [
-          3,
-          8
-        ],
+        "fireDamagePercent": 6,
         "enhancedDamage": 12,
         "critChance": 3
       },
@@ -1752,10 +1742,7 @@
         "weapon"
       ],
       "mods": {
-        "fireDamage": [
-          3,
-          7
-        ],
+        "fireDamagePercent": 6,
         "elementalDamagePercent": 12,
         "castSpeed": 10,
         "mana": 14
@@ -1774,10 +1761,7 @@
         "weapon"
       ],
       "mods": {
-        "coldDamage": [
-          3,
-          9
-        ],
+        "coldDamagePercent": 8,
         "critChance": 4,
         "attackSpeed": 8
       },
@@ -1798,10 +1782,7 @@
         "elementalDamagePercent": 12,
         "cooldownReduction": 6,
         "castSpeed": 12,
-        "lightningDamage": [
-          1,
-          10
-        ]
+        "lightningDamagePercent": 8
       },
       "flavor": "Call it once and the sky answers twice.",
       "element": "lightning"
@@ -2016,8 +1997,7 @@
       "mods": {
         "defense": 120,
         "life": 70,
-        "allResist": 14,
-        "thorns": 30
+        "allResist": 20
       },
       "flavor": "Spoken once, over ash. It keeps the speaker standing when the rest of the line has fallen.",
       "element": "utility"
@@ -2056,11 +2036,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 18,
-        "fireDamage": [
-          8,
-          16
-        ],
+        "fireDamagePercent": 26,
         "strength": 8,
         "treeSkills": {
           "brand": 1
@@ -2104,11 +2080,7 @@
       ],
       "element": "physical",
       "mods": {
-        "enhancedDamage": 34,
-        "physicalDamage": [
-          8,
-          18
-        ],
+        "enhancedDamage": 44,
         "strength": 12,
         "attackSpeed": 10,
         "treeSkills": {
@@ -2156,11 +2128,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 28,
-        "fireDamage": [
-          12,
-          24
-        ],
+        "fireDamagePercent": 36,
         "castSpeed": 12,
         "critChance": 6,
         "treeSkills": {
@@ -2183,11 +2151,7 @@
       ],
       "element": "physical",
       "mods": {
-        "enhancedDamage": 62,
-        "physicalDamage": [
-          16,
-          34
-        ],
+        "enhancedDamage": 78,
         "strength": 22,
         "attackSpeed": 16,
         "lifeLeech": 5,
@@ -2260,11 +2224,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 18,
-        "coldDamage": [
-          4,
-          10
-        ],
+        "coldDamagePercent": 24,
         "minionLife": 20,
         "manaRegen": 4,
         "treeSkills": {
@@ -2311,11 +2271,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 30,
-        "poisonDamage": [
-          12,
-          24
-        ],
+        "poisonDamagePercent": 38,
         "minionDamagePercent": 22,
         "life": 40,
         "treeSkills": {
@@ -2413,11 +2369,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 20,
-        "poisonDamage": [
-          6,
-          12
-        ],
+        "poisonDamagePercent": 26,
         "attackSpeed": 12,
         "dexterity": 6,
         "treeSkills": {
@@ -2463,11 +2415,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 32,
-        "poisonDamage": [
-          14,
-          28
-        ],
+        "poisonDamagePercent": 40,
         "attackSpeed": 16,
         "dexterity": 12,
         "lifeOnKill": 14,
@@ -2540,11 +2488,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 48,
-        "poisonDamage": [
-          24,
-          48
-        ],
+        "poisonDamagePercent": 60,
         "dotDamagePercent": 26,
         "attackSpeed": 22,
         "dexterity": 20,
@@ -2617,11 +2561,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 18,
-        "lightningDamage": [
-          3,
-          20
-        ],
+        "lightningDamagePercent": 24,
         "attackSpeed": 14,
         "dexterity": 6,
         "treeSkills": {
@@ -2643,11 +2583,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 30,
-        "coldDamage": [
-          12,
-          24
-        ],
+        "coldDamagePercent": 38,
         "attackSpeed": 16,
         "critChance": 6,
         "lifeLeech": 4,
@@ -2720,11 +2656,7 @@
       ],
       "element": "physical",
       "mods": {
-        "enhancedDamage": 66,
-        "physicalDamage": [
-          18,
-          36
-        ],
+        "enhancedDamage": 82,
         "attackSpeed": 22,
         "critChance": 10,
         "critDamage": 32,
@@ -2776,11 +2708,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 20,
-        "lightningDamage": [
-          3,
-          22
-        ],
+        "lightningDamagePercent": 26,
         "castSpeed": 14,
         "mana": 24,
         "treeSkills": {
@@ -2802,11 +2730,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 20,
-        "fireDamage": [
-          6,
-          14
-        ],
+        "fireDamagePercent": 26,
         "castSpeed": 14,
         "manaRegen": 4,
         "treeSkills": {
@@ -2828,11 +2752,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 34,
-        "lightningDamage": [
-          6,
-          44
-        ],
+        "lightningDamagePercent": 42,
         "castSpeed": 18,
         "cooldownReduction": 8,
         "energy": 12,
@@ -2881,11 +2801,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 32,
-        "coldDamage": [
-          14,
-          28
-        ],
+        "coldDamagePercent": 40,
         "castSpeed": 16,
         "manaRegen": 6,
         "coldResist": 18,
@@ -2909,11 +2825,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 48,
-        "lightningDamage": [
-          12,
-          78
-        ],
+        "lightningDamagePercent": 60,
         "castSpeed": 24,
         "critChance": 10,
         "cooldownReduction": 12,
@@ -2983,11 +2895,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 18,
-        "fireDamage": [
-          5,
-          11
-        ],
+        "fireDamagePercent": 24,
         "attackSpeed": 12,
         "critChance": 4
       }
@@ -3040,11 +2948,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 32,
-        "fireDamage": [
-          18,
-          36
-        ],
+        "fireDamagePercent": 44,
         "critChance": 8,
         "critDamage": 24
       },
@@ -3063,11 +2967,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 30,
-        "fireDamage": [
-          12,
-          24
-        ],
+        "fireDamagePercent": 38,
         "attackSpeed": 16,
         "castSpeed": 12
       }
@@ -3146,11 +3046,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 38,
-        "fireDamage": [
-          20,
-          42
-        ],
+        "fireDamagePercent": 50,
         "elementalPenetration": 10,
         "castSpeed": 14
       },
@@ -3170,11 +3066,7 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 48,
-        "fireDamage": [
-          26,
-          54
-        ],
+        "fireDamagePercent": 60,
         "castSpeed": 20,
         "critChance": 10,
         "elementalPenetration": 14
@@ -3218,11 +3110,7 @@
       "element": "fire",
       "mods": {
         "allSkills": 2,
-        "fireDamagePercent": 46,
-        "fireDamage": [
-          22,
-          48
-        ],
+        "fireDamagePercent": 58,
         "enhancedDamage": 38,
         "attackSpeed": 16,
         "castSpeed": 16
@@ -3241,11 +3129,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 18,
-        "coldDamage": [
-          5,
-          11
-        ],
+        "coldDamagePercent": 24,
         "attackSpeed": 10,
         "attackRating": 32
       }
@@ -3299,11 +3183,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 32,
-        "coldDamage": [
-          16,
-          34
-        ],
+        "coldDamagePercent": 44,
         "enhancedDamage": 26,
         "critChance": 6
       },
@@ -3322,11 +3202,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 30,
-        "coldDamage": [
-          14,
-          28
-        ],
+        "coldDamagePercent": 38,
         "attackSpeed": 16,
         "castSpeed": 12
       }
@@ -3385,11 +3261,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 38,
-        "coldDamage": [
-          18,
-          38
-        ],
+        "coldDamagePercent": 50,
         "elementalPenetration": 10,
         "castSpeed": 14
       },
@@ -3409,11 +3281,7 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 48,
-        "coldDamage": [
-          24,
-          50
-        ],
+        "coldDamagePercent": 60,
         "castSpeed": 22,
         "cooldownReduction": 12,
         "elementalPenetration": 14
@@ -3458,11 +3326,7 @@
       "element": "cold",
       "mods": {
         "allSkills": 2,
-        "coldDamagePercent": 46,
-        "coldDamage": [
-          22,
-          46
-        ],
+        "coldDamagePercent": 58,
         "critChance": 9,
         "attackSpeed": 16,
         "castSpeed": 16
@@ -3481,11 +3345,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 18,
-        "lightningDamage": [
-          2,
-          18
-        ],
+        "lightningDamagePercent": 24,
         "attackSpeed": 12,
         "critChance": 4
       }
@@ -3575,11 +3435,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 34,
-        "lightningDamage": [
-          8,
-          56
-        ],
+        "lightningDamagePercent": 46,
         "critChance": 9,
         "critDamage": 24
       },
@@ -3598,11 +3454,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 30,
-        "lightningDamage": [
-          6,
-          46
-        ],
+        "lightningDamagePercent": 38,
         "attackSpeed": 18,
         "castSpeed": 14
       }
@@ -3680,11 +3532,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 38,
-        "lightningDamage": [
-          10,
-          66
-        ],
+        "lightningDamagePercent": 50,
         "elementalPenetration": 10,
         "castSpeed": 16
       },
@@ -3704,11 +3552,7 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 48,
-        "lightningDamage": [
-          12,
-          82
-        ],
+        "lightningDamagePercent": 60,
         "attackSpeed": 22,
         "critChance": 10,
         "critDamage": 28
@@ -3753,11 +3597,7 @@
       "element": "lightning",
       "mods": {
         "allSkills": 2,
-        "lightningDamagePercent": 46,
-        "lightningDamage": [
-          10,
-          74
-        ],
+        "lightningDamagePercent": 58,
         "castSpeed": 22,
         "cooldownReduction": 12,
         "elementalPenetration": 14
@@ -3799,11 +3639,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 18,
-        "poisonDamage": [
-          6,
-          12
-        ],
+        "poisonDamagePercent": 24,
         "attackSpeed": 12,
         "lifeOnKill": 8
       }
@@ -3876,11 +3712,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 30,
-        "poisonDamage": [
-          14,
-          28
-        ],
+        "poisonDamagePercent": 38,
         "attackSpeed": 16,
         "dexterity": 10,
         "lifeOnKill": 14
@@ -3939,11 +3771,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 32,
-        "poisonDamage": [
-          16,
-          32
-        ],
+        "poisonDamagePercent": 40,
         "enhancedDamage": 24,
         "attackSpeed": 16,
         "lifeLeech": 4
@@ -3984,11 +3812,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 38,
-        "poisonDamage": [
-          20,
-          42
-        ],
+        "poisonDamagePercent": 50,
         "attackSpeed": 18,
         "dexterity": 16,
         "lifeOnKill": 18
@@ -4010,11 +3834,7 @@
       "element": "poison",
       "mods": {
         "allSkills": 2,
-        "poisonDamagePercent": 48,
-        "poisonDamage": [
-          24,
-          50
-        ],
+        "poisonDamagePercent": 60,
         "dotDamagePercent": 24,
         "attackSpeed": 20,
         "dexterity": 18
@@ -4058,11 +3878,7 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 46,
-        "poisonDamage": [
-          24,
-          48
-        ],
+        "poisonDamagePercent": 58,
         "enhancedDamage": 36,
         "attackSpeed": 22,
         "lifeLeech": 5,
@@ -4101,11 +3917,7 @@
       ],
       "element": "physical",
       "mods": {
-        "enhancedDamage": 34,
-        "physicalDamage": [
-          8,
-          16
-        ],
+        "enhancedDamage": 44,
         "strength": 10,
         "attackRating": 48
       }
@@ -4142,11 +3954,7 @@
       ],
       "element": "physical",
       "mods": {
-        "enhancedDamage": 40,
-        "physicalDamage": [
-          10,
-          20
-        ],
+        "enhancedDamage": 50,
         "critChance": 7,
         "lifeLeech": 5,
         "attackSpeed": 12
@@ -4169,7 +3977,7 @@
         "life": 74,
         "strength": 12,
         "physicalDamageReduction": 8,
-        "thorns": 24
+        "allResist": 4
       }
     },
     {
@@ -4226,11 +4034,7 @@
       ],
       "element": "physical",
       "mods": {
-        "enhancedDamage": 54,
-        "physicalDamage": [
-          14,
-          28
-        ],
+        "enhancedDamage": 70,
         "critChance": 9,
         "critDamage": 26,
         "lifeLeech": 5
@@ -4252,11 +4056,7 @@
       "element": "physical",
       "mods": {
         "allSkills": 2,
-        "enhancedDamage": 72,
-        "physicalDamage": [
-          20,
-          42
-        ],
+        "enhancedDamage": 88,
         "strength": 22,
         "attackSpeed": 18,
         "critChance": 9,
@@ -4282,10 +4082,52 @@
         "life": 124,
         "strength": 20,
         "damageReduction": 12,
-        "allResist": 14,
-        "thorns": 42
+        "allResist": 20
       },
       "elder": true
+    },
+    {
+      "id": "witherfang",
+      "name": "Witherfang",
+      "runes": [
+        "blight",
+        "vesk"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "poison",
+      "elder": true,
+      "mods": {
+        "poisonDamagePercent": 46,
+        "dotDamagePercent": 22,
+        "attackSpeed": 16,
+        "dexterity": 14,
+        "lifeOnKill": 16
+      },
+      "flavor": "Two venoms in one edge: the blight that slows the blood, and the vesk that finishes it."
+    },
+    {
+      "id": "sunder",
+      "name": "Sunder",
+      "runes": [
+        "kel",
+        "torr"
+      ],
+      "slots": [
+        "weapon"
+      ],
+      "element": "physical",
+      "elder": true,
+      "mods": {
+        "enhancedDamage": 64,
+        "attackSpeed": 16,
+        "critChance": 8,
+        "critDamage": 24,
+        "lifeLeech": 5,
+        "strength": 14
+      },
+      "flavor": "Kel for the edge, Torr for the arm behind it. What it meets comes apart."
     }
   ],
   "hirelings": [

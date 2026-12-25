@@ -662,7 +662,7 @@
         "damage"
       ],
       "flash": "#b596ff",
-      "text": "{chance}% on hit: chains {damage} {element} to {targets} foes ({radius}t){cdText}."
+      "text": "{chance}% on hit: chains {pct}% of the hit ({damage} {element}) to {targets} foes ({radius}t){cdText}."
     },
     {
       "id": "rw_kill_surge",
@@ -686,7 +686,7 @@
         "duration"
       ],
       "flash": "#90f090",
-      "text": "Hits rally minions +{minionDmg}% dmg & +{minionAps}% spd ({duration}s) + {damage} {element}."
+      "text": "Hits rally minions +{minionDmg}% dmg & +{minionAps}% spd ({duration}s) + {pct}% of the hit ({damage} {element})."
     },
     {
       "id": "rw_ward_strike",
@@ -698,7 +698,7 @@
         "damage"
       ],
       "flash": "#ffd580",
-      "text": "Hits grant {absorb} ward (max {absorbMax}, +{move}% move); every {every}th pulses {damage} {element} ({radius}t)."
+      "text": "Hits grant {absorb} ward (max {absorbMax}, +{move}% move); every {every}th pulses {pct}% of the hit ({damage} {element}) ({radius}t)."
     }
   ],
   "classWeapon": {
