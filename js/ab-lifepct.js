@@ -31,6 +31,17 @@
     sheet.lifePct = p;
     if (p > 0 && sheet.life > 0) { var before = sheet.life; sheet.life = Math.max(1, Math.round(before * (1 + p / 100))); sheet.lifePctAdd = sheet.life - before; }
     else sheet.lifePctAdd = 0;
+    if (Array.isArray(sheet.setDetail) && sheet.life > 0) {
+      var L = sheet.life, t = C.text || {};
+      for (var i = 0; i < sheet.setDetail.length; i++) {
+        var d = sheet.setDetail[i], pct = d && d.mods && +d.mods.lifePct || 0;
+        if (pct > 0 && d.text) {
+          var a = d.active ? L * pct / (100 + p) : L * pct / 100;
+          var rep = a >= 0.5 ? fill(t.lineReal || "+{pct}% max life (+{amount})", { pct: fmtPct(pct), amount: fmtNum(a) }) : fill(t.line || "+{pct}% max life", { pct: fmtPct(pct) });
+          d.text = d.text.replace(/\+\d+(?:\.\d+)?% max life(?: \(\+[\d,]+\))?/, rep);
+        }
+      }
+    }
     return sheet;
   }
   function wrapTree() {

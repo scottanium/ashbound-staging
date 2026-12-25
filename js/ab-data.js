@@ -31,6 +31,8 @@
     ["spawns", "data/spawns.json", true],
     // v94b TTPC-269: elite & champion combat modifiers (js/ab-elitemods.js). Optional: missing = built-in defaults.
     ["eliteMods", "data/elite-mods.json", true],
+    // r330 TTPC-330: melee servant Rift guard (js/ab-summondef.js). Optional: missing = guard off.
+    ["summonDefense", "data/summon-defense.json", true],
     ["stashCfg", "data/stash.json", true],
     // v84v: charm pouch grid, locked cells, text (js/ab-charms.js). Optional: missing = a 6x4 pouch with the default text.
     ["charms", "data/charms.json", true],
@@ -174,6 +176,7 @@
     D.audio = bag.audio || null; // v84j: sound off by default (data/audio.json)
     D.spawns = bag.spawns || null; // spawnspread: monster spread along each zone (data/spawns.json)
     D.eliteMods = bag.eliteMods || null; // v94b TTPC-269 elite & champion combat modifiers
+    D.summonDefense = bag.summonDefense || null; // r330 TTPC-330 melee servant Rift guard
     D.skillArt = bag.skillArt || null; // r14: painted skill icons (optional)
     D.stashCfg = bag.stashCfg || null;
     D.charmsCfg = bag.charms || null;

@@ -8,7 +8,7 @@
 //   es()                 copies classWeapon / classId / powerBudgetExempt / reqStr / reqDex onto the item
 //   rift boss death      convertBossDrops: T30+ rift bosses, convertPct % of their uniques -> class weapon
 //   Wl()                 onProjectileHit: Splitreed
-//   Di()                 blocksCheat: Kiln's Due
+//   Di()                 blocksCheat: always false since r339 (Kiln's Due no longer blocks cheat-death)
 //   pa() / abEquipWhy()  classWhy: class requirement (holds even with "ignore requirements")
 //   ct()                 dropSfx: class weapon drop sound
 //   Cl()                 stunned: Graven Debt overflow
@@ -198,13 +198,10 @@
     return String(TX().classReqBad || "Only a {class} can wield this.").replace("{class}", names[cid] || cid);
   }
 
+  // r339 (TTPC-339, Scott t2288u Dec 24 2026): class weapons never block death saves / cheat-death any more.
+  // Kiln's Due used to stop Last Coal and the other "Last ..." passives; that Cost is removed. Kept as a
+  // no-op so the death hook in index.html (Di) and older tests keep working.
   function blocksCheat(e) {
-    var p = e && e.player; if (!on() || !p) return false;
-    if (has(p, "kilns_due") && T("kilns_due").noCheatDeath !== false) {
-      stats.cheatBlocked++;
-      e.toasts && e.toasts.push({ text: TX().cheatBlocked || "Kiln's Due: no cheat-death.", t: 2.2, kind: "bad" });
-      return true;
-    }
     return false;
   }
 

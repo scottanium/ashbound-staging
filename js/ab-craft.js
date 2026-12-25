@@ -826,42 +826,37 @@
   function setsLifePctFull() { const bp = (setTable() || {}).bonusPower || {}; return bp.lifePctFull !== false; }
   function scaleSetBonus(bonus, averageRank, awakened, worn) {
     if (!bonus) return { mods: {}, text: "", active: false };
-    const dormantMul = (consumeCfg().dormantSetMul != null ? consumeCfg().dormantSetMul : 0.25);
+    const bpCfg = (setTable() || {}).bonusPower || {};
+    const dormantMul = (consumeCfg().dormantSetMul != null ? consumeCfg().dormantSetMul : 0.74);
+    const awCfg = bpCfg.awakenedMul != null ? bpCfg.awakenedMul
+      : (consumeCfg().awakenedSetMul != null ? consumeCfg().awakenedSetMul : (1 / dormantMul));
     const sp = setBonusPower(worn, averageRank);
     if (sp) {
-      const awM = awakened ? (1 / dormantMul) : 1;
-      /* TTPC-317 N-SetBonusMaxLifeScalingBug (Scott t2224u): % max life (lifePct) never takes the flat bonusPower.mul (0.25) cut
-         (data/lifepct.json: lifePct never scales with item level, rarity or awaken), so Ashmarch Sentinel shows its defined
-         +2.5% / +1.2% instead of +0.6% / +0.3%. Awakened x4 still applies, to the mods and to the text alike. */
+      const awM = awakened ? awCfg : 1;
+      /* r336 (Scott t2279u-t2282u): set bonuses are authored at 100% real baseline (bonusPower.mul = 1, awakenedMul = 1.35).
+         lifePct never takes any flat bonusPower.mul cut or item-power scale, and scales cleanly with awakenedMul. */
       const lpKeep = (bonus.mods || {}).lifePct;
       const raw = scaleModBag(bonus.mods || {}, awM * sp.mul);
-      if (typeof lpKeep === "number" && setsLifePctFull()) raw.lifePct = Math.round(lpKeep * awM * 100) / 100;
+      if (typeof lpKeep === "number" && setsLifePctFull()) raw.lifePct = Math.round(lpKeep * awM * 10) / 10;
       const mods = ABPower.scaleMods(sp.synth, raw) || raw;
       const pm = ABPower.itemMul(sp.synth);
       let text;
-      if (pm * sp.mul === 1) {
-        text = bonus.text || "";
-        if (awM !== 1) text = scaleBonusText(text, awM);
-      } else {
-        try { text = root.abModLines ? root.abModLines(mods).join(", ") : scaleBonusText(bonus.text || "", awM * pm * sp.mul); } catch (e) { text = scaleBonusText(bonus.text || "", awM * pm * sp.mul); }
-      }
+      try { text = root.abModLines ? root.abModLines(mods).join(", ") : scaleBonusText(bonus.text || "", awM * pm * sp.mul); } catch (e) { text = scaleBonusText(bonus.text || "", awM * pm * sp.mul); }
       if (awakened && text && text.indexOf("(awakened)") < 0) text = text + " (awakened)";
       return { mods: mods, text: text, mul: awM * pm * sp.mul, rankMul: pm, powerMul: pm, awakened: !!awakened, count: bonus.count };
     }
     const rankMul = setRankMul(averageRank);
-    const bodyMul = (awakened ? 1 : dormantMul) * rankMul;
     const base = bonus.mods || {};
-    // Stored numbers are dormant-scale (what a 2/3 piece set already gave). Awakened multiplies by 1/dormantMul.
-    const awakenMul = awakened ? (1 / dormantMul) : 1;
+    const awakenMul = awakened ? awCfg : 1;
     const mods = scaleModBag(base, awakenMul * rankMul);
-    let text = bonus.text || "";
-    if (awakened && bonus.textAwakened) text = bonus.textAwakened;
-    else if (!awakened && bonus.textDormant) text = bonus.textDormant;
-    else {
+    if (typeof base.lifePct === "number" && setsLifePctFull()) mods.lifePct = Math.round(base.lifePct * awakenMul * 10) / 10;
+    let text = "";
+    try { text = root.abModLines ? root.abModLines(mods).join(", ") : (bonus.text || ""); } catch (e) { text = bonus.text || ""; }
+    if (!root.abModLines) {
       const textMul = awakenMul * rankMul;
       if (textMul !== 1) text = scaleBonusText(text, textMul);
-      if (awakened && text && text.indexOf("(awakened)") < 0) text = text + " (awakened)";
     }
+    if (awakened && text && text.indexOf("(awakened)") < 0) text = text + " (awakened)";
     return { mods: mods, text: text, mul: awakenMul * rankMul, rankMul: rankMul, awakened: !!awakened, count: bonus.count };
   }
 

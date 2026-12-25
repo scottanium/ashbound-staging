@@ -98,7 +98,7 @@
       var hit = keys.some(function (k) { return mods[k] != null && (Array.isArray(mods[k]) ? mods[k][1] : mods[k]) > 0; });
       if (!hit) return out;
       return out.map(function (l) {
-        if (typeof l !== "string" || !/Life Stolen per Hit/.test(l) || l.indexOf(NOTE_CLS) >= 0) return l;
+        if (typeof l !== "string" || !/Life Stolen per Hit/.test(l) || l.indexOf(NOTE_CLS) >= 0 || l.indexOf("(" + bossCapNote() + ")") >= 0) return l; /* r332: skip if abModLines already added the plain note */
         /* the card escapes each line (R(i)), so the note is plain text here */
         return l.replace(/\.?$/, "") + " (" + bossCapNote() + ")";
       });
@@ -114,7 +114,9 @@
         if (!mods || !Array.isArray(out)) return out;
         var hit = keys.some(function (k) { return mods[k] != null && (Array.isArray(mods[k]) ? mods[k][1] : mods[k]) > 0; });
         if (!hit) return out;
-        return out.map(function (l) { return (typeof l === "string" && /Life Stolen per Hit/.test(l) && l.indexOf(NOTE_CLS) < 0) ? l + noteHtml() : l; });
+        /* r332: abModLines output is treated as plain text by most callers (Journal > Runewords, socket bench previews,
+           rune codex, forge, shrine tips escape each line), so the note is plain text here, as in modLines() above. */
+        return out.map(function (l) { return (typeof l === "string" && /Life Stolen per Hit/.test(l) && l.indexOf(NOTE_CLS) < 0 && l.indexOf("(" + bossCapNote() + ")") < 0) ? l + " (" + bossCapNote() + ")" : l; });
       } catch (e) { return out; }
     };
     w.__sustain = true; root.abModLines = w;

@@ -270,8 +270,8 @@
     }
     return weaponHit(state) * pct / 100;
   }
-  function applyPercentOverlay(out, item, typ, capstone) {
-    var ep = effectPct(item, typ, capstone);
+  function applyPercentOverlay(out, item, typ, capstone, epOverride) {
+    var ep = epOverride || effectPct(item, typ, capstone);
     if (!ep) return out;
     out._pctMode = true;
     out._pctOf = ep.rule.of || "hit";
@@ -317,7 +317,25 @@
     out._type = typ && typ.id;
     out._rw = !!isRuneword;
     if (!isRuneword) applyPercentOverlay(out, item, typ, !!capstone);
+    /* r332 (Scott t2266u): runeword signatures use the same percent-of-hit / weapon-hit / life / mana rules as unique
+       signatures, so they stay useful at Lv 50 Mythical. The percent is the runeword's own (family mul only): no host
+       item level, rank, awaken or effectMul, so it prints the same number on every base (socket parity rule). */
+    else applyRunewordPercent(out, item, typ);
     return out;
+  }
+  function applyRunewordPercent(out, item, typ) {
+    var c = pctCfg();
+    if (!pctOn() || !typ) return out;
+    var rule = (c.types || {})[typ.id];
+    if (!rule || typeof rule.pct !== "number") return out;
+    var fam = (c.familyMul || {})[sigFamily(item)]; if (fam == null) fam = 1;
+    var pct = rule.pct * fam;
+    if (c.maxPct != null) pct = Math.min(pct, c.maxPct);
+    var lifePct = typeof rule.monsterLifePct === "number" ? rule.monsterLifePct * fam : null;
+    if (lifePct != null && c.maxPct != null) lifePct = Math.min(lifePct, c.maxPct);
+    var wardMax = typeof rule.maxPct === "number" ? rule.maxPct * fam : null;
+    if (wardMax != null && c.maxPct != null) wardMax = Math.min(wardMax, c.maxPct);
+    return applyPercentOverlay(out, item, typ, false, { pct: pct, lifePct: lifePct, wardMaxPct: wardMax, rule: rule, mul: fam });
   }
 
   function uniqueDef(id) {
@@ -430,6 +448,11 @@
         var refRw = T && T.procRefHit && st && st.player ? T.procRefHit(st) : null;
         var baseHit = refRw && refRw.avg > 0 ? refRw.avg : (weaponHit(st) * (T && T.basicHitMul && st && st.player ? T.basicHitMul(st) : 1));
         oRw.damage = Math.max(1, Math.round(baseHit * (nums.pct || 50) / 100));
+      } else if (nums.pct != null) {
+        /* r332: percent-of-hit runeword procs print the real amount on the hero's reference hit (same basis as rw_echo). */
+        var refP = T && T.procRefHit && st && st.player ? T.procRefHit(st) : null;
+        var baseP = refP && refP.avg > 0 ? refP.avg : (weaponHit(st) * (T && T.basicHitMul && st && st.player ? T.basicHitMul(st) : 1));
+        oRw.damage = Math.max(1, Math.round(baseP * nums.pct / 100));
       } else if (nums.damage != null) {
         var pmRw = T && T.procMul && st && st.player ? T.procMul(st) : 1;
         oRw.damage = Math.max(1, Math.round(nums.damage * pmRw * (1 + rwElemMult(shRw, elRw))));
@@ -497,9 +520,10 @@
 
   function tooltipHtml(item) {
     if (!item || item.identified === false) return "";
-    var a = resolved(item);
+    var E = root.ABEffects;
+    var a = E && E.resolved ? E.resolved(item) : resolved(item);
     var rw = resolvedRuneword(item);
-    var b = resolvedCapstone(item);
+    var b = E && E.resolvedCapstone ? E.resolvedCapstone(item) : resolvedCapstone(item);
     var html = "";
     if (a) html += lineHtml(item, a, false);
     if (rw) html += lineHtml(item, rw, false);
@@ -522,7 +546,8 @@
     return { type: typ, nums: scaleNums(nums, at, typ, true), spec: spec, capstone: true, locked: true };
   }
   function lockedCapstoneHtml(item) {
-    var r = lockedCapstone(item); if (!r) return "";
+    var E = root.ABEffects;
+    var r = E && E.lockedCapstone ? E.lockedCapstone(item) : lockedCapstone(item); if (!r) return "";
     var c = uniqueCardCfg(), name = (r.spec && r.spec.name) || r.type.name || r.type.id;
     return '<div class="unique-sig capstone is-locked" data-capstone-locked="1"><span class="unique-sig-lock">' + esc(c.lockedHead || "Capstone \u00b7 locked until Mythical") +
       '</span> <b class="unique-sig-lockname">' + esc(name) + "</b> " + esc(formatText(r.type, shownNums(r.nums, item))) +
@@ -561,10 +586,10 @@
   }
 
   function effectsOn(item) {
-    var list = [];
-    var a = resolved(item);
+    var list = [], E = root.ABEffects;
+    var a = E && E.resolved ? E.resolved(item) : resolved(item);
     var rw = resolvedRuneword(item);
-    var b = resolvedCapstone(item);
+    var b = E && E.resolvedCapstone ? E.resolvedCapstone(item) : resolvedCapstone(item);
     if (a) list.push(a);
     if (rw) list.push(rw);
     if (b) list.push(b);
@@ -1265,13 +1290,15 @@
       if (onCooldown(item, "rw_chain_pulse", state, nums.cd || 1.0) && !payload.force) return;
       var cpEl = bestElement(state, item), shCP = state.sheet || {};
       var cpRaw = cpEl === "fire" ? Math.round((nums.damage || 20) * (1 + rwElemMult(shCP, "fire"))) : (nums.damage || 20);
+      if (nums.pct != null) { /* r332: percent of the triggering hit (pre-crit), like rw_echo */ cpRaw = Math.max(1, Math.round(uncritHit(payload.amount || weaponHit(state), payload) * nums.pct / 100)); }
       var maxT = Math.max(1, Math.round(nums.targets || 2)), radCP = nums.radius || 3.5;
       var pool = [];
       if (target && !target.dead) pool.push(target);
       var others = near(state, target ? target.x : player.x, target ? target.y : player.y, radCP, target);
       for (var ci = 0; ci < others.length && pool.length < maxT; ci++) pool.push(others[ci]);
       pool.forEach(function (m) {
-        var pkC = elemPacket(cpEl, cpRaw);
+        if (nums.pct != null) lastDerived = true;
+        var pkC = elemPacket(cpEl, (nums.pct != null && cpEl !== "fire") ? Math.max(1, Math.round(cpRaw / (1 + rwElemMult(shCP, cpEl)))) : cpRaw); /* r332: pct path mirrors rw_echo */
         pkC.tag = (fx.spec && fx.spec.name) || typ.name;
         applyHit(state, m, pkC);
       });
@@ -1306,8 +1333,10 @@
       });
       var mfEl = bestElement(state, item), shMF = state.sheet || {};
       var mfRaw = mfEl === "fire" ? Math.round((nums.damage || 24) * (1 + rwElemMult(shMF, "fire"))) : (nums.damage || 24);
+      if (nums.pct != null) { mfRaw = Math.max(1, Math.round(uncritHit(payload.amount || weaponHit(state), payload) * nums.pct / 100)); } /* r332 */
       if (target && mfRaw > 0) {
-        var pkM = elemPacket(mfEl, mfRaw);
+        if (nums.pct != null) lastDerived = true;
+        var pkM = elemPacket(mfEl, (nums.pct != null && mfEl !== "fire") ? Math.max(1, Math.round(mfRaw / (1 + rwElemMult(shMF, mfEl)))) : mfRaw); /* r332 */
         pkM.tag = (fx.spec && fx.spec.name) || typ.name;
         applyHit(state, target, pkM);
       }
@@ -1328,10 +1357,12 @@
       if (payload.force || item._rwWardHits % wEvery === 0) {
         var wsEl = bestElement(state, item), shWS = state.sheet || {};
         var wsRaw = wsEl === "fire" ? Math.round((nums.damage || 30) * (1 + rwElemMult(shWS, "fire"))) : (nums.damage || 30);
+        if (nums.pct != null) { wsRaw = Math.max(1, Math.round(uncritHit(payload.amount || weaponHit(state), payload) * nums.pct / 100)); } /* r332 */
         var cx = target ? target.x : player.x, cy = target ? target.y : player.y;
-        if (target && !target.dead) { var pkW0 = elemPacket(wsEl, wsRaw); pkW0.tag = (fx.spec && fx.spec.name) || typ.name; applyHit(state, target, pkW0); wHits++; }
+        if (target && !target.dead) { if (nums.pct != null) lastDerived = true; var pkW0 = elemPacket(wsEl, (nums.pct != null && wsEl !== "fire") ? Math.max(1, Math.round(wsRaw / (1 + rwElemMult(shWS, wsEl)))) : wsRaw); pkW0.tag = (fx.spec && fx.spec.name) || typ.name; applyHit(state, target, pkW0); wHits++; }
         near(state, cx, cy, nums.radius || 2.8, target).forEach(function (m) {
-          var pkW = elemPacket(wsEl, wsRaw); pkW.tag = (fx.spec && fx.spec.name) || typ.name;
+          if (nums.pct != null) lastDerived = true;
+          var pkW = elemPacket(wsEl, (nums.pct != null && wsEl !== "fire") ? Math.max(1, Math.round(wsRaw / (1 + rwElemMult(shWS, wsEl)))) : wsRaw); pkW.tag = (fx.spec && fx.spec.name) || typ.name;
           applyHit(state, m, pkW); wHits++;
         });
       }
@@ -1632,6 +1663,7 @@
     activeEffects: activeEffects, idleCopies: idleCopies, isIdle: isIdle, idlePeer: idlePeer, overridesPeer: overridesPeer, fxScore: fxScore, setEffectItems: setEffectItems,
     passiveMax: passiveMax,
     fired: function () { return fired.slice(); },
+    recordFired: function (rec) { if (rec) { fired.push(rec); if (fired.length > 40) fired.shift(); } return rec; },
     lastFired: function () { return fired.length ? fired[fired.length - 1] : null; },
     clearFired: function () { fired = []; },
     bindBus: bindBus

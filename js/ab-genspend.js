@@ -258,7 +258,10 @@
     var LKf = root.ABTarget && ABTarget.lockedFoe ? ABTarget.lockedFoe(e) : null;   // v93h: a drag-locked foe: hit it, or walk to it (never swing at a nearer one instead)
     if (LKf) {
       inReach = Math.hypot(LKf.x - p.x, LKf.y - p.y) <= reach + (LKf.radius || 0.3) && (!H.los || H.los(e.world, p, LKf));
-      if (!inReach) { p.targetId = LKf.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: LKf.x, y: LKf.y, monsterUid: LKf.uid }); p.attackTimer = 0.12; e.input.attackLatch = false; return true; }
+      /* r337: a trap generator (Thorn Snare) drops its snare ON the locked foe (index.html r337 aim), so it places it from where you stand
+         while you steer with the stick or the foe is within ABTarget acquireTiles, instead of walking / refusing to place while kiting. */
+      var trapPlace = def.behavior === "trap" && (Math.hypot((e.input && e.input.x) || 0, (e.input && e.input.y) || 0) > 0.18 || Math.hypot(LKf.x - p.x, LKf.y - p.y) <= ((ABTarget.cfg().acquireTiles || 7) + (LKf.radius || 0.3)));
+      if (!inReach && !trapPlace) { p.targetId = LKf.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: LKf.x, y: LKf.y, monsterUid: LKf.uid }); p.attackTimer = 0.12; e.input.attackLatch = false; return true; }
     }
     if (!inReach && melee) {
       var far = H.near ? H.near(num(G().chaseRange, 7.5)) : null;

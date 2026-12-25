@@ -629,7 +629,7 @@
   }
   // One spell hit of element el ("fire","cold","light","poison","phys") on m.
   function hit(e, m, el, amt, tag, opts) {
-    const a = Object.assign({ kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag }, opts || {});
+    const a = Object.assign({ kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: true, skill: api.curSkill || null, tag }, opts || {});
     a[el] = amt; return H.apply(e, m, a);
   }
   function burst(e, x, y, r, el, amt, tag, color, opts) {
@@ -757,7 +757,7 @@
       const s = m._sigs[id]; if (!(s.t > 0)) continue; const t = treeDef(id); if (!sigOf(t)) continue;
       const b = sigBoost(p, t).burst; if (!b) continue;
       const amt = (m.maxHp || m.hp || 50) * (b.pct || 15) / 100 * Math.min(1, 0.5 + 0.25 * s.n);
-      burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null });
+      burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false });
       api.sigBursts = (api.sigBursts || 0) + 1;
     }
     m._sigs = null;
@@ -840,7 +840,7 @@
         q.tick += q.every;
         for (const m of e.world.monsters) {
           if (m.dead || Math.hypot(m.x - q.x, m.y - q.y) > q.r + (m.radius || 0.3)) continue;
-          hit(e, m, q.el, q.dmg, q.tag, q.skill ? { skill: q.skill } : null);
+          hit(e, m, q.el, q.dmg, q.tag, q.skill ? { skill: q.skill, canLeech: false } : { canLeech: false });
           if (q.slow) m.slowT = Math.max(m.slowT || 0, q.slow);
           api.poolTicks = (api.poolTicks || 0) + 1;
         }
@@ -1491,7 +1491,7 @@
         let sum = 0, n = 0;
         for (const m of near(e, x, y, rad)) {
           const f = H.fire(e, lo, hi) * k; sum += f; n++;
-          H.apply(e, m, { fire: f, kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: false, tag: "slag" });
+          H.apply(e, m, { fire: f, kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: true, skill: api.curSkill || null, tag: "slag" });
         }
         const avg = n ? sum / n : H.fire(e, lo, hi) * k;
         pool({ x: x, y: y, r: rad, t: pr.poolSeconds || 4, every: pr.poolTick || 0.5, tick: pr.poolTick || 0.5, dmg: avg * (pr.poolPct || 25) / 100, el: "fire", tag: "slag" });

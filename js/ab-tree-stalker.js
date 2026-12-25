@@ -13,9 +13,9 @@
 
   // Place a trap at (x, y) through the game's own trap code (so trap bonuses and limits apply), using def's id for the limit.
   function placeAt(e, def, rank, x, y) {
-    const p = e.player, ox = p.x, oy = p.y;
-    p.x = x - Math.cos(p.facing) * 0.85; p.y = y - Math.sin(p.facing) * 0.85;
-    try { H().melee(e, def, rank); } finally { p.x = ox; p.y = oy; }
+    const p = e.player, prev = p._abTrapAt;
+    p._abTrapAt = { x, y }; // r337: exact spot (trap code used to add the 0.85 facing offset back)
+    try { H().melee(e, def, rank); } finally { p._abTrapAt = prev; }
   }
   function snareAs(id, name, max, arm) {
     const t = X.skillDef("thorn_snare"); if (!t) return null;
@@ -24,9 +24,14 @@
   function seedScatter(e, d2, rank) {
     const p = e.player, pr = d2.params, def = snareAs("seed_scatter", d2.name, pr.max || 6);
     if (!def) return;
+    const g = p._abPoisonGround; // r337: centre the row on the locked / nearest foe (aim already faced it)
+    const cx = g ? g.x : p.x + Math.cos(p.facing) * (pr.dist || 2.4), cy = g ? g.y : p.y + Math.sin(p.facing) * (pr.dist || 2.4);
+    const base = g ? Math.atan2(g.y - p.y, g.x - p.x) : p.facing, rad = g ? Math.max(0.6, Math.hypot(g.x - p.x, g.y - p.y)) : (pr.dist || 2.4);
     for (let i = 0; i < (pr.count || 3); i++) {
-      const a = p.facing + (i - ((pr.count || 3) - 1) / 2) * (pr.spread || 0.55);
-      placeAt(e, def, rank, p.x + Math.cos(a) * (pr.dist || 2.4), p.y + Math.sin(a) * (pr.dist || 2.4));
+      const off = (i - ((pr.count || 3) - 1) / 2) * (pr.spread || 0.55);
+      if (!off) { placeAt(e, def, rank, cx, cy); continue; }
+      const a = base + off;
+      placeAt(e, def, rank, p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad);
     }
     T.seedsThrown = (T.seedsThrown || 0) + (pr.count || 3);
   }

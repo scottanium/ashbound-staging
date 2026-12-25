@@ -71,6 +71,7 @@
       var shC = e && e.sheet || {}, cc = Math.max(0, Math.min(100, +shC.crit || 0)), cm = +shC.critMult || 1.5;
       var rnd1 = function (x) { return String(Math.round(x * 10) / 10); };
       so.critLine = "Servants use your Crit: " + rnd1(cc) + "% chance, \u00d7" + (Math.round(cm * 100) / 100) + " damage (crit hit " + compact(sv[0] * bk * cm) + "\u2013" + compact(sv[1] * bk * cm) + ")";
+      if (root.ABSummonDef && ABSummonDef.tipLine) { var gl = ABSummonDef.tipLine(d.id, d.params && d.params.minion); if (gl) so.guardLine = gl; } /* r330 TTPC-330: melee servant Rift guard, real numbers from data/summon-defense.json */
       return so;
     }
     if (!est || !d || d.type !== "active" || !(d.usesWeapon || d.damageKind === "spell")) return null;
@@ -135,7 +136,7 @@
     if (!h) return "";
     if (h.poisonStack) return '<div class="sk-hit sk-poison"><b>' + esc("Poison: " + h.lo + " damage per second per stack") + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
     var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
-    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + (h.critLine ? '<span class="sk-minion-crit">' + esc(h.critLine) + "</span>" : "") + "</div>" + factorsHtml(h);
+    return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + (h.critLine ? '<span class="sk-minion-crit">' + esc(h.critLine) + "</span>" : "") + (h.guardLine ? '<span class="sk-minion-guard">' + esc(h.guardLine) + "</span>" : "") + "</div>" + factorsHtml(h);
   }
   /* v90w: the "Weapon damage" chip shows the skill's real weapon % (core-only skill %, tune.coreSkillPct), the same number as the kind line */
   function applyPctChips(chips, d) {

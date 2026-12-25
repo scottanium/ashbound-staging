@@ -18,7 +18,7 @@
   var stats = {}, delayed = [], bound = false, wrappedFx = false, wrappedAw = false, wrappedPre = false, typesAdded = false;
   function bump(k) { stats[k] = (stats[k] || 0) + 1; }
   function D() { return root.ASHBOUND_DATA || {}; }
-  function CFG() { return D().distinctEffects || { effects: {}, awaken: {} }; }
+  function CFG() { return D().distinctEffects || { effects: {}, awaken: {}, capstones: {} }; }
   function S() { return root.ASHBOUND && ASHBOUND.state; }
   function now(s) { s = s || S(); return (s && (s.time != null ? s.time : s.t)) || 0; }
   function mem(p) { return p._dx || (p._dx = {}); }
@@ -35,6 +35,8 @@
   function isAshenId(id) { var d = defOf(id); return !!(d && d.ashen); }
   function effDef(id) { var e = CFG().effects || {}; return id && e[id] ? e[id] : null; }
   function awDef(id) { var a = CFG().awaken || {}; return id && a[id] ? a[id] : null; }
+  function capDef(id) { var c = CFG().capstones || {}; return id && c[id] ? c[id] : null; }
+  function isMythical(item) { if (!item) return false; if (item.tier === "mythical") return true; return !!(root.ABCraft && ABCraft.displayId && ABCraft.displayId(item) === "mythical"); }
 
   function pctCfg() { var b = D().powerBudget || {}; return (b.signatureEffects || {}).percent || {}; }
   function ilvlBlend(ilvl) {
@@ -80,6 +82,11 @@
     for (var id in E) {
       var tid = "dx_" + id; if (have[tid]) continue;
       t.types.push({ id: tid, name: E[id].name, text: E[id].text, trigger: "distinct", scale: [], distinct: true, flash: E[id].flash });
+    }
+    var C = CFG().capstones || {};
+    for (var cid in C) {
+      var ctid = "dxcap_" + cid; if (have[ctid]) continue;
+      t.types.push({ id: ctid, name: C[cid].name, text: C[cid].text, trigger: "distinct_capstone", scale: [], distinct: true, capstone: true, flash: C[cid].flash });
     }
     t.types.__dx = true; typesAdded = true;
     return true;
@@ -152,7 +159,7 @@
   function lifeFrac(t) { if (!t) return 1; var mx = t.maxHp || t.hpMax || t.hp || 1; return Math.max(0, (t.hp || 0) / mx); }
   function heroFrac(s) { var p = s.player; return Math.max(0, (p.hp || 0) / maxLife(s)); }
   function focusFrac(s) { var p = s.player, mm = maxMana(s); return mm > 0 ? (p.mana || 0) / mm : 1; }
-  function isSkill() { return !!(root.ABTree && ABTree.curSkill); }
+  function isSkill(ev) { return !!((ev && (ev.skill || ev.kind === "spell")) || (root.ABTree && ABTree.curSkill)); }
   /* packet: fire is not multiplied by fireMult in the damage function, the others are; pre-divide so the dealt amount is pct. */
   function deal(s, t, el, amt, tag) {
     if (!t || t.dead || !(amt > 0) || !root.ABEffects || !ABEffects.applyHit) return 0;
@@ -188,6 +195,24 @@
     });
     return out;
   }
+  function wornCapstones(p) {
+    var out = [], seen = {};
+    if (!on() || !p) return out;
+    wornItems(p).forEach(function (it) {
+      if (!isMythical(it)) return;
+      var d = capDef(it.uniqueId); if (!d) return;
+      if (root.ABWear && ABWear.active && !ABWear.active(it)) return;
+      if (seen[it.uniqueId]) return;
+      seen[it.uniqueId] = 1;
+      out.push({ item: it, id: it.uniqueId, d: d, n: scaled(d, it) });
+    });
+    return out;
+  }
+  function logCapFire(w, key) {
+    if (key === "cap" && root.ABEffects && ABEffects.recordFired) {
+      ABEffects.recordFired({ type: "dxcap_" + w.id, name: w.d && w.d.name, item: w.id, capstone: true, nums: w.n });
+    }
+  }
   /* awaken stage bonuses active on worn items */
   function stageOf(it) { return root.ABAwaken && ABAwaken.active ? ABAwaken.active(it) : (it.awaken && it.awaken.stage) || 0; }
   function wornAwaken(p) {
@@ -222,8 +247,8 @@
       case "notChilled": return !chilled(t);
       case "boss": return isBoss(t);
       case "elite": return isElite(t);
-      case "skill": return isSkill();
-      case "basic": return !isSkill();
+      case "skill": return isSkill(payload || a);
+      case "basic": return !isSkill(payload || a);
       case "crit": return !!(payload && payload.crit);
       case "lowLife": return heroFrac(s) < (n.below || 50) / 100;
       case "highLife": return heroFrac(s) > (n.above || 80) / 100;
@@ -270,6 +295,7 @@
       pct += add; bump(id + ":" + key);
     }
     wornList(p).forEach(function (w) { one(w.n, w.id, "fx"); });
+    wornCapstones(p).forEach(function (w) { var before = pct; one(w.n, w.id, "cap"); if (pct > before) logCapFire(w, "cap"); });
     wornAwaken(p).forEach(function (w) { one(w.n, w.id, "s" + w.stage); });
     pct += stackBonus(s);
     return pct;
@@ -297,6 +323,7 @@
     if (!t) return;
     t._dxSeen = t._dxSeen || {};
     wornList(p).forEach(function (w) { if (w.d.cond === "firstOnTarget") t._dxSeen[w.id + "fx"] = 1; });
+    wornCapstones(p).forEach(function (w) { if (w.d.cond === "firstOnTarget") t._dxSeen[w.id + "cap"] = 1; });
   }
 
   /* ---------- action helpers for event mechanics ---------- */
@@ -454,7 +481,7 @@
     var s = ev && ev.state; if (!s || !s.player || !on() || PROC[ev.kind]) return;
     var amt = ev.amount || 0; if (!(amt > 0)) return;
     var p = s.player, red = 0, m = mem(p), tm = now(s);
-    var all = wornList(p).concat(wornAwaken(p));
+    var all = wornList(p).concat(wornCapstones(p).map(function (w) { w._isCap = true; return w; })).concat(wornAwaken(p));
     if (!(m.lastHurtAny > tm - 6)) {
       all.forEach(function (w) { if (w.n.mech === "first_negate") { red += 100; bump(w.id + ":first"); } });
     }
@@ -464,7 +491,7 @@
       if (n.cond === "still" && p.moving) return;
       if (n.below != null && heroFrac(s) >= n.below / 100) return;
       if (n.aboveLife != null && heroFrac(s) <= n.aboveLife / 100) return;
-      red += n.pct || 0; bump(w.id + ":guard");
+      red += n.pct || 0; bump(w.id + (w._isCap ? ":cap" : ":guard")); if (w._isCap) logCapFire(w, "cap");
     });
     red = Math.min(100, red);
     if (red > 0) p.hp = Math.min(maxLife(s), (p.hp || 0) + amt * red / 100);
@@ -479,6 +506,7 @@
       track(kind, ev, s);
       var p = s.player;
       wornList(p).forEach(function (w) { run(w, kind, ev, s, "fx"); });
+      wornCapstones(p).forEach(function (w) { var b0 = stats[w.id + ":cap"] || 0; run(w, kind, ev, s, "cap"); if ((stats[w.id + ":cap"] || 0) > b0) logCapFire(w, "cap"); });
       wornAwaken(p).forEach(function (w) { run(w, kind, ev, s, "s" + w.stage); });
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
   }
@@ -496,7 +524,7 @@
       }
       if (s.mode && s.mode !== "play") return;
       if (s.world && s.world.kind === "town" && s.world.id !== "test_grounds") return;
-      var all = wornList(p).map(function (w) { w.key = "fx"; return w; }).concat(wornAwaken(p).map(function (w) { w.key = "s" + w.stage; return w; }));
+      var all = wornList(p).map(function (w) { w.key = "fx"; return w; }).concat(wornCapstones(p).map(function (w) { w.key = "cap"; return w; })).concat(wornAwaken(p).map(function (w) { w.key = "s" + w.stage; return w; }));
       all.forEach(function (w) {
         var n = w.n; if (n.mech !== "periodic") return;
         var id = w.id + ":" + w.key, mm = mem(p);
@@ -514,7 +542,7 @@
         if (n.pct) list.forEach(function (q) { deal(s, q, n.element || "fire", base, w.d.name); if (n.chill) chill(q, n.chill); });
         else if (n.chill) list.forEach(function (q) { chill(q, n.chill); });
         rider(s, { healPct: n.healPct, manaPct: n.manaPct, cdCut: n.cdCut, wardPct: n.wardPct, dur: n.dur, maxPct: n.maxPct }, null, id, w.d.name);
-        flash(s, p.x, p.y, w.d.flash, n.radius || 4); bump(id);
+        flash(s, p.x, p.y, w.d.flash, n.radius || 4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
       });
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
   }
@@ -522,7 +550,7 @@
   /* hit_buff: stacking outgoing bonus tracked as a buff on the hero */
   function stackBonus(s) {
     var p = s.player, m = mem(p), tm = now(s), pct = 0;
-    wornList(p).concat(wornAwaken(p).map(function (w) { w.key = "s" + w.stage; return w; })).forEach(function (w) {
+    wornList(p).concat(wornCapstones(p).map(function (w) { w.key = "cap"; return w; })).concat(wornAwaken(p).map(function (w) { w.key = "s" + w.stage; return w; })).forEach(function (w) {
       var n = w.n; if (n.mech !== "hit_buff") return;
       var id = w.id + ":" + (w.key || "fx");
       if (m[id + "t"] > tm) pct += (m[id] || 0) * (n.pct || 0);
@@ -558,6 +586,20 @@
     var n = scaled(d, item);
     return '<div class="unique-sig dx-sig" data-dx="' + esc(item.uniqueId) + '"><span class="unique-sig-name">' + esc(d.name) + "</span> " + esc(fillText(d.text, n, S(), item)) + "</div>";
   }
+  function capstoneLine(item) {
+    var d = item && item.uniqueId ? capDef(item.uniqueId) : null; if (!d || item.identified === false || !isMythical(item)) return "";
+    var n = scaled(d, item);
+    return '<div class="unique-sig capstone dx-cap" data-dx-cap="' + esc(item.uniqueId) + '"><span class="unique-sig-name">' + esc(d.name) + "</span> " + esc(fillText(d.text, n, S(), item)) + "</div>";
+  }
+  function lockedCapstoneLine(item) {
+    var d = item && item.uniqueId ? capDef(item.uniqueId) : null; if (!d || item.identified === false || isMythical(item)) return "";
+    var c = ((D().affixPools || {}).uniqueCard) || {}; if (c.enabled === false) return "";
+    var at = Object.assign({}, item, { tier: "mythical" });
+    var n = scaled(d, at);
+    return '<div class="unique-sig capstone is-locked dx-cap-locked" data-capstone-locked="1" data-dx-cap="' + esc(item.uniqueId) + '"><span class="unique-sig-lock">' + esc(c.lockedHead || "Capstone \u00b7 locked until Mythical") +
+      '</span> <b class="unique-sig-lockname">' + esc(d.name) + "</b> " + esc(fillText(d.text, n, S(), at)) +
+      (c.lockedHint ? '<span class="unique-sig-lockhint" data-capstone-hint="1">' + esc(c.lockedHint) + "</span>" : "") + "</div>";
+  }
   /* awaken lines for the card: reached stages in full colour, later ones dimmed as a preview */
   function awakenLines(item) {
     var a = item && item.uniqueId ? awDef(item.uniqueId) : null; if (!a || !root.ABAwaken || !ABAwaken.on || !ABAwaken.on()) return "";
@@ -584,6 +626,7 @@
 
   /* Is this resolved effect the unique's own signature (not a runeword signature)? */
   function replaces(item) { return !!(item && item.uniqueId && effDef(item.uniqueId) && item.identified !== false); }
+  function replacesCap(item) { return !!(item && item.uniqueId && capDef(item.uniqueId) && item.identified !== false); }
 
   function wrapEffects() {
     var E = root.ABEffects; if (!E || wrappedFx) return !!E;
@@ -598,15 +641,47 @@
       }
       return r;
     };
+    var rc0 = E.resolvedCapstone;
+    E.resolvedCapstone = function (item) {
+      if (replacesCap(item) && isMythical(item)) {
+        ensureTypes();
+        var d = capDef(item.uniqueId), typ = E.typeDef("dxcap_" + item.uniqueId) || { id: "dxcap_" + item.uniqueId, name: d.name, text: d.text };
+        return { type: typ, nums: scaled(d, item), spec: { type: typ.id, name: d.name }, capstone: true, distinct: true };
+      }
+      return rc0 ? rc0.apply(this, arguments) : null;
+    };
+    var lc0 = E.lockedCapstone;
+    E.lockedCapstone = function (item) {
+      if (replacesCap(item) && !isMythical(item)) {
+        var uc = ((D().affixPools || {}).uniqueCard) || {};
+        if (uc.enabled === false) return null;
+        ensureTypes();
+        var d = capDef(item.uniqueId), typ = E.typeDef("dxcap_" + item.uniqueId) || { id: "dxcap_" + item.uniqueId, name: d.name, text: d.text };
+        var at = Object.assign({}, item, { tier: "mythical" });
+        return { type: typ, nums: scaled(d, at), spec: { type: typ.id, name: d.name }, capstone: true, locked: true, distinct: true };
+      }
+      return lc0 ? lc0.apply(this, arguments) : null;
+    };
     var t0 = E.tooltipHtml;
     E.tooltipHtml = function (item) {
       var html = t0 ? t0.apply(this, arguments) || "" : "";
       try {
         css();
-        if (replaces(item)) {
+        if (replaces(item) || replacesCap(item)) {
           var holder = document.createElement("div"); holder.innerHTML = html;
-          var sig = holder.querySelector(".unique-sig:not(.capstone)");
-          if (sig) sig.outerHTML = effectLine(item); else holder.insertAdjacentHTML("afterbegin", effectLine(item));
+          if (replaces(item)) {
+            var sig = holder.querySelector(".unique-sig:not(.capstone)");
+            if (sig) sig.outerHTML = effectLine(item); else holder.insertAdjacentHTML("afterbegin", effectLine(item));
+          }
+          if (replacesCap(item)) {
+            if (isMythical(item)) {
+              var capEl = holder.querySelector(".unique-sig.capstone:not(.is-locked)");
+              if (capEl) capEl.outerHTML = capstoneLine(item); else holder.insertAdjacentHTML("beforeend", capstoneLine(item));
+            } else {
+              var lockEl = holder.querySelector(".unique-sig.capstone.is-locked");
+              if (lockEl) lockEl.outerHTML = lockedCapstoneLine(item);
+            }
+          }
           html = holder.innerHTML;
         }
         html += awakenLines(item);
@@ -724,6 +799,7 @@
   function replacesStage5(it) { return isDistinctAw(it) && !!awDef(it.uniqueId).s5; }
   root.ABDistinct = { blockLine: blockLine, replacesStage5: replacesStage5,
     install: install, stats: stats, effects: function () { return CFG().effects || {}; }, awakens: function () { return CFG().awaken || {}; },
+    capstones: function () { return CFG().capstones || {}; }, capDef: capDef, wornCapstones: wornCapstones, capstoneLine: capstoneLine, lockedCapstoneLine: lockedCapstoneLine,
     effDef: effDef, awDef: awDef, scaled: scaled, effectLine: effectLine, awakenLines: awakenLines, wornList: wornList, wornAwaken: wornAwaken,
     stageText: stageText, tick: tick, fillText: fillText
   };

@@ -58,9 +58,28 @@
   }
 
   /* ---------- what the hero holds ---------- */
+  /* r332 (Scott t2269u): every grid that can hold a rune or a socketed item: bag, cube, shared stash, and ALL stash tabs
+     (player.stash is only the active tab). */
+  function storageGrids(p) {
+    if (!p) return [];
+    var grids = [], seen = [];
+    function add(g, loc) { if (!g || !Array.isArray(g.items) || seen.indexOf(g) >= 0) return; seen.push(g); grids.push({ grid: g, loc: loc }); }
+    add(p.inventory, "Bag");
+    add(p.stash, "Stash");
+    try { if (root.ABLeData && ABLeData.tabs) (ABLeData.tabs(p) || []).forEach(function (t) { add(t, "Stash"); }); } catch (e) {}
+    if (p.stashTabs && Array.isArray(p.stashTabs.tabs)) p.stashTabs.tabs.forEach(function (t) { add(t, "Stash"); });
+    else if (Array.isArray(p.stashTabs)) p.stashTabs.forEach(function (t) { add(t, "Stash"); });
+    add(p.shared, "Shared stash");
+    if (p.sharedTabs && Array.isArray(p.sharedTabs.tabs)) p.sharedTabs.tabs.forEach(function (t) { add(t, "Shared stash"); });
+    else if (Array.isArray(p.sharedTabs)) p.sharedTabs.forEach(function (t) { add(t, "Shared stash"); });
+    add(p.cube, "Cube");
+    return grids;
+  }
   function bagItems(p) {
     if (!p) return [];
-    return [].concat(p.inventory && p.inventory.items || [], p.stash && p.stash.items || [], p.cube && p.cube.items || []);
+    var out = [];
+    storageGrids(p).forEach(function (g) { out = out.concat(g.grid.items); });
+    return out;
   }
   function allGearLocated(p) {
     var out = [], seen = {};
@@ -73,11 +92,11 @@
     (p.inventory && p.inventory.items || []).forEach(function (it) {
       if (it && !seen[it.uid]) { seen[it.uid] = 1; out.push({ item: it, loc: "Bag" }); }
     });
-    (p.stash && p.stash.items || []).forEach(function (it) {
-      if (it && !seen[it.uid]) { seen[it.uid] = 1; out.push({ item: it, loc: "Stash" }); }
-    });
-    (p.cube && p.cube.items || []).forEach(function (it) {
-      if (it && !seen[it.uid]) { seen[it.uid] = 1; out.push({ item: it, loc: "Cube" }); }
+    storageGrids(p).forEach(function (g) {
+      if (g.loc === "Bag") return;
+      g.grid.items.forEach(function (it) {
+        if (it && !seen[it.uid]) { seen[it.uid] = 1; out.push({ item: it, loc: g.loc }); }
+      });
     });
     return out;
   }
@@ -173,11 +192,22 @@
     if (!spec) return "";
     var typ = ((D().uniqueEffects || {}).types || []).find(function (t) { return t.id === spec.type; }); if (!typ) return spec.name || "";
     var nums = { _type: spec.type, _rw: true }; for (var k in spec) if (k !== "type" && k !== "name") nums[k] = spec[k];
+    /* r332: show the same resolved runeword signature numbers the item card effect line and combat use
+       (percent-of-hit signatures carry _pctMode / pct), so Journal, socket bench and card block agree. */
+    try {
+      if (item && item.runeword && root.ABEffects) {
+        var rr = null;
+        if (ABEffects.resolvedRuneword) rr = ABEffects.resolvedRuneword(item);
+        if (!rr && ABEffects.resolved) { var r0 = ABEffects.resolved(item); if (r0 && r0.runewordSig) rr = r0; }
+        if (rr && rr.nums && rr.type && rr.type.id === spec.type) { for (var rk in rr.nums) nums[rk] = rr.nums[rk]; }
+      }
+    } catch (e) {}
     /* v94b standing socket rule: never apply hidden host multipliers (ABPower.effectMul) to runeword signatures. */
     if (root.ABEffects && ABEffects.shownNums) nums = ABEffects.shownNums(nums, item) || nums;
+    var text = (nums._pctMode && typ.textPct) ? typ.textPct : (typ.text || "");
     if (nums._type === "rw_chain_pulse" && nums.cdText == null) nums.cdText = nums.cdCut ? (" & -" + nums.cdCut + "s CD") : "";
     if (!nums.element) nums.element = "adaptive";
-    return (spec.name || typ.name) + ": " + String(typ.text || "").replace(/\{(\w+)\}(st|nd|rd|th)?/g, function (m, k, suf) { if (nums[k] == null) return ""; if (!suf || !isFinite(Number(nums[k]))) return String(nums[k]) + (suf || ""); var n = Math.abs(Number(nums[k])), a = n % 100, b = a % 10; return String(nums[k]) + ((a >= 11 && a <= 13) ? "th" : b === 1 ? "st" : b === 2 ? "nd" : b === 3 ? "rd" : "th"); });
+    return (spec.name || typ.name) + ": " + String(text || typ.text || "").replace(/\{(\w+)\}(st|nd|rd|th)?/g, function (m, k, suf) { if (nums[k] == null) return ""; if (!suf || !isFinite(Number(nums[k]))) return String(nums[k]) + (suf || ""); var n = Math.abs(Number(nums[k])), a = n % 100, b = a % 10; return String(nums[k]) + ((a >= 11 && a <= 13) ? "th" : b === 1 ? "st" : b === 2 ? "nd" : b === 3 ? "rd" : "th"); });
   }
 
   /* ---------- preview: the word's stats on a base at the hero's level ---------- */
@@ -214,14 +244,13 @@
   }
 
   function pullOneRune(p, runeId) {
-    var bags = [p.inventory, p.stash, p.cube];
+    var bags = storageGrids(p);
     for (var b = 0; b < bags.length; b++) {
-      var g = bags[b];
-      if (!g || !Array.isArray(g.items)) continue;
+      var g = bags[b].grid;
       var idx = g.items.findIndex(function (x) { return x && x.rarity === "rune" && x.runeId === runeId; });
       if (idx >= 0) {
         var it = g.items.splice(idx, 1)[0];
-        return { item: it, from: b === 0 ? "bag" : b === 1 ? "stash" : "cube", grid: g };
+        return { item: it, from: bags[b].loc.toLowerCase(), grid: g };
       }
     }
     var key = "rune:" + runeId;
@@ -289,6 +318,29 @@
     recalc();
     if (it.runeword) onWord(p, it);
     return { ok: true, toast: w.name + "! Socketed into " + (it.name || "item") + ".", kind: "good" };
+  }
+
+  /* r332: one confirmation box used by the list card and the Tracked strip. */
+  function confirmHtml(p, w, sx, src) {
+    var pickUid = st.itemPick[w.id];
+    if (!pickUid || !sx.bases.exact.some(function (x) { return x.uid === pickUid; })) pickUid = sx.bases.exact[0] ? sx.bases.exact[0].uid : null;
+    var pickedEntry = sx.bases.exactLoc.find(function (e) { return e.item.uid === pickUid; }) || sx.bases.exactLoc[0] || null;
+    var cEntry = sx.bases.exactLoc.find(function (e) { return e.item.uid === (st.confirm && st.confirm.uid); }) || pickedEntry;
+    if (!cEntry) return "";
+    var seqNames = w.runes.map(function (id) { return (rune(id) || {}).name || id; }).join(" \u2192 ");
+    var diffCls = w.classId && p && w.classId !== p.classId;
+    var picker = "";
+    if (src === "pinned" && sx.bases.exactLoc.length > 1) {
+      picker = '<select class="rw-itemsel" data-rw-itempick="' + esc(w.id) + '" aria-label="Choose target item">' + sx.bases.exactLoc.map(function (e) {
+        return '<option value="' + esc(e.item.uid) + '"' + (e.item.uid === cEntry.item.uid ? " selected" : "") + ">" + esc(e.item.name) + " (" + esc(e.loc) + ")</option>";
+      }).join("") + "</select>";
+    }
+    return '<div class="rw-confirm" data-rw-confirm="' + esc(w.id) + '" data-rw-confirm-src="' + src + '">' +
+      "<div>Socket <b>" + esc(seqNames) + "</b> in order into <b>" + esc(cEntry.item.name) + "</b> (" + esc(cEntry.loc) + ") to form <b>" + esc(w.name) + "</b>?</div>" +
+      picker +
+      (diffCls ? '<div class="warn">Note: Class runeword for ' + esc(classLabel(w.classId)) + ".</div>" : "") +
+      '<div class="rw-confirm-acts"><button type="button" class="rw-sockbtn" data-rw-act="sock-confirm" data-w="' + esc(w.id) + '" data-uid="' + esc(cEntry.item.uid) + '">Confirm Socket</button>' +
+      '<button type="button" class="rw-reset" data-rw-act="sock-cancel">Cancel</button></div></div>';
   }
 
   /* ---------- codex (Journal tab) ---------- */
@@ -490,8 +542,13 @@
         var bestIt = psx.bases.exact[0];
         h += '<div class="rw-tr-row" data-rw-tracked="' + esc(pid) + '"><span class="rw-tr-nm">\u2605 ' + esc(pw.name) + "</span>" +
           '<span class="rw-tr-pill ' + pill.cls + '">' + esc(pill.text) + "</span>" +
-          (psx.canMake && bestIt ? '<button type="button" class="rw-sockbtn" data-rw-act="sock-start" data-w="' + esc(pid) + '" data-uid="' + esc(bestIt.uid) + '">Socket into ' + esc(bestIt.name) + "</button>" : "") +
+          (psx.canMake && bestIt ? '<button type="button" class="rw-sockbtn" data-rw-act="sock-start" data-src="pinned" data-w="' + esc(pid) + '" data-uid="' + esc(bestIt.uid) + '">Socket into ' + esc(bestIt.name) + "</button>" : "") +
           '<button type="button" class="rw-reset" data-rw-act="pin" data-w="' + esc(pid) + '" title="Unpin">\u00d7</button></div>';
+        /* r332 (Scott t2269u): a Socket into tapped in the Tracked strip confirms right here, not down in the list card. */
+        if (st.confirm && st.confirm.wordId === pid && st.confirm.source === "pinned") {
+          var pHtml = confirmHtml(p, pw, psx, "pinned");
+          if (pHtml) h += '<div class="rw-tr-confirm" data-rw-tr-confirm="' + esc(pid) + '">' + pHtml + "</div>";
+        }
       });
       h += "</div>";
     }
@@ -524,7 +581,7 @@
         pickUid = sx.bases.exact[0] ? sx.bases.exact[0].uid : null;
       }
       var pickedEntry = sx.bases.exactLoc.find(function (e) { return e.item.uid === pickUid; }) || sx.bases.exactLoc[0] || null;
-      var confirming = st.confirm && st.confirm.wordId === w.id;
+      var confirming = st.confirm && st.confirm.wordId === w.id && st.confirm.source !== "pinned";
 
       var card = '<div class="rw-card' + (isPin ? " pin" : "") + (sx.canMake ? " ready" : "") + '" data-rw-word="' + esc(w.id) + '" data-rw-elem="' + esc(el) + '" data-rw-socks="' + w.runes.length + '"' + (w.classId ? ' data-rw-class="' + esc(w.classId) + '"' : "") + ">";
       card += '<div class="rw-top">';
@@ -555,23 +612,12 @@
             return '<option value="' + esc(e.item.uid) + '"' + (e.item.uid === pickedEntry.item.uid ? " selected" : "") + ">" + esc(e.item.name) + " (" + esc(e.loc) + ")</option>";
           }).join("") + "</select>";
         }
-        card += '<button type="button" class="rw-sockbtn" data-rw-act="sock-start" data-w="' + esc(w.id) + '" data-uid="' + esc(pickedEntry.item.uid) + '">Socket into ' + esc(pickedEntry.item.name) + "</button>";
+        card += '<button type="button" class="rw-sockbtn" data-rw-act="sock-start" data-src="card" data-w="' + esc(w.id) + '" data-uid="' + esc(pickedEntry.item.uid) + '">Socket into ' + esc(pickedEntry.item.name) + "</button>";
         card += "</div>";
       }
 
       // Inline quick confirmation box
-      if (confirming) {
-        var cEntry = sx.bases.exactLoc.find(function (e) { return e.item.uid === st.confirm.uid; }) || pickedEntry;
-        if (cEntry) {
-          var seqNames = w.runes.map(function (id) { return (rune(id) || {}).name || id; }).join(" \u2192 ");
-          var diffCls = w.classId && p && w.classId !== p.classId;
-          card += '<div class="rw-confirm" data-rw-confirm="' + esc(w.id) + '">' +
-            "<div>Socket <b>" + esc(seqNames) + "</b> in order into <b>" + esc(cEntry.item.name) + "</b> (" + esc(cEntry.loc) + ") to form <b>" + esc(w.name) + "</b>?</div>" +
-            (diffCls ? '<div class="warn">Note: Class runeword for ' + esc(classLabel(w.classId)) + ".</div>" : "") +
-            '<div class="rw-confirm-acts"><button type="button" class="rw-sockbtn" data-rw-act="sock-confirm" data-w="' + esc(w.id) + '" data-uid="' + esc(cEntry.item.uid) + '">Confirm Socket</button>' +
-            '<button type="button" class="rw-reset" data-rw-act="sock-cancel">Cancel</button></div></div>';
-        }
-      }
+      if (confirming) card += confirmHtml(p, w, sx, "card");
 
       card += "</div>";
       return card;
@@ -797,7 +843,7 @@
       setPin(p, t.getAttribute("data-w"));
       preserveScroll = true;
     } else if (a === "sock-start") {
-      st.confirm = { wordId: t.getAttribute("data-w"), uid: t.getAttribute("data-uid") };
+      st.confirm = { wordId: t.getAttribute("data-w"), uid: t.getAttribute("data-uid"), source: t.getAttribute("data-src") === "pinned" ? "pinned" : "card" };
       preserveScroll = true;
     } else if (a === "sock-cancel") {
       st.confirm = null;
