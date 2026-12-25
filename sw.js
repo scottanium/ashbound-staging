@@ -1,3 +1,4 @@
+// v94i: evening batch stacked on v94h (TTPC-330, 332-339, Dec 24): Reed Caller melee servants get a Rift guard in high tiers, runeword boss-cap note renders as text, runeword flat damage replaced by scaling mods and percent-of-hit signatures, Glass Dirk 3 sockets, Elder 2-socket poison/physical runewords, Tracked-strip Socket into confirms in place, on-hit heal/Focus procs and leech fixed, distinct Mythical capstones for shared-template uniques, 2 poison/DoT Ashen unique rings (Mirecoil Signet, Blightbloom Band), endgame set bonus overhaul, Briar Stalker poison/snare skills aim at the locked or nearest enemy, T100 Rift monster damage curve lowered, class weapons no longer block cheat-death. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94i.
 // v94h: morning batch stacked on v94g (TTPC-313..329, Dec 24): painted socket picker, zone-load/building/ravine/title fixes, playtest fixes, item card scroll never snaps to top, poison DoT on-kill + Ashen Mythical gate + side quest pointer, Drowned Archive connectivity + tougher Mael + early Rare uniques, Briar Stalker dual-wield, 129 runewords with browser/pin tracker/one-tap socket, painted Act 1-4 boss animations & telegraph VFX, painted hired merc Quill, dark oil-painted icons for every unique. New js/ab-mercart.js, assets/bossart/*-{walk1,walk2,windup,swing}.webp, assets/mercart/*.webp and new assets/awaken/*-awake-0.webp precached. SAVE_VERSION 9; testKit on.
 // v94g: hotfix stacked on v94f (TTPC-314: generator real-time cooldown & orb-walk matching Spit, compact top-right Delete x on character select). No new modules. SAVE_VERSION 9; testKit on.
 // v94f: evening batch stacked on v94e (TTPC-303..312: dark oil-painted set icons, distinct unique effects & item-specific Awakens, Dec 23 playtest fixes, Pyre Zombie arm time, per-stat charm reroll, TEST tools). New js/ab-distinct.js, data/distinct-effects.json and assets/seticons/*.webp precached. SAVE_VERSION 9; testKit on.
@@ -444,6 +445,7 @@ self.addEventListener('install', (event) => {
     './js/ab-campaign.js',
     './js/ab-elevation.js',
     './js/ab-elitemods.js',
+    './js/ab-summondef.js',
     './js/ab-fullmap.js',
     './js/ab-grace.js',
     './js/ab-menupages.js',
@@ -454,6 +456,7 @@ self.addEventListener('install', (event) => {
     './js/ab-uniqueart.js',
     './js/ab-worngear.js',
     './data/elite-mods.json',
+    './data/summon-defense.json',
     './js/ab-bossphases.js',
     './js/ab-vibrant.js',
     './data/boss-phases.json',
@@ -590,6 +593,8 @@ self.addEventListener('install', (event) => {
     './assets/awaken/ashen_chorus_aegis-awake-0.webp',
     './assets/awaken/ashen_chorus_twig-awake-0.webp',
     './assets/awaken/ashen_cinder_refrain-awake-0.webp',
+  './assets/awaken/ashen_blightbloom_band-awake-0.webp',
+  './assets/awaken/ashen_mirecoil_signet-awake-0.webp',
     './assets/awaken/ashen_ember_stylus-awake-0.webp',
     './assets/awaken/ashen_emberglass_buckler-awake-0.webp',
     './assets/awaken/ashen_kiln_echo_crown-awake-0.webp',
