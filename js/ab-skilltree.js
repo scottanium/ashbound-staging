@@ -1248,6 +1248,10 @@
     }).replace(/\{titheNow\}/g, () => { /* v92b: Iron Tithe, live shield per cast = shieldPct% of max life */
       const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params || {}; if (!A || !A.sheet || typeof pr.shieldPct !== "number") return "";
       return String(Math.round(A.sheet.life * pr.shieldPct / 100));
+    }).replace(/\{packSenseNow\}/g, () => { /* r343 t2136u: Pack Sense resummon chance at the rank shown = min(cap, base + (rank-1) x perRank) */
+      const pr = d.params || {}, rr = Math.max(1, rank || 1);
+      const v = Math.min(pr.resummonCapPct || 85, (pr.resummonBasePct || 30) + Math.max(0, rr - 1) * (pr.resummonPerRankPct || 1.5));
+      return String(Math.round(v * 10) / 10);
     }).replace(/\{titheCapNow\}/g, () => { /* v92b: Iron Tithe, live shield cap = capPct% of max life */
       const A = root.ASHBOUND && root.ASHBOUND.state, pr = d.params || {}; if (!A || !A.sheet || typeof pr.capPct !== "number") return "";
       return String(Math.round(A.sheet.life * pr.capPct / 100));

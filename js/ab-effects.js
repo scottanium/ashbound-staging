@@ -582,6 +582,9 @@
         out.push(it);
       }
     }
+    /* r342 Stage 5 soul-steal: a worn item fighting at Stage 5 that stole a legacy unique's soul runs that effect from a
+       proxy of the consumed unique (its own scaling). A stolen distinct effect runs in js/ab-distinct.js instead. */
+    if (root.ABSoulSteal && ABSoulSteal.stolenLegacyProxies) try { ABSoulSteal.stolenLegacyProxies(player).forEach(function (x) { out.push(x); }); } catch (e) {}
     return out;
   }
 
@@ -1457,6 +1460,8 @@
     var best = {}, order = [];
     all.forEach(function (e) {
       var id = e.fx.type && e.fx.type.id; if (!id) return;
+      /* r342: a soul-stolen legacy effect is its own effect, so it is not merged with a worn item's effect of the same type */
+      if (e.item && e.item.soulProxy) id = "soul:" + e.item.uniqueId;
       if (!best[id]) { best[id] = e; order.push(id); return; }
       if (fxScore(e.fx) > fxScore(best[id].fx)) best[id] = e;
     });

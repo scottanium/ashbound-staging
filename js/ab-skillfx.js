@@ -71,7 +71,7 @@
     var g = glow[color]; if (g) return g;
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, color); gr.addColorStop(0.35, color); gr.addColorStop(1, "rgba(0,0,0,0)");
+    gr.addColorStop(0, color); gr.addColorStop(0.3, color); gr.addColorStop(0.62, rgbaHex(color, 0.42)); gr.addColorStop(1, rgbaHex(color, 0)); /* r347 feathered falloff */
     x.globalAlpha = 1; x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     glow[color] = c; return c;
   }
@@ -368,6 +368,7 @@
     if ((layer === "g") !== isG) return;
     if (f.k === "bloodplate") { if (titheCovers()) { titheHide.bloodplate++; return; } drawBloodPlate(ctx, f, p); return; } /* v93i */
     var fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3, k = f.k, r = f.r;
+    if (f.id === "garden_of_thorns" && (k === "sigil" || k === "plant") && gardenArtOn()) return; /* r348: thin cast circles replaced by the painted Garden bloom */
     if (k === "slash" || k === "cleave" || k === "thrust") {
       var z = (o.z == null ? 0.45 : o.z) * S;
       gBegin(ctx, f.x, f.y, z); ctx.rotate(f.ang);
@@ -539,6 +540,210 @@
       }
     }
   }
+  /* ---------- r347 (Dec 27, Scott t2082u vibrant palette): painterly skill VFX polish ----------
+     Draw-only. Runs right after each code-drawn shape (shapes swapped for painted atlas art are left alone) and adds
+     layered feathered radial glows, hot cores, soft outer halos, tapered ribbon edges and spark/ember/mist flecks in the
+     shape's own palette. Reads shape position/radius/progress only; never writes game state, radii, damage or timing.
+     Low FX (level 1) keeps the soft glows but drops flecks; shapes-only (level 0) skips the additive glow layers. */
+  var POLISH_FAM = { fire: "fire", kiln: "fire", slag: "fire", anvil: "fire", vigil: "fire", ash: "fire", kilnblue: "fire",
+    bell: "lightning", storm: "lightning", hymn: "lightning", silence: "lightning", ironbell: "lightning", hush: "lightning",
+    venom: "poison", spit: "poison", briar: "poison", miasma: "poison", wire: "poison", seed: "poison", herb: "poison",
+    salt: "cold", brine: "cold", frost: "cold", still: "cold", pace: "cold",
+    tide: "arcane", glass: "arcane", wisp: "arcane", lantern: "arcane" };
+  var polishStats = { shapes: 0, flecks: 0, errors: 0 };
+  function rgbaHex(hex, a) {
+    if (!hex || hex[0] !== "#") return hex;
+    var h = hex.slice(1); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + (Math.round(a * 1000) / 1000) + ")";
+  }
+  function famOfPal(pl) {
+    if (!pl || !D || !D.palettes) return "phys";
+    for (var k in POLISH_FAM) if (D.palettes[k] === pl) return POLISH_FAM[k];
+    return "phys";
+  }
+  function prnd(seed, i) { var v = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); }
+  /* feathered multi-stop radial bloom in the current transform (ground plane or screen) */
+  function bloom(ctx, x, y, rad, pl, alpha, squash) {
+    if (rad <= 0.01 || alpha <= 0.01 || level() < 1) return;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.translate(x, y); if (squash) ctx.scale(1, squash);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad);
+    g.addColorStop(0, rgbaHex(pl.core, 0.85 * alpha));
+    g.addColorStop(0.18, rgbaHex(pl.core, 0.5 * alpha));
+    g.addColorStop(0.42, rgbaHex(pl.glow || pl.main, 0.34 * alpha));
+    g.addColorStop(0.72, rgbaHex(pl.main, 0.13 * alpha));
+    g.addColorStop(1, rgbaHex(pl.edge || pl.main, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  /* soft halo hugging a ring: bright at radius R, feathering inward and outward */
+  function ringHalo(ctx, R, w, pl, alpha) {
+    if (R <= 0.02 || alpha <= 0.01 || level() < 1) return;
+    var r0 = Math.max(0, R - w), r1 = R + w;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    var g = ctx.createRadialGradient(0, 0, r0, 0, 0, r1);
+    var m = (R - r0) / Math.max(1e-4, r1 - r0);
+    g.addColorStop(0, rgbaHex(pl.main, 0));
+    g.addColorStop(Math.max(0.01, m * 0.55), rgbaHex(pl.glow || pl.main, 0.22 * alpha));
+    g.addColorStop(Math.min(0.98, m), rgbaHex(pl.core, 0.55 * alpha));
+    g.addColorStop(Math.min(0.99, m + (1 - m) * 0.45), rgbaHex(pl.main, 0.2 * alpha));
+    g.addColorStop(1, rgbaHex(pl.edge || pl.main, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r1, 0, TAU); ctx.arc(0, 0, r0, 0, TAU, true); ctx.fill();
+    ctx.restore();
+  }
+  /* flecks: family-specific painted motes (embers, arc forks, venom droplets, frost shards, wisps) */
+  function flecks(ctx, f, fam, pl, R, p, n, spread, alpha, upright) {
+    if (level() < 2 || alpha <= 0.02) return;
+    ctx.save();
+    for (var i = 0; i < n; i++) {
+      var a = f.seed + i * 2.399 + prnd(f.seed, i) * 0.8, d = R * (0.25 + spread * prnd(f.seed, i + 20)) * (0.55 + 0.6 * p);
+      var x = Math.cos(a) * d, y = Math.sin(a) * d, sz = R * (0.035 + 0.035 * prnd(f.seed, i + 40));
+      var life = Math.max(0, 1 - p * (0.6 + 0.4 * prnd(f.seed, i + 60)));
+      ctx.globalAlpha = alpha * life;
+      if (fam === "fire") { /* trailing cinders rising */
+        var yy = y - p * R * (0.25 + 0.3 * prnd(f.seed, i + 5));
+        var g = ctx.createRadialGradient(x, yy, 0, x, yy, sz * 2.2);
+        g.addColorStop(0, rgbaHex(pl.core, 0.95)); g.addColorStop(0.4, rgbaHex(pl.main, 0.7)); g.addColorStop(1, rgbaHex(pl.edge, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy, sz * 2.2, 0, TAU); ctx.fill();
+      } else if (fam === "lightning") { /* crackling arc forks */
+        ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = rgbaHex(pl.core, 0.9); ctx.lineWidth = Math.max(0.012, sz * 0.55); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sz * 1.6, y - sz * 1.1); ctx.lineTo(x + sz * 2.2, y + sz * 0.6); ctx.lineTo(x + sz * 3.8, y - sz * 0.4); ctx.stroke();
+        ctx.strokeStyle = rgbaHex(pl.glow || pl.main, 0.45); ctx.lineWidth = Math.max(0.03, sz * 1.6); ctx.stroke();
+        ctx.globalCompositeOperation = "source-over";
+      } else if (fam === "poison") { /* lingering venom droplets with a chartreuse glint */
+        var yd = y + p * R * 0.12;
+        var g2 = ctx.createRadialGradient(x - sz * 0.3, yd - sz * 0.3, 0, x, yd, sz * 1.6);
+        g2.addColorStop(0, rgbaHex(pl.core, 0.95)); g2.addColorStop(0.45, rgbaHex(pl.main, 0.8)); g2.addColorStop(1, rgbaHex(pl.edge, 0.1));
+        ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(x, yd, sz * 1.1, sz * 1.5, 0, 0, TAU); ctx.fill();
+      } else if (fam === "cold") { /* drifting frost shards */
+        ctx.save(); ctx.translate(x, y - p * R * 0.1); ctx.rotate(a + p * 2);
+        var g3 = ctx.createLinearGradient(-sz * 2, 0, sz * 2, 0); g3.addColorStop(0, rgbaHex(pl.main, 0)); g3.addColorStop(0.5, rgbaHex(pl.core, 0.95)); g3.addColorStop(1, rgbaHex(pl.main, 0.2));
+        ctx.fillStyle = g3; ctx.beginPath(); ctx.moveTo(sz * 2.2, 0); ctx.lineTo(0, sz * 0.55); ctx.lineTo(-sz * 2.2, 0); ctx.lineTo(0, -sz * 0.55); ctx.closePath(); ctx.fill(); ctx.restore();
+      } else if (fam === "arcane") { /* soft wisp motes, violet body with lantern-gold heart */
+        var yw = y - p * R * 0.3;
+        var g4 = ctx.createRadialGradient(x, yw, 0, x, yw, sz * 2.6);
+        g4.addColorStop(0, rgbaHex(pl.core, 0.9)); g4.addColorStop(0.35, rgbaHex(pl.main, 0.55)); g4.addColorStop(1, rgbaHex(pl.edge, 0));
+        ctx.fillStyle = g4; ctx.beginPath(); ctx.arc(x, yw, sz * 2.6, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = rgbaHex(pl.spark || pl.core, 0.8); ctx.beginPath(); ctx.arc(x, y, sz, 0, TAU); ctx.fill();
+      }
+      polishStats.flecks++;
+    }
+    ctx.restore();
+  }
+  function polishShape(ctx, f, layer) {
+    var age = now - f.t0; if (age < 0 || !f.o) return;
+    if (f.id === "garden_of_thorns" && (f.k === "sigil" || f.k === "plant") && gardenArtOn()) return; /* r348 */
+    var k = f.k; if (k === "art" || k === "bloodplate") return;
+    var AS = artSkill(f.id); if (AS && AS.replace && AS.replace[k] && !(AS.keep && AS.keep[k])) return;
+    var isG = !!GROUND[k]; if ((layer === "g") !== isG) return;
+    var p = Math.min(1, age / f.dur), o = f.o, pl = f.p; if (!pl) return;
+    var fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3, r = f.r, fam = famOfPal(pl);
+    polishStats.shapes++;
+    if (isG) {
+      gBegin(ctx, f.x, f.y, 0);
+      if (k === "nova" || k === "zapring" || k === "ripple" || k === "shout") {
+        var R = r * ease(p / (o.grow || 0.55));
+        ringHalo(ctx, R, Math.max(0.25, r * 0.28), pl, 0.9 * fade);
+        bloom(ctx, 0, 0, Math.max(0.2, R * 0.55), pl, (k === "ripple" ? 0.35 : 0.5) * fade * (1 - p * 0.5), 0);
+        if (k === "zapring" && fam !== "phys") { /* resonant golden-iron shockwave ring inside the crackle */
+          ctx.save(); ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = fam === "lightning" ? "#ffd878" : pl.core; ctx.lineWidth = 0.035;
+          ctx.beginPath(); ctx.arc(0, 0, Math.max(0.01, R * 0.82), 0, TAU); ctx.stroke(); ctx.restore();
+        }
+        flecks(ctx, f, fam, pl, Math.max(0.4, R), p, fam === "poison" ? 7 : 6, 0.85, 0.85 * fade);
+      } else if (k === "sigil" || k === "glyph" || k === "plant") {
+        var Rs = r * (k === "plant" ? ease(p / 0.3) : ease(p / (o.grow || 0.55)));
+        ringHalo(ctx, Rs, Math.max(0.2, r * 0.22), pl, 0.75 * fade);
+        bloom(ctx, 0, 0, Math.max(0.3, Rs * 0.8), pl, 0.42 * fade, 0);
+        flecks(ctx, f, fam, pl, Math.max(0.4, Rs), p, 6, 0.7, 0.8 * fade);
+      } else if (k === "cloud") { /* toxic mist: layered soft viridian puffs, no flat circles */
+        var Rc = r * ease(p / 0.5);
+        for (var c = 0; c < 6; c++) {
+          var ac = f.seed + c * 1.05, rc = Rc * (0.2 + (c % 3) * 0.2);
+          var px = Math.cos(ac) * rc, py = Math.sin(ac) * rc;
+          var g = ctx.createRadialGradient(px, py, 0, px, py, Rc * 0.62);
+          g.addColorStop(0, rgbaHex(pl.main, 0.34 * fade)); g.addColorStop(0.45, rgbaHex(pl.glow || pl.main, 0.2 * fade)); g.addColorStop(0.8, rgbaHex(pl.edge, 0.12 * fade)); g.addColorStop(1, rgbaHex(pl.edge, 0));
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, Rc * 0.62, 0, TAU); ctx.fill();
+        }
+        bloom(ctx, 0, 0, Rc * 0.5, pl, 0.35 * fade, 0);
+        flecks(ctx, f, "poison", pl, Rc, p, 7, 0.8, 0.85 * fade);
+      } else if (k === "scorch") {
+        bloom(ctx, 0, 0, r * 0.9, pl, 0.45 * (1 - p), 0);
+        flecks(ctx, f, fam, pl, r, p, 5, 0.7, 0.7 * (1 - p));
+      } else if (k === "spin") {
+        ringHalo(ctx, r, Math.max(0.2, r * 0.22), pl, 0.7 * fade);
+        flecks(ctx, f, fam, pl, r, p, 6, 0.9, 0.8 * fade);
+      } else if (k === "fan" || k === "cone") {
+        ctx.rotate(f.ang);
+        bloom(ctx, r * 0.5 * ease(p / 0.4), 0, r * 0.55, pl, 0.4 * fade, 0.6);
+      } else if (k === "streak") {
+        bloom(ctx, 0, 0, r * 0.6 + 0.4, pl, 0.45 * (1 - p), 0.6);
+      }
+      ctx.restore();
+      return;
+    }
+    /* air-layer shapes */
+    var z = (o.z == null ? 0.45 : o.z);
+    if (k === "slash" || k === "cleave" || k === "thrust") {
+      var base = scr(f.x, f.y, z);
+      if (k === "thrust") {
+        var L = r * ease(p / 0.5), tip = scr(f.x + Math.cos(f.ang) * L, f.y + Math.sin(f.ang) * L, z);
+        bloom(ctx, tip.x, tip.y, S * 0.55, pl, 0.6 * fade, 0);
+      } else {
+        var arc = o.arc || 1.2, head = -arc / 2 * (o.sweep || 1) + arc * (o.sweep || 1) * ease(p / 0.42);
+        var hp = scr(f.x + Math.cos(f.ang + head) * r, f.y + Math.sin(f.ang + head) * r, z);
+        bloom(ctx, hp.x, hp.y, S * r * 0.5, pl, 0.6 * fade, 0);
+        bloom(ctx, base.x, base.y, S * r * 0.8, pl, 0.22 * fade, 0);
+      }
+      if (level() === 2) { ctx.save(); ctx.translate(base.x, base.y); flecks(ctx, f, fam, pl, S * r * 0.8, p, 4, 0.8, 0.7 * fade); ctx.restore(); }
+    } else if (k === "dome") {
+      var b2 = scr(f.x, f.y, 0), rs = S * r * ease(p / 0.35);
+      bloom(ctx, b2.x, b2.y - rs * 0.5, rs * 1.05, pl, 0.28 * fade, 0);
+    } else if (k === "pillar") {
+      var b3 = scr(f.x, f.y, 0);
+      bloom(ctx, b3.x, b3.y - S * 0.2, S * r * 1.1, pl, 0.55 * fade, 0.5);
+      if (level() === 2) { ctx.save(); ctx.translate(b3.x, b3.y - S * 0.6); flecks(ctx, f, fam, pl, S * 0.8, p, 5, 0.8, 0.8 * fade); ctx.restore(); }
+    } else if (k === "bolt") {
+      var b4 = scr(f.x, f.y, 0);
+      bloom(ctx, b4.x, b4.y, S * r * 1.2, pl, 0.6 * (1 - p), 0.6);
+    } else if (k === "burst" || k === "flash") {
+      var b5 = scr(f.x, f.y, 0.4);
+      bloom(ctx, b5.x, b5.y, S * r * 1.1, pl, 0.55 * (1 - p), 0);
+      if (level() === 2) { ctx.save(); ctx.translate(b5.x, b5.y); flecks(ctx, f, fam, pl, S * r, p, 4, 0.9, 0.75 * (1 - p)); ctx.restore(); }
+    } else if (k === "swirl" || k === "veil") {
+      var b6 = scr(f.x, f.y, 0.6);
+      bloom(ctx, b6.x, b6.y, S * r * 1.0, pl, 0.3 * fade, 0);
+    }
+  }
+  function polishProjectiles(ctx) {
+    if (level() < 1) return;
+    var ps = ST.projectiles || [];
+    for (var i = 0; i < ps.length; i++) {
+      var b = ps[i]; if (!b.fx || b.owner !== "player" && b.owner !== "ally" && b.owner !== "friend") continue;
+      var def = skillDef(b.fx); if (!def) continue;
+      var pl = pal(def.pal), fam = famOfPal(pl), pr = def.proj || {}, R = Math.max(3, S * (pr.r || 0.12));
+      var sp = G(b.x, b.y), sx = sp.x, sy = sp.y - LIFT;
+      polishStats.projectiles = (polishStats.projectiles || 0) + 1;
+      bloom(ctx, sx, sy, R * 4.2, pl, 0.55, 0);
+      /* hot core glint */
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      var g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 1.1);
+      g.addColorStop(0, rgbaHex("#ffffff", 0.75)); g.addColorStop(0.35, rgbaHex(pl.core, 0.55)); g.addColorStop(1, rgbaHex(pl.core, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, R * 1.1, 0, TAU); ctx.fill(); ctx.restore();
+      if (level() === 2 && b._tr && b._tr.length >= 6) { /* trailing flecks shed along the tapered trail */
+        var tr = b._tr, n = tr.length / 2;
+        for (var j = 1; j < n - 1; j += 2) {
+          var t = j / n, side = ((j + ((b.x * 7) | 0)) % 2 ? 1 : -1), off = R * (0.6 + 0.8 * (1 - t)) * side;
+          var fx = tr[j * 2] + off * 0.4, fy = tr[j * 2 + 1] + off * 0.5 + (fam === "fire" ? -(1 - t) * R * 0.6 : fam === "poison" ? (1 - t) * R * 0.5 : 0);
+          var rr2 = R * (fam === "arcane" ? 0.9 : 0.55) * (0.4 + t * 0.6);
+          var gg = ctx.createRadialGradient(fx, fy, 0, fx, fy, rr2 * 1.8);
+          gg.addColorStop(0, rgbaHex(fam === "arcane" ? pl.core : pl.main, 0.7 * t)); gg.addColorStop(0.5, rgbaHex(pl.glow || pl.main, 0.35 * t)); gg.addColorStop(1, rgbaHex(pl.edge || pl.main, 0));
+          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(fx, fy, rr2 * 1.8, 0, TAU); ctx.fill();
+        }
+      }
+    }
+  }
+
   function linkTargets(to, f) {
     var st = ST, out = [];
     if (to === "friends") { var fr = st.world && st.world.friends || []; for (var i = 0; i < fr.length; i++) if (!fr[i].dead) out.push(fr[i]); }
@@ -1473,6 +1678,124 @@
     }
     ctx.restore();
   }
+  /* ---------- r348 (Dec 27): Garden of Thorns ultimate, painterly VFX (drawing only) ----------
+     The Briar Stalker ultimate used to read as thin green line circles: the dashed aura ring + ticks
+     (auras.garden_of_thorns k "ring"), the cast sigil / plant circles, the cast ring effect pushed by
+     js/ab-tree-stalker.js and the thin circle under each Garden snare (index.html Pd).
+     While the painted texture assets/fx/garden-of-thorns.webp (emerald/viridian bloom baked from the painted
+     ember bloom, painted smoke mist and the painted orchard briar thicket) is loaded, those thin rings are
+     skipped and replaced by: the feathered painted ground bloom, layered drifting toxic mist (painted smoke
+     sprites recoloured viridian), painted briar clumps at each Garden snare, and subtle floating venom motes.
+     Reads buff / trap positions and the aura radius only; never writes game state, radii, damage or timing.
+     If the texture fails to load, the old drawing stays exactly as before. */
+  var GARDEN_IMG = null, GARDEN_OK = false, GARDEN_BR = null, GARDEN_BR_OK = false, gardenMist = null, gardenMote = null;
+  var gardenStats = { ground: 0, snares: 0, motes: 0 };
+  (function loadGardenArt() {
+    try {
+      if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
+      var im = new Image(); im.decoding = "async"; im.onload = function () { GARDEN_OK = true; }; im.src = "assets/fx/garden-of-thorns.webp"; GARDEN_IMG = im;
+      var br = new Image(); br.decoding = "async"; br.onload = function () { GARDEN_BR_OK = true; }; br.src = "assets/zonegfx/orchard/briar.webp"; GARDEN_BR = br;
+    } catch (e) {}
+  })();
+  function gardenArtOn() { return GARDEN_OK && level() > 0; }
+  function tintCanvas(src, sx, sy, sw, sh, stops) {
+    var c = document.createElement("canvas"); c.width = sw; c.height = sh;
+    var x = c.getContext("2d"); x.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+    var id = x.getImageData(0, 0, sw, sh), d = id.data, hi = 1, i, lum = new Float32Array(sw * sh);
+    for (i = 0; i < sw * sh; i++) { lum[i] = (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255; if (d[i * 4 + 3] > 12 && lum[i] > hi) hi = lum[i]; }
+    for (i = 0; i < sw * sh; i++) {
+      var t = Math.min(1, lum[i] / hi), s0 = 0;
+      while (s0 < stops.length - 2 && t > stops[s0 + 1][0]) s0++;
+      var A0 = stops[s0], A1 = stops[s0 + 1], u = Math.max(0, Math.min(1, (t - A0[0]) / Math.max(1e-4, A1[0] - A0[0])));
+      d[i * 4] = A0[1][0] + (A1[1][0] - A0[1][0]) * u; d[i * 4 + 1] = A0[1][1] + (A1[1][1] - A0[1][1]) * u; d[i * 4 + 2] = A0[1][2] + (A1[1][2] - A0[1][2]) * u;
+    }
+    x.putImageData(id, 0, 0); return c;
+  }
+  function gardenMistSprites() {
+    if (gardenMist || !AOK || !A.sprites) return gardenMist;
+    try {
+      var out = [], ks = ["smoke0", "smoke1", "smoke2", "smoke3"];
+      for (var i = 0; i < ks.length; i++) { var rc = A.sprites[ks[i]]; if (rc) out.push(tintCanvas(AIMG, rc[0], rc[1], rc[2], rc[3], [[0, [8, 40, 30]], [0.4, [20, 104, 72]], [0.75, [70, 184, 116]], [1, [184, 246, 190]]])); }
+      var fr = A.sprites.flare; gardenMote = fr ? tintCanvas(AIMG, fr[0], fr[1], fr[2], fr[3], [[0, [20, 90, 40]], [0.5, [110, 230, 90]], [1, [226, 255, 170]]]) : null;
+      gardenMist = out.length ? out : null;
+    } catch (e) { gardenMist = null; }
+    return gardenMist;
+  }
+  function gardenBuff(pl) { var bs = pl.buffs || []; for (var i = 0; i < bs.length; i++) if (bs[i].id === "garden_of_thorns" && bs[i].remaining > 0) return bs[i]; return null; }
+  function gardenGround(ctx, pl) {
+    if (!gardenArtOn()) return;
+    var b = gardenBuff(pl), traps = (ST.world && ST.world.traps) || [], i;
+    if (b) {
+      var a = D.auras && D.auras.garden_of_thorns, R = (a && a.r) || 2.3;
+      if (b._gdT0 == null || b.remaining > (b._gdRem || 0) + 0.3) b._gdT0 = now; b._gdRem = b.remaining; /* draw-only clock; recast restarts fade-in */
+      var age = now - b._gdT0, grow = 1 - Math.pow(1 - Math.min(1, age / 0.45), 3);
+      var fade = Math.min(1, age / 0.25) * Math.min(1, b.remaining / 0.8);
+      var breath = 0.92 + 0.08 * Math.sin(now * 1.7);
+      var ext = R * 1.42 * (0.72 + 0.28 * grow); /* texture rim is feathered; the painted briars sit around the snare ring */
+      gBegin(ctx, pl.x, pl.y, 0);
+      /* feathered emerald ground bloom under everything */
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55 * fade * breath;
+      var gb = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.25);
+      gb.addColorStop(0, "rgba(150,255,150,0.30)"); gb.addColorStop(0.45, "rgba(48,190,96,0.22)"); gb.addColorStop(0.8, "rgba(20,120,70,0.10)"); gb.addColorStop(1, "rgba(10,70,46,0)");
+      ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(0, 0, R * 1.25, 0, TAU); ctx.fill(); ctx.restore();
+      /* painted garden: bloom + briar tendrils + baked mist */
+      ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.95 * fade;
+      ctx.rotate(now * 0.05); ctx.drawImage(GARDEN_IMG, -ext, -ext, ext * 2, ext * 2); ctx.restore();
+      /* layered toxic mist: painted smoke puffs drifting slowly over the garden */
+      var ms = gardenMistSprites();
+      if (ms && level() === 2) {
+        ctx.save(); ctx.globalCompositeOperation = "source-over";
+        for (i = 0; i < 9; i++) {
+          var sp = ms[i % ms.length], an = i * 2.399 + now * (0.10 + 0.03 * (i % 3)) * (i % 2 ? 1 : -1);
+          var dd = R * (0.30 + 0.62 * prnd(3.7, i)) + Math.sin(now * 0.6 + i) * R * 0.05;
+          var mx = Math.cos(an) * dd, my = Math.sin(an) * dd, mw = R * (0.95 + 0.35 * prnd(5.1, i)) * (1 + 0.06 * Math.sin(now * 1.3 + i * 2));
+          var mh = mw * sp.height / sp.width;
+          ctx.globalAlpha = (0.30 + 0.14 * Math.sin(now * 0.9 + i * 1.7)) * fade;
+          ctx.save(); ctx.translate(mx, my); ctx.rotate(an * 0.5 + i); ctx.drawImage(sp, -mw / 2, -mh / 2, mw, mh); ctx.restore();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+      gardenStats.ground++;
+    }
+    /* painted briar clumps where the Garden snares sit (replaces their thin circles) */
+    if (GARDEN_BR_OK) {
+      for (i = 0; i < traps.length; i++) {
+        var t = traps[i]; if (!t || t.skillId !== "garden_of_thorns" || !(t.life > 0)) continue;
+        var cs = 1.15, armed = !(t.arm > 0);
+        gBegin(ctx, t.x, t.y, 0);
+        ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = (armed ? 0.95 : 0.6) * Math.min(1, t.life / 0.5);
+        ctx.rotate(i * 1.3 + t.x * 0.7); ctx.drawImage(GARDEN_BR, -cs / 2, -cs / 2, cs, cs); ctx.restore();
+        if (armed) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(now * 3 + i);
+          var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.55); cg.addColorStop(0, "rgba(190,255,130,0.55)"); cg.addColorStop(1, "rgba(60,190,80,0)");
+          ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 0.55, 0, TAU); ctx.fill(); ctx.restore(); }
+        ctx.restore(); gardenStats.snares++;
+      }
+    }
+  }
+  function gardenAir(ctx, pl) {
+    if (!gardenArtOn() || level() < 2) return;
+    var b = gardenBuff(pl); if (!b) return;
+    var a = D.auras && D.auras.garden_of_thorns, R = (a && a.r) || 2.3;
+    var fade = Math.min(1, b.remaining / 0.8);
+    gardenMistSprites();
+    var mote = gardenMote;
+    ctx.save();
+    for (var i = 0; i < 16; i++) {
+      var cyc = 2.6 + 1.4 * prnd(9.3, i), ph = ((now / cyc) + prnd(2.2, i)) % 1;
+      var an = prnd(4.4, i) * TAU + now * 0.25 * (i % 2 ? 1 : -1), dd = R * (0.2 + 0.95 * prnd(6.6, i));
+      var wx = pl.x + Math.cos(an) * dd, wy = pl.y + Math.sin(an) * dd;
+      var o = scr(wx, wy, 0), sx = o.x + Math.sin(now * 1.1 + i) * S * 0.08, sy = o.y - S * (0.05 + ph * 1.15);
+      var al = Math.sin(ph * Math.PI) * 0.85 * fade, sz = S * (0.10 + 0.10 * prnd(8.8, i));
+      if (al <= 0.02) continue;
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = al;
+      if (mote) ctx.drawImage(mote, sx - sz, sy - sz, sz * 2, sz * 2);
+      else { ctx.fillStyle = "#b8ff80"; ctx.beginPath(); ctx.arc(sx, sy, sz * 0.3, 0, TAU); ctx.fill(); }
+      gardenStats.motes++;
+    }
+    ctx.restore();
+  }
+
   function drawAuras(ctx, layer) {
     if (layer === "g") { try { domeGround(ctx); } catch (e) { errs++; } try { sdGround(ctx); } catch (e) { errs++; } } /* v93r dome ground ellipse under the units */
     if (layer === "a") { try { drawTitheShell(ctx); } catch (e) { errs++; } }
@@ -1503,6 +1826,7 @@
         }
         if (k === "ring" || k === "blood" || k === "calm") {
           var R = a.r === "aura" ? (b.aura && b.aura.radius || 4) : (a.r || 1);
+          if (b.id === "garden_of_thorns" && gardenArtOn()) continue; /* r348: painted Garden bloom replaces the dashed ring + ticks */
           if (k === "ring" && b.id === "vigil" && shieldFxOn() && vigilGround(ctx, b, R, pl)) continue; /* v93r: one faint Vigil ring */
           if (k === "ring" && artGroundAura(ctx, b, R, pulse, pl)) continue; /* v91n painted Vigil ring */
           gBegin(ctx, pl.x, pl.y, 0); ctx.rotate(now * (a.spin || 0.4));
@@ -1799,7 +2123,8 @@
     try {
       frame(st); ensurePool(); CTX = ctx; G = g; S = s; ST = st; basis(g, s, st);
       stepParticles();
-      for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); }
+      for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); try { polishShape(ctx, f, "g"); } catch (ep) { polishStats.errors++; } }
+      drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */
       drawPools(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx ground", e); try { ctx.restore(); } catch (_) {} }
     stats.lastFrameMs = performance.now() - t0;
@@ -1809,9 +2134,9 @@
     var t0 = performance.now();
     try {
       CTX = ctx; G = g; S = s; ST = st; LIFT = lift || 0;
-      for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (f.done) continue; drawShape(ctx, f, "a"); }
+      for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (f.done) continue; drawShape(ctx, f, "a"); try { polishShape(ctx, f, "a"); } catch (ep) { polishStats.errors++; } }
       var k = 0; for (var j = 0; j < FX.length; j++) if (!(FX[j].done || now - FX[j].t0 > FX[j].dur)) FX[k++] = FX[j]; FX.length = k; if (k > maxLive) maxLive = k;
-      drawProjectiles(ctx); drawAuras(ctx, "a"); drawParticles(ctx); drawWindups(ctx, "a");
+      drawProjectiles(ctx); try { polishProjectiles(ctx); } catch (ep) { polishStats.errors++; } drawAuras(ctx, "a"); try { gardenAir(ctx, ST.player); } catch (eg) { errs++; } /* r348 */ drawParticles(ctx); drawWindups(ctx, "a");
       updateRow(st); updateReady(st);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx air", e); try { ctx.restore(); } catch (_) {} }
     stats.lastFrameMs += performance.now() - t0;
@@ -1833,7 +2158,8 @@
     def: skillDef, data: function () { return D; },
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
-    stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites, plateShards: stats.plateShards || 0 }; },
+    stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites, plateShards: stats.plateShards || 0, polish: { shapes: polishStats.shapes, projectiles: polishStats.projectiles || 0, flecks: polishStats.flecks, errors: polishStats.errors } }; }, /* r347 polish counters (read-only) */
+    gardenArtOn: function () { return gardenArtOn(); }, gardenStats: function () { return { ground: gardenStats.ground, snares: gardenStats.snares, motes: gardenStats.motes, loaded: GARDEN_OK, briar: GARDEN_BR_OK }; }, /* r348 */
     hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
     hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
     auraBox: function () { return lastAuraBox; },

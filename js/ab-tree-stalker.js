@@ -40,7 +40,7 @@
     if (!def) return;
     for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n; placeAt(e, def, rank, p.x + Math.cos(a) * (pr.ringRadius || 2.3), p.y + Math.sin(a) * (pr.ringRadius || 2.3)); }
     X.addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8 });
-    e.effects.push({ type: "ring", x: p.x, y: p.y, radius: (pr.ringRadius || 2.3) + 0.4, t: 0.6, max: 0.6, color: "#9dce6a" });
+    e.effects.push({ type: "ring", x: p.x, y: p.y, radius: (pr.ringRadius || 2.3) + 0.4, t: 0.6, max: 0.6, color: "#9dce6a", gardenFx: true }); /* r348 draw-only tag: js/ab-skillfx.js paints the Garden bloom instead of this thin ring */
     H().particles(e, p.x, p.y, "#9dce6a", 18, "poison");
     T.gardenCasts = (T.gardenCasts || 0) + 1;
   }

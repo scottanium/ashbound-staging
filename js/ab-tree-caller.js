@@ -3,7 +3,7 @@
 // v94b additions (Scott t2026u):
 //   - chorus ("Resonance Chime"): pure buff-bot non-attacking spectral support summon + recast-to-sacrifice synergy
 //   - whistle ("Fracture Whistle"): Call Focus generator + 8s Fracture (split into Glass Shards) & Fold (merge into Glass Amalgam)
-//   - pack_sense ("Pack Sense"): % chance to auto-resummon a fallen Glassling/Salt Wisp with a 4s haste surge
+//   - pack_sense ("Pack Sense"): % chance to auto-resummon any fallen non-ultimate core summon with a 4s haste surge
 //   - cold_chorus ("Last Breath"): Death & Sacrifice Overcharge (+dmg, +aps, heal, +5s temporary summon duration extension)
 //   - kill-fed temporary summon timers (+1.5s Shards/Amalgam, +1.0s Chime per kill)
 (function (root) {
@@ -35,6 +35,31 @@
     for (const id of (c && c.skills) || []) { const d = X.skillDef(id); if (d && d.behavior === "summon" && d.params && d.params.minion === minionId) return d; }
     return null;
   }
+  /* r343 (Scott t2136u): Pack Sense covers ALL non-ultimate core summons, read from data instead of a hardcoded
+     Glassling / Salt Wisp list. A core summon is a servant whose minion id is called by a Reed Caller skill with
+     behavior "summon" that is not an ultimate. Glassling (and its Pyre Zombie form), Salt Wisp and Lantern Keeper
+     qualify today, and any future non-ultimate core summon skill qualifies automatically. Ultimate summons (The Mere
+     Giant), hirelings and temporary / proc servants (Glass Shards, Glass Amalgam, Resonance Chime) never qualify. */
+  function packSenseCoreSkillFor(minionId) {
+    if (!minionId) return null;
+    const c = ((root.ASHBOUND_DATA || {}).classes || []).find((x) => x.id === CLS);
+    const ids = new Set((c && c.skills) || []);
+    for (const d of ((root.ASHBOUND_DATA || {}).skills || [])) {
+      if (!d || !ids.has(d.id) || d.behavior !== "summon" || !d.params || d.params.minion !== minionId) continue;
+      if (d.ultimate || d.type === "ultimate") continue;
+      return d;
+    }
+    return null;
+  }
+  function packSenseEligible(f) {
+    if (!f || !f.minionId || f.hireling) return false;
+    if (f._abColossus || f._abUlt || f._abNonCombat || f._abShard || f._abAmalgam || f._abChime || f._abTemp) return false;
+    return !!packSenseCoreSkillFor(f.minionId);
+  }
+  function packSenseChance(rank) {
+    const pr = P("pack_sense");
+    return Math.min(pr.resummonCapPct || 85, (pr.resummonBasePct || 30) + Math.max(0, rank - 1) * (pr.resummonPerRankPct || 1.5));
+  }
   function burstMul(e) { return X.rankOf(e, "endless_chorus") > 0 ? (window.ABUltToggle ? ABUltToggle.val("endless_chorus", "burstMul", P("endless_chorus").burstMul || 2) : (P("endless_chorus").burstMul || 2)) : 1; }
   // A servant breaks: cold burst scaled by its max life (Bond tree damage applies).
   function servantBurst(e, f, pct, radius, why) {
@@ -52,12 +77,11 @@
   }
   // TTPC-309: returns true when They Come Back queued the re-form for this death.
   function maybePackResummon(e, f, endlessQueued) {
-    if (f._abColossus || f._abNonCombat || f._abShard || f._abAmalgam) return;
-    if (!f.minionId || f._abUlt || !summonSkillFor(f.minionId)) return; /* TTPC-293: every non-ultimate core summon (Glassling, Salt Wisp, Lantern Keeper, future ones) */
+    if (!packSenseEligible(f)) return; /* r343 t2136u: every non-ultimate core summon, from data */
     const r = X.rankOf(e, "pack_sense");
     if (r <= 0) return;
     const pr = P("pack_sense");
-    const pct = Math.min(85, (pr.resummonBasePct || 30) + Math.max(0, r - 1) * (pr.resummonPerRankPct || 1.5));
+    const pct = packSenseChance(r);
     if (Math.random() * 100 < pct) {
       if (endlessQueued) {
         /* TTPC-309: one death brings back one servant. While They Come Back already re-forms this servant, a successful
@@ -408,7 +432,8 @@
         }
       }
 
-      for (const f of list) now.set(f.uid, { minionId: f.minionId, maxHp: f.maxHp, x: f.x, y: f.y, _abColossus: !!f._abColossus, _abNonCombat: !!f._abNonCombat, _abShard: !!f._abShard, _abAmalgam: !!f._abAmalgam });
+      for (const f of list) now.set(f.uid, { minionId: f.minionId, maxHp: f.maxHp, x: f.x, y: f.y, _abColossus: !!f._abColossus, _abNonCombat: !!f._abNonCombat, _abShard: !!f._abShard, _abAmalgam: !!f._abAmalgam,
+        _abChime: !!f._abChime, _abUlt: !!f._abUlt, _abTemp: f._abTempT > 0, hireling: !!f.hireling }); /* r343: keep the temporary / ultimate / hireling marks so a dead servant is judged as it was while alive */
       // Servants that died since last frame (not offered/expired on purpose)
       let anyDied = false;
       for (const [uid, f] of seen) {
@@ -480,5 +505,8 @@
     clear() { seen = new Map(); offered.clear(); reform.length = 0; fractureCd = 0; lastKills = -1; chimeAuraTick = 0; }
   });
   T.marksOf = (m) => marks.get(m) || 0;
+  T.packSenseEligible = (f) => packSenseEligible(f); // r343: data-driven Pack Sense rule (tests)
+  T.packSenseCoreSkillFor = (minionId) => packSenseCoreSkillFor(minionId);
+  T.packSenseChance = (rank) => packSenseChance(rank);
   T.resetFractureCd = () => { fractureCd = 0; };
 })(typeof window !== "undefined" ? window : self);

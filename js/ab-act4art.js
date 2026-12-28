@@ -75,11 +75,32 @@
   function isAct4(d) { return !!(d && ACT4[d.id] && d.kind !== "rift"); }
   function isRift(d) { return !!(d && d.kind === "rift"); }
 
+  // r344 (MASTER-LIST NEXT #9a): tier-band palettes from data/zonegfx.json riftTierPalettes. The 5 painted themes still rotate by
+  // tier + floor; the band (last band whose from <= tier) repaints them with its own hue family. Data only; painted art unchanged.
+  var BANDS = null, bandCache = {};
+  try { fetch("data/zonegfx.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var P = j && j.riftTierPalettes; BANDS = P && P.enabled !== false && P.bands && P.bands.length ? P.bands : null; bandCache = {};
+    try { if (BANDS && root.ISO && root.ISO.gw && isRift(root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.world)) root.ISO.gw = null; } catch (_) {}
+  }).catch(function () {}); } catch (_) {}
+  function bandFor(tier) {
+    if (!BANDS) return null;
+    var pick = null; for (var i = 0; i < BANDS.length; i++) if (tier >= (+BANDS[i].from || 1)) pick = BANDS[i];
+    return pick;
+  }
   function riftThemeFor(d) {
     if (!isRift(d)) return null;
     var tier = +(d.riftTier) || 1, lvl = +(d.riftLevel) || 0;
     var idx = ((tier - 1 + lvl) % RIFT.length + RIFT.length) % RIFT.length;
-    return RIFT[idx];
+    var base = RIFT[idx], band = bandFor(tier);
+    var ov = band && band.themes && band.themes[base.id];
+    if (!ov) return base;
+    var key = band.id + "|" + base.id; if (bandCache[key]) return bandCache[key];
+    var th = {}, k; for (k in base) th[k] = base[k]; for (k in ov) if (ov[k] != null) th[k] = ov[k];
+    th.feature = base.feature || base.id;
+    th.band = band.id; th.bandName = band.name || band.id;
+    th.id = band.keepThemeId ? base.id : band.id + "_" + base.id;
+    th.name = (band.name ? band.name + " · " : "") + base.name;
+    bandCache[key] = th; return th;
   }
   function themeById(id) { for (var i = 0; i < RIFT.length; i++) if (RIFT[i].id === id) return RIFT[i]; return null; }
 
@@ -206,7 +227,7 @@
         var th = riftTheme;
         if (h0 < 0.30) crackLine(x, cx + ox - T * 0.3, cy + oy, T * (0.6 + hash(i, j, seed + 3) * 0.7), hash(i, j, seed + 4) * 6.28, th.crack, th.crackHi, Math.max(1, T * 0.035), s);
         if (th.vein && h0 > 0.86) { var vp = crackLine(x, cx + ox, cy + oy - T * 0.2, T * 0.9, hash(i, j, seed + 6) * 6.28, th.vein, null, Math.max(1.2, T * 0.05), s + 3); x.save(); x.globalAlpha = 0.8; crackLine(x, cx + ox, cy + oy - T * 0.2, T * 0.9, hash(i, j, seed + 6) * 6.28, th.veinCore, null, Math.max(0.6, T * 0.02), s + 3); x.restore(); }
-        if (th.id === "crypt") {
+        if ((th.feature || th.id) === "crypt") {
           if (h0 > 0.62 && h0 < 0.78) blob(x, cx + ox, cy + oy, T * 0.42, T * 0.24, th.feat, 0.28, s); // ash drifts
           if (h0 > 0.93) { bone(x, cx + ox, cy + oy, T * 0.36, th.featHi, hash(i, j, seed + 8) * 3.14); }
           if (h0 > 0.80 && h0 < 0.86) { // grave slab
@@ -217,16 +238,16 @@
             x.strokeStyle = "#2a2a2c"; x.lineWidth = 1; x.strokeRect(-T * 0.2, -T * 0.3, T * 0.4, T * 0.6);
             x.restore();
           }
-        } else if (th.id === "mire") {
+        } else if ((th.feature || th.id) === "mire") {
           if (h0 > 0.55 && h0 < 0.74) blob(x, cx + ox, cy + oy, T * 0.46, T * 0.3, th.feat, 0.5, s); // moss mats
           if (h0 > 0.74 && h0 < 0.80) { blob(x, cx + ox, cy + oy, T * 0.36, T * 0.2, "#06120a", 0.55, s); blob(x, cx + ox - T * 0.08, cy + oy - T * 0.04, T * 0.16, T * 0.08, "#3a6a30", 0.35, s + 1); } // stagnant pools
           if (h0 > 0.92) { for (var mI = 0; mI < 4; mI++) { x.fillStyle = mI % 2 ? th.veinCore : th.featHi; x.beginPath(); x.arc(cx + ox + (hash(s, mI, 31) - 0.5) * T * 0.5, cy + oy + (hash(s, mI, 32) - 0.5) * T * 0.4, T * 0.035, 0, 6.29); x.fill(); } }
-        } else if (th.id === "frost") {
+        } else if ((th.feature || th.id) === "frost") {
           if (h0 > 0.58 && h0 < 0.74) { // ice shards
             for (var fI = 0; fI < 3; fI++) shard(x, cx + ox + (hash(s, fI, 41) - 0.5) * T * 0.5, cy + oy + (hash(s, fI, 42) - 0.5) * T * 0.4, T * (0.08 + hash(s, fI, 43) * 0.08), "rgba(150,205,235,0.55)", th.featHi, hash(s, fI, 44) * 6.28);
           }
           if (h0 > 0.80 && h0 < 0.88) blob(x, cx + ox, cy + oy, T * 0.44, T * 0.26, th.feat, 0.18, s); // frost patches
-        } else if (th.id === "blood") {
+        } else if ((th.feature || th.id) === "blood") {
           if (h0 > 0.60 && h0 < 0.72) blob(x, cx + ox, cy + oy, T * 0.4, T * 0.22, "#4a060c", 0.45, s); // dried blood pools
           if (h0 > 0.90) { bone(x, cx + ox, cy + oy, T * 0.34, "#b8a090", hash(i, j, seed + 8) * 3.14); }
           if (h0 > 0.76 && h0 < 0.82) { // kiln-brick inlay strip
@@ -403,6 +424,7 @@
   root.ABAct4Art = {
     bakeGround: bakeGround, post: post, riftTheme: riftThemeFor, isAct4: isAct4,
     themes: function () { return RIFT.map(function (t) { return { id: t.id, name: t.name }; }); },
+    tierBands: function () { return BANDS ? JSON.parse(JSON.stringify(BANDS)) : null; }, band: function (d) { var b = bandFor(+(d && d.riftTier) || 1); return b ? { id: b.id, name: b.name, from: b.from } : null; },
     stats: function () { return Object.assign({}, stats, { wallCache: wallCache.size, atmoCache: atmoCache.size, low: lowFx(), calm: calm() }); },
     hookWalls: hookWalls
   };

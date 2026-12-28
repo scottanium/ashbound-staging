@@ -16,14 +16,17 @@
     cold: { core: "#f4fbff", main: "#7fa6c4", edge: "#16222e", glow: "#6f9fc4", trail: "#5d87a8", spark: "#e8f6ff", smoke: "#9fb8c8", scar: "#b9d6ea", scarRim: "#e6f4ff" },
     lightning: { core: "#f6f0ff", main: "#8fb6c8", edge: "#1c1a2c", glow: "#8a86d8", trail: "#6f86b8", spark: "#e6e0ff", smoke: "#7f8fb0", scar: "#14121e", scarRim: "#a8a4e0" },
     poison: { core: "#d8e86a", main: "#2f6a2a", edge: "#0e1c0c", glow: "#5a8a2a", trail: "#3c6a24", spark: "#c8dc60", smoke: "#4a6a30", scar: "#14200c", scarRim: "#7aa030" },
-    phys: { core: "#f2f4f6", main: "#8a929c", edge: "#14161a", glow: "#a0a8b4", trail: "#4a505a", spark: "#ffc070", smoke: "#3a3a3a", scar: "#0c0806", scarRim: "#c8b898" }
+    phys: { core: "#f2f4f6", main: "#8a929c", edge: "#14161a", glow: "#a0a8b4", trail: "#4a505a", spark: "#ffc070", smoke: "#3a3a3a", scar: "#0c0806", scarRim: "#c8b898" },
+    /* r347: Reed Caller arcane / summon look: lantern-gold core, luminous violet mid, deep violet halo */
+    arcane: { core: "#fff0c8", main: "#a874ff", edge: "#22103e", glow: "#9a66ff", trail: "#7a4ee0", spark: "#ffd98a", smoke: "#b8a0e8", scar: "#1a1030", scarRim: "#c8a0ff" }
   };
+  var ARCANE_PAL = { tide: 1, glass: 1, wisp: 1, lantern: 1, brine: 1 };
   var SKPAL = { fire: "fire", kiln: "fire", slag: "fire", anvil: "fire", vigil: "fire", lantern: "fire",
     frost: "cold", glass: "cold", tide: "cold", brine: "cold", salt: "cold", wisp: "cold",
     storm: "lightning", hymn: "lightning", bell: "lightning", silence: "lightning", hush: "lightning", kilnblue: "lightning",
     venom: "poison", spit: "poison", briar: "poison", miasma: "poison", seed: "poison", herb: "poison", wire: "poison",
     steel: "phys", ironbell: "phys", ash: "phys", blood: "phys", bulwark: "phys", shade: "phys", pace: "phys", still: "phys" };
-  var HEAD = { fire: "ember", cold: "lance", lightning: "orb", poison: "glob", phys: "dart" };
+  var HEAD = { fire: "ember", cold: "lance", lightning: "orb", poison: "glob", phys: "dart", arcane: "wisp" };
 
   var stats = { bakes: 0, frames: 0, projDrawn: 0, legacyDrawn: 0, trails: 0, outlines: 0, casts: 0, flashes: 0, slashes: 0, hits: 0, bursts: 0, scars: 0, scarsDrawn: 0,
     byPal: { fire: 0, cold: 0, lightning: 0, poison: 0, phys: 0 }, castByPal: { fire: 0, cold: 0, lightning: 0, poison: 0, phys: 0 }, hitByPal: { fire: 0, cold: 0, lightning: 0, poison: 0, phys: 0 },
@@ -59,7 +62,7 @@
   function glowStamp(pal) {
     return cached("glow:" + pal, function () {
       var P = PAL[pal], S = 96, c = mk(S, S), x = c.getContext("2d"), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-      g.addColorStop(0, rgba(P.glow, 0.55)); g.addColorStop(0.45, rgba(P.glow, 0.22)); g.addColorStop(1, rgba(P.glow, 0));
+      g.addColorStop(0, rgba(P.core, 0.7)); g.addColorStop(0.2, rgba(P.glow, 0.55)); g.addColorStop(0.5, rgba(P.glow, 0.26)); g.addColorStop(0.8, rgba(P.main, 0.08)); g.addColorStop(1, rgba(P.glow, 0));
       x.fillStyle = g; x.fillRect(0, 0, S, S); return c;
     });
   }
@@ -99,6 +102,14 @@
         x.fillStyle = P.main; x.fill(); outlineStroke(5); x.fillStyle = P.main; x.fill();
         x.beginPath(); x.ellipse(R * 0.35, -R * 0.25, R * 0.62, R * 0.42, -0.3, 0, TAU); x.fillStyle = P.core; x.fill();
         x.fillStyle = rgba("#1a3a12", 0.8); x.beginPath(); x.arc(-R * 0.8, R * 0.35, R * 0.22, 0, TAU); x.fill();
+      } else if (kind === "wisp") { /* r347 arcane wisp: soft violet bloom with a lantern-gold heart and trailing wisps */
+        var gw = x.createRadialGradient(0, 0, 0, 0, 0, R * 2.2); gw.addColorStop(0, rgba(P.main, 0.55)); gw.addColorStop(0.55, rgba(P.glow, 0.28)); gw.addColorStop(1, rgba(P.edge, 0));
+        x.fillStyle = gw; x.beginPath(); x.arc(0, 0, R * 2.2, 0, TAU); x.fill();
+        x.beginPath(); x.moveTo(-R * 0.6, -R * 0.55); x.quadraticCurveTo(-R * 2.0, -R * 0.9, -R * 3.0, -R * 0.25); x.quadraticCurveTo(-R * 1.9, -R * 0.1, -R * 0.6, R * 0.1); x.closePath();
+        var tw = x.createLinearGradient(-R * 3.0, 0, -R * 0.4, 0); tw.addColorStop(0, rgba(P.main, 0)); tw.addColorStop(1, rgba(P.main, 0.7)); x.fillStyle = tw; x.fill();
+        x.beginPath(); x.moveTo(-R * 0.6, R * 0.2); x.quadraticCurveTo(-R * 1.8, R * 0.9, -R * 2.6, R * 0.55); x.quadraticCurveTo(-R * 1.6, R * 0.35, -R * 0.5, R * 0.45); x.closePath(); x.fill();
+        var gb = x.createRadialGradient(-R * 0.1, -R * 0.1, R * 0.05, 0, 0, R * 1.05); gb.addColorStop(0, "#fffdf2"); gb.addColorStop(0.35, P.core); gb.addColorStop(0.75, P.main); gb.addColorStop(1, rgba(P.edge, 0.85));
+        x.fillStyle = gb; x.beginPath(); x.arc(0, 0, R * 1.05, 0, TAU); x.fill();
       } else { /* steel dart / blade: forged iron head with bright edge */
         x.beginPath(); x.moveTo(R * 2.8, 0); x.lineTo(R * 0.2, -R * 0.62); x.lineTo(-R * 1.9, -R * 0.34); x.lineTo(-R * 1.5, 0); x.lineTo(-R * 1.9, R * 0.34); x.lineTo(R * 0.2, R * 0.62); x.closePath();
         x.fillStyle = "#5a616b"; x.fill(); outlineStroke(5); x.fillStyle = "#6a727c"; x.fill();
@@ -111,6 +122,8 @@
   function burstStamp(pal) {
     return cached("burst:" + pal, function () {
       var P = PAL[pal], S = 128, c = mk(S, S), x = c.getContext("2d"); x.translate(S / 2, S / 2);
+      var gh = x.createRadialGradient(0, 0, 0, 0, 0, 60); gh.addColorStop(0, rgba(P.glow, 0.35)); gh.addColorStop(0.5, rgba(P.main, 0.14)); gh.addColorStop(1, rgba(P.glow, 0));
+      x.fillStyle = gh; x.beginPath(); x.arc(0, 0, 60, 0, TAU); x.fill();
       var g = x.createRadialGradient(0, 0, 0, 0, 0, 26); g.addColorStop(0, rgba(P.core, 0.95)); g.addColorStop(0.5, rgba(P.main, 0.55)); g.addColorStop(1, rgba(P.main, 0));
       x.fillStyle = g; x.beginPath(); x.arc(0, 0, 26, 0, TAU); x.fill();
       var n = pal === "cold" ? 7 : pal === "phys" ? 9 : 8;
@@ -201,9 +214,13 @@
   function fleckStamp(pal) {
     return cached("fleck:" + pal, function () {
       var P = PAL[pal], c = mk(12, 12), x = c.getContext("2d"); x.translate(6, 6);
-      if (pal === "cold") { x.fillStyle = P.core; x.beginPath(); x.moveTo(5, 0); x.lineTo(0, 2); x.lineTo(-5, 0); x.lineTo(0, -2); x.closePath(); x.fill(); }
-      else if (pal === "poison") { x.fillStyle = rgba(P.smoke, 0.9); x.beginPath(); x.arc(0, 0, 3.2, 0, TAU); x.fill(); x.fillStyle = rgba(P.core, 0.8); x.beginPath(); x.arc(-0.8, -0.8, 1.3, 0, TAU); x.fill(); }
-      else { x.fillStyle = pal === "phys" ? P.spark : pal === "lightning" ? P.core : P.spark; x.fillRect(-1.5, -1.5, 3, 3); }
+      if (pal === "cold" || pal === "arcane") { var cg = x.createLinearGradient(-5, 0, 5, 0); cg.addColorStop(0, rgba(P.main, 0.1)); cg.addColorStop(0.5, P.core); cg.addColorStop(1, rgba(P.main, 0.3));
+        x.fillStyle = cg; x.beginPath(); x.moveTo(5.5, 0); x.lineTo(0, 2); x.lineTo(-5.5, 0); x.lineTo(0, -2); x.closePath(); x.fill(); }
+      else if (pal === "poison") { var pg = x.createRadialGradient(-0.8, -0.8, 0, 0, 0, 4); pg.addColorStop(0, P.core); pg.addColorStop(0.45, P.main); pg.addColorStop(1, rgba(P.edge, 0));
+        x.fillStyle = pg; x.beginPath(); x.arc(0, 0, 4, 0, TAU); x.fill(); }
+      else { var fc = pal === "phys" ? P.spark : pal === "lightning" ? P.core : P.spark;
+        var fg = x.createRadialGradient(0, 0, 0, 0, 0, 5.5); fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.3, fc); fg.addColorStop(1, rgba(pal === "lightning" ? P.glow : fc, 0));
+        x.fillStyle = fg; x.beginPath(); x.arc(0, 0, 5.5, 0, TAU); x.fill(); }
       return c;
     });
   }
@@ -242,6 +259,11 @@
     if (Math.abs(r - g) < 30 && Math.abs(g - b) < 30) return "phys";
     return "fire";
   }
+  /* r347: Reed Caller skills (except frost / ice) read as arcane violet-gold instead of borrowing the cold palette */
+  function arcaneSkill(id) {
+    try { var d = SKILLFX_DATA && SKILLFX_DATA.skills && SKILLFX_DATA.skills[id]; return !!(d && d.cls === "reed_caller" && ARCANE_PAL[d.pal]); } catch (e) { return false; }
+  }
+  function lookPal(b, pal) { return pal === "cold" && b && b.fx && arcaneSkill(b.fx) ? "arcane" : pal; }
   function projPal(b) {
     var p = null;
     if (b.fx) p = palOfSkill(b.fx);
@@ -323,10 +345,10 @@
       var b = ps[i]; if (!b || !TR) continue;
       var rec = TR.get(b);
       if (!rec) {
-        rec = { pts: [], pal: projPal(b), born: t }; TR.set(b, rec);
+        rec = { pts: [], pal: projPal(b), born: t }; rec.look = lookPal(b, rec.pal); TR.set(b, rec);
         if (b.owner === "player" && Math.hypot(b.x - pl.x, b.y - pl.y) < 1.8) {
           var face = Math.atan2(b.vy || 0, b.vx || 1);
-          addFlash(pl.x + Math.cos(face) * 0.55, pl.y + Math.sin(face) * 0.55, rec.pal, face, 1, t, "cast"); stats.casts++; stats.castByPal[rec.pal]++;
+          addFlash(pl.x + Math.cos(face) * 0.55, pl.y + Math.sin(face) * 0.55, rec.look || rec.pal, face, 1, t, "cast"); stats.casts++; stats.castByPal[rec.pal]++;
         }
       }
       var P = rec.pts, n = P.length;
@@ -358,7 +380,7 @@
 
   /* ---------- drawing ---------- */
   function drawTrailAndOutline(ctx, g, s, b, rec, L, headToo, stampKind) {
-    var P = rec.pts, n = P.length / 2, pal = rec.pal, PP = PAL[pal], low = lowFx();
+    var P = rec.pts, n = P.length / 2, pal = rec.look || rec.pal, PP = PAL[pal] || PAL[rec.pal], low = lowFx();
     var hp = g(b.x, b.y), hx = hp.x, hy = hp.y - L;
     var R = Math.max(3.5, s * (b.radius ? Math.min(0.2, b.radius * 0.75) : 0.12));
     if (n >= 2) {
@@ -409,7 +431,7 @@
     return { hx: hx, hy: hy, R: R };
   }
   function drawHead(ctx, g, s, b, rec, pos) {
-    var pal = rec.pal, kind = HEAD[pal], st = headStamp(pal, kind), ang = screenAng(g, b);
+    var pal = rec.look || rec.pal, kind = HEAD[pal] || HEAD[rec.pal], st = headStamp(pal, kind), ang = screenAng(g, b);
     var R = pos.R * 1.15, sc = R / st.__unit, low = lowFx();
     if (!low) { var gl = glowStamp(pal); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; ctx.drawImage(gl, pos.hx - R * 3, pos.hy - R * 3, R * 6, R * 6); ctx.restore(); }
     ctx.save(); ctx.translate(pos.hx, pos.hy); ctx.rotate(ang); ctx.scale(sc, sc);
@@ -448,10 +470,10 @@
       for (i = 0; i < ps.length; i++) {
         b = ps[i]; if (!b || !skillFxOwns(b)) continue;
         var rec = TR && TR.get(b); if (!rec) continue;
-        rec.pal = rec.pal || projPal(b);
+        rec.pal = rec.pal || projPal(b); rec.look = lookPal(b, rec.pal);
         var pos = drawTrailAndOutline(ctx, g, s, b, rec, L, false, isArt(b) ? "skip" : null);
         if (!isArt(b)) {
-          var pal = rec.pal, stp = headStamp(pal, HEAD[pal]), ang = screenAng(g, b), R = pos.R * 1.05, sc = R / stp.__unit;
+          var pal = rec.look || rec.pal, stp = headStamp(pal, HEAD[pal] || HEAD[rec.pal]), ang = screenAng(g, b), R = pos.R * 1.05, sc = R / stp.__unit;
           ctx.save(); ctx.translate(pos.hx, pos.hy); ctx.rotate(ang); ctx.scale(sc, sc); ctx.globalAlpha = 0.92; ctx.drawImage(stp, -stp.__ax, -stp.__ay); ctx.restore();
         }
         stats.projDrawn++; stats.byPal[rec.pal]++;

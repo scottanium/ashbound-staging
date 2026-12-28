@@ -13,7 +13,7 @@
   function hueOf(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0;
     var h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; return h < 0 ? h + 360 : h; }
   function act4Id(d) { return !!(d && d.kind !== "rift" && { ashgate: 1, pale_steps: 1, quiet_fields: 1, ember_tombs: 1, stair_of_names: 1, first_kiln: 1 }[d.id]); }
-  function riftThemeId(d) { if (d._a4Theme) return d._a4Theme; try { return root.ABAct4Art && root.ABAct4Art.riftTheme ? (root.ABAct4Art.riftTheme(d) || {}).id : null; } catch (_) { return null; } }
+  function riftThemeId(d) { try { if (d._a4Theme && root.ABAct4Art && root.ABAct4Art.riftTheme) { var t4 = root.ABAct4Art.riftTheme(d); if (t4 && t4.feature) return t4.feature; } } catch (_) {} if (d._a4Theme) return d._a4Theme; try { var th = root.ABAct4Art && root.ABAct4Art.riftTheme ? root.ABAct4Art.riftTheme(d) : null; return th ? (th.feature || th.id) : null; } /* r344: tier-band ids map back to their painted theme */ catch (_) { return null; } }
   function pick(d) {
     if (!V || V.enabled === false || !d) return null;
     var sets = {}, zid;

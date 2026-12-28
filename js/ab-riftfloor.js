@@ -1,6 +1,6 @@
 /* v93o (Scott: rifts had too much dead space): open up rift floors. Data: data/riftfloor.json (loaded by js/ab-data.js).
    index.html Hs (the rift builder) calls ABRiftFloor.open(world, tileKinds, seed) right after the floor is built and before the
-   boss is placed. Only trees and rocks inside the outer wall are cleared (never walls, lava, the exit). Own dice, so monster
+   boss is placed. r345: plus (4) lane widening to minLane and (5) thinning of 1-2 tile clutter. Only trees and rocks inside the outer wall are cleared (never walls, lava, the exit). Own dice, so monster
    rolls and the boss spot are unchanged. Returns {before, after, cleared, chokes} and keeps it on world.floorOpen. */
 (function (root) {
   "use strict";
@@ -73,7 +73,63 @@
         for (var m = 0; m < lim && b > target; m++) clear(cand[m].k % W, (cand[m].k / W) | 0);
       }
     }
-    var out = { before: s0.b / n, after: b / n, cleared: cleared, chokes: chokes };
+    /* r345 (4) widen lanes: a walkable tile whose open run across one axis is 2 tiles or less (a 2-wide lane, or a lane
+       squeezed between a clump and the outer wall) gets the soft blocker just past one end of that run cleared, until the
+       lane is minLane tiles wide. Only trees / rocks go; walls, lava and the exit stay. Runs after the target pass. */
+    var widened = 0, minLane = c.minLane == null ? 3 : c.minLane | 0;
+    if (minLane >= 3) {
+      for (var lp = 0; lp < (c.lanePasses || 4); lp++) {
+        var lhit = 0, open2 = [];
+        for (var y4 = 1; y4 < H - 1; y4++) for (var x4 = 1; x4 < W - 1; x4++) if (!blk(T[y4 * W + x4])) open2.push(y4 * W + x4);
+        shuffle(open2, r);
+        for (var li = 0; li < open2.length; li++) {
+          var lx = open2[li] % W, ly = (open2[li] / W) | 0;
+          if (blk(T[ly * W + lx])) continue;
+          var axes = [[1, 0], [0, 1]];
+          for (var ax = 0; ax < 2; ax++) {
+            var dx = axes[ax][0], dy = axes[ax][1];
+            var a1 = 0; while (!blk(at(lx - dx * (a1 + 1), ly - dy * (a1 + 1))) && a1 < minLane + 1) a1++;
+            var a2 = 0; while (!blk(at(lx + dx * (a2 + 1), ly + dy * (a2 + 1))) && a2 < minLane + 1) a2++;
+            var run = a1 + a2 + 1;
+            if (run >= minLane || run < 2) continue;
+            /* skip open rooms: the lane must run along the other axis */
+            var o1 = 0; while (!blk(at(lx - dy * (o1 + 1), ly - dx * (o1 + 1))) && o1 < 3) o1++;
+            var o2 = 0; while (!blk(at(lx + dy * (o2 + 1), ly + dx * (o2 + 1))) && o2 < 3) o2++;
+            if (o1 + o2 + 1 < 3) continue;
+            var ends = [[lx - dx * (a1 + 1), ly - dy * (a1 + 1)], [lx + dx * (a2 + 1), ly + dy * (a2 + 1)]];
+            if (r() < 0.5) ends.reverse();
+            for (var ei = 0; ei < 2; ei++) {
+              var ex = ends[ei][0], ey = ends[ei][1];
+              if (inside(ex, ey) && soft(T[ey * W + ex]) && clear(ex, ey)) { lhit++; widened++; break; }
+            }
+          }
+        }
+        if (!lhit) break;
+      }
+    }
+    /* r345 (5) thin leftover clumps: isolated single trees / rocks and 2-tile pairs in open floor are clutter that snags
+       movement; clumps of 3+ painted obstacles stay for looks. */
+    var thinned = 0;
+    if (c.thinSmall) {
+      var seenS = new Uint8Array(W * H), maxSmall = c.thinSmallMax == null ? 2 : c.thinSmallMax | 0;
+      for (var y5 = 1; y5 < H - 1; y5++) for (var x5 = 1; x5 < W - 1; x5++) {
+        var k5 = y5 * W + x5;
+        if (seenS[k5] || !soft(T[k5])) continue;
+        var comp = [k5], st5 = [k5]; seenS[k5] = 1;
+        while (st5.length) {
+          var q5 = st5.pop(), qx = q5 % W, qy = (q5 / W) | 0;
+          for (var ny = -1; ny <= 1; ny++) for (var nx = -1; nx <= 1; nx++) {
+            if (!nx && !ny) continue;
+            var ax5 = qx + nx, ay5 = qy + ny;
+            if (!inside(ax5, ay5)) continue;
+            var kk = ay5 * W + ax5;
+            if (!seenS[kk] && soft(T[kk])) { seenS[kk] = 1; comp.push(kk); st5.push(kk); }
+          }
+        }
+        if (comp.length <= maxSmall) for (var ci = 0; ci < comp.length; ci++) if (clear(comp[ci] % W, (comp[ci] / W) | 0)) thinned++;
+      }
+    }
+    var out = { before: s0.b / n, after: b / n, cleared: cleared, chokes: chokes, widened: widened, thinned: thinned };
     w.floorOpen = out;
     return out;
   }

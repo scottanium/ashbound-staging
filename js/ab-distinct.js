@@ -193,6 +193,9 @@
       if (root.ABWear && ABWear.active && !ABWear.active(it)) return;
       out.push({ item: it, id: it.uniqueId, d: d, n: scaled(d, it) });
     });
+    /* r342 Stage 5 soul-steal: a worn item fighting at Stage 5 that stole a distinct unique's soul runs that effect,
+       scaled from the consumed unique's own snapshot (its real numbers). */
+    if (root.ABSoulSteal && ABSoulSteal.stolenDistinct) try { ABSoulSteal.stolenDistinct(p).forEach(function (x) { out.push(x); }); } catch (e) { stats.err = (stats.err || 0) + 1; }
     return out;
   }
   function wornCapstones(p) {
@@ -225,6 +228,7 @@
       var st = stageOf(it); if (st < 1) return;
       ["s1", "s2", "s3", "s5"].forEach(function (k, i) {
         var need = [1, 2, 3, 5][i];
+        if (need === 5 && it.awaken && it.awaken.soul && it.awaken.soul.id) return; /* r342: a soul-stolen Stage 5 replaces the item's own Stage 5 */
         if (a[k] && st >= need) out.push({ item: it, id: it.uniqueId, stage: need, d: a[k], n: scaled(a[k], it, 1) });
       });
     });
@@ -298,6 +302,8 @@
     wornCapstones(p).forEach(function (w) { var before = pct; one(w.n, w.id, "cap"); if (pct > before) logCapFire(w, "cap"); });
     wornAwaken(p).forEach(function (w) { one(w.n, w.id, "s" + w.stage); });
     pct += stackBonus(s);
+    pct += spectrumBonus(s, a);
+    pct += answerBonus(s);
     return pct;
   }
   function wrapPre() {
@@ -496,6 +502,202 @@
     red = Math.min(100, red);
     if (red > 0) p.hp = Math.min(maxLife(s), (p.hp || 0) + amt * red / 100);
   }
+
+  /* ---------- r346 TTPC-131: six new endgame Ashen slot uniques, each with its own mechanic ----------
+     alt_elem      (Rimewake Circlet): skill hits alternate a cold wake (chill) and a lightning wake (Focus).
+     servant_strike(Lantern Vigil): hits landed by your servants make the lantern answer around that foe, with a ward.
+     store_hurt    (Bellowplate): damage you take is stored (capped) and released by your next hit.
+     seep          (Blightcarapace): hits on poisoned foes add seeps; at {stacks} seeps the rot bursts.
+     flask_dodge   (Flaskroad Girdle): after a flask, your next dodge bursts around you and quickens you.
+     skill_cycle   (Prism Cadence): skill hits cycle fire, cold, lightning; every {every}th releases that element.
+     Capstones: crit_split, servant_hurt, hurt_answer, poison_kill, dodge_reward, spectrum.
+     All pct values scale like the other distinct effects; damage is pct of the real pre-crit hit or of your weapon hit. */
+  var NEW_MECH = { alt_elem: 1, servant_strike: 1, store_hurt: 1, seep: 1, flask_dodge: 1, skill_cycle: 1,
+    crit_split: 1, servant_hurt: 1, hurt_answer: 1, poison_kill: 1, dodge_reward: 1, spectrum: 1 };
+  var CYCLE = ["fire", "cold", "light"];
+  function poisoned(t) {
+    if (!t) return false;
+    try { if (root.ABPoison && ABPoison.stacks && ABPoison.stacks(t) > 0) return true; } catch (e) {}
+    return !!(t.poison && t.poison.t > 0);
+  }
+  function wornAll(p) {
+    return wornList(p).map(function (w) { w.key = "fx"; return w; })
+      .concat(wornCapstones(p).map(function (w) { w.key = "cap"; return w; }))
+      .concat(wornAwaken(p).map(function (w) { w.key = "s" + w.stage; return w; }));
+  }
+  function newRun(w, kind, ev, s) {
+    var n = w.n, d = w.d, p = s.player, m = mem(p), t = ev.target, tm = now(s), id = w.id + ":" + w.key, name = d.name || "Awaken";
+    var M = n.mech, base;
+    if (kind === "hit") {
+      var servantHit = ev.source === "player" && !!ev.minion;
+      var ownHit = ev.source === "player" && !ev.minion;
+      if (M === "servant_strike") {
+        if (!servantHit || !t) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        deal(s, t, n.element || "fire", base, name);
+        if (n.radius) splashAround(s, t, n.radius, n.element || "fire", base, name);
+        rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (!ownHit || !t) return;
+      if (M === "alt_elem") {
+        if (n.cond && !condOk(n.cond, s, p, t, ev, ev, Object.assign({}, n, { _id: id }), m)) return;
+        var k = m[id + "alt"] || 0; m[id + "alt"] = k + 1;
+        var el = (k % 2 === 0) ? (n.elemA || "cold") : (n.elemB || "light");
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, el, base, name);
+        if (el === "cold" && n.chill) chill(t, n.chill);
+        if (el !== "cold" && n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+        flash(s, t.x, t.y, el === "cold" ? "#7fd8ff" : "#c9a6ff", 1.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "store_hurt") {
+        var st = m[id + "store"] || 0; if (!(st > 0)) return;
+        m[id + "store"] = 0;
+        base = st * (n.pct || 100) / 100;
+        deal(s, t, n.element || "phys", base, name);
+        if (n.radius) splashAround(s, t, n.radius, n.element || "phys", base, name);
+        flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "seep") {
+        if (!poisoned(t)) return;
+        t._dxStacks = t._dxStacks || {};
+        var c = (t._dxStacks[id] || 0) + 1;
+        if (c >= (n.stacks || 4)) {
+          t._dxStacks[id] = 0;
+          base = hitBase(ev, s) * (n.pct || 0) / 100;
+          deal(s, t, "poison", base, name);
+          if (n.radius) splashAround(s, t, n.radius, "poison", base, name);
+          rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        } else t._dxStacks[id] = c;
+        return;
+      }
+      if (M === "hurt_answer") {
+        if (!(m[id + "ans"] > tm)) return;
+        m[id + "ans"] = 0;
+        if (n.ias && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { ias: n.ias });
+        bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "skill_cycle") {
+        if (!isSkill(ev)) return;
+        var every = n.every || 3;
+        var ci = m[id + "cyc"] || 0; m[id + "cyc"] = ci + 1;
+        if ((ci + 1) % every !== 0) return;
+        var cel = CYCLE[(Math.floor(ci / every)) % 3];
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, cel, base, name);
+        if (n.radius) splashAround(s, t, n.radius, cel, base, name);
+        if (cel === "cold" && n.chill) { chill(t, n.chill); if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { chill(q, n.chill); }); }
+        flash(s, t.x, t.y, cel === "fire" ? "#ff7a3d" : cel === "cold" ? "#7fd8ff" : "#c9a6ff", n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "spectrum") {
+        if (!isSkill(ev)) return;
+        if (m[id + "ready"]) {
+          m[id + "ready"] = 0;
+          if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+          bump(id + ":spend");
+        }
+        var sc = (m[id + "n"] || 0) + 1;
+        if (sc >= (n.every || 3)) { sc = 0; m[id + "ready"] = 1; bump(id); if (w.key === "cap") logCapFire(w, "cap"); }
+        m[id + "n"] = sc;
+        return;
+      }
+      if (M === "crit_split") {
+        if (!ev.crit) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "cold", base / 2, name); deal(s, t, "light", base / 2, name);
+        if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { deal(s, q, "cold", base / 2, name); deal(s, q, "light", base / 2, name); if (n.chill) chill(q, n.chill); });
+        if (n.chill) chill(t, n.chill);
+        flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      return;
+    }
+    if (kind === "hurt") {
+      if (M === "store_hurt") {
+        var cap = maxLife(s) * (n.maxPct || 20) / 100;
+        m[id + "store"] = Math.min(cap, (m[id + "store"] || 0) + (ev.amount || 0));
+        bump(id + ":stored"); return;
+      }
+      if (M === "servant_hurt") {
+        if (servants(s).length < (n.count || 1)) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || n.wardPct * 3) / 100);
+        if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+        bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "hurt_answer") { m[id + "ans"] = tm + (n.window || 3); bump(id + ":armed"); return; }
+      return;
+    }
+    if (kind === "kill") {
+      if (M === "poison_kill") {
+        if (!t || t === p || t.friendly || !poisoned(t)) return;
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        splashAround(s, t, n.radius || 2.5, "poison", base, name);
+        rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+      }
+      return;
+    }
+  }
+  function onNewEvent(kind, ev) {
+    var s = ev && ev.state; if (!s || !s.player || !on()) return;
+    if (PROC[ev.kind] && !(kind === "kill" && ev.kind === "dot")) return;
+    try {
+      wornAll(s.player).forEach(function (w) { if (NEW_MECH[w.n.mech]) newRun(w, kind, ev, s); });
+    } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
+  }
+  /* spectrum: the skill hit after every {every}th skill hit deals +pct% */
+  function spectrumBonus(s, a) {
+    var p = s.player, m = mem(p), pct = 0;
+    if (!isSkill(a)) return 0;
+    wornAll(p).forEach(function (w) {
+      if (w.n.mech !== "spectrum") return;
+      var id = w.id + ":" + w.key;
+      if (m[id + "ready"]) { pct += w.n.pct || 0; bump(id + ":bonus"); }
+    });
+    return pct;
+  }
+  /* hurt_answer: the next hit inside the window deals +pct% */
+  function answerBonus(s) {
+    var p = s.player, m = mem(p), tm = now(s), pct = 0;
+    wornAll(p).forEach(function (w) {
+      if (w.n.mech !== "hurt_answer") return;
+      var id = w.id + ":" + w.key;
+      if (m[id + "ans"] > tm) { pct += w.n.pct || 0; bump(id + ":bonus"); }
+    });
+    return pct;
+  }
+  /* dodge-triggered mechanics, polled from the tick (dodge start = rising edge of ABCombat.dodgeState().active) */
+  function dodgeTickNew(s) {
+    var p = s.player, m = mem(p), tm = now(s);
+    if (!m.dxDodge) return; m.dxDodge = 0; /* set by the ABCombat.dodge wrap when a roll really starts */
+    wornAll(p).forEach(function (w) {
+      var n = w.n, id = w.id + ":" + w.key, name = w.d.name || "Awaken";
+      if (n.mech === "flask_dodge") {
+        if (!(m.flaskUntil > tm)) return;
+        m.flaskUntil = 0;
+        var base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        /* The roll has already carried the hero away by the next tick, so the burst covers both where the dodge began and where it landed. */
+        var seen = [], ox = m.dxDodgeX == null ? p.x : m.dxDodgeX, oy = m.dxDodgeY == null ? p.y : m.dxDodgeY;
+        near(s, ox, oy, n.radius || 2.5, null).concat(near(s, p.x, p.y, n.radius || 2.5, null)).forEach(function (q) { if (seen.indexOf(q) < 0) seen.push(q); });
+        seen.forEach(function (q) { deal(s, q, n.element || "phys", base, name); });
+        if (n.move && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { frw: n.move });
+        flash(s, p.x, p.y, w.d.flash, n.radius || 2.5); bump(id);
+      } else if (n.mech === "dodge_reward") {
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+        if (n.cdCut) shave(p, n.cdCut);
+        if (n.move && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { frw: n.move });
+        bump(id); if (w.key === "cap") logCapFire(w, "cap");
+      }
+    });
+  }
   function onEvent(kind, ev) {
     var s = ev && ev.state; if (!s || !s.player || !on()) return;
     if (PROC[ev.kind] && !(kind === "kill" && ev.kind === "dot")) {
@@ -544,6 +746,7 @@
         rider(s, { healPct: n.healPct, manaPct: n.manaPct, cdCut: n.cdCut, wardPct: n.wardPct, dur: n.dur, maxPct: n.maxPct }, null, id, w.d.name);
         flash(s, p.x, p.y, w.d.flash, n.radius || 4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
       });
+      dodgeTickNew(s); /* r346 */
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
   }
 
@@ -742,7 +945,8 @@
       var notes = [];
       if (heldBack > 0) { var lb = ((((D().power || {}).awaken || {}).suppress || {}).leashBonusPerStageSuppressed) || {}, lm = {}; for (var q in lb) lm[q] = lb[q] * heldBack; if (Object.keys(lm).length) { extra.push({ name: "", mods: lm, pre: true }); notes.push("held back " + heldBack); } }
       var a5 = awDef(e.uniqueId).s5;
-      var mim = s >= 5 && a5 ? "Awaken 5 \u00b7 " + (a5.name ? a5.name + " \u2014 " : "") + fillText(a5.text, scaled(a5, e, a5.mech && a5.mech !== "mods" ? 1 : 0), S(), e) : "";
+      /* r346: Stage 5 is already printed once in the item's own Awaken list (.dx-aw), so the fold line stays blank instead of repeating it above the unique effect (r342 soul-steal already blanks it for distinct items). */
+      var mim = "";
       return { mimic: mim, affixes: (e.affixes || []).map(function (x) { return x; }), fixed: e.fixedMods ? { name: "", mods: e.fixedMods, _u: e } : null, extra: extra, note: notes.length ? "Awake bonus included: " + notes.join(", ") : "" };
     };
     /* TTPC-308: the generic Stage 3 "signature 50% stronger" ladder step is replaced by the item's own Stage 3 */
@@ -763,12 +967,24 @@
     wrappedAw = true; return true;
   }
 
-  function install() { wrapEffects(); wrapAwaken(); wrapPre(); bind(); wrapFlasks(); }
+  var dodgeWrapped = false;
+  function wrapDodge() {
+    var C = root.ABCombat; if (!C || dodgeWrapped || typeof C.dodge !== "function") return !!dodgeWrapped;
+    var orig = C.dodge;
+    C.dodge = function () {
+      var s0 = S(), x0 = s0 && s0.player ? s0.player.x : null, y0 = s0 && s0.player ? s0.player.y : null;
+      var r = orig.apply(this, arguments);
+      try { if (r) { var s = S(); if (s && s.player) { var mm = mem(s.player); mm.dxDodge = 1; mm.dxDodgeX = x0 == null ? s.player.x : x0; mm.dxDodgeY = y0 == null ? s.player.y : y0; } } } catch (err) { stats.err = (stats.err || 0) + 1; }
+      return r;
+    };
+    dodgeWrapped = true; return true;
+  }
+  function install() { wrapEffects(); wrapAwaken(); wrapPre(); bind(); wrapFlasks(); wrapDodge(); }
   function bind() {
     if (bound || !root.ABBus) return; bound = true;
-    ABBus.on("combat:hit", function (ev) { onEvent("hit", ev); });
-    ABBus.on("combat:killed", function (ev) { onEvent("kill", ev); });
-    ABBus.on("combat:playerHurt", function (ev) { try { onHurtReduce(ev); } catch (err) { stats.err = (stats.err || 0) + 1; } onEvent("hurt", ev); });
+    ABBus.on("combat:hit", function (ev) { onEvent("hit", ev); onNewEvent("hit", ev); });
+    ABBus.on("combat:killed", function (ev) { onEvent("kill", ev); onNewEvent("kill", ev); });
+    ABBus.on("combat:playerHurt", function (ev) { try { onHurtReduce(ev); } catch (err) { stats.err = (stats.err || 0) + 1; } onEvent("hurt", ev); onNewEvent("hurt", ev); });
     ABBus.on("combat:block", function (ev) { try { var s = (ev && ev.state) || S(); if (s && s.player) mem(s.player).blockUntil = now(s) + 4; } catch (err) { stats.err = (stats.err || 0) + 1; } });
   }
   var flaskWrapped = false;
