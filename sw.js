@@ -1,3 +1,4 @@
+// v94k: morning batch stacked on v94j (r350-r354, Dec 28): Ember Rift organic curved perimeter walls, bevels and nooks; Act 2 Salt Causeway and Mirror Flats seafoam color fix; skill bar repair on migrated saves; 11 endgame Ashen slot uniques finishing every slot to at least 6, each with its own effect, Mythical capstone, item-specific Awakens and dark oil-painted icon; UI chrome warmed toward amber gold and ember crimson. 11 new assets/awaken/*-awake-0.webp precached. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94k.
 // v94j: batch stacked on v94i (r341-r348, Dec 27): 5-class x 3-tree T100 balance pass + cold/lightning/poison tooltip parity, Stage 5 Awaken Soul-steal option, Reed Caller Pack Sense auto-resummon for all non-ultimate core summons, 5 vibrant Rift tier-band palettes + Test Grounds Anvil spawn cleanup, 40x40 Ember Rift maps with dead space halved, 6 endgame Ashen slot uniques with distinct effects/capstones/Awakens and dark oil-painted icons, 5-class vibrant skill/projectile VFX polish + painted Garden of Thorns bloom. New js/ab-soulsteal.js, assets/fx/garden-of-thorns.webp and 6 assets/awaken/*-awake-0.webp precached. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94j.
 // v94i: evening batch stacked on v94h (TTPC-330, 332-339, Dec 24): Reed Caller melee servants get a Rift guard in high tiers, runeword boss-cap note renders as text, runeword flat damage replaced by scaling mods and percent-of-hit signatures, Glass Dirk 3 sockets, Elder 2-socket poison/physical runewords, Tracked-strip Socket into confirms in place, on-hit heal/Focus procs and leech fixed, distinct Mythical capstones for shared-template uniques, 2 poison/DoT Ashen unique rings (Mirecoil Signet, Blightbloom Band), endgame set bonus overhaul, Briar Stalker poison/snare skills aim at the locked or nearest enemy, T100 Rift monster damage curve lowered, class weapons no longer block cheat-death. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94i.
 // v94h: morning batch stacked on v94g (TTPC-313..329, Dec 24): painted socket picker, zone-load/building/ravine/title fixes, playtest fixes, item card scroll never snaps to top, poison DoT on-kill + Ashen Mythical gate + side quest pointer, Drowned Archive connectivity + tougher Mael + early Rare uniques, Briar Stalker dual-wield, 129 runewords with browser/pin tracker/one-tap socket, painted Act 1-4 boss animations & telegraph VFX, painted hired merc Quill, dark oil-painted icons for every unique. New js/ab-mercart.js, assets/bossart/*-{walk1,walk2,windup,swing}.webp, assets/mercart/*.webp and new assets/awaken/*-awake-0.webp precached. SAVE_VERSION 9; testKit on.
@@ -604,6 +605,19 @@ self.addEventListener('install', (event) => {
   './assets/awaken/ashen_blightcarapace-awake-0.webp',
   './assets/awaken/ashen_flaskroad_girdle-awake-0.webp',
   './assets/awaken/ashen_prism_cadence-awake-0.webp',
+  // r352: dark oil-painted icons, 6 endgame Ashen slot uniques (offhand, gloves, boots, belt, armor, amulet); mapped in data/awaken-art.json
+  './assets/awaken/ashen_stormglass_tome-awake-0.webp',
+  './assets/awaken/ashen_brinefang_grips-awake-0.webp',
+  './assets/awaken/ashen_briarstep_greaves-awake-0.webp',
+  './assets/awaken/ashen_reedbind_sash-awake-0.webp',
+  './assets/awaken/ashen_frosthearth_coat-awake-0.webp',
+  './assets/awaken/ashen_embertide_torc-awake-0.webp',
+  // r353: dark oil-painted icons, 5 endgame Ashen slot uniques (belt, armor, amulet, 2 helm); mapped in data/awaken-art.json
+  './assets/awaken/ashen_pyrewalk_warbelt-awake-0.webp',
+  './assets/awaken/ashen_saltscale_brigandine-awake-0.webp',
+  './assets/awaken/ashen_venomthorn_pendant-awake-0.webp',
+  './assets/awaken/ashen_saltcrest_helm-awake-0.webp',
+  './assets/awaken/ashen_pyrecrown_greathelm-awake-0.webp',
     './assets/awaken/ashen_ember_stylus-awake-0.webp',
     './assets/awaken/ashen_emberglass_buckler-awake-0.webp',
     './assets/awaken/ashen_kiln_echo_crown-awake-0.webp',
