@@ -72,6 +72,55 @@
   }
 
 
+  // ---- r351 (NEXT #7 polish): migrated saves, skill bar repair on load ----------------------------
+  // Old saves can carry a generator on slots 1-4 (it moved to the big-button chain in v89a), a removed or renamed
+  // skill id, an ultimate, duplicates, a short / missing / non-array bar. derive() and fill() clear most of these and
+  // auto-fill, but this repairs the bar right when the save is hydrated so a migrated hero never shows a stale slot.
+  // Valid player-chosen skills keep their slots. Empty slots are backfilled from the hero's unlocked spender actives
+  // (never generators, ultimates or passives). barMemory (respec / cleared-slot memory) is respected the same way
+  // fill() respects it. Idempotent; never touches SAVE_VERSION or other player data.
+  function repairBar(p, skillOf) {
+    if (!p) return null;
+    var src = p.bar, bar = [], i;
+    if (Array.isArray(src)) bar = src.slice(0, 4);
+    else if (src && typeof src === "object") { for (i = 0; i < 4; i++) bar.push(src[i] != null ? src[i] : src[String(i)]); }
+    bar = bar.map(function (id) {
+      if (typeof id === "string") return id || null;
+      if (id && typeof id === "object") { var v = id.id || id.skill || id.skillId; return typeof v === "string" ? v : null; }
+      return null;
+    });
+    while (bar.length < 4) bar.push(null);
+    p.bar = bar;
+    if (p.barMemory != null && !Array.isArray(p.barMemory)) delete p.barMemory;
+    if (Array.isArray(p.barMemory)) {
+      p.barMemory = p.barMemory.slice(0, 4).map(function (id) { return typeof id === "string" && id ? id : null; });
+      while (p.barMemory.length < 4) p.barMemory.push(null);
+    }
+    var sk = p.skills || {};
+    function skillDefOf(k) { if (skillOf) { try { var d0 = skillOf(k); if (d0) return d0; } catch (e) {} } var list = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.skills) || []; for (var j = 0; j < list.length; j++) if (list[j] && list[j].id === k) return list[j]; return null; }
+    function isUlt(k) { return !!(root.ABTree && root.ABTree.isUltId && root.ABTree.isUltId(k)); }
+    function isGen(k) { return !!(root.ABGen && root.ABGen.isGen && root.ABGen.isGen(k)); }
+    function usable(k) { if (!k || !((sk[k] || 0) > 0)) return false; if (isUlt(k) || isGen(k)) return false; var d = skillDefOf(k); return !!d && d.type === "active"; }
+    var seen = {};
+    for (i = 0; i < 4; i++) {
+      var id = bar[i];
+      if (!id) continue;
+      if (!usable(id) || seen[id]) { bar[i] = null; continue; }
+      seen[id] = true;
+    }
+    var mem = Array.isArray(p.barMemory) ? p.barMemory : null, emptyTok = ((D().headerBar || {}).keepEmptyToken) || "__empty__";
+    if (mem) for (i = 0; i < 4; i++) { var m = mem[i]; if (m && m !== emptyTok && (!usable(m) || bar.indexOf(m) >= 0)) mem[i] = null; }
+    var pool = Object.keys(sk).filter(function (k) { return usable(k) && bar.indexOf(k) < 0; });
+    for (var a = 0; a < pool.length; a++) {
+      var slot = -1;
+      for (i = 0; i < 4; i++) if (!bar[i] && !(mem && mem[i])) { slot = i; break; }
+      if (slot < 0) break;
+      bar[slot] = pool[a];
+    }
+    api.repairs = (api.repairs || 0) + 1;
+    return bar.slice();
+  }
+
   // ---- v84n ultimate button (#skill-ult, hotkey 5) --------------------------------------------------------------------
   // Bar slots 1-4 hold actives only. The ultimate has its own button: it shows the owned ACTIVE ultimate (ABTree.ultOf),
   // is locked ("40") before one is learned, and a passive ultimate shows as always on (no press). Ult nodes carry
@@ -313,7 +362,7 @@
   function loop() { try { var A0 = root.ASHBOUND; if (A0 && A0.state && A0.state.player && A0.state.mode === "play") paintUlt(A0.state); paint(); } catch (e) { if (!api.err) { api.err = String(e); console.warn("ABSkillBar", e); } } root.requestAnimationFrame(loop); }
   function boot() { css(); root.requestAnimationFrame(loop); }
 
-  var api = { treeRespec: treeRespec, fill: fill, paint: paint, cfg: C, respecCfg: R, _max: maxCd, ultCfg: UC, ultState: ultState, ultWhy: ultWhy, placeUlt: placeUlt };
+  var api = { treeRespec: treeRespec, fill: fill, repairBar: repairBar, paint: paint, cfg: C, respecCfg: R, _max: maxCd, ultCfg: UC, ultState: ultState, ultWhy: ultWhy, placeUlt: placeUlt };
   root.ABSkillBar = api;
   if (root.ASHBOUND_DATA_READY) root.ASHBOUND_DATA_READY.then(boot, boot); else if (root.addEventListener) root.addEventListener("load", boot);
 })(typeof window !== "undefined" ? window : this);

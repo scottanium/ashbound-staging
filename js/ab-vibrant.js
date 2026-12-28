@@ -47,7 +47,7 @@
         var gm = S < grayAt ? 1 - S / grayAt : 0;
         var S2 = Math.min(1, S * sat + push * gm);
         if (hueTo != null && hueAmt > 0 && (S < grayAt || !dd)) { // grey pixels take the zone's accent hue
-          var dh = hueTo - H; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; H += dh * hueAmt * gm;
+          var dh = hueTo - H; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; H += dh * hueAmt * (P.hueSnap ? 1 : gm); /* r351: hueSnap sets land grey pixels on the accent hue (a partial pull from warm grey crosses green) */
         } else if (hueTo != null && hueAmt > 0 && (hueOnly || P.hueAll)) {
           if (P.hueAll || (H >= hueOnly[0] && H <= hueOnly[1])) { var dh2 = hueTo - H; if (dh2 > 180) dh2 -= 360; if (dh2 < -180) dh2 += 360; var wgt = 1; H += dh2 * hueAmt * wgt; }
         }

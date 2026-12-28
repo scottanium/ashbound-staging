@@ -304,6 +304,8 @@
     pct += stackBonus(s);
     pct += spectrumBonus(s, a);
     pct += answerBonus(s);
+    pct += undertowBonus(s);
+    pct += r353Bonus(s, t, a);
     return pct;
   }
   function wrapPre() {
@@ -513,7 +515,12 @@
      Capstones: crit_split, servant_hurt, hurt_answer, poison_kill, dodge_reward, spectrum.
      All pct values scale like the other distinct effects; damage is pct of the real pre-crit hit or of your weapon hit. */
   var NEW_MECH = { alt_elem: 1, servant_strike: 1, store_hurt: 1, seep: 1, flask_dodge: 1, skill_cycle: 1,
-    crit_split: 1, servant_hurt: 1, hurt_answer: 1, poison_kill: 1, dodge_reward: 1, spectrum: 1 };
+    crit_split: 1, servant_hurt: 1, hurt_answer: 1, poison_kill: 1, dodge_reward: 1, spectrum: 1,
+    /* r352 */ arc_conduit: 1, riposte_flurry: 1, spore_trail: 1, pack_rally: 1, rime_shell: 1, tide_pendulum: 1,
+    overcharge_chain: 1, salt_bleed: 1, venom_tempo: 1, shepherd_mark: 1, deep_freeze_burst: 1, cinder_undertow: 1,
+    /* r353 */ cinder_brand: 1, hearth_surge: 1, brine_parry: 1, razor_wake: 1, thorn_leach: 1,
+    blight_pulse: 1, helm_lunge: 1, cutwater_crit: 1, pyre_halo: 1, ember_zenith: 1 };
+  function hasWard(p) { return !!(p && (p.buffs || []).some(function (b) { return (b.absorb || 0) > 0 && (b.remaining == null || b.remaining > 0); })); }
   var CYCLE = ["fire", "cold", "light"];
   function poisoned(t) {
     if (!t) return false;
@@ -538,6 +545,27 @@
         deal(s, t, n.element || "fire", base, name);
         if (n.radius) splashAround(s, t, n.radius, n.element || "fire", base, name);
         rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "pack_rally") {
+        if (!servantHit || !t) return;
+        var prc = (m[id + "pr"] || 0) + 1;
+        if (prc < (n.every || 4)) { m[id + "pr"] = prc; return; }
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        m[id + "pr"] = 0;
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        near(s, p.x, p.y, n.radius || 3.6, null).forEach(function (q) { deal(s, q, n.element || "cold", base, name); });
+        if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 12) / 100);
+        flash(s, p.x, p.y, d.flash, n.radius || 3.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "shepherd_mark" && servantHit && t) {
+        if (!(t._dxShep > tm)) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        deal(s, t, n.element || "fire", base, name);
+        if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+        flash(s, t.x, t.y, d.flash, 1.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
       if (!ownHit || !t) return;
@@ -616,6 +644,203 @@
         flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
+      if (M === "arc_conduit") {
+        if (!isSkill(ev)) return;
+        var prevUid = m[id + "tag"], prevT = m[id + "tagT"] || 0, prevRef = m[id + "tagRef"];
+        var canArc = prevUid != null && prevT > tm && (prevUid !== t.uid || foesNear(s, 5) <= 1);
+        if (canArc && !(n.cooldown && cd(id, s, n.cooldown))) {
+          base = hitBase(ev, s) * (n.pct || 0) / 100;
+          deal(s, t, n.element || "light", base, name);
+          if (prevRef && prevRef !== t && !prevRef.dead) deal(s, prevRef, n.element || "light", base, name);
+          if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+          m[id + "tag"] = t.uid; m[id + "tagT"] = tm + (n.dur || 4); m[id + "tagRef"] = t;
+          flash(s, t.x, t.y, d.flash, 1.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        } else {
+          m[id + "tag"] = t.uid; m[id + "tagT"] = tm + (n.dur || 4); m[id + "tagRef"] = t;
+        }
+        return;
+      }
+      if (M === "overcharge_chain") {
+        if (!isSkill(ev)) return;
+        var chg = (m[id + "chg"] || 0) + 1;
+        if (chg < (n.stacks || 4)) { m[id + "chg"] = chg; return; }
+        m[id + "chg"] = 0;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, n.element || "light", base, name);
+        if (n.chill) chill(t, n.chill);
+        var others = near(s, t.x, t.y, n.radius || 4.2, t).slice(0, n.chains || 3);
+        others.forEach(function (q) { deal(s, q, n.element || "light", base, name); if (n.chill) chill(q, n.chill); });
+        flash(s, t.x, t.y, d.flash, n.radius || 4.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "riposte_flurry") {
+        if (dist(p, t) > (n.range || 2.6) + (t.radius || 0.3)) return;
+        var moved = p.moving || (m.lastMoveT > tm - 2) || (m.lastDodgeT > tm - 2);
+        if (!moved) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, n.element || "phys", base, name);
+        if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 10) / 100);
+        flash(s, t.x, t.y, d.flash, 1.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "salt_bleed") {
+        if (!ev.crit) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        delayed.push({ at: tm + (n.delay || 0.6), t: t, el: n.element || "phys", amt: base, tag: name, radius: n.radius || 2.2, n: { healPct: n.healPct }, id: id });
+        bump(id + ":armed"); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "venom_tempo") {
+        if (!poisoned(t)) return;
+        var prevPt = m[id + "pt"] || 0; m[id + "pt"] = tm;
+        if (!(prevPt > 0 && tm - prevPt <= (n.dur || 1.5))) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "poison", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "poison", base, name);
+        if (n.cdCut) shave(p, n.cdCut);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "shepherd_mark") {
+        if (!isSkill(ev)) return;
+        t._dxShep = tm + (n.dur || 4);
+        bump(id + ":mark");
+        return;
+      }
+      if (M === "deep_freeze_burst") {
+        if (!chilled(t) || !hasWard(p)) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "cold", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "cold", base, name);
+        if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "tide_pendulum") {
+        var sk = isSkill(ev) ? 1 : 0, prevSk = m[id + "lastSk"];
+        m[id + "lastSk"] = sk;
+        if (prevSk == null || prevSk === sk) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, n.element || "fire", base, name);
+        if (n.radius) splashAround(s, t, n.radius, n.element || "fire", base, name);
+        if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "cinder_undertow") {
+        if (m[id + "emp"] > tm) { m[id + "emp"] = 0; bump(id + ":spend"); }
+        return;
+      }
+      if (M === "cinder_brand") {
+        if (!isSkill(ev)) return;
+        var wasBranded = (t._dxCinderT || 0) > tm;
+        t._dxCinderT = tm + (n.dur || 5);
+        if (!wasBranded) { t._dxCinderN = 1; return; }
+        var cb = (t._dxCinderN || 0) + 1;
+        if (cb < (n.every || 3)) { t._dxCinderN = cb; return; }
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        t._dxCinderN = 0;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "fire", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "fire", base, name);
+        if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "hearth_surge") {
+        if (!isSkill(ev)) return;
+        if ((m[id + "h"] || 0) > 0 && (m[id + "ht"] || 0) > tm) {
+          m[id + "h"] -= 1; bump(id + ":spend");
+        }
+        if (ev.crit && !(n.cooldown && cd(id, s, n.cooldown))) {
+          m[id + "h"] = n.hits || 2; m[id + "ht"] = tm + (n.dur || 4);
+          if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+          flash(s, p.x, p.y, d.flash, 1.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        }
+        return;
+      }
+      if (M === "brine_parry") {
+        if (dist(p, t) > (n.range || 2.8) + (t.radius || 0.3)) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 14) / 100);
+        flash(s, p.x, p.y, d.flash, 1.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "razor_wake") {
+        if (!hasWard(p)) return;
+        var rw = (m[id + "rw"] || 0) + 1;
+        if (rw < (n.every || 4)) { m[id + "rw"] = rw; return; }
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        m[id + "rw"] = 0;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "phys", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "phys", base, name);
+        if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "thorn_leach") {
+        if (!poisoned(t)) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        m[id + "tl"] = tm + (n.dur || 4);
+        if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+        flash(s, t.x, t.y, d.flash, 1.3); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "blight_pulse") {
+        if (!poisoned(t)) return;
+        var bp = (m[id + "bp"] || 0) + 1;
+        if (bp < (n.every || 4)) { m[id + "bp"] = bp; return; }
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        m[id + "bp"] = 0;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "poison", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "poison", base, name);
+        if (n.cdCut) shave(p, n.cdCut);
+        flash(s, t.x, t.y, d.flash, n.radius || 3.0); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "helm_lunge") {
+        t._dxLunged = t._dxLunged || {};
+        var first = !t._dxLunged[id];
+        var movedFar = m[id + "lx"] != null && Math.hypot((p.x || 0) - m[id + "lx"], (p.y || 0) - m[id + "ly"]) >= (n.tiles || 2.5);
+        if (!first && !movedFar) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        t._dxLunged[id] = 1; m[id + "lx"] = p.x || 0; m[id + "ly"] = p.y || 0;
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        deal(s, t, "phys", base, name);
+        if (n.ias && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { ias: n.ias });
+        flash(s, t.x, t.y, d.flash, 1.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "cutwater_crit") {
+        if (!ev.crit) return;
+        if (dist(p, t) > (n.range || 2.8) + (t.radius || 0.3)) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "phys", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "phys", base, name);
+        if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "ember_zenith") {
+        var haloOn = (m[w.id + ":fxhalo"] || 0) > tm;
+        var healthy = heroFrac(s) > (n.above || 70) / 100;
+        if (!haloOn && !healthy) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        deal(s, t, "fire", base, name);
+        if (n.radius) splashAround(s, t, n.radius, "fire", base, name);
+        if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 14) / 100);
+        flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
       return;
     }
     if (kind === "hurt") {
@@ -633,6 +858,22 @@
         return;
       }
       if (M === "hurt_answer") { m[id + "ans"] = tm + (n.window || 3); bump(id + ":armed"); return; }
+      if (M === "rime_shell") {
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 16) / 100);
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        near(s, p.x, p.y, n.radius || 3.2, null).forEach(function (q) { deal(s, q, "cold", base, name); if (n.chill) chill(q, n.chill); });
+        flash(s, p.x, p.y, d.flash, n.radius || 3.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
+      if (M === "pyre_halo") {
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        m[id + "halo"] = tm + (n.dur || 4.5);
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        near(s, p.x, p.y, n.radius || 3.0, null).forEach(function (q) { deal(s, q, "fire", base, name); });
+        flash(s, p.x, p.y, d.flash, n.radius || 3.0); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
+      }
       return;
     }
     if (kind === "kill") {
@@ -641,6 +882,15 @@
         base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
         splashAround(s, t, n.radius || 2.5, "poison", base, name);
         rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+      }
+      if (M === "cinder_undertow") {
+        if (!t || t === p || t.friendly) return;
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        splashAround(s, t, n.radius || 3.4, n.element || "fire", base, name);
+        m[id + "emp"] = tm + (n.dur || 4);
+        flash(s, t.x, t.y, d.flash, n.radius || 3.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
+        return;
       }
       return;
     }
@@ -673,10 +923,38 @@
     });
     return pct;
   }
+  /* r352 cinder_undertow: next hit within window after a kill deals +bonusPct% */
+  function undertowBonus(s) {
+    var p = s.player, m = mem(p), tm = now(s), pct = 0;
+    wornAll(p).forEach(function (w) {
+      if (w.n.mech !== "cinder_undertow") return;
+      var id = w.id + ":" + w.key;
+      if (m[id + "emp"] > tm) { pct += w.n.bonusPct || 0; bump(id + ":bonus"); }
+    });
+    return pct;
+  }
+  /* r353 outgoing damage bonuses: hearth_surge, brine_parry, thorn_leach, pyre_halo */
+  function r353Bonus(s, t, a) {
+    var p = s.player, m = mem(p), tm = now(s), pct = 0;
+    wornAll(p).forEach(function (w) {
+      var n = w.n, M = n.mech, id = w.id + ":" + w.key;
+      if (M === "hearth_surge" && isSkill(a) && (m[id + "h"] || 0) > 0 && (m[id + "ht"] || 0) > tm) {
+        pct += n.bonusPct || 0; bump(id + ":bonus");
+      } else if (M === "brine_parry" && hasWard(p) && t && dist(p, t) <= (n.range || 2.8) + (t.radius || 0.3)) {
+        pct += n.bonusPct || 0; bump(id + ":bonus");
+      } else if (M === "thorn_leach" && t && poisoned(t) && (m[id + "tl"] || 0) > tm) {
+        pct += n.bonusPct || 0; bump(id + ":bonus");
+      } else if (M === "pyre_halo" && (m[id + "halo"] || 0) > tm) {
+        pct += n.bonusPct || 0; bump(id + ":bonus");
+      }
+    });
+    return pct;
+  }
   /* dodge-triggered mechanics, polled from the tick (dodge start = rising edge of ABCombat.dodgeState().active) */
   function dodgeTickNew(s) {
     var p = s.player, m = mem(p), tm = now(s);
-    if (!m.dxDodge) return; m.dxDodge = 0; /* set by the ABCombat.dodge wrap when a roll really starts */
+    if (p.moving) m.lastMoveT = tm;
+    if (!m.dxDodge) return; m.dxDodge = 0; m.lastDodgeT = tm;
     wornAll(p).forEach(function (w) {
       var n = w.n, id = w.id + ":" + w.key, name = w.d.name || "Awaken";
       if (n.mech === "flask_dodge") {
@@ -695,6 +973,13 @@
         if (n.cdCut) shave(p, n.cdCut);
         if (n.move && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { frw: n.move });
         bump(id); if (w.key === "cap") logCapFire(w, "cap");
+      } else if (n.mech === "spore_trail") {
+        if (n.cooldown && cd(id, s, n.cooldown)) return;
+        var sbase = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
+        var sx = m.dxDodgeX == null ? p.x : m.dxDodgeX, sy = m.dxDodgeY == null ? p.y : m.dxDodgeY;
+        near(s, sx, sy, n.radius || 2.8, null).forEach(function (q) { deal(s, q, "poison", sbase, name); });
+        if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+        flash(s, sx, sy, w.d.flash, n.radius || 2.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
       }
     });
   }

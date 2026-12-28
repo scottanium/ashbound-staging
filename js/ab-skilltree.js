@@ -141,7 +141,7 @@
     for (const t of slotTrees(p)) { const pts = p.tree.pts[t.id] || 0; for (const n of allNodes(t)) sk[n.skill] = nodeRank(n, pts); }
     p.skills = sk;
     // Bar slots 1-4 are for actives only; an ultimate lives on its own HUD button (ultOf), so it never sits here.
-    if (Array.isArray(p.bar)) p.bar = p.bar.map((id) => (id && sk[id] > 0 && !isUltId(id) ? id : null));
+    if (Array.isArray(p.bar)) p.bar = p.bar.map((id) => { if (id && typeof id === "object") id = id.id || id.skill || id.skillId; /* r351: old saves with object bar slots keep their skill */ return (typeof id === "string" && id && sk[id] > 0 && !isUltId(id) ? id : null); });
     if (Array.isArray(p.barMemory)) p.barMemory = p.barMemory.map((id) => (id && !isUltId(id) ? id : null));
     p.skillPoints = freePoints(p);
   }
