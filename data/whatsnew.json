@@ -6,6 +6,17 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94k": {
+   "title": "What's new in v94k",
+   "intro": "Batch: Ember Rift walls now curve with nooks, Act 2 salt flats are seafoam again, old saves get a repaired skill bar, eleven new endgame Ashen uniques, and warmer amber and crimson UI.",
+   "changes": [
+    "Rift maps: Ember Rift perimeter walls now curve, with stepped corners and recessed alcoves and nooks, instead of straight lines.",
+    "Act 2: Salt Causeway and Mirror Flats no longer pull grey salt toward green; the salt reads as turquoise seafoam.",
+    "Skill bar: loading an older or migrated save now clears generators, stale skills, ultimates, passives, unlearned skills and duplicates from the skill bar, and fills empty slots from unlocked skills.",
+    "Uniques: eleven new endgame Ashen uniques finish every gear slot to at least six. Stormglass Ledger (off-hand), Brinefang Grips (gloves), Briarstep Treads (boots), Reedbind Cincture and Pyrewalk Warbelt (belts), Frosthearth Vestment and Saltscale Brigandine (armor), Embertide Torc and Venomthorn Pendant (amulets), and Saltcrest Visor and Pyrecrown Greathelm (helms). Each has its own effect, Mythical capstone and item-specific Awakens, with dark oil-painted art.",
+    "UI: painted interface chrome is warmer, with amber gold and ember crimson instead of drab grey-brown. Rarity colors are unchanged."
+   ]
+  },
   "v94j": {
    "title": "What's new in v94j",
    "intro": "Batch: a Tier 100 balance pass across all five classes, a Stage 5 Awaken Soul-steal option, smarter Reed Caller resummons, bigger and more colorful Ember Rifts, six new endgame Ashen uniques, and brighter skill effects.",

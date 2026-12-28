@@ -11,5 +11,17 @@
  "lanePasses": 4,
  "thinSmall": true,
  "thinSmallMax": 2,
- "r345About": "r345 (Scott: rift dead space and larger rift maps; rift feel / TTPC-154 snags): rift levels grow from 34x34 to 40x40 (data/riftrun.json level.size) and the open-floor target drops from 0.20 to 0.10 blocked. (4) minLane 3: every lane only 2 tiles wide, including lanes squeezed between a clump and the outer wall, loses the tree/rock just past one end until it is 3 wide. (5) thinSmall: leftover clumps of at most thinSmallMax (2) trees/rocks are cleared; clumps of 3+ painted obstacles stay."
+ "r345About": "r345 (Scott: rift dead space and larger rift maps; rift feel / TTPC-154 snags): rift levels grow from 34x34 to 40x40 (data/riftrun.json level.size) and the open-floor target drops from 0.20 to 0.10 blocked. (4) minLane 3: every lane only 2 tiles wide, including lanes squeezed between a clump and the outer wall, loses the tree/rock just past one end until it is 3 wide. (5) thinSmall: leftover clumps of at most thinSmallMax (2) trees/rocks are cleared; clumps of 3+ painted obstacles stay.",
+ "organic": {
+  "enabled": true,
+  "seedSalt": 40503,
+  "maxIn": 4,
+  "outShare": 0.18,
+  "nooksPerSide": 1,
+  "nooksPerSideMax": 2,
+  "cornerBevel": 3,
+  "keepRadius": 3.2,
+  "about": "r350 (Scott t2292u, Dec 27): organic Ember Rift perimeters. js/ab-riftfloor.js organic() runs at the end of open(). outShare = share of each side kept on the old straight wall line (depth 1); the border ring itself stays the solid painted rim, because opening it to the map edge left a straight cut into the void; maxIn = deepest inward curve in tiles from the border ring; nooksPerSide..nooksPerSideMax = recessed alcoves / nooks per side (3-5 tiles wide, 2 tiles deep); cornerBevel = rounded corner size; keepRadius = tiles around spawn / exit left as built. enabled:false = the straight r345 rectangle.",
+  "minDepth": 1
+ }
 }

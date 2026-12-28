@@ -15627,7 +15627,7 @@
   ]
  },
  "vibrant": {
-  "_doc": "v94b TTPC-289 vibrant color pass (Scott t2082u). Read by js/ab-vibrant.js, applied once to the cached ground picture after ABZoneGfx/ABWalls/ABAct4Art bake. sat = saturation multiplier; grayPush = extra saturation added to grey/muddy pixels (scaled by how grey); grayAt = saturation below which a pixel counts as grey; hueTo/hueAmt = accent hue that grey pixels are pulled toward (hueFrom [h0,h1] instead pulls pixels whose own hue is in that range); lift = midtone brightening; darkKeep/darkRamp = luma below which pixels stay untouched (shadows/outlines). sets keyed by zonegfx set id, zones by zone id, riftThemes by ABAct4Art rift theme id.",
+  "_doc": "v94b TTPC-289 vibrant color pass (Scott t2082u). Read by js/ab-vibrant.js, applied once to the cached ground picture after ABZoneGfx/ABWalls/ABAct4Art bake. sat = saturation multiplier; grayPush = extra saturation added to grey/muddy pixels (scaled by how grey); grayAt = saturation below which a pixel counts as grey; hueTo/hueAmt = accent hue that grey pixels are pulled toward (hueFrom [h0,h1] instead pulls pixels whose own hue is in that range); lift = midtone brightening; darkKeep/darkRamp = luma below which pixels stay untouched (shadows/outlines). sets keyed by zonegfx set id, zones by zone id, riftThemes by ABAct4Art rift theme id. r351: hueSnap (salt, flats) = grey/muddy pixels take hueTo fully instead of partly by how grey they are; the partial pull dragged warm grey salt (hue ~30) through green, leaving muddy green seafoam patches beside the turquoise brine.",
   "enabled": true,
   "sets": {
    "town": {
@@ -15655,7 +15655,8 @@
     "lift": 0.09,
     "hueTo": "#4cc4f0",
     "hueAmt": 1.0,
-    "hueAll": true
+    "hueAll": true,
+    "hueSnap": true
    },
    "spire": {
     "sat": 1.45,
@@ -15704,7 +15705,8 @@
     "lift": 0.09,
     "hueTo": "#4cc0f4",
     "hueAmt": 1.0,
-    "hueAll": true
+    "hueAll": true,
+    "hueSnap": true
    },
    "orchard": {
     "sat": 1.4,

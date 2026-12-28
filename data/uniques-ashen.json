@@ -6779,6 +6779,661 @@
       "craftable": false,
       "cubable": false,
       "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only)."
+    },
+    {
+      "id": "ashen_stormglass_tome",
+      "name": "Stormglass Ledger",
+      "baseId": "spire_grimoire",
+      "slot": "offhand",
+      "mods": {
+        "lightningDamagePercent": 24,
+        "castSpeed": 14,
+        "critChance": 5,
+        "energy": 9,
+        "manaRegen": 22
+      },
+      "ranges": {
+        "lightningDamagePercent": [
+          20,
+          28
+        ],
+        "castSpeed": [
+          11,
+          17
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "energy": [
+          7,
+          11
+        ],
+        "manaRegen": [
+          18,
+          26
+        ]
+      },
+      "flavor": "Every page is etched in salt-lightning; the ink still hums before rain.",
+      "forBuilds": "lightning / cold crit casters",
+      "effect": {
+        "type": "dx_ashen_stormglass_tome"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_stormglass_tome"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen offhand unique with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon. Lightning-themed (+20-28% Lightning Damage, elemLocked)."
+    },
+    {
+      "id": "ashen_brinefang_grips",
+      "name": "Brinefang Grips",
+      "baseId": "filigree_grips",
+      "slot": "gloves",
+      "mods": {
+        "dexterity": 10,
+        "attackSpeed": 15,
+        "critChance": 5,
+        "enhancedDamage": 32,
+        "life": 38
+      },
+      "ranges": {
+        "dexterity": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          12,
+          18
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "enhancedDamage": [
+          26,
+          38
+        ],
+        "life": [
+          32,
+          44
+        ]
+      },
+      "flavor": "Salt crusts the knuckles until the grip bites harder than the blade.",
+      "forBuilds": "Salt Reaver Dexterity melee",
+      "effect": {
+        "type": "dx_ashen_brinefang_grips"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_brinefang_grips"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen gloves unique for Salt Reaver Dexterity melee with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_briarstep_greaves",
+      "name": "Briarstep Treads",
+      "baseId": "trail_boots",
+      "slot": "boots",
+      "mods": {
+        "poisonDamagePercent": 24,
+        "dexterity": 9,
+        "attackSpeed": 13,
+        "moveSpeed": 16,
+        "life": 38
+      },
+      "ranges": {
+        "poisonDamagePercent": [
+          20,
+          28
+        ],
+        "dexterity": [
+          7,
+          11
+        ],
+        "attackSpeed": [
+          10,
+          16
+        ],
+        "moveSpeed": [
+          13,
+          19
+        ],
+        "life": [
+          32,
+          44
+        ]
+      },
+      "flavor": "Walk fast enough through the thicket and the thorns come with you.",
+      "forBuilds": "Briar Stalker poison / DoT (Dexterity + Attack Speed)",
+      "effect": {
+        "type": "dx_ashen_briarstep_greaves"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_briarstep_greaves"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen boots unique for Briar Stalker poison/DoT (Dex + AS, +20-28% Poison Damage, elemLocked, 0 crit) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_reedbind_sash",
+      "name": "Reedbind Cincture",
+      "baseId": "chain_girdle",
+      "slot": "belt",
+      "mods": {
+        "minionDamagePercent": 26,
+        "energy": 9,
+        "life": 44,
+        "allResist": 11,
+        "elementalDamagePercent": 11
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          22,
+          30
+        ],
+        "energy": [
+          7,
+          11
+        ],
+        "life": [
+          36,
+          52
+        ],
+        "allResist": [
+          9,
+          13
+        ],
+        "elementalDamagePercent": [
+          9,
+          13
+        ]
+      },
+      "flavor": "Braided from marsh-reed and bronze links so the pack never loses the beat.",
+      "forBuilds": "Reed Caller summoners",
+      "effect": {
+        "type": "dx_ashen_reedbind_sash"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_reedbind_sash"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen belt unique for Reed Caller summoners (universal +% Elemental Damage) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_frosthearth_coat",
+      "name": "Frosthearth Vestment",
+      "baseId": "burnished_mail",
+      "slot": "armor",
+      "mods": {
+        "coldDamagePercent": 25,
+        "defense": 56,
+        "life": 52,
+        "energy": 9,
+        "allResist": 12
+      },
+      "ranges": {
+        "coldDamagePercent": [
+          21,
+          29
+        ],
+        "defense": [
+          48,
+          64
+        ],
+        "life": [
+          44,
+          60
+        ],
+        "energy": [
+          7,
+          11
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Cold outside, furnace-calm within. Strikes crack against its rime.",
+      "forBuilds": "cold casters / ward casters",
+      "effect": {
+        "type": "dx_ashen_frosthearth_coat"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_frosthearth_coat"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen armor unique for cold/ward casters (+21-29% Cold Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_embertide_torc",
+      "name": "Embertide Torc",
+      "baseId": "hallowed_torc",
+      "slot": "amulet",
+      "mods": {
+        "elementalDamagePercent": 12,
+        "attackSpeed": 10,
+        "castSpeed": 10,
+        "allResist": 12,
+        "life": 48
+      },
+      "ranges": {
+        "elementalDamagePercent": [
+          10,
+          14
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "allResist": [
+          10,
+          14
+        ],
+        "life": [
+          40,
+          56
+        ]
+      },
+      "flavor": "Hammered where lava meets the surf; it rewards every change of pace.",
+      "forBuilds": "universal (hybrid / melee / caster)",
+      "effect": {
+        "type": "dx_ashen_embertide_torc"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_embertide_torc"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen universal amulet unique (universal +% Elemental Damage) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_pyrewalk_warbelt",
+      "name": "Pyrewalk Warbelt",
+      "baseId": "gilt_warbelt",
+      "slot": "belt",
+      "mods": {
+        "fireDamagePercent": 28,
+        "castSpeed": 15,
+        "critChance": 5,
+        "life": 60,
+        "allResist": 11
+      },
+      "ranges": {
+        "fireDamagePercent": [
+          24,
+          32
+        ],
+        "castSpeed": [
+          12,
+          18
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "life": [
+          52,
+          68
+        ],
+        "allResist": [
+          9,
+          13
+        ]
+      },
+      "flavor": "The coals inside never go out; they only wait for the next spell to feed them.",
+      "forBuilds": "fire casters (Cinder Warden Ember)",
+      "effect": {
+        "type": "dx_ashen_pyrewalk_warbelt"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_pyrewalk_warbelt"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen belt unique for fire casters (+21-29% Fire Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_saltscale_brigandine",
+      "name": "Saltscale Brigandine",
+      "baseId": "iron_brigandine",
+      "slot": "armor",
+      "mods": {
+        "dexterity": 10,
+        "attackSpeed": 12,
+        "enhancedDamage": 26,
+        "defense": 56,
+        "life": 52
+      },
+      "ranges": {
+        "dexterity": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          9,
+          15
+        ],
+        "enhancedDamage": [
+          20,
+          32
+        ],
+        "defense": [
+          48,
+          64
+        ],
+        "life": [
+          44,
+          60
+        ]
+      },
+      "flavor": "Riveted plates cured in brine until every scrape sharpens the wearer's reply.",
+      "forBuilds": "Salt Reaver Dexterity melee",
+      "effect": {
+        "type": "dx_ashen_saltscale_brigandine"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_saltscale_brigandine"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen armor unique for Salt Reaver Dexterity melee with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_venomthorn_pendant",
+      "name": "Venomthorn Pendant",
+      "baseId": "chain_amulet",
+      "slot": "amulet",
+      "mods": {
+        "poisonDamagePercent": 22,
+        "dotDamagePercent": 18,
+        "dexterity": 10,
+        "attackSpeed": 13,
+        "life": 44
+      },
+      "ranges": {
+        "poisonDamagePercent": [
+          18,
+          26
+        ],
+        "dotDamagePercent": [
+          15,
+          21
+        ],
+        "dexterity": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          10,
+          16
+        ],
+        "life": [
+          36,
+          52
+        ]
+      },
+      "flavor": "A single drop of green sap held in iron thorns that never dries.",
+      "forBuilds": "Briar Stalker poison / DoT (Dexterity + Attack Speed)",
+      "effect": {
+        "type": "dx_ashen_venomthorn_pendant"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_venomthorn_pendant"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen amulet unique for Briar Stalker poison/DoT (+22-30% Poison Damage, Dex + AS, elemLocked, 0 crit) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_saltcrest_helm",
+      "name": "Saltcrest Visor",
+      "baseId": "crested_helm",
+      "slot": "helm",
+      "mods": {
+        "dexterity": 9,
+        "attackSpeed": 10,
+        "critChance": 4,
+        "defense": 48,
+        "life": 46
+      },
+      "ranges": {
+        "dexterity": [
+          7,
+          11
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "critChance": [
+          3,
+          5
+        ],
+        "defense": [
+          40,
+          56
+        ],
+        "life": [
+          38,
+          54
+        ]
+      },
+      "flavor": "Cut low to split sea-wind and close distance before a guard can rise.",
+      "forBuilds": "Salt Reaver Dexterity melee",
+      "effect": {
+        "type": "dx_ashen_saltcrest_helm"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_saltcrest_helm"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen helm unique for Salt Reaver Dexterity melee with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+    },
+    {
+      "id": "ashen_pyrecrown_greathelm",
+      "name": "Pyrecrown Greathelm",
+      "baseId": "haloed_greathelm",
+      "slot": "helm",
+      "mods": {
+        "fireDamagePercent": 28,
+        "castSpeed": 14,
+        "defense": 54,
+        "life": 52,
+        "allResist": 12
+      },
+      "ranges": {
+        "fireDamagePercent": [
+          24,
+          32
+        ],
+        "castSpeed": [
+          11,
+          17
+        ],
+        "defense": [
+          46,
+          62
+        ],
+        "life": [
+          44,
+          60
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Crowned in kiln-iron that glows brighter the harder the blow it takes.",
+      "forBuilds": "Cinder Warden fire caster / bruiser (Ember, Brand)",
+      "effect": {
+        "type": "dx_ashen_pyrecrown_greathelm"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_pyrecrown_greathelm"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen helm unique for Cinder Warden fire caster/bruiser (+22-30% Fire Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
     }
   ],
   "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",
