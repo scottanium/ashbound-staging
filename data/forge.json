@@ -616,7 +616,7 @@
       ]
     },
     "test_grounds": {
-      "about": "v94b (Scott Dec 21): Testing Area forge yard. The labeled Forge itself is the Test Grounds bench (opens the Forge screen, js/ab-forgeyard.js); these are the other yard stations, spaced out.",
+      "about": "v94b (Scott Dec 21): Testing Area forge yard. The labeled Forge itself is the Test Grounds bench (opens the Forge screen, js/ab-forgeyard.js); these are the other yard stations, spaced out. r344 (NEXT #9d): the Anvil sits north of the hero spawn (8, 7.6), 2.5 tiles away, so the spawn spot no longer shows its 'Use the Anvil' prompt (prompt range 1.75 tiles); walk up to the Anvil to use it.",
       "props": [
         {
           "st": "smith",
@@ -626,7 +626,7 @@
         {
           "st": "anvil",
           "x": 8.2,
-          "y": 7.6
+          "y": 5.1
         },
         {
           "st": "crucible",

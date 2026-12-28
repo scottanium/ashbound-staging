@@ -11,10 +11,10 @@
  },
  "palettes": {
   "fire": {
-   "core": "#fff1c0",
-   "main": "#ff7a2a",
-   "edge": "#b8320f",
-   "glow": "#ff8a30"
+   "core": "#fffbe0",
+   "main": "#ff8a1e",
+   "edge": "#c41e0c",
+   "glow": "#ff6a14"
   },
   "kilnblue": {
    "core": "#effcff",
@@ -23,16 +23,16 @@
    "glow": "#3c9cff"
   },
   "kiln": {
-   "core": "#fff6d0",
-   "main": "#ffb02e",
-   "edge": "#e04010",
-   "glow": "#ffa040"
+   "core": "#fffbe6",
+   "main": "#ffb42a",
+   "edge": "#d8320a",
+   "glow": "#ffa62e"
   },
   "slag": {
-   "core": "#ffe0a0",
-   "main": "#ff5a1a",
-   "edge": "#5a1a0a",
-   "glow": "#ff5020"
+   "core": "#fff0b8",
+   "main": "#ff6414",
+   "edge": "#8e1608",
+   "glow": "#ff5414"
   },
   "ash": {
    "core": "#f4e6d4",
@@ -41,10 +41,10 @@
    "glow": "#d8a070"
   },
   "vigil": {
-   "core": "#fff0c0",
-   "main": "#e0b15a",
-   "edge": "#7a5020",
-   "glow": "#ffd070"
+   "core": "#fff8dc",
+   "main": "#f0bc58",
+   "edge": "#8a4a14",
+   "glow": "#ffc85a"
   },
   "bulwark": {
    "core": "#ffe8e0",
@@ -53,88 +53,88 @@
    "glow": "#ff6070"
   },
   "tide": {
-   "core": "#f0fcff",
-   "main": "#9fd4ea",
-   "edge": "#2a6a8a",
-   "glow": "#80c8ff"
+   "core": "#fff0c8",
+   "main": "#b07cff",
+   "edge": "#4a2296",
+   "glow": "#a070ff"
   },
   "glass": {
-   "core": "#ffffff",
-   "main": "#b8f0ff",
-   "edge": "#4aa8c8",
-   "glow": "#a0f0ff"
+   "core": "#fff6dc",
+   "main": "#c8a0ff",
+   "edge": "#5a34b0",
+   "glow": "#b890ff"
   },
   "wisp": {
-   "core": "#ffffff",
-   "main": "#e8f4f0",
-   "edge": "#8ab0b8",
-   "glow": "#d8fff8"
+   "core": "#fffbe8",
+   "main": "#e0c8ff",
+   "edge": "#7a58c8",
+   "glow": "#d8b8ff"
   },
   "brine": {
-   "core": "#e8fbff",
-   "main": "#5fc0d8",
-   "edge": "#1d5a78",
-   "glow": "#60d0f0"
+   "core": "#f0feff",
+   "main": "#3cd4e8",
+   "edge": "#125e96",
+   "glow": "#4ce0f4"
   },
   "frost": {
-   "core": "#e0f0ff",
-   "main": "#7fb8d6",
-   "edge": "#18283a",
-   "glow": "#6aa0ff"
+   "core": "#f2fcff",
+   "main": "#5cc8f0",
+   "edge": "#14407e",
+   "glow": "#4cc0ff"
   },
   "lantern": {
    "core": "#fffbe0",
-   "main": "#ffe08a",
-   "edge": "#8a6a20",
-   "glow": "#ffe090"
+   "main": "#ffd070",
+   "edge": "#8a4a9a",
+   "glow": "#ffc860"
   },
   "bell": {
-   "core": "#fff8d8",
-   "main": "#f0c14a",
-   "edge": "#8a6418",
-   "glow": "#ffd060"
+   "core": "#f2feff",
+   "main": "#4ccfff",
+   "edge": "#1a3fd0",
+   "glow": "#3aa8ff"
   },
   "storm": {
    "core": "#ffffff",
-   "main": "#e8f0ff",
-   "edge": "#6a7aff",
-   "glow": "#b0c0ff"
+   "main": "#7ee6ff",
+   "edge": "#2448f0",
+   "glow": "#5cc8ff"
   },
   "hymn": {
-   "core": "#f6f0ff",
-   "main": "#c8b8ff",
-   "edge": "#5a4a9a",
-   "glow": "#b8a0ff"
+   "core": "#f0fcff",
+   "main": "#6ab8ff",
+   "edge": "#2a34c8",
+   "glow": "#5a9cff"
   },
   "ironbell": {
-   "core": "#fffbe8",
-   "main": "#c9b07a",
-   "edge": "#5a4a2a",
-   "glow": "#e8d090"
+   "core": "#fffbe0",
+   "main": "#f0c454",
+   "edge": "#7a5418",
+   "glow": "#ffd060"
   },
   "silence": {
-   "core": "#ffffff",
-   "main": "#a0a8c8",
-   "edge": "#2a2e48",
-   "glow": "#8890c0"
+   "core": "#f4feff",
+   "main": "#8cc4f0",
+   "edge": "#243a90",
+   "glow": "#7ab8ff"
   },
   "hush": {
-   "core": "#ffffff",
-   "main": "#d0a8ff",
-   "edge": "#4a2a8a",
-   "glow": "#c090ff"
+   "core": "#f6f0ff",
+   "main": "#b89cff",
+   "edge": "#3a2aa8",
+   "glow": "#a888ff"
   },
   "still": {
-   "core": "#f0ffff",
-   "main": "#8ad8d0",
-   "edge": "#2a6a68",
-   "glow": "#80e0d8"
+   "core": "#f2ffff",
+   "main": "#6ce4dc",
+   "edge": "#1a6e80",
+   "glow": "#6ceee4"
   },
   "salt": {
    "core": "#ffffff",
-   "main": "#dff6fb",
-   "edge": "#7fc8de",
-   "glow": "#bff0ff"
+   "main": "#a8f4ff",
+   "edge": "#1c8cc0",
+   "glow": "#7cecff"
   },
   "pace": {
    "core": "#fffef0",
@@ -149,46 +149,46 @@
    "glow": "#ff3040"
   },
   "briar": {
-   "core": "#f0ffd0",
-   "main": "#9dce6a",
-   "edge": "#3a5a1a",
-   "glow": "#b0e070"
+   "core": "#f0ffb0",
+   "main": "#86e040",
+   "edge": "#1c6420",
+   "glow": "#9cf04a"
   },
   "wire": {
-   "core": "#ffffe0",
-   "main": "#d8d070",
-   "edge": "#5a5a20",
-   "glow": "#f0f080"
+   "core": "#fbffb0",
+   "main": "#c8e04a",
+   "edge": "#3a6420",
+   "glow": "#dcff5a"
   },
   "seed": {
-   "core": "#fff8e0",
-   "main": "#c8b060",
-   "edge": "#5a4a20",
-   "glow": "#e0c070"
+   "core": "#fff6b8",
+   "main": "#c8c44a",
+   "edge": "#4a5a18",
+   "glow": "#e0e060"
   },
   "venom": {
-   "core": "#f0ffb0",
-   "main": "#b6e03a",
-   "edge": "#3a6a10",
-   "glow": "#c0ff40"
+   "core": "#f6ff8e",
+   "main": "#8cf02a",
+   "edge": "#0f6a2c",
+   "glow": "#a8ff34"
   },
   "spit": {
-   "core": "#f8ffd0",
-   "main": "#88b82a",
-   "edge": "#2a4a08",
-   "glow": "#a0d030"
+   "core": "#f2ff9a",
+   "main": "#6cde22",
+   "edge": "#0c5a26",
+   "glow": "#8cf02e"
   },
   "miasma": {
-   "core": "#e0ffc0",
-   "main": "#7aa85a",
-   "edge": "#2a3a1a",
-   "glow": "#90c060"
+   "core": "#dcff8a",
+   "main": "#4ccf4a",
+   "edge": "#0c4e2a",
+   "glow": "#5ce060"
   },
   "herb": {
-   "core": "#fffff0",
-   "main": "#d8e8a0",
-   "edge": "#6a7a30",
-   "glow": "#e0ff90"
+   "core": "#ffffe0",
+   "main": "#d8f08a",
+   "edge": "#4a7a28",
+   "glow": "#e8ff9a"
   },
   "shade": {
    "core": "#e0d8ff",
@@ -203,10 +203,10 @@
    "glow": "#c0d0ff"
   },
   "anvil": {
-   "core": "#fff0cf",
-   "main": "#ff9a42",
-   "edge": "#4a2a1a",
-   "glow": "#ff8a30"
+   "core": "#fff6dc",
+   "main": "#ffa23a",
+   "edge": "#a8280e",
+   "glow": "#ff8a26"
   }
  },
  "poses": {
@@ -5203,36 +5203,36 @@
  "skillVfxPalettes": {
   "_doc": "v94b TTPC-289 vibrant skill/projectile VFX (Scott t2082u). Read by js/ab-skillvfx.js and merged over its built-in elemental palettes (fire solar gold/crimson, cold electric cyan/sapphire, lightning/chime bright gold/violet, poison vivid emerald/chartreuse, physical warm steel sparks).",
   "fire": {
-   "core": "#fff6c2",
-   "main": "#ff6a1a",
-   "edge": "#3a1408",
-   "glow": "#ff7a1c",
-   "trail": "#e23a12",
-   "spark": "#ffe07a"
+   "core": "#fffbe0",
+   "main": "#ff8a1e",
+   "edge": "#5a1006",
+   "glow": "#ff6a14",
+   "trail": "#e0340e",
+   "spark": "#ffd86a"
   },
   "cold": {
-   "core": "#f2feff",
-   "main": "#3cc8ff",
-   "edge": "#0a1c3a",
-   "glow": "#2ab4ff",
-   "trail": "#2a86e0",
-   "spark": "#d8f8ff"
+   "core": "#f6feff",
+   "main": "#3cdcf0",
+   "edge": "#0a2448",
+   "glow": "#2cc8f0",
+   "trail": "#1c8ed0",
+   "spark": "#e0fbff"
   },
   "lightning": {
-   "core": "#fffbe6",
-   "main": "#b08cff",
-   "edge": "#1e1440",
-   "glow": "#a070ff",
-   "trail": "#8a6cf0",
+   "core": "#f4feff",
+   "main": "#46d2ff",
+   "edge": "#0c1650",
+   "glow": "#2f6cff",
+   "trail": "#2450e0",
    "spark": "#ffe27a"
   },
   "poison": {
-   "core": "#f0ff8a",
-   "main": "#3ccf2a",
-   "edge": "#0c2208",
-   "glow": "#6ee82a",
-   "trail": "#3aa824",
-   "spark": "#e2ff6a"
+   "core": "#f6ff8e",
+   "main": "#7cf02e",
+   "edge": "#08301a",
+   "glow": "#3ce070",
+   "trail": "#1ea84a",
+   "spark": "#e6ff6a"
   },
   "phys": {
    "core": "#fffaf0",

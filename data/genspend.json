@@ -37,9 +37,9 @@
       "draining_toll": 1.05,
       "salt_cut": 0.81,
       "red_line": {
-        "10": 0.43,
-        "17": 0.25,
-        "20": 0.1
+        "10": 0.75,
+        "17": 0.65,
+        "20": 0.55
       },
       "open_vein": 0.93,
       "thorn_snare": 1,
@@ -237,7 +237,7 @@
     "spenderTag": "spender",
     "genGain": "+{n} Focus",
     "cost": "{n} Focus",
-    "impact": "Spender impact \u00d7{x}",
+    "impact": "Spender impact ×{x}",
     "chainTitle": "Strike chain",
     "chainHint": "Generators go on the big button. Tap one to add it to the chain or take it off.",
     "chainAdd": "Add to Strike chain",

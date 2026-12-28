@@ -1,10 +1,15 @@
 {
  "about": "v93o (Scott: rifts had too much dead space; ~29-36% of the floor inside the walls was trees / rocks vs ~20-25% in wild zones). After the rift is built (index.html Hs -> js/ab-riftfloor.js open), blocking trees / rocks (never the outer wall, lava or the exit) are cleared so the inside ends near `target` blocked. Steps: (1) chokeFix: every 1-tile gap (a floor tile with a tree/rock on both sides, left+right or up+down) loses one of those blockers, so lanes are at least 2 wide; (2) when more than actAbove is blocked, the tree/rock rim along the road is thinned, keeping rimKeep of it for looks; (3) then the edges of tree/rock clumps are eroded (the most exposed tiles first) until target. Uses its own dice (seedSalt) so monster rolls and the boss spot are unchanged. Rifts only; campaign zones and dungeons are not touched. enabled:false = the v93n floors.",
  "enabled": true,
- "target": 0.2,
- "actAbove": 0.22,
+ "target": 0.1,
+ "actAbove": 0.11,
  "chokeFix": true,
  "chokePasses": 3,
  "rimKeep": 0.3,
- "seedSalt": 1597334677
+ "seedSalt": 1597334677,
+ "minLane": 3,
+ "lanePasses": 4,
+ "thinSmall": true,
+ "thinSmallMax": 2,
+ "r345About": "r345 (Scott: rift dead space and larger rift maps; rift feel / TTPC-154 snags): rift levels grow from 34x34 to 40x40 (data/riftrun.json level.size) and the open-floor target drops from 0.20 to 0.10 blocked. (4) minLane 3: every lane only 2 tiles wide, including lanes squeezed between a clump and the outer wall, loses the tree/rock just past one end until it is 3 wide. (5) thinSmall: leftover clumps of at most thinSmallMax (2) trees/rocks are cleared; clumps of 3+ painted obstacles stay."
 }

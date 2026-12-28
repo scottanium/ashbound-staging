@@ -15578,14 +15578,24 @@
     "Cinder Rift"
    ],
    [
-    11,
+    16,
     "rift_blood",
     "Bloodglass Rift"
    ],
    [
-    22,
+    36,
     "rift_void",
     "Voidfire Rift"
+   ],
+   [
+    66,
+    "rift_blood",
+    "Bloodglass Rift"
+   ],
+   [
+    90,
+    "rift",
+    "Cinder Rift"
    ]
   ]
  },
@@ -15813,5 +15823,759 @@
     "lift": 0.07
    }
   }
+ },
+ "riftTierPalettes": {
+  "_doc": "r344 (MASTER-LIST NEXT #9a, v90a audit): Ember Rift tier-band palettes. bands = [{from, id, name, themes:{themeId: overrides}}]; the last band whose from <= rift tier wins. Within a band the 5 painted themes (basalt, crypt, mire, frost, blood) still rotate by tier + floor level, so neighbouring tiers differ; each band repaints those themes with its own rich hue family, so pushing up the T1-T100 ladder changes the look band by band. Overrides replace colours of the built-in theme in js/ab-act4art.js (shadow/mid/hi = luminance-mapped ground ramp, crack/crackHi, vein/veinCore, feat/featHi, atmo, vig, wallFace, wallTop, mote, moteKind). The first band keeps the plain theme ids (existing tests key on them); later bands use <band>_<theme> ids. Painted textures stay; this is colour grading only. enabled:false = the v94b themes at every tier.",
+  "enabled": true,
+  "bands": [
+   {
+    "from": 1,
+    "id": "ember",
+    "name": "Emberforge Depths",
+    "keepThemeId": true,
+    "themes": {
+     "basalt": {
+      "shadow": [
+       34,
+       20,
+       14
+      ],
+      "mid": [
+       112,
+       66,
+       40
+      ],
+      "hi": [
+       214,
+       150,
+       92
+      ],
+      "crack": "#140804",
+      "crackHi": "#a0603a",
+      "vein": "#ff7a1e",
+      "veinCore": "#ffd890",
+      "feat": "#2a1a12",
+      "featHi": "#a06a40",
+      "atmo": "rgba(255,120,40,0.10)",
+      "vig": "rgba(14,5,2,0.30)",
+      "wallFace": "rgba(60,28,12,0.20)",
+      "wallTop": "rgba(120,60,24,0.16)",
+      "mote": "#ff9a3a"
+     },
+     "crypt": {
+      "shadow": [
+       30,
+       30,
+       36
+      ],
+      "mid": [
+       112,
+       110,
+       112
+      ],
+      "hi": [
+       226,
+       222,
+       210
+      ],
+      "crack": "#16161a",
+      "crackHi": "#f0ece2",
+      "vein": "#ffb060",
+      "veinCore": "#ffe6c0",
+      "feat": "#cfc8ba",
+      "featHi": "#f6f0e4",
+      "atmo": "rgba(200,205,225,0.09)",
+      "vig": "rgba(6,6,10,0.32)",
+      "wallFace": "rgba(80,82,92,0.20)",
+      "wallTop": "rgba(150,150,156,0.14)",
+      "mote": "#ece8de"
+     },
+     "mire": {
+      "shadow": [
+       12,
+       28,
+       14
+      ],
+      "mid": [
+       52,
+       104,
+       48
+      ],
+      "hi": [
+       150,
+       200,
+       96
+      ],
+      "crack": "#051006",
+      "crackHi": "#6aa04a",
+      "vein": "#8af04a",
+      "veinCore": "#dcff9a",
+      "feat": "#245a1e",
+      "featHi": "#78c04a",
+      "atmo": "rgba(90,200,70,0.10)",
+      "vig": "rgba(2,10,4,0.32)",
+      "wallFace": "rgba(16,56,20,0.28)",
+      "wallTop": "rgba(40,100,32,0.20)",
+      "mote": "#b8ff78"
+     },
+     "frost": {
+      "shadow": [
+       12,
+       24,
+       44
+      ],
+      "mid": [
+       64,
+       112,
+       160
+      ],
+      "hi": [
+       214,
+       238,
+       252
+      ],
+      "crack": "#06121f",
+      "crackHi": "#f0fbff",
+      "vein": "#6ad4ff",
+      "veinCore": "#e8fbff",
+      "feat": "#b4def4",
+      "featHi": "#f4fcff",
+      "atmo": "rgba(120,200,255,0.11)",
+      "vig": "rgba(2,6,16,0.30)",
+      "wallFace": "rgba(30,70,120,0.26)",
+      "wallTop": "rgba(130,190,230,0.16)",
+      "mote": "#e6f8ff"
+     },
+     "blood": {
+      "shadow": [
+       36,
+       8,
+       12
+      ],
+      "mid": [
+       128,
+       34,
+       36
+      ],
+      "hi": [
+       226,
+       104,
+       88
+      ],
+      "crack": "#120204",
+      "crackHi": "#b04040",
+      "vein": "#ff2e3e",
+      "veinCore": "#ffc0b0",
+      "feat": "#5a0c12",
+      "featHi": "#d0403e",
+      "atmo": "rgba(240,50,60,0.10)",
+      "vig": "rgba(14,2,4,0.32)",
+      "wallFace": "rgba(90,10,16,0.28)",
+      "wallTop": "rgba(130,20,24,0.18)",
+      "mote": "#ff5060"
+     }
+    }
+   },
+   {
+    "from": 16,
+    "id": "verdant",
+    "name": "Verdant Tide",
+    "themes": {
+     "basalt": {
+      "shadow": [
+       10,
+       30,
+       22
+      ],
+      "mid": [
+       36,
+       104,
+       76
+      ],
+      "hi": [
+       120,
+       210,
+       160
+      ],
+      "crack": "#03120c",
+      "crackHi": "#4aa882",
+      "vein": "#3cffb0",
+      "veinCore": "#c8ffe6",
+      "feat": "#14402e",
+      "featHi": "#4ab88a",
+      "atmo": "rgba(40,220,160,0.11)",
+      "vig": "rgba(2,10,8,0.30)",
+      "wallFace": "rgba(10,60,44,0.26)",
+      "wallTop": "rgba(30,120,90,0.18)",
+      "mote": "#6cffc4",
+      "moteKind": "ember"
+     },
+     "crypt": {
+      "shadow": [
+       22,
+       34,
+       30
+      ],
+      "mid": [
+       96,
+       124,
+       110
+      ],
+      "hi": [
+       214,
+       236,
+       220
+      ],
+      "crack": "#0c1612",
+      "crackHi": "#e2f4e8",
+      "vein": "#7affc8",
+      "veinCore": "#dcfff0",
+      "feat": "#b8d4c4",
+      "featHi": "#eefaf2",
+      "atmo": "rgba(170,230,200,0.09)",
+      "vig": "rgba(4,10,8,0.30)",
+      "wallFace": "rgba(50,90,74,0.20)",
+      "wallTop": "rgba(120,170,146,0.14)",
+      "mote": "#d8ffe8"
+     },
+     "mire": {
+      "shadow": [
+       14,
+       32,
+       10
+      ],
+      "mid": [
+       60,
+       118,
+       36
+      ],
+      "hi": [
+       170,
+       220,
+       80
+      ],
+      "crack": "#061204",
+      "crackHi": "#7ab83a",
+      "vein": "#b4ff3a",
+      "veinCore": "#eeff9a",
+      "feat": "#2c5a18",
+      "featHi": "#8ad040",
+      "atmo": "rgba(140,230,50,0.11)",
+      "vig": "rgba(4,10,2,0.30)",
+      "wallFace": "rgba(30,64,12,0.28)",
+      "wallTop": "rgba(70,120,26,0.20)",
+      "mote": "#ccff60",
+      "moteKind": "spore"
+     },
+     "frost": {
+      "shadow": [
+       8,
+       28,
+       36
+      ],
+      "mid": [
+       40,
+       110,
+       124
+      ],
+      "hi": [
+       170,
+       230,
+       232
+      ],
+      "crack": "#041418",
+      "crackHi": "#e0ffff",
+      "vein": "#5af0f0",
+      "veinCore": "#e0ffff",
+      "feat": "#a8e4e4",
+      "featHi": "#f0ffff",
+      "atmo": "rgba(80,230,230,0.11)",
+      "vig": "rgba(2,10,12,0.30)",
+      "wallFace": "rgba(16,70,80,0.26)",
+      "wallTop": "rgba(80,170,176,0.16)",
+      "mote": "#d0ffff"
+     },
+     "blood": {
+      "shadow": [
+       10,
+       30,
+       12
+      ],
+      "mid": [
+       44,
+       112,
+       44
+      ],
+      "hi": [
+       150,
+       226,
+       110
+      ],
+      "crack": "#041204",
+      "crackHi": "#7ad050",
+      "vein": "#6cff4a",
+      "veinCore": "#d8ffb0",
+      "feat": "#1c4a14",
+      "featHi": "#7ad040",
+      "atmo": "rgba(80,230,80,0.11)",
+      "vig": "rgba(10,8,2,0.32)",
+      "wallFace": "rgba(14,64,18,0.28)",
+      "wallTop": "rgba(40,120,36,0.18)",
+      "mote": "#a8ff70",
+      "moteKind": "ember"
+     }
+    }
+   },
+   {
+    "from": 36,
+    "id": "storm",
+    "name": "Stormglass Reach",
+    "themes": {
+     "basalt": {
+      "shadow": [
+       8,
+       22,
+       48
+      ],
+      "mid": [
+       28,
+       84,
+       156
+      ],
+      "hi": [
+       110,
+       190,
+       246
+      ],
+      "crack": "#02101e",
+      "crackHi": "#4098d8",
+      "vein": "#40d8ff",
+      "veinCore": "#d0f8ff",
+      "feat": "#0e3458",
+      "featHi": "#3aa0d8",
+      "atmo": "rgba(40,170,255,0.12)",
+      "vig": "rgba(2,4,14,0.30)",
+      "wallFace": "rgba(14,24,80,0.28)",
+      "wallTop": "rgba(40,60,160,0.18)",
+      "mote": "#70e0ff",
+      "moteKind": "ember"
+     },
+     "crypt": {
+      "shadow": [
+       24,
+       28,
+       44
+      ],
+      "mid": [
+       100,
+       110,
+       150
+      ],
+      "hi": [
+       220,
+       226,
+       250
+      ],
+      "crack": "#0e1020",
+      "crackHi": "#eef0ff",
+      "vein": "#90b8ff",
+      "veinCore": "#e0ecff",
+      "feat": "#bcc4e4",
+      "featHi": "#f2f4ff",
+      "atmo": "rgba(180,190,255,0.09)",
+      "vig": "rgba(4,4,12,0.30)",
+      "wallFace": "rgba(50,56,100,0.20)",
+      "wallTop": "rgba(120,128,180,0.14)",
+      "mote": "#e0e6ff"
+     },
+     "mire": {
+      "shadow": [
+       8,
+       26,
+       40
+      ],
+      "mid": [
+       30,
+       96,
+       130
+      ],
+      "hi": [
+       100,
+       200,
+       230
+      ],
+      "crack": "#03101a",
+      "crackHi": "#40a8d0",
+      "vein": "#40e0ff",
+      "veinCore": "#c8f8ff",
+      "feat": "#12405a",
+      "featHi": "#40b0d8",
+      "atmo": "rgba(40,200,255,0.11)",
+      "vig": "rgba(2,8,14,0.30)",
+      "wallFace": "rgba(10,50,76,0.28)",
+      "wallTop": "rgba(26,110,150,0.20)",
+      "mote": "#70ecff",
+      "moteKind": "spore"
+     },
+     "frost": {
+      "shadow": [
+       10,
+       22,
+       52
+      ],
+      "mid": [
+       56,
+       100,
+       180
+      ],
+      "hi": [
+       200,
+       230,
+       255
+      ],
+      "crack": "#06102a",
+      "crackHi": "#f0f8ff",
+      "vein": "#80d8ff",
+      "veinCore": "#f0fcff",
+      "feat": "#b0d8f8",
+      "featHi": "#f4fbff",
+      "atmo": "rgba(110,180,255,0.12)",
+      "vig": "rgba(2,6,18,0.30)",
+      "wallFace": "rgba(24,50,120,0.26)",
+      "wallTop": "rgba(110,160,230,0.16)",
+      "mote": "#e0f4ff"
+     },
+     "blood": {
+      "shadow": [
+       8,
+       16,
+       46
+      ],
+      "mid": [
+       30,
+       70,
+       160
+      ],
+      "hi": [
+       110,
+       170,
+       250
+      ],
+      "crack": "#02081c",
+      "crackHi": "#5090e8",
+      "vein": "#40b8ff",
+      "veinCore": "#d0f0ff",
+      "feat": "#0e2a66",
+      "featHi": "#4090e0",
+      "atmo": "rgba(50,130,255,0.12)",
+      "vig": "rgba(8,2,14,0.32)",
+      "wallFace": "rgba(10,30,96,0.28)",
+      "wallTop": "rgba(30,80,180,0.18)",
+      "mote": "#60c8ff",
+      "moteKind": "ember"
+     }
+    }
+   },
+   {
+    "from": 66,
+    "id": "orchid",
+    "name": "Void Orchid Hollows",
+    "themes": {
+     "basalt": {
+      "shadow": [
+       36,
+       8,
+       34
+      ],
+      "mid": [
+       136,
+       32,
+       116
+      ],
+      "hi": [
+       240,
+       120,
+       210
+      ],
+      "crack": "#140412",
+      "crackHi": "#c850b0",
+      "vein": "#ff5ae0",
+      "veinCore": "#ffd0f4",
+      "feat": "#521044",
+      "featHi": "#d848b8",
+      "atmo": "rgba(255,70,210,0.12)",
+      "vig": "rgba(8,2,14,0.30)",
+      "wallFace": "rgba(60,18,84,0.28)",
+      "wallTop": "rgba(120,50,160,0.18)",
+      "mote": "#ff80e8",
+      "moteKind": "ember"
+     },
+     "crypt": {
+      "shadow": [
+       32,
+       26,
+       40
+      ],
+      "mid": [
+       120,
+       104,
+       136
+      ],
+      "hi": [
+       236,
+       220,
+       244
+      ],
+      "crack": "#16101c",
+      "crackHi": "#f8ecff",
+      "vein": "#e0a0ff",
+      "veinCore": "#f8e0ff",
+      "feat": "#ccbcd6",
+      "featHi": "#faf0ff",
+      "atmo": "rgba(220,190,240,0.09)",
+      "vig": "rgba(8,4,12,0.30)",
+      "wallFace": "rgba(80,64,96,0.20)",
+      "wallTop": "rgba(160,140,180,0.14)",
+      "mote": "#f0e0ff"
+     },
+     "mire": {
+      "shadow": [
+       28,
+       10,
+       32
+      ],
+      "mid": [
+       110,
+       36,
+       104
+      ],
+      "hi": [
+       220,
+       110,
+       200
+      ],
+      "crack": "#120412",
+      "crackHi": "#c050b0",
+      "vein": "#ff60e0",
+      "veinCore": "#ffd0f6",
+      "feat": "#4a1444",
+      "featHi": "#d050b8",
+      "atmo": "rgba(255,70,210,0.11)",
+      "vig": "rgba(10,2,10,0.30)",
+      "wallFace": "rgba(70,12,64,0.28)",
+      "wallTop": "rgba(140,30,120,0.20)",
+      "mote": "#ff80e8",
+      "moteKind": "spore"
+     },
+     "frost": {
+      "shadow": [
+       18,
+       14,
+       48
+      ],
+      "mid": [
+       80,
+       64,
+       160
+      ],
+      "hi": [
+       200,
+       180,
+       250
+      ],
+      "crack": "#0a0820",
+      "crackHi": "#f0e8ff",
+      "vein": "#b090ff",
+      "veinCore": "#f0e4ff",
+      "feat": "#c0b0f0",
+      "featHi": "#f8f2ff",
+      "atmo": "rgba(160,130,255,0.12)",
+      "vig": "rgba(4,2,16,0.30)",
+      "wallFace": "rgba(44,30,110,0.26)",
+      "wallTop": "rgba(130,110,210,0.16)",
+      "mote": "#ece0ff"
+     },
+     "blood": {
+      "shadow": [
+       38,
+       8,
+       28
+      ],
+      "mid": [
+       140,
+       30,
+       90
+      ],
+      "hi": [
+       240,
+       110,
+       170
+      ],
+      "crack": "#14020c",
+      "crackHi": "#d04080",
+      "vein": "#ff3a90",
+      "veinCore": "#ffc0dc",
+      "feat": "#5a0c34",
+      "featHi": "#e04090",
+      "atmo": "rgba(255,50,140,0.11)",
+      "vig": "rgba(14,2,8,0.32)",
+      "wallFace": "rgba(90,10,50,0.28)",
+      "wallTop": "rgba(150,24,84,0.18)",
+      "mote": "#ff60a8",
+      "moteKind": "ember"
+     }
+    }
+   },
+   {
+    "from": 90,
+    "id": "pinnacle",
+    "name": "Pinnacle Sunfire",
+    "themes": {
+     "basalt": {
+      "shadow": [
+       36,
+       24,
+       10
+      ],
+      "mid": [
+       130,
+       90,
+       30
+      ],
+      "hi": [
+       240,
+       196,
+       96
+      ],
+      "crack": "#140c02",
+      "crackHi": "#c09040",
+      "vein": "#ffc030",
+      "veinCore": "#fff0b0",
+      "feat": "#4a3410",
+      "featHi": "#d0a040",
+      "atmo": "rgba(255,190,60,0.13)",
+      "vig": "rgba(12,8,2,0.28)",
+      "wallFace": "rgba(80,54,10,0.26)",
+      "wallTop": "rgba(160,116,30,0.18)",
+      "mote": "#ffd060",
+      "moteKind": "ember"
+     },
+     "crypt": {
+      "shadow": [
+       36,
+       32,
+       24
+      ],
+      "mid": [
+       136,
+       124,
+       96
+      ],
+      "hi": [
+       246,
+       236,
+       200
+      ],
+      "crack": "#18140c",
+      "crackHi": "#fff6dc",
+      "vein": "#ffd880",
+      "veinCore": "#fff4d0",
+      "feat": "#d8ccaa",
+      "featHi": "#fff8e6",
+      "atmo": "rgba(240,220,170,0.10)",
+      "vig": "rgba(8,6,4,0.28)",
+      "wallFace": "rgba(96,84,56,0.20)",
+      "wallTop": "rgba(180,164,120,0.14)",
+      "mote": "#fff0c8"
+     },
+     "mire": {
+      "shadow": [
+       30,
+       26,
+       8
+      ],
+      "mid": [
+       112,
+       100,
+       30
+      ],
+      "hi": [
+       220,
+       206,
+       90
+      ],
+      "crack": "#100e02",
+      "crackHi": "#b8a840",
+      "vein": "#e8f040",
+      "veinCore": "#faffb0",
+      "feat": "#4a4210",
+      "featHi": "#c8bc44",
+      "atmo": "rgba(220,230,60,0.11)",
+      "vig": "rgba(8,8,2,0.30)",
+      "wallFace": "rgba(64,58,10,0.28)",
+      "wallTop": "rgba(120,110,24,0.20)",
+      "mote": "#f0ff70",
+      "moteKind": "spore"
+     },
+     "frost": {
+      "shadow": [
+       34,
+       22,
+       20
+      ],
+      "mid": [
+       130,
+       90,
+       80
+      ],
+      "hi": [
+       250,
+       220,
+       200
+      ],
+      "crack": "#160c0a",
+      "crackHi": "#fff0e8",
+      "vein": "#ffb090",
+      "veinCore": "#ffe8dc",
+      "feat": "#e8c4b4",
+      "featHi": "#fff6f0",
+      "atmo": "rgba(255,190,160,0.11)",
+      "vig": "rgba(10,4,4,0.28)",
+      "wallFace": "rgba(100,56,46,0.24)",
+      "wallTop": "rgba(200,140,120,0.16)",
+      "mote": "#ffe4d8"
+     },
+     "blood": {
+      "shadow": [
+       40,
+       26,
+       8
+      ],
+      "mid": [
+       150,
+       104,
+       30
+      ],
+      "hi": [
+       255,
+       214,
+       110
+      ],
+      "crack": "#160e02",
+      "crackHi": "#d8a840",
+      "vein": "#ffd040",
+      "veinCore": "#fff6c0",
+      "feat": "#5a3c0c",
+      "featHi": "#f0c050",
+      "atmo": "rgba(255,200,70,0.13)",
+      "vig": "rgba(14,4,2,0.30)",
+      "wallFace": "rgba(96,66,12,0.26)",
+      "wallTop": "rgba(190,140,40,0.18)",
+      "mote": "#ffe080",
+      "moteKind": "ember"
+     }
+    }
+   }
+  ]
  }
 }

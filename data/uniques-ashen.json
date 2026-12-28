@@ -6431,6 +6431,354 @@
       "cubable": false,
       "elemLocked": true,
       "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Area/CDR/Sustain Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon."
+    },
+    {
+      "id": "ashen_rimewake_circlet",
+      "name": "Rimewake Circlet",
+      "baseId": "cloth_hood",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "helm",
+      "mods": {
+        "coldDamagePercent": 24,
+        "castSpeed": 14,
+        "critChance": 5,
+        "energy": 8,
+        "life": 40
+      },
+      "ranges": {
+        "coldDamagePercent": [
+          20,
+          28
+        ],
+        "castSpeed": [
+          11,
+          17
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "energy": [
+          6,
+          10
+        ],
+        "life": [
+          34,
+          46
+        ]
+      },
+      "flavor": "Ice crowned with a storm that never quite breaks.",
+      "forBuilds": "cold / lightning crit casters",
+      "effect": {
+        "type": "dx_ashen_rimewake_circlet"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_rimewake_circlet"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only). Cold-themed: +20-28% Cold Damage (higher than universal +10-14%); elemLocked."
+    },
+    {
+      "id": "ashen_lantern_vigil",
+      "name": "Lantern Vigil",
+      "baseId": "salt_cap",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "helm",
+      "mods": {
+        "maxMinions": 1,
+        "minionDamagePercent": 24,
+        "minionLife": 42,
+        "defense": 40,
+        "life": 46
+      },
+      "ranges": {
+        "minionDamagePercent": [
+          20,
+          28
+        ],
+        "minionLife": [
+          36,
+          48
+        ],
+        "defense": [
+          34,
+          46
+        ],
+        "life": [
+          40,
+          52
+        ]
+      },
+      "flavor": "The lantern in the brow burns for every servant that still stands.",
+      "forBuilds": "summoners and ward tanks",
+      "effect": {
+        "type": "dx_ashen_lantern_vigil"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_lantern_vigil"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only)."
+    },
+    {
+      "id": "ashen_bellowplate",
+      "name": "Bellowplate",
+      "baseId": "kiln_plate",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "armor",
+      "mods": {
+        "defense": 70,
+        "life": 52,
+        "thorns": 18,
+        "strength": 10,
+        "attackSpeed": 10
+      },
+      "ranges": {
+        "defense": [
+          60,
+          80
+        ],
+        "life": [
+          45,
+          59
+        ],
+        "thorns": [
+          15,
+          21
+        ],
+        "strength": [
+          8,
+          12
+        ],
+        "attackSpeed": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Every blow it takes is drawn in like breath and blown back out as fire.",
+      "forBuilds": "melee brawlers and retaliation tanks",
+      "effect": {
+        "type": "dx_ashen_bellowplate"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_bellowplate"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only)."
+    },
+    {
+      "id": "ashen_blightcarapace",
+      "name": "Blightcarapace",
+      "baseId": "scale_hauberk",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "armor",
+      "mods": {
+        "poisonDamagePercent": 24,
+        "dotDamagePercent": 22,
+        "defense": 58,
+        "life": 48,
+        "allResist": 12
+      },
+      "ranges": {
+        "poisonDamagePercent": [
+          20,
+          28
+        ],
+        "dotDamagePercent": [
+          18,
+          26
+        ],
+        "defense": [
+          50,
+          66
+        ],
+        "life": [
+          41,
+          55
+        ],
+        "allResist": [
+          10,
+          14
+        ]
+      },
+      "flavor": "Grown, not forged. The seams weep venom that remembers every wound.",
+      "forBuilds": "poison / DoT (Briar Stalker, Miasma, Plague)",
+      "effect": {
+        "type": "dx_ashen_blightcarapace"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_blightcarapace"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only). Poison-themed: +20-28% Poison Damage (higher than universal +10-14%); elemLocked; 0 crit."
+    },
+    {
+      "id": "ashen_flaskroad_girdle",
+      "name": "Flaskroad Girdle",
+      "baseId": "studded_belt",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "belt",
+      "mods": {
+        "moveSpeed": 28,
+        "life": 46,
+        "cooldownReduction": 8,
+        "dexterity": 10,
+        "allResist": 10
+      },
+      "ranges": {
+        "moveSpeed": [
+          23,
+          33
+        ],
+        "life": [
+          39,
+          53
+        ],
+        "cooldownReduction": [
+          6,
+          10
+        ],
+        "dexterity": [
+          8,
+          12
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "Two flasks, one for the road ahead and one for the road behind.",
+      "forBuilds": "mobile builds, dodge and flask synergy",
+      "effect": {
+        "type": "dx_ashen_flaskroad_girdle"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_flaskroad_girdle"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only)."
+    },
+    {
+      "id": "ashen_prism_cadence",
+      "name": "Prism Cadence",
+      "baseId": "silver_locket",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "slot": "amulet",
+      "mods": {
+        "elementalDamagePercent": 14,
+        "allSkills": 1,
+        "castSpeed": 12,
+        "cooldownReduction": 7,
+        "life": 40
+      },
+      "ranges": {
+        "elementalDamagePercent": [
+          12,
+          16
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "cooldownReduction": [
+          5,
+          9
+        ],
+        "life": [
+          34,
+          46
+        ]
+      },
+      "flavor": "One stone, three songs, sung in turn.",
+      "forBuilds": "universal multi-element skill casters",
+      "effect": {
+        "type": "dx_ashen_prism_cadence"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_prism_cadence"
+      },
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only)."
     }
   ],
   "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",

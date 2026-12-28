@@ -6,6 +6,19 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94j": {
+   "title": "What's new in v94j",
+   "intro": "Batch: a Tier 100 balance pass across all five classes, a Stage 5 Awaken Soul-steal option, smarter Reed Caller resummons, bigger and more colorful Ember Rifts, six new endgame Ashen uniques, and brighter skill effects.",
+   "changes": [
+    "Balance: Tier 100 damage was tuned across all 5 classes and their 3 skill trees each, and cold, lightning and poison skill tooltips now match the damage those skills actually deal.",
+    "Awaken: Stage 5 Awakening now offers a Soul-steal option.",
+    "Reed Caller: Pack Sense now automatically resummons any of your non-ultimate core summons, not just some of them.",
+    "Rifts: Ember Rifts use five vibrant color palettes by tier band, and the Test Grounds Anvil no longer spawns in the way.",
+    "Rift maps: Ember Rift maps are now 40x40, with the dead space cut in half.",
+    "Uniques: six new endgame Ashen uniques, Rimewake Circlet and Lantern Vigil (helms), Bellowplate and Blightcarapace (armor), Flaskroad Girdle (belt) and Prism Cadence (amulet). Each has its own effect, Mythical capstone and item-specific Awakens, with dark oil-painted art.",
+    "Effects: skill rings, novas, sigils, bursts and projectiles across all 5 classes are brighter and more vibrant, with element-colored glows and flecks. Briar Stalker's Garden of Thorns ultimate is now a painted briar and venom bloom."
+   ]
+  },
   "v94i": {
    "title": "What's new in v94i",
    "intro": "Evening batch: stronger endgame sets, distinct Mythical capstones, two new poison Ashen rings, poison skills that aim at your target, a gentler Tier 100 Rift damage curve, and fixes for on-hit procs, runewords and death saves.",

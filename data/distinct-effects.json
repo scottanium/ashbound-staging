@@ -1468,6 +1468,85 @@
       "element": "poison",
       "of": "hit",
       "flash": "#44e07a"
+    },
+    "ashen_rimewake_circlet": {
+      "name": "Twinwake",
+      "text": "Skill hits alternate a cold wake and a lightning wake, each dealing {pct}% of the hit ({damage} damage). A cold wake chills the foe for {chill}s; a lightning wake restores {manaPct}% of max Focus ({manaAmt}).",
+      "trigger": "hit",
+      "mech": "alt_elem",
+      "cond": "skill",
+      "pct": 44,
+      "chill": 1.6,
+      "manaPct": 2.5,
+      "elemA": "cold",
+      "elemB": "light",
+      "of": "hit",
+      "flash": "#7fd8ff"
+    },
+    "ashen_lantern_vigil": {
+      "name": "Lantern Answer",
+      "text": "When one of your servants hits a foe, the lantern answers for {pct}% of your weapon hit ({damage} fire damage) to that foe and foes within {radius} tiles, and grants you a {wardPct}% max life ward ({wardAmt}). Once every {cooldown}s.",
+      "trigger": "servant_hit",
+      "mech": "servant_strike",
+      "pct": 60,
+      "radius": 2.2,
+      "wardPct": 3,
+      "dur": 4,
+      "maxPct": 12,
+      "cooldown": 1.2,
+      "element": "fire",
+      "of": "weapon",
+      "flash": "#ffb347"
+    },
+    "ashen_bellowplate": {
+      "name": "Stored Bellow",
+      "text": "Damage you take is stored, up to {maxPct}% of max life ({maxAmt}). Your next hit releases {pct}% of the stored damage as physical damage to the foe and foes within {radius} tiles.",
+      "trigger": "hurt",
+      "mech": "store_hurt",
+      "pct": 120,
+      "maxPct": 25,
+      "radius": 2.2,
+      "element": "phys",
+      "flash": "#ff7a3d"
+    },
+    "ashen_blightcarapace": {
+      "name": "Rot Seep",
+      "text": "Hits on poisoned foes add a seep; at {stacks} seeps the rot bursts for {pct}% of the hit ({damage} poison damage) across {radius} tiles and restores {manaPct}% of max Focus ({manaAmt}).",
+      "trigger": "hit",
+      "mech": "seep",
+      "stacks": 4,
+      "pct": 56,
+      "radius": 2.4,
+      "manaPct": 2,
+      "element": "poison",
+      "of": "hit",
+      "flash": "#5ee862"
+    },
+    "ashen_flaskroad_girdle": {
+      "name": "Flaskroad Burst",
+      "text": "For {flaskSec}s after drinking a flask, your next dodge bursts for {pct}% of your weapon hit ({damage} physical damage) around you within {radius} tiles and grants {move}% move speed for {buffSec}s.",
+      "trigger": "dodge",
+      "mech": "flask_dodge",
+      "flaskSec": 5,
+      "pct": 140,
+      "radius": 2.6,
+      "move": 20,
+      "buffSec": 3,
+      "element": "phys",
+      "of": "weapon",
+      "flash": "#ffd166"
+    },
+    "ashen_prism_cadence": {
+      "name": "Prism Cycle",
+      "text": "Every {every}rd skill hit releases the next prism element in turn (fire, cold, lightning) for {pct}% of the hit ({damage} damage) across {radius} tiles; the cold release chills for {chill}s.",
+      "trigger": "hit",
+      "mech": "skill_cycle",
+      "every": 3,
+      "pct": 62,
+      "radius": 2.4,
+      "chill": 1.5,
+      "of": "hit",
+      "flash": "#e0b3ff"
     }
   },
   "awaken": {
@@ -7564,6 +7643,295 @@
         "of": "hit",
         "element": "poison"
       }
+    },
+    "ashen_rimewake_circlet": {
+      "family": "caster",
+      "s1": {
+        "name": "Rimewake Gathers",
+        "text": "Skill hits on chilled foes deal {pct}% of the hit ({damage} cold damage) and restore {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "nth",
+        "every": 2,
+        "cond": "chilled",
+        "pct": 30,
+        "manaPct": 1.5,
+        "of": "hit",
+        "element": "cold"
+      },
+      "s2": {
+        "name": "Rimewake Splits",
+        "text": "Every {every}th skill hit forks lightning to {chains} nearby foes for {pct}% of the hit ({damage} lightning damage).",
+        "mech": "nth",
+        "every": 4,
+        "cond": "skill",
+        "chains": 2,
+        "radius": 4,
+        "pct": 48,
+        "of": "hit",
+        "element": "light"
+      },
+      "s3": {
+        "name": "Rimewake Freezes",
+        "text": "Critical hits chill the foe for {dur}s and grant a {wardPct}% max life ward ({wardAmt}).",
+        "mech": "hit_chill",
+        "cond": "crit",
+        "dur": 2,
+        "wardPct": 2,
+        "maxPct": 8
+      },
+      "s5": {
+        "name": "Rimewake Awakened",
+        "text": "Skill hits echo {delay}s later as a storm shard for {pct}% of the hit ({damage} lightning damage) across {radius} tiles, chilling foes for {chill}s and restoring {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "delay",
+        "cond": "skill",
+        "delay": 0.8,
+        "pct": 72,
+        "radius": 2.2,
+        "chill": 1.2,
+        "of": "hit",
+        "element": "light",
+        "manaPct": 2
+      }
+    },
+    "ashen_lantern_vigil": {
+      "family": "summon",
+      "s1": {
+        "name": "Lantern Vigil Kindles",
+        "text": "While you have a servant, every {every}th hit grants a {pct}% max life ward ({wardAmt}) and restores {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "hit_ward",
+        "every": 3,
+        "cond": "servants",
+        "pct": 3,
+        "maxPct": 12,
+        "dur": 5,
+        "manaPct": 1.5,
+        "wardPct": 3
+      },
+      "s2": {
+        "name": "Lantern Vigil Gathers",
+        "text": "While servants surround you, your hits deal +{pct}% damage for each nearby servant, up to +{maxPct}%.",
+        "mech": "bonus",
+        "cond": "surroundedServants",
+        "perServant": true,
+        "pct": 5,
+        "maxPct": 20,
+        "radius": 5
+      },
+      "s3": {
+        "name": "Lantern Vigil Answers",
+        "text": "Kills while you have a servant pulse for {pct}% of your weapon hit ({damage} fire damage) across {radius} tiles and heal {healPct}% of max life ({healAmt}).",
+        "mech": "kill",
+        "cond": "servants",
+        "pct": 50,
+        "radius": 2.6,
+        "healPct": 1.5,
+        "of": "weapon",
+        "element": "fire"
+      },
+      "s5": {
+        "name": "Lantern Vigil Awakened",
+        "text": "Every {every}s your servants' lanterns flare, dealing {pct}% of your weapon hit ({damage} fire damage) to foes near them within {radius} tiles and granting a {wardPct}% max life ward ({wardAmt}).",
+        "mech": "periodic",
+        "every": 4,
+        "at": "servants",
+        "pct": 70,
+        "radius": 2.6,
+        "wardPct": 4,
+        "dur": 4,
+        "maxPct": 14,
+        "of": "weapon",
+        "element": "fire"
+      }
+    },
+    "ashen_bellowplate": {
+      "family": "defense",
+      "s1": {
+        "name": "Bellowplate Draws",
+        "text": "When hit with {needFoes} or more foes nearby, blast them for {pct}% of your weapon hit ({damage} physical damage) within {radius} tiles.",
+        "mech": "hurt",
+        "needFoes": 2,
+        "foeRadius": 3,
+        "pct": 45,
+        "radius": 2.4,
+        "cooldown": 2,
+        "element": "phys",
+        "of": "weapon"
+      },
+      "s2": {
+        "name": "Bellowplate Holds",
+        "text": "While standing still, being hit grants a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+        "mech": "hurt",
+        "stillOnly": true,
+        "wardPct": 3,
+        "dur": 4,
+        "cooldown": 2
+      },
+      "s3": {
+        "name": "Bellowplate Fans",
+        "text": "Every {every}th basic attack fans embers for {pct}% of the hit ({damage} fire damage) across {radius} tiles and grants {ias}% attack speed for {buffSec}s.",
+        "mech": "nth",
+        "every": 4,
+        "cond": "basic",
+        "pct": 50,
+        "radius": 2.2,
+        "ias": 10,
+        "buffSec": 3,
+        "of": "hit",
+        "element": "fire"
+      },
+      "s5": {
+        "name": "Bellowplate Awakened",
+        "text": "When hit below {below}% life, erupt for {pct}% of your weapon hit ({damage} fire damage) within {radius} tiles and gain a {shieldPct}% max life ward ({wardAmt}).",
+        "mech": "hurt",
+        "below": 50,
+        "pct": 120,
+        "radius": 3,
+        "shieldPct": 10,
+        "dur": 5,
+        "cooldown": 6,
+        "element": "fire",
+        "of": "weapon"
+      }
+    },
+    "ashen_blightcarapace": {
+      "family": "offense",
+      "s1": {
+        "name": "Blightcarapace Weeps",
+        "text": "Every {every}th hit on a poisoned foe deals {pct}% of the hit ({damage} poison damage) and heals {healPct}% of max life ({healAmt}).",
+        "mech": "nth",
+        "every": 3,
+        "pct": 34,
+        "healPct": 1.2,
+        "of": "hit",
+        "element": "poison"
+      },
+      "s2": {
+        "name": "Blightcarapace Hardens",
+        "text": "When hit, ooze venom onto the attacker for {pct}% of your weapon hit ({damage} poison damage) and chill it for {chill}s.",
+        "mech": "hurt",
+        "pct": 40,
+        "chill": 1.5,
+        "cooldown": 1.5,
+        "element": "poison",
+        "of": "weapon"
+      },
+      "s3": {
+        "name": "Blightcarapace Spreads",
+        "text": "Every {every}s in combat, blight seeps from the shell to foes within {radius} tiles for {pct}% of your weapon hit ({damage} poison damage).",
+        "mech": "periodic",
+        "pct": 55,
+        "radius": 3,
+        "of": "weapon",
+        "element": "poison",
+        "every": 3.5
+      },
+      "s5": {
+        "name": "Blightcarapace Awakened",
+        "text": "Skill hits echo {delay}s later as a rot burst for {pct}% of the hit ({damage} poison damage) across {radius} tiles, restoring {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "delay",
+        "cond": "skill",
+        "delay": 1.3,
+        "pct": 80,
+        "radius": 2.8,
+        "manaPct": 2.5,
+        "of": "hit",
+        "element": "poison"
+      }
+    },
+    "ashen_flaskroad_girdle": {
+      "family": "sustain",
+      "s1": {
+        "name": "Flaskroad Sips",
+        "text": "After drinking a flask, hits restore {pct}% of max Focus ({manaAmt}) and heal {healPct}% of max life ({healAmt}).",
+        "mech": "hit_mana",
+        "cond": "afterFlask",
+        "pct": 2,
+        "healPct": 1,
+        "manaPct": 2
+      },
+      "s2": {
+        "name": "Flaskroad Strides",
+        "text": "While moving, every {every}th hit deals {pct}% of the hit ({damage} physical damage) and grants {move}% move speed for {buffSec}s.",
+        "mech": "nth",
+        "every": 5,
+        "cond": "moving",
+        "pct": 42,
+        "move": 14,
+        "buffSec": 2.5,
+        "of": "hit",
+        "element": "phys"
+      },
+      "s3": {
+        "name": "Flaskroad Shares",
+        "text": "Kills after drinking a flask shave {cdCut}s off cooldowns and restore {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "kill",
+        "cond": "afterFlask",
+        "cdCut": 0.6,
+        "manaPct": 3
+      },
+      "s5": {
+        "name": "Flaskroad Awakened",
+        "text": "After drinking a flask, every {every}th hit bursts for {pct}% of the hit ({damage} physical damage) across {radius} tiles and grants {ias}% attack speed for {buffSec}s.",
+        "mech": "nth",
+        "every": 3,
+        "cond": "afterFlask",
+        "pct": 75,
+        "radius": 2.6,
+        "ias": 12,
+        "buffSec": 3,
+        "of": "hit",
+        "element": "phys"
+      }
+    },
+    "ashen_prism_cadence": {
+      "family": "caster",
+      "s1": {
+        "name": "Prism Cadence Turns",
+        "text": "Skill hits on a different foe than your previous hit deal +{pct}% damage, more the less Focus you have (full bonus at empty Focus).",
+        "mech": "bonus",
+        "cond": "switched",
+        "pct": 14,
+        "scaleMissing": true
+      },
+      "s2": {
+        "name": "Prism Cadence Refracts",
+        "text": "Every {every}th skill hit refracts to {chains} nearby foes for {pct}% of the hit ({damage} fire damage) and shaves {cdCut}s off cooldowns.",
+        "mech": "nth",
+        "every": 4,
+        "cond": "skill",
+        "chains": 3,
+        "radius": 4.5,
+        "pct": 40,
+        "cdCut": 0.3,
+        "of": "hit",
+        "element": "fire"
+      },
+      "s3": {
+        "name": "Prism Cadence Focuses",
+        "text": "While Focus is above {above}%, skill hits restore {healPct}% of max life ({healAmt}) and deal {pct}% of the hit ({damage} cold damage) every {every}th hit.",
+        "mech": "nth",
+        "every": 3,
+        "cond": "focusHigh",
+        "above": 70,
+        "pct": 36,
+        "healPct": 1,
+        "of": "hit",
+        "element": "cold"
+      },
+      "s5": {
+        "name": "Prism Cadence Awakened",
+        "text": "Skill hits echo {delay}s later as prism light for {pct}% of the hit ({damage} lightning damage) across {radius} tiles, restoring {manaPct}% of max Focus ({manaAmt}) and granting a {wardPct}% max life ward ({wardAmt}).",
+        "mech": "delay",
+        "cond": "skill",
+        "delay": 0.9,
+        "pct": 78,
+        "radius": 2.6,
+        "manaPct": 3,
+        "of": "hit",
+        "element": "light",
+        "wardPct": 2,
+        "dur": 3,
+        "maxPct": 8
+      }
     }
   },
   "capstones": {
@@ -9965,6 +10333,76 @@
       "element": "poison",
       "of": "weapon",
       "flash": "#44e07a"
+    },
+    "ashen_rimewake_circlet": {
+      "name": "Shatterwake",
+      "text": "Critical hits shatter ice and lightning around the foe for {pct}% of the hit ({damage} damage), split between cold and lightning, within {radius} tiles, and chill those foes for {chill}s.",
+      "trigger": "hit",
+      "mech": "crit_split",
+      "pct": 70,
+      "radius": 2.4,
+      "chill": 1.8,
+      "cooldown": 0.6,
+      "of": "hit",
+      "flash": "#b8a6ff"
+    },
+    "ashen_lantern_vigil": {
+      "name": "Kept Flame",
+      "text": "While you have a servant, being hit grants a {wardPct}% max life ward ({wardAmt}) for {dur}s and restores {healPct}% of max life ({healAmt}). Once every {cooldown}s.",
+      "trigger": "hurt",
+      "mech": "servant_hurt",
+      "count": 1,
+      "wardPct": 6,
+      "dur": 5,
+      "maxPct": 18,
+      "healPct": 2,
+      "cooldown": 3,
+      "flash": "#ffb347"
+    },
+    "ashen_bellowplate": {
+      "name": "Answering Iron",
+      "text": "After you are hurt, your next hit within {window}s deals +{pct}% damage and grants {ias}% attack speed for {buffSec}s.",
+      "trigger": "hurt",
+      "mech": "hurt_answer",
+      "window": 3,
+      "pct": 35,
+      "ias": 15,
+      "buffSec": 3,
+      "flash": "#ff7a3d"
+    },
+    "ashen_blightcarapace": {
+      "name": "Carrion Bloom",
+      "text": "Killing a poisoned foe blooms for {pct}% of your weapon hit ({damage} poison damage) across {radius} tiles and heals {healPct}% of max life ({healAmt}).",
+      "trigger": "kill",
+      "mech": "poison_kill",
+      "pct": 110,
+      "radius": 2.8,
+      "healPct": 3,
+      "element": "poison",
+      "of": "weapon",
+      "flash": "#44e07a"
+    },
+    "ashen_flaskroad_girdle": {
+      "name": "Road's Second Wind",
+      "text": "Dodging restores {manaPct}% of max Focus ({manaAmt}), shaves {cdCut}s off cooldowns and grants {move}% move speed for {buffSec}s. Once every {cooldown}s.",
+      "trigger": "dodge",
+      "mech": "dodge_reward",
+      "manaPct": 6,
+      "cdCut": 0.5,
+      "move": 12,
+      "buffSec": 2,
+      "cooldown": 2,
+      "flash": "#7fe0d0"
+    },
+    "ashen_prism_cadence": {
+      "name": "Full Spectrum",
+      "text": "Every {every}rd skill hit charges the prism: your next skill hit deals +{pct}% damage and restores {manaPct}% of max Focus ({manaAmt}).",
+      "trigger": "hit",
+      "mech": "spectrum",
+      "every": 3,
+      "pct": 40,
+      "manaPct": 4,
+      "flash": "#e0b3ff"
     }
   }
 }

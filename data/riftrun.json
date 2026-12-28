@@ -6,13 +6,13 @@
   "levels": 4,
   "levelsAbout": "levels per rift, linked by a portal on each level's far arch. v93p1: 4 x 34x34 (Scott pt1714u: more layers, no need to 90% clear every level).",
   "level": {
-    "size": 34,
+    "size": 40,
     "packMul": 1.25,
     "packSize": [
       3,
       4
     ],
-    "about": "size: tiles per side (34x34 = 1.47x the 28x28 v93o floor). packMul x the v93o pack count; packSize = monsters per pack (v93o [2,4]). The v93o open-floor pass (data/riftfloor.json) runs on every level."
+    "about": "size: tiles per side (r345: 40x40 for larger open rift maps; v93p1 34x34 = 1.47x the 28x28 v93o floor). packMul x the v93o pack count; packSize = monsters per pack (v93o [2,4]). The v93o open-floor pass (data/riftfloor.json) runs on every level."
   },
   "progress": {
     "weights": {
