@@ -92,5 +92,9 @@
     "3": 1,
     "4": 1
   },
+  "elevation": {
+    "about": "r378 N-RemoveMidPathPlatforms (Scott Dec 28 2026, t2356u): freestanding raised plateaus and their steps are disabled in campaign zones and rifts. Set freestandingPlateaus to true to restore the previous generator. Cutaway caves, ravines and structural level terrain are separate and remain.",
+    "freestandingPlateaus": false
+  },
   "zonesAbout": "Per-zone overrides of the wild/dungeon block. The four 36-tile act 2-3 dungeons get sideMul 1.6 (58 tiles) so their open floor grows like the rest (about 2.5-3x v93p)."
 }

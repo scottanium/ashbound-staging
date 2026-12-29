@@ -1054,6 +1054,36 @@
     },
     "ashen_pyrecrown_greathelm": {
       "0": "assets/awaken/ashen_pyrecrown_greathelm-awake-0.webp"
+    },
+    "saltwake_targe": {
+      "0": "assets/awaken/saltwake_targe-awake-0.webp"
+    },
+    "ashen_saltwake_targe": {
+      "0": "assets/awaken/saltwake_targe-awake-0.webp"
+    },
+    "gallbriar_dirk": {
+      "0": "assets/awaken/gallbriar_dirk-awake-0.webp"
+    },
+    "ashen_gallbriar_dirk": {
+      "0": "assets/awaken/gallbriar_dirk-awake-0.webp"
+    },
+    "reedglass_lens": {
+      "0": "assets/awaken/reedglass_lens-awake-0.webp"
+    },
+    "ashen_reedglass_lens": {
+      "0": "assets/awaken/reedglass_lens-awake-0.webp"
+    },
+    "lowbell_staff": {
+      "0": "assets/awaken/lowbell_staff-awake-0.webp"
+    },
+    "ashen_lowbell_staff": {
+      "0": "assets/awaken/lowbell_staff-awake-0.webp"
+    },
+    "cinderwake_maul": {
+      "0": "assets/awaken/cinderwake_maul-awake-0.webp"
+    },
+    "ashen_cinderwake_maul": {
+      "0": "assets/awaken/cinderwake_maul-awake-0.webp"
     }
   },
   "ashenUseOriginal": false,

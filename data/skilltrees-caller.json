@@ -448,7 +448,7 @@
       "scaleVia": [],
       "about": "When one of your servants breaks, the burst deals 25% of its max life as cold damage.",
       "notes": [
-        "Bound foes burst for {sigBoost.burst.pct}% of their max life as cold damage when they die."
+        "Bound foes burst for {sigBoost.burst.pct}% of their max life as cold damage when they die: 75% of that with 1 Bound stack, the full burst with 2 or more."
       ],
       "params": {
         "burstPct": 25,
@@ -537,7 +537,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Rimed lasts longer and stacks higher, and you gain cold resist.",
+      "about": "Rimed lasts longer, its stack cap rises, and you gain cold resist each rank.",
       "notes": [
         "Rimed lasts {sigBoost.sec} seconds longer and foes can carry {sig.maxWith} stacks.",
         "Each rank adds +{perRank.coldResist}% cold resist."
@@ -666,7 +666,7 @@
       ],
       "cooldown": 3,
       "behavior": "command",
-      "about": "Pulse cold around you and your servants. Every 9s, fractures up to 2 Glasslings or Salt Wisps into fast Glass Shards (50% life, 55% damage, +25% attack speed, 6s, +1.2s per kill). With 3+ Shards out, folds them into an Overcharged Amalgam (+45% damage, frost cleave, 6s).",
+      "about": "Pulse cold around you and your servants. Every 9s, fractures up to 2 Glasslings or Salt Wisps into fast Glass Shards (50% life, 55% damage, +25% attack speed, 6s, +1.2s per kill). With 3+ Shards out, folds them into an Overcharged Amalgam (+45% damage, 6s) whose hits send a frost cleave for 35% of its damage to foes within 1.8 tiles.",
       "notes": [
         "Call Focus generator. Shards and Amalgam do not count against your Glassling or Wisp cap."
       ],
@@ -746,10 +746,10 @@
       "damageKind": "ward",
       "usesWeapon": false,
       "scaleStats": [
-        "vitality"
+        "maxLife"
       ],
       "scaleVia": [
-        "vitality"
+        "maxLife"
       ],
       "name": "Knot Ward",
       "branch": "bond",
@@ -766,7 +766,7 @@
       "behavior": "ward",
       "about": "Tie a knot of glass around yourself that absorbs the next hits for {duration}s.",
       "notes": [
-        "+{perRank.life@now} life while it lasts."
+        "Lasts {duration}s or until the shield breaks, with {wardBonus}."
       ],
       "params": {
         "absorb": [
@@ -774,8 +774,18 @@
           4
         ],
         "duration": 8,
-        "perRank": {
-          "life": 2
+        "absorbPct": [
+          8,
+          15
+        ],
+        "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum.",
+        "wardBonus": {
+          "stat": "life",
+          "pct": [
+            5,
+            10
+          ],
+          "minPerRank": 2
         }
       },
       "v92v": "Scott t1689u: Bond 5-point active (replaces the Keeper's Knot tile; Keeper's Knot is now the Bond class passive). FX and art from brine_ward.",

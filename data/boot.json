@@ -2,13 +2,14 @@
   "about": "v92p boot / splash settings (js/ab-boot.js). splash: the loading screen stays until the UI skins, HUD art and the saved HUD layout are applied, so the first frame shown is the final UI. update: when a new service worker is found the splash says updatingText and the page reloads once into the new version.",
   "splash": {
     "enabled": true,
-    "maxWaitMs": 6000,
-    "minShowMs": 0,
+    "maxWaitMs": 12000,
+    "minShowMs": 1500,
     "fadeMs": 160,
     "settleFrames": 2,
     "title": "ASHBOUND",
     "loadingText": "Loading…",
-    "updatingText": "Updating…"
+    "updatingText": "Updating…",
+    "minShowNote": "r375 (Scott Dec 28 t2348u): the boot loading screen stays at least minShowMs so it does not flash by, and waits up to maxWaitMs for skins, HUD art and the painted title kiln. Automated runs (navigator.webdriver) skip the minimum."
   },
   "update": {
     "enabled": true,
@@ -54,5 +55,15 @@
       "afterMs": 700
     },
     "log": 16
+  },
+  "loadingScreen": {
+    "enabled": true,
+    "minShowMs": 1500,
+    "maxShowMs": 9000,
+    "paintFrames": 2,
+    "readyFrames": 2,
+    "artWaitMaxMs": 2500,
+    "fadeMs": 180,
+    "about": "r375 zone / Continue loading screen (js/ab-loadscreen.js). Shown before the destination is built, stays until it is drawn and its art is ready, at least minShowMs, never more than maxShowMs. Automated runs (navigator.webdriver) keep synchronous transitions; ?loadscreen=1 forces the real behaviour."
   }
 }

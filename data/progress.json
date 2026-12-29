@@ -12,7 +12,7 @@
   "monsterXpMul": 0.92,
   "monsterXpPerLevel": 0.12,
   "overLevelXp": {
-    "about": "v93q: campaign monsters far below your level give less experience, so an over-levelled hero (rifts, a second hero, test kit) cannot race to Paragon in the campaign. For every level you are above the monster beyond freeLevels, perLevel is taken off, never below min. Ember Rifts are not touched (campaignOnly). Only your level counts, not Paragon.",
+    "about": "Since r374, heroes below max level use only data/overlevel-xp.json. This v93q rule remains for max-level Paragon heroes and as a fallback. Campaign monsters far below your level give less experience, so an over-levelled hero (rifts, a second hero, test kit) cannot race to Paragon in the campaign. For every level you are above the monster beyond freeLevels, perLevel is taken off, never below min. Ember Rifts are not touched (campaignOnly). Only your level counts, not Paragon.",
     "enabled": true,
     "freeLevels": 5,
     "perLevel": 0.1,

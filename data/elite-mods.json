@@ -60,7 +60,7 @@
       "about": "Marks a dark-ember sigil beside you, then blinks there 0.65s later.",
       "color": "#d0704a",
       "period": 7.5,
-      "telegraph": 1.0,
+      "telegraph": 1,
       "besideTiles": 1.15,
       "triggerRange": 8,
       "minRange": 0,
@@ -119,7 +119,10 @@
   "damage": {
     "about": "Modifier damage = max(base + perMlvl x mlvl, ofEliteHit x elite average hit) x the zone's difficulty/rift damage multiplier, capped per event at capLifeFrac of the hero's max life.",
     "capLifeFrac": 0.12,
-    "trailCapLifeFrac": 0.03
+    "trailCapLifeFrac": 0.03,
+    "riftCapLifeFrac": 1.25,
+    "riftOrbitCapLifeFrac": 0.85,
+    "riftTrailCapLifeFrac": 0.36
   },
   "tags": {
     "font": "\"AB Cinzel\", Cinzel, serif",

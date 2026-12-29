@@ -631,7 +631,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your Brands hit harder and last longer.",
+      "about": "Each Brand makes the foe take more damage from you, and Brands last longer.",
       "notes": [
         "Branded foes take +1% more damage from you per Brand, and Brands last 2 seconds longer."
       ],
@@ -666,7 +666,7 @@
       "scaleVia": [],
       "about": "A Branded foe that dies bursts into fire around it.",
       "notes": [
-        "The burst deals 18% of the foe's max life as fire, and hits harder with more Brands. Bosses take {bossBurstPct}% of it."
+        "The burst deals 18% of the foe's max life as fire within 1.8 tiles: 75% of that with 1 Brand, the full burst with 2 or more. Bosses take {bossBurstPct}% of it."
       ],
       "params": {
         "sigBoost": {

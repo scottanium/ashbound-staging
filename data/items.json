@@ -592,7 +592,7 @@
       ],
       "reqLevel": 8,
       "ilvl": 8,
-      "reqStr": 28,
+      "reqStr": 22,
       "dur": 30,
       "maxSockets": 3,
       "block": 22
@@ -910,7 +910,7 @@
         22,
         32
       ],
-      "reqStr": 36,
+      "reqStr": 28,
       "dur": 32,
       "maxSockets": 3,
       "block": 23,
@@ -929,7 +929,7 @@
         23,
         35
       ],
-      "reqStr": 47,
+      "reqStr": 34,
       "dur": 34,
       "maxSockets": 3,
       "block": 24,
@@ -948,7 +948,7 @@
         25,
         38
       ],
-      "reqStr": 63,
+      "reqStr": 40,
       "dur": 36,
       "maxSockets": 3,
       "block": 25,
@@ -5898,6 +5898,10 @@
       ],
       "mods": {
         "energy": 4
+      },
+      "excludeNote": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Restored to shields at reduced weight for shield-using casters such as Cinder Warden fire builds.",
+      "kindWeights": {
+        "shield": 0.4
       }
     },
     {
@@ -6087,7 +6091,11 @@
       "mods": {
         "castSpeed": 10
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeNote": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Restored to shields at reduced weight for shield-using casters such as Cinder Warden fire builds.",
+      "kindWeights": {
+        "shield": 0.4
+      }
     },
     {
       "id": "reinforced",
@@ -6215,7 +6223,86 @@
       "mods": {
         "minionDamagePercent": 10
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeKinds": [
+        "shield"
+      ],
+      "excludeNote": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Caster-only line kept off shields."
+    },
+    {
+      "id": "shield_keen",
+      "name": "Keen",
+      "group": "dex",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "dexterity": 3
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_strong",
+      "name": "Strong",
+      "group": "str",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "strength": 3
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_hardy",
+      "name": "Hardy",
+      "group": "vit",
+      "level": 2,
+      "tier": 1,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "vitality": 3
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_swift",
+      "name": "Swift",
+      "group": "ias",
+      "level": 7,
+      "tier": 3,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "attackSpeed": 6
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_brutal",
+      "name": "Brutal",
+      "group": "critdmg",
+      "level": 12,
+      "tier": 5,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "critDamage": 8
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
     }
   ],
   "charmSizes": [
@@ -6388,6 +6475,10 @@
       ],
       "mods": {
         "energy": 6
+      },
+      "excludeNote": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Restored to shields at reduced weight for shield-using casters such as Cinder Warden fire builds.",
+      "kindWeights": {
+        "shield": 0.4
       }
     },
     {
@@ -6682,7 +6773,11 @@
       "mods": {
         "castSpeed": 12
       },
-      "added": "v87"
+      "added": "v87",
+      "excludeNote": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Restored to shields at reduced weight for shield-using casters such as Cinder Warden fire builds.",
+      "kindWeights": {
+        "shield": 0.4
+      }
     },
     {
       "id": "of_the_lamprey",
@@ -6890,6 +6985,81 @@
         "attackSpeed": 26
       },
       "added": "v87"
+    },
+    {
+      "id": "shield_of_the_cat",
+      "name": "of the Cat",
+      "group": "dex",
+      "level": 3,
+      "tier": 2,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "dexterity": 4
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_of_the_bear",
+      "name": "of the Bear",
+      "group": "str",
+      "level": 3,
+      "tier": 2,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "strength": 4
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_of_the_ox",
+      "name": "of the Ox",
+      "group": "vit",
+      "level": 3,
+      "tier": 2,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "vitality": 4
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_of_haste",
+      "name": "of Haste",
+      "group": "ias",
+      "level": 9,
+      "tier": 4,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "attackSpeed": 8
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "shield_of_the_leech",
+      "name": "of the Leech",
+      "group": "leech",
+      "level": 8,
+      "tier": 4,
+      "slots": [
+        "shield"
+      ],
+      "mods": {
+        "lifeLeech": 2
+      },
+      "added": "r385",
+      "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
     }
   ],
   "affixPools": {
@@ -6987,6 +7157,13 @@
           "defense": 1.5,
           "utility": 1.5,
           "attribute": 0.9,
+          "resource": 0.6
+        },
+        "shield": {
+          "offense": 1.1,
+          "defense": 1.8,
+          "utility": 1,
+          "attribute": 1.1,
           "resource": 0.6
         }
       }

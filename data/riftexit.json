@@ -1,0 +1,152 @@
+{
+  "about": "r381 N-RiftExitNoLostLoot (Scott Dec 28 t2361u): the Leave the Rift exit spawned 0.8 tiles from the hero, next to the guardian pile; once the Pick up button had taken the loot in reach it turned into 'Back to Ashgate', and spam taps beat the 'press again to leave' door guard. js/ab-riftexit.js: exit portal placement, leave confirmation, Pick up all, re-entry to a cleared rift.",
+  "enabled": true,
+  "portal": {
+    "about": "Where the Leave the Rift exit appears when the guardian dies. Candidates on rings from minDist to maxDist around the loot pile centre, scored for distance from the pile, the hero and walls. Never on or beside a wall (wallClear tiles of open floor around it), always reachable on foot from the hero.",
+    "minDist": 5,
+    "maxDist": 9,
+    "heroMin": 3,
+    "wallClear": 1.1,
+    "rings": 5,
+    "angles": 24
+  },
+  "arm": {
+    "about": "Seconds after the exit appears before it (or any leave control) can take you out, so a tap already on its way cannot leave. afterPickupSec: seconds after picking up loot during which the exit portal ignores interaction; repeated portal taps during this guard restart it.",
+    "sec": 1,
+    "afterPickupSec": 1
+  },
+  "confirm": {
+    "about": "If valuable filter-visible loot remains in a cleared rift, every way out opens this box. Valuable categories are in 'valuable'. The box ignores input for ignoreSec. Leave sits away from the tapped spot and from the Pick up button. Other visible loot is left without a prompt because re-entry preserves it.",
+    "ignoreSec": 0.6,
+    "awayPx": 110
+  },
+  "pickupAll": {
+    "about": "Pick up all button after the guardian dies, while filter-visible loot is in reach (reach tiles). One tap takes filter-visible loot in the rift, best first, through the normal pickup path. Potions keep their belt behavior; a potion that does not fit is left. Full pack: stops and says so.",
+    "enabled": true,
+    "reach": 4
+  },
+  "reentry": {
+    "about": "A cleared rift you left is kept in memory for the same character until that character opens a new rift, switches characters, or reloads. The return portal and rift stone panel lead back. No second reward, tier-up, ladder time or loot roll. Opening a new rift while valuable filter-visible loot remains asks first.",
+    "enabled": true,
+    "placement": {
+      "about": "Return portal placement on reachable open floor, away from the hero, town objects, buildings and HUD controls.",
+      "minDist": 2.3,
+      "maxDist": 10,
+      "wallClear": 0.5,
+      "propClear": 1.6,
+      "buildingClear": 2.8,
+      "avoidHud": "#topbar,#minimap,#quest-track,#ab-side-track,#interact,#joystick,#skillbar,#skill-0,#skill-1,#skill-2,#skill-3,#btn-attack,#skill-ult,#life-orb,#mana-orb,#flask-life,#ab-pickupall,#point-hint,#btn-portal,#belt-left,#belt-right,#dock,#tutor,#btn-mute,[id^=skill-],#flask-mana,#stam-bar",
+      "preferredScreen": [
+        0.55,
+        0.6
+      ],
+      "preferredWeight": 45,
+      "reservedScreen": [
+        [
+          0.73,
+          0.57,
+          1,
+          1
+        ],
+        [
+          0.37,
+          0.7,
+          0.65,
+          1
+        ],
+        [
+          0,
+          0.7,
+          0.22,
+          1
+        ],
+        [
+          0,
+          0,
+          0.22,
+          0.4
+        ],
+        [
+          0.84,
+          0,
+          1,
+          0.25
+        ],
+        [
+          0.21,
+          0,
+          0.79,
+          0.12
+        ]
+      ],
+      "decorClear": 1.1,
+      "step": 0.65,
+      "buildingEdgeClear": 1,
+      "crowdedPenalty": 12,
+      "townSpots": {
+        "ashgate": [
+          {
+            "x": 14.2,
+            "y": 4.4
+          },
+          {
+            "x": 13.95,
+            "y": 5.01
+          },
+          {
+            "x": 14.64,
+            "y": 5.32
+          }
+        ],
+        "hearthveil": [
+          {
+            "x": 15.21,
+            "y": 11.36
+          }
+        ]
+      },
+      "townSpotMaxDist": 9
+    }
+  },
+  "text": {
+    "title": "Valuable loot is still on the ground",
+    "body": "{names} are still in this Rift. You can come back for them through the return portal in town until you open a new Rift.",
+    "leave": "Leave",
+    "stay": "Stay and loot",
+    "pickupAll": "Pick up all",
+    "pickedAll": "Picked up {n} items.",
+    "packFull": "Pack is full. {n} items picked up; the rest stays on the ground.",
+    "returnBtn": "Return to cleared Rift {tier}",
+    "returnNote": "Your loot is still there.",
+    "returned": "Back in the cleared Rift {tier}. Your loot is where you left it.",
+    "newTitle": "Leave loot behind?",
+    "newBody": "{names} are still on the ground in the cleared Rift {tier}. Opening a new Rift loses them.",
+    "newOpen": "Open new Rift",
+    "newBack": "Go back for the loot",
+    "andMore": " and {n} more",
+    "bodyOne": "{names} is still in this Rift. You can come back for it through the return portal in town until you open a new Rift.",
+    "pickedAllOne": "Picked up 1 item.",
+    "packFullOne": "Pack is full. 1 item picked up; the rest stays on the ground.",
+    "returnCountOne": "1 item left",
+    "returnCount": "{n} items left",
+    "newBodyOne": "{names} is still on the ground in the cleared Rift {tier}. Opening a new Rift loses it.",
+    "runeName": "{name} Rune",
+    "unnamed": "An item",
+    "returnPortal": "Return to cleared Rift {tier}"
+  },
+  "valuable": {
+    "about": "Categories of filter-visible loot that trigger both the leave confirmation and the new-rift warning. Hidden loot and other categories never trigger either warning. High runes use the game's High / Elder rune band.",
+    "unique": true,
+    "ashen": true,
+    "set": true,
+    "classWeapon": true,
+    "mythical": true,
+    "mythicalGrades": [
+      "mythical"
+    ],
+    "highRunes": true,
+    "runeBands": [
+      "high"
+    ]
+  }
+}

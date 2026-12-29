@@ -16,7 +16,8 @@
    "strength": "Str",
    "dexterity": "Dex",
    "energy": "Energy",
-   "vitality": "Vit"
+   "vitality": "Vit",
+   "maxLife": "Max life"
   },
   "styles": {
    "melee": "Melee",
@@ -26,7 +27,8 @@
    "strength": "Strength",
    "dexterity": "Dexterity",
    "energy": "Energy",
-   "vitality": "Vitality"
+   "vitality": "Vitality",
+   "maxLife": "max life"
   }
  },
  "colors": {

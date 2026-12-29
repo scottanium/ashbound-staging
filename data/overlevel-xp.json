@@ -1,0 +1,682 @@
+{
+  "about": "r374 N-OverlevelXpPenalty (Scott Dec 28, t2347u). Full campaign kill XP up to 3 hero levels above the monster's XP level; byGap thereafter, then floor. Campaign combat levels are much higher than hero levels later in each difficulty and reset at the next difficulty, so XP-only levels follow the intended hero curve across all three difficulties. Combat levels, life, damage, Attack Rating, item levels and loot stay unchanged.",
+  "enabled": true,
+  "freeLevels": 3,
+  "byGap": {
+    "4": 0.3,
+    "5": 0.22,
+    "6": 0.15,
+    "7": 0.1
+  },
+  "floor": 0.05,
+  "preserveRifts": true,
+  "preserveParagon": true,
+  "acts": {
+    "normal": {
+      "1": {
+        "xpMul": 1,
+        "zones": {
+          "cinderwood": {
+            "mlvl": [
+              1,
+              4
+            ],
+            "xpLevel": [
+              2,
+              3
+            ]
+          },
+          "salt_causeway": {
+            "mlvl": [
+              5,
+              9
+            ],
+            "xpLevel": [
+              3,
+              4
+            ]
+          },
+          "ruined_spire": {
+            "mlvl": [
+              6,
+              9
+            ],
+            "xpLevel": [
+              4,
+              6
+            ]
+          },
+          "sunken_kiln": {
+            "mlvl": [
+              13,
+              17
+            ],
+            "xpLevel": [
+              6,
+              7
+            ]
+          },
+          "heart_kiln": {
+            "mlvl": [
+              18,
+              18
+            ],
+            "xpLevel": [
+              7,
+              8
+            ]
+          }
+        }
+      },
+      "2": {
+        "xpMul": 0.76,
+        "zones": {
+          "reed_marsh": {
+            "mlvl": [
+              15,
+              19
+            ],
+            "xpLevel": [
+              11,
+              12
+            ]
+          },
+          "mirror_flats": {
+            "mlvl": [
+              19,
+              23
+            ],
+            "xpLevel": [
+              12,
+              14
+            ]
+          },
+          "drowned_archive": {
+            "mlvl": [
+              21,
+              25
+            ],
+            "xpLevel": [
+              14,
+              15
+            ]
+          },
+          "bell_caverns": {
+            "mlvl": [
+              24,
+              28
+            ],
+            "xpLevel": [
+              15,
+              17
+            ]
+          },
+          "queen_pool": {
+            "mlvl": [
+              28,
+              28
+            ],
+            "xpLevel": [
+              17,
+              18
+            ]
+          }
+        }
+      },
+      "3": {
+        "xpMul": 0.599,
+        "zones": {
+          "briar_rows": {
+            "mlvl": [
+              24,
+              28
+            ],
+            "xpLevel": [
+              19,
+              20
+            ]
+          },
+          "sap_press": {
+            "mlvl": [
+              27,
+              31
+            ],
+            "xpLevel": [
+              20,
+              20
+            ]
+          },
+          "hush_galleries": {
+            "mlvl": [
+              30,
+              34
+            ],
+            "xpLevel": [
+              20,
+              21
+            ]
+          },
+          "root_nave": {
+            "mlvl": [
+              33,
+              37
+            ],
+            "xpLevel": [
+              21,
+              21
+            ]
+          },
+          "heartwood": {
+            "mlvl": [
+              36,
+              36
+            ],
+            "xpLevel": [
+              21,
+              22
+            ]
+          }
+        }
+      },
+      "4": {
+        "xpMul": 0.273,
+        "zones": {
+          "pale_steps": {
+            "mlvl": [
+              36,
+              40
+            ],
+            "xpLevel": [
+              22,
+              23
+            ]
+          },
+          "ember_tombs": {
+            "mlvl": [
+              40,
+              44
+            ],
+            "xpLevel": [
+              23,
+              23
+            ]
+          },
+          "quiet_fields": {
+            "mlvl": [
+              44,
+              48
+            ],
+            "xpLevel": [
+              23,
+              24
+            ]
+          },
+          "stair_of_names": {
+            "mlvl": [
+              48,
+              52
+            ],
+            "xpLevel": [
+              24,
+              24
+            ]
+          },
+          "first_kiln": {
+            "mlvl": [
+              54,
+              54
+            ],
+            "xpLevel": [
+              24,
+              25
+            ]
+          }
+        }
+      }
+    },
+    "kindled": {
+      "1": {
+        "xpMul": 5.188,
+        "zones": {
+          "cinderwood": {
+            "mlvl": [
+              6,
+              9
+            ],
+            "xpLevel": [
+              26,
+              26
+            ]
+          },
+          "salt_causeway": {
+            "mlvl": [
+              10,
+              14
+            ],
+            "xpLevel": [
+              26,
+              27
+            ]
+          },
+          "ruined_spire": {
+            "mlvl": [
+              11,
+              14
+            ],
+            "xpLevel": [
+              27,
+              27
+            ]
+          },
+          "sunken_kiln": {
+            "mlvl": [
+              18,
+              22
+            ],
+            "xpLevel": [
+              27,
+              28
+            ]
+          },
+          "heart_kiln": {
+            "mlvl": [
+              23,
+              23
+            ],
+            "xpLevel": [
+              28,
+              28
+            ]
+          }
+        }
+      },
+      "2": {
+        "xpMul": 2.379,
+        "zones": {
+          "reed_marsh": {
+            "mlvl": [
+              20,
+              24
+            ],
+            "xpLevel": [
+              29,
+              30
+            ]
+          },
+          "mirror_flats": {
+            "mlvl": [
+              24,
+              28
+            ],
+            "xpLevel": [
+              30,
+              30
+            ]
+          },
+          "drowned_archive": {
+            "mlvl": [
+              26,
+              30
+            ],
+            "xpLevel": [
+              30,
+              31
+            ]
+          },
+          "bell_caverns": {
+            "mlvl": [
+              29,
+              33
+            ],
+            "xpLevel": [
+              31,
+              31
+            ]
+          },
+          "queen_pool": {
+            "mlvl": [
+              33,
+              33
+            ],
+            "xpLevel": [
+              31,
+              32
+            ]
+          }
+        }
+      },
+      "3": {
+        "xpMul": 1.422,
+        "zones": {
+          "briar_rows": {
+            "mlvl": [
+              29,
+              33
+            ],
+            "xpLevel": [
+              33,
+              34
+            ]
+          },
+          "sap_press": {
+            "mlvl": [
+              32,
+              36
+            ],
+            "xpLevel": [
+              34,
+              34
+            ]
+          },
+          "hush_galleries": {
+            "mlvl": [
+              35,
+              39
+            ],
+            "xpLevel": [
+              34,
+              35
+            ]
+          },
+          "root_nave": {
+            "mlvl": [
+              38,
+              42
+            ],
+            "xpLevel": [
+              35,
+              35
+            ]
+          },
+          "heartwood": {
+            "mlvl": [
+              41,
+              41
+            ],
+            "xpLevel": [
+              35,
+              36
+            ]
+          }
+        }
+      },
+      "4": {
+        "xpMul": 0.625,
+        "zones": {
+          "pale_steps": {
+            "mlvl": [
+              41,
+              45
+            ],
+            "xpLevel": [
+              37,
+              38
+            ]
+          },
+          "ember_tombs": {
+            "mlvl": [
+              45,
+              49
+            ],
+            "xpLevel": [
+              38,
+              38
+            ]
+          },
+          "quiet_fields": {
+            "mlvl": [
+              49,
+              53
+            ],
+            "xpLevel": [
+              38,
+              39
+            ]
+          },
+          "stair_of_names": {
+            "mlvl": [
+              53,
+              57
+            ],
+            "xpLevel": [
+              39,
+              39
+            ]
+          },
+          "first_kiln": {
+            "mlvl": [
+              59,
+              59
+            ],
+            "xpLevel": [
+              39,
+              40
+            ]
+          }
+        }
+      }
+    },
+    "whiteash": {
+      "1": {
+        "xpMul": 2.982,
+        "zones": {
+          "cinderwood": {
+            "mlvl": [
+              11,
+              14
+            ],
+            "xpLevel": [
+              41,
+              41
+            ]
+          },
+          "salt_causeway": {
+            "mlvl": [
+              15,
+              19
+            ],
+            "xpLevel": [
+              41,
+              41
+            ]
+          },
+          "ruined_spire": {
+            "mlvl": [
+              16,
+              19
+            ],
+            "xpLevel": [
+              41,
+              42
+            ]
+          },
+          "sunken_kiln": {
+            "mlvl": [
+              23,
+              27
+            ],
+            "xpLevel": [
+              42,
+              42
+            ]
+          },
+          "heart_kiln": {
+            "mlvl": [
+              28,
+              28
+            ],
+            "xpLevel": [
+              42,
+              42
+            ]
+          }
+        }
+      },
+      "2": {
+        "xpMul": 1.322,
+        "zones": {
+          "reed_marsh": {
+            "mlvl": [
+              25,
+              29
+            ],
+            "xpLevel": [
+              43,
+              43
+            ]
+          },
+          "mirror_flats": {
+            "mlvl": [
+              29,
+              33
+            ],
+            "xpLevel": [
+              43,
+              44
+            ]
+          },
+          "drowned_archive": {
+            "mlvl": [
+              31,
+              35
+            ],
+            "xpLevel": [
+              44,
+              44
+            ]
+          },
+          "bell_caverns": {
+            "mlvl": [
+              34,
+              38
+            ],
+            "xpLevel": [
+              44,
+              45
+            ]
+          },
+          "queen_pool": {
+            "mlvl": [
+              38,
+              38
+            ],
+            "xpLevel": [
+              45,
+              45
+            ]
+          }
+        }
+      },
+      "3": {
+        "xpMul": 0.634,
+        "zones": {
+          "briar_rows": {
+            "mlvl": [
+              34,
+              38
+            ],
+            "xpLevel": [
+              46,
+              46
+            ]
+          },
+          "sap_press": {
+            "mlvl": [
+              37,
+              41
+            ],
+            "xpLevel": [
+              46,
+              46
+            ]
+          },
+          "hush_galleries": {
+            "mlvl": [
+              40,
+              44
+            ],
+            "xpLevel": [
+              46,
+              47
+            ]
+          },
+          "root_nave": {
+            "mlvl": [
+              43,
+              47
+            ],
+            "xpLevel": [
+              47,
+              47
+            ]
+          },
+          "heartwood": {
+            "mlvl": [
+              46,
+              46
+            ],
+            "xpLevel": [
+              47,
+              47
+            ]
+          }
+        }
+      },
+      "4": {
+        "xpMul": 1,
+        "zones": {
+          "pale_steps": {
+            "mlvl": [
+              46,
+              50
+            ],
+            "xpLevel": [
+              48,
+              48
+            ]
+          },
+          "ember_tombs": {
+            "mlvl": [
+              50,
+              54
+            ],
+            "xpLevel": [
+              48,
+              49
+            ]
+          },
+          "quiet_fields": {
+            "mlvl": [
+              54,
+              58
+            ],
+            "xpLevel": [
+              49,
+              49
+            ]
+          },
+          "stair_of_names": {
+            "mlvl": [
+              58,
+              62
+            ],
+            "xpLevel": [
+              49,
+              50
+            ]
+          },
+          "first_kiln": {
+            "mlvl": [
+              64,
+              64
+            ],
+            "xpLevel": [
+              50,
+              50
+            ]
+          }
+        }
+      }
+    }
+  }
+}

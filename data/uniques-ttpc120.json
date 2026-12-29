@@ -439,12 +439,24 @@
       "sources": {
         "riftBoss": [
           {
+            "minTier": 90,
+            "keep": 0.15
+          },
+          {
+            "minTier": 70,
+            "keep": 0.125
+          },
+          {
+            "minTier": 50,
+            "keep": 0.105
+          },
+          {
             "minTier": 32,
-            "keep": 0.08
+            "keep": 0.09
           },
           {
             "minTier": 1,
-            "keep": 0.06
+            "keep": 0.08
           }
         ],
         "riftMob": [
@@ -653,6 +665,10 @@
       },
       "ttpc": true,
       "kotoPolish": true,
+      "lineTrim": {
+        "poisonDamage": 0.65
+      },
+      "lineTrimAbout": "r367 follow-up (Dec 28, Scott t2322u): Rowmother's own flat poison line is 65% after its line floor, so the floor no longer cancels the trim. Applies to new and saved copies; poison rules, procs and sockets unchanged.",
       "powerTrim": 0.295,
       "powerTrimV91zPrev": 1.25,
       "powerTrimV91zAbout": "v91z (Scott pt1636u): raw card stats ~1.15-1.2x the best Ashen of the same weapon kind at the item level 54 gear cap; the effect is the reason to wear it. tests/cw_stat_match.py, r89d margin band.",

@@ -87,12 +87,12 @@
       "nodes": [
         {
           "at": 1,
-          "skill": "hush",
+          "skill": "swell",
           "signature": true
         },
         {
           "at": 5,
-          "skill": "swell"
+          "skill": "hush"
         },
         {
           "at": 10,
@@ -134,7 +134,7 @@
         "slow": true,
         "color": "#b6c8ff"
       },
-      "sigAbout": "The Slow Ring Hushes everything it touches (slowed, easier to hurt); the Hymn tree is about holding a room still.",
+      "sigAbout": "The Swell Hushes everything it touches (slowed, easier to hurt); the Hymn tree is about holding a room still.",
       "scaling": {
         "stat": "ene",
         "pctPerPoint": 0.8,
@@ -260,7 +260,7 @@
       "scaleVia": [
         "skillMul"
       ],
-      "about": "A spot ahead of you is struck by lightning three times. It aims at the nearest foe in front of you.",
+      "about": "Locks onto a foe in range and strikes it three times with lightning, splashing nearby foes. If it dies, remaining strikes move to another foe.",
       "notes": [
         "This spends every Ringing stack, dealing +10% damage per stack."
       ],
@@ -271,7 +271,7 @@
         "gap": 0.25,
         "light": [
           3.6,
-          6.0,
+          6,
           0.84,
           1.08
         ],
@@ -299,7 +299,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "For 10 seconds, Bell Note, Overtone, and Counterpoint fire as a fan of three. Lightning jumps to 2 more foes for 50%.",
+      "about": "For 10s, Bell Note fires a fan of 3, Overtone jumps to 2 more foes, Counterpoint echoes twice, and lightning jumps to 2 more foes for 50%.",
       "notes": [
         "+{fcr}% cast speed while it lasts."
       ],
@@ -309,7 +309,8 @@
         "fan": 2,
         "spread": 0.22,
         "arcs": 2,
-        "arcPct": 50
+        "arcPct": 50,
+        "overtoneJumps": 2
       }
     },
     {
@@ -372,12 +373,12 @@
       ],
       "params": {
         "radius": [
-          3.0,
+          3,
           0.03
         ],
         "light": [
-          14.0,
-          28.0,
+          14,
+          28,
           3.85,
           4.9
         ],
@@ -429,12 +430,22 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "A breath of quiet. You restore 25% of your max Focus, and your casting is 25% faster for 6 seconds.",
+      "about": "Restores {manaPct}% max Focus and grants +{fcr}% cast speed for {duration}s. Siphons up to {maxTargets} foes within {range} tiles for {dmg}, applying Drained and restoring +{bonusManaPct}% max Focus per foe.",
       "notes": [],
       "params": {
         "manaPct": 25,
+        "bonusManaPct": 4,
         "fcr": 25,
-        "duration": 6
+        "duration": 6,
+        "range": 6.5,
+        "maxTargets": 4,
+        "light": [
+          3.0,
+          5.1,
+          0.78,
+          1.08
+        ],
+        "sigApply": 1
       }
     },
     {
@@ -496,7 +507,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Your notes deal more lightning damage, and foes can carry one more Ringing stack.",
+      "about": "Your notes deal extra lightning damage, and foes can carry one more Ringing stack.",
       "notes": [
         "Each rank adds +{perRank.lightningDamage} lightning damage.",
         "Foes can carry {sig.maxWith} Ringing stacks."
@@ -531,13 +542,13 @@
       "scaleVia": [],
       "about": "A Ringing foe that dies cracks like a bell and shocks the foes around it.",
       "notes": [
-        "The burst deals 15% of the foe's max life as lightning, and hits harder with more Ringing stacks."
+        "The burst deals 15% of the foe's max life as lightning within 2 tiles: 75% of that with 1 Ringing stack, the full burst with 2 or more."
       ],
       "params": {
         "sigBoost": {
           "burst": {
             "pct": 15,
-            "radius": 2.0,
+            "radius": 2,
             "el": "light"
           }
         }
@@ -605,7 +616,7 @@
         "radius": 0.18,
         "light": [
           5.4,
-          9.0,
+          9,
           1.44,
           1.98
         ],
@@ -632,14 +643,14 @@
       "damageKind": "ward",
       "usesWeapon": false,
       "scaleStats": [
-        "vitality"
+        "maxLife"
       ],
       "scaleVia": [
-        "vitality"
+        "maxLife"
       ],
       "about": "A ward of ringing bronze absorbs the next hits.",
       "notes": [
-        "Lasts {duration}s. Each rank adds +{perRank.mana} Focus while it lasts."
+        "Lasts {duration}s or until the shield breaks, with {wardBonus}."
       ],
       "params": {
         "absorb": [
@@ -647,8 +658,18 @@
           5
         ],
         "duration": 8,
-        "perRank": {
-          "mana": 2
+        "absorbPct": [
+          8,
+          16
+        ],
+        "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum.",
+        "wardBonus": {
+          "stat": "mana",
+          "pct": [
+            5,
+            20
+          ],
+          "minPerRank": 2
         }
       },
       "kotoPolish": true,
@@ -668,7 +689,7 @@
       "reqLevel": 1,
       "maxRank": 20,
       "requires": [],
-      "behavior": "nova",
+      "behavior": "tree_spent_breath",
       "damageKind": "spell",
       "usesWeapon": false,
       "scaleStats": [
@@ -677,22 +698,19 @@
       "scaleVia": [
         "skillMul"
       ],
-      "about": "Lightning rings out around you and spends every Drained stack on the foes it hits, dealing +12% damage per stack.",
-      "notes": [
-        "+12% damage per Drained stack spent."
-      ],
+      "about": "Bursts bronze lightning at a foe ({radius} tile radius), dealing up to +{focusDmgPct}% bonus damage based on your Focus before this cast's cost, and spending every Drained stack for +{sigConsume}% damage per stack.",
+      "notes": [],
       "params": {
-        "radius": [
-          2.4,
-          0.03
-        ],
+        "range": 7.5,
+        "radius": 2.8,
         "light": [
-          9.0,
-          16.2,
-          2.34,
-          2.88
+          7.125,
+          12.375,
+          1.8,
+          2.25
         ],
-        "sigConsume": 12
+        "focusDmgPct": 40,
+        "sigConsume": 14
       },
       "kotoPolish": true,
       "v84n": "new",
@@ -724,19 +742,18 @@
         0.3
       ],
       "cooldown": 3,
-      "behavior": "nova",
-      "about": "The hymn swells out around you, striking every foe nearby with lightning.",
+      "behavior": "tree_swell",
+      "about": "Sweeps a wide wave of thunder forward ({range} tiles), dealing lightning damage, slowing foes {num.slowPct}% for {slowSec}s and leaving them Hushed: +{sig.pct}% damage from you per stack (up to {sig.max}).",
       "notes": [],
       "params": {
-        "radius": [
-          2.0,
-          0.03
-        ],
+        "range": 5.5,
+        "cone": 1.4,
+        "slowSec": 1.5,
         "light": [
-          6,
-          12,
-          1.7,
-          2.1
+          3.2,
+          5.4,
+          0.85,
+          1.1
         ],
         "sigApply": 1
       },
@@ -766,20 +783,21 @@
         0.3
       ],
       "cooldown": 3,
-      "behavior": "projectile",
-      "about": "Strike the bronze hard: a heavy note that leaves {sigApply} Drained stacks on the foe it hits.",
+      "behavior": "tree_struck_bronze",
+      "about": "Fires a piercing lance of bronze lightning ({range} tiles) through all foes in a line, applying {sigApply} Drained stacks and restoring +{focusPerFoe} Focus per foe hit, up to half the Focus this cast cost.",
       "notes": [],
       "params": {
-        "speed": 9,
-        "range": 7,
-        "radius": 0.2,
+        "range": 7.5,
+        "width": 1.1,
         "light": [
-          8,
-          13.5,
-          2.1,
-          2.9
+          2.52,
+          4.252,
+          0.661,
+          0.913
         ],
-        "sigApply": 2
+        "sigApply": 2,
+        "focusPerFoe": 4,
+        "focusRefundCapPct": 50
       },
       "v92v": "Scott t1689u: Keep 5-point active (replaces the Held Note tile; Held Note is now the Keep class passive). FX and art from draining_toll.",
       "kotoPolish": true

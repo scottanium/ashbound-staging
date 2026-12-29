@@ -320,7 +320,7 @@
       "scaleVia": [],
       "about": "When a poisoned foe dies, its poison stacks spread to foes within 2.5 range and last 2 seconds longer. Poisoned foes lose 0.5% Poison Resistance per rank of this skill.",
       "notes": [
-        "Envenomed foes also burst with poison when they die."
+        "Envenomed foes also burst with poison when they die: 75% of the burst with 1 Envenomed stack, the full burst with 2 or more."
       ],
       "params": {
         "radius": 2.5,
@@ -485,7 +485,7 @@
       "scaleVia": [
         "skillMul"
       ],
-      "about": "For 5 seconds you cannot be hit and move +40% faster. Your first strike deals 3 times damage plus heavy poison, then ends it.",
+      "about": "For 5 seconds you cannot be hit and move +40% faster. Your first strike deals 3 times damage plus poison, then ends it.",
       "notes": [],
       "params": {
         "duration": 5,
@@ -548,7 +548,7 @@
       "scaleVia": [],
       "about": "A Snared foe that dies bursts into thorns that poison the foes around it.",
       "notes": [
-        "The burst deals 15% of the foe's max life as poison, and hits harder with more Snared stacks."
+        "The burst deals 15% of the foe's max life as poison within 1.8 tiles: 75% of that with 1 Snared stack, the full burst with 2 or more."
       ],
       "params": {
         "sigBoost": {

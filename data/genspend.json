@@ -54,7 +54,7 @@
         "20": 2.1
       },
       "whistle": 0.05,
-      "swell": 0.12
+      "swell": 0.6
     },
     "strike": {
       "about": "Plain Strike (no generator learned, or only support trees) builds gain = [base, perRank] x gainMul at the rank of your highest tree, so a support-only build is never stuck.",
@@ -73,15 +73,10 @@
       "call": [
         "tide",
         "bond"
-      ],
-      "hymn": [
-        "bell",
-        "keep"
       ]
     },
     "borrowMinPts": {
-      "call": 10,
-      "hymn": 10
+      "call": 10
     }
   },
   "trees": {
@@ -337,7 +332,7 @@
         "spent_breath": 20,
         "spit": 15,
         "spring_jaw": 20,
-        "still_water": 30,
+        "still_water": 0,
         "thunder_toll": 20,
         "tide_ring": 20,
         "tripwire": 15,

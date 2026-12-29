@@ -5,8 +5,8 @@
  "atlas": {
   "src": "assets/fx/ember-fx.webp",
   "w": 512,
-  "h": 1320,
-  "bytes": 238324
+  "h": 1924,
+  "bytes": 359448
  },
  "sprites": {
   "bloom": [
@@ -206,6 +206,36 @@
    248,
    61,
    140
+  ],
+  "light_bolt": [
+   0,
+   1324,
+   160,
+   260
+  ],
+  "light_ring": [
+   162,
+   1324,
+   208,
+   208
+  ],
+  "light_arc": [
+   0,
+   1586,
+   320,
+   112
+  ],
+  "light_arc1": [
+   0,
+   1700,
+   320,
+   112
+  ],
+  "light_dart": [
+   0,
+   1814,
+   220,
+   108
   ]
  },
  "variants": {
@@ -220,6 +250,14 @@
    "smoke1",
    "smoke2",
    "smoke3"
+  ],
+  "light_arc": [
+   "light_arc",
+   "light_arc1"
+  ],
+  "light_arc_v": [
+   "light_arc",
+   "light_arc1"
   ]
  },
  "skills": {
@@ -1043,8 +1081,8 @@
       "plane": "screen",
       "z": 0.45,
       "size": [
-       2.0,
-       2.0
+       2,
+       2
       ],
       "t": [
        0,
@@ -1105,7 +1143,7 @@
      "at": "hero",
      "r": 1,
      "dur": 0.5,
-     "delay": 0.0,
+     "delay": 0,
      "follow": true,
      "layers": [
       {
@@ -1144,7 +1182,7 @@
        "z": 0.5,
        "squash": 0.62,
        "size": [
-        3.0,
+        3,
         1.08
        ],
        "off": [
@@ -1271,6 +1309,795 @@
       ],
       "alpha": 0.25,
       "fancy": true
+     }
+    ]
+   }
+  },
+  "bell_note": {
+   "proj": {
+    "sprite": "light_dart",
+    "trail": "flare",
+    "glow": "flare",
+    "size": [
+     18.5,
+     9.2
+    ],
+    "anchor": 0.84,
+    "blend": "lighter",
+    "trailSize": 0.9,
+    "trailAlpha": 0.14,
+    "glowSize": 1,
+    "glowAlpha": 0.15
+   }
+  },
+  "thunder_toll": {
+   "replace": {
+    "bolt": [
+     {
+      "sprite": "light_bolt",
+      "plane": "screen",
+      "pass": "a",
+      "blend": "lighter",
+      "size": [
+       2.4,
+       5
+      ],
+      "rel": false,
+      "t": [
+       0,
+       0.82
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.45,
+      "alpha": 1,
+      "ay": 0.94
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.45,
+       1.12
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.95
+     }
+    ]
+   }
+  },
+  "counterpoint": {
+   "replace": {
+    "bolt": [
+     {
+      "sprite": "light_bolt",
+      "plane": "screen",
+      "pass": "a",
+      "blend": "lighter",
+      "size": [
+       2.4,
+       5
+      ],
+      "rel": false,
+      "t": [
+       0,
+       0.82
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.45,
+      "alpha": 1,
+      "ay": 0.94
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.45,
+       1.12
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.95
+     }
+    ]
+   }
+  },
+  "overtone": {
+   "replace": {
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.45,
+       1.12
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.95
+     }
+    ]
+   }
+  },
+  "peal": {
+   "replace": {
+    "bolt": [
+     {
+      "sprite": "light_bolt",
+      "plane": "screen",
+      "pass": "a",
+      "blend": "lighter",
+      "size": [
+       2.4,
+       5
+      ],
+      "rel": false,
+      "t": [
+       0,
+       0.82
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.45,
+      "alpha": 1,
+      "ay": 0.94
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.45,
+       1.12
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.95
+     }
+    ]
+   }
+  },
+  "swell": {
+   "replace": {
+    "cone": [
+     {
+      "sprite": "light_ring",
+      "coneMask": true,
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       1,
+       1
+      ],
+      "grow": [
+       0.4,
+       1
+      ],
+      "growT": 0.28,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.06,
+      "fadeOut": 0.55,
+      "alpha": 1
+     }
+    ]
+   }
+  },
+  "hush": {
+   "replace": {
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.42,
+       1.1
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.95
+     }
+    ],
+    "ripple": [
+     {
+      "sprite": "vigil_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       2.2
+      ],
+      "grow": [
+       0.65,
+       1.05
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.5,
+      "alpha": 0.72
+     }
+    ]
+   }
+  },
+  "slow_hymn": {
+   "replace": {
+    "sigil": [
+     {
+      "sprite": "vigil_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.6,
+       1.05
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.6,
+      "alpha": 0.95
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       2.2
+      ],
+      "grow": [
+       0.5,
+       1.08
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.06,
+      "fadeOut": 0.55,
+      "alpha": 0.95
+     }
+    ]
+   },
+   "field": [
+    {
+     "sprite": "light_ring",
+     "size": [
+      2.0,
+      2.0
+     ],
+     "alpha": 0.82,
+     "spin": 0.35,
+     "breathe": 0,
+     "blend": "lighter"
+    },
+    {
+     "sprite": "light_ring",
+     "size": [
+      1.25,
+      1.25
+     ],
+     "alpha": 0.35,
+     "spin": -0.5,
+     "breathe": 0.04,
+     "blend": "lighter"
+    }
+   ]
+  },
+  "iron_hymn": {
+   "replace": {
+    "dome": [
+     {
+      "sprite": "dome",
+      "plane": "screen",
+      "pass": "a",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       2
+      ],
+      "rel": false,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.45,
+      "alpha": 0.88
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.1,
+       2.1
+      ],
+      "grow": [
+       0.42,
+       1.1
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.85
+     }
+    ]
+   }
+  },
+  "quiet_room": {
+   "replace": {
+    "sigil": [
+     {
+      "sprite": "vigil_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.15,
+       2.15
+      ],
+      "grow": [
+       0.65,
+       1.05
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.5,
+      "alpha": 0.88
+     }
+    ],
+    "dome": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2,
+       2
+      ],
+      "grow": [
+       0.42,
+       1.1
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.82
+     }
+    ]
+   }
+  },
+  "grand_silence": {
+   "replace": {
+    "nova": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.25,
+       2.25
+      ],
+      "grow": [
+       0.42,
+       1.1
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.95
+     }
+    ],
+    "sigil": [
+     {
+      "sprite": "vigil_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       2.2
+      ],
+      "grow": [
+       0.65,
+       1.05
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.5,
+      "alpha": 0.9
+     }
+    ],
+    "bolt": [
+     {
+      "sprite": "light_bolt",
+      "plane": "screen",
+      "pass": "a",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       4.6
+      ],
+      "rel": false,
+      "ay": 0.94,
+      "t": [
+       0,
+       0.82
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.45,
+      "alpha": 1
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.1,
+       2.1
+      ],
+      "grow": [
+       0.42,
+       1.1
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.9
+     }
+    ]
+   }
+  },
+  "draining_toll": {
+   "projectile": {
+    "sprite": "light_dart",
+    "trail": "flare",
+    "glow": "flare",
+    "size": [
+     18,
+     9
+    ],
+    "anchor": 0.84,
+    "blend": "lighter",
+    "trailSize": 0.9,
+    "trailAlpha": 0.14,
+    "glowSize": 1,
+    "glowAlpha": 0.15
+   }
+  },
+  "struck_bronze": {
+   "replace": {
+    "flash": [
+     {
+      "sprite": "shock",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       2.2
+      ],
+      "grow": [
+       0.5,
+       1.2
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.04,
+      "fadeOut": 0.5,
+      "alpha": 1
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "shock",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.0,
+       2.0
+      ],
+      "grow": [
+       0.45,
+       1.15
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.5,
+      "alpha": 0.9
+     }
+    ]
+   }
+  },
+  "still_water": {
+   "replace": {
+    "ripple": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.4,
+       2.4
+      ],
+      "grow": [
+       1.25,
+       0.35
+      ],
+      "growT": 0.7,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.4,
+      "alpha": 0.92
+     }
+    ],
+    "swirl": [
+     {
+      "sprite": "vigil_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       1.9,
+       1.9
+      ],
+      "grow": [
+       0.65,
+       1.05
+      ],
+      "growT": 0.5,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.5,
+      "alpha": 0.78
+     }
+    ]
+   }
+  },
+  "bronze_ward": {
+   "replace": {
+    "dome": [
+     {
+      "sprite": "dome",
+      "plane": "screen",
+      "pass": "a",
+      "blend": "lighter",
+      "size": [
+       2.2,
+       2
+      ],
+      "rel": false,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.1,
+      "fadeOut": 0.45,
+      "alpha": 0.88
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.1,
+       2.1
+      ],
+      "grow": [
+       0.42,
+       1.1
+      ],
+      "growT": 0.6,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.08,
+      "fadeOut": 0.5,
+      "alpha": 0.88
+     }
+    ]
+   }
+  },
+  "spent_breath": {
+   "replace": {
+    "sigil": [
+     {
+      "sprite": "dome",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.1,
+       2.3
+      ],
+      "grow": [
+       0.55,
+       1.1
+      ],
+      "growT": 0.35,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.05,
+      "fadeOut": 0.6,
+      "alpha": 1
+     }
+    ],
+    "zapring": [
+     {
+      "sprite": "shock",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.3,
+       2.3
+      ],
+      "grow": [
+       0.3,
+       1.2
+      ],
+      "growT": 0.45,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.04,
+      "fadeOut": 0.55,
+      "alpha": 1
+     },
+     {
+      "sprite": "light_ring",
+      "plane": "ground",
+      "pass": "g",
+      "blend": "lighter",
+      "size": [
+       2.0,
+       2.0
+      ],
+      "grow": [
+       0.4,
+       1.1
+      ],
+      "growT": 0.55,
+      "t": [
+       0,
+       1
+      ],
+      "fadeIn": 0.06,
+      "fadeOut": 0.55,
+      "alpha": 0.9
      }
     ]
    }
@@ -1846,14 +2673,14 @@
    "rimAlphaMin": 0.25,
    "rimAlphaMax": 0.8,
    "rimW": 1.5,
-   "rimTopFade": 1.0,
+   "rimTopFade": 1,
    "innerGlowRgb": "255,170,90",
    "innerGlowAlpha": 0.08,
    "hexAlpha": 0.1,
    "hexSize": 0.17,
    "hexSpin": 0.05,
    "pulse": 0.025,
-   "pulseRate": 2.0,
+   "pulseRate": 2,
    "alphaPulse": 0.08,
    "flashMs": 420,
    "flashAlpha": 0.55,
@@ -1866,7 +2693,7 @@
    "lowFlickerBelow": 0.2,
    "fadeBelowSec": 0.35,
    "groundRx": 1.08,
-   "glowW": 4.0,
+   "glowW": 4,
    "glowAlpha": 0.1,
    "groundRgb": "255,170,90",
    "groundFillAlpha": 0.05,
@@ -1891,7 +2718,7 @@
    "castPulseSec": 0.55,
    "castPulseAlpha": 0.3,
    "fadeIn": 0.35,
-   "fadeLast": 1.0
+   "fadeLast": 1
   },
   "shieldDown": {
    "id": "shield_down",

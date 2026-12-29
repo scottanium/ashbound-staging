@@ -96,9 +96,9 @@
   },
   "storm": {
    "core": "#ffffff",
-   "main": "#7ee6ff",
-   "edge": "#2448f0",
-   "glow": "#5cc8ff"
+   "main": "#c49aff",
+   "edge": "#4a24d8",
+   "glow": "#9b72ff"
   },
   "hymn": {
    "core": "#f0fcff",
@@ -1055,7 +1055,7 @@
      ]
     }
    },
-   "window": 1.0,
+   "window": 1,
    "look": "v91n: a painted bellows fire gust trails behind the hero as each cut steps him forward, painted cuts, then a flame burst"
   },
   "avatar_of_the_kiln": {
@@ -1325,16 +1325,39 @@
    "cls": "cinder_warden",
    "pose": "throw",
    "pal": "slag",
-   "shapes": [
+   "shapes": [],
+   "impact": {
+    "emit": {
+     "n": 6,
+     "kind": "spark",
+     "speed": [
+      2,
+      4
+     ],
+     "life": [
+      0.15,
+      0.35
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "main",
+      "core"
+     ]
+    }
+   },
+   "window": 0.9,
+   "look": "clinker falls from above and leaves a cracked lava pool",
+   "targetedShapes": [
     {
      "k": "meteor",
-     "at": "aim",
      "r": 1.7,
      "dur": 0.6
     },
     {
      "k": "nova",
-     "at": "aim",
      "r": 1.7,
      "dur": 0.35,
      "delay": 0.24,
@@ -1365,31 +1388,7 @@
       "gravity": 0
      }
     }
-   ],
-   "impact": {
-    "emit": {
-     "n": 6,
-     "kind": "spark",
-     "speed": [
-      2,
-      4
-     ],
-     "life": [
-      0.15,
-      0.35
-     ],
-     "size": [
-      2,
-      3.5
-     ],
-     "colors": [
-      "main",
-      "core"
-     ]
-    }
-   },
-   "window": 0.9,
-   "look": "clinker falls from above and leaves a cracked lava pool"
+   ]
   },
   "vigil": {
    "cls": "cinder_warden",
@@ -1420,7 +1419,7 @@
    "shapes": [
     {
      "k": "bloodplate",
-     "dur": 1.0,
+     "dur": 1,
      "follow": true
     }
    ],
@@ -1479,7 +1478,7 @@
      "k": "pillar",
      "at": "ahead",
      "dist": 0.8,
-     "h": 2.0,
+     "h": 2,
      "w": 0.5,
      "dur": 0.55
     },
@@ -1866,10 +1865,39 @@
    "cls": "reed_caller",
    "pose": "throw",
    "pal": "frost",
-   "shapes": [
+   "shapes": [],
+   "impact": {
+    "emit": {
+     "n": 5,
+     "kind": "shard",
+     "speed": [
+      2,
+      4.5
+     ],
+     "up": [
+      0.5,
+      2
+     ],
+     "life": [
+      0.25,
+      0.5
+     ],
+     "size": [
+      2,
+      3.5
+     ],
+     "colors": [
+      "core",
+      "main"
+     ],
+     "gravity": 6
+    }
+   },
+   "window": 0.8,
+   "look": "dark ice sheet with white shards; the sheet stays as a cracked decal",
+   "targetedShapes": [
     {
      "k": "nova",
-     "at": "aim",
      "r": 1.8,
      "dur": 0.4,
      "delay": 0.2,
@@ -1877,7 +1905,6 @@
     },
     {
      "k": "burst",
-     "at": "aim",
      "r": 1.2,
      "n": 9,
      "dur": 0.35,
@@ -1908,36 +1935,7 @@
       "gravity": 6
      }
     }
-   ],
-   "impact": {
-    "emit": {
-     "n": 5,
-     "kind": "shard",
-     "speed": [
-      2,
-      4.5
-     ],
-     "up": [
-      0.5,
-      2
-     ],
-     "life": [
-      0.25,
-      0.5
-     ],
-     "size": [
-      2,
-      3.5
-     ],
-     "colors": [
-      "core",
-      "main"
-     ],
-     "gravity": 6
-    }
-   },
-   "window": 0.8,
-   "look": "dark ice sheet with white shards; the sheet stays as a cracked decal"
+   ]
   },
   "lantern_pact": {
    "cls": "reed_caller",
@@ -2002,7 +2000,7 @@
     {
      "k": "burst",
      "at": "friends",
-     "r": 2.0,
+     "r": 2,
      "n": 12,
      "dur": 0.4,
      "delay": 0.15,
@@ -2072,46 +2070,41 @@
   "bell_note": {
    "cls": "bell_chanter",
    "pose": "cast",
-   "pal": "bell",
+   "pal": "storm",
    "shapes": [],
    "impact": {
     "emit": {
-     "n": 3,
-     "kind": "note",
+     "n": 5,
+     "kind": "zap",
      "speed": [
-      0.3,
-      1
-     ],
-     "up": [
-      1.2,
-      2.2
+      1,
+      3
      ],
      "life": [
-      0.6,
-      1
+      0.12,
+      0.25
      ],
      "size": [
-      2.5,
-      3.5
+      3,
+      4.5
      ],
      "colors": [
-      "main",
-      "core"
-     ],
-     "gravity": 0
+      "core",
+      "main"
+     ]
     }
    },
    "proj": {
-    "head": "note",
-    "r": 0.13,
-    "tw": 0.08,
-    "wave": true
+    "head": "bolt",
+    "r": 0.14,
+    "tw": 0.06,
+    "wave": false
    },
-   "look": "gold note that wobbles in flight"
+   "look": "vivid white-violet forked lightning bolt"
   },
   "overtone": {
    "cls": "bell_chanter",
-   "pose": "throw",
+   "pose": "cast",
    "pal": "storm",
    "shapes": [],
    "impact": {
@@ -2119,8 +2112,8 @@
      "n": 6,
      "kind": "zap",
      "speed": [
-      1,
-      3
+      1.2,
+      3.2
      ],
      "life": [
       0.12,
@@ -2136,62 +2129,21 @@
      ]
     }
    },
-   "proj": {
-    "head": "bolt",
-    "r": 0.12,
-    "tw": 0.06
-   },
-   "look": "white-blue lightning dart with a long thin trail"
+   "window": 0.5,
+   "look": "jagged white-violet chain lightning jumping across up to 4 foes"
   },
   "peal": {
    "cls": "bell_chanter",
-   "pose": "slam",
-   "pal": "bell",
-   "shapes": [
-    {
-     "k": "zapring",
-     "r": 2.6,
-     "dur": 0.45,
-     "delay": 0.15,
-     "spokes": 6,
-     "emit": {
-      "n": 6,
-      "kind": "note",
-      "speed": [
-       0.3,
-       1
-      ],
-      "up": [
-       1.2,
-       2.2
-      ],
-      "life": [
-       0.6,
-       1
-      ],
-      "size": [
-       2.5,
-       3.5
-      ],
-      "colors": [
-       "main",
-       "core"
-      ],
-      "gravity": 0,
-      "ring": [
-       0.4,
-       1
-      ]
-     }
-    }
-   ],
+   "pose": "cast",
+   "pal": "storm",
+   "shapes": [],
    "impact": {
     "emit": {
-     "n": 4,
+     "n": 5,
      "kind": "zap",
      "speed": [
-      1,
-      3
+      1.2,
+      3.2
      ],
      "life": [
       0.12,
@@ -2208,23 +2160,23 @@
     }
    },
    "ready": {
-    "foes": 3,
-    "r": 2.6
+    "foes": 2,
+    "r": 7
    },
-   "look": "gold crackling ring with spokes and notes"
+   "look": "painted forked lightning strikes on every Ringing foe in range (grounded cast pose)"
   },
   "counterpoint": {
    "cls": "bell_chanter",
-   "pose": "throw",
-   "pal": "bell",
+   "pose": "cast",
+   "pal": "storm",
    "shapes": [],
    "impact": {
     "emit": {
-     "n": 6,
+     "n": 7,
      "kind": "zap",
      "speed": [
-      1,
-      3
+      1.2,
+      3.4
      ],
      "life": [
       0.12,
@@ -2239,53 +2191,16 @@
       "main"
      ]
     },
-    "ring": 0.7,
-    "shake": 1.2
+    "shake": 1.4
    },
-   "proj": {
-    "head": "ring",
-    "r": 0.2,
-    "tw": 0.18
-   },
-   "look": "heavy pulsing gold disc"
+   "window": 0.85,
+   "look": "heavy forked lightning strike followed 0.6s later by an electric echo burst"
   },
   "thunder_toll": {
    "cls": "bell_chanter",
    "pose": "raise",
    "pal": "storm",
-   "shapes": [
-    {
-     "k": "bolt",
-     "at": "aim",
-     "r": 1.5,
-     "dur": 0.3,
-     "delay": 0.05,
-     "shake": 2
-    },
-    {
-     "k": "bolt",
-     "at": "aim",
-     "r": 1.5,
-     "dur": 0.3,
-     "delay": 0.3,
-     "shake": 2
-    },
-    {
-     "k": "bolt",
-     "at": "aim",
-     "r": 1.5,
-     "dur": 0.3,
-     "delay": 0.55,
-     "shake": 2.5
-    },
-    {
-     "k": "zapring",
-     "at": "aim",
-     "r": 1.5,
-     "dur": 0.8,
-     "delay": 0.05
-    }
-   ],
+   "shapes": [],
    "impact": {
     "emit": {
      "n": 6,
@@ -2309,7 +2224,7 @@
     }
    },
    "window": 1.1,
-   "look": "three sky bolts on one spot"
+   "look": "three locked-on forked lightning strikes that follow the target"
   },
   "carillon": {
    "cls": "bell_chanter",
@@ -2362,56 +2277,21 @@
   },
   "slow_hymn": {
    "cls": "bell_chanter",
-   "pose": "channel",
+   "pose": "cast",
    "pal": "hymn",
-   "shapes": [
+   "shapes": [],
+   "targetedShapes": [
     {
      "k": "sigil",
-     "r": 4.2,
-     "dur": 0.75,
-     "ticks": 12,
-     "grow": 0.45,
-     "emit": {
-      "n": 8,
-      "kind": "note",
-      "speed": [
-       0.3,
-       1
-      ],
-      "up": [
-       1.2,
-       2.2
-      ],
-      "life": [
-       0.6,
-       1
-      ],
-      "size": [
-       2.5,
-       3.5
-      ],
-      "colors": [
-       "main",
-       "core"
-      ],
-      "gravity": 0,
-      "ring": [
-       1,
-       3
-      ]
-     }
+     "r": 3.4,
+     "dur": 0.7
     }
    ],
-   "ready": {
-    "foes": 3,
-    "r": 4.2,
-    "noBuff": true
-   },
-   "look": "violet circle with drifting notes; stays on you"
+   "look": "r399: placed painted hymn field with pulsing lightning rings"
   },
   "iron_hymn": {
    "cls": "bell_chanter",
-   "pose": "channel",
+   "pose": "cast",
    "pal": "ironbell",
    "shapes": [
     {
@@ -2422,7 +2302,7 @@
     },
     {
      "k": "zapring",
-     "r": 1.0,
+     "r": 1,
      "dur": 0.4,
      "n": 18
     }
@@ -2435,7 +2315,7 @@
   },
   "quiet_room": {
    "cls": "bell_chanter",
-   "pose": "slam",
+   "pose": "cast",
    "pal": "silence",
    "shapes": [
     {
@@ -2465,7 +2345,7 @@
    "shapes": [
     {
      "k": "zapring",
-     "r": 3.0,
+     "r": 3,
      "dur": 0.5,
      "n": 36,
      "emit": {
@@ -2495,7 +2375,7 @@
     },
     {
      "k": "ripple",
-     "r": 3.0,
+     "r": 3,
      "rings": 2,
      "dur": 0.6,
      "delay": 0.1
@@ -2544,8 +2424,8 @@
     },
     {
      "k": "sigil",
-     "r": 5.0,
-     "dur": 1.0,
+     "r": 5,
+     "dur": 1,
      "delay": 0.2,
      "ticks": 32,
      "star": 9
@@ -2559,7 +2439,7 @@
   },
   "still_water": {
    "cls": "bell_chanter",
-   "pose": "channel",
+   "pose": "cast",
    "pal": "still",
    "shapes": [
     {
@@ -2837,7 +2717,7 @@
      "w": 0.16,
      "dur": 0.14,
      "sweep": 1,
-     "delay": 0.0
+     "delay": 0
     },
     {
      "k": "slash",
@@ -3121,7 +3001,7 @@
    "shapes": [
     {
      "k": "thrust",
-     "r": 2.0,
+     "r": 2,
      "w": 0.3,
      "dur": 0.32,
      "rings": 2,
@@ -3201,7 +3081,7 @@
     },
     {
      "k": "nova",
-     "r": 2.0,
+     "r": 2,
      "dur": 0.5,
      "delay": 0.25,
      "shake": 2.5,
@@ -3420,7 +3300,7 @@
     {
      "k": "burst",
      "at": "traps",
-     "r": 1.0,
+     "r": 1,
      "n": 8,
      "dur": 0.3,
      "delay": 0.1,
@@ -3915,7 +3795,7 @@
     },
     {
      "k": "dome",
-     "r": 1.0,
+     "r": 1,
      "dur": 0.5
     }
    ],
@@ -3966,13 +3846,13 @@
     },
     {
      "k": "shout",
-     "r": 3.0,
+     "r": 3,
      "dur": 0.45,
      "delay": 0.25
     },
     {
      "k": "ripple",
-     "r": 3.0,
+     "r": 3,
      "rings": 2,
      "dur": 0.55,
      "delay": 0.33
@@ -4113,7 +3993,7 @@
     },
     {
      "k": "burst",
-     "r": 1.0,
+     "r": 1,
      "n": 10,
      "dur": 0.35,
      "delay": 0.15
@@ -4270,7 +4150,7 @@
   },
   "bronze_ward": {
    "cls": "bell_chanter",
-   "pose": "raise",
+   "pose": "cast",
    "pal": "bell",
    "shapes": [
     {
@@ -4316,44 +4196,44 @@
   },
   "spent_breath": {
    "cls": "bell_chanter",
-   "pose": "slam",
+   "pose": "cast",
    "pal": "hymn",
-   "shapes": [
-    {
-     "k": "nova",
-     "r": 2.8,
-     "dur": 0.45
-    },
-    {
-     "k": "flash",
-     "r": 1.2,
-     "dur": 0.2
-    }
-   ],
+   "shapes": [],
    "impact": {
     "emit": {
-     "n": 6,
-     "kind": "note",
+     "n": 10,
+     "kind": "zap",
      "speed": [
       2,
-      4
+      4.6
      ],
      "life": [
-      0.2,
-      0.45
+      0.16,
+      0.34
      ],
      "size": [
-      2,
-      3.5
+      2.8,
+      4.6
      ],
      "colors": [
-      "main",
-      "core"
-     ],
-     "gravity": 0
+      "core",
+      "main"
+     ]
     }
    },
-   "look": "pale hymn nova with a bright first flash"
+   "look": "r399: ranged bronze sky-bolt & painted lightning discharge",
+   "targetedShapes": [
+    {
+     "k": "sigil",
+     "r": 2.8,
+     "dur": 0.7
+    },
+    {
+     "k": "zapring",
+     "r": 2.8,
+     "dur": 0.6
+    }
+   ]
   },
   "mark_quarry": {
    "cls": "briar_stalker",
@@ -4363,7 +4243,7 @@
     {
      "k": "sigil",
      "at": "ahead",
-     "dist": 1.0,
+     "dist": 1,
      "r": 0.5,
      "dur": 0.6,
      "delay": 0.2
@@ -4407,7 +4287,7 @@
    "shapes": [
     {
      "k": "streak",
-     "r": 2.0,
+     "r": 2,
      "dur": 0.25
     },
     {
@@ -4500,7 +4380,7 @@
      "w": 0.16,
      "dur": 0.14,
      "sweep": 1,
-     "delay": 0.0
+     "delay": 0
     },
     {
      "k": "slash",
@@ -4665,61 +4545,24 @@
   },
   "swell": {
    "cls": "bell_chanter",
-   "pose": "slam",
+   "pose": "cast",
    "pal": "bell",
-   "shapes": [
-    {
-     "k": "zapring",
-     "r": 2.6,
-     "dur": 0.45,
-     "delay": 0.15,
-     "spokes": 6,
-     "emit": {
-      "n": 6,
-      "kind": "note",
-      "speed": [
-       0.3,
-       1
-      ],
-      "up": [
-       1.2,
-       2.2
-      ],
-      "life": [
-       0.6,
-       1
-      ],
-      "size": [
-       2.5,
-       3.5
-      ],
-      "colors": [
-       "main",
-       "core"
-      ],
-      "gravity": 0,
-      "ring": [
-       0.4,
-       1
-      ]
-     }
-    }
-   ],
+   "shapes": [],
    "impact": {
     "emit": {
-     "n": 4,
+     "n": 5,
      "kind": "zap",
      "speed": [
-      1,
-      3
+      1.5,
+      3.2
      ],
      "life": [
-      0.12,
-      0.28
+      0.14,
+      0.26
      ],
      "size": [
-      3,
-      5
+      2.2,
+      3.8
      ],
      "colors": [
       "core",
@@ -4727,11 +4570,27 @@
      ]
     }
    },
-   "ready": {
-    "foes": 3,
-    "r": 2.6
-   },
-   "look": "gold crackling ring with spokes and notes (v92v: The Swell reuses the peal look)"
+   "look": "r399: sweeping painted wave of golden-violet thunder forward",
+   "coneEmit": {
+    "n": 8,
+    "kind": "zap",
+    "speed": [
+     2,
+     4.5
+    ],
+    "life": [
+     0.16,
+     0.3
+    ],
+    "size": [
+     2.5,
+     4.2
+    ],
+    "colors": [
+     "core",
+     "main"
+    ]
+   }
   },
   "struck_bronze": {
    "cls": "bell_chanter",
@@ -4740,38 +4599,27 @@
    "shapes": [],
    "impact": {
     "emit": {
-     "n": 4,
-     "kind": "note",
+     "n": 6,
+     "kind": "zap",
      "speed": [
-      2,
-      4
+      1.5,
+      3.8
      ],
      "life": [
-      0.2,
-      0.45
+      0.14,
+      0.28
      ],
      "size": [
-      2,
-      3.5
+      2.4,
+      4
      ],
      "colors": [
-      "main",
-      "core"
-     ],
-     "up": [
-      1,
-      2
-     ],
-     "gravity": 0
-    },
-    "ring": 0.45
+      "core",
+      "main"
+     ]
+    }
    },
-   "proj": {
-    "head": "ring",
-    "r": 0.14,
-    "tw": 0.06
-   },
-   "look": "dull bronze ring that tolls on hit and drains (v92v: Struck Bronze reuses the draining_toll look)"
+   "look": "r399: piercing painted bronze lightning lance"
   },
   "whistle": {
    "cls": "reed_caller",
@@ -5112,7 +4960,7 @@
   "red_tide": {
    "k": "blood",
    "pal": "blood",
-   "r": 1.0,
+   "r": 1,
    "rate": 7
   },
   "antidote": {
@@ -5193,7 +5041,7 @@
   "eliteWarn": true,
   "eliteWarnPct": 0.1,
   "leapWindup": 0.95,
-  "chargeWindup": 1.0,
+  "chargeWindup": 1,
   "leapLen": 2.1,
   "color": "#ffb040",
   "eliteColor": "#ff7a20",

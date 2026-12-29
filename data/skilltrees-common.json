@@ -2,7 +2,7 @@
   "version": 1,
   "about": "v82s shared skill-tree math for every class (see docs/SKILLTREE-TUNING.md). Each data/skilltrees-<cls>.json is merged over this file: class keys win, strings merge key by key. Tune the point rhythm, rank curve and 41-50 damage band here once for all five classes.",
   "points": {
-    "about": "Tree points: 1 at level 1, +1 per level to 50 (50), plus 1 every 5 Paragon levels (20 by Paragon 100). 70 total. Points are derived from level and Paragon, so they can never exceed 70.",
+    "about": "Tree points: 1 at level 1, +1 per level to 50 (50), plus 1 every 5 Paragon levels (20 by Paragon 100). 70 from level and Paragon, capped before adding extra side-quest skill points (The Cold Ledger: Banked Fire 1, Kindled 2, White Ash 2; 5 total, 75 maximum) and test points.",
     "atLevel1": 1,
     "perLevel": 1,
     "maxLevel": 50,

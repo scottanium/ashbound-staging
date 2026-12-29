@@ -35,24 +35,33 @@
       "of": "hit"
     },
     "sear_cuff": {
-      "name": "Sear Step",
-      "text": "For {window}s after you are struck, your hits deal +{pct}% damage.",
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "afterHurt",
-      "window": 3,
-      "pct": 25
+      "name": "Returned Sear",
+      "text": "Damage an enemy deals to you is stored on that enemy as Sear Debt, up to {maxPct}% of your max life ({maxAmt}). Your next hit on that enemy returns the debt as bonus fire damage: {pct}% of that hit for each {refPct}% of your max life stored, up to {maxHitPct}% of that hit ({maxDamage}), and clears the debt.",
+      "trigger": "hurt",
+      "mech": "rw_sear_debt",
+      "pct": 110,
+      "maxPct": 30,
+      "element": "fire",
+      "flash": "#ff7832",
+      "refPct": 0.5,
+      "maxHitPct": 220,
+      "of": "hit"
     },
     "mawglass": {
-      "name": "Floor's Maw",
-      "text": "{chance}% chance on hit to open a burning maw under the target: {pct}% of the hit ({damage} fire damage) in {radius} tiles.",
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "chance": 20,
-      "pct": 110,
-      "radius": 2.4,
+      "name": "Corpse Maw",
+      "text": "Killing a foe opens a maw where it fell for {dur}s, and the maw immediately bites foes within {radius} tiles for {openPct}% of your hit ({openAmt} fire damage). Every {tickEvery}s, the maw bites foes within {radius} tiles for {pct}% of your hit ({damage} fire damage). Each time your damage to an elite or boss adds up to {thresholdHits} of your hits, a maw opens under it. Up to {maxMaws} maws can be open at once.",
+      "trigger": "kill",
+      "mech": "rw_maw_corpse",
+      "dur": 3,
+      "tickEvery": 0.5,
+      "radius": 2.2,
+      "pct": 26,
+      "of": "hit",
       "element": "fire",
-      "of": "hit"
+      "flash": "#ff7832",
+      "thresholdHits": 2.5,
+      "maxMaws": 6,
+      "openPct": 130
     },
     "bellows_maul": {
       "name": "Bellows Blow",
@@ -76,22 +85,25 @@
       "element": "cold"
     },
     "vigil_hood": {
-      "name": "Unfinished Watch",
-      "text": "While below {below}% life, your hits deal +{pct}% damage.",
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "lowLife",
-      "below": 50,
-      "pct": 25
+      "name": "The Long Watch",
+      "text": "{pct}% of damage you take is deferred into a Vigil Pool, which drains steadily over {dur}s instead of hitting at once. Kills erase {clearPct}% of your remaining Vigil Pool.",
+      "trigger": "hurt",
+      "mech": "rw_vigil_stagger",
+      "pct": 28,
+      "dur": 5,
+      "clearPct": 40,
+      "flash": "#a8d8ff"
     },
     "crouch_tread": {
-      "name": "Quiet Crouch",
-      "text": "For {window}s after a kill, your hits deal +{pct}% damage.",
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "afterKill",
-      "window": 3,
-      "pct": 20
+      "name": "Unheard Ambush",
+      "text": "Moving builds Stride up to {maxTiles} tiles. Stopping cashes Stride into a {dur}s Ambush Window granting up to +{pct}% critical strike chance and +{critDmg}% critical strike damage.",
+      "trigger": "passive",
+      "mech": "rw_crouch_ambush",
+      "maxTiles": 4,
+      "dur": 3.5,
+      "pct": 22,
+      "critDmg": 28,
+      "flash": "#7ce8a0"
     },
     "rowwalker_greaves": {
       "name": "Between the Rows",
@@ -123,21 +135,26 @@
       "cooldown": 3
     },
     "widow_grip": {
-      "name": "Dawnwarm",
-      "text": "Hits restore {pct}% of the hit as life ({damage}).",
-      "trigger": "hit",
-      "mech": "leech",
-      "pct": 8,
-      "of": "hit"
+      "name": "Dawnwarm Barrier",
+      "text": "{pct}% of healing you receive above full life converts into a Dawnwarm Barrier lasting {dur}s, up to {maxPct}% of max life ({maxAmt}). You can drink your Healing Potion at full life.",
+      "trigger": "passive",
+      "mech": "rw_widow_overflow",
+      "pct": 65,
+      "maxPct": 24,
+      "dur": 6,
+      "flash": "#ffaa55"
     },
     "garnet_loop": {
-      "name": "Warm Garnet",
-      "text": "Hits on chilled foes restore {pct}% of the hit as life ({damage}).",
-      "trigger": "hit",
-      "mech": "leech",
-      "cond": "chilled",
-      "pct": 18,
-      "of": "hit"
+      "name": "Kiln Heat",
+      "text": "Every {focusStep} Focus you spend on skills builds 1 Heat stack (up to {maxStacks}, lasting {dur}s). Each stack grants +{dmgPerStack}% skill damage, and each new stack burns {costPerStack} extra Focus.",
+      "trigger": "passive",
+      "mech": "rw_garnet_heat",
+      "focusStep": 12,
+      "maxStacks": 8,
+      "dur": 5,
+      "dmgPerStack": 3.5,
+      "costPerStack": 1,
+      "flash": "#ff7832"
     },
     "short_promise": {
       "name": "Short Cut",
@@ -158,13 +175,16 @@
       "of": "hit"
     },
     "tempo_wraps": {
-      "name": "Kept Tempo",
-      "text": "Every {every}th hit keeps the tempo: restores {healPct}% of max life ({healAmt}).",
-      "trigger": "hit",
-      "mech": "hit_ward",
-      "every": 5,
-      "healPct": 5,
-      "pct": 0
+      "name": "Stillbeat",
+      "text": "Each of your hits builds 1 Stillbeat, up to {maxBeats}. The hit that fills the last Stillbeat, or a dodge while you hold any, releases them as a pulse, dealing {pct}% of your hit ({damage} physical damage) per Stillbeat to foes within {radius} tiles. One area or multihit attack builds 1 Stillbeat.",
+      "trigger": "passive",
+      "mech": "rw_tempo_stillbeat",
+      "maxBeats": 5,
+      "pct": 8,
+      "of": "hit",
+      "radius": 2.6,
+      "element": "phys",
+      "flash": "#e8cfa0"
     },
     "salt_march": {
       "name": "Salt Rime",
@@ -291,24 +311,27 @@
       "of": "hit"
     },
     "jaw_cord": {
-      "name": "Snare Word",
-      "text": "Hits on foes below {below}% life deal +{pct}% damage.",
+      "name": "Jaw Clamp",
+      "text": "Any hit, poison tick, or servant hit instantly executes normal foes at or below {execPct}% life and elites at or below {elitePct}% life. Bosses at or below {bossPct}% life take +{bossDmgPct}% increased damage.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "lowTarget",
-      "below": 35,
-      "pct": 30
+      "mech": "rw_jaw_clamp",
+      "execPct": 14,
+      "elitePct": 8,
+      "bossPct": 35,
+      "bossDmgPct": 24,
+      "flash": "#e05544"
     },
     "needle_wrap": {
-      "name": "Hidden Point",
-      "text": "Your hits repeat {delay}s later for {pct}% of the hit ({damage} poison damage) and restore {healPct}% of max life ({healAmt}).",
+      "name": "Hidden Stitch",
+      "text": "Your attacks thread a foe, storing {pct}% of your damage as a Stitch. Attacking a different foe snaps the thread, dealing the stored damage as physical damage and applying 1 poison stack. All foes hit by one attack count as a single action. If the stitched foe dies, the thread snaps to the nearest foe within {radius} tiles.",
       "trigger": "hit",
-      "mech": "delay",
-      "delay": 1.2,
-      "pct": 35,
-      "element": "poison",
-      "of": "hit",
-      "healPct": 1.5
+      "mech": "rw_needle_stitch",
+      "pct": 28,
+      "radius": 3.6,
+      "capMult": 3.5,
+      "maxFoes": 1,
+      "element": "phys",
+      "flash": "#6ee05a"
     },
     "press_mail": {
       "name": "Press Plates",
@@ -336,13 +359,14 @@
       "manaPct": 18
     },
     "callers_cord": {
-      "name": "Wet Knot",
-      "text": "While you have a servant, your hits deal +{pct}% damage.",
+      "name": "Forward Relay",
+      "text": "When you hit a foe and one of your servants is closer to that foe than you are, the servant relays the strike, dealing {pct}% of the hit ({damage} cold damage) to it.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "servants",
-      "count": 1,
-      "pct": 15
+      "mech": "rw_caller_relay",
+      "pct": 18,
+      "of": "hit",
+      "element": "cold",
+      "flash": "#76d4ff"
     },
     "second_thread": {
       "name": "Second Voice",
@@ -446,13 +470,17 @@
       "chill": 2
     },
     "vein_belt": {
-      "name": "Vein Belt",
-      "text": "While above {above}% life, your hits deal +{pct}% damage.",
+      "name": "Vein Bank",
+      "text": "While you are below {below}% life, {pct}% of the damage you deal is stored in a Vein Bank. Damage you take also fills it: each 1% of your max life taken adds {hurtHits}% of your hit. The bank holds up to {capHits} of your hits ({maxAmt}). Drinking your Healing Potion releases the bank as physical damage to foes within {radius} tiles, and you can drink to release it even at full life.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "highLife",
-      "above": 80,
-      "pct": 15
+      "mech": "rw_vein_bank",
+      "below": 75,
+      "pct": 20,
+      "radius": 3,
+      "element": "phys",
+      "flash": "#d84a5a",
+      "hurtHits": 4,
+      "capHits": 2.5
     },
     "pale_note": {
       "name": "Pulled Note",
@@ -619,16 +647,15 @@
       "maxStacks": 6
     },
     "cinder_refrain": {
-      "name": "Unending Hum",
-      "text": "Every {every}s, the refrain hums: {pct}% of your weapon hit ({damage} fire damage) to up to {targets} foes within {radius} tiles.",
-      "trigger": "time",
-      "mech": "periodic",
-      "every": 4,
-      "radius": 5,
-      "targets": 3,
-      "pct": 40,
+      "name": "Repeated Phrase",
+      "text": "When you hit with the same skill twice in a row, the second hit echoes {delay}s later for {pct}% of that hit ({damage} fire damage).",
+      "trigger": "hit",
+      "mech": "rw_refrain_echo",
+      "delay": 0.5,
+      "pct": 16,
+      "of": "hit",
       "element": "fire",
-      "of": "weapon"
+      "flash": "#ff9a3c"
     },
     "saltkiln_bulwark": {
       "name": "Brine Wall",
@@ -677,17 +704,17 @@
       "of": "hit"
     },
     "ashen_cinder_refrain": {
-      "name": "Refrain Kept",
-      "text": "Every {every}s, the kept refrain restores {manaPct}% of max Focus ({manaAmt}) and grants a {wardAmt} point ward.",
-      "trigger": "time",
-      "mech": "periodic",
-      "every": 5,
-      "radius": 3,
-      "pct": 0,
-      "manaPct": 8,
-      "wardPct": 4,
-      "dur": 5,
-      "maxPct": 12
+      "name": "Unbroken Phrase",
+      "text": "When you hit with the same skill twice in a row, the second hit echoes {delay}s later for {pct}% of that hit ({damage} fire damage), and the echo also burns other foes within {radius} tiles for {splashPct}% of its damage.",
+      "trigger": "hit",
+      "mech": "rw_refrain_echo",
+      "delay": 0.5,
+      "pct": 22,
+      "splashPct": 60,
+      "radius": 2.2,
+      "of": "hit",
+      "element": "fire",
+      "flash": "#ff9a3c"
     },
     "ashen_saltkiln_bulwark": {
       "name": "Brine-Walled",
@@ -757,28 +784,36 @@
       "of": "hit"
     },
     "ashen_sear_cuff": {
-      "name": "Scaldwrist",
-      "text": "For {window}s after you are struck, your hits scald: {chance}% chance to burn the target for {pct}% of the hit ({damage} fire damage).",
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "cond": "afterHurt",
-      "chance": 50,
-      "pct": 60,
+      "name": "Scalding Debt",
+      "text": "Damage an enemy deals to you is stored on that enemy as Sear Debt, up to {maxPct}% of your max life ({maxAmt}). Your next hit on that enemy returns the debt as bonus fire damage: {pct}% of that hit for each {refPct}% of your max life stored, up to {maxHitPct}% of that hit ({maxDamage}), and clears the debt. {splashPct}% of that fire damage also burns other foes within {radius} tiles.",
+      "trigger": "hurt",
+      "mech": "rw_sear_debt",
+      "pct": 140,
+      "maxPct": 36,
+      "splashPct": 50,
+      "radius": 2.4,
       "element": "fire",
+      "flash": "#ff7832",
+      "refPct": 0.5,
+      "maxHitPct": 260,
       "of": "hit"
     },
     "ashen_mawglass": {
-      "name": "Floor Sweat",
-      "text": "{chance}% chance on hit to sweat fire: {pct}% of the hit ({damage} fire damage) to the target, and you gain a {wardAmt} point ward.",
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "chance": 25,
-      "pct": 70,
-      "wardPct": 3,
+      "name": "Sinking Maw",
+      "text": "Killing a foe opens a maw where it fell for {dur}s, and the maw immediately bites foes within {radius} tiles for {openPct}% of your hit ({openAmt} fire damage). Every {tickEvery}s, the maw bites foes within {radius} tiles for {pct}% of your hit ({damage} fire damage). Each time your damage to an elite or boss adds up to {thresholdHits} of your hits, a maw opens under it. Up to {maxMaws} maws can be open at once. Bites drag non-boss foes toward the maw's center, but never through walls.",
+      "trigger": "kill",
+      "mech": "rw_maw_corpse",
       "dur": 4,
-      "maxPct": 12,
+      "tickEvery": 0.5,
+      "radius": 2.6,
+      "pct": 30,
+      "pull": 0.35,
+      "of": "hit",
       "element": "fire",
-      "of": "hit"
+      "flash": "#ff7832",
+      "thresholdHits": 4,
+      "maxMaws": 6,
+      "openPct": 200
     },
     "ashen_cinder_folio": {
       "name": "Folio Pages",
@@ -817,23 +852,28 @@
       "of": "weapon"
     },
     "ashen_vigil_hood": {
-      "name": "Vigil Kept",
-      "text": "While below {below}% life, hits restore {pct}% of the hit as life ({damage}).",
-      "trigger": "hit",
-      "mech": "leech",
-      "cond": "lowLife",
-      "below": 50,
-      "pct": 15,
-      "of": "hit"
+      "name": "The Vigil Holds",
+      "text": "{pct}% of damage you take is deferred into a Vigil Pool, which drains steadily over {dur}s. Kills erase {clearPct}% of the remaining pool, and while your Vigil Pool holds deferred damage you deal +{bonusPct}% damage.",
+      "trigger": "hurt",
+      "mech": "rw_vigil_stagger",
+      "pct": 30,
+      "dur": 6,
+      "clearPct": 45,
+      "bonusPct": 16,
+      "flash": "#a8d8ff"
     },
     "ashen_crouch_tread": {
       "name": "Unheard Step",
-      "text": "Kills grant +{move}% move speed and +{ias}% attack speed for {buffSec}s.",
-      "trigger": "kill",
-      "mech": "kill",
-      "move": 20,
-      "ias": 10,
-      "buffSec": 3
+      "text": "Moving builds Stride up to {maxTiles} tiles. Stopping cashes Stride into a {dur}s Ambush Window granting up to +{pct}% crit chance and +{critDmg}% crit damage; your first hit during Ambush is a guaranteed crit that chills the target for {chill}s.",
+      "trigger": "passive",
+      "mech": "rw_crouch_ambush",
+      "maxTiles": 3.2,
+      "dur": 4,
+      "pct": 22,
+      "critDmg": 34,
+      "firstCrit": 1,
+      "chill": 2.5,
+      "flash": "#7ce8a0"
     },
     "ashen_kiln_door": {
       "name": "Held Door",
@@ -850,26 +890,30 @@
     },
     "ashen_widow_grip": {
       "name": "Dawnwarm Ash",
-      "text": "Every {every}th hit restores {healPct}% of max life ({healAmt}) and grants a {wardAmt} point ward, up to {maxAmt}.",
-      "trigger": "hit",
-      "mech": "hit_ward",
-      "every": 4,
-      "healPct": 4,
-      "pct": 3,
-      "maxPct": 12,
-      "dur": 5
+      "text": "{pct}% of healing you receive above full life converts into a Dawnwarm Barrier lasting {dur}s, up to {maxPct}% of max life ({maxAmt}). While the barrier holds, your hits deal +{bonusPct}% damage. You can drink your Healing Potion at full life.",
+      "trigger": "passive",
+      "mech": "rw_widow_overflow",
+      "pct": 70,
+      "maxPct": 26,
+      "bonusPct": 15,
+      "dur": 7,
+      "flash": "#ff9944"
     },
     "ashen_garnet_loop": {
-      "name": "Heartgarnet Pulse",
-      "text": "Every {every}th hit restores {healPct}% of max life ({healAmt}) and deals {pct}% of the hit ({damage} fire damage) to the target.",
-      "trigger": "hit",
-      "mech": "nth",
-      "every": 4,
-      "pct": 40,
-      "healPct": 3,
+      "name": "Heartgarnet Furnace",
+      "text": "Every {focusStep} Focus you spend on skills builds 1 Heat stack (up to {maxStacks}, lasting {dur}s). Each stack grants +{dmgPerStack}% skill damage, and each new stack burns {costPerStack} extra Focus. Each {focusStep} Focus spent that reaches or continues at maximum Heat erupts a fire ring for {pct}% weapon damage ({damage}) in {radius} tiles.",
+      "trigger": "passive",
+      "mech": "rw_garnet_heat",
+      "focusStep": 12,
+      "maxStacks": 10,
+      "dur": 6,
+      "dmgPerStack": 4,
+      "costPerStack": 1,
+      "pct": 45,
+      "of": "weapon",
+      "radius": 2.8,
       "element": "fire",
-      "onTarget": true,
-      "of": "hit"
+      "flash": "#ff7832"
     },
     "ashen_short_promise": {
       "name": "Promise Kept",
@@ -1020,28 +1064,30 @@
       "healPct": 1.5
     },
     "ashen_jaw_cord": {
-      "name": "Snapword",
-      "text": "Hits on foes below {below}% life deal {pct}% of the hit ({damage} poison damage) as a finishing bite and restore {healPct}% of max life ({healAmt}).",
+      "name": "Snapword Clamp",
+      "text": "Any hit, poison tick, or servant hit executes normal foes at or below {execPct}% life and elites at or below {elitePct}% life, unleashing a shockwave for {pct}% of their remaining life as physical damage in {radius} tiles. Bosses at or below {bossPct}% life take +{bossDmgPct}% damage.",
       "trigger": "hit",
-      "mech": "chance_burst",
-      "cond": "lowTarget",
-      "below": 35,
-      "chance": 100,
-      "pct": 60,
-      "element": "poison",
-      "of": "hit",
-      "healPct": 2
+      "mech": "rw_jaw_clamp",
+      "execPct": 17,
+      "elitePct": 10,
+      "bossPct": 35,
+      "bossDmgPct": 30,
+      "pct": 65,
+      "radius": 2.8,
+      "flash": "#e05544"
     },
     "ashen_needle_wrap": {
       "name": "Pointed Will",
-      "text": "Your hits repeat {delay}s later for {pct}% of the hit ({damage} poison damage) in {radius} tiles.",
+      "text": "Your attacks thread up to {maxFoes} foes, storing {pct}% of your damage as a Stitch. Attacking only other foes snaps the oldest thread, dealing the stored damage as physical damage and 75% as much to other foes within {splashRadius} tiles, and applying 1 poison stack. All foes hit by one attack count as a single action. If a stitched foe dies, the thread snaps to the nearest foe within {radius} tiles.",
       "trigger": "hit",
-      "mech": "delay",
-      "delay": 1.5,
-      "pct": 45,
-      "radius": 1.6,
-      "element": "poison",
-      "of": "hit"
+      "mech": "rw_needle_stitch",
+      "pct": 30,
+      "radius": 4,
+      "splashRadius": 1.8,
+      "capMult": 4,
+      "maxFoes": 2,
+      "element": "phys",
+      "flash": "#6ee05a"
     },
     "ashen_kiln_conductor": {
       "name": "Conductor's Beat",
@@ -1068,15 +1114,16 @@
       "cdCut": 0.3
     },
     "ashen_callers_cord": {
-      "name": "Wetglass",
-      "text": "While you have servants, each servant adds +{pct}% damage to your hits, up to +{maxPct}%.",
+      "name": "Wetglass Relay",
+      "text": "When you hit a foe, each of your servants closer to that foe than you are relays the strike, dealing {pct}% of the hit ({damage} cold damage) to it, up to {maxServants} servants.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "servants",
-      "count": 1,
+      "mech": "rw_caller_relay",
+      "pct": 8,
       "perServant": 1,
-      "pct": 6,
-      "maxPct": 24
+      "maxServants": 3,
+      "of": "hit",
+      "element": "cold",
+      "flash": "#76d4ff"
     },
     "ashen_second_thread": {
       "name": "Coat of Voices",
@@ -1697,6 +1744,144 @@
       "of": "weapon",
       "element": "fire",
       "flash": "#ff9b30"
+    },
+    "senns_measure": {
+      "name": "Counted Measure",
+      "text": "Drinking your Healing Potion gives you a Measure for {dur}s, granting +{pct}% damage. Every {kills} kills made while your Healing Potion is on cooldown shorten that cooldown by {potionCut}s. You can drink your Healing Potion at full life.",
+      "trigger": "passive",
+      "mech": "rw_senns_ledger",
+      "pct": 22,
+      "dur": 5,
+      "kills": 5,
+      "flash": "#ffd34d",
+      "potionCut": 3
+    },
+    "ashen_senns_measure": {
+      "name": "Senn's Last Count",
+      "text": "Drinking your Healing Potion gives you a Measure for {dur}s (+{pct}% damage), or a Double Measure (+{doublePct}% damage) if you were already at full life before drinking. Every {kills} kills made while your Healing Potion is on cooldown shorten that cooldown by {potionCut}s. You can drink your Healing Potion at full life.",
+      "trigger": "passive",
+      "mech": "rw_senns_ledger",
+      "pct": 22,
+      "doublePct": 38,
+      "dur": 5.5,
+      "kills": 5,
+      "flash": "#ffd34d",
+      "potionCut": 4
+    },
+    "saltwake_targe": {
+      "name": "Brine Catch",
+      "text": "Blocking a hit, or taking a hit from an elite or boss, stores a Brine Catch (up to {max} stored). Your next hit spends every stored Catch, dealing +{pct}% damage ({damage}) per Catch.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 45,
+      "max": 3,
+      "of": "hit"
+    },
+    "ashen_saltwake_targe": {
+      "name": "Tidegate Catch",
+      "text": "Blocking a hit, or taking a hit from an elite or boss, stores a Brine Catch (up to {max} stored). Your next hit spends every stored Catch, dealing +{pct}% damage ({damage}) per Catch, and splashes {splash}% of that bonus ({splashAmt}) to foes within {radius} tiles.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 55,
+      "max": 4,
+      "splash": 40,
+      "radius": 2.4,
+      "of": "hit"
+    },
+    "reedglass_lens": {
+      "name": "Servant's Mark",
+      "text": "Foes struck by your servants carry a Servant's Mark for {dur}s. Your hits on a marked foe deal +{pct}% damage.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 30,
+      "dur": 4
+    },
+    "ashen_reedglass_lens": {
+      "name": "Chorus Mark",
+      "text": "Foes struck by your servants carry a Servant's Mark for {dur}s. Your hits on a marked foe deal +{pct}% damage, and your servants deal +{servantPct}% damage to foes you have hit in the last {dur}s.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 36,
+      "dur": 5,
+      "servantPct": 15
+    },
+    "lowbell_staff": {
+      "name": "Answering Note",
+      "text": "Skill hits hang a note on the foe for {dur}s. Hitting that foe with a different skill rings the note for {pct}% of the hit as lightning damage ({damage}). Each foe's note can ring once per cast.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 60,
+      "dur": 4,
+      "of": "hit"
+    },
+    "ashen_lowbell_staff": {
+      "name": "Answering Chorus",
+      "text": "Skill hits hang a note on the foe for {dur}s. Hitting that foe with a different skill rings the note for {pct}% of the hit as lightning damage ({damage}), and the ring deals {splash}% of the hit ({splashAmt}) to foes within {radius} tiles. Each foe's note can ring once per cast.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 75,
+      "dur": 5,
+      "splash": 30,
+      "radius": 2.2,
+      "of": "hit"
+    },
+    "gallbriar_dirk": {
+      "name": "Gall Burden",
+      "text": "Your hits add {stacks} poison stack. Your hits on a poisoned foe deal {pct}% of the hit ({damage}) as physical damage per poison stack on it, up to {maxPct}% ({maxAmt} physical damage). When a poisoned foe dies, its gall bursts for {burstPct}% of your weapon hit ({burstAmt} physical damage) to foes within {radius} tiles.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "stacks": 1,
+      "pct": 1.6,
+      "burstPct": 60,
+      "radius": 2.2,
+      "of": "hit",
+      "maxPct": 38,
+      "gall": true
+    },
+    "ashen_gallbriar_dirk": {
+      "name": "Knotted Gall",
+      "text": "Your hits add {stacks} poison stack. Your hits on a poisoned foe deal {pct}% of the hit ({damage}) as physical damage per poison stack on it, up to {maxPct}% ({maxAmt} physical damage). When a poisoned foe dies, its gall bursts for {burstPct}% of your weapon hit ({burstAmt} physical damage) to foes within {radius} tiles and adds {deathStacks} poison stacks to each of them.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "stacks": 2,
+      "pct": 1.75,
+      "burstPct": 80,
+      "radius": 2.6,
+      "deathStacks": 2,
+      "of": "hit",
+      "maxPct": 41.6666666667,
+      "gall": true
+    },
+    "cinderwake_maul": {
+      "name": "Buried Heat",
+      "text": "Your hits bury heat in the foe for {dur}s. When that foe strikes you, the heat bursts for {pct}% of your weapon hit ({damage} fire damage) and clears.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 80,
+      "dur": 5,
+      "of": "weapon"
+    },
+    "ashen_cinderwake_maul": {
+      "name": "Returned Heat",
+      "text": "Your hits bury heat in the foe for {dur}s. When that foe strikes you, the heat bursts for {pct}% of your weapon hit ({damage} fire damage) and clears, and bursts onto foes within {radius} tiles for {splash}% of the burst ({splashAmt} fire damage).",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct": 100,
+      "dur": 6,
+      "splash": 40,
+      "radius": 2.4,
+      "of": "weapon",
+      "splashOf": "burst"
     }
   },
   "awaken": {
@@ -2609,40 +2794,31 @@
       }
     },
     "vigil_hood": {
-      "family": "guard",
+      "family": "vigil_stagger",
       "s1": {
-        "name": "Vigil Hood Stirs",
-        "text": "While you are below {below}% life: your hits deal +{pct}% damage.",
-        "mech": "bonus",
-        "cond": "lowLife",
-        "pct": 5.5,
-        "below": 50
+        "name": "Heavy Mantle",
+        "text": "Defers an extra +{pctAdd}% of each incoming hit into your Vigil Pool.",
+        "mech": "rw_vigil_s1",
+        "pctAdd": 8
       },
       "s2": {
-        "name": "Vigil Hood Watches",
-        "text": "While you are below {below}% life, hits grant a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
-        "mech": "hit_ward",
-        "pct": 2,
-        "dur": 5,
-        "maxPct": 8,
-        "cond": "lowLife",
-        "below": 50
+        "name": "Patient Hours",
+        "text": "Extends Vigil Pool drain time by +{durAdd}s for smoother mitigation.",
+        "mech": "rw_vigil_s2",
+        "durAdd": 2.5
       },
       "s3": {
-        "name": "Vigil Hood Hungers",
-        "text": "While you have not been struck for {window}s: your hits deal +{pct}% damage.",
-        "mech": "bonus",
-        "cond": "unstruck",
-        "pct": 8,
-        "window": 4
+        "name": "Turned Blow",
+        "text": "Blocking or dodging immediately erases {dodgeClear}% of your current Vigil Pool.",
+        "mech": "rw_vigil_s3",
+        "dodgeClear": 30
       },
       "s5": {
-        "name": "Vigil Hood Awakened",
-        "text": "Skill hits deal up to +{pct}% damage as your Focus fills (full bonus at full Focus).",
-        "mech": "bonus",
-        "cond": "skill",
-        "pct": 22.4,
-        "scaleFocus": 1
+        "name": "Draught of the Watch",
+        "text": "Drinking your Healing Potion, even at full life, purges {flaskClear}% of your current Vigil Pool and converts the purged amount into a protective ward (up to 35% of max life) for {wardDur}s.",
+        "mech": "rw_vigil_s5",
+        "flaskClear": 60,
+        "wardDur": 5
       }
     },
     "coalcaller_staff": {
@@ -4464,49 +4640,31 @@
       }
     },
     "ashen_vigil_hood": {
-      "family": "guard",
+      "family": "vigil_stagger",
       "s1": {
-        "name": "Vigil Holds Stirs",
-        "text": "While you are below {below}% life, hits restore {pct}% of the hit as Focus ({manaAmt}).",
-        "mech": "leech",
-        "pct": 3.3,
-        "of": "hit",
-        "cond": "lowLife",
-        "to": "mana",
-        "below": 50
+        "name": "Heavy Mantle",
+        "text": "Defers an extra +{pctAdd}% of each incoming hit into your Vigil Pool.",
+        "mech": "rw_vigil_s1",
+        "pctAdd": 8
       },
       "s2": {
-        "name": "Vigil Holds Watches",
-        "text": "While you are below {below}% life, hits restore {pct}% of the hit as life ({damage}).",
-        "mech": "leech",
-        "pct": 6,
-        "of": "hit",
-        "cond": "lowLife",
-        "below": 50
+        "name": "Patient Hours",
+        "text": "Extends Vigil Pool drain time by +{durAdd}s for smoother mitigation.",
+        "mech": "rw_vigil_s2",
+        "durAdd": 2.5
       },
       "s3": {
-        "name": "Vigil Holds Hungers",
-        "text": "While you have not been struck for {window}s, hits restore {pct}% of the hit as life ({damage}).",
-        "mech": "leech",
-        "pct": 4.8,
-        "of": "hit",
-        "cond": "unstruck",
-        "window": 4
+        "name": "Turned Blow",
+        "text": "Blocking or dodging immediately erases {dodgeClear}% of your current Vigil Pool.",
+        "mech": "rw_vigil_s3",
+        "dodgeClear": 30
       },
       "s5": {
-        "name": "Vigil Holds Awakened",
-        "text": "While you are below {below}% life, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to {chains} nearby foes and grants {move}% move speed for {buffSec}s.",
-        "mech": "nth",
-        "every": 5,
-        "pct": 80,
-        "of": "hit",
-        "element": "fire",
-        "cond": "lowLife",
-        "chains": 2,
-        "radius": 4,
-        "buffSec": 3,
-        "move": 12,
-        "below": 50
+        "name": "Draught of the Watch",
+        "text": "Drinking your Healing Potion, even at full life, purges {flaskClear}% of your current Vigil Pool and converts the purged amount into a protective ward (up to 35% of max life) for {wardDur}s.",
+        "mech": "rw_vigil_s5",
+        "flaskClear": 60,
+        "wardDur": 5
       }
     },
     "ashen_coalcaller_staff": {
@@ -8607,6 +8765,798 @@
         "of": "weapon",
         "element": "fire"
       }
+    },
+    "widow_grip": {
+      "family": "widow_barrier",
+      "s1": {
+        "name": "Deepened Watch",
+        "text": "Dawnwarm Barrier maximum capacity increases by +{capAdd}% of max life ({capAddAmt}).",
+        "mech": "rw_widow_s1",
+        "capAdd": 8
+      },
+      "s2": {
+        "name": "Lingering Warmth",
+        "text": "Dawnwarm Barrier lasts +{durAdd}s longer before fading.",
+        "mech": "rw_widow_s2",
+        "durAdd": 3
+      },
+      "s3": {
+        "name": "Steady Hands",
+        "text": "While Dawnwarm Barrier is active, gain +{ias}% attack speed and +{fcr}% cast speed.",
+        "mech": "rw_widow_s3",
+        "ias": 10,
+        "fcr": 10
+      },
+      "s5": {
+        "name": "Dawnbreak Shatter",
+        "text": "When enemy damage breaks your Dawnwarm Barrier, it shatters for {shatterPct}% of the broken barrier as fire damage to foes within {radius} tiles.",
+        "mech": "rw_widow_s5",
+        "shatterPct": 140,
+        "radius": 3.2
+      }
+    },
+    "ashen_widow_grip": {
+      "family": "widow_barrier",
+      "s1": {
+        "name": "Deepened Watch",
+        "text": "Dawnwarm Barrier maximum capacity increases by +{capAdd}% of max life ({capAddAmt}).",
+        "mech": "rw_widow_s1",
+        "capAdd": 8
+      },
+      "s2": {
+        "name": "Lingering Warmth",
+        "text": "Dawnwarm Barrier lasts +{durAdd}s longer before fading.",
+        "mech": "rw_widow_s2",
+        "durAdd": 3
+      },
+      "s3": {
+        "name": "Steady Hands",
+        "text": "While Dawnwarm Barrier is active, gain +{ias}% attack speed and +{fcr}% cast speed.",
+        "mech": "rw_widow_s3",
+        "ias": 10,
+        "fcr": 10
+      },
+      "s5": {
+        "name": "Dawnbreak Shatter",
+        "text": "When enemy damage breaks your Dawnwarm Barrier, it shatters for {shatterPct}% of the broken barrier as fire damage to foes within {radius} tiles.",
+        "mech": "rw_widow_s5",
+        "shatterPct": 140,
+        "radius": 3.2
+      }
+    },
+    "needle_wrap": {
+      "family": "needle_stitch",
+      "s1": {
+        "name": "Tighter Thread",
+        "text": "Hidden Stitch stores +{addPct}% more of your damage dealt.",
+        "mech": "rw_needle_s1",
+        "addPct": 8
+      },
+      "s2": {
+        "name": "Long Reach",
+        "text": "When a stitched foe dies, the thread reaches +{radAdd} tiles farther to find its next target.",
+        "mech": "rw_needle_s2",
+        "radAdd": 1.4
+      },
+      "s3": {
+        "name": "Pinning Snap",
+        "text": "Snapping a thread chills the struck foe for {chill}s and marks it so your next hit on it deals +{nextPct}% damage.",
+        "mech": "rw_needle_s3",
+        "chill": 2.5,
+        "nextPct": 24
+      },
+      "s5": {
+        "name": "Running Seam",
+        "text": "Critical hits on a stitched foe immediately release {critPull}% of its stored Stitch as physical damage without clearing the thread.",
+        "mech": "rw_needle_s5",
+        "critPull": 35
+      }
+    },
+    "ashen_needle_wrap": {
+      "family": "needle_stitch",
+      "s1": {
+        "name": "Tighter Thread",
+        "text": "Hidden Stitch stores +{addPct}% more of your damage dealt.",
+        "mech": "rw_needle_s1",
+        "addPct": 8
+      },
+      "s2": {
+        "name": "Long Reach",
+        "text": "When a stitched foe dies, the thread reaches +{radAdd} tiles farther to find its next target.",
+        "mech": "rw_needle_s2",
+        "radAdd": 1.4
+      },
+      "s3": {
+        "name": "Pinning Snap",
+        "text": "Snapping a thread chills the struck foe for {chill}s and marks it so your next hit on it deals +{nextPct}% damage.",
+        "mech": "rw_needle_s3",
+        "chill": 2.5,
+        "nextPct": 24
+      },
+      "s5": {
+        "name": "Running Seam",
+        "text": "Critical hits on a stitched foe immediately release {critPull}% of its stored Stitch as physical damage without clearing the thread.",
+        "mech": "rw_needle_s5",
+        "critPull": 35
+      }
+    },
+    "senns_measure": {
+      "family": "senns_ledger",
+      "s1": {
+        "name": "Long Tally",
+        "text": "Your Measure lasts {durAdd}s longer after drinking your Healing Potion.",
+        "mech": "rw_senns_s1",
+        "durAdd": 1.5
+      },
+      "s2": {
+        "name": "Steady Pour",
+        "text": "While a Measure is active, gain +{move}% move speed and {drPct}% damage reduction.",
+        "mech": "rw_senns_s2",
+        "move": 14,
+        "drPct": 10
+      },
+      "s3": {
+        "name": "Short Count",
+        "text": "Reduces the kills needed to shorten your Healing Potion cooldown by {killCut}.",
+        "mech": "rw_senns_s3",
+        "killCut": 1
+      },
+      "s5": {
+        "name": "Open Tab",
+        "text": "While your Measure is active, each kill extends it by {extSec}s, up to {maxDur}s remaining.",
+        "mech": "rw_senns_s5",
+        "extSec": 0.4,
+        "maxDur": 7
+      }
+    },
+    "ashen_senns_measure": {
+      "family": "senns_ledger",
+      "s1": {
+        "name": "Long Tally",
+        "text": "Your Measure lasts {durAdd}s longer after drinking your Healing Potion.",
+        "mech": "rw_senns_s1",
+        "durAdd": 1.5
+      },
+      "s2": {
+        "name": "Steady Pour",
+        "text": "While a Measure is active, gain +{move}% move speed and {drPct}% damage reduction.",
+        "mech": "rw_senns_s2",
+        "move": 14,
+        "drPct": 10
+      },
+      "s3": {
+        "name": "Short Count",
+        "text": "Reduces the kills needed to shorten your Healing Potion cooldown by {killCut}.",
+        "mech": "rw_senns_s3",
+        "killCut": 1
+      },
+      "s5": {
+        "name": "Open Tab",
+        "text": "While your Measure is active, each kill extends it by {extSec}s, up to {maxDur}s remaining.",
+        "mech": "rw_senns_s5",
+        "extSec": 0.4,
+        "maxDur": 7
+      }
+    },
+    "jaw_cord": {
+      "family": "jaw_clamp",
+      "s1": {
+        "name": "Wider Jaws",
+        "text": "Raises normal and elite execute thresholds by +{execAdd}% life.",
+        "mech": "rw_jaw_s1",
+        "execAdd": 4
+      },
+      "s2": {
+        "name": "Clean Snap",
+        "text": "Executing a foe shaves {cdCut}s off your active skill cooldowns.",
+        "mech": "rw_jaw_s2",
+        "cdCut": 0.8
+      },
+      "s3": {
+        "name": "Deep Bite",
+        "text": "Bosses at or below 35% life take an extra +{bossAdd}% damage.",
+        "mech": "rw_jaw_s3",
+        "bossAdd": 12
+      },
+      "s5": {
+        "name": "Blood-Snap",
+        "text": "Executing a foe arms Blood-Snap for {buffSec}s: your next Focus-costing skill costs 0 Focus and deals +{nextPct}% damage with every hit.",
+        "mech": "rw_jaw_s5",
+        "buffSec": 4,
+        "nextPct": 30
+      }
+    },
+    "ashen_jaw_cord": {
+      "family": "jaw_clamp",
+      "s1": {
+        "name": "Wider Jaws",
+        "text": "Raises normal and elite execute thresholds by +{execAdd}% life.",
+        "mech": "rw_jaw_s1",
+        "execAdd": 4
+      },
+      "s2": {
+        "name": "Clean Snap",
+        "text": "Executing a foe shaves {cdCut}s off your active skill cooldowns.",
+        "mech": "rw_jaw_s2",
+        "cdCut": 0.8
+      },
+      "s3": {
+        "name": "Deep Bite",
+        "text": "Bosses at or below 35% life take an extra +{bossAdd}% damage.",
+        "mech": "rw_jaw_s3",
+        "bossAdd": 12
+      },
+      "s5": {
+        "name": "Blood-Snap",
+        "text": "Executing a foe arms Blood-Snap for {buffSec}s: your next Focus-costing skill costs 0 Focus and deals +{nextPct}% damage with every hit.",
+        "mech": "rw_jaw_s5",
+        "buffSec": 4,
+        "nextPct": 30
+      }
+    },
+    "garnet_loop": {
+      "family": "garnet_heat",
+      "s1": {
+        "name": "Deep Kiln",
+        "text": "Maximum Heat stacks increase by +{stackAdd}.",
+        "mech": "rw_garnet_s1",
+        "stackAdd": 3
+      },
+      "s2": {
+        "name": "Slow Cool",
+        "text": "Heat stacks last +{durAdd}s longer before expiring.",
+        "mech": "rw_garnet_s2",
+        "durAdd": 2.5
+      },
+      "s3": {
+        "name": "White-Hot Pace",
+        "text": "While at 5 or more Heat stacks, gain +{fcr}% cast speed and +{ias}% attack speed.",
+        "mech": "rw_garnet_s3",
+        "fcr": 12,
+        "ias": 12
+      },
+      "s5": {
+        "name": "Glass-Melt",
+        "text": "While at maximum Heat, your skills deal +{penPct}% bonus damage and ignore {penPct}% of enemy fire resistance.",
+        "mech": "rw_garnet_s5",
+        "penPct": 18
+      }
+    },
+    "ashen_garnet_loop": {
+      "family": "garnet_heat",
+      "s1": {
+        "name": "Deep Kiln",
+        "text": "Maximum Heat stacks increase by +{stackAdd}.",
+        "mech": "rw_garnet_s1",
+        "stackAdd": 3
+      },
+      "s2": {
+        "name": "Slow Cool",
+        "text": "Heat stacks last +{durAdd}s longer before expiring.",
+        "mech": "rw_garnet_s2",
+        "durAdd": 2.5
+      },
+      "s3": {
+        "name": "White-Hot Pace",
+        "text": "While at 5 or more Heat stacks, gain +{fcr}% cast speed and +{ias}% attack speed.",
+        "mech": "rw_garnet_s3",
+        "fcr": 12,
+        "ias": 12
+      },
+      "s5": {
+        "name": "Glass-Melt",
+        "text": "While at maximum Heat, your skills deal +{penPct}% bonus damage and ignore {penPct}% of enemy fire resistance.",
+        "mech": "rw_garnet_s5",
+        "penPct": 18
+      }
+    },
+    "crouch_tread": {
+      "family": "crouch_ambush",
+      "s1": {
+        "name": "Held Breath",
+        "text": "Ambush Window lasts +{durAdd}s longer.",
+        "mech": "rw_crouch_s1",
+        "durAdd": 1.5
+      },
+      "s2": {
+        "name": "Soft Sole",
+        "text": "While moving to build Stride, gain +{move}% move speed.",
+        "mech": "rw_crouch_s2",
+        "move": 14
+      },
+      "s3": {
+        "name": "Vault Into Cover",
+        "text": "Dodging immediately grants a full Stride charge and opens a full-strength Ambush Window.",
+        "mech": "rw_crouch_s3"
+      },
+      "s5": {
+        "name": "Silent Follow-Through",
+        "text": "Critical hits during Ambush cleave foes within {radius} tiles for {critEcho}% of the hit as physical damage.",
+        "mech": "rw_crouch_s5",
+        "critEcho": 35,
+        "radius": 2.4
+      }
+    },
+    "ashen_crouch_tread": {
+      "family": "crouch_ambush",
+      "s1": {
+        "name": "Held Breath",
+        "text": "Ambush Window lasts +{durAdd}s longer.",
+        "mech": "rw_crouch_s1",
+        "durAdd": 1.5
+      },
+      "s2": {
+        "name": "Soft Sole",
+        "text": "While moving to build Stride, gain +{move}% move speed.",
+        "mech": "rw_crouch_s2",
+        "move": 14
+      },
+      "s3": {
+        "name": "Vault Into Cover",
+        "text": "Dodging immediately grants a full Stride charge and opens a full-strength Ambush Window.",
+        "mech": "rw_crouch_s3"
+      },
+      "s5": {
+        "name": "Silent Follow-Through",
+        "text": "Critical hits during Ambush cleave foes within {radius} tiles for {critEcho}% of the hit as physical damage.",
+        "mech": "rw_crouch_s5",
+        "critEcho": 35,
+        "radius": 2.4
+      }
+    },
+    "saltwake_targe": {
+      "family": "guard",
+      "s1": {
+        "name": "Saltwake Stirs",
+        "text": "For 4s after you block a hit: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "afterBlock",
+        "pct": 6
+      },
+      "s2": {
+        "name": "Saltwake Watches",
+        "text": "When struck, salt spray lashes the attacker: {pct}% of your weapon hit ({damage} physical damage).",
+        "mech": "hurt",
+        "pct": 45,
+        "of": "weapon",
+        "element": "phys"
+      },
+      "s3": {
+        "name": "Saltwake Hungers",
+        "text": "Hits on elites and bosses have a {chance}% chance to deal {pct}% of the hit ({damage} physical damage) to the target and grant a {wardAmt} point ward.",
+        "mech": "chance_burst",
+        "chance": 25,
+        "pct": 40,
+        "of": "hit",
+        "element": "phys",
+        "cond": "elite",
+        "wardPct": 2.5,
+        "dur": 4,
+        "maxPct": 10
+      },
+      "s5": {
+        "name": "Saltwake Awakened",
+        "text": "For 4s after you block a hit, every {every}th hit deals {pct}% of the hit ({damage} physical damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 85,
+        "of": "hit",
+        "element": "phys",
+        "cond": "afterBlock",
+        "radius": 2.4
+      }
+    },
+    "ashen_saltwake_targe": {
+      "family": "guard",
+      "s1": {
+        "name": "Tidegate Stirs",
+        "text": "For 4s after you block a hit: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "afterBlock",
+        "pct": 8
+      },
+      "s2": {
+        "name": "Tidegate Watches",
+        "text": "When struck, the tide answers: {pct}% of your weapon hit ({damage} physical damage) to the attacker and foes within {radius} tiles.",
+        "mech": "hurt",
+        "pct": 55,
+        "radius": 2.2,
+        "of": "weapon",
+        "element": "phys"
+      },
+      "s3": {
+        "name": "Tidegate Hungers",
+        "text": "Hits on elites and bosses stack brine; at {stacks} stacks it bursts for {pct}% of the hit ({damage} physical damage) and grants a {wardAmt} point ward.",
+        "mech": "stacks",
+        "stacks": 4,
+        "pct": 50,
+        "of": "hit",
+        "element": "phys",
+        "cond": "elite",
+        "wardPct": 3,
+        "dur": 4,
+        "maxPct": 10
+      },
+      "s5": {
+        "name": "Tidegate Awakened",
+        "text": "For 4s after you block a hit, every {every}th hit deals {pct}% of the hit ({damage} physical damage) to the target and foes within {radius} tiles and grants {move}% move speed for {buffSec}s.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 100,
+        "of": "hit",
+        "element": "phys",
+        "cond": "afterBlock",
+        "radius": 2.8,
+        "buffSec": 3,
+        "move": 12
+      }
+    },
+    "gallbriar_dirk": {
+      "family": "offense",
+      "s1": {
+        "name": "Gallbriar Stirs",
+        "text": "Every {every}th hit splashes {pct}% poison damage ({damage}) to foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 4,
+        "pct": 34,
+        "radius": 1.8,
+        "element": "poison",
+        "of": "hit"
+      },
+      "s2": {
+        "name": "Gallbriar Watches",
+        "text": "After {hits} hits in a row on the same foe: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "streak",
+        "hits": 3,
+        "pct": 10
+      },
+      "s3": {
+        "name": "Gallbriar Hungers",
+        "text": "Killing a foe erupts a {pct}% poison cloud ({damage}) within {radius} tiles.",
+        "mech": "kill",
+        "pct": 60,
+        "radius": 2.2,
+        "element": "poison",
+        "of": "hit"
+      },
+      "s5": {
+        "name": "Gallbriar Awakened",
+        "text": "Hits on a foe with no other foe within {radius} tiles have a {chance}% chance to deal {pct}% of the hit ({damage} poison damage) to the target.",
+        "mech": "chance_burst",
+        "chance": 30,
+        "pct": 80,
+        "of": "hit",
+        "element": "poison",
+        "cond": "loneFoe",
+        "radius": 3
+      }
+    },
+    "ashen_gallbriar_dirk": {
+      "family": "offense",
+      "s1": {
+        "name": "Gallbriar Knot Stirs",
+        "text": "Every {every}th hit splashes {pct}% poison damage ({damage}) to foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 38,
+        "radius": 2,
+        "element": "poison",
+        "of": "hit"
+      },
+      "s2": {
+        "name": "Gallbriar Knot Watches",
+        "text": "After {hits} hits in a row on the same foe: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "streak",
+        "hits": 3,
+        "pct": 13
+      },
+      "s3": {
+        "name": "Gallbriar Knot Hungers",
+        "text": "Killing a foe erupts a {pct}% poison cloud ({damage}) within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
+        "mech": "kill",
+        "pct": 70,
+        "radius": 2.4,
+        "element": "poison",
+        "of": "hit",
+        "healPct": 1
+      },
+      "s5": {
+        "name": "Gallbriar Knot Awakened",
+        "text": "Hits on a foe with no other foe within {radius} tiles have a {chance}% chance to deal {pct}% of the hit ({damage} poison damage) to the target and take {cdCut}s off your cooldowns.",
+        "mech": "chance_burst",
+        "chance": 35,
+        "pct": 95,
+        "of": "hit",
+        "element": "poison",
+        "cond": "loneFoe",
+        "radius": 3,
+        "cdCut": 0.3
+      }
+    },
+    "reedglass_lens": {
+      "family": "offense",
+      "s1": {
+        "name": "Reedglass Stirs",
+        "text": "While you have a servant, {chance}% chance on hit to deal {pct}% of the hit ({damage} cold damage) to the target.",
+        "mech": "chance_burst",
+        "chance": 25,
+        "pct": 28,
+        "of": "hit",
+        "element": "cold",
+        "cond": "servants"
+      },
+      "s2": {
+        "name": "Reedglass Watches",
+        "text": "While you have a servant within {radius} tiles, every {every}th hit deals {pct}% of the hit ({damage} cold damage) to the target and restores {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "nth",
+        "every": 4,
+        "pct": 45,
+        "of": "hit",
+        "element": "cold",
+        "cond": "surroundedServants",
+        "radius": 5,
+        "manaPct": 1.5
+      },
+      "s3": {
+        "name": "Reedglass Hungers",
+        "text": "While you have a servant, hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles.",
+        "mech": "stacks",
+        "stacks": 4,
+        "pct": 46,
+        "of": "hit",
+        "element": "cold",
+        "cond": "servants",
+        "radius": 2.2
+      },
+      "s5": {
+        "name": "Reedglass Awakened",
+        "text": "While you have a servant, {chance}% chance on hit to deal {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles and restore {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "chance_burst",
+        "chance": 30,
+        "pct": 75,
+        "of": "hit",
+        "element": "cold",
+        "cond": "servants",
+        "radius": 2.4,
+        "manaPct": 1.5
+      }
+    },
+    "ashen_reedglass_lens": {
+      "family": "offense",
+      "s1": {
+        "name": "Chorus Lens Stirs",
+        "text": "While you have a servant, {chance}% chance on hit to deal {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles.",
+        "mech": "chance_burst",
+        "chance": 25,
+        "pct": 32,
+        "of": "hit",
+        "element": "cold",
+        "cond": "servants",
+        "radius": 1.8
+      },
+      "s2": {
+        "name": "Chorus Lens Watches",
+        "text": "While you have a servant within {radius} tiles, every {every}th hit deals {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 4,
+        "pct": 50,
+        "of": "hit",
+        "element": "cold",
+        "cond": "surroundedServants",
+        "radius": 5
+      },
+      "s3": {
+        "name": "Chorus Lens Hungers",
+        "text": "While you have a servant, hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles and restores {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "stacks",
+        "stacks": 4,
+        "pct": 54,
+        "of": "hit",
+        "element": "cold",
+        "cond": "servants",
+        "radius": 2.4,
+        "manaPct": 1.5
+      },
+      "s5": {
+        "name": "Chorus Lens Awakened",
+        "text": "For {window}s after a kill, while you have a servant, {chance}% chance on hit to deal {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles.",
+        "mech": "chance_burst",
+        "chance": 35,
+        "pct": 88,
+        "of": "hit",
+        "element": "cold",
+        "cond": "afterKill",
+        "radius": 2.6,
+        "window": 3
+      }
+    },
+    "lowbell_staff": {
+      "family": "offense",
+      "s1": {
+        "name": "Lowbell Stirs",
+        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to the target.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 30,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "skill",
+        "onTarget": true
+      },
+      "s2": {
+        "name": "Lowbell Watches",
+        "text": "When you hit a different foe than your previous hit, skill hits deal {pct}% of the hit ({damage} lightning damage) to {chains} nearby foes.",
+        "mech": "nth",
+        "every": 2,
+        "pct": 42,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "switched",
+        "chains": 2,
+        "radius": 4
+      },
+      "s3": {
+        "name": "Lowbell Hungers",
+        "text": "Skill hits stack a note; at {stacks} stacks it bursts for {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles.",
+        "mech": "stacks",
+        "stacks": 5,
+        "pct": 48,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "skill",
+        "radius": 2.2
+      },
+      "s5": {
+        "name": "Lowbell Awakened",
+        "text": "Skill hits on foes below {below}% life repeat {delay}s later for {pct}% of the hit ({damage} lightning damage).",
+        "mech": "delay",
+        "delay": 1,
+        "pct": 80,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "lowTarget",
+        "below": 35
+      }
+    },
+    "ashen_lowbell_staff": {
+      "family": "offense",
+      "s1": {
+        "name": "Answering Lowbell Stirs",
+        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to the target and chills it for {chill}s.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 34,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "skill",
+        "onTarget": true,
+        "chill": 1.5
+      },
+      "s2": {
+        "name": "Answering Lowbell Watches",
+        "text": "When you hit a different foe than your previous hit, skill hits deal {pct}% of the hit ({damage} lightning damage) to {chains} nearby foes.",
+        "mech": "nth",
+        "every": 2,
+        "pct": 48,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "switched",
+        "chains": 3,
+        "radius": 4
+      },
+      "s3": {
+        "name": "Answering Lowbell Hungers",
+        "text": "Skill hits stack a note; at {stacks} stacks it bursts for {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles and restores {manaPct}% of max Focus ({manaAmt}).",
+        "mech": "stacks",
+        "stacks": 5,
+        "pct": 56,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "skill",
+        "radius": 2.4,
+        "manaPct": 1.5
+      },
+      "s5": {
+        "name": "Answering Lowbell Awakened",
+        "text": "Skill hits on foes below {below}% life repeat {delay}s later for {pct}% of the hit ({damage} lightning damage) to the foe and foes within {radius} tiles.",
+        "mech": "delay",
+        "delay": 1,
+        "pct": 90,
+        "of": "hit",
+        "element": "lightning",
+        "cond": "lowTarget",
+        "below": 35,
+        "radius": 2.2
+      }
+    },
+    "cinderwake_maul": {
+      "family": "offense",
+      "s1": {
+        "name": "Cinderwake Stirs",
+        "text": "While you stand still, hits stack a cinder; at {stacks} stacks it bursts for {pct}% of the hit ({damage} fire damage).",
+        "mech": "stacks",
+        "stacks": 4,
+        "pct": 32,
+        "of": "hit",
+        "element": "fire",
+        "cond": "still"
+      },
+      "s2": {
+        "name": "Cinderwake Watches",
+        "text": "For 4s after you are struck: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "afterHurt",
+        "pct": 10
+      },
+      "s3": {
+        "name": "Cinderwake Hungers",
+        "text": "When struck, the buried heat answers: {pct}% of your weapon hit ({damage} fire damage) to the attacker and foes within {radius} tiles.",
+        "mech": "hurt",
+        "pct": 55,
+        "radius": 2.2,
+        "of": "weapon",
+        "element": "fire"
+      },
+      "s5": {
+        "name": "Cinderwake Awakened",
+        "text": "While surrounded by {needFoes} or more foes, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 85,
+        "of": "hit",
+        "element": "fire",
+        "cond": "surrounded",
+        "radius": 2.6,
+        "count": 3
+      }
+    },
+    "ashen_cinderwake_maul": {
+      "family": "offense",
+      "s1": {
+        "name": "Cinderwake Returned Stirs",
+        "text": "While you stand still, hits stack a cinder; at {stacks} stacks it bursts for {pct}% of the hit ({damage} fire damage) to the target and foes within {radius} tiles.",
+        "mech": "stacks",
+        "stacks": 4,
+        "pct": 36,
+        "of": "hit",
+        "element": "fire",
+        "cond": "still",
+        "radius": 1.8
+      },
+      "s2": {
+        "name": "Cinderwake Returned Watches",
+        "text": "For 4s after you are struck: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "afterHurt",
+        "pct": 13
+      },
+      "s3": {
+        "name": "Cinderwake Returned Hungers",
+        "text": "When struck, the buried heat answers: {pct}% of your weapon hit ({damage} fire damage) to the attacker and foes within {radius} tiles and grants a {wardAmt} point ward.",
+        "mech": "hurt",
+        "pct": 65,
+        "radius": 2.4,
+        "of": "weapon",
+        "element": "fire",
+        "wardPct": 2.5,
+        "dur": 4,
+        "maxPct": 10
+      },
+      "s5": {
+        "name": "Cinderwake Returned Awakened",
+        "text": "While surrounded by {needFoes} or more foes, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to the target and foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
+        "mech": "nth",
+        "every": 3,
+        "pct": 100,
+        "of": "hit",
+        "element": "fire",
+        "cond": "surrounded",
+        "radius": 3,
+        "healPct": 1,
+        "count": 3
+      }
     }
   },
   "capstones": {
@@ -8621,18 +9571,14 @@
       "flash": "#6ee05a"
     },
     "ashen_jaw_cord": {
-      "name": "Jawbreaker Bite",
-      "text": "Every {every}th hit on a foe below {below}% life deals {pct}% of the hit ({damage} {element} damage) and heals {healPct}% max life ({healAmt}).",
+      "name": "Jaw's Last Bite",
+      "text": "Executing a foe raises the execute threshold on chilled or poisoned foes within {radius} tiles by +{chainAdd}% for {dur}s.",
       "trigger": "hit",
-      "mech": "nth",
-      "every": 5,
-      "cond": "lowTarget",
-      "below": 40,
-      "pct": 85,
-      "healPct": 3,
-      "element": "poison",
-      "of": "hit",
-      "flash": "#6ee05a"
+      "mech": "rw_jaw_cap",
+      "radius": 3.2,
+      "chainAdd": 6,
+      "dur": 5,
+      "flash": "#e05544"
     },
     "ashen_low_cup": {
       "name": "Dregs Ward",
@@ -8745,17 +9691,14 @@
       "name": "Spire's Sanctuary"
     },
     "senns_measure": {
-      "trigger": "hit",
-      "mech": "nth",
-      "every": 4,
-      "pct": 72,
-      "element": "phys",
-      "of": "hit",
-      "flash": "#e8cfa0",
-      "healPct": 3,
-      "cdCut": 0.4,
-      "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage), and heals {healPct}% max life ({healAmt}) and shaves {cdCut}s off cooldowns.",
-      "name": "Senn's Draught"
+      "name": "Senn's Full Account",
+      "text": "If you drink your Healing Potion during a Measure or within {grace}s after it ends, gain a stack of +{stackPct}% damage, up to {maxStacks} stacks. Each drink refreshes your Measure without adding the remaining time.",
+      "trigger": "passive",
+      "mech": "rw_senns_cap",
+      "stackPct": 5,
+      "flash": "#ffd34d",
+      "maxStacks": 2,
+      "grace": 3
     },
     "glass_oath": {
       "trigger": "hit",
@@ -8815,17 +9758,12 @@
       "name": "Salt's Fall"
     },
     "widow_grip": {
-      "trigger": "kill",
-      "mech": "kill",
-      "element": "phys",
-      "of": "weapon",
-      "flash": "#e8cfa0",
-      "pct": 100,
-      "radius": 2.2,
-      "buffSec": 4,
-      "ias": 14,
-      "text": "Kills erupt for {pct}% weapon hit ({damage} {element} damage) in {radius} tiles, grant +{ias}% attack speed for {buffSec}s.",
-      "name": "Widow's Eclipse"
+      "name": "Widow's Dawn",
+      "text": "While Dawnwarm Barrier is at or above half its cap, excess overhealing beyond the cap restores {manaPct}% of that overflow as Focus.",
+      "trigger": "passive",
+      "mech": "rw_widow_cap",
+      "manaPct": 22,
+      "flash": "#ffbb66"
     },
     "kiln_oath": {
       "trigger": "kill",
@@ -8928,14 +9866,12 @@
       "name": "Kiln's Shroud"
     },
     "garnet_loop": {
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "healthyTarget",
-      "above": 60,
-      "pct": 18,
-      "text": "Your hits on foes above {above}% life deal +{pct}% damage.",
-      "flash": "#ff7832",
-      "name": "Garnet's Tempest"
+      "name": "Garnet's Crucible",
+      "text": "When your Heat stacks expire, release a cooling wave that restores {manaPct}% of max Focus ({manaAmt}) per expired stack.",
+      "trigger": "passive",
+      "mech": "rw_garnet_cap",
+      "manaPct": 4,
+      "flash": "#ffaa44"
     },
     "mere_pearl": {
       "trigger": "hit",
@@ -9033,13 +9969,14 @@
       "name": "Branded's Verdict"
     },
     "callers_cord": {
+      "name": "Caller's Chorus",
+      "text": "Each relayed strike also deals {pct}% of its damage as cold damage to other foes within {radius} tiles.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "skill",
-      "pct": 18,
-      "text": "Your hits with skills deal +{pct}% damage.",
-      "flash": "#76d4ff",
-      "name": "Caller's Sunder"
+      "mech": "rw_caller_cap",
+      "pct": 50,
+      "radius": 2.2,
+      "of": "hit",
+      "flash": "#76d4ff"
     },
     "row_walkers": {
       "trigger": "kill",
@@ -9092,33 +10029,25 @@
       "name": "Kept's Pyre"
     },
     "sear_cuff": {
+      "name": "Sear's Passing",
+      "text": "When your hit returns Sear Debt and kills that enemy, the returned fire bursts onto other foes within {radius} tiles for {splashPct}% of its damage. If an enemy carrying Sear Debt dies before the debt is returned, its debt passes to the nearest foe within {passRadius} tiles.",
       "trigger": "kill",
-      "mech": "kill",
-      "element": "fire",
-      "of": "weapon",
+      "mech": "rw_sear_cap",
+      "radius": 3,
       "flash": "#ff7832",
-      "cond": "moving",
-      "cdCut": 0.4,
-      "buffSec": 4,
-      "move": 18,
-      "text": "Kills while moving shave {cdCut}s off cooldowns, grant +{move}% move speed for {buffSec}s.",
-      "name": "Sear's Scythe"
+      "splashPct": 60,
+      "passRadius": 4,
+      "of": "hit",
+      "pct": 60
     },
     "vigil_hood": {
-      "trigger": "hit",
-      "mech": "stacks",
-      "stacks": 3,
-      "pct": 72,
-      "element": "fire",
-      "of": "hit",
-      "flash": "#ff7832",
-      "cond": "near",
-      "tiles": 2,
-      "wardPct": 5,
-      "dur": 4,
-      "maxPct": 16,
-      "text": "Hits within {tiles} tiles build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage), and grants a {wardPct}% max life ward ({wardAmt}).",
-      "name": "Vigil's Resolve"
+      "name": "Vigil's Reckoning",
+      "text": "When a kill erases deferred damage from your Vigil Pool, {reflectPct}% of the erased amount erupts as fire damage to foes within {radius} tiles.",
+      "trigger": "kill",
+      "mech": "rw_vigil_cap",
+      "reflectPct": 130,
+      "radius": 3,
+      "flash": "#ff7832"
     },
     "spark_band": {
       "trigger": "hit",
@@ -9190,38 +10119,31 @@
       "name": "Second's Renewal"
     },
     "jaw_cord": {
+      "name": "Jaw's Last Bite",
+      "text": "Executing a foe raises the execute threshold on chilled or poisoned foes within {radius} tiles by +{chainAdd}% for {dur}s.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "surrounded",
-      "count": 3,
+      "mech": "rw_jaw_cap",
       "radius": 3.2,
-      "pct": 18,
-      "text": "Your hits while surrounded by {count}+ foes deal +{pct}% damage.",
-      "flash": "#6ee05a",
-      "name": "Jaw's Crescendo"
+      "chainAdd": 6,
+      "dur": 5,
+      "flash": "#e05544"
     },
     "needle_wrap": {
-      "trigger": "hit",
-      "mech": "nth",
-      "every": 3,
-      "pct": 54,
-      "element": "poison",
-      "of": "hit",
-      "flash": "#6ee05a",
-      "cond": "lowLife",
-      "below": 50,
-      "healPct": 4,
-      "text": "Every {every}th hit while below {below}% life unleashes {pct}% of the hit ({damage} {element} damage), and heals {healPct}% max life ({healAmt}).",
-      "name": "Needle's Vigor"
+      "name": "Needle's Seam",
+      "text": "When a stitched foe dies, {carryPct}% of its stored Stitch carries over onto the new foe the thread snaps to.",
+      "trigger": "kill",
+      "mech": "rw_needle_cap",
+      "carryPct": 50,
+      "flash": "#6ee05a"
     },
     "crouch_tread": {
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "alone",
-      "pct": 18,
-      "text": "Your hits when fighting a lone foe deal +{pct}% damage.",
-      "flash": "#6ee05a",
-      "name": "Crouch's Severance"
+      "name": "Crouch's Unseen Step",
+      "text": "Kills during Ambush extend the Ambush Window by +{extSec}s and grant +{moveCap}% move speed for 2.5s.",
+      "trigger": "kill",
+      "mech": "rw_crouch_cap",
+      "extSec": 1.5,
+      "moveCap": 18,
+      "flash": "#7ce8a0"
     },
     "banked_coal": {
       "trigger": "kill",
@@ -9251,14 +10173,14 @@
       "name": "Pale's Current"
     },
     "mawglass": {
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "focusHigh",
-      "above": 65,
-      "pct": 18,
-      "text": "Your hits while above {above}% Focus deal +{pct}% damage.",
-      "flash": "#ff7832",
-      "name": "Mawglass's Spoils"
+      "name": "Mawglass Eruption",
+      "text": "When a maw closes, it erupts, dealing {pct}% of your hit ({damage} fire damage) to foes within {radius} tiles.",
+      "trigger": "kill",
+      "mech": "rw_maw_cap",
+      "pct": 60,
+      "radius": 2.6,
+      "of": "hit",
+      "flash": "#ffb040"
     },
     "stillbell": {
       "trigger": "kill",
@@ -9473,18 +10395,14 @@
       "name": "Ember's Sanctuary"
     },
     "ashen_senns_measure": {
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "chance": 22,
-      "pct": 85,
-      "element": "phys",
-      "of": "hit",
-      "flash": "#e8cfa0",
-      "cond": "elite",
-      "radius": 2,
-      "healPct": 3.5,
-      "text": "{chance}% chance on hit on elites and bosses to trigger a {pct}% hit burst ({damage} {element} damage) in {radius} tiles and heals {healPct}% max life ({healAmt}).",
-      "name": "Senn's Marrow"
+      "name": "Senn's Full Account",
+      "text": "If you drink your Healing Potion during a Measure or within {grace}s after it ends, gain a stack of +{stackPct}% damage, up to {maxStacks} stacks. Each drink refreshes your Measure without adding the remaining time.",
+      "trigger": "passive",
+      "mech": "rw_senns_cap",
+      "stackPct": 5,
+      "flash": "#ffd34d",
+      "maxStacks": 2,
+      "grace": 3
     },
     "ashen_glass_oath": {
       "trigger": "hit",
@@ -9529,13 +10447,12 @@
       "name": "Brinestitch's Wake"
     },
     "ashen_widow_grip": {
-      "trigger": "hit",
-      "mech": "bonus",
-      "cond": "afterFlask",
-      "pct": 18,
-      "text": "Your hits for 5s after drinking a flask deal +{pct}% damage.",
-      "flash": "#e8cfa0",
-      "name": "Dawnwarm's Fall"
+      "name": "Widow's Dawn",
+      "text": "While Dawnwarm Barrier is at or above half its cap, excess overhealing beyond the cap restores {manaPct}% of that overflow as Focus.",
+      "trigger": "passive",
+      "mech": "rw_widow_cap",
+      "manaPct": 22,
+      "flash": "#ffbb66"
     },
     "ashen_kiln_oath": {
       "trigger": "hit",
@@ -9637,17 +10554,12 @@
       "name": "Door's Carapace"
     },
     "ashen_garnet_loop": {
-      "trigger": "hit",
-      "mech": "nth",
-      "every": 4,
-      "pct": 72,
-      "element": "fire",
-      "of": "hit",
-      "flash": "#ff7832",
-      "radius": 2.4,
-      "chill": 2,
-      "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage) across {radius} tiles, and chills for {chill}s.",
-      "name": "Heartgarnet's Surge"
+      "name": "Garnet's Crucible",
+      "text": "When your Heat stacks expire, release a cooling wave that restores {manaPct}% of max Focus ({manaAmt}) per expired stack.",
+      "trigger": "passive",
+      "mech": "rw_garnet_cap",
+      "manaPct": 4,
+      "flash": "#ffaa44"
     },
     "ashen_mere_pearl": {
       "trigger": "hit",
@@ -9717,19 +10629,14 @@
       "name": "Searmark's Severance"
     },
     "ashen_callers_cord": {
+      "name": "Caller's Chorus",
+      "text": "Each relayed strike also deals {pct}% of its damage as cold damage to other foes within {radius} tiles.",
       "trigger": "hit",
-      "mech": "nth",
-      "every": 4,
-      "pct": 72,
-      "element": "cold",
+      "mech": "rw_caller_cap",
+      "pct": 50,
+      "radius": 2.2,
       "of": "hit",
-      "flash": "#76d4ff",
-      "cond": "moving",
-      "radius": 2,
-      "buffSec": 3,
-      "move": 12,
-      "text": "Every {every}th hit while moving unleashes {pct}% of the hit ({damage} {element} damage) across {radius} tiles, and grants +{move}% move speed for {buffSec}s.",
-      "name": "Wetglass's Ruin"
+      "flash": "#76d4ff"
     },
     "ashen_row_walkers": {
       "trigger": "hit",
@@ -9787,31 +10694,25 @@
       "name": "Unwrapped's Wake"
     },
     "ashen_sear_cuff": {
-      "trigger": "hit",
-      "mech": "nth",
-      "every": 5,
-      "pct": 90,
-      "element": "fire",
-      "of": "hit",
+      "name": "Sear's Passing",
+      "text": "When your hit returns Sear Debt and kills that enemy, the returned fire bursts onto other foes within {radius} tiles for {splashPct}% of its damage. If an enemy carrying Sear Debt dies before the debt is returned, its debt passes to the nearest foe within {passRadius} tiles.",
+      "trigger": "kill",
+      "mech": "rw_sear_cap",
+      "radius": 3,
       "flash": "#ff7832",
-      "buffSec": 4,
-      "ias": 14,
-      "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage), and grants +{ias}% attack speed for {buffSec}s.",
-      "name": "Scaldwrist's Fall"
+      "splashPct": 60,
+      "passRadius": 4,
+      "of": "hit",
+      "pct": 60
     },
     "ashen_vigil_hood": {
-      "trigger": "hurt",
-      "mech": "hurt",
-      "cooldown": 8,
-      "dur": 4,
-      "element": "fire",
-      "of": "weapon",
-      "flash": "#ff7832",
-      "radius": 2.8,
-      "chill": 2.5,
-      "cdCut": 0.7,
-      "text": "When struck, chill attackers within {radius} tiles for {chill}s and shave {cdCut}s off cooldowns. {cooldown}s cooldown.",
-      "name": "Vigil's Redoubt"
+      "name": "Vigil's Reckoning",
+      "text": "When a kill erases deferred damage from your Vigil Pool, {reflectPct}% of the erased amount erupts as fire damage to foes within {radius} tiles.",
+      "trigger": "kill",
+      "mech": "rw_vigil_cap",
+      "reflectPct": 130,
+      "radius": 3,
+      "flash": "#ff7832"
     },
     "ashen_spark_band": {
       "trigger": "hit",
@@ -9892,31 +10793,21 @@
       "name": "Coat's Savour"
     },
     "ashen_needle_wrap": {
-      "trigger": "hit",
-      "mech": "stacks",
-      "stacks": 5,
-      "pct": 120,
-      "element": "poison",
-      "of": "hit",
-      "flash": "#6ee05a",
-      "radius": 2.5,
-      "healPct": 4,
-      "text": "Hits build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage) in {radius} tiles, and heals {healPct}% max life ({healAmt}).",
-      "name": "Pointed's Balm"
+      "name": "Needle's Seam",
+      "text": "When a stitched foe dies, {carryPct}% of its stored Stitch carries over onto the new foe the thread snaps to.",
+      "trigger": "kill",
+      "mech": "rw_needle_cap",
+      "carryPct": 50,
+      "flash": "#6ee05a"
     },
     "ashen_crouch_tread": {
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "chance": 22,
-      "pct": 85,
-      "element": "poison",
-      "of": "hit",
-      "flash": "#6ee05a",
-      "cond": "lowTarget",
-      "below": 35,
-      "radius": 2.3,
-      "text": "{chance}% chance on hit on foes below {below}% life to trigger a {pct}% hit burst ({damage} {element} damage) in {radius} tiles.",
-      "name": "Unheard's Surge"
+      "name": "Crouch's Unseen Step",
+      "text": "Kills during Ambush extend the Ambush Window by +{extSec}s and grant +{moveCap}% move speed for 2.5s.",
+      "trigger": "kill",
+      "mech": "rw_crouch_cap",
+      "extSec": 1.5,
+      "moveCap": 18,
+      "flash": "#7ce8a0"
     },
     "ashen_banked_coal": {
       "trigger": "hit",
@@ -9945,18 +10836,14 @@
       "name": "Stairsong's Conduit"
     },
     "ashen_mawglass": {
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "chance": 22,
-      "pct": 85,
-      "element": "fire",
+      "name": "Mawglass Eruption",
+      "text": "When a maw closes, it erupts, dealing {pct}% of your hit ({damage} fire damage) to foes within {radius} tiles.",
+      "trigger": "kill",
+      "mech": "rw_maw_cap",
+      "pct": 60,
+      "radius": 2.6,
       "of": "hit",
-      "flash": "#ff7832",
-      "cond": "skill",
-      "radius": 2.2,
-      "manaPct": 3,
-      "text": "{chance}% chance on hit with skills to trigger a {pct}% hit burst ({damage} {element} damage) in {radius} tiles and restores {manaPct}% max Focus ({manaAmt}).",
-      "name": "Floor's Reaping"
+      "flash": "#ffb040"
     },
     "ashen_stillbell": {
       "trigger": "hit",
@@ -10939,27 +11826,22 @@
       "name": "Dusk's Tempest"
     },
     "tempo_wraps": {
-      "trigger": "hit",
-      "mech": "leech",
-      "to": "life",
-      "cond": "near",
-      "tiles": 2,
-      "pct": 4.5,
-      "of": "hit",
-      "flash": "#e8cfa0",
-      "text": "Hits within {tiles} tiles leech {pct}% of the hit as life.",
-      "name": "Tempo's Rupture"
+      "name": "Tempo's Return",
+      "text": "Each released Stillbeat pulse repeats once {delay}s later for {pct}% of its damage.",
+      "trigger": "passive",
+      "mech": "rw_tempo_cap",
+      "delay": 0.6,
+      "pct": 50,
+      "flash": "#f2e2b8"
     },
     "vein_belt": {
-      "trigger": "hit",
-      "mech": "leech",
-      "to": "life",
-      "cond": "elite",
-      "pct": 4.5,
-      "of": "hit",
-      "flash": "#e8cfa0",
-      "text": "Hits on elites and bosses leech {pct}% of the hit as life.",
-      "name": "Vein's Aegis"
+      "name": "Vein's Closing",
+      "text": "Releasing the Vein Bank also grants a ward equal to {wardPct}% of your max life ({wardAmt}) for {dur}s.",
+      "trigger": "passive",
+      "mech": "rw_vein_cap",
+      "wardPct": 12,
+      "dur": 4,
+      "flash": "#d84a5a"
     },
     "bronze_hush": {
       "trigger": "hit",
@@ -11229,6 +12111,127 @@
       "of": "hit",
       "element": "fire",
       "flash": "#ffae3d"
+    },
+    "cinder_refrain": {
+      "name": "Refrain's Breath",
+      "text": "Each echo restores {manaPct}% of your max Focus ({manaAmt}).",
+      "trigger": "hit",
+      "mech": "rw_refrain_cap",
+      "manaPct": 1,
+      "flash": "#ff9a3c"
+    },
+    "ashen_cinder_refrain": {
+      "name": "Refrain's Breath",
+      "text": "Each echo restores {manaPct}% of your max Focus ({manaAmt}).",
+      "trigger": "hit",
+      "mech": "rw_refrain_cap",
+      "manaPct": 1,
+      "flash": "#ff9a3c"
+    },
+    "saltwake_targe": {
+      "name": "Saltwake Riposte",
+      "text": "Spending {max} or more Brine Catches at once also grants a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "max": 2,
+      "wardPct": 8,
+      "dur": 3
+    },
+    "ashen_saltwake_targe": {
+      "name": "Tidegate Riposte",
+      "text": "Spending {max} or more Brine Catches at once also grants a {wardPct}% max life ward ({wardAmt}) for {dur}s and stores {refund} Brine Catch.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "max": 2,
+      "wardPct": 10,
+      "dur": 4,
+      "refund": 1
+    },
+    "reedglass_lens": {
+      "name": "Lens Focus",
+      "text": "Your hits on marked foes restore {manaPct}% of max Focus ({manaAmt}), once per skill cast or attack.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "manaPct": 2
+    },
+    "ashen_reedglass_lens": {
+      "name": "Chorus Focus",
+      "text": "Your hits on marked foes restore {manaPct}% of max Focus ({manaAmt}), once per skill cast or attack. Your servants' hits on marked foes deal +{servantPct}% damage.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "manaPct": 2.5,
+      "servantPct": 15
+    },
+    "lowbell_staff": {
+      "name": "Echoing Answer",
+      "text": "Each rung note echoes {delay}s later for {pct}% of the ring as lightning damage ({damage}).",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "delay": 1,
+      "pct": 50,
+      "of": "hit",
+      "echoOf": 60
+    },
+    "ashen_lowbell_staff": {
+      "name": "Echoing Chorus",
+      "text": "Each rung note echoes {delay}s later for {pct}% of the ring as lightning damage ({damage}) to the foe and foes within {radius} tiles.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "delay": 1,
+      "pct": 70,
+      "radius": 2.2,
+      "of": "hit",
+      "echoOf": 75
+    },
+    "gallbriar_dirk": {
+      "name": "Gall Bloom",
+      "text": "When a poisoned foe dies, you gain {ias}% attack speed for {dur}s, and the nearest foe within {radius} tiles takes {pct}% of your weapon hit ({damage}) as physical damage.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "ias": 12,
+      "dur": 4,
+      "radius": 5,
+      "pct": 80,
+      "of": "weapon"
+    },
+    "ashen_gallbriar_dirk": {
+      "name": "Knotted Bloom",
+      "text": "When a poisoned foe dies, you gain {ias}% attack speed for {dur}s, and the nearest foe within {radius} tiles takes {pct}% of your weapon hit ({damage}) as physical damage and receives up to {passStacks} of that foe's poison stacks.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "ias": 16,
+      "dur": 4,
+      "radius": 6,
+      "pct": 110,
+      "of": "weapon",
+      "passStacks": 10
+    },
+    "cinderwake_maul": {
+      "name": "Woken Heat",
+      "text": "Each heat burst wakes the foe's heat: for {dur}s that foe takes +{pct}% damage from your hits.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "dur": 4,
+      "pct": 20
+    },
+    "ashen_cinderwake_maul": {
+      "name": "Woken Blaze",
+      "text": "Each heat burst wakes the foe's heat: for {dur}s that foe and foes within {radius} tiles take +{pct}% damage from your hits.",
+      "trigger": "r389",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "dur": 5,
+      "pct": 25,
+      "radius": 2.4
     }
   }
 }

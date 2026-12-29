@@ -6,6 +6,25 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94m": {
+   "title": "What's new in v94m",
+   "intro": "Batch: a tougher campaign, deadlier Rifts, a Salt Reaver retune, Bell Chanter lightning reworks, new and more distinct uniques, and easier menus and scrolling.",
+   "changes": [
+    "Campaign: Normal and Kindled monsters have more life and hit harder, and the big endgame skill buffs now phase in gradually up to level 50.",
+    "Rifts: Rift monsters and bosses are more dangerous, and leaving a Rift warns you about valuable loot left behind.",
+    "Salt Reaver: retuned, with Salt Leap replacing Shard Fan.",
+    "Bell Chanter: Overtone is chain lightning, Counterpoint strikes and then echoes, and the Chanter kit passives are reworked.",
+    "Uniques: two batches of distinct unique effects, plus five new Mythical uniques with their own effects.",
+    "Gear skills: a +skill bonus from gear unlocks a skill only once you have enough tree points to reach it.",
+    "Side quests: difficulty 2 side quests reward skill points.",
+    "Drops: item rarity follows a curve based on campaign progress, so new rarities ramp in slowly.",
+    "Loading: major zone changes and Continue show a loading screen.",
+    "Zones: freestanding raised plateaus in the middle of paths are removed, and monsters stay on walkable ground.",
+    "Salvage: salvaging a socketed item returns its gems and runes, and lists stay where you scrolled them.",
+    "Test menu: a new Test menu with categories, available in every zone.",
+    "Tooltips: skill and item effects show their real numbers."
+   ]
+  },
   "v94l": {
    "title": "What's new in v94l",
    "intro": "Batch: more natural Ember Rifts, smoother performance, stronger story bosses, more open towns, easier side quests, Salt Reaver dual-wielding and a separate Awaken detail panel.",
@@ -24,8 +43,7 @@
     "Item cards: tap the Awaken box to open every Awaken stage's details. The item card itself uses larger text.",
     "Soul-steal: duplicate stolen unique effects no longer run more than once."
    ]
-  }
-,
+  },
   "v94k": {
    "title": "What's new in v94k",
    "intro": "Batch: Ember Rift walls now curve with nooks, Act 2 salt flats are seafoam again, old saves get a repaired skill bar, eleven new endgame Ashen uniques, and warmer amber and crimson UI.",
@@ -361,7 +379,7 @@
   },
   "v94a": {
    "title": "What's new in v94a",
-   "intro": "1-handed Caster Wands & uniques (Reed Wand, Glassmere Wand, Spire Wand + 5 caster/summoner wand uniques), Reed Caller starter wand, skill books turned off behind flag, item box affix/Upgrades left fit, and salvaging unlocked set pieces, socketed items salvageable with gems and runes returned, gem and rune drops cut about in half, and dark shadowed pills behind every ground item name, and a cleaned-up Loot Filter: one Menu button opens one Loot Filter sheet, and each character keeps its own filter. Also caster loot parity: 3 universal caster off-hands (Reed Orb, Glassmere Orb, Spire Grimoire), 4 caster off-hand uniques, caster/summoner affixes on every slot, flat +Focus out of the random affix pool, and a gentle class lean on drops. Plus endgame rarity & Rift pass: fixed flat Life/Focus blowups on Mythical uniques (Unbanked Loop) and one-per-line compare LOSE lines with zero card overflow, difficulty rarity gates (Normal/Kindled/White Ash + Act 4 White Ash Mael guaranteed class Mythical), Mythic Ember salvage material gating Fabled-to-Mythical upgrades, Rift Tier 1 starting at level 50 with boss death clearing all remaining enemies, and all weapon pieces removed from sets. Plus per-difficulty campaign progress: Banked Fire (Normal), Kindled and White Ash each keep their own waypoints, quests, boss kills and zone unlocks, so the campaign can be replayed from Act 1 on each difficulty. Plus a calmer stride: the up-and-down bob while walking and running is about 60% smaller, so characters move grounded instead of bouncy. Switching difficulty in the Waypoint panel no longer covers the difficulty buttons with the toast. Plus slot-targeted gambling at the town vendor: pick any of 14 specific slots or weapon/off-hand kinds (Wand, Staff, Bow, 1H/2H Melee, Focus/Orb, Shield, Helm, Armor, Gloves, Boots, Belt, Ring, Amulet), see exact live drop odds with zero hidden rates, and unlock Ashen unique gambling at Level 50 + Paragon 100+. Plus D4-style Runewords: runewords now activate in any socketed item rarity (Common through Fabled, Set, or Unique) while keeping all host stats, affixes and unique effects and adding exact printed runeword bonuses on top (zero hidden host multipliers); runes are grouped into Low (Lv 1–12), Mid (Lv 18–34) and High · Elder (Lv 40–50) tiers with clean level gating; and Mythical items cap at 0–1 sockets so capstones can't stack 2+ rune runewords. Plus 4-tier Gems & 3-to-1 Cube Gem Upgrading: every gem family now scales across 4 tiers (Shard Lv 1, Cut Lv 15, Flawless Lv 30, Radiant Lv 45) with exact 1:1 printed stats (zero hidden host multipliers), level-gated drops and socketing/equipping, and 3-to-1 Cube upgrading (100g / 300g / 750g). Plus distinct Ashen unique twists: all 50 Ashen counterparts of regular uniques (including Its Own Shadow / Ashen Shadechord) now carry their own engine-backed mechanical twist (18 distinct Ashen effects: Rime Shatter, Cinder Cascade, Ashen Stigma, Kiln Aegis, Blood Kiln, Aegis Pulse, Twinflame Volley, Slagfall Tremor, and more) instead of cloning their base unique.",
+   "intro": "1-handed Caster Wands & uniques (Reed Wand, Glassmere Wand, Spire Wand + 5 caster/summoner wand uniques), Reed Caller starter wand, skill books turned off behind flag, item box affix/Upgrades left fit, and salvaging unlocked set pieces, socketed items salvageable with gems and runes returned, gem and rune drops cut about in half, and dark shadowed pills behind every ground item name, and a cleaned-up Loot Filter: one Menu button opens one Loot Filter sheet, and each character keeps its own filter. Also caster loot parity: 3 universal caster off-hands (Reed Orb, Glassmere Orb, Spire Grimoire), 4 caster off-hand uniques, caster/summoner affixes on every slot, flat +Focus out of the random affix pool, and a gentle class lean on drops. Plus endgame rarity & Rift pass: fixed flat Life/Focus blowups on Mythical uniques (Unbanked Loop) and one-per-line compare LOSE lines with zero card overflow, difficulty rarity gates (Normal/Kindled/White Ash + Act 4 White Ash Mael guaranteed class-suited Mythical unique), Mythic Ember salvage material gating Fabled-to-Mythical upgrades, Rift Tier 1 starting at level 50 with boss death clearing all remaining enemies, and all weapon pieces removed from sets. Plus per-difficulty campaign progress: Banked Fire (Normal), Kindled and White Ash each keep their own waypoints, quests, boss kills and zone unlocks, so the campaign can be replayed from Act 1 on each difficulty. Plus a calmer stride: the up-and-down bob while walking and running is about 60% smaller, so characters move grounded instead of bouncy. Switching difficulty in the Waypoint panel no longer covers the difficulty buttons with the toast. Plus slot-targeted gambling at the town vendor: pick any of 14 specific slots or weapon/off-hand kinds (Wand, Staff, Bow, 1H/2H Melee, Focus/Orb, Shield, Helm, Armor, Gloves, Boots, Belt, Ring, Amulet), see exact live drop odds with zero hidden rates, and unlock Ashen unique gambling at Level 50 + Paragon 100+. Plus D4-style Runewords: runewords now activate in any socketed item rarity (Common through Fabled, Set, or Unique) while keeping all host stats, affixes and unique effects and adding exact printed runeword bonuses on top (zero hidden host multipliers); runes are grouped into Low (Lv 1–12), Mid (Lv 18–34) and High · Elder (Lv 40–50) tiers with clean level gating; and Mythical items cap at 0–1 sockets so capstones can't stack 2+ rune runewords. Plus 4-tier Gems & 3-to-1 Cube Gem Upgrading: every gem family now scales across 4 tiers (Shard Lv 1, Cut Lv 15, Flawless Lv 30, Radiant Lv 45) with exact 1:1 printed stats (zero hidden host multipliers), level-gated drops and socketing/equipping, and 3-to-1 Cube upgrading (100g / 300g / 750g). Plus distinct Ashen unique twists: all 50 Ashen counterparts of regular uniques (including Its Own Shadow / Ashen Shadechord) now carry their own engine-backed mechanical twist (18 distinct Ashen effects: Rime Shatter, Cinder Cascade, Ashen Stigma, Kiln Aegis, Blood Kiln, Aegis Pulse, Twinflame Volley, Slagfall Tremor, and more) instead of cloning their base unique.",
    "lookAt": [
     {
      "what": "1-handed Caster Wands & Reed Caller starter weapon",
@@ -431,7 +449,7 @@
     {
      "what": "Difficulty rarity gates & Mythical drop rules",
      "where": "Drops across Banked Fire (Normal), Kindled (Nightmare), White Ash, and Ember Rifts",
-     "feel": "Normal drops mostly Elite & Epic with no Legendary until Act 4 and no Mythicals anywhere; Kindled drops mostly Epic with some Elite & Legendary, no Fabled until Act 3/4, and no Mythicals; White Ash drops mostly Legendary & Fabled, Act 4 Mael drops 1 guaranteed class Mythical, and all other Mythicals drop only from Rifts, raid boss, or side areas."
+     "feel": "Normal drops mostly Elite & Epic with no Legendary until Act 4 and no Mythicals anywhere; Kindled drops mostly Epic with some Elite & Legendary, no Fabled until Act 3/4, and no Mythicals; White Ash drops mostly Legendary & Fabled, every Act 4 Mael kill drops 1 guaranteed regular (non-Ashen) Mythical unique suited to your class, and all other Mythicals drop only from Rifts, raid boss, or side areas."
     },
     {
      "what": "Mythic Ember for Fabled-to-Mythical upgrades",
@@ -451,7 +469,7 @@
     {
      "what": "Each difficulty keeps its own campaign progress",
      "where": "Waypoint panel (tap the town waypoint) -> Difficulty: Banked Fire / Kindled / White Ash",
-     "feel": "Switching to Kindled or White Ash the first time starts a fresh Act 1 campaign (only the Hearthveil waypoint, no bosses down, quests from the start) and puts you in Hearthveil. Switching back to Banked Fire brings back all your Normal waypoints, quests and boss kills. Unlocked difficulties never re-lock. Existing heroes keep their progress (on Normal, and on the difficulty they were playing). White Ash Act 4 Mael still drops the guaranteed class Mythical even if you already beat Mael on Normal."
+     "feel": "Switching to Kindled or White Ash the first time starts a fresh Act 1 campaign (only the Hearthveil waypoint, no bosses down, quests from the start) and puts you in Hearthveil. Switching back to Banked Fire brings back all your Normal waypoints, quests and boss kills. Unlocked difficulties never re-lock. Existing heroes keep their progress (on Normal, and on the difficulty they were playing). White Ash Act 4 Mael drops a guaranteed Mythical unique suited to your class on every kill, even if you already beat Mael on Normal."
     },
     {
      "where": "Gear: a Mythical item level 50 weapon or armor with sockets (item box -> Socket), and the gem box of any gem",

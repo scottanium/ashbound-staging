@@ -276,14 +276,14 @@
     "damageKind": "ward",
     "usesWeapon": false,
     "scaleStats": [
-      "energy"
+      "maxLife"
     ],
     "scaleVia": [
-      "absorbPerEnergy"
+      "maxLife"
     ],
-    "about": "A shell of ash absorbs hits. It grows with Energy, and your Ember spells refresh it.",
+    "about": "A shell of ash absorbs hits. It grows with your max life, and your Ember spells refresh it.",
     "notes": [
-      "Lasts {duration}s or until the shield breaks, with +{perRank.fireResist@now}% Fire Resist. Includes +45% Energy.",
+      "Lasts {duration}s or until the shield breaks, with +{perRank.fireResist@now}% Fire Resist.",
       "Each Ember skill you cast restores {refreshOnCastPct}% of the shell."
     ],
     "params": {
@@ -295,8 +295,13 @@
       "perRank": {
         "fireResist": 1
       },
-      "absorbPerEnergy": 0.45,
-      "refreshOnCastPct": 25
+      "refreshOnCastPct": 25,
+      "absorbPct": [
+        6,
+        12
+      ],
+      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum.",
+      "absorbMinPerEnergy": 0.45
     }
   },
   {
@@ -363,7 +368,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "More armor, and a little fire resist.",
+    "about": "More armor and fire resist.",
     "notes": [],
     "params": {
       "perRank": {
@@ -687,7 +692,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "Your cold skills deal more damage, and you gain a little cold resist.",
+    "about": "Your cold skills deal extra cold damage, and you gain cold resist.",
     "notes": [],
     "params": {
       "perRank": {
@@ -723,14 +728,14 @@
     "damageKind": "ward",
     "usesWeapon": false,
     "scaleStats": [
-      "vitality"
+      "maxLife"
     ],
     "scaleVia": [
-      "vitality"
+      "maxLife"
     ],
     "about": "A short shield of brine absorbs the next hits.",
     "notes": [
-      "Lasts {duration}s or until the shield breaks, with +{perRank.coldResist@now}% Cold Resist. Includes +20% Vitality."
+      "Lasts {duration}s or until the shield breaks, with +{perRank.coldResist@now}% Cold Resist."
     ],
     "params": {
       "absorb": [
@@ -740,7 +745,12 @@
       "duration": 8,
       "perRank": {
         "coldResist": 1
-      }
+      },
+      "absorbPct": [
+        10,
+        20
+      ],
+      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum."
     }
   },
   {
@@ -832,7 +842,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain Focus faster, and hits return a little life.",
+    "about": "You gain Focus faster, and hits return life.",
     "notes": [
       "Bound foes take +1% more damage from you per stack."
     ],
@@ -1275,7 +1285,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You move a little faster and are a little harder to hit.",
+    "about": "You move faster and gain Defense.",
     "notes": [],
     "params": {
       "perRank": {
@@ -1303,14 +1313,14 @@
     "damageKind": "ward",
     "usesWeapon": false,
     "scaleStats": [
-      "vitality"
+      "maxLife"
     ],
     "scaleVia": [
-      "vitality"
+      "maxLife"
     ],
     "about": "A bitter sip. It absorbs the next hits and clears poison from you.",
     "notes": [
-      "Lasts {duration}s or until the shield breaks, with +{perRank.poisonResist@now}% Poison Resist. Includes +20% Vitality."
+      "Lasts {duration}s or until the shield breaks, with +{perRank.poisonResist@now}% Poison Resist."
     ],
     "params": {
       "absorb": [
@@ -1321,7 +1331,12 @@
       "cleanse": true,
       "perRank": {
         "poisonResist": 1
-      }
+      },
+      "absorbPct": [
+        9,
+        18
+      ],
+      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum."
     }
   },
   {
@@ -1337,7 +1352,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "Enemies that hit you take a little poison damage.",
+    "about": "Enemies that hit you take thorns and poison damage.",
     "notes": [
       "Each rank adds +{perRank.thorns} thorns and +{perRank.poisonDamage} poison damage.",
       "Quarry lasts {sigBoost.sec} seconds longer."
@@ -1470,9 +1485,9 @@
     "scaleVia": [
       "weapon"
     ],
-    "about": "Dash through enemies and damage them as you pass.",
+    "about": "Movement dash: dash in the direction you face or steer, passing through enemies and damaging them as you go.",
     "notes": [
-      "You cannot be hit for {num.dashIframeSec}s while you dash.",
+      "Brief invulnerability ({glassIframe.iframeSec} s) at the start of the dash, at most once every {glassIframe.iframeCdSec} s.",
       "Keen Edge can crit this skill. Blood Price steals life from the damage it deals.",
       "This applies Salted to every foe you pass through."
     ],
@@ -1486,7 +1501,11 @@
         0.85,
         0.03
       ],
-      "sigApply": 1
+      "sigApply": 1,
+      "glassIframe": {
+        "iframeSec": 0.1,
+        "iframeCdSec": 0.34
+      }
     },
     "kotoPolish": true
   },
@@ -1518,7 +1537,7 @@
     "scaleVia": [
       "weapon"
     ],
-    "about": "A heavier cut against the foe in front of you.",
+    "about": "Runs to the strongest foe within 5 tiles and lands a heavier cut on it.",
     "notes": [
       "Uses the same crit and life steal as the short cut, but with more of the blade.",
       "This spends every Salted stack, dealing +12% damage per stack."
@@ -1621,9 +1640,9 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You attack and move a little faster.",
+    "about": "You attack and move faster.",
     "notes": [
-      "Increases attack speed, and a little move speed, so you don't have to dash to close in.",
+      "Increases attack speed and move speed, so you don't have to dash to close in.",
       "Off-Beat lasts 2 seconds longer."
     ],
     "params": {
@@ -1654,14 +1673,14 @@
     "damageKind": "ward",
     "usesWeapon": false,
     "scaleStats": [
-      "vitality"
+      "maxLife"
     ],
     "scaleVia": [
-      "vitality"
+      "maxLife"
     ],
     "about": "A tight guard that absorbs the next few hits, even up close.",
     "notes": [
-      "Lasts {duration}s or until the shield breaks, with +{perRank.defense@now} Defense. Includes +20% Vitality."
+      "Lasts {duration}s or until the shield breaks, with {wardBonus}."
     ],
     "params": {
       "absorb": [
@@ -1669,8 +1688,18 @@
         5
       ],
       "duration": 6,
-      "perRank": {
-        "defense": 2
+      "absorbPct": [
+        10,
+        20
+      ],
+      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum.",
+      "wardBonus": {
+        "stat": "defense",
+        "pct": [
+          10,
+          30
+        ],
+        "minPerRank": 2
       }
     }
   },
@@ -1687,7 +1716,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "The physical part of each hit returns a little life.",
+    "about": "The physical part of each hit returns life.",
     "notes": [
       "Works on Salt Cut, Glass Step, Parting Cut, Red Line, and Strike."
     ],
@@ -1739,7 +1768,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "When enemies hit you, they take damage back, and you attack a little faster afterward.",
+    "about": "When enemies hit you, they take damage back, and you attack faster afterward.",
     "notes": [],
     "params": {
       "perRank": {
@@ -1795,7 +1824,7 @@
     "about": "Play a short note that deals lightning damage to the first foe it hits and leaves it Ringing: +5% damage from you per stack (up to 3).",
     "notes": [
       "Ringing lasts {sig.sec}s.",
-      "Clear Tone adds lightning. Held Note does not lower the Focus cost, but the next note starts sooner."
+      "Held Note does not lower the Focus cost, but the next note starts sooner."
     ],
     "params": {
       "speed": 10,
@@ -1862,7 +1891,7 @@
       0.4
     ],
     "cooldown": 5,
-    "behavior": "nova",
+    "behavior": "tree_peal",
     "damageKind": "spell",
     "usesWeapon": false,
     "scaleStats": [
@@ -1871,16 +1900,14 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "A ring of lightning spreads around you.",
+    "about": "Strikes every Ringing foe within 7 tiles (up to 6) with lightning where it stands, applying Ringing. If fewer than 2 are Ringing, also strikes the nearest foes up to 2.",
     "notes": [
-      "Clear Tone increases its damage. Slow Hymn keeps enemies in the ring longer.",
-      "This applies Ringing to every foe it touches."
+      "Does not spend Ringing stacks."
     ],
     "params": {
-      "radius": [
-        2.15,
-        0.03
-      ],
+      "range": 7,
+      "maxTargets": 6,
+      "minTargets": 2,
       "light": [
         2.4,
         4.2,
@@ -1909,7 +1936,7 @@
       0.3
     ],
     "cooldown": 2.2,
-    "behavior": "projectile",
+    "behavior": "tree_counterpoint",
     "damageKind": "spell",
     "attackStyle": "ranged",
     "usesWeapon": false,
@@ -1919,21 +1946,20 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "A slower, heavier note that deals lightning damage.",
-    "notes": [
-      "Clear Tone adds lightning damage to this too.",
-      "This applies 2 Ringing stacks."
-    ],
+    "about": "Strikes a foe with lightning ({dmg.strikePct}) and applies {sigApply} Ringing stacks. After {echoDelay}s, an echo bursts around it ({echoRadius} tile radius) for {dmg.echoPct}.",
+    "notes": [],
     "params": {
-      "speed": 8,
-      "range": 6.5,
-      "radius": 0.2,
+      "range": 6.8,
       "light": [
         3.6,
         6,
         0.9,
         1.08
       ],
+      "strikePct": 65,
+      "echoDelay": 0.6,
+      "echoRadius": 2,
+      "echoPct": 45,
       "sigApply": 2
     },
     "kotoPolish": true
@@ -1951,26 +1977,26 @@
       0.3
     ],
     "cooldown": 12,
-    "behavior": "vigil",
+    "behavior": "tree_slow_hymn",
     "damageKind": "buff",
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "A hymn that slows enemies near you.",
-    "notes": [
-      "Lasts {duration}s. Foes near you are slowed {num.slowPct}%.",
-      "Each rank adds +{perRank.defense} defense while it lasts.",
-      "This applies Hushed to foes near you when you start it.",
-      "Quiet Room is a wider version of this slow. Use this one first."
-    ],
+    "about": "Places a resonant hymn field ({radius} tile radius) at a target area for {duration}s, drawing foes inward on cast and pulsing every {every}s for lightning damage while slowing foes inside {num.slowPct}% and Hushing them.",
+    "notes": [],
     "params": {
-      "duration": 12,
-      "radius": 4.2,
-      "slow": 0.28,
-      "perRank": {
-        "defense": 2
-      },
-      "sigOnCast": 3.5,
+      "range": 7,
+      "radius": 3.4,
+      "duration": 6,
+      "every": 1,
+      "pullDist": 1.1,
+      "slowSec": 2.2,
+      "light": [
+        2.1175,
+        3.6575,
+        0.539,
+        0.7315
+      ],
       "sigApply": 1
     },
     "kotoPolish": true
@@ -1992,14 +2018,14 @@
     "damageKind": "ward",
     "usesWeapon": false,
     "scaleStats": [
-      "vitality"
+      "maxLife"
     ],
     "scaleVia": [
-      "vitality"
+      "maxLife"
     ],
-    "about": "A ward of iron song. Slowed foes hit you softest while it rings.",
+    "about": "An iron song wards you while it rings.",
     "notes": [
-      "{holdSec}s: {holdPct}% less damage taken, {holdSlowPct}% from slowed foes, even if shield breaks. Shield lasts {duration}s or until broken: +{perRank.lightningResist@now}% Lightning Resist, includes +20% Vitality."
+      "{holdSec}s: {holdPct}% less damage taken, {holdSlowPct}% from slowed foes, even if shield breaks. Shield {duration}s or until broken: +{perRank.lightningResist@now}% Lightning Resist."
     ],
     "params": {
       "absorb": [
@@ -2018,7 +2044,12 @@
       ],
       "perRank": {
         "lightningResist": 1
-      }
+      },
+      "absorbPct": [
+        5,
+        10
+      ],
+      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum."
     },
     "v92n": "Hymn pass (Tink, Dec 14 2026): adds the hold (holdSec s: holdPct% less damage taken, holdSlowPct% from slowed foes; its own buff iron_hymn_hold). docs/HYMN-v92n.md"
   },
@@ -2084,7 +2115,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You have more life, and your lightning hits carry a little more charge.",
+    "about": "You gain life, and your lightning hits deal extra lightning damage.",
     "notes": [
       "Each rank adds +{perRank.life} life and +{perRank.lightningDamage} lightning damage to every lightning hit you land."
     ],
@@ -2113,14 +2144,13 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You recover Focus faster, and you cast more quickly.",
+    "about": "You gain +{perRank.manaRegen@now} Focus/s regeneration and +{perRank.castSpeed@now}% cast speed.",
     "notes": [
-      "Cast speed speeds up spell generators and cast animations. Focus regeneration helps you afford Peal.",
-      "Drained lasts 2 seconds longer."
+      "Drained lasts {sigBoost.sec}s longer."
     ],
     "params": {
       "perRank": {
-        "manaRegen": 0.15,
+        "manaRegen": 0.2,
         "castSpeed": 2
       },
       "sigBoost": {
@@ -2144,7 +2174,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain a little lightning resist and a little Focus.",
+    "about": "You gain lightning resist and Focus.",
     "notes": [],
     "params": {
       "perRank": {
@@ -2171,10 +2201,9 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain more Focus, more armor, and you act a little faster.",
+    "about": "You gain +{perRank.mana@now} max Focus, +{perRank.defense@now} defense, and +{perRank.castSpeed@now}% cast speed.",
     "notes": [
-      "This helps Peal and the hymns. It does not raise their rank.",
-      "Drained foes take +1% more damage from you per stack."
+      "Drained foes take +{sigBoost.pct}% more damage from you per stack."
     ],
     "params": {
       "perRank": {
@@ -2391,7 +2420,7 @@
     "scaleVia": [],
     "about": "Your servants have more life, and you do too.",
     "notes": [
-      "Increases your minions' life, and a little of yours."
+      "Increases your minions' life and yours."
     ],
     "params": {
       "perRank": {
@@ -2519,7 +2548,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You make a smaller target. A little defense, a little poison resist.",
+    "about": "You make a smaller target, with more Defense and poison resist.",
     "notes": [],
     "params": {
       "perRank": {
@@ -2589,7 +2618,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain a little attack rating and a little crit chance.",
+    "about": "You gain attack rating and crit chance.",
     "notes": [
       "Stacks with Keen Edge. It does not replace it.",
       "Off-Beat foes take +1% more damage from you per stack."
@@ -2651,7 +2680,7 @@
       0.3
     ],
     "cooldown": 3,
-    "behavior": "projectile",
+    "behavior": "tree_overtone",
     "damageKind": "spell",
     "attackStyle": "ranged",
     "usesWeapon": false,
@@ -2661,12 +2690,14 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "A long, high note that flies past Bell Note's reach and leaves the foe Ringing.",
+    "about": "Strikes a foe with lightning ({dmg}), then chains to up to {jumps} nearby foes ({jumpRadius} tile reach) for {dmg.jumpPct} each, leaving every hit foe Ringing.",
     "notes": [],
     "params": {
-      "speed": 11,
       "range": 9,
-      "radius": 0.14,
+      "jumps": 3,
+      "jumpRadius": 4,
+      "jumpPct": 75,
+      "jumpGap": 0.065,
       "light": [
         4.2,
         7.2,
@@ -2692,7 +2723,7 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You recover Focus a little faster.",
+    "about": "You recover Focus faster.",
     "notes": [
       "Works with Held Note. You want both if you sing often."
     ],

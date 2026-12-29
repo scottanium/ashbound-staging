@@ -291,14 +291,15 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "For {duration} seconds, dashes cost nothing and recharge in {dashCd} s. Each dash lands a full-circle cut that uses Salt Cut's damage.",
+      "about": "For {duration} seconds, dashes cost nothing and recharge in {dashCd} s, and each dash lands a full-circle cut using Salt Cut's damage. Dashes and their landing cuts deal {dashDmgLessPct}% less damage while active.",
       "notes": [
         "Also +{frw}% move speed while it lasts."
       ],
       "params": {
         "duration": 14,
         "frw": 35,
-        "dashCd": 0.4
+        "dashCd": 0.4,
+        "dashDmgLessPct": 65
       }
     },
     {
@@ -353,7 +354,7 @@
       "scaleVia": [
         "weapon"
       ],
-      "about": "You spend every Pace stack on one full-circle cut. More stacks make it hit harder. With no stacks it is a plain spin.",
+      "about": "You spend every Pace stack on one full-circle cut. Each Pace stack spent adds damage. With no stacks it is a plain spin.",
       "notes": [
         "Each Pace stack spent adds +{perStackPct}% damage.",
         "This also spends every Off-Beat stack, dealing +10% damage per stack."
@@ -424,7 +425,7 @@
       "about": "A lunging cut that heals you for 3% of your max life per enemy hit, up to 5 enemies.",
       "notes": [],
       "params": {
-        "range": 2.0,
+        "range": 2,
         "arc": 0.9,
         "physMult": [
           2.25,
@@ -450,7 +451,7 @@
       "scaleVia": [],
       "about": "Life you steal or heal past full becomes a Brine Shell. It fades if you stop fighting.",
       "notes": [
-        "The shell holds up to {capPctLife}% of max life. After {fadeAfter}s out of combat it drains {fadePctPerSec}% of your max life a second.",
+        "The shell holds up to {capPctLife}% of max life and builds up to {gainPctPerSec}% of max life a second (4%/s vs bosses). After {fadeAfter}s out of combat it drains {fadePctPerSec}% of your max life a second.",
         "Bleeding lasts {sigBoost.sec} seconds longer."
       ],
       "params": {
@@ -459,7 +460,8 @@
         "fadePctPerSec": 4,
         "sigBoost": {
           "sec": 3
-        }
+        },
+        "gainPctPerSec": 8
       },
       "kotoPolish": true
     },
@@ -537,7 +539,7 @@
       "scaleVia": [],
       "about": "A Salted foe that dies bursts and cuts the foes around it.",
       "notes": [
-        "The burst deals 15% of the foe's max life as physical damage, and hits harder with more Salted stacks."
+        "The burst deals 15% of the foe's max life as physical damage within 1.6 tiles: 75% of that with 1 Salted stack, the full burst with 2 or more."
       ],
       "params": {
         "sigBoost": {
@@ -605,14 +607,14 @@
       "damageKind": "ward",
       "usesWeapon": false,
       "scaleStats": [
-        "vitality"
+        "maxLife"
       ],
       "scaleVia": [
-        "vitality"
+        "maxLife"
       ],
       "about": "You harden your blood into a ward that absorbs the next hits.",
       "notes": [
-        "Lasts {duration}s. Each rank adds +{perRank.life} life while it lasts."
+        "Lasts {duration}s or until the shield breaks, with {wardBonus}."
       ],
       "params": {
         "absorb": [
@@ -620,8 +622,18 @@
           5
         ],
         "duration": 7,
-        "perRank": {
-          "life": 2
+        "absorbPct": [
+          8,
+          15
+        ],
+        "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum.",
+        "wardBonus": {
+          "stat": "life",
+          "pct": [
+            5,
+            10
+          ],
+          "minPerRank": 2
         }
       },
       "kotoPolish": true,
@@ -696,15 +708,25 @@
       ],
       "cooldown": 3,
       "behavior": "dash",
-      "about": "Skip through foes in a spray of salt, cutting each one you pass and leaving {sigApply} Salted stacks.",
+      "about": "Leap onto the nearest enemy within {leap.tiles} tiles and strike it on landing, cutting foes around you and leaving {sigApply} Salted stacks. With no enemy in reach it does nothing and costs nothing.",
       "notes": [
-        "You cannot be hit for {num.dashIframeSec}s while you dash."
+        "Brief invulnerability ({leap.iframeSec} s) at takeoff.",
+        "Counts as a dash for The Unstill, Afterblow and dash gear."
       ],
       "params": {
-        "distance": [
-          2.2,
-          0.04
-        ],
+        "leap": {
+          "tiles": 5,
+          "sec": 0.3,
+          "hopSec": 0.1,
+          "arcTiles": 0.75,
+          "hopArcTiles": 0.22,
+          "pointBlankTiles": 1.3,
+          "gapTiles": 0.06,
+          "iframeSec": 0.1,
+          "retargetTiles": 2.5,
+          "noTargetText": "No target",
+          "iframeCdSec": 0.34
+        },
         "range": 1.2,
         "physMult": [
           1.5,

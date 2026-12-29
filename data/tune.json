@@ -90,16 +90,16 @@
     "swell": 90,
     "pounce": 780,
     "two_beat": 1020,
-    "salt_spray": 650,
+    "salt_spray": 150,
     "ash_strike": 310,
     "anvil_bash": 1550,
     "cinder_spark": 620,
-    "red_line": 1020,
+    "red_line": 750,
     "full_measure": 1020,
     "salt_guard": 1020,
     "salt_feint": 920,
-    "salt_cut": 920,
-    "glass_step": 920,
+    "salt_cut": 400,
+    "glass_step": 400,
     "parting_cut": 920,
     "brine_flurry": 920,
     "salt_storm": 920,
@@ -160,5 +160,71 @@
   },
   "coreTankSideAbout": "v90t (Scott t1431u), core only: a tank hero (Warden tree ahead of Brand / Ember, Warden at 40+ points) keeps the 41-50 damage band on every tree it spends in: band points = total points spent (max 50) instead of the tree's own, so 40 Warden + 10 Brand keeps x1.4 on both. coreTankSideBand 0 = off, 1 = every tree (Warden too), 2 = only the side trees (the Warden tree keeps its own points; this is the shipped mode, it leaves the Warden boss numbers alone). coreTankSideMul replaces the tank cut (coreTankBaseMul) on a tank's Brand / Ember skills: 1.0 = the side-spec skills hit at full strength; Warden skills and the basic strike keep coreTankBaseMul. coreTankSideStat (side skills read Strength) is not built yet.",
   "minionElemFlatShare": 0.1,
-  "minionOnHitProcRate": 0.07
+  "minionOnHitProcRate": 0.07,
+  "coreSkillPctCampaign": {
+    "about": "r398: phase in r341 endgame coreSkillPct buffs during the campaign. Holds pre-r341 (v94i 0b2f690f) base values for skills whose current coreSkillPct exceeds pre-r341 (missing pre-r341 entry = 100). Skills cut by r341 are omitted so they always use current coreSkillPct. Uses base through Normal (<=25), blends smoothly to current coreSkillPct by level 50, and always uses exact current coreSkillPct in Rifts or at level 50+.",
+    "enabled": true,
+    "blendCurve": [
+      [
+        1,
+        0
+      ],
+      [
+        25,
+        0
+      ],
+      [
+        33,
+        0.2
+      ],
+      [
+        42,
+        0.55
+      ],
+      [
+        50,
+        1
+      ]
+    ],
+    "base": {
+      "anvil_bash": 950,
+      "ash_detonation": 100,
+      "ash_strike": 110,
+      "bell_note": 100,
+      "brine_flurry": 850,
+      "cinder_bloom": 100,
+      "cinder_spark": 290,
+      "close_vein": 100,
+      "coal_lance": 100,
+      "counterpoint": 100,
+      "from_the_dark": 500,
+      "full_measure": 535,
+      "furnace_flurry": 100,
+      "glass_step": 850,
+      "iron_call": 1000,
+      "kiln_hook": 100,
+      "last_briar": 500,
+      "mark_quarry": 500,
+      "open_vein": 100,
+      "parting_cut": 850,
+      "peal": 100,
+      "pounce": 500,
+      "pyre_arc": 100,
+      "red_line": 535,
+      "red_reckoning": 100,
+      "red_rush": 100,
+      "red_tide": 100,
+      "salt_cut": 850,
+      "salt_feint": 850,
+      "salt_guard": 535,
+      "salt_spray": 113,
+      "salt_storm": 850,
+      "sear_step": 100,
+      "slag_rain": 100,
+      "thunder_toll": 100,
+      "twilight_veil": 500,
+      "two_beat": 535,
+      "vigil": 100
+    }
+  }
 }

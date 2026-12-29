@@ -1,0 +1,548 @@
+{
+  "about": "r389 (Scott t2375u, revised t2382u Dec 28): dedicated regular (non-Ashen) Mythical uniques for the per-class reward pool. rewardClasses lists the classes each is for; r391's reward reads that field. Each drops at true Mythical like a capstone (js/ab-forge.js isCapstoneId honours rewardMythical) and has an Ashen counterpart. Mechanics: js/ab-r389.js.",
+  "uniques": [
+    {
+      "id": "saltwake_targe",
+      "name": "Saltwake Targe",
+      "baseId": "tower_shield",
+      "qlvl": 45,
+      "reqLevel": 45,
+      "reqStr": 0,
+      "reqDex": 90,
+      "rewardClasses": [
+        "salt_reaver"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "defense": 40,
+        "dexterity": 16,
+        "attackSpeed": 8,
+        "critChance": 4,
+        "blockChance": 8,
+        "life": 36
+      },
+      "ranges": {
+        "defense": [
+          34,
+          46
+        ],
+        "dexterity": [
+          13,
+          19
+        ],
+        "attackSpeed": [
+          6,
+          10
+        ],
+        "critChance": [
+          3,
+          5
+        ],
+        "blockChance": [
+          6,
+          10
+        ],
+        "life": [
+          30,
+          42
+        ]
+      },
+      "flavor": "Cut from a tide gate. Every blow it turns comes back out as salt.",
+      "effect": {
+        "type": "dx_saltwake_targe"
+      },
+      "capstone": {
+        "type": "dxcap_saltwake_targe"
+      }
+    },
+    {
+      "id": "gallbriar_dirk",
+      "name": "Gallbriar Dirk",
+      "baseId": "glass_dirk",
+      "qlvl": 45,
+      "reqLevel": 45,
+      "rewardClasses": [
+        "briar_stalker"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "enhancedDamage": 60,
+        "dexterity": 16,
+        "attackSpeed": 12,
+        "poisonDamagePercent": 22,
+        "life": 30
+      },
+      "ranges": {
+        "enhancedDamage": [
+          50,
+          70
+        ],
+        "dexterity": [
+          13,
+          19
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "poisonDamagePercent": [
+          18,
+          26
+        ],
+        "life": [
+          25,
+          35
+        ]
+      },
+      "flavor": "Briar and gall, bound to one edge. The deeper the poison, the deeper the cut.",
+      "effect": {
+        "type": "dx_gallbriar_dirk"
+      },
+      "capstone": {
+        "type": "dxcap_gallbriar_dirk"
+      },
+      "elemLocked": true
+    },
+    {
+      "id": "reedglass_lens",
+      "name": "Reedglass Lens",
+      "baseId": "spire_grimoire",
+      "qlvl": 45,
+      "reqLevel": 45,
+      "rewardClasses": [
+        "reed_caller"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "energy": 18,
+        "minionDamagePercent": 24,
+        "minionLife": 30,
+        "castSpeed": 10,
+        "life": 32
+      },
+      "ranges": {
+        "energy": [
+          15,
+          21
+        ],
+        "minionDamagePercent": [
+          20,
+          28
+        ],
+        "minionLife": [
+          25,
+          35
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "life": [
+          27,
+          37
+        ]
+      },
+      "flavor": "Look through it and your servants' marks glow on every foe they touch.",
+      "effect": {
+        "type": "dx_reedglass_lens"
+      },
+      "capstone": {
+        "type": "dxcap_reedglass_lens"
+      }
+    },
+    {
+      "id": "lowbell_staff",
+      "name": "Lowbell Staff",
+      "baseId": "spire_staff",
+      "qlvl": 45,
+      "reqLevel": 45,
+      "rewardClasses": [
+        "bell_chanter"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "energy": 18,
+        "elementalDamagePercent": 22,
+        "castSpeed": 12,
+        "cooldownReduction": 6,
+        "life": 32
+      },
+      "ranges": {
+        "energy": [
+          15,
+          21
+        ],
+        "elementalDamagePercent": [
+          18,
+          26
+        ],
+        "castSpeed": [
+          10,
+          14
+        ],
+        "cooldownReduction": [
+          5,
+          7
+        ],
+        "life": [
+          27,
+          37
+        ]
+      },
+      "flavor": "Its bell hangs low and answers only a different note.",
+      "effect": {
+        "type": "dx_lowbell_staff"
+      },
+      "capstone": {
+        "type": "dxcap_lowbell_staff"
+      }
+    },
+    {
+      "id": "cinderwake_maul",
+      "name": "Cinderwake Maul",
+      "baseId": "heart_mallet",
+      "qlvl": 45,
+      "reqLevel": 45,
+      "rewardClasses": [
+        "cinder_warden"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "enhancedDamage": 70,
+        "strength": 16,
+        "fireDamagePercent": 18,
+        "life": 40,
+        "allResist": 10
+      },
+      "ranges": {
+        "enhancedDamage": [
+          60,
+          80
+        ],
+        "strength": [
+          13,
+          19
+        ],
+        "fireDamagePercent": [
+          15,
+          21
+        ],
+        "life": [
+          34,
+          46
+        ],
+        "allResist": [
+          8,
+          12
+        ]
+      },
+      "flavor": "The heart of a kiln, hafted. It remembers every blow it lands when the blow comes back.",
+      "elemLocked": true,
+      "effect": {
+        "type": "dx_cinderwake_maul"
+      },
+      "capstone": {
+        "type": "dxcap_cinderwake_maul"
+      }
+    },
+    {
+      "id": "ashen_saltwake_targe",
+      "name": "The Tidegate Answer",
+      "baseId": "tower_shield",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "reqStr": 0,
+      "reqDex": 90,
+      "ashen": true,
+      "ashenOf": "saltwake_targe",
+      "origQlvl": 45,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "defense": 54,
+        "dexterity": 22,
+        "attackSpeed": 11,
+        "critChance": 5,
+        "blockChance": 10,
+        "life": 48
+      },
+      "ranges": {
+        "defense": [
+          46,
+          62
+        ],
+        "dexterity": [
+          18,
+          26
+        ],
+        "attackSpeed": [
+          9,
+          13
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "blockChance": [
+          8,
+          12
+        ],
+        "life": [
+          42,
+          54
+        ]
+      },
+      "flavor": "The tide gate answered every wave. Now it answers for you.",
+      "effect": {
+        "type": "dx_ashen_saltwake_targe"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_saltwake_targe"
+      }
+    },
+    {
+      "id": "ashen_gallbriar_dirk",
+      "name": "The Gallbriar Knot",
+      "baseId": "glass_dirk",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "gallbriar_dirk",
+      "origQlvl": 45,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "enhancedDamage": 82,
+        "dexterity": 22,
+        "attackSpeed": 16,
+        "poisonDamagePercent": 30,
+        "life": 40
+      },
+      "ranges": {
+        "enhancedDamage": [
+          70,
+          94
+        ],
+        "dexterity": [
+          18,
+          26
+        ],
+        "attackSpeed": [
+          13,
+          19
+        ],
+        "poisonDamagePercent": [
+          25,
+          35
+        ],
+        "life": [
+          34,
+          46
+        ]
+      },
+      "flavor": "Every briar on the grip has tasted gall, and asks for more.",
+      "effect": {
+        "type": "dx_ashen_gallbriar_dirk"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_gallbriar_dirk"
+      },
+      "elemLocked": true
+    },
+    {
+      "id": "ashen_reedglass_lens",
+      "name": "The Chorus Lens",
+      "baseId": "spire_grimoire",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "reedglass_lens",
+      "origQlvl": 45,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "energy": 24,
+        "minionDamagePercent": 32,
+        "minionLife": 40,
+        "castSpeed": 13,
+        "life": 42
+      },
+      "ranges": {
+        "energy": [
+          20,
+          28
+        ],
+        "minionDamagePercent": [
+          27,
+          37
+        ],
+        "minionLife": [
+          34,
+          46
+        ],
+        "castSpeed": [
+          11,
+          15
+        ],
+        "life": [
+          36,
+          48
+        ]
+      },
+      "flavor": "Every servant sees through it, and so does the marsh.",
+      "effect": {
+        "type": "dx_ashen_reedglass_lens"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_reedglass_lens"
+      }
+    },
+    {
+      "id": "ashen_lowbell_staff",
+      "name": "The Answering Lowbell",
+      "baseId": "spire_staff",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "lowbell_staff",
+      "origQlvl": 45,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "energy": 24,
+        "elementalDamagePercent": 30,
+        "castSpeed": 15,
+        "cooldownReduction": 8,
+        "life": 42
+      },
+      "ranges": {
+        "energy": [
+          20,
+          28
+        ],
+        "elementalDamagePercent": [
+          25,
+          35
+        ],
+        "castSpeed": [
+          13,
+          17
+        ],
+        "cooldownReduction": [
+          7,
+          9
+        ],
+        "life": [
+          36,
+          48
+        ]
+      },
+      "flavor": "Ring it once and the gallery rings back in another voice.",
+      "effect": {
+        "type": "dx_ashen_lowbell_staff"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_lowbell_staff"
+      }
+    },
+    {
+      "id": "ashen_cinderwake_maul",
+      "name": "The Cinderwake Returned",
+      "baseId": "heart_mallet",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "cinderwake_maul",
+      "origQlvl": 45,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "elemLocked": true,
+      "mods": {
+        "enhancedDamage": 95,
+        "strength": 22,
+        "fireDamagePercent": 25,
+        "life": 54,
+        "allResist": 13
+      },
+      "ranges": {
+        "enhancedDamage": [
+          82,
+          108
+        ],
+        "strength": [
+          18,
+          26
+        ],
+        "fireDamagePercent": [
+          21,
+          29
+        ],
+        "life": [
+          46,
+          62
+        ],
+        "allResist": [
+          11,
+          15
+        ]
+      },
+      "flavor": "Struck so often the kiln learned to strike back.",
+      "effect": {
+        "type": "dx_ashen_cinderwake_maul"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_cinderwake_maul"
+      }
+    }
+  ]
+}

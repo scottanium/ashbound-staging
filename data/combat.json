@@ -8,11 +8,11 @@
     "globalGap": 2.2,
     "firstDelay": [
       2.2,
-      4.0
+      4
     ],
     "cooldown": [
-      11.0,
-      15.0
+      11,
+      15
     ],
     "windup": 1.25,
     "windupEarlyMul": 1.25,
@@ -38,7 +38,7 @@
       },
       "line": {
         "len": 6.4,
-        "width": 1.0,
+        "width": 1,
         "triggerMin": 2.6,
         "triggerMax": 6.2
       }
@@ -96,7 +96,21 @@
       "cone": "Heavy Sweep",
       "line": "Charge"
     },
-    "fairAbout": "v94d N-RiftTelegraphSpamToneDown (Scott t2108u): heavy markers only for ranks in ranks (riftRanks inside Rifts): normal trash never winds up a heavy. windup never below windupFloor at any level/tier. maxConcurrent non-boss heavy markers near you (maxConcurrentWithBoss while a boss/guardian is alive). Smaller non-boss footprints. names feed the Death Recount."
+    "fairAbout": "v94d N-RiftTelegraphSpamToneDown (Scott t2108u): heavy markers only for ranks in ranks (riftRanks inside Rifts): normal trash never winds up a heavy. windup never below windupFloor at any level/tier. maxConcurrent non-boss heavy markers near you (maxConcurrentWithBoss while a boss/guardian is alive). Smaller non-boss footprints. names feed the Death Recount.",
+    "riftScale": {
+      "about": "r394 N-RiftTelegraphsMatter: inside Rifts, heavy attacks scale with the monster's own damage (avg hit x mul) with a modest floor (life x floorPctLife) so defense/gear matter and heavies scale with Rift tier. Campaign keeps damagePctLife unchanged.",
+      "enabled": true,
+      "mul": {
+        "circle": 0.4,
+        "cone": 0.36,
+        "line": 0.45
+      },
+      "floorPctLife": {
+        "circle": 0.16,
+        "cone": 0.14,
+        "line": 0.18
+      }
+    }
   },
   "dodge": {
     "about": "Dodge button: a short roll in the joystick direction (or the way you face), with brief invulnerability. cooldown starts when the roll starts. Always visible in play (v89c, Scott). hideInTown no longer hides the button; in a town (except townExceptions) it uses idleOpacity but stays visible and is harmless (the roll does not fire). Visible before combat in wild zones and Test Grounds as well as during a fight. js/ab-combat.js.",
@@ -152,11 +166,11 @@
     },
     "caster": {
       "behind": 2.4,
-      "searchRadius": 7.0,
+      "searchRadius": 7,
       "speed": 0.9
     },
     "charger": {
-      "dashSpeed": 13.0,
+      "dashSpeed": 13,
       "hitPad": 0.1,
       "backOffDist": 3.4,
       "backOffSpeed": 1.15,
@@ -171,7 +185,14 @@
       "earlyDamageMul": 0.6,
       "replaceInstantEmber": true,
       "color": "#ff5a2a",
-      "name": "Corpse Burst"
+      "name": "Corpse Burst",
+      "riftScale": {
+        "about": "r394: inside Rifts, Corpse Burst scales with the exploder's own damage (avg hit x mul, split elemFrac fire + rest phys) with a modest floor. Campaign unchanged.",
+        "enabled": true,
+        "mul": 1.15,
+        "elemFrac": 0.75,
+        "floorPctLife": 0.14
+      }
     }
   },
   "hitCurve": {
@@ -197,7 +218,13 @@
   "volatile": {
     "windup": 1.3,
     "name": "Volatile Burst",
-    "about": "v94d: volatile-death circle windup (was 0.62s) and Death Recount name."
+    "about": "v94d: volatile-death circle windup (was 0.62s) and Death Recount name.",
+    "riftScale": {
+      "enabled": true,
+      "mul": 0.78,
+      "elemFrac": 0.75,
+      "floorPctLife": 0.14
+    }
   },
   "telegraphTop": {
     "about": "v94d N-DeathRecapAndTelegraphClarity (Scott t2097u): enemy danger telegraphs (circle/cone/line/ring) are redrawn on a top layer above minions, projectiles and skill VFX with a dark backing, a bright rim and a filling progress ring. index.html abDangerTop.",
@@ -210,6 +237,387 @@
     "about": "v94d N-RiftPackInstantKillAudit (Scott t2112u): Ash Moth ember death burst. When the exploder warning ring does not replace it, the burst is now a telegraphed circle (windup s) instead of instant damage to a hero within 1.2 tiles.",
     "windup": 1.3,
     "radius": 1.4,
-    "name": "Ember Burst"
+    "name": "Ember Burst",
+    "riftScale": {
+      "enabled": true,
+      "mul": 0.85,
+      "elemFrac": 0.75,
+      "floorPctLife": 0.12
+    }
+  },
+  "bossDamage": {
+    "about": "r382 N-BossDamageAcrossBoard (Scott Dec 28 t2363u/t2364u): boss damage felt low across the board, possibly from dodge. Follow-up: no hit floors; campaign boss and named side boss melee Attack Rating is multiplied per difficulty (attackRating) so Defense still lowers hit chance along the normal curve. damage.melee scales spawned boss damage (melee swings); damage.telegraph scales their telegraphed attacks (wind-ups, volleys, sweeps, chimes) separately. Normal Veyra/Morra stay as r360 tuned them. Rift guardians get no accuracy or damage change; bellTollMul: Bell Warden guardian Bell Toll = guardian damage roll x this (was a flat 8-16 that never scaled). enabled:false = previous behaviour, including the flat Bell Toll.",
+    "enabled": true,
+    "attackRating": {
+      "campaignBoss": {
+        "veyra": {
+          "normal": 1,
+          "kindled": 2.15,
+          "whiteash": 4.3
+        },
+        "morra": {
+          "normal": 1,
+          "kindled": 1.35,
+          "whiteash": 2.8
+        },
+        "sallow": {
+          "normal": 1,
+          "kindled": 2.3,
+          "whiteash": 3.2
+        },
+        "mael": {
+          "normal": 1,
+          "kindled": 1.5,
+          "whiteash": 2
+        }
+      },
+      "sideBoss": {
+        "normal": 1,
+        "kindled": 2,
+        "whiteash": 2.6
+      }
+    },
+    "bellTollMul": 0.45,
+    "damage": {
+      "melee": {
+        "normal": {
+          "sallow": 1.4,
+          "mael": 1.3,
+          "side": 1.5
+        },
+        "kindled": {
+          "veyra": 1.3,
+          "morra": 1.25,
+          "sallow": 1.5,
+          "mael": 1.3,
+          "side": 1.1
+        },
+        "whiteash": {
+          "veyra": 1.3,
+          "morra": 1.25,
+          "sallow": 1.5,
+          "mael": 1.3,
+          "side": 1.1
+        }
+      },
+      "telegraph": {
+        "normal": {
+          "sallow": 2.6,
+          "mael": 2.2,
+          "side": 1.8
+        },
+        "kindled": {
+          "veyra": 2.2,
+          "morra": 2,
+          "sallow": 3,
+          "mael": 2.1,
+          "side": 1.2
+        },
+        "whiteash": {
+          "veyra": 2.3,
+          "morra": 2,
+          "sallow": 3.2,
+          "mael": 2.1,
+          "side": 1.2
+        }
+      }
+    },
+    "riftTelegraph": {
+      "about": "r394: Rift guardian signature circles (Maw Eruption, Bell Toll, Shade Rift) scale with guardian damage roll (physMul phys + elemMul fire/cold), unblockable, hitting harder than guardian melee without one-shotting fairly geared heroes. bellTollMul stays as fallback when riftTelegraph is disabled.",
+      "enabled": true,
+      "maw": {
+        "physMul": 0.5,
+        "elemMul": 1.95,
+        "element": "fire"
+      },
+      "bell": {
+        "physMul": 0.4,
+        "elemMul": 1.55,
+        "element": "cold"
+      },
+      "shade": {
+        "physMul": 0.34,
+        "elemMul": 1.35,
+        "element": "cold"
+      }
+    }
+  },
+  "earlyGame": {
+    "about": "r398 (correction pass on r374b/40d39493): campaign-only monster life, damage and Attack Rating ramp keyed ONLY to campaign progress X (data/overlevel-xp.json: Normal 2-25, Kindled 26-40, White Ash 41-50), never hero level. Eases in from X=3 (first zone forgiving), holds strong across Normal A2-A4 (no cliff at X=21-25), and bridges the Kindled Act 1-3 mlvl reset inside curve[] so Normal A4 and Kindled A1-A3 stay at least as demanding as A2-A3. Tapers to 0 at X=40 so White Ash and Ember Rifts (including T100) are 100% untouched. Boss multipliers stay 1.0 (storyBossMul 1.0, bossMul 1.0) so r360/r382 boss tuning is never double-applied.",
+    "enabled": true,
+    "monsterLife": {
+      "mul": 4,
+      "bossMul": 1,
+      "storyBossMul": 1,
+      "lateBossIds": [
+        "sallow",
+        "mael"
+      ],
+      "lateBossMul": 1,
+      "progStart": 3,
+      "progFull": 10,
+      "progHold": 34,
+      "progEnd": 40,
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          7,
+          0.7
+        ],
+        [
+          10,
+          0.95
+        ],
+        [
+          15,
+          1
+        ],
+        [
+          20,
+          1.35
+        ],
+        [
+          22,
+          0.62
+        ],
+        [
+          23,
+          0.45
+        ],
+        [
+          25,
+          0.4
+        ],
+        [
+          25.5,
+          0.4
+        ],
+        [
+          26,
+          7.5
+        ],
+        [
+          27,
+          6
+        ],
+        [
+          28,
+          5.2
+        ],
+        [
+          30,
+          4.2
+        ],
+        [
+          32,
+          3.8
+        ],
+        [
+          34,
+          3.6
+        ],
+        [
+          36,
+          2.2
+        ],
+        [
+          38,
+          0.9
+        ],
+        [
+          40,
+          0
+        ]
+      ]
+    },
+    "monsterDamage": {
+      "mul": 1.45,
+      "bossMul": 1,
+      "storyBossMul": 1,
+      "progStart": 3,
+      "progFull": 10,
+      "progHold": 34,
+      "progEnd": 40,
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          7,
+          0.7
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          23,
+          0.65
+        ],
+        [
+          25,
+          0.55
+        ],
+        [
+          25.5,
+          0.55
+        ],
+        [
+          26,
+          5.6
+        ],
+        [
+          28,
+          4.6
+        ],
+        [
+          31,
+          3.5
+        ],
+        [
+          34,
+          2.8
+        ],
+        [
+          37,
+          1.4
+        ],
+        [
+          40,
+          0
+        ]
+      ]
+    },
+    "monsterAttack": {
+      "perLevel": 3,
+      "perProg": 6.5,
+      "progStart": 3,
+      "progFull": 10,
+      "progHold": 34,
+      "progEnd": 40,
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          23,
+          0.65
+        ],
+        [
+          25,
+          0.55
+        ],
+        [
+          26,
+          0
+        ]
+      ],
+      "kindledCurve": [
+        [
+          0,
+          0
+        ],
+        [
+          25.5,
+          0
+        ],
+        [
+          26,
+          1.5
+        ],
+        [
+          28,
+          1.35
+        ],
+        [
+          31,
+          1.1
+        ],
+        [
+          34,
+          0.8
+        ],
+        [
+          37,
+          0.4
+        ],
+        [
+          40,
+          0
+        ]
+      ]
+    }
+  },
+  "riftFairness": {
+    "about": "r394 fairness pass: inside Rifts only. softKnee compresses the damage a hero actually takes (after DR, resists, block, class reduction and ward absorption) from dodgeable telegraphs with a smooth tanh knee, never a flat cap: below kneePctLife of max life nothing changes, above it the taken share bends toward asymPctLife. burstGroup: death bursts (Corpse, Volatile, Ember, Frost Death) that land on the hero within windowSec of each other count once, the strongest.",
+    "enabled": true,
+    "softKnee": {
+      "heavy": {
+        "kneePctLife": 0.34,
+        "asymPctLife": 0.47
+      },
+      "guardian": {
+        "kneePctLife": 0.58,
+        "asymPctLife": 0.715
+      }
+    },
+    "burstGroup": {
+      "enabled": true,
+      "windowSec": 0.5
+    },
+    "lowTierTaper": {
+      "about": "r394 fairness pass: multiplier on raw damage of Rift dodgeable telegraphs (heavies, warn circles, death bursts, Frost Death, guardian circles) by tier, linear between points, 1 outside. End-of-campaign heroes (L50 P21 rare) at T10 took 66-100% of life from bursts and guardian circles; T1 was fine.",
+      "points": [
+        [
+          1,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          10,
+          0.55
+        ],
+        [
+          25,
+          0.85
+        ],
+        [
+          40,
+          1
+        ]
+      ]
+    }
   }
 }

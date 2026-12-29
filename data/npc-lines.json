@@ -158,7 +158,7 @@
           "byDiff": {
             "normal": "rare",
             "kindled": "elite",
-            "whiteash": "epic"
+            "whiteash": "legendary"
           }
         },
         "rune": {
@@ -191,7 +191,11 @@
       "rewards": {
         "gold": 160,
         "xp": 200,
-        "skillPoints": 1,
+        "skillPointsByDiff": {
+          "normal": 1,
+          "kindled": 2,
+          "whiteash": 2
+        },
         "gem": {
           "count": 1
         }
@@ -220,7 +224,7 @@
         "gear": {
           "slot": "amulet",
           "byDiff": {
-            "normal": "elite",
+            "normal": "rare",
             "kindled": "epic",
             "whiteash": "legendary"
           }
@@ -287,7 +291,7 @@
           "slot": "ring",
           "byDiff": {
             "normal": "epic",
-            "kindled": "legendary",
+            "kindled": "epic",
             "whiteash": "legendary"
           }
         },
@@ -350,8 +354,8 @@
         "gear": {
           "slot": "gloves",
           "byDiff": {
-            "normal": "legendary",
-            "kindled": "fabled",
+            "normal": "epic",
+            "kindled": "epic",
             "whiteash": "fabled"
           }
         },
@@ -391,7 +395,6 @@
       "rewards": {
         "gold": 650,
         "xp": 900,
-        "skillPoints": 1,
         "boon": {
           "life": 25
         },

@@ -34,7 +34,7 @@
       "rarity": "material",
       "w": 1,
       "h": 1,
-      "flavor": "A rare craft drop. Awakens one dormant unique and keeps its consume progress."
+      "flavor": "A former Awaken material. Your hero's Awaken stages now happen automatically."
     },
     "heart_cinder": {
       "id": "heart_cinder",
@@ -44,7 +44,7 @@
       "w": 1,
       "h": 1,
       "giveToHigherCrafter": true,
-      "flavor": "Character-bound. Opens the consume slot. May be given to a higher-level crafter as a mat, not traded as goods."
+      "flavor": "A former Awaken material. Your hero's Awaken stages now happen automatically."
     },
     "mimic_heart": {
       "id": "mimic_heart",
@@ -53,9 +53,9 @@
       "rarity": "material",
       "w": 1,
       "h": 1,
-      "flavor": "Still beating. Opens the last two awaken stages."
+      "flavor": "A former Awaken material. Your hero's Awaken stages now happen automatically."
     }
   },
-  "awakenNote": "v84q: the Consume slot is folded into Awaken (data/power.json awaken). Remnants and the materials stay.",
+  "awakenNote": "v84q: the Consume slot is folded into Awaken (data/power.json awaken). Remnants stay. These material definitions remain so old saved stock can be converted.",
   "awakenedSetMul": 1.35
 }
