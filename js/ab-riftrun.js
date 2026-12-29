@@ -182,7 +182,7 @@
     }
     if (run.bossState === "tele" && run.bossWorld !== w) { run.bossSpot = spot(s); run.bossWorld = w; run.bossAt = Math.max(run.bossAt, run.t + 0.6); }
     if (run.bossState === "tele" && run.t >= run.bossAt) {
-      var b = run.boss; b.x = run.bossSpot.x; b.y = run.bossSpot.y; b.dead = false; w.monsters.push(b); run.bossState = "up"; run.bossLevel = run.cur;
+      var b = run.boss; b.x = run.bossSpot.x; b.y = run.bossSpot.y; b.dead = false; if (root.ABMonGuard) ABMonGuard.add(w, b); else w.monsters.push(b); run.bossState = "up"; run.bossLevel = run.cur;
       if (b.aggro !== undefined) b.aggro = true;
       s.toasts.push({ text: fill(T("bossHere", "{name} has arrived."), { name: b.name || "The guardian" }), t: 2, kind: "bad" });
       clearForGuardian(s, w);

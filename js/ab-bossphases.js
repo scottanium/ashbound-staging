@@ -58,7 +58,8 @@
   }
 
   function dmgPacket(ent, mul, element) {
-    var amt = baseDmg(ent, mul);
+    var tr = ent && ent.bossTeleRatio > 0 ? ent.bossTeleRatio : 1; /* r382: separate telegraph multiplier (spawned dmg carries the melee one) */
+    var amt = baseDmg(ent, tr !== 1 ? (mul || 1) * tr : mul);
     var pk = {};
     if (element === "fire") { pk.fire = Math.round(amt * 0.72); pk.phys = Math.round(amt * 0.28); }
     else if (element === "cold") { pk.cold = Math.round(amt * 0.72); pk.phys = Math.round(amt * 0.28); }

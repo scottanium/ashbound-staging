@@ -22,7 +22,9 @@
   function weightOf(d, it) {
     var cat = (P().groupCat || {})[d.group] || "utility", L = P().lean || {}, by = L.bySlot || {};
     var row = by[it && it.kind] || by[it && it.slot] || L[slotClass(it)] || {}, w = row[cat];
-    return (w == null ? 1 : +w) * (d.weight == null ? 1 : +d.weight) * (dropPick ? dropLean(d) : 1);
+    /* r385: kindWeights lowers one affix on one gear kind (cast speed and Energy on shields), for drops and Forge alike. */
+    var kw = d.kindWeights && it ? (d.kindWeights[it.kind] != null ? d.kindWeights[it.kind] : d.kindWeights[it.slot]) : null;
+    return (w == null ? 1 : +w) * (d.weight == null ? 1 : +d.weight) * (kw == null ? 1 : +kw) * (dropPick ? dropLean(d) : 1);
   }
   /* drop variant of pick: same weighted pick, times the hero class's affix-group lean */
   function pickDrop(list, it, rng) { dropPick = true; try { return pick(list, it, rng); } finally { dropPick = false; } }
@@ -32,6 +34,8 @@
     if (!d || !it) return false;
     var R = P().rules || {};
     if (R.enabled !== false && d.retired) return false;
+    if (d.mods && d.mods.skills && root.ABTree && ABTree.itemModsEligible && !ABTree.itemModsEligible(it, d.mods)) return false; /* r395 */
+
     if (!(d.slots && (d.slots.indexOf(it.slot) >= 0 || d.slots.indexOf(it.kind) >= 0))) return false;
     var ex = R.enabled !== false && d.excludeKinds;
     if (ex && ex.length && (ex.indexOf(it.kind) >= 0 || ex.indexOf(it.slot) >= 0)) return false;
@@ -107,6 +111,8 @@
       line = si.tree && si.tree.cls ? fmt(c.skill || "+{n} to {skill} ({tree} tree, {cls})", { n: n, skill: si.name, tree: si.tree.name, cls: className(si.tree.cls) }) : fmt(c.skillBare || "+{n} to {skill}", { n: n, skill: si.name });
       fit = fitOf(si.tree, p);
     }
+    var hp = p || hero();
+    if (kind === "skill" && hp && root.ABTree && ABTree.gearNote) { var note = ABTree.gearNote(hp, id); if (note) line += " " + note; }
     var o = new String(line); if (fit && c.enabled !== false) o.fit = fit; return o;
   }
   var cssDone = false;
@@ -232,6 +238,7 @@
         doubleSlotTag: c.tag,
         group: c.group || c.stat || "heavy"
       };
+      if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(it, customRow, rng);
       it.affixes.push(customRow);
       return customRow;
     }
@@ -268,6 +275,7 @@
       doubleSlotTag: c.tag,
       group: d.group || d.id
     };
+    if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(it, row, rng);
     it.affixes.push(row);
     it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
     return row;
@@ -343,6 +351,7 @@
       };
       if (dupe) row.echo = true;
       if (root.ABPower && ABPower.rollAffix) ABPower.rollAffix(row, rng);
+      if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(it, row, rng);
       it.affixes.push(row);
       it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
       var cg = d.group || d.id;
@@ -372,5 +381,121 @@
     if (dbl) it.hasDoubleSlot = true;
     return rollBonusAffixes(it, { allowDupes: spec.allowDupes, doubleSlot: spec.doubleSlot, slotCap: spec.affixSlotCap }, rng);
   }
-  root.ABAffix = { cfg: P, onKilled: onKilled, init: init, pick: pick, pickDrop: pickDrop, allowed: allowed, weightOf: weightOf, slotClass: slotClass, sideCap: sideCap, sideRoom: sideRoom, skillLine: skillLine, skillInfo: skillInfo, treeInfo: treeInfo, fitOf: fitOf, className: className, affixSlotsUsed: affixSlotsUsed, normDupeRule: normDupeRule, normDoubleRule: normDoubleRule, scaleHeavyMods: scaleHeavyMods, rollDoubleSlotAffix: rollDoubleSlotAffix, rollBonusAffixes: rollBonusAffixes, applyUniqueRules: applyUniqueRules };
+
+  /* ---------- r377: explore multi-step crafting rolls on copies, using the rolling functions themselves ---------- */
+  var TR = null, STOP_TRACE = { stopTrace: true };
+  function tracing() { return !!TR; }
+  function traceSig(it, level) {
+    if (!it) return String(level);
+    var a = (it.affixes || []).map(function (x) {
+      if (!x) return "-";
+      var m = x.mods || {}, def = typeof m.defense === "number" ? "d" : "";
+      return (x.prefix ? "+" : "-") + (x.group || x.id) + def;
+    });
+    return JSON.stringify([a, it.rarity, it.tier, it.ilvl]);
+  }
+  function traceEquiv(d, pre) {
+    return (pre ? "+" : "-") + (d.group || d.id) + (d.mods && typeof d.mods.defense === "number" ? ":d" : "");
+  }
+  /* options: every choice at this point. describe(option) -> {d, pre} or null for a non-affix decision. */
+  function traceDecision(it, options, describe, equiv) {
+    var T = TR;
+    if (options.length === 1) {
+      var only = describe && describe(options[0]);
+      if (only) T.record(only, it);
+      return options[0];
+    }
+    var k = T.depth++;
+    for (var i = 0; i < options.length; i++) {
+      var e = describe && describe(options[i]);
+      if (e) T.record(e, it);
+    }
+    if (k < T.path.length) {
+      var wanted = T.path[k];
+      return options[wanted < options.length ? wanted : 0];
+    }
+    if (!T.collapsed) {
+      var sig = k + "|" + (T.signature ? T.signature(it) : traceSig(it)) + "|" + options.length;
+      if (!T.seen[sig]) {
+        T.seen[sig] = 1;
+        var used = {}, chosen = [];
+        var compactOptions = options;
+        // Additive rolls mostly remove groups. Two representatives per side, plus each defense case,
+        // preserve the alternatives without exploring every combination of groups.
+        var buckets = {};
+        if (T.compact && equiv) {
+          options.forEach(function (o, j) {
+            var key = equiv(o), cat = key.charAt(0) + (key.indexOf(":d") >= 0 ? ":d" : "");
+            if (!buckets[cat]) buckets[cat] = [];
+            buckets[cat].push(j);
+          });
+          var keep = {};
+          Object.keys(buckets).forEach(function (cat) {
+            var arr = buckets[cat];
+            keep[arr[0]] = 1;
+            if (arr.length > 1) keep[arr[arr.length - 1]] = 1;
+            if (arr.length > 3) keep[arr[Math.floor(arr.length / 2)]] = 1;
+          });
+        }
+        options.forEach(function (o, j) {
+          var key = equiv ? equiv(o) : String(j);
+          if (T.compact && equiv && !keep[j]) return;
+          if (Object.prototype.hasOwnProperty.call(used, key)) return;
+          used[key] = 1; chosen.push(j);
+        });
+        var first = chosen.length ? chosen[0] : 0;
+        for (var c = 1; c < chosen.length; c++) {
+          if (T.tasks.length + T.runs >= T.limit) { T.truncated = true; continue; }
+          T.tasks.push(T.path.concat([chosen[c]]));
+        }
+        // Follow the first branch in this same run; queue only the alternatives.
+        T.path = T.path.concat([first]);
+        return options[first];
+      }
+      T.collapsed = true;
+      if (!T.keepFinals) throw STOP_TRACE;
+    }
+    return options[0];
+  }
+  function traceExplore(run, opts) {
+    opts = opts || {};
+    var prev = TR, out = { entries: [], map: {}, item: null, runs: 0, truncated: false };
+    var T = { tasks: [[]], seen: {}, runs: 0, limit: opts.limit || 160, signature: opts.signature || null, compact: !!opts.compact, finishRuns: true, truncated: false };
+    T.record = function (e, it) {
+      var key = (e.charm ? "c" : e.pre ? "p" : "s") + "|" + e.d.id;
+      var x = out.map[key];
+      if (!x) {
+        x = out.map[key] = { d: e.d, pre: !!e.pre, charm: !!e.charm, variants: [] };
+        out.entries.push(x);
+      }
+      if (e.variant && !x.variants.some(function (v) { return v.tier === e.variant.tier && JSON.stringify(v.mods) === JSON.stringify(e.variant.mods); })) x.variants.push(e.variant);
+    };
+    try {
+      while (T.tasks.length) {
+        T.path = T.tasks.shift(); T.depth = 0; T.collapsed = false; T.runs++;
+        TR = T;
+        var result;
+        try { result = run(); } catch (err) { if (err !== STOP_TRACE) throw err; }
+        if (result) {
+          if (!out.item) out.item = result.item;
+          if (result.added) result.added.forEach(function (a) {
+            var key = (a.charmRoll || a.charm ? "c" : a.prefix ? "p" : "s") + "|" + a.id;
+            var x = out.map[key];
+            if (x) {
+              x.finals = x.finals || [];
+              var fk = JSON.stringify([a.tier, a.mods]);
+              x.finalKeys = x.finalKeys || {};
+              if (!x.finalKeys[fk]) { x.finalKeys[fk] = 1; x.finals.push({ tier: a.tier, mods: a.mods }); }
+            }
+          });
+        }
+      }
+    } finally { TR = prev; }
+    out.runs = T.runs; out.truncated = T.truncated;
+    return out;
+  }
+  /* Preview-only random source; never consumes the game's random stream. */
+  function traceRng() { return 0.5; }
+
+  root.ABAffix = { tracing: tracing, traceDecision: traceDecision, traceExplore: traceExplore, traceEquiv: traceEquiv, traceRng: traceRng, cfg: P, onKilled: onKilled, init: init, pick: pick, pickDrop: pickDrop, allowed: allowed, weightOf: weightOf, slotClass: slotClass, sideCap: sideCap, sideRoom: sideRoom, skillLine: skillLine, skillInfo: skillInfo, treeInfo: treeInfo, fitOf: fitOf, className: className, affixSlotsUsed: affixSlotsUsed, normDupeRule: normDupeRule, normDoubleRule: normDoubleRule, scaleHeavyMods: scaleHeavyMods, rollDoubleSlotAffix: rollDoubleSlotAffix, rollBonusAffixes: rollBonusAffixes, applyUniqueRules: applyUniqueRules };
 })(typeof window !== "undefined" ? window : globalThis);

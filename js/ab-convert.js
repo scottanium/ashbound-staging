@@ -33,6 +33,8 @@
       if (player && !treeOk(player, s)) continue;
       var a = pct(s.strToEnergyPct), b = pct(s.iasToCastPct);
       var arPer = +s.arPerElemPen || 0, penCap = +s.elemPenCap || 25;
+      /* r369b: Devoured its twin raises Kindling Heart's Elemental Penetration cap (its conversion strength) */
+      try { var dmc = root.ABSoulSteal && ABSoulSteal.devourMul ? ABSoulSteal.devourMul(worn[k]) : 1; if (dmc > 1) penCap = Math.round(penCap * dmc * 10) / 10; } catch (eD) {}
       if (!r) r = { str: a, ias: b, arPer: arPer, penCap: penCap, item: worn[k] };
       else {
         r.str = Math.max(r.str, a);

@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   var DEF = {
-    splash: { enabled: true, maxWaitMs: 6000, minShowMs: 0, fadeMs: 160, settleFrames: 2, title: "ASHBOUND", loadingText: "Loading\u2026", updatingText: "Updating\u2026" },
+    splash: { enabled: true, maxWaitMs: 12000, minShowMs: 1500, fadeMs: 160, settleFrames: 2, title: "ASHBOUND", loadingText: "Loading\u2026", updatingText: "Updating\u2026" },
     update: { enabled: true, checkTimeoutMs: 2500, activateTimeoutMs: 8000, reloadGuardMs: 20000, lateCheckMs: 15000 },
     hudLayout: { measureUntransformed: true }
   };
@@ -186,6 +186,8 @@
     if (window.ABUiArt && ABUiArt.ready() && !h.contains("ua-ready")) return false;
     if (h.contains("ua-ready") && window.ABReskin && !ABReskin.on()) return false;
     if (!window.ABUiArt && !h.contains("ua-ready")) return false;
+    // r375: on the title screen also wait for the painted title kiln, so the title never appears with the old pixel kiln.
+    if (window.ABTitleArt && ABTitleArt.settled && !ABTitleArt.settled()) return false;
     return true;
   }
   var fontsReady = !(document.fonts && document.fonts.ready);
@@ -223,7 +225,9 @@
     var el = now() - st.t0;
     if (splash && cfg.splash.enabled === false) { lift("disabled"); return; }
     if (el > (+cfg.splash.maxWaitMs || 6000)) { lift("timeout"); return; }
-    var ok = st.updateChecked && skinsReady() && fontsReady && screenReady() && layoutSettled() && el >= (+cfg.splash.minShowMs || 0);
+    var minShow = (+cfg.splash.minShowMs || 0);
+    try { if (navigator.webdriver && !/(?:^|[?&])loadscreen=1(?:&|$)/.test(location.search || "") && !window.__AB_LOADSCREEN_REAL) minShow = 0; } catch (eW) {}
+    var ok = st.updateChecked && skinsReady() && fontsReady && screenReady() && layoutSettled() && el >= minShow;
     st.waits = { update: st.updateChecked, skins: skinsReady(), fonts: fontsReady, screen: screenReady(), layout: sameCount };
     if (ok) { lift("ready"); return; }
     requestAnimationFrame(tick);

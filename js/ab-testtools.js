@@ -106,8 +106,8 @@
     h.push(row("Gold", num("gold", 1, 9999999))); h.push('<button class="btn" data-act="tt-gold">+ gold</button>');
     h.push('<div class="row"><button class="btn" data-act="tt-heal">Full heal</button><button class="btn" data-act="tt-kill">Kill all here</button></div></section>');
     h.push('<section class="tt-card"><h3>Consume slot</h3>');
-    h.push('<p class="small muted">STAGING helpers for awakening playtests. Unlock is forced (no Heart-Cinder spent). Sleep still requires consume +20 unless you force it in a test.</p>');
-    h.push('<div class="row"><button class="btn" data-act="tt-wakeoil">Give Wake-Oil</button><button class="btn" data-act="tt-heartcinder">Give Heart-Cinder</button></div>');
+    h.push('<p class="small muted">STAGING helpers for awakening playtests. Gear now awakens automatically. Sleep still requires consume +20 unless you force it in a test.</p>');
+    h.push('');
     h.push('<button class="btn primary" data-act="tt-unlockconsume">Unlock consume slot</button>');
     h.push('<div class="row tt-counts">' + [0, 5, 10, 15, 20].map(function (n) {
       return '<button class="btn" data-act="tt-clevel" data-n="' + n + '">+' + n + "</button>";

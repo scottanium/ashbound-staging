@@ -47,7 +47,7 @@
   }
   function r1(v) { return Math.round(v * 10) / 10; }
   function ord(n) { n = Math.round(+n || 0); var t = n % 100; if (t >= 11 && t <= 13) return n + "th"; return n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"); }
-  var PCT_KEYS = ["pct", "pct2", "maxPct", "healPct", "manaPct", "wardPct", "splashPct", "bonusPct", "takenPct", "lessPct", "leechPct"];
+  var PCT_KEYS = ["pct", "pct2", "maxPct", "healPct", "manaPct", "wardPct", "splashPct", "bonusPct", "takenPct", "lessPct", "leechPct", "openPct"];
   /* scale a spec's pct values for this item */
   /* TTPC-308: awaken-stage procs grow with the awaken stage the item fights at (data/power.json awaken.stagePowerBySlot),
      the same growth the old signature ladder used; the card prints the grown number. */
@@ -68,6 +68,10 @@
       var v = spec[k];
       o[k] = PCT_KEYS.indexOf(k) >= 0 && typeof v === "number" ? Math.min(cap, r1(v * m)) : v;
     }
+    if (spec.gall) {
+      o.pct = Math.min(cap, Math.round(spec.pct * m * 100) / 100);
+      o.maxPct = Math.min(cap, r1(spec.maxPct * m));
+    }
     o._mul = m;
     /* r369 (Scott t2333u): "Devoured its twin". A Stage 5 unique that consumed a copy of itself has its own distinct effect
        empowered by its per-unique multiplier (data/unique-effects.json soulSteal.selfDevour). Only the base effect spec is
@@ -77,13 +81,21 @@
         var dm = ABSoulSteal.devourMul(item);
         if (dm > 1) {
           for (var dk in o) if (DEVOUR_KEYS.indexOf(dk) >= 0 && typeof o[dk] === "number") o[dk] = PCT_KEYS.indexOf(dk) >= 0 ? Math.min(cap * dm, r1(o[dk] * dm)) : r1(o[dk] * dm);
+          var hasStr = DEVOUR_KEYS.some(function (k) { return typeof spec[k] === "number" && spec[k] !== 0; });
+          if (!hasStr) {
+            DEVOUR_CHILL_KEYS.forEach(function (k) { if (typeof o[k] === "number") o[k] = r1(o[k] * dm); });
+            if (typeof o.chance === "number") o.chance = Math.min(100, r1(o.chance * dm));
+          }
+          if (spec.mech === "first_negate") o.window = r1(6 / dm);
           o._devour = dm;
         }
       }
     } catch (e) {}
     return o;
   }
-  var DEVOUR_KEYS = ["pct", "pct2", "maxPct", "healPct", "manaPct", "wardPct", "splashPct", "bonusPct", "takenPct", "lessPct", "leechPct", "shieldPct", "damage", "heal", "absorb", "mana", "amount", "move", "ias", "fcr", "cdCut", "perServant"];
+  var DEVOUR_KEYS = ["pct", "pct2", "maxPct", "healPct", "manaPct", "wardPct", "splashPct", "bonusPct", "takenPct", "lessPct", "leechPct", "shieldPct", "damage", "heal", "absorb", "mana", "amount", "move", "ias", "fcr", "cdCut", "perServant", "doublePct", "execPct", "elitePct", "bossDmgPct", "dmgPerStack", "clearPct", "critDmg", "openPct"];
+  /* r369b: effects whose whole strength is a chill (duration / chance) had no scaled field and gained nothing. */
+  var DEVOUR_CHILL_KEYS = ["dur", "chill"];
 
   /* register one type per distinct effect so ABEffects resolves and prints it */
   function ensureTypes() {
@@ -174,11 +186,12 @@
   function focusFrac(s) { var p = s.player, mm = maxMana(s); return mm > 0 ? (p.mana || 0) / mm : 1; }
   function isSkill(ev) { return !!((ev && (ev.skill || ev.kind === "spell")) || (root.ABTree && ABTree.curSkill)); }
   /* packet: fire is not multiplied by fireMult in the damage function, the others are; pre-divide so the dealt amount is pct. */
-  function deal(s, t, el, amt, tag) {
+  function deal(s, t, el, amt, tag, exact) {
     if (!t || t.dead || !(amt > 0) || !root.ABEffects || !ABEffects.applyHit) return 0;
     el = el || "fire";
     var em = elemMult(s, el), raw = el === "fire" ? amt : amt / (1 + em);
     var pk = { kind: "effect", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: tag || "distinct" };
+    if (exact) { pk._rwExact = true; pk._rwOwn = true; }
     pk[el === "lightning" ? "light" : el] = raw;
     ABEffects.applyHit(s, t, pk);
     return amt;
@@ -330,6 +343,7 @@
     pct += answerBonus(s);
     pct += undertowBonus(s);
     pct += r353Bonus(s, t, a);
+    if (root.ABRework && ABRework.outgoing) pct += ABRework.outgoing(s, t, a) || 0;
     return pct;
   }
   function wrapPre() {
@@ -343,7 +357,10 @@
           /* mark "first hit on this foe" before damage resolves */
           var pct = outgoing(e, target, a);
           if (pct > 0) { var k = 1 + pct / 100; if (T.bucket) T.bucket(a, "pool", k); else for (var i = 0; i < DMG_KEYS.length; i++) if (typeof a[DMG_KEYS[i]] === "number") a[DMG_KEYS[i]] *= k; a.dxPct = Math.round(pct * 10) / 10; }
+          if (root.ABRework && ABRework.preDamage) ABRework.preDamage(e, target, a);
           markSeen(e.player, target);
+        } else if (e && e.player && target && target !== e.player && !target.friendly && a && a.source === "player" && (a.minion || (a.kind === "dot" && !a._rwOwn)) && root.ABRework && ABRework.secondary) {
+          ABRework.secondary(e, target, a);
         }
       } catch (err) { stats.err = (stats.err || 0) + 1; }
       return r;
@@ -510,11 +527,16 @@
   }
   /* hurt mechanics with reducePct refund part of the hit (damage reduction), before the death check */
   function onHurtReduce(ev) {
-    var s = ev && ev.state; if (!s || !s.player || !on() || PROC[ev.kind]) return;
+    var s = ev && ev.state; if (!s || !s.player || !on()) return;
+    if ((ev.kind === "dot" || ev.kind === "lava") && root.ABRework && ABRework.onHurtReduce) { ABRework.onHurtReduce(ev); return; }
+    if (PROC[ev.kind]) return;
     var amt = ev.amount || 0; if (!(amt > 0)) return;
     var p = s.player, red = 0, m = mem(p), tm = now(s);
     var all = wornList(p).concat(wornCapstones(p).map(function (w) { w._isCap = true; return w; })).concat(wornAwaken(p));
-    if (!(m.lastHurtAny > tm - 6)) {
+    var negGap = 6;
+    /* r369b: Nave Ward's whole effect is the first-hit negate; Devoured its twin shortens the quiet time before it re-arms (6s / multiplier) */
+    try { all.forEach(function (w) { if (w.n.mech === "first_negate" && w.n._devour > 1) negGap = Math.min(negGap, 6 / w.n._devour); }); } catch (eN) {}
+    if (!(m.lastHurtAny > tm - negGap)) {
       all.forEach(function (w) { if (w.n.mech === "first_negate") { red += 100; bump(w.id + ":first"); } });
     }
     m.lastHurtAny = tm;
@@ -527,6 +549,7 @@
     });
     red = Math.min(100, red);
     if (red > 0) p.hp = Math.min(maxLife(s), (p.hp || 0) + amt * red / 100);
+    if (root.ABRework && ABRework.onHurtReduce) ABRework.onHurtReduce(ev);
   }
 
   /* ---------- r346 TTPC-131: six new endgame Ashen slot uniques, each with its own mechanic ----------
@@ -1010,6 +1033,10 @@
   function onEvent(kind, ev) {
     var s = ev && ev.state; if (!s || !s.player || !on()) return;
     if (PROC[ev.kind] && !(kind === "kill" && ev.kind === "dot")) {
+      /* r376: enemies killed by a reworked unique's own burst or execution are still kills for those items. */
+      if (kind === "kill" && root.ABRework && ABRework.onEvent && (ev.kind === "effect" || ev.kind === "explode" || ev.kind === "thorns")) {
+        try { ABRework.onEvent(kind, ev, s); } catch (errRw) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(errRw && errRw.stack || errRw); }
+      }
       /* proc kills still count for tracking windows, but never trigger. TTPC-318: poison / DoT kills are normal kills. */
       return;
     }
@@ -1019,6 +1046,7 @@
       wornList(p).forEach(function (w) { run(w, kind, ev, s, "fx"); });
       wornCapstones(p).forEach(function (w) { var b0 = stats[w.id + ":cap"] || 0; run(w, kind, ev, s, "cap"); if ((stats[w.id + ":cap"] || 0) > b0) logCapFire(w, "cap"); });
       wornAwaken(p).forEach(function (w) { run(w, kind, ev, s, "s" + w.stage); });
+      if (root.ABRework && ABRework.onEvent) ABRework.onEvent(kind, ev, s);
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
   }
 
@@ -1056,6 +1084,7 @@
         flash(s, p.x, p.y, w.d.flash, n.radius || 4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
       });
       dodgeTickNew(s); /* r346 */
+      if (root.ABRework && ABRework.tick) ABRework.tick(s);
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
   }
 
@@ -1089,7 +1118,29 @@
     if (n.manaPct != null) o.manaAmt = Math.round(maxMana(s) * n.manaPct / 100);
     if (n.maxPct != null) o.maxAmt = Math.round(maxLife(s) * n.maxPct / 100);
     if (n.splashPct != null && o.damage != null) o.splashAmt = Math.round(o.damage * n.splashPct / 100);
+    /* r389: splash given as a % of the hit or of the burst, and burst % of weapon hit */
+    if (n.splash != null && o.splashAmt == null) {
+      var sbase = n.splashOf === "burst" && n.pct != null ? weaponHit(s) * pm * n.pct / 100 : refAvg;
+      o.splashAmt = Math.round(sbase * n.splash / 100);
+    }
+    if (n.burstPct != null) o.burstAmt = Math.round(weaponHit(s) * pm * n.burstPct / 100);
+    if (n.echoOf != null && n.pct != null) o.damage = Math.round(refAvg * n.echoOf / 100 * n.pct / 100);
+    if (n.gall && n.maxPct != null) o.maxAmt = Math.round(refAvg * n.maxPct / 100);
     o.element = elemName(n.element);
+    if (root.ABRework && ABRework.fillTokens) ABRework.fillTokens(o, n, s, item);
+    /* r389: singular only for exactly 1; fractions and other counts take the plural. */
+    if (n.mech === "r389") {
+      text = String(text || "").replace(/\{(\w+)\}\s+(poison stacks?|Brine Catch(?:es)?|tiles?|hits?|foes?)/g, function (mm, k, noun) {
+        if (typeof o[k] !== "number") return mm;
+        var one = +o[k] === 1;
+        if (/stack/.test(noun)) noun = one ? "poison stack" : "poison stacks";
+        else if (/Brine/.test(noun)) noun = one ? "Brine Catch" : "Brine Catches";
+        else if (/tile/.test(noun)) noun = one ? "tile" : "tiles";
+        else if (/hit/.test(noun)) noun = one ? "hit" : "hits";
+        else if (/foe/.test(noun)) noun = one ? "foe" : "foes";
+        return "{" + k + "} " + noun;
+      });
+    }
     return String(text || "").replace(/\{(\w+)\}(th|st|nd|rd)?/g, function (mm, k, suf) { if (o[k] == null) return ""; return suf && typeof o[k] === "number" ? ord(o[k]) : String(o[k]); });
   }
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -1283,7 +1334,7 @@
     C.dodge = function () {
       var s0 = S(), x0 = s0 && s0.player ? s0.player.x : null, y0 = s0 && s0.player ? s0.player.y : null;
       var r = orig.apply(this, arguments);
-      try { if (r) { var s = S(); if (s && s.player) { var mm = mem(s.player); mm.dxDodge = 1; mm.dxDodgeX = x0 == null ? s.player.x : x0; mm.dxDodgeY = y0 == null ? s.player.y : y0; } } } catch (err) { stats.err = (stats.err || 0) + 1; }
+      try { if (r) { var s = S(); if (s && s.player) { var mm = mem(s.player); mm.dxDodge = 1; if (on() && root.ABRework && ABRework.onDodge) ABRework.onDodge(s); mm.dxDodgeX = x0 == null ? s.player.x : x0; mm.dxDodgeY = y0 == null ? s.player.y : y0; } } } catch (err) { stats.err = (stats.err || 0) + 1; }
       return r;
     };
     dodgeWrapped = true; return true;
@@ -1292,6 +1343,12 @@
   function bind() {
     if (bound || !root.ABBus) return; bound = true;
     ABBus.on("combat:hit", function (ev) { onEvent("hit", ev); onNewEvent("hit", ev); });
+    ABBus.on("combat:struck", function (ev) {
+      var s = ev && ev.state;
+      if (on() && s && s.player && ev.kind === "dot" && ev.source === "player" && root.ABRework && ABRework.onDot) {
+        try { ABRework.onDot(ev, s); } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
+      }
+    });
     ABBus.on("combat:killed", function (ev) { onEvent("kill", ev); onNewEvent("kill", ev); });
     ABBus.on("combat:playerHurt", function (ev) { try { onHurtReduce(ev); } catch (err) { stats.err = (stats.err || 0) + 1; } onEvent("hurt", ev); onNewEvent("hurt", ev); });
     ABBus.on("combat:block", function (ev) { try { var s = (ev && ev.state) || S(); if (s && s.player) mem(s.player).blockUntil = now(s) + 4; } catch (err) { stats.err = (stats.err || 0) + 1; } });
@@ -1326,6 +1383,7 @@
     install: install, stats: stats, effects: function () { return CFG().effects || {}; }, awakens: function () { return CFG().awaken || {}; },
     capstones: function () { return CFG().capstones || {}; }, capDef: capDef, wornCapstones: wornCapstones, capstoneLine: capstoneLine, lockedCapstoneLine: lockedCapstoneLine,
     effDef: effDef, awDef: awDef, scaled: scaled, effectLine: effectLine, awakenLines: awakenLines, wornList: wornList, wornAwaken: wornAwaken,
-    stageText: stageText, tick: tick, fillText: fillText
+    stageText: stageText, tick: tick, fillText: fillText,
+    _h: { deal: deal, heal: heal, mana: mana, ward: ward, buff: buff, chill: chill, shave: shave, flash: flash, maxLife: maxLife, maxMana: maxMana, weaponHit: weaponHit, procMul: procMul, near: near, mem: mem, now: now, bump: bump, logCapFire: logCapFire }
   };
 })(typeof window !== "undefined" ? window : globalThis);

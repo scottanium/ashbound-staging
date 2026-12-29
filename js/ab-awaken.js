@@ -2,8 +2,8 @@
    item.awaken = {stage, active (null = follows stage; lower = Suppressed), ichor, hunger, starved, asleep}
    - Main slots only (weapon, armor, helm, offhand). Max stage by rarity (Elite/Epic 1, Legendary 2, Fabled 3, Mythical 5);
      runeword items cap at runewordMaxStage (3). Item Power reads the active stage (js/ab-power.js).
-   - Ichor: worn items earn it from kills; reaching the next threshold makes the item ready; the Bench finishes the stage with
-     its gate cost (Wake-Oil, Heart-Cinder, Mimic Heart, gold). Crafting materials sit in player.craftMats (no bag space).
+   - Ichor: worn items earn it from kills; reaching the next threshold awakens the item automatically, with no material, gold or
+     crafting-level cost. Crafting materials sit in player.craftMats (no bag space).
    - Hunger from stage 3: drains in combat, fills on kills; at 0 the item is Starved (bites 1% max life/s, never lethal,
      fights one stage lower). Suppress is free; raising it again needs combatWindowSec + raiseDelaySec out of combat.
    - Stage unlocks: 1 best affix +20%; 2 themed hidden affix; 3 signature +50% (ABPower.effectMul); 5 Mimic Strike.
@@ -43,7 +43,12 @@
     }
     return true;
   }
-  function addMat(p, id, n) { var w = wallet(p); w[id] = (w[id] || 0) + (n || 1); return w[id]; }
+  function retired(id) { var r = C().retiredMats; return !!(r && Object.prototype.hasOwnProperty.call(r, id)); }
+  function addMat(p, id, n) {
+    var w = wallet(p);
+    if (on() && retired(id)) { w.ichor_shard = (w.ichor_shard || 0) + (n || 1) * C().retiredMats[id]; return 0; }
+    w[id] = (w[id] || 0) + (n || 1); return w[id];
+  }
   function costText(p, cost) {
     var out = []; for (var k in cost || {}) { var have = count(p, k), ok = have >= cost[k];
       out.push('<span class="' + (ok ? "ok" : "no") + '">' + (k === "gold" ? fmt(cost[k]) + " gold" : cost[k] + " " + esc(matName(k))) + " (" + fmt(have) + ")</span>"); }
@@ -51,7 +56,7 @@
   }
   function walletText(p) {
     var w = wallet(p), parts = [];
-    var order = ["wake_oil", "heart_cinder", "mimic_heart"].concat(Object.keys(((P().crafting || {}).materials) || {}));
+    var order = (on() ? [] : ["wake_oil", "heart_cinder", "mimic_heart"]).concat(Object.keys(((P().crafting || {}).materials) || {}));
     order.forEach(function (k) { var n = count(p, k); if (n) parts.push(esc(matName(k)) + " " + fmt(n)); });
     parts.push(fmt(p.gold || 0) + " gold");
     return parts.join(" \u00b7 ");
@@ -71,7 +76,7 @@
     return m;
   }
   function eligible(item) { return rarityMax(item) > 0; }
-  function ensure(item) { if (!item.awaken) item.awaken = { stage: 0, active: null, ichor: 0, hunger: 100 }; return item.awaken; }
+  function ensure(item) { if (!item.awaken) item.awaken = { stage: 0, active: null, ichor: 0, hunger: 100, autoCurve: 2 }; return item.awaken; }
   function stage(item) { return item && item.awaken ? item.awaken.stage || 0 : 0; }
   function active(item) { return root.ABPower ? ABPower.activeStage(item) : stage(item); }
   function held(item) { var a = item && item.awaken; if (!a) return 0; var h = a.active == null ? a.stage || 0 : Math.min(a.stage || 0, a.active); return root.ABBudget ? ABBudget.capStage(item, h) : h; }
@@ -103,19 +108,175 @@
     if (ilvlBlocks(item, s)) { var nl = ABBudget.ilvlForStage(s); return { ok: false, reason: ((C().stageNames || [])[s] || "That stage") + " needs item level " + nl + " (this is " + (item.ilvl || 1) + ").", ilvl: nl }; }
     if (s > maxStage(item)) return { ok: false, reason: "Fully awake for its rank." };
     if ((a.ichor || 0) < need(s)) return { ok: false, reason: "Needs " + fmt(need(s)) + " Ichor (has " + fmt(a.ichor || 0) + "). Wear it and kill." };
-    var cl = (C().craftLevelForStage || [])[s]; if (cl && root.ABForge && ABForge.craftLevel(p) < cl) return { ok: false, reason: ((C().stageNames || [])[s] || "That stage") + " needs crafting level " + cl + "." };
-    if (!canPay(p, gate(s))) return { ok: false, reason: "Missing materials." };
-    return { ok: true, stage: s, cost: gate(s) };
+    return { ok: true, stage: s, cost: {} };
   }
   function recalc() { if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc(); var s = S(); if (s && s.ui) s.ui.rev++; }
+  function craftXp(p, n) { if (p && n > 0 && root.ABForge) ABForge.addXp(p, ((P().crafting || {}).awakenXp || 8) * n); }
+  function raise(p, item, to) {
+    var a = ensure(item), from = a.stage || 0;
+    if (to <= from) return;
+    a.stage = to; a.hunger = (C().hunger || {}).max || 100; a.starved = false;
+    /* a deliberate Suppress stays: only an unsuppressed item (active == null) follows the new stage */
+    craftXp(p, to - from);
+  }
+
+  /* ---------- automatic awakening (Scott t2369u, Dec 28 2026) ---------- */
+  var OLD_CURVE = [0, 400, 1200, 3200, 8000, 20000];
+  function rescaleIchor(x) {
+    x = Number(x) || 0; if (!(x > 0)) return 0;
+    var o = C().legacyIchorToStage || OLD_CURVE, n = C().ichorToStage || o;
+    for (var i = 1; i < o.length; i++) {
+      if (x === o[i]) return n[i];
+      if (x < o[i]) return n[i - 1] + (x - o[i - 1]) / (o[i] - o[i - 1]) * (n[i] - n[i - 1]);
+    }
+    var l = o.length - 1;
+    return n[l] + (x - o[l]) * n[l] / o[l];
+  }
+  function migrateItem(it) {
+    var a = it && it.awaken;
+    if (!on() || !a || typeof a !== "object" || a.autoCurve === 2) return false;
+    if (a.ichor != null) a.ichor = rescaleIchor(a.ichor);
+    a.autoCurve = 2;
+    return true;
+  }
+  function autoAdvance(p, it, changes) {
+    var a = it && it.awaken;
+    if (!a || typeof a !== "object") return false;
+    if (a.autoCurve !== 2) migrateItem(it);
+    if (a.asleep) return false;
+    var st = a.stage || 0, t = C().ichorToStage || [];
+    if (st + 1 >= t.length || (a.ichor || 0) < t[st + 1] || !eligible(it)) return false;
+    var m = Math.min(maxStage(it), t.length - 1), to = st;
+    while (to < m && (a.ichor || 0) >= t[to + 1]) to++;
+    if (to === st) return false;
+    raise(p, it, to);
+    changes.push({ uid: it.uid || it.name, name: it.name || "Item", stage: to });
+    return true;
+  }
+
+  /* Visit owned items. Ground loot is visited separately: it is not the player's until picked up. */
+  function eachList(list, fn) { if (Array.isArray(list)) { for (var i = 0; i < list.length; i++) if (list[i] && typeof list[i] === "object") fn(list[i], list, i); } }
+  function eachBag(bag, fn) {
+    if (!bag || typeof bag !== "object") return;
+    if (Array.isArray(bag)) { eachList(bag, fn); return; }
+    if (Array.isArray(bag.items)) { eachList(bag.items, fn); return; }
+    for (var k in bag) if (bag[k] && typeof bag[k] === "object") fn(bag[k], null, k);
+  }
+  function eachOwned(p, fn) {
+    if (!p) return;
+    eachBag(p.equipment, fn); eachBag(p.inventory, fn); eachBag(p.stash, fn);
+    var tabs = p.stashTabs && p.stashTabs.tabs;
+    if (Array.isArray(tabs)) for (var i = 0; i < tabs.length; i++) if (tabs[i] && tabs[i] !== p.stash) eachBag(tabs[i], fn);
+    eachBag(p.cube, fn); eachBag(p.belt, fn);
+    if (p.consume) fn(p.consume, null, "consume");
+    eachList(p.consumeReturned, fn);
+    if (p.hireling && p.hireling.equipment) eachBag(p.hireling.equipment, fn);
+    if (Array.isArray(p.companions)) for (var j = 0; j < p.companions.length; j++) { var c = p.companions[j]; if (c && c.equipment) eachBag(c.equipment, fn); }
+  }
+
+  function worldLoots(world, fn) {
+    if (!world) return;
+    var seen = [];
+    function one(w) {
+      if (!w || seen.indexOf(w) >= 0) return; seen.push(w);
+      if (Array.isArray(w.loots)) w.loots.forEach(function (L) { if (L && L.item) fn(L.item); });
+      var levels = w.riftRun && w.riftRun.levels;
+      if (Array.isArray(levels)) levels.forEach(one);
+    }
+    one(world);
+  }
+
+  var notices = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  var lastToast = null;
+  function queueNotice(p, changes, shards, s) {
+    if (!p || (!(changes && changes.length) && !shards)) return;
+    var q = notices && notices.get(p);
+    if (!q) { q = { items: [], shards: 0 }; if (notices) notices.set(p, q); }
+    (changes || []).forEach(function (c) {
+      for (var i = 0; i < q.items.length; i++) if (q.items[i].uid === c.uid) { q.items[i].stage = c.stage; return; }
+      q.items.push(c);
+    });
+    q.shards += shards || 0;
+  }
+  function flushNotice(s) {
+    if (!s || !s.player || !notices) return;
+    var q = notices.get(s.player); if (!q) return;
+    notices.delete(s.player);
+    if (!Array.isArray(s.toasts)) s.toasts = [];
+    var prev = lastToast && lastToast.p === s.player && s.toasts.indexOf(lastToast.toast) >= 0 && lastToast.toast.t > 1.5 ? lastToast : null;
+    if (prev) {
+      var merged = prev.q;
+      q.items.forEach(function (c) {
+        for (var i = 0; i < merged.items.length; i++) if (merged.items[i].uid === c.uid) { merged.items[i].stage = c.stage; return; }
+        merged.items.push(c);
+      });
+      merged.shards += q.shards; q = merged;
+    }
+    var parts = [];
+    if (q.items.length === 1) parts.push(ctext("toast", { item: q.items[0].name, stage: q.items[0].stage }, q.items[0].name + " awakened: Stage " + q.items[0].stage + "."));
+    else if (q.items.length > 1) parts.push(q.items.length + " items awakened.");
+    if (q.shards) parts.push("Old Awaken materials traded for " + fmt(q.shards) + " Ichor Shards.");
+    if (prev) { prev.toast.text = parts.join(" "); prev.toast.t = 2.8; }
+    else { var toast = { text: parts.join(" "), t: 2.8, kind: "good" }; s.toasts.push(toast); lastToast = { p: s.player, toast: toast, q: q }; }
+  }
+
+  function convertMaterials(p, extraLists) {
+    if (!p || !on() || !C().retiredMats) return 0;
+    var rates = C().retiredMats, w = p.craftMats, shards = 0, found = false;
+    if (w && typeof w === "object") for (var id in rates) {
+      if (!Object.prototype.hasOwnProperty.call(w, id)) continue;
+      var n = Number(w[id]) || 0;
+      if (n > 0) shards += n * rates[id];
+      delete w[id]; found = true;
+    }
+    var removals = [], paid = [];
+    function take(it, list) {
+      if (!it || !it.matId || !retired(it.matId) || !list) return;
+      var dup = paid.indexOf(it) >= 0;
+      if (!dup) {
+        paid.push(it);
+        var amount = it.amount == null ? 1 : Number(it.amount) || 0;
+        if (amount > 0) shards += amount * rates[it.matId];
+      }
+      removals.push([list, it]); found = true;
+    }
+    eachOwned(p, take);
+    (extraLists || []).forEach(function (l) { eachList(l, take); });
+    removals.forEach(function (r) { var i = r[0].indexOf(r[1]); if (i >= 0) r[0].splice(i, 1); });
+    if (shards) { w = wallet(p); w.ichor_shard = (w.ichor_shard || 0) + shards; }
+    if (found) p.awakenMatsConverted = 2;
+    return shards;
+  }
+
+  /* Runs before the character sheet is built, so a raised rank or item level awakens the item in the same recalculation.
+     Never calls recalc itself. */
+  function syncPlayer(p) {
+    if (!p || !on()) return false;
+    var changes = [], mats = false;
+    eachOwned(p, function (it) {
+      if (it.matId && retired(it.matId)) mats = true;
+      var a = it.awaken;
+      if (a && typeof a === "object") autoAdvance(p, it, changes);
+    });
+    if (p.craftMats && !mats) for (var id in C().retiredMats || {}) if (Object.prototype.hasOwnProperty.call(p.craftMats, id)) { mats = true; break; }
+    var shards = mats ? convertMaterials(p) : 0;
+    if (changes.length || shards) {
+      queueNotice(p, changes, shards);
+      var s = S(); if (s && s.player === p) s.pendingSave = true;
+    }
+    return changes.length > 0;
+  }
+
   function awaken(p, item, opts) {
+    if (!(opts && opts.force)) migrateItem(item);
     var c = (opts && opts.force) ? { ok: true, stage: stage(item) + 1, cost: {} } : canAwaken(p, item);
     if (!c.ok) return c;
-    if (!(opts && opts.force)) { pay(p, c.cost); if (root.ABForge) ABForge.addXp(p, ((D().power || {}).crafting || {}).awakenXp || 8); }
-    var a = ensure(item); a.stage = c.stage; a.active = null; a.hunger = (C().hunger || {}).max || 100; a.starved = false;
+    if (item.awaken && item.awaken.asleep) return { ok: false, reason: "This item is asleep." };
+    if (opts && opts.force) { var fa = ensure(item); fa.stage = c.stage; fa.hunger = (C().hunger || {}).max || 100; fa.starved = false; }
+    else raise(p, item, c.stage);
     recalc();
-    var nm = (C().stageNames || [])[a.stage] || ("Stage " + a.stage);
-    return { ok: true, stage: a.stage, toast: (item.name || "It") + " awakens: " + nm + "." };
+    var nm = (C().stageNames || [])[item.awaken.stage] || ("Stage " + item.awaken.stage);
+    return { ok: true, stage: item.awaken.stage, toast: (item.name || "It") + " awakens: " + nm + "." };
   }
   function suppress(p, item, level) {
     var a = item && item.awaken; if (!a || !a.stage) return { ok: false, reason: "Nothing to suppress." };
@@ -136,7 +297,7 @@
     if (!item.uniqueId) return { ok: false, reason: "Only uniques leave a Remnant." };
     var rem = root.ABCraft && ABCraft.buildRemnant ? ABCraft.buildRemnant(item) : null;
     if (rem) { if (root.ABCraft.ensurePlayer) ABCraft.ensurePlayer(p); var ex = (p.remnants || []).find(function (r) { return r.uniqueId === rem.uniqueId; }); if (ex) { ex.mods = rem.mods; ex.on = true; } else p.remnants.push(rem); }
-    a.stage = 0; a.active = null; a.ichor = 0; a.asleep = true; a.starved = false;
+    a.stage = 0; a.active = null; a.ichor = 0; a.asleep = true; a.starved = false; a.autoCurve = 2;
     recalc();
     return { ok: true, toast: item.name + " sleeps. Its Remnant stays with you." };
   }
@@ -377,20 +538,34 @@
     var ip = C().ichorPerKill || {}, rank = m.boss || m.rank === "boss" ? "boss" : (m.rank === "elite" || m.mini ? "elite" : (m.rank === "champion" ? "champion" : "normal"));
     var gain = (ip[rank] || 1) * (1 + (ip.levelBonusPer10 || 0) * Math.floor((m.mlvl || 1) / 10));
     var h = C().hunger || {}, fed = rank === "normal" ? (h.perKill || 4) : (h.perEliteKill || 15);
+    var changes = [], fedChanged = false, seen = [];
     worn(p).forEach(function (it) {
+      if (seen.indexOf(it) >= 0) return; seen.push(it);
       var a = ensure(it);
-      if ((a.stage || 0) < rarityMax(it)) { var before = ready(it); a.ichor = Math.min(need(rarityMax(it)), (a.ichor || 0) + gain); if (!before && ready(it)) s.toasts.push({ text: ctext("toast", { item: it.name, stage: (a.stage || 0) + 1 }, it.name + " is ready to awaken. Visit the bench."), t: 3.5, kind: "good" }); }
-      if (a.hunger != null && a.hunger < (h.max || 100)) { a.hunger = Math.min(h.max || 100, a.hunger + fed); if (a.starved && a.hunger > 0) { a.starved = false; recalc(); s.toasts.push({ text: it.name + " is fed.", t: 2.5 }); } }
+      migrateItem(it);
+      if ((a.stage || 0) < rarityMax(it)) {
+        a.ichor = Math.max(a.ichor || 0, Math.min(need(rarityMax(it)), (a.ichor || 0) + gain));
+      }
+      if (a.hunger != null && a.hunger < (h.max || 100)) { a.hunger = Math.min(h.max || 100, a.hunger + fed); if (a.starved && a.hunger > 0) { a.starved = false; fedChanged = true; s.toasts.push({ text: it.name + " is fed.", t: 2.5 }); } }
+      autoAdvance(p, it, changes);
     });
     matDrops(s, p, m, rank);
+    if (changes.length) {
+      queueNotice(p, changes, 0);
+      syncPlayer(p);
+      s.pendingSave = true;
+    }
+    if (changes.length || fedChanged) recalc();
+    if (changes.length) flushNotice(s);
   }
   function matDrops(s, p, m, rank) {
     var md = C().matDrops || {};
     for (var id in md) {
+      if (retired(id)) continue;
       var d = md[id]; if ((m.mlvl || 1) < (d.minMlvl || 0)) continue;
       var ch = d[rank] || 0; if (!ch) continue;
       var w = s.world || {}, rt = w.kind === "rift" ? (w.riftTier || 0) : 0;
-      if (d.eliteRiftFrom && rank !== "boss" && rt < d.eliteRiftFrom) continue; // v84q: e.g. Mimic Heart from elites only in rifts T10+
+      if (d.eliteRiftFrom && rank !== "boss" && rt < d.eliteRiftFrom) continue;
       if (rt && d.riftPerTier) ch += d.riftPerTier * rt;
       if (Math.random() < ch) { addMat(p, id, 1); s.toasts.push({ text: "+1 " + matName(id), t: 2.5, kind: "good" }); }
     }
@@ -404,6 +579,7 @@
   }
   function tick(dt, s) {
     if (!on() || !s || !s.player || s.mode !== "play") return;
+    flushNotice(s);
     var p = s.player, h = C().hunger || {}, inTown = !!(s.world && s.world.kind === "town"), fight = inCombat() && !inTown, mf = mimicFight(s), changed = false;
     worn(p).forEach(function (it) {
       var a = it.awaken; if (!a) return;
@@ -558,7 +734,7 @@
     if (s < m) { var nl = nextLine(item); o += '<div class="aw-l' + (ready(item) ? " aw-rdy" : "") + '">' + esc(nl) + "</div>" + segs(item); }
     if (held(item) >= (h.fromStage || 3)) o += '<div class="aw-l">' + (a.starved ? "Starved: it bites and fights a stage lower" : "Hunger " + Math.round(a.hunger == null ? 100 : a.hunger)) + '</div><div class="aw-bar hu"><i style="width:' + Math.round(a.hunger == null ? 100 : a.hunger) + '%"></i></div>';
     for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) { var dxL = root.ABDistinct && ABDistinct.blockLine ? ABDistinct.blockLine(item, i) : null; if (dxL != null) { o += '<div class="aw-l">✦ ' + esc(dxL) + "</div>"; continue; } var rs = rewardStat(item, i); o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + (rs ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: rs }, "\u2192 " + rs)) + "</b>" : "") + "</div>"; }
-    o += '<div class="aw-btns">' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("awaken", item.uid, "Awaken\u2026") : '<button type="button" class="btn slim" data-bench-open="awaken" data-uid="' + esc(item.uid) + '">Awaken\u2026</button>');
+    o += '<div class="aw-btns">' + (root.ABBench && ABBench.gateBtn ? ABBench.gateBtn("awaken", item.uid, "Awaken info\u2026") : '<button type="button" class="btn slim" data-bench-open="awaken" data-uid="' + esc(item.uid) + '">Awaken info\u2026</button>');
     if (s > 0) o += '<button type="button" class="btn slim" data-aw-act="down" data-uid="' + esc(item.uid) + '">Suppress \u2212</button><button type="button" class="btn slim" data-aw-act="up" data-uid="' + esc(item.uid) + '">Wake +</button>';
     return o + "</div></div>";
   }
@@ -610,7 +786,7 @@
     var tok = { stage: String(s + 1), max: String(m), n: "", ilvl: "" };
     var detail = "";
     if (s >= m) detail = ctext("cardFull", { stage: String(s), max: String(m) }, "");
-    else if (ready(item)) detail = ctext("cardReady", tok, "ready at the Bench");
+    else if (ready(item)) detail = ctext("cardReady", tok, "awakening automatically");
     else if (ilvlBlocks(item, s + 1) && root.ABBudget && ABBudget.ilvlForStage) {
       tok.ilvl = String(ABBudget.ilvlForStage(s + 1));
       detail = ctext("cardIlvl", tok, "needs item level " + tok.ilvl);
@@ -639,18 +815,18 @@
     css(); var p = s.player, list = benchList(p), names = C().stageNames || [];
     if (!list.length) return '<div class="card mut">No item can awaken yet. Awaken needs a weapon, body armor, helm or shield of Elite rank or better.</div>';
     if (st.uid) list.sort(function (a, b) { return (b.it.uid === st.uid) - (a.it.uid === st.uid); });
-    return '<div class="mut" style="margin-bottom:6px">' + esc(ctext("help", {}, "Wear an item to feed it Ichor from kills. When the bar fills, pay the gate cost here to wake the next stage.")) + '</div>' + list.map(function (row) {
-      var it = row.it, a = ensure(it), s0 = a.stage || 0, m = maxStage(it), c = canAwaken(p, it);
-      var nxt = s0 < m ? '<div class="' + (ready(it) ? "ok" : "") + '"><b>' + esc(nextLine(it, true)) + '</b></div>' + segs(it) + '<div class="mut">Ichor ' + fmt(a.ichor || 0) + " \u00b7 Cost: " + costText(p, gate(s0 + 1)) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> needs item level " + ABBudget.ilvlForStage(s0 + 1) + " (this is " + (it.ilvl || 1) + ").</div>" : '<div class="ok">' + esc(ctext("full", {}, "Fully awake for its rank")) + ".</div>");
+    return '<div class="mut" style="margin-bottom:6px">' + esc(ctext("help", {}, "Wear an item to feed it Ichor from kills. When the bar fills, it awakens automatically.")) + '</div>' + list.map(function (row) {
+      var it = row.it, a = ensure(it), s0 = a.stage || 0, m = maxStage(it);
+      var nxt = s0 < m ? '<div class="' + (ready(it) ? "ok" : "") + '"><b>' + esc(nextLine(it, true)) + '</b></div>' + segs(it) + '<div class="mut">Ichor ' + fmt(a.ichor || 0) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> needs item level " + ABBudget.ilvlForStage(s0 + 1) + " (this is " + (it.ilvl || 1) + "). Ichor " + fmt(a.ichor || 0) + " / " + fmt(need(s0 + 1)) + " kept.</div>" : '<div class="ok">' + esc(ctext("full", {}, "Fully awake for its rank")) + ".</div>");
       nxt += '<div class="aw-rw"><div class="mut">' + esc(ctext("rewardHead", {}, "What each stage gives on this item")) + "</div>" + rewardRows(it, m).map(function (r) {
         return '<div class="aw-l' + (r.n <= s0 ? " ok" : "") + '">' + esc(ctext("rewardRow", { n: r.n, name: r.name, line: r.line }, "Stage " + r.n + " \u00b7 " + r.name + ": " + r.line)) + (r.stat ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: r.stat }, "\u2192 " + r.stat)) + "</b>" : "") + "</div>"; }).join("") + "</div>";
-      var btns = (s0 < m ? '<button type="button" class="btn2 pri" data-bench-act="awaken" data-uid="' + esc(it.uid) + '"' + (c.ok ? "" : " disabled") + ">" + esc(confirmLabel("awaken", it.uid, "Awaken")) + "</button>" : "") +
+      var btns =
         (s0 > 0 ? '<button type="button" class="btn2" data-bench-act="sup-down" data-uid="' + esc(it.uid) + '">' + esc(confirmLabel("sup-down", it.uid, "Suppress \u2212")) + '</button><button type="button" class="btn2" data-bench-act="sup-up" data-uid="' + esc(it.uid) + '">Wake +</button>' : "") +
         (testMaxCfg() && (s0 < m || (a.ichor || 0) < need(m) || a.starved || it.dormant) ? '<button type="button" class="btn2" data-bench-act="test-max" data-uid="' + esc(it.uid) + '">' + esc(testMaxCfg().label || "Max awaken (test)") + "</button>" : "") +
         (s0 >= ((C().sleep || {}).fromStage || 5) && it.uniqueId ? '<button type="button" class="btn2" data-bench-act="sleep" data-uid="' + esc(it.uid) + '">' + esc(confirmLabel("sleep", it.uid, "Sleep (Remnant)")) + "</button>" : "");
       var mul = root.ABPower ? ABPower.stagePower(it) : 1;
       return '<div class="card" data-aw-row="' + esc(it.uid) + '"><div class="row">' + (root.ABBench && ABBench.icoWrap ? ABBench.icoWrap(icon(it), it) : '<div class="ico">' + icon(it) + '</div>') + '<div style="flex:1;min-width:0"><div class="nm">' + esc(it.name) + ' <span class="mut">' + esc(row.where) + " \u00b7 " + esc((root.ABCraft && ABCraft.rankLabel ? ABCraft.rankLabel(it) : tierOf(it))) + '</span></div><div>' + esc(names[held(it)]) + ' <span style="color:#ff7a4a;letter-spacing:2px">' + pips(it) + '</span> <span class="mut">item power x' + mul.toFixed(1) + "</span>" + (a.starved ? ' <span class="no">Starved</span>' : "") + "</div>" + nxt +
-        '</div><div style="display:flex;flex-direction:column;gap:4px">' + btns + "</div></div>" + (c.ok || s0 >= m ? "" : '<div class="mut">' + esc(c.reason) + "</div>") + "</div>";
+        '</div><div style="display:flex;flex-direction:column;gap:4px">' + btns + "</div></div>" + "</div>";
     }).join("");
   }
   /* v88f (Scott pt982u): STAGING-only test control. Sets an item's awaken stage to its max with full Ichor and Hunger. Needs a STAGING build AND forge.json testKit.enabled; data in power.json awaken.testMax */
@@ -660,7 +836,7 @@
   }
   function testMax(p, it) {
     var t = testMaxCfg(); if (!t) return { ok: false, toast: "Test control is off.", kind: "bad" };
-    var a = ensure(it), a0 = a.stage || 0; a.asleep = false;
+    var a = ensure(it), a0 = a.stage || 0; migrateItem(it); a.asleep = false;
     var m = maxStage(it); if (!(m > 0)) return { ok: false, toast: String(t.none || "{name} cannot awaken.").split("{name}").join(it.name || "It"), kind: "bad" };
     a.stage = Math.max(a0, m); a.ichor = Math.max(a.ichor || 0, need(m)); a.hunger = (C().hunger || {}).max || 100; a.starved = false; a.active = a.active == null ? null : a.active;
     if (it.dormant) it.dormant = false;
@@ -684,14 +860,13 @@
       }
       pend = null;
     } else pend = null;
-    var r = act === "test-max" ? testMax(p, it) : act === "awaken" ? awaken(p, it) : act === "sup-down" ? suppress(p, it, held(it) - 1) : act === "sup-up" ? suppress(p, it, held(it) + 1) : act === "sleep" ? sleep(p, it) : null;
+    var r = act === "awaken" ? { ok: false, reason: "Items awaken automatically from Ichor earned by kills." } : act === "test-max" ? testMax(p, it) : act === "sup-down" ? suppress(p, it, held(it) - 1) : act === "sup-up" ? suppress(p, it, held(it) + 1) : act === "sleep" ? sleep(p, it) : null;
     if (r && !r.ok && !r.toast) r.toast = r.reason;
     return r;
   }
 
-  /* v88h: repair items mutated or wiped during a 1H<->2H swap (or an older save). Never lowers a saved value.
-     If awaken.stage was cleared (0 / missing) but Ichor still pays for a higher stage, and the item was not put to sleep,
-     restore the earned stage. Do not auto-awaken an item that already has a saved stage (banked Ichor is spent at the Bench).
+  /* Repair items mutated or wiped during a 1H<->2H swap (or an older save). Never lowers a saved value.
+     Every saved item, whatever its stage, uses the same one-time Ichor migration and automatic awakening.
      If base weapon dmg/aps were wiped below the item base, restore the base. */
   function baseOf(it) {
     var id = it && it.baseId, D = root.ASHBOUND_DATA || {}, list = D.itemBases || [];
@@ -707,22 +882,7 @@
       if ((it.dmgMax || 0) < b.dmg[1]) { it.dmgMax = b.dmg[1]; changed = true; }
     }
     if (b && b.aps && (it.aps || 0) < b.aps) { it.aps = b.aps; changed = true; }
-    var a = it.awaken;
-    if (!a || a.asleep) return changed;
-    var mx = 0;
-    try { mx = rarityMax(it) || 0; } catch (e) { mx = 0; }
-    if (!(mx > 0)) {
-      var t = tierOf(it);
-      mx = (C().maxStageByRarity || {})[t] || 0;
-    }
-    var ichor = a.ichor || 0, st = a.stage || 0, want = st, costs = C().ichorToStage || [];
-    /* only a wiped stage (0 / missing) is restored; a positive saved stage is left alone */
-    if (!st) {
-      for (var s = 1; s <= mx && s < costs.length; s++) {
-        if (ichor >= (costs[s] != null ? costs[s] : Infinity)) want = s; else break;
-      }
-      if (want > 0) { a.stage = want; if (a.starved && ichor > 0) a.starved = false; changed = true; }
-    }
+    if (migrateItem(it)) changed = true;
     return changed;
   }
   function walkRepair(bag) {
@@ -736,12 +896,34 @@
     walkRepair(p.equipment);
     walkRepair(p.inventory);
     walkRepair(p.stash);
+    if (p.stashTabs && Array.isArray(p.stashTabs.tabs)) p.stashTabs.tabs.forEach(function (t) { if (t && t !== p.stash) walkRepair(t); });
     walkRepair(p.cube);
     walkRepair(p.belt);
     if (p.consume) repairSavedItem(p.consume);
     if (p.hireling && p.hireling.equipment) walkRepair(p.hireling.equipment);
     if (p.companions) p.companions.forEach(function (c) { if (c && c.equipment) walkRepair(c.equipment); });
-    if (world && world.loots) world.loots.forEach(function (L) { if (L && L.item) repairSavedItem(L.item); });
+    worldLoots(world, repairSavedItem);
+    if (!on()) return p;
+
+    /* Other saved pockets (overflow, returned items, shared-stash caches). Only run this full walk when a save loads. */
+    var seen = new Set();
+    (function scan(o, depth) {
+      if (!o || typeof o !== "object" || depth > 8 || seen.has(o)) return;
+      seen.add(o);
+      if (!Array.isArray(o) && o.awaken && typeof o.awaken === "object" && (o.uid || o.baseId || o.slot)) { migrateItem(o); return; }
+      for (var k in o) {
+        if (k.charAt(0) === "_") continue;
+        var v = o[k];
+        if (v && typeof v === "object" && !ArrayBuffer.isView(v)) scan(v, depth + 1);
+      }
+    })(p, 0);
+
+    var changes = [];
+    eachOwned(p, function (it) { autoAdvance(p, it, changes); });
+    var extraLists = p.charms && Array.isArray(p.charms.items) ? [p.charms.items] : [];
+    var shards = convertMaterials(p, extraLists);
+    p.awakenMatsConverted = 2;
+    queueNotice(p, changes, shards);
     return p;
   }
 
@@ -754,7 +936,7 @@
       var lv = c.consumeLevel || 0, per = (C().consumeFold || {}).levelsPerStage || 4;
       delete c.dormant; c.consumeMul = 1;
       var a = ensure(c), mx = (C().maxStageByRarity || {})[tierOf(c)] || 0;
-      a.stage = Math.min(mx, Math.floor(lv / per)); a.ichor = a.stage ? need(a.stage) : 0; a.hunger = (C().hunger || {}).max || 100;
+      a.stage = Math.min(mx, Math.floor(lv / per)); a.ichor = a.stage ? need(a.stage) : 0; a.autoCurve = 2; a.hunger = (C().hunger || {}).max || 100;
       var slot = c.slot; p.equipment = p.equipment || {};
       if (slot && p.equipment[slot] == null && (C().slots || []).indexOf(slot) >= 0) p.equipment[slot] = c;
       else { p.consumeReturned = p.consumeReturned || []; p.consumeReturned.push(c); }
@@ -807,7 +989,20 @@
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
   if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { wrapArt(); wrapCanvas(); });
-  root.ABAwaken = { rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
+  root.ABAwaken = {
+    isRetiredMat: function (id) { return on() && retired(id); },
+    sharedMaterialValue: function (sh) {
+      if (!on() || !sh || !Array.isArray(sh.items)) return 0;
+      var n = 0; sh.items.forEach(function (it) { if (it && retired(it.matId)) { var q = it.amount == null ? 1 : Number(it.amount) || 0; if (q > 0) n += q * C().retiredMats[it.matId]; } }); return n;
+    },
+    sharedMaterialPay: function (p, n) { var w = wallet(p); w.ichor_shard = (w.ichor_shard || 0) + n; p.awakenMatsConverted = 2; queueNotice(p, [], n); var s = S(); if (s && s.player === p) s.pendingSave = true; },
+    syncPlayer: syncPlayer, migrateItem: migrateItem, rescaleIchor: rescaleIchor,
+    migrateShared: function (sh) {
+      if (!sh || !on()) return sh;
+      (sh.items || []).forEach(migrateItem);
+      (sh.tabs || []).forEach(function (t) { (t && t.items || []).forEach(migrateItem); });
+      return sh;
+    }, rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
     canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, cardFold: cardFold, mimicNow: mimicNow, mimicVariant: mimicVariant, mimicStats: mimicStats, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, mimicFight: mimicFight, mimicFired: function () { return mimicFired; }, mimicNow: mimicNow, mimicTimer: function () { return mimicT; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };

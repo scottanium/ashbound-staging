@@ -118,8 +118,11 @@
     if (t.hasAttribute("data-forge-test") && root.ABForgeUI && ABForgeUI.test) { var tr = null; try { tr = ABForgeUI.test(t.getAttribute("data-forge-test")); } catch (e) { tr = { ok: false, toast: e.message, kind: "bad" }; } toast(tr); render(); return; }
     var tb = t.getAttribute("data-bench-tab"); if (tb) { leave(); st.tab = tb; render(); return; }
     var act = t.getAttribute("data-bench-act"); if (!act || t.disabled) return;
+    /* r401: a tap on the Keep label (not its checkbox) must not open the item card; the label's own checkbox click does the lock. */
+    if (act === "salv-inspect" && ev.target.closest && ev.target.closest(".salv-lock")) return;
     var tab = tabs.find(function (x) { return x.id === st.tab; });
     var r = null; try { r = tab && tab.onAct ? tab.onAct(act, t, S(), st) : null; } catch (e) { r = { ok: false, toast: e.message, kind: "bad" }; }
+    if (r && r.noRender) return; /* r401: inspecting a salvage item leaves the list untouched */
     toast(r); render();
   }
   /* v87 TTPC-94: the bench/forge screen opens from a card or panel only at the town forge (data/forge.json access) */

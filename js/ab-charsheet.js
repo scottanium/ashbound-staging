@@ -320,7 +320,7 @@
           mo = ((data().monsters) || []).find(function (x) { return x.id === m; });
           if (!mo) return;
           name = mo.name;
-          var hv = api.hitChance ? api.hitChance(mo.attack, t.defense) : 0;
+          var hv = api.hitChance ? api.hitChance(typeof window.abEarlySheetAR==="function"?window.abEarlySheetAR(mo):mo.attack, t.defense) : 0;
           txt = Math.round(100 * hv) + "%";
           /* v93y TTPC-71: same line shows the real Dodge (miss) chance = 100% - chance to be hit; Dodge cap from data/combat.json hitCurve.floor */
           var hc = ((data().combat || {}).hitCurve) || {}, dcap = Math.round(100 * (1 - (hc.floor == null ? 0.2 : +hc.floor))), dv = Math.round(100 * (1 - hv));

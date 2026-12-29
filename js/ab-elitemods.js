@@ -107,7 +107,13 @@
   function modDamage(st, w, m, id) {
     var D = md(id).dmg || {}, avg = ((m.dmgMin || 0) + (m.dmgMax || 0)) / 2;
     var v = Math.max((D.base || 0) + (D.perMlvl || 0) * (m.mlvl || 1), (D.ofEliteHit || 0) * avg); /* elite dmgMin/Max already carry difficulty + rift damage multipliers */
-    var cap = ((cfg().damage || {})[id === "ember_trail" ? "trailCapLifeFrac" : "capLifeFrac"]) || (id === "ember_trail" ? 0.03 : 0.12);
+    var dm = cfg().damage || {}, inRift = !!(w && (w.kind === "rift" || w.riftRun));
+    var cap;
+    if (inRift) {
+      cap = id === "ember_trail" ? (dm.riftTrailCapLifeFrac || 0.45) : id === "cinder_orbit" ? (dm.riftOrbitCapLifeFrac || 1.1) : (dm.riftCapLifeFrac || 1.8);
+    } else {
+      cap = dm[id === "ember_trail" ? "trailCapLifeFrac" : "capLifeFrac"] || (id === "ember_trail" ? 0.03 : 0.12);
+    }
     var life = (st.sheet && st.sheet.life) || (st.player && st.player.maxHp) || 100;
     return Math.max(1, Math.min(v, life * cap));
   }
@@ -176,9 +182,9 @@
           var s = E.step; E.step = null; E.stepT = A.period || 7.5;
           var idx = SIGILS.indexOf(s.sig); if (idx >= 0) SIGILS.splice(idx, 1);
           if (!g && !blocked(w, s.x, s.y, m.radius || 0.35)) {
-            pushFx({ kind: "blink", x: m.x, y: m.y, t: 0.4, max: 0.4 });
-            m.x = s.x; m.y = s.y; m.path = null; m.facing = Math.atan2(p.y - m.y, p.x - m.x); m.state = "chase";
-            pushFx({ kind: "blink", x: m.x, y: m.y, t: 0.4, max: 0.4 }); stats.ashSteps++;
+            pushFx({ kind: "blink", x: m.x, y: m.y, t: 0.4, max: 0.4, body: m });
+            if (root.ABMonGuard) ABMonGuard.teleport(w, m, s.x, s.y); else { m.x = s.x; m.y = s.y; } m.path = null; m.facing = Math.atan2(p.y - m.y, p.x - m.x); m.state = "chase";
+            pushFx({ kind: "blink", x: m.x, y: m.y, t: 0.4, max: 0.4, body: m }); stats.ashSteps++;
           } else stats.ashStepBlocked++;
         }
       } else if (!g) {
@@ -417,7 +423,7 @@
       }
       for (i = 0; i < FX.length; i++) {
         var F = FX[i], u = F.t / F.max;
-        if (F.kind === "blink") { var BP = g(F.x, F.y); e.globalAlpha = a0 * 0.8 * u; e.strokeStyle = "#e0804a"; e.lineWidth = 2.5; e.beginPath(); e.ellipse(BP.x, BP.y - s * 0.4, s * (0.3 + 0.5 * (1 - u)), s * (0.6 + 0.5 * (1 - u)), 0, 0, TAU); e.stroke(); }
+        if (F.kind === "blink") { var BP = g(F.x, F.y); if (F.body && root.abEnemyLift) BP = { x: BP.x, y: BP.y - root.abEnemyLift(F.body, s) }; e.globalAlpha = a0 * 0.8 * u; e.strokeStyle = "#e0804a"; e.lineWidth = 2.5; e.beginPath(); e.ellipse(BP.x, BP.y - s * 0.4, s * (0.3 + 0.5 * (1 - u)), s * (0.6 + 0.5 * (1 - u)), 0, 0, TAU); e.stroke(); }
         else if (F.kind === "orbitHit") { var HP = g(F.x, F.y); e.globalAlpha = a0 * u; e.fillStyle = "#ffd27a"; e.beginPath(); e.arc(HP.x, HP.y - s * 0.45, s * 0.3 * (1.4 - u), 0, TAU); e.fill(); }
       }
       e.globalAlpha = a0;

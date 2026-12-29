@@ -219,6 +219,17 @@
     return true;
   }
   function reachableFix(w) {
+    if (window.ABMonGuard) {
+      if (!(window.ASHBOUND && ASHBOUND.colBlocked) || !w || S().world !== w) return 0;
+      var dummies = w.monsters || [];
+      // Preserve the existing zone-load correction for training dummies and other exempt entities.
+      if (w.kind !== "town" && !dummies.some(function (m) { return m && !m.dead && (m.dummy || m.friendly || m.hireling); })) return window.ABMonGuard.load(w);
+      return window.ABMonGuard.load(w) + reachableFixLegacyExempt(w);
+    }
+    return reachableFixOriginal(w);
+  }
+  function reachableFixLegacyExempt(w) { return reachableFixOriginal(w, true); }
+  function reachableFixOriginal(w, onlyExempt) {
     var ms = w && w.monsters; if (!ms || !ms.length || !w.spawn) return 0;
     if (!(window.ASHBOUND && ASHBOUND.colBlocked) || S().world !== w) return 0;
     var W = w.w, Hh = w.h, ok = new Uint8Array(W * Hh), seen = new Uint8Array(W * Hh);
@@ -243,6 +254,7 @@
     var moved = 0;
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i]; if (!m) continue;
+      if (onlyExempt && !(m.dummy || m.friendly || m.hireling)) continue;
       var mx = Math.floor(m.x), my = Math.floor(m.y);
       var mrad = Math.max(0.34, m.radius || 0.34);
       var good = mx >= 0 && my >= 0 && mx < W && my < Hh && seen[my * W + mx] && !pBlocked(w, m.x, m.y, mrad);
@@ -353,8 +365,13 @@
     m[id] = true; if (!quiet) { A.toast(T("wpFound", { zone: zname(id) }), "good"); A.sfx("shrine"); }
     A.save(); A.refresh(); return true;
   }
+  var rxLastPlayer = null, rxLastWorld = null, rxLastMode = null;
   function tick(dt) {
-    var st = S(); if (!A || !st || st.mode !== "play" || !st.world || !st.player) return;
+    var st = S();
+    if (st && window.ABRiftExit && ABRiftExit.worldEntered && (st.player !== rxLastPlayer || st.world !== rxLastWorld || st.mode !== rxLastMode)) {
+      rxLastPlayer = st.player; rxLastWorld = st.world; rxLastMode = st.mode;
+      ABRiftExit.worldEntered();
+    } if (!A || !st || st.mode !== "play" || !st.world || !st.player) return;
     portalTick();
     try { if (pendingReach && S().world === pendingReach) { var pw = pendingReach; pendingReach = null; reachableFix(pw); } } catch (eP) {}
     try { if (!arriveArmed && S().world === arriveWorld && S().player) { arriveDt += Math.min(dt || 0.016, 0.05); if (doorDist(S().world, S().player.x, S().player.y) > 2.3) arriveLeft = true; if (arriveDt >= ARRIVE_GRACE_S && arriveLeft) arriveArmed = true; } } catch (eT) {}
@@ -392,7 +409,7 @@
       zs.forEach(function (z) {
         var h = z.id === here;
         out.push('<button class="btn le-btn abz-wp' + (h ? " primary is-here" : "") + '" data-act="travel" data-zone="' + E(z.id) + '"' + (h ? " disabled" : "") + '>' +
-          '<span class="abz-ico' + (z.kind === "town" ? " town" : "") + '"></span><span class="abz-name">' + E(z.name) + '</span>' +
+          '<span class="abz-ico' + (z.kind === "town" ? " town" : "") + '"></span><span class="abz-name">' + E(z.name) + (window.ABOverlevelXp && ABOverlevelXp.waypoint(pl,z) ? '<small class="abz-xp" style="display:block;font-size:11px;opacity:.8">' + E(ABOverlevelXp.waypoint(pl,z).replace(/^\s*\xB7\s*/, '')) + '</small>' : '') + '</span>' +
           '<span class="abz-tag">' + E(h ? T("wpHere") : T("wpGo")) + '</span></button>');
       });
       out.push('</div>');
@@ -615,7 +632,7 @@
     }
     if (!d.to) return false;
     // v84u: an unpicked item within reach holds the door once (data/pickup.json door)
-    if (window.ABPickup && ABPickup.guardDoor()) return true;
+    if (!(d.rift && window.ABRiftExit && ABRiftExit.replacesDoorGuard && ABRiftExit.replacesDoorGuard()) && window.ABPickup && ABPickup.guardDoor()) return true;
     A.closePanel();
     return go(d.to, d.side === "back" ? "back" : "fwd");
   }
@@ -644,6 +661,11 @@
       ".abz-wp{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;text-align:left;justify-content:flex-start}",
       ".abz-wp .abz-name{flex:1 1 auto;font-size:13px;line-height:1.15}",
       ".abz-wp .abz-tag{font-size:10.5px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}",
+      ".abz-wp-panel .abz-wp:has(.abz-xp){height:auto;min-height:44px;padding-top:5px;padding-bottom:5px;gap:5px;overflow:visible}",
+      ".abz-wp-panel .abz-wp:has(.abz-xp) .abz-name{min-width:0;white-space:normal;overflow:visible}",
+      ".abz-wp-panel .abz-wp:not(.is-here):has(.abz-xp) .abz-tag{display:none}",
+      ".abz-wp-panel .abz-xp{text-transform:none;letter-spacing:0;white-space:normal;line-height:1.15;font-family:var(--ua-body,inherit)}",
+      ".abz-wp-panel .abz-wp-grid:has(.abz-xp){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}",
       ".abz-wp.is-here{opacity:.85}",
       ".abz-ico{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#e8fbff 0 18%,#7fd3ff 30%,rgba(60,140,220,.55) 52%,rgba(30,60,120,0) 70%);box-shadow:0 0 0 2px #6d5a44,0 0 8px rgba(120,200,255,.6)}",
       ".abz-ico.town{background:radial-gradient(circle at 50% 50%,#fff3d6 0 18%,#ffc86a 32%,rgba(230,130,40,.55) 54%,rgba(120,50,10,0) 72%);box-shadow:0 0 0 2px #6d5a44,0 0 8px rgba(255,190,100,.6)}"
@@ -703,7 +725,7 @@
   root.ABZones = {
     attach: attach, onWorld: onWorld, interact: interact, label: label,
     prevOf: prevOf, nextOf: nextOf, text: T, cfg: cfg,
-    tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, decorate: decorate, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, discover: discover, found: found, isWpZone: isWpZone,
+    tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, decorate: decorate, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, isZone: function (id) { return !!zone(id); }, discover: discover, found: found, isWpZone: isWpZone,
     grantGrounds: grantGrounds, kitOn: kitOn, riftStoneAllowed: riftStoneAllowed, syncZoneList: syncZoneList, groundsId: groundsId,
     rememberOrigin: rememberOrigin, riftReturn: riftReturn, riftReturnName: function (fb) { return zname(riftReturn(fb)); },
     drawGroundsGrid: drawGroundsGrid, gridStats: gridStats,

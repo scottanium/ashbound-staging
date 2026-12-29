@@ -4,7 +4,7 @@
   "use strict";
   const T = root.ABTree; if (!T || !T.kit) return;
   const X = T.tools, CLS = "salt_reaver";
-  let wakeHits = 0, wakeUntil = 0, rhythm = 0, lastHit = -99, lastFight = -99, tideDealt = 0, tideOn = false, wrapped = false;
+  let wakeHits = 0, wakeUntil = 0, rhythm = 0, lastHit = -99, lastFight = -99, tideDealt = 0, tideOn = false, wrapped = false, brineLog = [];
   const H = () => X.hooks();
   const P = (id) => (X.skillDef(id) || { params: {} }).params;
   const mine = (e) => !!(e && e.player && e.player.classId === CLS && T.active(e.player));
@@ -17,15 +17,33 @@
     const orig = root.ABSustain.applyLife;
     root.ABSustain.applyLife = function (state, amount, opts) {
       const got = orig.apply(this, arguments);
-      try { if (mine(state)) overflow(state, (Number(amount) || 0) - (got || 0)); } catch (err) { console.warn("brine", err); }
+      try {
+        if (mine(state)) {
+          const allowed = root.ABSustain.lastAllowed ? root.ABSustain.lastAllowed() : (Number(amount) || 0);
+          overflow(state, allowed - (got || 0));
+        }
+      } catch (err) { console.warn("brine", err); }
       return got;
     };
   }
   function overflow(e, extra) {
     const p = e.player, sh = e.sheet;
     if (!(extra > 0) || X.rankOf(e, "brine_surplus") <= 0 || !sh || p.hp < sh.life - 0.01) return;
-    if (root.ABSustain.fightingBoss && root.ABSustain.fightingBoss(e)) extra *= 0.5;
-    const cap = sh.life * (P("brine_surplus").capPctLife || 30) / 100;
+    const pr = P("brine_surplus") || {};
+    const ratePct = pr.gainPctPerSec != null ? +pr.gainPctPerSec : 8;
+    if (ratePct > 0) {
+      const now = X.now();
+      if (brineLog.length && now < brineLog[brineLog.length - 1].t) brineLog = [];
+      let used = 0, i = 0;
+      while (i < brineLog.length && brineLog[i].t < now - 1) i++;
+      if (i) brineLog = brineLog.slice(i);
+      for (let j = 0; j < brineLog.length; j++) used += brineLog[j].a;
+      const room = Math.max(0, sh.life * ratePct / 100 - used);
+      extra = Math.min(extra, room);
+      if (!(extra > 0)) return;
+      brineLog.push({ t: now, a: extra });
+    }
+    const cap = sh.life * (pr.capPctLife || 30) / 100;
     let b = X.getBuff(p, "brine_shield");
     if (!b) b = X.addBuff(p, { id: "brine_shield", name: (X.skillDef("brine_surplus") || {}).name || "Brine Shell", remaining: 1e9, absorb: 0, absorbMax: cap, mods: {} });
     b.absorbMax = cap; b.absorb = Math.min(cap, (b.absorb || 0) + extra);
@@ -118,9 +136,16 @@
     T.stormCasts = (T.stormCasts || 0) + 1;
     H().recalc();
   }
+  function stormDashMul(e) {
+    if (!e || !e.player || !X.hasBuff(e.player, "salt_storm")) return 1;
+    const lp = +P("salt_storm").dashDmgLessPct || 0;
+    return lp > 0 ? Math.max(0, 1 - lp / 100) : 1;
+  }
   function landingCut(e) {
     const cut = X.skillDef("salt_cut"), r = X.rankOf(e, "salt_cut"); if (!cut || r <= 0) return;
     const { mul, area } = X.skillMul(e.player, "salt_cut");
+    /* The landing cut runs inside the triggering dash's skill context; preDamage applies The Unstill's
+       dash reduction once to every attack hit in that context. Keep only the normal tree scaling here. */
     const d2 = X.scaled(cut, mul, area, { arc: Math.PI * 2 });
     X.withMul(mul, () => H().melee(e, d2, r));
     T.stormCuts = (T.stormCuts || 0) + 1;
@@ -185,6 +210,13 @@
     preDamage(e, target, a) {
       if (a.kind !== "attack") return;
       if (wakeHits > 0 && X.now() <= wakeUntil && X.rankOf(e, "wake_edge") > 0) { wakeHits--; a.forceCrit = true; T.wakeCrits = (T.wakeCrits || 0) + 1; }
+      const sdm = stormDashMul(e);
+      if (sdm < 1) {
+        const curDef = T.curSkill && X.skillDef(T.curSkill);
+        if (curDef && curDef.behavior === "dash") {
+          for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= sdm;
+        }
+      }
       const pt = X.rankOf(e, "perfect_tempo");
       if (pt > 0 && e.sheet) {
         const st = applyPaceSheet(e.sheet);
@@ -229,6 +261,9 @@
         if (T._stormT <= 0) { T._stormT = 0.4; H().particles(e, p.x, p.y, "#e8f2f6", 3, "phys"); }
       }
     },
-    clear() { wakeHits = 0; rhythm = 0; T.rhythm = 0; tideOn = false; tideDealt = 0; }
+    /* r383b: Salt Spray lands after its cast, so its landing strike must see Afterblow as it was before the cast (a dash hit lands during the cast, before Afterblow arms). */
+    wakeState() { return [wakeHits, wakeUntil]; },
+    setWakeState(v) { if (v) { wakeHits = v[0]; wakeUntil = v[1]; } },
+    clear() { wakeHits = 0; rhythm = 0; T.rhythm = 0; tideOn = false; tideDealt = 0; brineLog = []; }
   });
 })(typeof window !== "undefined" ? window : self);

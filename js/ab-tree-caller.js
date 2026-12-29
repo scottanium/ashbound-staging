@@ -331,12 +331,14 @@
   }
 
   function blackIce(e, d2, rank) {
-    const pr = d2.params, aim = X.aimPoint(e, pr.range || 7), rad = Array.isArray(pr.radius) ? pr.radius[0] : pr.radius || 1.8;
+    const pr = d2.params, tgt = X.pickTarget(e, pr.range || 7), aim = tgt ? { x: tgt.x, y: tgt.y, target: tgt } : X.aimPoint(e, pr.range || 7), rad = Array.isArray(pr.radius) ? pr.radius[0] : pr.radius || 1.8;
+    if (tgt) e.player.facing = Math.atan2(aim.y - e.player.y, aim.x - e.player.x);
     let sum = 0, n = 0;
     for (const m of X.near(e, aim.x, aim.y, rad)) { const c = H().cold(e, pr.cold, rank); sum += c; n++; X.hit(e, m, "cold", c, "black_ice", { canCrit: true }); }
     const avg = n ? sum / n : H().cold(e, pr.cold, rank);
     X.pool({ x: aim.x, y: aim.y, r: rad, t: pr.poolSeconds || 5, every: pr.poolTick || 0.5, tick: pr.poolTick || 0.5, dmg: avg * (pr.poolPct || 22) / 100, el: "cold", slow: pr.chill || 1, color: "#7fb8d6", spark: "#d7f4ff", kind: "cold", tag: "black_ice" });
     e.effects.push({ type: "ring", x: aim.x, y: aim.y, radius: rad, t: 0.4, max: 0.4, color: "#9fd4ea" });
+    if (root.ABSkillFx && root.ABSkillFx.spawnTargetedFx) root.ABSkillFx.spawnTargetedFx(e, "black_ice", aim.x, aim.y, rad);
     H().particles(e, aim.x, aim.y, "#d7f4ff", 12, "cold");
     T.blackIceCasts = (T.blackIceCasts || 0) + 1;
   }

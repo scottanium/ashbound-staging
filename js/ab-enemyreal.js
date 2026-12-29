@@ -170,7 +170,7 @@
     var sp0 = spec(id), up = sp0 && sp0.boss && sc > 1 ? sc : 0;
     if (up) {
       var F0 = composite(id + "#1x", m, anim, rec, dir, fr, rank, 1);
-      return F0 && { c: F0.c, cx: F0.cx, cy: F0.cy, k: up };
+      return F0 && { c: F0.c, cx: F0.cx, cy: F0.cy, k: up, lift: F0.lift };
     }
     var key = id + "|" + anim + "|" + dir + "|" + fr + "|" + (rank || "") + "|" + Math.round(sc * 200);
     var hit = comps.get(key);
@@ -216,7 +216,21 @@
     lg.globalCompositeOperation = "lighter";
     lg.drawImage(rim, 0, 0);
     g.drawImage(lit, pad, pad);
-    var F = { c: c, cx: R[4] * sc + pad, cy: R[5] * sc + pad };
+    /* r371: grounded enemy atlases record their origin near the middle of the body.
+       Align the lower body with the ground shadow and champion ring. One offset per type
+       keeps every animation and blending frame together; flyers already above ground stay as baked. */
+    if (m.groundLift === undefined) {
+      var idle = m.anims && m.anims.idle, gaps = [], ratios = [];
+      if (idle && idle.rects) for (var ii = 0; ii < idle.rects.length; ii++) {
+        var ir = idle.rects[ii];
+        if (ir && ir[2] && ir[3]) { gaps.push((ir[3] - ir[5]) / ir[3]); ratios.push(ir[3]); }
+      }
+      gaps.sort(function (a, b) { return a - b; });
+      ratios.sort(function (a, b) { return a - b; });
+      var mid = Math.floor(gaps.length / 2);
+      m.groundLift = gaps.length && gaps[mid] > .2 ? Math.max(0, (gaps[mid] - .08) * ratios[mid]) : 0;
+    }
+    var F = { c: c, cx: R[4] * sc + pad, cy: (R[5] + m.groundLift) * sc + pad, lift: m.groundLift * sc };
     var bytes = c.width * c.height * 4;
     comps.set(key, { F: F, bytes: bytes, url: url }); compBytes += bytes;
     var cap = MB(cfg("compositeMB", 8));
@@ -312,6 +326,36 @@
   };
   setInterval(function () { try { if (enabled() && root) scan(); } catch (e) {} }, 600);
   w.abEnemyOn = enabled;
+  /* r371: all body attachments use the same lift as the sprite that was actually drawn. */
+  var drawnLift = new WeakMap();
+  w.abEnemyLiftSet = function (ent, F, px) {
+    if (!ent) return;
+    var v = F && F.lift && px > 0 ? F.lift * (F.k || 1) / ((typeof ab3BakeDpr === "function") ? ab3BakeDpr() : 2) / px : 0;
+    if (v || drawnLift.has(ent)) drawnLift.set(ent, v);
+  };
+  w.abEnemyLift = function (ent, px) {
+    if (!ent || !ent.defId || ent.colossal) return 0;
+    if (drawnLift.has(ent)) return drawnLift.get(ent) * (px || 0);
+    if (!enabled()) return 0;
+    var st = w.ASHBOUND && w.ASHBOUND.state;
+    if (st && ent === st.player) return 0;
+    if (ent.colossal) return 0;
+    if (ent.boss && w.ABBossArt && ABBossArt.bosses[ent.defId] && !ent.riftSig && !ent.dead && !drawnLift.has(ent)) return 0;
+    if (drawnLift.has(ent)) return drawnLift.get(ent) * (px || 0);
+    if ((ent.hireling || ent.defId === "quill") && w.ABMercArt && ABMercArt.ready()) return 0;
+    if (ent.friendly && !ent.hireling && w.ABSummonFx && ABSummonFx.isSummon && ABSummonFx.isSummon(ent)) return 0;
+    var sp = spec(ent.defId), m = mans.get(ent.defId);
+    if (!sp || !m || !m.groundLift) return 0;
+    var i = ent.boss ? ent.riftSig ? 2.45 : ent.defId === "mael" ? 2.35 : 2.15 : ent.mini ? 1.65 : ent._abColossus ? 2.15 : ent.hireling ? 1.2 : 1;
+    return m.groundLift * cfg("tilesPerMeter", 0.82) * (sp.scale || 1) / (m.ppm || 60) * (px || 0) * i;
+  };
+  w.abEnemyLifted = function (g, ent, px, draw) {
+    var l = w.abEnemyLift(ent, px);
+    if (!l) return draw();
+    g.save();
+    try { g.translate(0, -l); return draw(); }
+    finally { g.restore(); }
+  };
   w.abEnemyFrame = frame;
   w.abEnemyPending = function () { return pend; };
   w.abEnemyHasData = function (id) { return !!spec(id); };

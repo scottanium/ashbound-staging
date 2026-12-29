@@ -147,7 +147,102 @@
     const esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     return '<div class="small muted le-ashenof" data-ashen-of="' + esc(n) + '">' + esc(txt) + "</div>";
   }
+  /* r379 N-MaelGuaranteedUnique (Scott Dec 28 2026, t2357u). Config: data/power.json drops.maelGuaranteedUnique. */
+  function maelCfg() { return ((((root.ASHBOUND_DATA || {}).power || {}).drops || {}).maelGuaranteedUnique) || null; }
+  function isMaelReward(m, st) {
+    var c = maelCfg();
+    if (!c || !m || m.rank !== "boss" || !st || !st.player || !st.player.progress) return false;
+    var diff = st.player.progress.difficulty;
+    var dm = ((((root.ASHBOUND_DATA.power || {}).drops || {}).difficulty || {})[diff]) || {};
+    if (diff !== c.difficulty || diff !== "whiteash" || dm.maelGuaranteedMythical === false) return false;
+    var ids = c.bossIds || [];
+    return ids.indexOf(m.defId) >= 0 || (!m.defId && ids.indexOf(m.bossId) >= 0);
+  }
+  function maelPool(st, lvl) {
+    var c = maelCfg(), out = { classSpecific: [], general: [] };
+    /* r391 N-RegularMythicalReward (Scott t2382u, Dec 28): Mael's White Ash guarantee is a regular (non-Ashen) Mythical
+       unique from the same per-class reward pool as the Rift guardian, minus rift-only uniques. */
+    var rc = (((root.ASHBOUND_DATA || {}).lootPick || {}).mythicalReward) || null;
+    if (c && c.regularMythical !== false && rc && rc.enabled !== false && root.ABLootPick && ABLootPick.mythicalRewardPool) {
+      var cls0 = st && st.player && st.player.classId;
+      out.classSpecific = ABLootPick.mythicalRewardPool(cls0, false);
+      return out;
+    }
+    var p = st && st.player;
+    if (!c || !p) return out;
+    var cls = p.classId, pool = (c.pools || {})[cls];
+    if (!pool) return out;
+    var defs = {}, bases = {};
+    ((root.ASHBOUND_DATA || {}).uniques || []).forEach(function (u) { if (u) defs[u.id] = u; });
+    ((root.ASHBOUND_DATA || {}).itemBases || []).forEach(function (b) { if (b) bases[b.id] = b; });
+    var seen = {};
+    ["classSpecific", "general"].forEach(function (group) {
+      (pool[group] || []).forEach(function (id) {
+        var u = defs[id];
+        if (!u || seen[id] || !bases[u.baseId]) return;
+        var orig = u.ashenOf && defs[u.ashenOf];
+        if (!isAshen(u) || u.tier !== c.tier || u.disabled || u.noDrop) return;
+        if (u.classWeapon || u.riftOnly || (orig && (orig.classWeapon || orig.riftOnly))) return;
+        if (root.ABTtpc && root.ABTtpc.poolBlock && root.ABTtpc.poolBlock(u)) return;
+        if (u.classId && u.classId !== cls) return;
+        if (Array.isArray(u.classes) && u.classes.length && u.classes.indexOf(cls) < 0) return;
+        var b = bases[u.baseId];
+        if (b.classId && b.classId !== cls) return;
+        if ((u.qlvl || 0) > lvl) return;
+        seen[id] = true;
+        out[group].push(u);
+      });
+    });
+    return out;
+  }
+  function maelUnique(m, rng, make) {
+    var st = root.ASHBOUND && root.ASHBOUND.state, c = maelCfg();
+    if (!isMaelReward(m, st)) return null;
+    rng = rng || Math.random;
+    var lvl = Math.max(c.minLevel, m.mlvl || c.defaultLevel);
+    var pool = maelPool(st, lvl), p = st.player;
+    var first = rng() < c.classSpecificChance ? "classSpecific" : "general";
+    var list = pool[first].length ? pool[first] : pool[first === "general" ? "classSpecific" : "general"];
+    if (!list.length) return null;
+    var regular = !!(c.regularMythical !== false && ((((root.ASHBOUND_DATA || {}).lootPick || {}).mythicalReward) || {}).enabled !== false && root.ABLootPick && ABLootPick.pickMythicalReward);
+    var pick;
+    if (regular) {
+      /* same strong duplicate protection as the Rift reward */
+      pick = ABLootPick.pickMythicalReward(p.classId, false, rng, p) || list[Math.floor(rng() * list.length)];
+    } else {
+    var found = p.uniquesFound || {}, total = 0;
+    var weights = list.map(function (u) { var w = found[u.id] ? c.dupeWeight : 1; total += w; return w; });
+    var r = rng() * total, pick = list[list.length - 1];
+    for (var i = 0; i < list.length; i++) { r -= weights[i]; if (r < 0) { pick = list[i]; break; } }
+    }
+    var it = make(pick.id, lvl);
+    if (regular && it && it.tier !== "mythical" && !it.ashen && root.ABForge && ABForge.famApplyRank) {
+      try { ABForge.famApplyRank(it, "mythical", null, rng, { drop: true, rewardFill: true }); it.rewardMythical = true; } catch (x) {}
+    }
+    if (!it) return null;
+    if (root.ABLootPick && root.ABLootPick.on() && root.ABLootPick.noteFound) root.ABLootPick.noteFound(pick, p);
+    it.forClass = p.classId || null;
+    it.maelGuaranteed = true;
+    return it;
+  }
+  function keepMaelReward(it) {
+    var c = maelCfg();
+    return !!(c && c.preserveGuaranteed && it && it.maelGuaranteed && it.uniqueId);
+  }
+
+  /* r385: only the guaranteed White Ash Rift reward (and Mael's reward) survives Ashen thinning. */
+  function keepGuaranteedReward(it) {
+    if (keepMaelReward(it)) return true;
+    var c = (((root.ASHBOUND_DATA || {}).lootPick || {}).riftGuaranteed) || null;
+    return !!(c && c.preserveGuaranteed !== false && it && it.riftGuaranteedMythical && it.uniqueId);
+  }
+
   root.ABAshen = {
+    keepGuaranteedReward: keepGuaranteedReward,
+    isMaelReward: isMaelReward,
+    maelPool: maelPool,
+    maelUnique: maelUnique,
+    keepMaelReward: keepMaelReward,
     originName: originName,
     originLine: originLine,
     merge: merge,

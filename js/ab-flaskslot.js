@@ -50,7 +50,7 @@
     var P = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.potion) || {};
     if (cd.life > 0) return { ok: false, reason: "cooldown", left: cd.life, toast: fill((P.text || {}).notReady || "Potion ready in {s} s.", { s: Math.ceil(cd.life) }) };
     var full = player.hp >= sheet.life;
-    if (full && P.drinkAtFullLife === false) {
+    if (full && P.drinkAtFullLife === false && !(root.ABRework && ABRework.canDrinkAtFullLife(player))) {
       var useful = (def.effect === "focus" && player.mana < sheet.mana) || (def.effect === "ward") || (def.effect === "dr") ||
         (def.effect === "fleet" && (debuffed(player) || true));
       if (!useful || t.useAtFull === false) return { ok: false, reason: "full", toast: (P.text || {}).fullLife || "Life is already full." };

@@ -749,6 +749,7 @@
       used[pick.def.group || pick.def.id] = 1;
       row = { id: pick.def.id, name: pick.def.name, mods: JSON.parse(JSON.stringify(pick.def.mods || {})), prefix: pick.prefix, level: pick.def.level || 1, group: pick.def.group, tier: pick.def.tier || 1 };
       applyHighRoll(row);
+      if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(item, row);
       keep.push(row);
     }
     item.affixes = keep;

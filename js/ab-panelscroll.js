@@ -63,7 +63,16 @@
     if (rid === "lootfilter") return "lootfilter";
     if (rid === "dummy") return "dummy";
     if (!u) return rid + "|";
-    return String(u.panel || "") + "|" + (u.panel === "gear" || u.panel === "journal" || u.panel === "vendor" || !u.panel ? String(u.tab || "") : "") + "|" + (u.leFilter ? "lf" : "");
+    var tb = String(u.tab || "");
+    /* r401: the vendor opens with ui.tab left over from the gear panel ("gear"); its Stall tab is shown for any tab except
+       pack / gamble, and tapping Stall sets ui.tab = "shop". Key all of those as "shop" so that tap is not treated as a new view. */
+    if (u.panel === "vendor" && tb !== "pack" && tb !== "gamble") tb = "shop";
+    /* r401: same stale-tab case in the Journal: it shows Quests for any tab except codex / map (opening it from the gear
+       panel leaves ui.tab = "gear"), and tapping Quests sets ui.tab = "quests". Key those as "quests". */
+    if (u.panel === "journal" && tb !== "codex" && tb !== "map") tb = "quests";
+    /* r401: the gear panel shows the Sheet for any tab other than pack / charms / stash / shared / loadouts; tapping Sheet sets "gear". */
+    if ((u.panel === "gear" || !u.panel) && tb !== "pack" && tb !== "charms" && tb !== "stash" && tb !== "shared" && tb !== "loadouts") tb = "gear";
+    return String(u.panel || "") + "|" + (u.panel === "gear" || u.panel === "journal" || u.panel === "vendor" || !u.panel ? tb : "") + "|" + (u.leFilter ? "lf" : "");
   }
   function selUid() { var A = root.ASHBOUND, u = A && A.state && A.state.ui; return (u && u.selected && u.selected.uid) || ""; }
   function owns(k, m) { return k.indexOf("detail-scroll") < 0 || (m.sel || "") === selUid(); }
@@ -116,11 +125,18 @@
   function putBack(box) {
     var st = store(rootId(box));
     if (!box || isHidden(box) || st.id !== ident(box)) return;
+    applying++;
+    try { putBackNow(box, st); } finally { applying = Math.max(0, applying - 1); }
+  }
+  function putBackNow(box, st) {
     for (var k in st.map) {
       var el = find(box, k), m = st.map[k]; if (!el || !owns(k, m)) continue;
       var max = Math.max(0, el.scrollHeight - el.clientHeight);
-      if (m.top > 2 && max < m.top - 2) continue; /* short page: wait until the list is back */
-      if (Math.abs((el.scrollTop || 0) - m.top) > 2 && max >= m.top - 2) el.scrollTop = m.top;
+      /* r401: a list that got shorter (an item was salvaged near the bottom) can no longer reach the saved place.
+         Stay at its new bottom instead of leaving the rebuilt list at the top. Only an empty / not yet laid out box waits. */
+      if (m.top > 2 && max < m.top - 2 && max <= 2) continue;
+      var want = m.top > max ? max : m.top;
+      if (Math.abs((el.scrollTop || 0) - want) > 2) el.scrollTop = want;
       if (Math.abs((el.scrollLeft || 0) - m.left) > 2) el.scrollLeft = m.left;
     }
   }
@@ -186,6 +202,10 @@
     for (var i = 0; i < attrs.length; i++) {
       if (hit.getAttribute(attrs[i])) parts.push("[" + attrs[i] + '="' + hit.getAttribute(attrs[i]) + '"]');
     }
+    /* r387: all Swap Element buttons share one action; restore focus to the chosen button, not the first one. */
+    var ba = hit.getAttribute("data-bench-act");
+    if (ba === "swapelem" && hit.getAttribute("data-el")) parts.push('[data-el="' + hit.getAttribute("data-el") + '"]');
+    if (ba === "swapline" && hit.getAttribute("data-line")) parts.push('[data-line="' + hit.getAttribute("data-line") + '"]');
     return parts.length ? parts.join("") : null;
   }
 
@@ -268,7 +288,7 @@
     try { return panel.querySelector(key); } catch (err) { return null; }
   }
 
-  function apply(panel, shot) {
+  function apply(panel, shot, later) {
     if (!shot) return;
     if (shot.page) {
       try { root.scrollTo(shot.page.x, shot.page.y); } catch (err) {}
@@ -279,8 +299,12 @@
       var el = find(panel, s.key);
       if (!el) continue;
       var max = Math.max(0, el.scrollHeight - el.clientHeight);
-      if (s.top > 2 && max < s.top - 2) continue;
-      el.scrollTop = s.top;
+      if (s.top > 2 && max < s.top - 2 && max <= 2) continue; /* r401: not laid out yet; a shorter list goes to its bottom */
+      /* v94m (r401 follow-up): on slow frames (WebKit) a delayed pass could land after the player had already scrolled
+         on from the top, and put the list back at the top (Salvage list after changing the mass-salvage selector).
+         A delayed pass never sends a box that now sits away from the top back to the top. */
+      if (later && !(s.top > 1) && (el.scrollTop || 0) > 1) continue;
+      el.scrollTop = s.top > max && max > 2 ? max : s.top;
       el.scrollLeft = s.left;
     }
   }
@@ -348,7 +372,7 @@
     refocus(panel, focus);
     var steps = 0;
     function again() {
-      apply(panel, shot);
+      apply(panel, shot, true);
       refocus(panel, focus);
       steps++;
       if (steps < 3 && root.requestAnimationFrame) root.requestAnimationFrame(again);
@@ -357,7 +381,7 @@
     if (root.requestAnimationFrame) root.requestAnimationFrame(again);
     else applying = Math.max(0, applying - 1);
     if (root.setTimeout) {
-      root.setTimeout(function () { apply(panel, shot); refocus(panel, focus); applying = Math.max(0, applying - 1); }, 40);
+      root.setTimeout(function () { apply(panel, shot, true); refocus(panel, focus); applying = Math.max(0, applying - 1); }, 40);
       applying++;
     }
   }

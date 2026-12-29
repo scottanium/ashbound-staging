@@ -123,7 +123,8 @@
       if (host.awaken.soul) delete host.awaken.soul;
       delete pick[host.uid];
       recalc();
-      return { ok: true, devoured: true, toast: host.name + " devoured its twin! Its unique effect grows stronger (+" + devourPct(host.uniqueId) + "%)." + (back.length ? " (" + back.length + (back.length === 1 ? " socketed gem or rune" : " socketed gems and runes") + " returned)" : "") };
+      var mwd = root.ABRework && ABRework.moveWhileDevour ? ABRework.moveWhileDevour(host) : null;
+      return { ok: true, devoured: true, toast: host.name + " devoured its twin! " + (mwd ? mwd.text : "Its unique effect grows stronger (+" + devourPct(host.uniqueId) + "%).") + (back.length ? " (" + back.length + (back.length === 1 ? " socketed gem or rune" : " socketed gems and runes") + " returned)" : "") };
     }
     host.awaken.soul = so;
     delete pick[host.uid];
@@ -228,6 +229,11 @@
         if (r && r.nums && !r.distinct && !r.runewordSig && !r.capstone && item && !item.soulProxy && devoured(item)) {
           var dm = devourMul(item), o = Object.assign({}, r.nums);
           for (var k in o) if (LEGACY_DEVOUR_KEYS.indexOf(k) >= 0 && typeof o[k] === "number") o[k] = Math.round(o[k] * dm * 10) / 10;
+          /* r369b: an extra-projectile count is floored in combat, so a fractional boost would vanish: round it up */
+          if (typeof o.projectiles === "number" && r.nums && typeof r.nums.projectiles === "number" && o.projectiles > r.nums.projectiles) o.projectiles = Math.ceil(o.projectiles - 1e-9);
+          if (typeof o.jumps === "number" && typeof r.nums.jumps === "number" && o.jumps > r.nums.jumps) o.jumps = Math.ceil(o.jumps - 1e-9);
+          /* r369b: hpPct is an "above X% life" threshold on these (raising it would weaken them): leave it */
+          if (r.type && (r.type.id === "untouched_prey" || r.type.id === "unbroken_kiln") && r.nums && typeof r.nums.hpPct === "number") o.hpPct = r.nums.hpPct;
           o._devour = dm; r = Object.assign({}, r, { nums: o });
         }
       } catch (e) {}
@@ -235,7 +241,7 @@
     };
     E.__soul = true;
   }
-  var LEGACY_DEVOUR_KEYS = ["pct", "lifePct", "maxPct", "wardPct", "leechPct", "damage", "heal", "absorb", "absorbMax", "mana", "manaGain", "amount", "move", "ias", "fcr", "cdCut", "hpPct", "healPct", "manaPct", "splashPct", "pulsePct", "extraDmgPct", "sameTargetPct", "speedPct", "dr", "reducePct", "revengePct", "bankPct", "sharePct", "perStackPct", "breakBonusPct", "servantEchoPct", "playerEchoPct", "skillSpeedPct", "extraApsPct", "maxBonusPct", "crit"];
+  var LEGACY_DEVOUR_KEYS = ["pct", "lifePct", "maxPct", "wardPct", "leechPct", "damage", "heal", "absorb", "absorbMax", "mana", "manaGain", "amount", "move", "ias", "fcr", "cdCut", "hpPct", "healPct", "manaPct", "splashPct", "pulsePct", "extraDmgPct", "sameTargetPct", "speedPct", "dr", "reducePct", "revengePct", "bankPct", "sharePct", "perStackPct", "breakBonusPct", "servantEchoPct", "playerEchoPct", "skillSpeedPct", "extraApsPct", "maxBonusPct", "crit", "duration", "extraDur", "extraDmgPct", "extraApsPct", "projectiles", "skillSpeedPct", "servantEchoPct", "playerEchoPct", "jumpPct", "lingerPct", "bitePct", "windowSec", "jumps", "lingerSec", "elemPenCap", "chillSec"];
   function score(fx) {
     var keys = ((((root.ASHBOUND_DATA || {}).uniqueEffects || {}).duplicates || {}).scoreKeys) || ["pct", "damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"], n = fx && fx.nums || {};
     for (var i = 0; i < keys.length; i++) if (typeof n[keys[i]] === "number") return n[keys[i]] * ((keys[i] === "damage" || keys[i] === "pct") && typeof n.chance === "number" ? n.chance / 100 : 1);
@@ -264,7 +270,8 @@
     var box = document.createElement("div"); box.innerHTML = html;
     if (box.querySelector("[data-devoured]")) return html;
     var live = stage5(item);
-    var line = '<div class="unique-sig dx-devoured" data-devoured="1"><span class="unique-sig-name">Devoured its twin</span> Its unique effect is ' + devourPct(item.uniqueId) + '% stronger: ' + esc(devourText(item)) + "</div>";
+    var mwd = root.ABRework && ABRework.moveWhileDevour ? ABRework.moveWhileDevour(item) : null;
+    var line = mwd ? '<div class="unique-sig dx-devoured" data-devoured="1"><span class="unique-sig-name">Devoured its twin</span> ' + esc(mwd.text) + "</div>" : '<div class="unique-sig dx-devoured" data-devoured="1"><span class="unique-sig-name">Devoured its twin</span> Its unique effect is ' + devourPct(item.uniqueId) + '% stronger: ' + esc(devourText(item)) + "</div>";
     var sig = box.querySelector(".dx-sig") || box.querySelector(".unique-sig:not(.capstone)");
     if (sig) sig.insertAdjacentHTML("afterend", line); else box.insertAdjacentHTML("beforeend", line);
     return box.innerHTML;

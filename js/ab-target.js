@@ -68,7 +68,33 @@
     for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (!ok(m)) continue; var d = dist(p, m); if (d <= lim && d < bd) { bd = d; best = m; } }
     return best;
   }
-  function chooseFoe(s) { return lockedFoe(s) || nearest(s, num(CFG.acquireTiles, 7)); }
+  function chooseFoe(s, def) { return lockedFoe(s) || pickFor(s, def) || nearest(s, num(CFG.acquireTiles, 7)); }
+  /* r383 (Scott Dec 28 t2365u): per-skill pick "strongest" (data/target.json skill.<id>.pick): boss > elite/champion > normal, then highest max life
+     (abPickTarget "highest"), then nearest, among living foes within pickTiles. A drag-locked foe still wins (chooseFoe). */
+  function skillOpt(def) { return (def && CFG.skill && CFG.skill[def.id]) || null; }
+  function tierOf(m) { if (m.boss || m.rank === "boss") return 2; if (m.rank === "elite" || m.rank === "champion" || m.elite) return 1; return 0; }
+  function strongest(s, lim) {
+    var p = s.player, ms = (s.world && s.world.monsters) || [], best = null, bt = -1, bl = -1, bd = 1e9;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i]; if (!ok(m)) continue;
+      var d = dist(p, m); if (d > lim + (m.radius || 0)) continue;
+      var t = tierOf(m), l = num(m.maxHp, num(m.hp, 0));
+      if (t > bt || (t === bt && (l > bl * 1.0001 || (Math.abs(l - bl) <= bl * 0.0001 && d < bd)))) { best = m; bt = t; bl = l; bd = d; }
+    }
+    return best;
+  }
+  function pickFor(s, def) { var o = skillOpt(def); if (!o || o.pick !== "strongest") return null; return strongest(s, num(o.pickTiles, 5)); }
+  function forceAimOf(def) { var o = skillOpt(def); return !!(o && o.forceAim); }
+  /* the foe a forceAim skill committed to on this cast (read by index.html abSkillAim so aim assist cannot swap it) */
+  function aimFoe(s, def) {
+    if (!on() || !forceAimOf(def)) return null;
+    s = s || S(); if (!s || !s.player) return null;
+    var L = lockedFoe(s); if (L) return L;
+    var m = T.aim && T.aim.id === def.id && T.clock - T.aim.t < 0.5 ? find(s, T.aim.uid) : null;
+    if (!ok(m)) m = pickFor(s, def);
+    return ok(m) ? m : null;
+  }
+  function commitAim(s, def, m) { if (m && forceAimOf(def)) { T.aim = { id: def.id, uid: m.uid, t: T.clock }; s.player.targetId = m.uid; s.player.facing = Math.atan2(m.y - s.player.y, m.x - s.player.x); } }
   function facesLock(b) { return (CFG.facesLock || []).indexOf(b) >= 0; }
 
   /* ---------- approach ---------- */
@@ -83,10 +109,13 @@
     if (!on() || T.casting || !def || blocked(e)) return false;
     if (!approachOf(def)) { stats.inPlace++; return false; }
     var R = rangeOf(def, rank); if (!(R > 0)) return false;
-    if (stickMag(e) > deadzone()) return false;                         /* steering yourself: cast where you stand */
-    var m = chooseFoe(e); if (!m) return false;                         /* nobody near: cast in place, as before */
-    var P = { id: id || def.id, uid: m.uid, R: R, ranged: ranged(def), t0: T.clock, best: dist(e.player, m), bestT: T.clock, walking: false, locked: T.lock === m.uid };
-    if (inRange(e, m, P)) { if (P.locked || facesLock(def.behavior)) { e.player.targetId = m.uid; } return false; }
+    var o = skillOpt(def), held = stickMag(e) > deadzone();
+    if (held && !(o && o.ignoreHeldStick)) return false;              /* steering yourself: cast where you stand */
+    var m = chooseFoe(e, def); if (!m) return false;                   /* nobody near: cast in place, as before */
+    var P = { id: id || def.id, uid: m.uid, R: R, ranged: ranged(def), t0: T.clock, best: dist(e.player, m), bestT: T.clock, walking: false, locked: T.lock === m.uid,
+      strong: !!(o && o.pick === "strongest"), force: forceAimOf(def), holdStick: held, stickSeen: held };
+    if (inRange(e, m, P)) { if (P.locked || facesLock(def.behavior)) { e.player.targetId = m.uid; } commitAim(e, def, m); return false; }
+    commitAim(e, def, m);
     if (root.ABAnim && ABAnim.recoverCancel) ABAnim.recoverCancel(e.player, "skill");
     P.walking = true; T.pend = P; stats.approaches++;
     walkTo(e, m); e.player.targetId = m.uid;
@@ -142,19 +171,24 @@
     }
     if (T.lock != null && !T.pend) { var L = lockedFoe(s); if (L && !(p.walkTo && !p.walkTo._auto)) p.targetId = L.uid; }
     var P = T.pend; if (!P) return;
-    if (stick) { stats.stickCancels++; dropPend(s, "stick"); return; }
+    if (P.holdStick) {
+      /* r383: the stick was already held when this skill was pressed (skill opts in with ignoreHeldStick): that hold does not cancel.
+         Once released, the next fresh push cancels like any other skill. */
+      if (!stick) P.holdStick = false;
+    } else if (stick) { stats.stickCancels++; dropPend(s, "stick"); return; }
     if (dodging) { stats.dodgeCancels++; dropPend(s, "dodge"); return; }
     if (P.walk && p.walkTo !== P.walk && !(p.walkTo == null)) { dropPend(s, "replaced"); return; }   /* the player tapped a foe / loot / ground */
     if (T.clock - P.t0 > num(CFG.pendingMaxSec, 3)) { stats.timeouts++; dropPend(s, "timeout"); return; }
     var m = find(s, P.uid);
     if (!alive(m)) {
-      m = chooseFoe(s);
+      m = P.strong ? chooseFoe(s, { id: P.id }) : chooseFoe(s);
       if (!m) { stats.lostTarget++; dropPend(s, "lost"); return; }
       P.uid = m.uid; P.best = dist(p, m); P.bestT = T.clock;
     }
     if (root.ABAnim && ABAnim.rooted && ABAnim.rooted(p)) return;
     if (inRange(s, m, P)) {
       dropPend(s, null); p.targetId = m.uid;
+      if (P.force) { T.aim = { id: P.id, uid: m.uid, t: T.clock }; p.facing = Math.atan2(m.y - p.y, m.x - p.x); }
       if (P.ranged || P.R > 2) p.facing = Math.atan2(m.y - p.y, m.x - p.x);
       stats.approachCasts++; castNow(s, P.id, "approach"); return;
     }
@@ -295,7 +329,7 @@
   if (root.ASHBOUND_DATA) boot(root.ASHBOUND_DATA);
   else if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { boot(root.ASHBOUND_DATA); }, function () {});
   root.ABTarget = { cfg: function () { return CFG; }, attach: attach, tick: tick, approach: approach, preCast: preCast, onCast: onCast, ground: ground,
-    lockedFoe: lockedFoe, setLock: function (uid) { var s = S(); setLock(s && find(s, uid)); }, clearLock: clearLock, facesLock: facesLock, rangeOf: rangeOf, approachOf: approachOf,
+    lockedFoe: lockedFoe, holdStickWalk: function () { return !!(T.pend && T.pend.holdStick && T.pend.walk); }, aimFoe: aimFoe, strongest: function (lim) { var s = S(); return s ? strongest(s, num(lim, 5)) : null; }, setLock: function (uid) { var s = S(); setLock(s && find(s, uid)); }, clearLock: clearLock, facesLock: facesLock, rangeOf: rangeOf, approachOf: approachOf,
     pickByDrag: function (dx, dy) { var m = pickByDrag(S(), dx, dy); return m ? m.uid : null; }, casting: function () { return T.casting; },
     state: function () { var d = T.drag; return { lock: T.lock, lockWhy: T.lockWhy || null, pend: T.pend ? { id: T.pend.id, uid: T.pend.uid, R: T.pend.R } : null, pendWhy: T.pendWhy || null,
       hold: T.hold ? { id: T.hold.id } : null, drag: d ? { active: d.active, cand: d.cand ? d.cand.uid : null, cancel: d.cancel } : null, view: T.view ? { hx: T.view.hx, hy: T.view.hy, ex: T.view.ex, ey: T.view.ey } : null }; },

@@ -68,7 +68,7 @@
       spawn: cloneJson(t.spawn, null), exit: cloneJson(t.exit, null),
       monsters: (t.monsters || []).filter((a) => !a.dead).map(snapshotMonster),
       loots: cloneJson(t.loots || [], []),
-      props: cloneProps(t.props),
+      props: cloneProps((t.props || []).filter(function (q) { return !(q && q.uid === "rift-reentry"); })),
       explored: packExplored(t.explored)
     };
   }

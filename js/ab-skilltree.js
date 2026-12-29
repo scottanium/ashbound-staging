@@ -1,7 +1,7 @@
 // v82s: skill trees for every class. Shared point math lives in data/skilltrees-common.json; each class's three trees,
 // between-point bonuses and new skills live in data/skilltrees-<cls>.json (Warden: skilltrees-warden.json).
 // Points go into 3 trees. Every 5 points in a tree unlocks its next skill; the 8th (at 40) is the ultimate.
-// Points between unlocks add that tree's bonus; points 41-50 are a separate multiplier when damageBand.mode is separate (x1.4 at 50). 70 points total, never two trees at 40.
+// Points between unlocks add that tree's bonus; points 41-50 are a separate multiplier when damageBand.mode is separate (x1.4 at 50). 70 points from level and Paragon plus 5 from side quests (75), never two trees at 40.
 // Class mechanics are "kits": the Warden's is in this file, the other four register from js/ab-tree-<cls>.js.
 // A class with no tree file (or the ?skilltrees=off fallback) keeps the old per-skill system. No secrets here.
 (function (root) {
@@ -52,7 +52,15 @@
     const base = (P.atLevel1 == null ? 1 : P.atLevel1) + (L - 1) * (P.perLevel == null ? 1 : P.perLevel);
     const para = Math.min(P.paragonCap == null ? 20 : P.paragonCap, Math.floor((p.paragonLevel || 0) / (P.paragonEvery || 5)) * (P.paragonAmount == null ? 1 : P.paragonAmount));
     // testBonus: staging Test Tools "+ skill points" only (never set by play).
-    return Math.min(P.total || 70, base + para) + ((p.tree && p.tree.testBonus) || 0);
+    // Side-quest skill points are extra, once per quest and difficulty, outside the level + Paragon cap of 70.
+    const quest = root.ABCampaign && root.ABCampaign.questSkillPoints ? root.ABCampaign.questSkillPoints(p) : 0;
+    return Math.min(P.total || 70, base + para) + ((p.tree && p.tree.testBonus) || 0) + quest;
+  }
+  function questNote(p) {
+    const n = root.ABCampaign && root.ABCampaign.questSkillPoints ? root.ABCampaign.questSkillPoints(p) : 0;
+    if (!n) return "";
+    const max = root.ABCampaign.maxQuestSkillPoints ? root.ABCampaign.maxQuestSkillPoints() : n;
+    return ' data-quest-points="' + n + '" title="Total includes ' + n + ' of ' + max + ' skill points from side quests"';
   }
   function spentPoints(p) { let s = 0; for (const k of Object.keys(p.tree.pts || {})) s += p.tree.pts[k] || 0; return s; }
   function freePoints(p) { return Math.max(0, totalPoints(p) - spentPoints(p)); }
@@ -122,6 +130,114 @@
   function treeOfSkill(p, id) {
     for (const t of slotTrees(p)) for (const n of allNodes(t)) if (n.skill === id) return t;
     return null;
+  }
+  // r395 N-GearSkillLevelGate: gear unlocks an uninvested node only once the hero has enough tree points to reach it.
+  // Total points include Paragon and bonus (quest) points. Invested skills always keep their gear bonus.
+  function gearNode(p, id) {
+    if (!id) return null;
+    let best = null;
+    const scan = (trees) => {
+      for (const t of trees || []) if (t) for (const n of allNodes(t)) if (n && n.skill === id && (!best || n.at < best.at)) best = { at: n.at, tree: t, skill: id };
+    };
+    if (p && p.tree && p.tree.slots) { scan(slotTrees(p)); if (best) return best; }
+    if (p) { const d = data(p.classId); scan(d && d.trees); if (best) return best; }
+    const all = D().skillTreesByClass || {};
+    for (const c of Object.keys(all)) scan(all[c] && all[c].trees);
+    if (!best) scan(Object.values(extraTrees));
+    if (!best) { const d = skillDef(id); if (d && d.branch) scan([treeDef(d.branch)]); }
+    return best;
+  }
+  function gearBlocked(p, id) {
+    if (!active(p) || ((p.skills && p.skills[id]) || 0) > 0) return false;
+    const n = gearNode(p, id);
+    return !!n && !(totalPoints(p) >= n.at);
+  }
+  function gearLevel(p, id) {
+    const n = gearNode(p, id); if (!n) return null;
+    const P = (data() && data().points) || {}, max = P.maxLevel || 50;
+    // Keep the hero's existing bonus points and find the first level that reaches the node.
+    const base = Object.assign({}, p || {}, { paragonLevel: (p && p.paragonLevel) || 0 });
+    for (let L = 1; L <= max; L++) { base.level = L; if (totalPoints(base) >= n.at) return L; }
+    return null;
+  }
+  function gearNote(p, id) {
+    if (!gearBlocked(p, id)) return "";
+    const L = gearLevel(p, id), n = gearNode(p, id);
+    return L != null ? "(from Lv " + L + ")" : "(from " + n.at + " tree points)";
+  }
+  const freshSkillItems = new WeakSet();
+  function markFreshItem(it) { if (it) freshSkillItems.add(it); return it; }
+  function itemRollLevel(it) {
+    let L = Math.max(1, (it && (it.ilvl || it.reqLevel)) || 1);
+    // Normal drops can have their equip requirement clamped below their item level.
+    if (it && it.reqLevelRaw != null && it.reqLevel != null) L = Math.min(L, Math.max(1, it.reqLevel));
+    else if (it && freshSkillItems.has(it) && root.ABPower && ABPower.skillDropLevel) {
+      const drop = ABPower.skillDropLevel(it);
+      if (drop != null) L = Math.min(L, Math.max(1, drop));
+    }
+    return L;
+  }
+  function itemSkillEligible(it, id) {
+    const n = gearNode(null, id); if (!n) return true;
+    const L = itemRollLevel(it);
+    return totalPoints({ level: L, tree: null }) >= n.at;
+  }
+  function itemModsEligible(it, mods) {
+    const sk = mods && mods.skills;
+    if (!sk || typeof sk !== "object" || Array.isArray(sk)) return true;
+    return Object.keys(sk).every((id) => itemSkillEligible(it, id));
+  }
+  function rerouteMods(it, mods, rng) {
+    if (itemModsEligible(it, mods)) return mods;
+    const out = Object.assign({}, mods), sk = {};
+    rng = rng || Math.random;
+    for (const id of Object.keys(mods.skills)) {
+      let to = id;
+      if (!itemSkillEligible(it, id)) {
+        const n = gearNode(null, id);
+        const eligible = (trees) => {
+          const ids = [];
+          for (const t of trees || []) if (t) for (const x of t.nodes || []) {
+            if (!x.ultimate && !isUltId(x.skill) && itemSkillEligible(it, x.skill) && ids.indexOf(x.skill) < 0) ids.push(x.skill);
+          }
+          return ids;
+        };
+        let pool = eligible(n ? [n.tree] : []);
+        if (!pool.length && n) { const c = ownerClass(n.tree), d = c && data(c); pool = eligible(d && d.trees); }
+        const freshIds = pool.filter((x) => sk[x] == null && mods.skills[x] == null);
+        if (freshIds.length) pool = freshIds;
+        if (pool.length) to = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+      }
+      sk[to] = sk[to] == null ? mods.skills[id] : sk[to] + mods.skills[id];
+    }
+    out.skills = sk;
+    return out;
+  }
+  function rerouteAffix(it, a, rng) {
+    if (a && a.mods && !itemModsEligible(it, a.mods)) a.mods = rerouteMods(it, a.mods, rng);
+    return a;
+  }
+  // Runtime-only tracking: a newly rolled random line may still be rerouted if the new drop's equip level is clamped.
+  // Saved items, fixed unique/set mods and transferred lines are never tracked or rewritten.
+  const freshSkillAffixes = new WeakSet();
+  function freshSkillAffix(it, a, rng) {
+    if (!a || !a.mods || !a.mods.skills) return a;
+    rerouteAffix(it, a, rng);
+    freshSkillAffixes.add(a);
+    return a;
+  }
+  function finishSkillRolls(it, skipCap) {
+    if (!it) return it;
+    const freshItem = freshSkillItems.has(it);
+    freshSkillItems.delete(it);
+    if (!Array.isArray(it.affixes)) return it;
+    for (let i = 0; i < it.affixes.length; i++) {
+      const a = it.affixes[i];
+      if (a && (freshSkillAffixes.has(a) || (freshItem && a.mods && a.mods.skills && !a.fixed))) {
+        freshSkillAffixes.delete(a); rerouteAffix(it, a);
+      }
+    }
+    return it;
   }
   function canSpend(p, treeId) {
     strCls = p.classId;
@@ -225,6 +341,7 @@
   function rankOf(state, id) { return (state.sheet && state.sheet.ranks && state.sheet.ranks[id]) || 0; }
   function postSheet(p, sheet) {
     if (!active(p) || !sheet) return sheet;
+    sheet.gearSkillPoints = totalPoints(p);
     if (root.ABUltToggle) root.ABUltToggle.gate(p, sheet); /* v91u: a passive ultimate that is switched off reads rank 0 */
     p.skillPoints = freePoints(p);
     sheet.treeMul = {}; sheet.treeBandMul = {};
@@ -347,7 +464,7 @@
       a.canCrit = false; a.forceCrit = false;
       if (a.kind === "thorns") return;
       if (isDerivedHit(a)) mulAll(api._lastStrip || 1);
-      else mulAll(coreStatMul(e, a, spell) * (1 + L.pool));
+      else if (!a._rwExact) mulAll(coreStatMul(e, a, spell) * (1 + L.pool));
       a._core = "proc"; return;
     }
     const H = coreHitMul(e, def, spell, L), m = H.m, B = H.B, fm = H.fm, pay = H.pay, ult = H.ult, crit = H.crit;
@@ -370,6 +487,39 @@
     const per = T.coreTankMissingLifePct == null ? 1 : T.coreTankMissingLifePct;
     return { now: Math.round(Math.min(full, Math.max(0, missing * per)) * (window.ABUltToggle ? ABUltToggle.f("unbroken_bastion") : 1) * 10) / 10, full: Math.round(full), at: (bd.params && bd.params.lowLifePct) || 40 };
   }
+  /* r398: phase in r341 endgame coreSkillPct buffs across the campaign (pre-r341 through Normal, blending to current coreSkillPct by level 50; Rifts and L50+ use exact current coreSkillPct). */
+  function campaignSkillBlend(e, curve) {
+    const st = e || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    const w = st && st.world;
+    if (w && (w.kind === "rift" || w.id === "rift")) return 1;
+    if (st && st.mode === "dead" && st.ui && st.ui.deathRift) return 1;
+    const p = st && st.player;
+    if (!p) return 1;
+    if (p.paragon > 0) return 1;
+    const lvl = Math.max(1, +p.level || 1);
+    if (!Array.isArray(curve) || !curve.length) return lvl >= 50 ? 1 : lvl <= 25 ? 0 : (lvl - 25) / 25;
+    if (lvl <= curve[0][0]) return curve[0][1];
+    for (let i = 1; i < curve.length; i++) {
+      const x0 = curve[i - 1][0], y0 = curve[i - 1][1], x1 = curve[i][0], y1 = curve[i][1];
+      if (lvl <= x1) return x1 === x0 ? y1 : y0 + (y1 - y0) * ((lvl - x0) / (x1 - x0));
+    }
+    return curve[curve.length - 1][1];
+  }
+  function coreSkillPct(e, defOrId) {
+    const T = T_(), id = typeof defOrId === "string" ? defOrId : (defOrId && defOrId.id);
+    const cur = id && T.coreSkillPct && T.coreSkillPct[id] > 0 ? +T.coreSkillPct[id] : 0;
+    if (!(cur > 0)) return 0;
+    const cfg = T.coreSkillPctCampaign;
+    if (!cfg || cfg.enabled === false) return cur;
+    const base = cfg.base && Object.prototype.hasOwnProperty.call(cfg.base, id) ? +cfg.base[id] : 0;
+    if (!(base > 0) || cur === base) return cur; /* r398 smoothing: blend also runs downward when r390 lowered cur below the campaign base (Rifts / L50+ still exactly cur) */
+    const t = Math.max(0, Math.min(1, campaignSkillBlend(e, cfg.blendCurve)));
+    return base + (cur - base) * t;
+  }
+  function coreSkillMul(e, defOrId) {
+    const sp = coreSkillPct(e, defOrId);
+    return sp > 0 ? sp / 100 : 1;
+  }
   function coreHitMul(e, def, spell, L) {
     const T = T_(), sh = e.sheet || {}, p = e.player;
     const t = def ? treeOfSkill(p, def.id) : null, pts = t && p && p.tree && p.tree.pts ? (p.tree.pts[t.id] || 0) : 0;
@@ -389,7 +539,7 @@
     if (ll && ll.now > 0) m *= 1 + ll.now / 100;
     /* v90w (Scott t1468u): spells no longer take a hidden multiplier from the item power of the weapon / off-hand (was x itemMul^coreSpellPowerExp).
        Spell damage comes from the skill's own rank damage, the gear elemental damage share (printed on the item), elemental %, and the spell stat. */
-    const sp = def && T.coreSkillPct && T.coreSkillPct[def.id]; if (sp > 0) m *= sp / 100; /* core-only skill % (the skill's own number in the budget) */
+    const sp = def ? coreSkillPct(e, def) : 0; if (sp > 0) m *= sp / 100; /* core-only skill % (r398: phased in from pre-r341 base during campaign) */
     const cap = 1 + (T.corePoolCap == null ? 99 : T.corePoolCap), pl = (x) => Math.min(cap, x); /* ONE pool, capped */
     return { lowLife: ll ? { id: "lowLife", x: 1 + ll.now / 100, now: ll.now, full: ll.full, at: ll.at } : null, m: m, B: B, fm: fm, pay: pay, payRaw: L.pay, ult: ult, crit: crit, rm: rm, rm0: rm0, stat: coreStatMul(e, null, spell), sp: sp > 0 ? sp / 100 : 1, poolCap: cap, key: (f) => m * (f === "fire" ? pl(B + L.pool + fm) / (B * (1 + fm)) : pl(B + L.pool) / B) };
   }
@@ -507,7 +657,7 @@
   function withMul(mul, fn) { const prev = api.curMul; api.curMul = mul; try { return fn(); } finally { api.curMul = prev; } }
   // v84n: which skill is casting (tree marks read it). Queued hits (pending) remember the skill that queued them.
   function withSkill(id, fn) { const prev = api.curSkill; api.curSkill = id || null; try { return fn(); } finally { api.curSkill = prev; } }
-  pending.push = function () { for (const q of arguments) if (q && q.skill === undefined) q.skill = api.curSkill || null; return Array.prototype.push.apply(this, arguments); };
+  pending.push = function () { for (const q of arguments) if (q) { if (q.skill === undefined) q.skill = api.curSkill || null; if (root.ABRework && ABRework.currentAction) q._rwAction = ABRework.currentAction(); if (q._r389Cast === undefined && root.ABR389 && ABR389.currentCast) q._r389Cast = ABR389.currentCast(q.skill); } return Array.prototype.push.apply(this, arguments); };
 
   // v84u: a tree may add extra projectiles at point milestones (ember.volley). Cinder Spark fires a narrow fan,
   // still aimed along the current facing (the game already turns to the target). Each coal is a full Spark (Kindle, damage).
@@ -612,6 +762,27 @@
 
   // ---- shared helpers for kits ---------------------------------------------
   function angTo(p, m) { let a = Math.atan2(m.y - p.y, m.x - p.x) - p.facing; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+  // r399: 360-degree body-edge target picker (lockedFoe -> player.targetId -> best foe in range).
+  function pickTarget(e, rng, opts) {
+    if (!e || !e.player || !e.world) return null;
+    const p = e.player, ms = e.world.monsters || [], r = rng || 7, prefSig = opts && opts.preferSig;
+    const ok = (m) => !!(m && !m.dead && !m.friendly && (m.hp == null || m.hp > 0));
+    const ed = (m) => Math.max(0, Math.hypot(m.x - p.x, m.y - p.y) - (m.radius || 0.3));
+    const lk = root.ABTarget && root.ABTarget.lockedFoe ? root.ABTarget.lockedFoe(e) : null;
+    if (ok(lk) && ed(lk) <= r) return lk;
+    if (p.targetId != null) {
+      const st = ms.find((m) => m && m.uid === p.targetId);
+      if (ok(st) && ed(st) <= r) return st;
+    }
+    let best = null, bestSig = -1, bestD = 1e9;
+    for (let i = 0; i < ms.length; i++) {
+      const m = ms[i]; if (!ok(m)) continue;
+      const d = ed(m); if (d > r) continue;
+      const sg = prefSig ? sigStacks(m, prefSig) : 0;
+      if (sg > bestSig || (sg === bestSig && d < bestD)) { best = m; bestSig = sg; bestD = d; }
+    }
+    return best;
+  }
   // Aim point: the nearest living foe in a narrow cone ahead within rng, else a point ahead.
   function aimPoint(e, rng, cone) {
     const p = e.player; let tx = p.x + Math.cos(p.facing) * rng * 0.7, ty = p.y + Math.sin(p.facing) * rng * 0.7, best = 1e9, hit = null;
@@ -661,7 +832,7 @@
     return true;
   }
   function isStill(m) { return !!(m && m._abStillT > 0); }
-  function pool(q) { pools.push(Object.assign({ skill: api.curSkill || null, tick: q.every || 0.5, every: 0.5, el: "fire", color: "#c8461e", spark: "#ff6a2a", kind: "fire", tag: "pool" }, q)); }
+  function pool(q) { pools.push(Object.assign({ _rwAction: root.ABRework && ABRework.currentAction ? ABRework.currentAction() : null, skill: api.curSkill || null, _r389Cast: root.ABR389 && ABR389.currentCast ? ABR389.currentCast(q.skill || api.curSkill) : 0, tick: q.every || 0.5, every: 0.5, el: "fire", color: "#c8461e", spark: "#ff6a2a", kind: "fire", tag: "pool" }, q)); }
 
   // Shared tree behaviors any kit can use.
   const BEHAVIORS = {
@@ -812,6 +983,10 @@
     }
     if (e.ui && e.ui.panel !== "skills" && e.ui.treeUndo && e.ui.treeUndo.length) e.ui.treeUndo = []; if (e.ui && e.ui.panel !== "skills" && e.ui.treeDetail) e.ui.treeDetail = null;
     if (!active(p) || !H) return;
+    // r395: leveling, Paragon or bonus points can switch dormant gear skills on without re-equipping.
+    if (e.sheet && e.sheet.gearSkillPoints != null && e.sheet.gearSkillPoints !== totalPoints(p) && spentPoints(p) <= totalPoints(p)) {
+      H.recalc(); if (e.ui) e.ui.rev = (e.ui.rev || 0) + 1;
+    }
     // Level can only drop through staging Test Tools; if more points are spent than the hero has, refund the tree.
     if (spentPoints(p) > totalPoints(p)) { resetFree(p); H.recalc(); e.toasts.push({ text: "Tree points refunded (level went down).", t: 2.5, kind: "good" }); }
     clock += dt;
@@ -832,18 +1007,19 @@
     sigTick(e, dt);
     for (let i = pending.length - 1; i >= 0; i--) {
       const q = pending[i]; q.t -= dt;
-      if (q.t <= 0) { pending.splice(i, 1); try { withSkill(q.skill, () => withMul(q.mul || 1, q.fn)); } catch (err) { console.warn("ABTree pending", err); } }
+      if (q.t <= 0) { pending.splice(i, 1); try { withSkill(q.skill, () => withMul(q.mul || 1, () => { const run = () => root.ABRework && ABRework.runAction ? ABRework.runAction(e, q._rwAction || null, q.fn, null) : q.fn(); return root.ABR389 && ABR389.within ? ABR389.within(q._r389Cast, run) : run(); })); } catch (err) { console.warn("ABTree pending", err); } }
     }
     for (let i = pools.length - 1; i >= 0; i--) {
       const q = pools[i]; q.t -= dt; q.tick -= dt;
       if (q.tick <= 0) {
         q.tick += q.every;
-        for (const m of e.world.monsters) {
+        const rwPoolTick = () => { for (const m of e.world.monsters) {
           if (m.dead || Math.hypot(m.x - q.x, m.y - q.y) > q.r + (m.radius || 0.3)) continue;
-          hit(e, m, q.el, q.dmg, q.tag, q.skill ? { skill: q.skill, canLeech: false } : { canLeech: false });
+          hit(e, m, q.el, q.dmg, q.tag, q.skill ? { skill: q.skill, canLeech: false, _r389Cast: q._r389Cast || 0 } : { canLeech: false });
           if (q.slow) m.slowT = Math.max(m.slowT || 0, q.slow);
           api.poolTicks = (api.poolTicks || 0) + 1;
-        }
+        } };
+        if (root.ABRework && ABRework.runAction) ABRework.runAction(e, null, rwPoolTick, { id: q.skill }, q._rwAction); else rwPoolTick();
         e.effects.push({ type: "ring", x: q.x, y: q.y, radius: q.r, t: q.every * 0.9, max: q.every * 0.9, color: q.color });
         if (Math.random() < 0.7) H.particles(e, q.x + (Math.random() - 0.5) * q.r, q.y + (Math.random() - 0.5) * q.r, q.spark, 3, q.kind);
       }
@@ -1008,7 +1184,7 @@
   function nodeHtml(e, t, n, pts, nx, tab, pos) {
     const d = skillDef(n.skill) || { name: n.skill, type: "", id: n.skill };
     const gearRank = (e.sheet && e.sheet.ranks && e.sheet.ranks[n.skill]) || 0;
-    const unlocked = pts >= n.at || gearRank > 0, isNext = nx && nx.at === n.at;
+    const unlocked = pts >= n.at || (gearRank > 0 && !gearBlocked(e.player, n.skill)), isNext = nx && nx.at === n.at;
     const rank = unlocked ? gearRank : 0, base = pts >= n.at ? nodeRank(n, pts) : 0;
     const shown = unlocked ? (rank || base) : 0;
     const st = unlocked ? "unlocked" : isNext ? "next" : "locked";
@@ -1236,8 +1412,9 @@
   // {shieldMul%} = that number x 100. Unknown names stay as written. Numbers come from data, never from the text.
   function fillParams(d, text, rank) {
     if (!text || text.indexOf("{") < 0 || !d || !d.params) return text;
-    return String(text).replace(/\{([a-zA-Z0-9_]+)(%?)\}/g, (m, k, pc) => {
-      let v = d.params[k]; if (v == null && typeof d[k] === "number") v = d[k]; /* v91w: top-level skill fields such as commitSec */ if (v == null) return m;
+    return String(text).replace(/\{([a-zA-Z0-9_.]+)(%?)\}/g, (m, k, pc) => {
+      let v = k.indexOf(".") >= 0 ? k.split(".").reduce((o, s) => (o && typeof o === "object" ? o[s] : null), d.params) : d.params[k];
+      if (v == null && k.indexOf(".") < 0 && typeof d[k] === "number") v = d[k]; /* v91w: top-level skill fields such as commitSec */ if (v == null) return m;
       if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
       if (typeof v !== "number") return m;
       if (pc) v *= 100;
@@ -1284,7 +1461,12 @@
   }
   function rankLines(d, rank) {
     let lines = [];
-    if (d.tree) { lines.push(fillParams(d, d.about || "", rank)); for (const n of d.notes || []) lines.push(fillParams(d, (root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n, rank)); }
+    if (d.tree) {
+      lines.push(fillParams(d, d.about || "", rank));
+      const A0 = root.ASHBOUND && root.ASHBOUND.state;
+      if (d.behavior === "ward" && d.params && d.params.absorbPct && root.ABWard) lines.push(root.ABWard.line(d, Math.max(1, rank || 1), A0 && A0.sheet));
+      for (const n of d.notes || []) { const l = fillParams(d, (root.ABBooks && ABBooks.fillNote) ? ABBooks.fillNote(d, n, rank) : n, rank); lines.push(root.ABWard ? root.ABWard.notes(d, Math.max(1, rank || 1), A0 && A0.sheet, [l])[0] : l); }
+    }
     else { try { lines = (H && H.describe ? H.describe(d, rank) : [d.about || ""]); } catch (err) { lines = [d.about || ""]; } lines = (lines || []).map((l) => (typeof l === "string" && /\{(duration|radius|vigilAr|every|holdSec|holdPct|holdSlowPct)\}/.test(l)) ? fillParams(d, l, rank) : l); }
     const p = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player;
     if (p && d && d.id) {
@@ -1295,6 +1477,7 @@
       const extra = scaleLine(p, d.id);
       if (extra && (lines || []).indexOf(extra) < 0) lines = (lines || []).concat([extra]);
     }
+    if (d && root.ABSkillNum) { try { for (const xl of root.ABSkillNum.lines(d, Math.max(1, rank || 1), lines || [])) if ((lines || []).indexOf(xl) < 0) lines.push(xl); } catch (x) {} } /* r392: live numbers the hand-written tree text leaves out */
     if (d && d.classPassive) lines = cpLines(d, rank, lines || []);
     try { const pe = root.ASHBOUND && root.ASHBOUND.state; if (root.ABPoison && pe && pe.player) for (const pl of ABPoison.tipLines(pe, d, rank)) if (lines.indexOf(pl) < 0) lines.push(pl); } catch (x) {} /* TTPC-295 poison stack lines */
     return (lines || []).filter(Boolean).map(sigTokens);
@@ -1333,7 +1516,7 @@
     if (!d || !t) return "";
     const node = allNodes(t).find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
     if (e.ui.treeDetail && (!e.ui.treeDetail.on || e.ui.treeDetail.skill !== id)) e.ui.treeDetail = null; // v90e: selecting another skill closes the tree window
-    const gearRank = (e.sheet && e.sheet.ranks && e.sheet.ranks[id]) || 0;
+    const gearRank = gearBlocked(p, id) ? 0 : ((e.sheet && e.sheet.ranks && e.sheet.ranks[id]) || 0);
     const unlocked = pts >= node.at || gearRank > 0;
     const baseRank = pts >= node.at ? nodeRank(node, pts) : 0;
     const rank = unlocked ? Math.max(gearRank, baseRank) : 0, shown = Math.max(1, rank);
@@ -1366,7 +1549,7 @@
     const nextTxt = pts >= treeMax() ? str("maxed") : nx ? str("next", { skill: esc((skillDef(nx.skill) || {}).name || nx.skill), at: nx.at, n: nx.at - pts }) : str("allUnlocked");
     const ptsLabel = treeUiStr("pointsTitle") || "Skill points";
     const toolbar = `<div class="tt-head tt-toolbar">
-      <p class="tt-points" id="tt-points"><b>${free}</b> <span class="tt-points-lab">${esc(ptsLabel)}</span> ${esc(str("pointsLine", { free: "", used: spentPoints(p), total: totalPoints(p) }).replace(/^\s+/, ""))}</p>
+      <p class="tt-points" id="tt-points"${questNote(p)}><b>${free}</b> <span class="tt-points-lab">${esc(ptsLabel)}</span> ${esc(str("pointsLine", { free: "", used: spentPoints(p), total: totalPoints(p) }).replace(/^\s+/, ""))}</p>
       <div class="tt-spend">
         <button type="button" class="btn primary tt-plus" data-act="tree-spend" data-tree="${t.id}" ${cs.ok ? "" : "disabled"}>${esc(str("spend", { tree: t.name }))}</button>
         <button type="button" class="btn tt-undo" data-act="tree-undo" ${undo ? "" : "disabled"}>${esc(str("undo"))}</button>
@@ -1448,15 +1631,16 @@
 
   Object.assign(api, {
     data, supports, active, fresh, totalPoints, spentPoints, freePoints, canSpend, spend, unspend, resetFree, derive,
+    markFreshItem, gearNode, gearBlocked, gearLevel, gearNote, itemRollLevel, itemSkillEligible, itemModsEligible, rerouteMods, rerouteAffix, freshSkillAffix, finishSkillRolls,
     nodeRank, isHeld, isUltId, ultNodes, ultOf, ultKind, normalizePicks, markFoe, sigStacks, sigBoost, damagePct, areaPct, statBonus, betweenCount, bandPoints, bandMul, bandSeparate, treeDef, treeOfSkill,
     registerTree, replaceTree, sheetMods, postSheet, dexCore, coreStatName, wrapCast, scalingOf, treeMul, skillMul, volleyOf, projectileCount, preDamage, tick, clearWorld,
     migratePlayer, migrateSave, act, panelHtml, detailHtml, layoutBoard, previewOpen, previewClose, previewState: pvState, attach, kit, kitOf, kitFor, kitsOf, ownerClass,
     // kit tools
     tools: { hooks, now, str, skillDef, rankOf, hasBuff, getBuff, addBuff, treeOfSkill, treeMul, skillMul, scaled, withMul,
-      angTo, aimPoint, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks },
+      angTo, aimPoint, pickTarget, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks, fillParams },
     _pools: pools, _pending: pending, _kits: kits
   });
-  Object.assign(api, { bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit });
+  Object.assign(api, { bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit, coreSkillPct, coreSkillMul, campaignSkillBlend });
   Object.assign(api, { cpNode, cpRank, allNodes, classPassiveOf }); // v92u class passives
   Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul, rankLines }); // v90e: used by js/ab-skilltip.js (v92b: rankLines also for tests)
   root.ABTree = api;
@@ -1488,7 +1672,8 @@
       H.recalc();
     }
     function slag(e, d2, rank) {
-      const pr = d2.params, aim = aimPoint(e, pr.range || 7.5), tx = aim.x, ty = aim.y;
+      const pr = d2.params, tgt = pickTarget(e, pr.range || 7.5), aim = tgt ? { x: tgt.x, y: tgt.y, target: tgt } : aimPoint(e, pr.range || 7.5), tx = aim.x, ty = aim.y;
+      if (tgt) e.player.facing = Math.atan2(ty - e.player.y, tx - e.player.x);
       const rad = Array.isArray(pr.radius) ? pr.radius[0] : pr.radius || 1.7;
       const [lo, hi] = H.te(pr.fire, rank);
       const rock = (x, y, k) => {
@@ -1500,6 +1685,7 @@
         const avg = n ? sum / n : H.fire(e, lo, hi) * k;
         pool({ x: x, y: y, r: rad, t: pr.poolSeconds || 4, every: pr.poolTick || 0.5, tick: pr.poolTick || 0.5, dmg: avg * (pr.poolPct || 25) / 100, el: "fire", tag: "slag" });
         e.effects.push({ type: "ring", x: x, y: y, radius: rad, t: 0.4, max: 0.4, color: "#ff6a2a" });
+        if (root.ABSkillFx && root.ABSkillFx.spawnTargetedFx) root.ABSkillFx.spawnTargetedFx(e, "slag_rain", x, y, rad);
         H.particles(e, x, y, "#ff7a3c", 14, "fire");
         api.slagRocks = (api.slagRocks || 0) + 1;
       };
@@ -1588,7 +1774,8 @@
 
     function ashWard(e, d2, rank) {
       const p = e.player, pr = d2.params || {}, sh = e.sheet || {};
-      const shield = (H.J ? H.J(pr.absorb, rank) : (pr.absorb && pr.absorb[0] || 14)) + (sh.ene || 0) * (pr.absorbPerEnergy || 0);
+      const wc = root.ABWard && pr.absorbPct ? root.ABWard.calc(d2, rank, sh) : null;
+      const shield = wc ? wc.amount : (H.J ? H.J(pr.absorb, rank) : (pr.absorb && pr.absorb[0] || 14)) + (sh.ene || 0) * (pr.absorbPerEnergy || 0);
       const resist = ((pr.perRank && pr.perRank.fireResist) || 0) * rank;
       addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, mods: resist ? { fireResist: resist } : {} });
       e.toasts.push({ text: d2.name + " " + Math.round(shield), t: 1.4, kind: "good" });

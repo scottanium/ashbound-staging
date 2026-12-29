@@ -54,6 +54,11 @@
       var k = KEYS[i];
       if (player[k] != null) o[k] = clone(player[k], player[k]);
     }
+    /* r373: keep the skill points earned from side quests so an imported build can spend what it shows. */
+    if (root.ABCampaign && root.ABCampaign.questSkillPoints) {
+      var qp = root.ABCampaign.questSkillPoints(player);
+      if (qp > 0) o.questSkillPoints = qp;
+    }
     if (o.tree && o.tree.testBonus) {
       o.tree = clone(o.tree, o.tree);
       delete o.tree.testBonus;
@@ -146,6 +151,9 @@
     if (b.paragonXp != null) p.paragonXp = b.paragonXp;
     if (b.statPoints != null) p.statPoints = b.statPoints;
     if (b.skillPoints != null) p.skillPoints = b.skillPoints;
+    if (Number(b.questSkillPoints) > 0) {
+      p.questRewards = { v: 1, granted: {}, importedSkillPoints: Math.min(root.ABCampaign && root.ABCampaign.maxQuestSkillPoints ? root.ABCampaign.maxQuestSkillPoints() : 5, Math.floor(Number(b.questSkillPoints))) };
+    }
     if (b.base && typeof b.base === "object") p.base = clone(b.base, p.base);
     if (b.skills && typeof b.skills === "object") p.skills = clone(b.skills, {});
     if (Array.isArray(b.bar)) {

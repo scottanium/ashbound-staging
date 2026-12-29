@@ -208,6 +208,7 @@
   function migrateShared(s) {
     if (s && Array.isArray(s.items)) s.items.forEach(fixItem);
     if (s && Array.isArray(s.tabs)) s.tabs.forEach(function (tab) { (tab && tab.items || []).forEach(fixItem); });
+    if (root.ABAwaken && root.ABAwaken.migrateShared) root.ABAwaken.migrateShared(s);
     return s;
   }
   function chipHtml(affix) {

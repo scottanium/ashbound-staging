@@ -102,7 +102,7 @@
     var o = S(), cube = (o && o.player && o.player.cube && o.player.cube.items) || [], names;
     names = cube.length ? cube.map(function (it) { return esc((it && it.name) || "Item"); }).join(", ") : esc(T("boxEmpty", "The box is empty."));
     return '<div class="card"><div class="nm">' + esc(T("boxTitle", "The transmute box")) + '</div><div class="mut" style="margin:2px 0 6px">' + esc(T("boxAbout", "On a pack or stash item, tap Put in the box, then Transmute here.")) + '</div><p class="mut" style="margin:0 0 8px"><strong>' + esc(T("boxNow", "In the box:")) + "</strong> " + names + "</p><ul class=\"fbox\">" + L.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
-      '<div class="row" style="gap:8px;flex-wrap:wrap">' + btn("transmute", T("boxTransmute", "Transmute"), true) + btn("box-open", T("boxOpen", "Open the box"), false) + "</div></div>";
+      '<div class="row" style="gap:8px;flex-wrap:wrap">' + btn("transmute", T("boxTransmute", "Transmute"), true) + (root.ABForge && ABForge.poolButton && root.ASHBOUND && ASHBOUND.boxAffixTarget && ASHBOUND.boxAffixTarget() ? ABForge.poolButton("box") : "") + btn("box-open", T("boxOpen", "Open the box"), false) + "</div></div>";
   }
   // the old box panel opens through the game's own #ui click handler (data-act="panel"), after the Forge closes
   function openBox() {
@@ -359,7 +359,9 @@
       try { b.click(); } finally { b.remove(); }
       return { ok: true };
     }
-    ABBench.register({ id: "box", label: "Box", order: 60, html: boxHtml, onAct: function (act) {
+    ABBench.register({ id: "box", label: "Box", order: 60, html: function (s) { var h = boxHtml(); return h + (root.ABForge && ABForge.poolViewHtml && s ? ABForge.poolViewHtml(s.player) : ""); }, onClose: function () { if (root.ABForge && ABForge.poolClose) ABForge.poolClose(); }, onAct: function (act, el, s) {
+    if (act.indexOf("pool-") === 0 && root.ABForge) return ABForge.poolAct(act, el, s);
+    if (root.ABForge && ABForge.poolClose) ABForge.poolClose();
       if (act === "box-open") openBox();
       if (act === "transmute") return doTransmute();
       return null;

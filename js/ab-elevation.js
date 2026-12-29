@@ -535,6 +535,13 @@
       }
     }
 
+    // Keep the deterministic legacy layout for retained caves, then omit the freestanding
+    // plateaus entirely. Their former footprints remain normal painted, walkable ground.
+    var zs = (root.ASHBOUND_DATA || {}).zoneshape;
+    var plateausEnabled = !!(zs && zs.elevation && zs.elevation.freestandingPlateaus === true);
+    if (!plateausEnabled) {
+      data.plateaus = [];
+    }
     d._elevData = (data.plateaus.length || data.caves.length) ? data : null;
     if (d._elevData) nudgeStuckEntities(d, d._elevData);
     return d._elevData;

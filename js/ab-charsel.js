@@ -186,6 +186,8 @@
     var o = host.o, st = state(host);
     if (kind === "new") { st.from = "charsel"; host.newSlot(slot); return; }
     if (kind === "broken") { o.banner = T("brokenLoad"); return; }
+    // r375: a double-tap on a hero card loads it; show the loading screen around the whole activation.
+    if (window.ABLoadScreen && ABLoadScreen.later && ABLoadScreen.later(function () { activate(host, kind, slot); }, "Loading\u2026")) return;
     host.loadSlot(slot);
     if (o.mode === "play" || o.mode === "dead") st.from = null;
   }

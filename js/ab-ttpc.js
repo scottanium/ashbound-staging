@@ -53,7 +53,35 @@
   function D() { return root.ASHBOUND_DATA || {}; }
   function data() { return D().ttpc || {}; }
   function R() { return data().rules || {}; }
-  function T(id) { return ((R().items || {})[id]) || {}; }
+  /* r369b: "Devoured its twin" reaches the TTPC-120 class weapons and regulars, whose combat reads these rules (not the item's
+     resolved numbers). While the worn item of that id is Devoured, its own effect's strength numbers are multiplied by its
+     devour multiplier (costs are divided, so a cost gets lighter). Raw rules when nothing is devoured. */
+  var DEV_UP = ["skillSpeedPct", "jumpPct", "lingerPct", "servantEchoPct", "playerEchoPct", "bitePct", "groundTickPct", "cleavePct",
+    "perStackPct", "breakBonusPct", "maxBonusPct", "perDefensePct", "slamPct", "reducePct", "revengePct", "cutPct", "bankPct", "splitPct", "sharePct",
+    "linkCutSec", "critMult", "windowSec", "lingerSec", "briarSec", "jumps", "slamDefensePct", "redirectPct"];
+  var DEV_DOWN = ["lifeCostPct", "lifeTithePct"];
+  function wornDevourMul(id) {
+    try {
+      var SS = root.ABSoulSteal; if (!SS || !SS.devourMul) return 1;
+      var st = root.ASHBOUND && root.ASHBOUND.state, p = st && st.player; if (!p) return 1;
+      var it = W(p)[id]; if (!it || it.uniqueId !== id) return 1;
+      var m = SS.devourMul(it); return m > 1 ? m : 1;
+    } catch (e) { return 1; }
+  }
+  function T(id, item) {
+    var c = ((R().items || {})[id]) || {};
+    var m = 1;
+    if (item) { try { var SS = root.ABSoulSteal; if (SS && SS.devourMul && item.uniqueId === id && !item.soulProxy) m = SS.devourMul(item); } catch (e) { m = 1; } }
+    else m = wornDevourMul(id);
+    if (!(m > 1)) return c;
+    var o = Object.assign({}, c), r1 = function (v) { return Math.round(v * 10) / 10; };
+    DEV_UP.forEach(function (k) { if (typeof o[k] === "number") o[k] = r1(o[k] * m); });
+    DEV_DOWN.forEach(function (k) { if (typeof o[k] === "number") o[k] = r1(o[k] / m); });
+    /* lightning jumps whole foes only (loop j < jumps): print and run the same whole count */
+    if (typeof o.jumps === "number") o.jumps = Math.ceil(o.jumps);
+    o._devour = m;
+    return o;
+  }
   function TX() { return R().text || {}; }
   function on() { return R().enabled !== false && !!data().uniques; }
   function state() { return root.ASHBOUND && root.ASHBOUND.state || null; }
@@ -125,6 +153,8 @@
     var fam = (pc.familyMul || {})[item && item.ashen ? "ashen" : "unique"]; if (fam == null) fam = 1;
     var v = base * fam * ilvlMul(item && item.ilvl);
     if (pc.maxPct != null) v = Math.min(v, pc.maxPct);
+    /* r369b: Devoured its twin empowers the item's own effect in combat too (pctOf reads the budget rule, not resolved numbers) */
+    try { var dm = item && !item.soulProxy && root.ABSoulSteal && ABSoulSteal.devourMul ? ABSoulSteal.devourMul(item) : 1; if (dm > 1) v = Math.round(v * dm * 10) / 10; } catch (e) {}
     return v;
   }
   function weaponHit(e) {
@@ -409,7 +439,12 @@
     if (!pool.length) pool = (D().uniques || []).filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly; });
     if (!pool.length) return null;
     var k = baseKind(it), same = pool.filter(function (u) { var b = ((D().itemBases || []).filter(function (x) { return x.id === u.baseId; })[0]); return b && b.kind === k; });
-    var pick = (same.length ? same : pool), def = pick[Math.floor(Math.random() * pick.length)];
+    var pick = (same.length ? same : pool), def = null;
+    /* r389: the replacement goes through the unique picker (duplicate protection, class weighting) and is recorded as found. */
+    var LP = root.ABLootPick, st = root.ASHBOUND && root.ASHBOUND.state;
+    if (LP && LP.on && LP.on() && LP.pickUnique) { try { def = LP.pickUnique(it.ilvl || 1, Math.random, pick, st && st.player); } catch (x) { def = null; } }
+    if (!def) def = pick[Math.floor(Math.random() * pick.length)];
+    if (LP && LP.noteFound) { try { LP.noteFound(def, st && st.player); } catch (x) {} }
     var made = Lt(def.id);
     if (!made) return null;
     made.ilvl = Math.max(made.ilvl || 1, it.ilvl || 1);
@@ -452,6 +487,33 @@
     var t = (n - s) / Math.max(1, g - s), pw = c.rampPower == null ? 1 : +c.rampPower;
     return base + (1 - base) * Math.pow(t, pw > 0 ? pw : 1);
   }
+  function carryRiftGuaranteed(from, to) {
+    if (from && to && from.riftGuaranteed) to.riftGuaranteed = true;
+    return to;
+  }
+  /* r391: remember which items already went through Ashen thinning on this kill, so the guardian bonus rolls that
+     ABRiftRun.drops appends afterwards (they used to skip thinning entirely) can be thinned too. */
+  var thinSeen = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+  function markThinSeen(list) { if (thinSeen && Array.isArray(list)) for (var i = 0; i < list.length; i++) if (list[i] && typeof list[i] === "object") thinSeen.add(list[i]); return list; }
+  function thinAppendedAshen(e, m, list, Lt) {
+    if (!on() || !m || !Array.isArray(list) || !thinSeen) return list;
+    var a = R().ashenDrop || {};
+    if (a.enabled === false || a.appendedThin === false) return list;
+    var src = sourceOf(e, m), tier = tierOfKill(e, m);
+    var keep = sourceValue(a.sources, src, tier, "keep");
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (!it || thinSeen.has(it)) continue;
+      thinSeen.add(it);
+      if (keep == null || keep >= 1) continue;
+      if (!isUniqIt(it) || isClassWeaponItem(it) || !isAshenIt(it)) continue;
+      if (root.ABAshen && root.ABAshen.keepGuaranteedReward && root.ABAshen.keepGuaranteedReward(it)) continue;
+      if (Math.random() < keep) continue;
+      var rep = plainUniqueFor(it, Lt);
+      if (rep) { list[i] = carryRiftGuaranteed(it, rep); stats.ashenThinned = (stats.ashenThinned || 0) + 1; stats.ashenThinnedAppended = (stats.ashenThinnedAppended || 0) + 1; }
+    }
+    return list;
+  }
   function convertBossDrops(e, m, list, Lt) {
     if (!on() || !m || !Array.isArray(list)) return list;
     var c = cwRules(), src = sourceOf(e, m), tier = tierOfKill(e, m), dr = R().drops || {}, i, it;
@@ -465,9 +527,10 @@
         for (i = 0; i < list.length; i++) {
           it = list[i];
           if (!isUniqIt(it) || isClassWeaponItem(it)) continue;
+          if (root.ABAshen && root.ABAshen.keepMaelReward && root.ABAshen.keepMaelReward(it)) continue;
           if (Math.random() * 100 >= (dr.convertPct == null ? 13.5 : dr.convertPct)) continue;
           var made0 = makeClassWeapon(e, Lt, it);
-          if (made0) { list[i] = made0; stats.converted++; hasCw = true; }
+          if (made0) { list[i] = carryRiftGuaranteed(list[i], made0); stats.converted++; hasCw = true; }
         }
       }
     } else {
@@ -481,8 +544,8 @@
         var made = makeClassWeapon(e, Lt, null, forced && pc.pityOwnClassOnly !== false);
         if (made) {
           var ui = -1;
-          for (i = 0; i < list.length; i++) if (isUniqIt(list[i]) && !isClassWeaponItem(list[i])) { ui = i; break; }
-          if (ui >= 0 && m.riftDrop) list[ui] = made; else list.push(made);
+          for (i = 0; i < list.length; i++) if (isUniqIt(list[i]) && !isClassWeaponItem(list[i]) && !(root.ABAshen && root.ABAshen.keepMaelReward && root.ABAshen.keepMaelReward(list[i]))) { ui = i; break; }
+          if (ui >= 0 && m.riftDrop) list[ui] = carryRiftGuaranteed(list[ui], made); else list.push(made);
           stats.converted++; hasCw = true;
           if (forced) stats.pityDrops = (stats.pityDrops || 0) + 1;
         }
@@ -500,13 +563,15 @@
         for (i = 0; i < list.length; i++) {
           it = list[i];
           if (!isUniqIt(it) || isClassWeaponItem(it) || !isAshenIt(it)) continue;
+          /* r379 / r385: the guaranteed White Ash Mael and Rift rewards keep their Mythical unique. */
+          if (root.ABAshen && (root.ABAshen.keepGuaranteedReward ? root.ABAshen.keepGuaranteedReward(it) : root.ABAshen.keepMaelReward && root.ABAshen.keepMaelReward(it))) continue;
           if (Math.random() < keep) continue;
           var rep = plainUniqueFor(it, Lt);
-          if (rep) { list[i] = rep; stats.ashenThinned = (stats.ashenThinned || 0) + 1; }
+          if (rep) { list[i] = carryRiftGuaranteed(it, rep); stats.ashenThinned = (stats.ashenThinned || 0) + 1; }
         }
       }
     }
-    return list;
+    return markThinSeen(list);
   }
   function classWeaponsFor(cls) {
     return defs().filter(function (u) { return u.classWeapon && u.classId === cls; }).map(function (u) { return u.id; });
@@ -978,7 +1043,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmtNum(v) { var r = Math.round(v * 10) / 10; return String(r); }
   function fillVars(text, item) {
-    var id = item.uniqueId, c = T(id);
+    var id = item.uniqueId, c = T(id, item);
     return String(text).replace(/\{(\w+)\}/g, function (_, k) {
       if (k === "skillMulText" || k === "wardenMulText" || k === "tankMulText") { /* v89f: plain wording from the multiplier (2 = double damage); data rules.text.mulWords / mulFormat. v91c: Kiln's Due's warden / tank numbers */
         var mul = k === "wardenMulText" ? (c.wardenSkillMul || c.skillMul) : k === "tankMulText" ? (c.tankSkillMul || c.skillMul) : c.skillMul, tx0 = TX(), words = tx0.mulWords || {}, key = String(mul);
@@ -1044,7 +1109,7 @@
       try {
         if (item && item.uniqueId && ALL.indexOf(item.uniqueId) >= 0) {
           spec = item.effect || (defOf(item.uniqueId) || {}).effect || null;
-          var rc = T(item.uniqueId);
+          var rc = T(item.uniqueId, item);
           if (spec && rc) {
             Object.keys(rc).forEach(function (k) { if ((typeof rc[k] === "number") && spec[k] == null) { spec[k] = rc[k]; lent.push(k); } });
             if (rc.skillMul != null && spec.skillMulText == null) { spec.skillMulText = fillVars("{skillMulText}", item); lent.push("skillMulText"); }
@@ -1158,7 +1223,7 @@
   root.ABTtpc = {
     ALL: ALL, CLASS_WEAPONS: CW, REGULARS: REG,
     poolBlock: poolBlock, classWhy: classWhy, blocksCheat: blocksCheat, stunned: stunned, castBlock: castBlock,
-    dropSfx: dropSfx, convertBossDrops: convertBossDrops, pickClassWeapon: pickClassWeapon,
+    dropSfx: dropSfx, convertBossDrops: convertBossDrops, thinAppendedAshen: thinAppendedAshen, pickClassWeapon: pickClassWeapon,
     lockClassWeapon: lockClassWeapon, vendorClassWeapon: vendorClassWeapon, sourceOf: sourceOf, pityChance: pityChance, pityGet: pityGet, resetClassWeaponPity: resetClassWeaponPity, isOwnClassWeapon: isOwnClassWeapon, cwIlvl: cwIlvl, onProjectileHit: onProjectileHit,
     costMul: costMul, lifeCostOf: lifeCostOf, ultRule: ultRule, noVanish: noVanish, noHideStrike: noHideStrike, penaltyLines: penaltyLines, bonusLines: bonusLines, costLines: costLines, penaltyOf: penaltyOf, bonusOf: bonusOf, takenPctOf: takenPctOf, dealtPctOf: dealtPctOf, alwaysOn: alwaysOn, flaskMul: flaskMul, allNewUniques: allNewUniques, cdMul: cdMul,
     isClassWeaponItem: isClassWeaponItem, pctOf: pctOf, stats: stats, S: S, install: install, dbg: dbg,

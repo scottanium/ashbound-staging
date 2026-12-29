@@ -92,7 +92,11 @@
   function ctx(item, peer) {
     if (!item || !peer || peer.uid === item.uid) return null;
     css();
-    return { mine: totals(item), peer: totals(peer), shown: {} };
+    var mine = totals(item), other = totals(peer), p = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player;
+    if (p && root.ABTree && ABTree.gearBlocked) {
+      [mine, other].forEach(function (T) { for (var k in T) if (k.indexOf("skills:") === 0 && ABTree.gearBlocked(p, k.slice(7))) delete T[k]; });
+    }
+    return { mine: mine, peer: other, shown: {} };
   }
   function val(v) { return Array.isArray(v) ? (v[0] + v[1]) / 2 : (v || 0); }
   function num(d) { var a = Math.abs(d); return (a >= 10 || Math.abs(a - Math.round(a)) < 0.05) ? String(Math.round(a)) : (Math.round(a * 10) / 10).toFixed(1); }

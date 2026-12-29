@@ -31,7 +31,10 @@
     var c = cfg().classLean; if (!c || c.enabled === false) return 1;
     var s = leanStrength(); if (!(s > 0)) return 1;
     var p = player(), row = p && c.byClass && c.byClass[p.classId], k = row && row.kinds;
-    var w = k ? k[kind] : null; return w == null ? 1 : scaleLean(w, s);
+    var w = k ? k[kind] : null, out = w == null ? 1 : scaleLean(w, s);
+    /* r385: additional Rift-only multiplier, so raising Rift shields leaves campaign unchanged. */
+    var rk = inRift() && row && row.riftKinds ? row.riftKinds[kind] : null;
+    return rk != null ? out * Math.max(0.25, +rk || 1) : out;
   }
   function weighted(rng, list, wf) {
     var tot = 0, ws = [];
@@ -69,7 +72,42 @@
   }
   function player() { return (root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.player) || null; }
   // pool = the game's eligible list (level, boss, rift gates already applied)
-  function pickUnique(e, rng, pool, who) {
+  function pickUnique(e, rng, pool, who, opts) {
+    if (!on() || !pool || !pool.length) return null;
+    var uc = cfg().unique || {};
+    /* r391: choose the Ashen group or the plain-unique group first, with each group's weight taken as if nothing were found,
+       then pick inside that group with duplicate protection. Duplicate drift in uniquesFound can no longer move the Ashen share. */
+    if (uc.groupDupe !== false && !(opts && opts.noGroup)) {
+      var ash = [], plain = [];
+      for (var q = 0; q < pool.length; q++) (pool[q] && pool[q].ashen ? ash : plain).push(pool[q]);
+      if (ash.length && plain.length) {
+        var wa = groupMass(e, ash, who, opts), wp = groupMass(e, plain, who, opts);
+        var tot = wa + wp, useAsh;
+        if (tot > 0) useAsh = rng() * tot < wa; else useAsh = rng() * pool.length < ash.length;
+        var sub = Object.assign({}, opts || {}, { noGroup: true });
+        return pickUnique(e, rng, useAsh ? ash : plain, who, sub) || pickUnique(e, rng, useAsh ? plain : ash, who, sub);
+      }
+    }
+    return pickUniqueIn(e, rng, pool, who, opts);
+  }
+  function groupMass(e, list, who, opts) {
+    var uc = cfg().unique || {}, p = who || player();
+    var gap = uc.oldGap != null ? uc.oldGap : 14, ow = uc.oldWeight != null ? uc.oldWeight : 0.5;
+    var gk = groupByKind(list, uniqueKind), tot = 0;
+    for (var i = 0; i < gk.kinds.length; i++) {
+      var l = gk.g[gk.kinds[i]], best = 0;
+      for (var j = 0; j < l.length; j++) {
+        var u = l[j], w = (!(opts && opts.ignoreOldGap) && (u.qlvl || 0) < e - gap) ? ow : 1;
+        var cm = ((((root.ASHBOUND_DATA || {}).power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {};
+        if (cm.enabled !== false && cm.dropWeight != null && (cm.ids || []).indexOf(u.id) >= 0) w *= cm.dropWeight;
+        w *= uniqueClassW(u, p);
+        best = Math.max(best, w);
+      }
+      tot += Math.max(0, kindW(gk.kinds[i])) * Math.min(1, best);
+    }
+    return tot;
+  }
+  function pickUniqueIn(e, rng, pool, who, opts) {
     if (!on() || !pool || !pool.length) return null;
     var uc = cfg().unique || {}, p = who || player(), found = (p && p.uniquesFound) || {};
     var dw = uc.dupeWeight != null ? uc.dupeWeight : 0.15, dx = uc.dupeWeightPerExtra != null ? uc.dupeWeightPerExtra : 0.5;
@@ -77,11 +115,12 @@
     var gk = groupByKind(pool, uniqueKind);
     if (!gk.kinds.length) return null;
     function defW(u) {
-      var w = (u.qlvl || 0) < e - gap ? ow : 1, n = found[u.id] || 0;
+      var w = (!(opts && opts.ignoreOldGap) && (u.qlvl || 0) < e - gap) ? ow : 1, n = found[u.id] || 0;
       /* v88k: capstone uniques use crafting.uniqueDrops.capstoneMythical.dropWeight (1 = as common as the rest) */
       var cm = ((((root.ASHBOUND_DATA || {}).power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {};
       if (cm.enabled !== false && cm.dropWeight != null && (cm.ids || []).indexOf(u.id) >= 0) w *= cm.dropWeight;
       if (n > 0) w *= dw * Math.pow(dx, n - 1);
+      w *= uniqueClassW(u, p); /* r385 */
       return w;
     }
     // a kind whose uniques are all found already gets a smaller share, so the next unique is more likely new
@@ -92,6 +131,182 @@
     });
     var def = weighted(rng, gk.g[kind], defW);
     return def;
+  }
+
+  /* r385 N-RiftGuaranteedUniquePool (Scott t2371u, Dec 28): the timed Rift guardian's guaranteed unique used to be one of
+     the four rift-only uniques (Mawglass, Stillbell, Shadechord, Kilntooth), picked uniformly, with no duplicate protection
+     and no found tracking. Since v93p every timed Rift has a guardian, so Stillbell (the only amulet of the four) kept
+     dropping. White Ash: every clear gives a Mythical unique, mostly eligible Ashens (including rift-only Ashens the normal
+     guardian roll allows), with capstoneShare of the 8 capstones. Below White Ash: regular uniques plus the four rift-only
+     ones. Returns the unique def, or null so the caller falls back to the old Ms pick. */
+  function riftGuarCfg() { return cfg().riftGuaranteed || {}; }
+  function ceilingMythical() {
+    var P = root.ABPower; if (!P || !P.dropCeiling) return false;
+    try { return P.dropCeiling(root.ASHBOUND && root.ASHBOUND.state) === "mythical"; } catch (e) { return false; }
+  }
+  function riftEligible(mlvl) {
+    var U = D().uniques || [], out = [];
+    for (var i = 0; i < U.length; i++) {
+      var a = U[i]; if (!a) continue;
+      if (a.classWeapon && root.ABTtpc && ABTtpc.poolBlock && ABTtpc.poolBlock(a)) continue;
+      var ok = a.ashen ? (typeof root.ABAshen !== "undefined" && ABAshen.canDrop(mlvl, true, a)) : ((a.qlvl || 0) <= mlvl && !a.riftOnly);
+      if (ok) out.push(a);
+    }
+    return out;
+  }
+  function riftGuaranteedPool(mlvl) {
+    var c = riftGuarCfg(), ids = c.riftOnlyIds || (D().randomNames || ["mawglass", "stillbell", "shadechord", "kilntooth"]);
+    var pool = riftEligible(mlvl), have = {};
+    pool.forEach(function (u) { have[u.id] = true; });
+    var U = D().uniques || [];
+    ids.forEach(function (id) { if (have[id]) return; for (var i = 0; i < U.length; i++) if (U[i] && U[i].id === id) { pool.push(U[i]); have[id] = true; } });
+    return pool;
+  }
+  function riftMythicalPool(mlvl, broad) {
+    var cm = ((((D().power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {});
+    var caps = cm.ids || ["sallow_crown", "unbanked_loop", "banked_coal", "pale_note", "mawglass", "stillbell", "shadechord", "kilntooth"];
+    var out = broad.filter(function (u) { return u.ashen || caps.indexOf(u.id) >= 0; });
+    var have = {}; out.forEach(function (u) { have[u.id] = true; });
+    broad.forEach(function (u) { if (!have[u.id] && caps.indexOf(u.id) >= 0) { out.push(u); have[u.id] = true; } });
+    return out;
+  }
+  function riftCaps() {
+    var cm = ((((D().power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {});
+    return cm.ids || ["sallow_crown", "unbanked_loop", "banked_coal", "pale_note", "mawglass", "stillbell", "shadechord", "kilntooth"];
+  }
+  /* r391 N-RegularMythicalReward (Scott t2382u, Dec 28): the guaranteed White Ash reward is a regular (non-Ashen) Mythical
+     unique beneficial to the class. Pool = the hero class's explicit list (data/lootpick.json mythicalReward.byClass) + any
+     non-Ashen def whose rewardClasses names the class (dedicated uniques from r389). Never an Ashen or a class weapon. */
+  function rewardCfg() { return cfg().mythicalReward || {}; }
+  function defById(id) { var U = D().uniques || []; for (var i = 0; i < U.length; i++) if (U[i] && U[i].id === id) return U[i]; return null; }
+  function rewardOk(u) {
+    if (!u || u.ashen || u.classWeapon || u.disabled || u.noDrop) return false;
+    if (root.ABTtpc && root.ABTtpc.poolBlock && root.ABTtpc.poolBlock(u)) return false;
+    return true;
+  }
+  function classOf(who) { var p = who || player(); return (p && p.classId) || null; }
+  function mythicalRewardPool(cls, allowRiftOnly) {
+    var c = rewardCfg(), out = [], seen = {};
+    function add(u) { if (!rewardOk(u) || seen[u.id]) return; if (!allowRiftOnly && u.riftOnly) return; seen[u.id] = true; out.push(u); }
+    var lists = c.byClass || {};
+    if (cls && lists[cls]) lists[cls].forEach(function (id) { add(defById(id)); });
+    else if (!cls) Object.keys(lists).forEach(function (k) { (lists[k] || []).forEach(function (id) { add(defById(id)); }); });
+    (D().uniques || []).forEach(function (u) {
+      if (!u || u.ashen || !Array.isArray(u.rewardClasses)) return;
+      if (!cls || u.rewardClasses.indexOf(cls) >= 0) add(u);
+    });
+    return out;
+  }
+  /* strong duplicate protection: while the class still has reward uniques this hero has never found, pick only among those. */
+  function pickMythicalReward(cls, allowRiftOnly, rng, who) {
+    var c = rewardCfg(), pool = mythicalRewardPool(cls, allowRiftOnly);
+    var p = who || player(), found = (p && p.uniquesFound) || {};
+    if (!pool.length) {
+      (c.fallbackIds || ["unbanked_loop"]).forEach(function (id) { var u = defById(id); if (rewardOk(u) && (allowRiftOnly || !u.riftOnly)) pool.push(u); });
+    }
+    if (!pool.length) return null;
+    var fresh = pool.filter(function (u) { return !(found[u.id] > 0); });
+    var list = fresh.length ? fresh : pool;
+    var ded = c.dedicatedWeight != null ? +c.dedicatedWeight : 1.5;
+    return weighted(rng, list, function (u) {
+      var w = Array.isArray(u.rewardClasses) ? ded : 1;
+      var n = found[u.id] || 0;
+      if (!fresh.length && n > 1) w *= Math.pow(0.5, n - 1);
+      return w;
+    });
+  }
+  function pickRiftGuaranteed(mlvl, rng, who) {
+    var c = riftGuarCfg();
+    if (c.enabled === false || !on()) return null;
+    rng = rng || Math.random;
+    var lvl = Math.max(1, mlvl | 0);
+    if (ceilingMythical() && rewardCfg().enabled !== false) {
+      return pickMythicalReward(classOf(who), true, rng, who);
+    }
+    var broad = riftGuaranteedPool(lvl);
+    if (!broad.length) return null;
+    return pickUnique(lvl, rng, broad, who);
+  }
+  /* raise a reward unique to Mythical exactly as a capstone drop is raised (famApplyRank, drop:true). */
+  function promoteRewardMythical(it) {
+    if (!it || !it.uniqueId || it.ashen || it.classWeapon) return it;
+    if (!ceilingMythical() || rewardCfg().enabled === false) return it;
+    if (it.tier === "mythical") return it;
+    if (root.ABForge && ABForge.famApplyRank) {
+      try { ABForge.famApplyRank(it, "mythical", null, Math.random, { drop: true, rewardFill: true }); it.rewardMythical = true; } catch (e) {}
+    }
+    return it;
+  }
+  function markRiftGuaranteed(it) {
+    if (!it) return it;
+    it.riftGuaranteed = true;
+    promoteRewardMythical(it); /* r391 */
+    if (ceilingMythical() && it.uniqueId && it.tier === "mythical") it.riftGuaranteedMythical = true;
+    return it;
+  }
+  function noteRiftGuaranteed(list, who) {
+    if (!Array.isArray(list)) return null;
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (it && it.riftGuaranteed) {
+        /* the tracking marker is only needed while the drop is processed */
+        delete it.riftGuaranteed;
+        if (it.uniqueId) {
+          var d = null, U = D().uniques || [];
+          for (var j = 0; j < U.length; j++) if (U[j] && U[j].id === it.uniqueId) { d = U[j]; break; }
+          noteFound(d || { id: it.uniqueId }, who);
+        }
+        return it;
+      }
+    }
+    return null;
+  }
+  /* r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): weight each unique for the hero's class by its own stats and +skill
+     ownership (data/lootpick.json classLean.uniqueClass). Never blocks a unique (floor). Uses the same lean strength as kinds. */
+  var skillOwnerCache = null;
+  function skillOwner(id) {
+    if (!skillOwnerCache) {
+      skillOwnerCache = {};
+      var by = D().skillTreesByClass || {};
+      for (var cls in by) {
+        var trees = (by[cls] && by[cls].trees) || [];
+        for (var i = 0; i < trees.length; i++) {
+          var t = trees[i] || {}, sk = t.skills || t.nodes || [];
+          for (var j = 0; j < sk.length; j++) { var sid = typeof sk[j] === "string" ? sk[j] : (sk[j] && (sk[j].id || sk[j].skill)); if (sid && !skillOwnerCache[sid]) skillOwnerCache[sid] = cls; }
+        }
+        var ss = by[cls] && by[cls].skills;
+        if (Array.isArray(ss)) ss.forEach(function (x) { var sid = typeof x === "string" ? x : x && x.id; if (sid && !skillOwnerCache[sid]) skillOwnerCache[sid] = cls; });
+        else if (ss && typeof ss === "object") Object.keys(ss).forEach(function (sid) { if (!skillOwnerCache[sid]) skillOwnerCache[sid] = cls; });
+      }
+    }
+    return skillOwnerCache[id] || null;
+  }
+  function uniqueClassW(u, who) {
+    var c = cfg().classLean; if (!c || c.enabled === false) return 1;
+    var uc = c.uniqueClass; if (!uc || uc.enabled === false || !u) return 1;
+    var s = leanStrength(); if (!(s > 0)) return 1;
+    var pl = who || player(), cls = pl && pl.classId; if (!cls) return 1;
+    var w = 1, mods = u.mods || {};
+    var sk = mods.skills;
+    if (sk && typeof sk === "object") {
+      var own = false, other = false;
+      Object.keys(sk).forEach(function (sid) { var oc = skillOwner(sid); if (!oc) return; if (oc === cls) own = true; else other = true; });
+      if (other && !own) w *= uc.otherClassSkill != null ? uc.otherClassSkill : 0.45;
+      else if (own) w *= uc.ownClassSkill != null ? uc.ownClassSkill : 1.35;
+    }
+    if (u.classId && u.classId !== cls) w *= uc.otherClassSkill != null ? uc.otherClassSkill : 0.45;
+    var sc = uc.statClass || {};
+    for (var stat in sc) {
+      if (mods[stat] == null) continue;
+      var owners = sc[stat] || [];
+      var mine = owners.indexOf(cls) >= 0;
+      var hasMine = false;
+      for (var st2 in sc) if (mods[st2] != null && (sc[st2] || []).indexOf(cls) >= 0) hasMine = true;
+      if (!mine && !hasMine) w *= uc.offStat != null ? uc.offStat : 0.7;
+    }
+    w = scaleLean(w, s);
+    var fl = uc.floor != null ? uc.floor : 0.2;
+    return Math.max(fl, w);
   }
   function noteFound(def, who) {
     if (!def || cfg().unique && cfg().unique.trackFound === false) return;
@@ -129,6 +344,7 @@
       used[a.group] = 1;
       have.push({ id: a.id, name: a.name, mods: a.mods, prefix: pre.indexOf(a) >= 0, level: a.level || 1,
         tier: a.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(a.level || 1) : 1) });
+      if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(item, have[have.length - 1], rng);
       item.reqLevel = Math.max(item.reqLevel || 1, a.level || 1);
     }
     item.setRolled = cfg().setRollVersion || 1;
@@ -146,7 +362,8 @@
       return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0));
     }); /* v94a: retired / excluded affixes never roll */
     var sp = root.ABForge && ABForge.themeSplit && (item.setId || item.setItemId) ? ABForge.themeSplit(item, ok) : null; /* v88g: set lines lean toward the piece's theme */
-    if (sp && ok.length) ok = ABForge.themeChoose(sp, rng);
+    if (sp && ok.length) ok = ABForge.themeChoose(sp, rng, item);
+    if (ok.length && root.ABAffix && ABAffix.tracing && ABAffix.tracing()) return ABAffix.traceDecision(item, ok, function (x) { return { d: x, pre: pool === (D().prefixes || []) }; }, function (x) { return ABAffix.traceEquiv(x, pool === (D().prefixes || [])); });
     return ok.length ? (root.ABAffix && ABAffix.pick ? (ABAffix.pickDrop || ABAffix.pick)(ok, item, rng) : ok[Math.floor(rng() * ok.length)]) : null; /* v87 weighted group pick */
   }
   /* v87h (Scott t841u): a dropped set piece rolls its rank like a normal item at the same drop (data/lootpick.json setTier).
@@ -207,6 +424,12 @@
     var had = dto.player.uniquesFound && typeof dto.player.uniquesFound === "object";
     var found = had ? null : (dto.player.uniquesFound = {});
     if (root.ABLeData && ABLeData.eachItem) ABLeData.eachItem(dto, function (it) { fixItem(it, found); });
+    /* r389: an older save already has uniquesFound, but uniques that arrived outside the picker (Rift guardian rewards before
+       r385, Ashen-thinning replacements) were never recorded. Anything the hero owns now counts as found. */
+    if (had && (cfg().unique || {}).topUpOwned !== false && root.ABLeData && ABLeData.eachItem) {
+      var bag = dto.player.uniquesFound;
+      ABLeData.eachItem(dto, function (it) { if (it && typeof it === "object" && it.uniqueId && (it.rarity === "unique" || it.uniqueId)) bag[it.uniqueId] = Math.max(bag[it.uniqueId] || 0, 1); });
+    }
     return dto;
   }
   function migrateShared(s) {
@@ -215,6 +438,6 @@
     if (Array.isArray(s.tabs)) s.tabs.forEach(function (t) { (t && t.items || []).forEach(function (it) { fixItem(it, null); }); });
     return s;
   }
-  root.ABLootPick = { cfg: cfg, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickSet: pickSet,
+  root.ABLootPick = { cfg: cfg, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: riftGuaranteedPool, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
     inRift: inRift, leanStrength: leanStrength, rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
 })(typeof window !== "undefined" ? window : globalThis);

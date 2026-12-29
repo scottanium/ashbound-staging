@@ -115,6 +115,7 @@
   }
   function affixMods(aff, slot) {
     if (!aff) return null;
+    if (aff.damageSwap && aff.mods && Array.isArray(aff.mods[aff.damageSwap.currentKey])) return aff.mods; /* r387: converted damage line keeps its converted value */
     var bag = ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.prefixes) || []).concat((root.ASHBOUND_DATA && root.ASHBOUND_DATA.suffixes) || []);
     var def = null;
     for (var i = 0; i < bag.length; i++) if (bag[i] && bag[i].id === aff.id) { def = bag[i]; break; }
@@ -263,6 +264,7 @@
     if ((p.swingT || 0) > 0.001) return true;
     if (root.ABAnim && ABAnim.rooted && ABAnim.rooted(p)) return true;
     if (isDodgeActive()) return true;
+    if (root.ABSaltLeap && ABSaltLeap.active && ABSaltLeap.active()) return true;
     return false;
   }
 

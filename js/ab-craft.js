@@ -366,7 +366,7 @@
       /* TTPC-317 N-QuestRewardBypassesNormalRarityCap (Scott t2227u): a unique / set piece the difficulty ceiling capped
          (item.diffCapped, e.g. the Act 1 Normal Senn's Measure quest reward capped to Elite) is never lifted back to its
          Epic floor by this load-time stamp. */
-      const capped = !!item.diffCapped && !!cur;
+      const capped = !!(item.diffCapped || item.curveCapped) && !!cur;
       if ((!cur || curRank < floorRank) && !capped) item.tier = floor;
     } else if (gearIds().indexOf(item.rarity) >= 0) item.tier = item.rarity;
     return item;
@@ -388,6 +388,7 @@
     if (root.ABEffects && ABEffects.scaleMods) item.fixedMods = ABEffects.scaleMods(baseMods, mul);
     else item.fixedMods = baseMods;
     item.uniqueStatMul = mul;
+    if (item.damageSwaps && root.ABForge && ABForge.restoreDamageSwaps) ABForge.restoreDamageSwaps(item, "fixed");
     if (def.effect && !item.effect) item.effect = def.effect;
     if (def.capstone && !item.capstone) item.capstone = def.capstone;
     return item;
@@ -396,11 +397,21 @@
   // v87f: a Forge rank-up stores per-stat floor multipliers (item.lineFloor, js/ab-forge.js) so each fixed line reaches the
   // new rank's floor at the item's level. Old items have none and are unchanged. Never lowers a number.
   function applyLineFloor(item, mods) {
-    const f = item && item.lineFloor;
-    if (!f || !mods) return mods;
+    const f = (item && item.lineFloor) || {};
+    const def = item && item.uniqueId ? uniqueDef(item.uniqueId) : null;
+    const lt = def && def.lineTrim;
+    if ((!item || !item.lineFloor || !mods) && !(lt && mods)) return mods;
     const out = {};
     for (const k of Object.keys(mods)) {
       const v = mods[k], m = f[k];
+      if (lt && lt[k] > 0 && k !== "skills" && k !== "treeSkills" && k !== "allSkills") {
+        /* r367: item-specific trim after the line floor, so the floor does not lift the line back up. Fixed lines only; sockets are separate. */
+        const fl = m > 1 ? m : 1;
+        const lift = function (x) { return m > 1 ? (Math.round(x) === x ? Math.round(x * fl) : Math.round(x * fl * 10) / 10) : x; };
+        const cut = function (x) { return typeof x === "number" ? Math.round(lift(x) * lt[k] * 10) / 10 : x; };
+        out[k] = Array.isArray(v) ? v.map(cut) : cut(v);
+        continue;
+      }
       if (!(m > 1) || k === "skills" || k === "treeSkills" || k === "allSkills") { out[k] = v; continue; }
       const r = function (x) { return Math.round(x) === x ? Math.round(x * m) : Math.round(x * m * 10) / 10; };
       if (Array.isArray(v)) out[k] = v.map(function (x) { return typeof x === "number" ? r(x) : x; });
@@ -443,6 +454,7 @@
     if (isUnique(item) && root.ABForge && ABForge.liftLines) ABForge.liftLines(item);
     if (isSet(item) && root.ABForge && ABForge.setLift) ABForge.setLift(item); // v88a: set pieces get the line lift at setLift.mul on load (never lowers) // v87h: weak-line lift for saved uniques (never lowers; data/power.json crafting.uniqueDrops.lineLift)
     if (isUnique(item)) scaleUnique(item);
+    if (item.damageSwaps && root.ABForge && ABForge.restoreDamageSwaps) ABForge.restoreDamageSwaps(item);
     const cap = affixCount(item.tier || displayId(item));
     const n = (item.affixes && item.affixes.length) || 0;
     if (!isUnique(item) && !isSet(item) && n > cap) item.legacyAffixes = true;
@@ -734,11 +746,15 @@
       if (root.ABEffects && ABEffects.scaleMods) item.fixedMods = ABEffects.scaleMods(defMods, mul);
       else item.fixedMods = scaleModBag(defMods, mul);
       item.uniqueStatMul = mul;
+      if (item.damageSwaps && root.ABForge && ABForge.restoreDamageSwaps) ABForge.restoreDamageSwaps(item, "fixed");
     } else return item;
     const armed = player ? isConsumedNow(item, player) : (item._consumeArmed && !item.dormant);
     if (armed) {
       const cm = consumePackageMul(item);
-      if (cm !== 1 && item.fixedMods) item.fixedMods = scaleModBag(item.fixedMods, cm);
+      if (cm !== 1 && item.fixedMods) {
+        item.fixedMods = scaleModBag(item.fixedMods, cm);
+        if (item.damageSwaps && root.ABForge && ABForge.consumeDamageSwaps) ABForge.consumeDamageSwaps(item, cm, scaleModBag);
+      }
       item.consumeMul = cm;
     } else {
       item.consumeMul = 1;

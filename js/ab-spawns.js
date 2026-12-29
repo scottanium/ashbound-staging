@@ -171,6 +171,10 @@
     }
     return vis;
   }
+  // Entry-clearing changes are intentional relocations, not movement through walls.
+  function guardPlace(w, m) {
+    if (window.ABMonGuard && w && w.tiles && w.spawn && m) window.ABMonGuard.place(w, m);
+  }
   function sweep(e, list, P, solid) {
     if (!P || !list) return list;
     var rm = reachMask(e);
@@ -182,7 +186,7 @@
         var home = null;
         for (var k = 0; k < list.length && !home; k++) { var o = list[k]; if (o !== m && o.packId === m.packId && Math.hypot(o.x - sp.x, o.y - sp.y) >= safe) home = o; }
         if (!home) home = P.find(function (a) { return Math.hypot(a.x - sp.x, a.y - sp.y) >= safe; });
-        if (home) { m.x = home.x + (Math.random() - .5) * .6; m.y = home.y + (Math.random() - .5) * .6; if (solid && solid(m.x, m.y)) { m.x = home.x; m.y = home.y; } }
+        if (home) { m.x = home.x + (Math.random() - .5) * .6; m.y = home.y + (Math.random() - .5) * .6; if (solid && solid(m.x, m.y)) { m.x = home.x; m.y = home.y; } guardPlace(e, m); }
       }
     }
     if (c.keepZoneXp !== false) {
@@ -210,7 +214,7 @@
         if (w.spawn && Math.hypot(nx - w.spawn.x, ny - w.spawn.y) < r) continue;
         if (avoid && avoid.some(function (o) { return Math.hypot(nx - o[0], ny - o[1]) < o[2] + .6; })) continue;
         if (w.monsters.some(function (o) { return o !== m && !o.dead && Math.hypot(nx - o.x, ny - o.y) < .8; })) continue;
-        m.x = nx; m.y = ny; m.state = "idle"; moved = true; n++;
+        m.x = nx; m.y = ny; m.state = "idle"; guardPlace(w, m); moved = true; n++;
       }
     }
     return n;
@@ -238,7 +242,7 @@
         if (mates.length) { var nearMate = false; for (var q = 0; q < mates.length; q++) if (Math.hypot(mates[q].x - x, mates[q].y - y) <= pr) { nearMate = true; break; } if (!nearMate) pen = 4; }
         if (d0 + pen < bs) { bs = d0 + pen; best = { x: x, y: y }; }
       }
-      if (best) { m.x = best.x; m.y = best.y; m.homeX = best.x; m.homeY = best.y; m.state = "idle"; n++; }
+      if (best) { m.x = best.x; m.y = best.y; m.homeX = best.x; m.homeY = best.y; m.state = "idle"; guardPlace(e, m); n++; }
     }
     e.riftEntryClear = { radius: r, moved: n };
     return n;
@@ -260,4 +264,389 @@
     return n;
   }
   window.ABSpawns = { active: active, plan: plan, spot: spot, sweep: sweep, clearAround: clearAround, riftEntry: riftEntry, safeProps: safeProps, grid: grid };
+})();
+
+// r371 / TTPC-371: one placement rule for every hostile monster, in every zone.
+// Runtime caches stay outside world objects so saved data and SAVE_VERSION are unchanged.
+(function () {
+  "use strict";
+  var worlds = new WeakMap(), known = new WeakMap(), teleports = new WeakSet(), blockedFn = null;
+  var stats = { spawned: 0, relocated: 0, clamped: 0, builds: 0 };
+
+  function attach(fn) { blockedFn = fn; }
+  function mark(m) { if (m && !known.has(m)) known.set(m, null); return m; }
+  function enabled(w) { return !!(blockedFn && w && w.tiles && w.spawn && w.w > 0 && w.h > 0); }
+  function exempt(m) { return !m || m.dead || m.dummy || m.friendly || m.hireling || (m.colossal && m.colossalAnchor); }
+  function isMonster(w, m) {
+    return !!(enabled(w) && m && known.has(m) && !exempt(m));
+  }
+
+  function build(w) {
+    var W = w.w, H = w.h, N = W * H, ok = new Uint8Array(N), seen = new Uint8Array(N);
+    if (window.ABElevation && window.ABElevation.ensure) window.ABElevation.ensure(w);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) ok[y * W + x] = blockedFn(w, x + .5, y + .5, .34) ? 0 : 1;
+    var sx = Math.floor(w.spawn.x), sy = Math.floor(w.spawn.y);
+    function inside(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
+    if (!inside(sx, sy) || !ok[sy * W + sx]) {
+      var found = false;
+      for (var r = 1; r < Math.max(W, H) && !found; r++) {
+        for (var dy = -r; dy <= r && !found; dy++) for (var dx = -r; dx <= r && !found; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          var nx = sx + dx, ny = sy + dy;
+          if (inside(nx, ny) && ok[ny * W + nx]) { sx = nx; sy = ny; found = true; }
+        }
+      }
+    }
+    var q = new Int32Array(N), head = 0, tail = 0;
+    if (inside(sx, sy)) { q[tail++] = sy * W + sx; seen[sy * W + sx] = 1; }
+    while (head < tail) {
+      var c = q[head++], cx = c % W, cy = (c - cx) / W;
+      if (cx + 1 < W && !seen[c + 1] && ok[c + 1]) { seen[c + 1] = 1; q[tail++] = c + 1; }
+      if (cx > 0 && !seen[c - 1] && ok[c - 1]) { seen[c - 1] = 1; q[tail++] = c - 1; }
+      if (cy + 1 < H && !seen[c + W] && ok[c + W]) { seen[c + W] = 1; q[tail++] = c + W; }
+      if (cy > 0 && !seen[c - W] && ok[c - W]) { seen[c - W] = 1; q[tail++] = c - W; }
+    }
+    var old = worlds.get(w);
+    stats.builds++;
+    var G = { w: W, h: H, seen: seen, tiles: w.tiles, copy: Array.from(w.tiles), ravines: w.ravines,
+      ravineN: w.ravines ? w.ravines.length : 0, elev: w._elevData, sx: w.spawn.x, sy: w.spawn.y,
+      version: (old ? old.version : 0) + 1, count: tail };
+    worlds.set(w, G);
+    return G;
+  }
+
+  function refresh(w, force) {
+    if (!enabled(w)) return null;
+    var G = worlds.get(w);
+    if (!G || force) return build(w);
+    if (window.ABElevation && window.ABElevation.ensure && w._elevData === undefined) window.ABElevation.ensure(w);
+    var changed = G.w !== w.w || G.h !== w.h || G.ravines !== w.ravines || G.ravineN !== (w.ravines ? w.ravines.length : 0) ||
+      G.elev !== w._elevData || G.sx !== w.spawn.x || G.sy !== w.spawn.y || G.copy.length !== w.tiles.length;
+    if (!changed) {
+      var T = w.tiles, C = G.copy;
+      for (var i = 0; i < T.length; i++) if (T[i] !== C[i]) { changed = true; break; }
+    }
+    return changed ? build(w) : G;
+  }
+  function grid(w) { return worlds.get(w) || refresh(w); }
+
+  function physical(w, x, y, rad) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    var tx = Math.floor(x), ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= w.w || ty >= w.h) return false;
+    var t = w.tiles[ty * w.w + tx];
+    if (t === 1 || t === 4 || t === 7) return false;
+    // The collision test widens the ravine bridge with the radius. Keep every monster
+    // out of the ravine edges beside the bridge, including larger monsters.
+    if (w.ravines) for (var i = 0; i < w.ravines.length; i++) {
+      var rv = w.ravines[i], dy = Math.abs(y - rv.y);
+      if (Math.abs(x - rv.x) < rv.halfW + .34 && dy > rv.deckHalf + .34 && dy < rv.halfL) return false;
+    }
+    return !blockedFn(w, x, y, rad);
+  }
+
+  // Trees, round rocks and ravine edges leave clear parts of tiles whose centres are blocked.
+  // Allow those parts only when a continuous, collision-free path joins them to reachable ground.
+  var PARTIAL_DIRS = [[1,0],[-1,0],[0,1],[0,-1],[.7071,.7071],[.7071,-.7071],[-.7071,.7071],[-.7071,-.7071]];
+  function partialReachable(w, G, x, y, rad) {
+    function reached(px, py) {
+      return px >= 0 && py >= 0 && px < w.w && py < w.h && G.seen[Math.floor(py) * w.w + Math.floor(px)] === 1;
+    }
+    function segment(ax, ay, bx, by) {
+      var n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / .05));
+      for (var i = 1; i <= n; i++) {
+        var px = ax + (bx - ax) * i / n, py = ay + (by - ay) * i / n;
+        if (!physical(w, px, py, rad)) return 0;
+        if (reached(px, py)) return 2;
+      }
+      return 1;
+    }
+    for (var d = 0; d < PARTIAL_DIRS.length; d++) {
+      var dx = PARTIAL_DIRS[d][0], dy = PARTIAL_DIRS[d][1];
+      var px = x, py = y;
+      for (var k = 1; k <= 12; k++) {
+        var nx = x + dx * .1 * k, ny = y + dy * .1 * k;
+        var r = segment(px, py, nx, ny);
+        if (r === 2) return true;
+        if (!r) break;
+        px = nx; py = ny;
+      }
+    }
+    // A curved route around a rounded obstacle: search a small local area.
+    var step = .15, q = [[0, 0]], seen = new Set(["0,0"]);
+    for (var h = 0; h < q.length; h++) {
+      var c = q[h];
+      for (var j = 0; j < 4; j++) {
+        var ix = c[0] + PARTIAL_DIRS[j][0], iy = c[1] + PARTIAL_DIRS[j][1];
+        if (Math.abs(ix) > 8 || Math.abs(iy) > 8) continue;
+        var key = ix + "," + iy;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        var rr = segment(x + c[0] * step, y + c[1] * step, x + ix * step, y + iy * step);
+        if (rr === 2) return true;
+        if (rr) q.push([ix, iy]);
+      }
+    }
+    return false;
+  }
+
+  function valid(w, m, x, y) {
+    if (x === undefined) { x = m.x; y = m.y; }
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    var tx = Math.floor(x), ty = Math.floor(y);
+    if (tx < 0 || ty < 0 || tx >= w.w || ty >= w.h) return false;
+    var G = grid(w), rad = m.radius || .30;
+    if (!G || !physical(w, x, y, rad)) return false;
+    if (G.seen[ty * w.w + tx]) return true;
+    return partialReachable(w, G, x, y, rad);
+  }
+
+  function clear(w, m, ax, ay, bx, by) {
+    var d = Math.hypot(bx - ax, by - ay);
+    if (!Number.isFinite(d)) return false;
+    if (d > 3 && d > w.w + w.h) return false;
+    var n = Math.max(1, Math.ceil(d / .2));
+    for (var i = 1; i <= n; i++) {
+      var f = i / n;
+      if (!valid(w, m, ax + (bx - ax) * f, ay + (by - ay) * f)) return false;
+    }
+    return true;
+  }
+
+  function nearest(w, m, x, y, parent) {
+    var G = grid(w), W = w.w, H = w.h;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) { x = w.spawn.x; y = w.spawn.y; }
+    x = Math.max(0, Math.min(W - .001, x)); y = Math.max(0, Math.min(H - .001, y));
+    var anchored = !!(parent && Number.isFinite(parent.x) && Number.isFinite(parent.y));
+    function allowed(px, py) {
+      if (!valid(w, m, px, py)) return false;
+      if (!anchored) return true;
+      // A summon or boss add must appear on the same side of a wall as its source.
+      if (parent.colossal) {
+        return true;
+      }
+      var d = Math.hypot(px - parent.x, py - parent.y), n = Math.max(1, Math.ceil(d / .2));
+      for (var i = 1; i < n; i++) {
+        var f = i / n;
+        if (blockedFn(w, parent.x + (px - parent.x) * f, parent.y + (py - parent.y) * f, .05)) return false;
+      }
+      return true;
+    }
+    var best = null, bd = Infinity;
+    // First look for a nearby position without moving all the way to a tile centre.
+    for (var rr = .2; rr <= 1.21 && !best; rr += .2) {
+      for (var a = 0; a < 16; a++) {
+        var ang = a * Math.PI / 8, px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+        if (allowed(px, py)) { best = { x: px, y: py }; bd = rr * rr; break; }
+      }
+    }
+    var cx = Math.floor(x), cy = Math.floor(y);
+    function scan(i, j) {
+      if (i < 0 || j < 0 || i >= W || j >= H || !G.seen[j * W + i]) return;
+      var px = i + .5, py = j + .5, d = (px - x) * (px - x) + (py - y) * (py - y);
+      if (d < bd && allowed(px, py)) { best = { x: px, y: py }; bd = d; }
+    }
+    var max = Math.max(W, H);
+    for (var r = 0; r <= max; r++) {
+      if (best && r > Math.sqrt(bd) + 1) break;
+      if (r === 0) { scan(cx, cy); continue; }
+      for (var k = -r; k <= r; k++) { scan(cx + k, cy - r); scan(cx + k, cy + r); }
+      for (var k2 = -r + 1; k2 <= r - 1; k2++) { scan(cx - r, cy + k2); scan(cx + r, cy + k2); }
+    }
+    if (!best && anchored) return nearest(w, m, x, y, null);
+    return best;
+  }
+
+  // The normal movement code can slide around a corner in two segments.
+  // Keep that short slide instead of rejecting the straight line between its ends.
+  function bentClear(w, m, ax, ay, bx, by) {
+    var d = Math.hypot(bx - ax, by - ay);
+    if (!(d > 0) || d > .75 || !valid(w, m, bx, by)) return false;
+    return (clear(w, m, ax, ay, bx, ay) && clear(w, m, bx, ay, bx, by)) ||
+           (clear(w, m, ax, ay, ax, by) && clear(w, m, ax, by, bx, by));
+  }
+
+  function remember(w, m) {
+    var G = grid(w), p = known.get(m);
+    if (!p) { p = { w: w, x: m.x, y: m.y, r: m.radius, v: G ? G.version : 0 }; known.set(m, p); }
+    else { p.w = w; p.x = m.x; p.y = m.y; p.r = m.radius; p.v = G ? G.version : 0; }
+  }
+
+  function relocate(w, m, spawning, parent) {
+    var p = nearest(w, m, m.x, m.y, parent);
+    if (!p) return false;
+    m.x = p.x; m.y = p.y;
+    m.path = null;
+    if (spawning || m.homeX != null && !valid(w, m, m.homeX, m.homeY)) {
+      m.homeX = m.x; m.homeY = m.y;
+    }
+    if (m.kb) m.kb = null;
+    if (m._evx != null) { m._evx = 0; m._evy = 0; }
+    stats.relocated++;
+    return true;
+  }
+
+  function spawn(w, m, parent) {
+    if (!m) return m;
+    mark(m);
+    if (!enabled(w) || exempt(m)) return m;
+    refresh(w);
+    stats.spawned++;
+    var good = valid(w, m);
+    if (good && parent && !parent.colossal && Number.isFinite(parent.x) && Number.isFinite(parent.y)) {
+      var d = Math.hypot(m.x - parent.x, m.y - parent.y), n = Math.max(1, Math.ceil(d / .2));
+      for (var i = 1; i < n; i++) {
+        var f = i / n;
+        if (blockedFn(w, parent.x + (m.x - parent.x) * f, parent.y + (m.y - parent.y) * f, .05)) { good = false; break; }
+      }
+    }
+    if (!good) relocate(w, m, true, parent);
+    remember(w, m);
+    return m;
+  }
+
+  function add(w, m, parent) { spawn(w, m, parent); w.monsters.push(m); return m; }
+
+  function clamp(w, m, ax, ay, bx, by) {
+    var d = Math.hypot(bx - ax, by - ay);
+    var n = Number.isFinite(d) ? Math.min(2000, Math.max(1, Math.ceil(d / .15))) : 0;
+    var lx = ax, ly = ay, stopped = !Number.isFinite(d);
+    for (var i = 1; i <= n; i++) {
+      var f = i / n, x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
+      if (valid(w, m, x, y)) { lx = x; ly = y; continue; }
+      var lo = 0, hi = 1;
+      for (var b = 0; b < 6; b++) {
+        var mid = (lo + hi) / 2;
+        if (valid(w, m, lx + (x - lx) * mid, ly + (y - ly) * mid)) lo = mid; else hi = mid;
+      }
+      lx += (x - lx) * lo; ly += (y - ly) * lo;
+      stopped = true;
+      break;
+    }
+    // Slide along the boundary when the direct move is blocked.
+    if (stopped && Number.isFinite(d)) {
+      var best = Math.hypot(lx - ax, ly - ay);
+      var candidates = [[bx, ay], [ax, by], [bx, ly], [lx, by]];
+      if (d <= 1.5) for (var c = 0; c < candidates.length; c++) {
+        var q = candidates[c];
+        if (Math.hypot(q[0] - ax, q[1] - ay) <= best + 1e-6) continue;
+        if (clear(w, m, ax, ay, q[0], q[1])) {
+          // Prefer a slide only when it makes forward progress.
+          var forward = (q[0] - ax) * (bx - ax) + (q[1] - ay) * (by - ay);
+          var current = (lx - ax) * (bx - ax) + (ly - ay) * (by - ay);
+          if (forward > current) { lx = q[0]; ly = q[1]; best = Math.hypot(lx - ax, ly - ay); }
+        }
+      }
+      stats.clamped++;
+      if (m.kb) m.kb = null;
+    }
+    m.x = lx; m.y = ly;
+    return !stopped;
+  }
+
+  function move(w, m, dx, dy, base) {
+    if (!isMonster(w, m)) return base(w, m, dx, dy);
+    if (!valid(w, m)) relocate(w, m, false, null);
+    var d = Math.hypot(dx, dy);
+    if (!(d > 0) || !Number.isFinite(d)) return;
+    var n = Math.max(1, Math.ceil(d / .25));
+    for (var i = 0; i < n; i++) {
+      var ax = m.x, ay = m.y;
+      base(w, m, dx / n, dy / n);
+      if (m.x === ax && m.y === ay) continue;
+      if (!clear(w, m, ax, ay, m.x, m.y) && !bentClear(w, m, ax, ay, m.x, m.y)) {
+        var bx = m.x, by = m.y;
+        m.x = ax; m.y = ay;
+        clamp(w, m, ax, ay, bx, by);
+        if (n > 1) break;
+      }
+    }
+  }
+
+  function sync(w) {
+    if (!enabled(w) || !w.monsters) return 0;
+    var G = refresh(w), moved = 0;
+    for (var i = 0; i < w.monsters.length; i++) {
+      var m = w.monsters[i];
+      if (!m) continue;
+      var p = known.get(m);
+      if (!known.has(m)) { mark(m); p = null; }
+      if (exempt(m)) { teleports.delete(m); continue; }
+      if (p && p.w === w && p.x === m.x && p.y === m.y && p.r === m.radius && p.v === G.version) {
+        teleports.delete(m); continue;
+      }
+      var wasValid = !!(p && p.w === w && valid(w, m, p.x, p.y));
+      var teleport = teleports.has(m);
+      teleports.delete(m);
+      if (!p || p.w !== w) {
+        if (!valid(w, m)) { if (relocate(w, m, true, null)) moved++; }
+      } else if (wasValid) {
+        if (teleport) {
+          if (!valid(w, m)) { if (relocate(w, m, false, null)) moved++; }
+        } else if (!clear(w, m, p.x, p.y, m.x, m.y) && !bentClear(w, m, p.x, p.y, m.x, m.y)) {
+          clamp(w, m, p.x, p.y, m.x, m.y);
+          moved++;
+        }
+      } else if (!valid(w, m)) {
+        if (relocate(w, m, false, null)) moved++;
+      }
+      remember(w, m);
+    }
+    return moved;
+  }
+
+  function load(w) {
+    if (!enabled(w) || !w.monsters) return 0;
+    refresh(w, true);
+    var moved = 0;
+    for (var i = 0; i < w.monsters.length; i++) {
+      var m = w.monsters[i]; if (!m) continue;
+      mark(m);
+      if (exempt(m)) continue;
+      // Keep the previous zone-load clearance for small monsters.
+      var extra = !valid(w, m, m.x, m.y);
+      var r = m.radius;
+      if (!extra && (r || .3) < .34) {
+        m.radius = .34;
+        if (!valid(w, m, m.x, m.y)) extra = true;
+        m.radius = r;
+      }
+      if (extra) {
+        var saved = m.radius;
+        if ((m.radius || .3) < .34) m.radius = .34;
+        var did = relocate(w, m, false, null);
+        m.radius = saved;
+        if (did) {
+          if (m.homeX != null) { m.homeX = m.x; m.homeY = m.y; }
+          moved++;
+        }
+      }
+      remember(w, m);
+    }
+    return moved;
+  }
+
+  function teleport(w, m, x, y) {
+    mark(m);
+    m.x = x; m.y = y;
+    if (!enabled(w) || exempt(m)) return m;
+    refresh(w);
+    if (!valid(w, m)) relocate(w, m, false, null);
+    m.path = null;
+    remember(w, m);
+    return m;
+  }
+
+  function place(w, m) {
+    mark(m);
+    if (!enabled(w) || exempt(m)) return m;
+    if (!valid(w, m)) relocate(w, m, true, null);
+    teleports.delete(m);
+    remember(w, m);
+    return m;
+  }
+
+  window.ABMonGuard = { place: place, attach: attach, mark: mark, isMonster: isMonster, valid: valid, refresh: refresh,
+    spawn: spawn, add: add, move: move, sync: sync, load: load, teleport: teleport, clear: clear,
+    stats: function () { return Object.assign({}, stats); } };
 })();

@@ -52,8 +52,19 @@
     for (var i = 0; i < list.length; i++) if (list[i] && list[i].cd) n++;
     return n;
   }
+  function isRiftWorld(st) {
+    var w = st && st.world;
+    return !!(w && (w.kind === "rift" || w.riftRun));
+  }
   function heavyDamage(st, m, shape) {
     var H = sect("heavy"), life = Math.max(1, (st.sheet && st.sheet.life) || st.player.hp || 1);
+    var rs = isRiftWorld(st) && H.riftScale && H.riftScale.enabled !== false ? H.riftScale : null;
+    if (rs) {
+      var avg = ((m.dmgMin || 0) + (m.dmgMax || 0)) / 2;
+      var mul = (rs.mul || {})[shape] || 0.42;
+      var flr = life * ((rs.floorPctLife || {})[shape] || 0.15);
+      return Math.max(flr, avg * mul);
+    }
     var pct = (H.damagePctLife || {})[shape] || 0.12;
     var lvl = st.player.level || 1;
     pct *= lerpLevel(lvl, H.earlyLevel || 5, H.fullLevel || 25, H.earlyDamageMul || 0.6, 1);
@@ -277,11 +288,21 @@
     if (m._cdExploded) return;
     m._cdExploded = true;
     var life = Math.max(1, (st.sheet && st.sheet.life) || 1);
-    var pct = (E.damagePctLife || 0.1) * lerpLevel(st.player.level || 1, ((data().heavy) || {}).earlyLevel || 5, ((data().heavy) || {}).fullLevel || 25, E.earlyDamageMul || 0.6, 1);
     var warn = Math.max(1.3, E.warn || 1.3);
+    var rs = isRiftWorld(st) && E.riftScale && E.riftScale.enabled !== false ? E.riftScale : null;
+    var dmgPkt;
+    if (rs) {
+      var avg = ((m.dmgMin || 0) + (m.dmgMax || 0)) / 2;
+      var tot = Math.max(life * (rs.floorPctLife || 0.14), avg * (rs.mul || 1.15));
+      var ef = rs.elemFrac != null ? rs.elemFrac : 0.75;
+      dmgPkt = { fire: tot * ef, phys: tot * (1 - ef) };
+    } else {
+      var pct = (E.damagePctLife || 0.1) * lerpLevel(st.player.level || 1, ((data().heavy) || {}).earlyLevel || 5, ((data().heavy) || {}).fullLevel || 25, E.earlyDamageMul || 0.6, 1);
+      dmgPkt = { fire: life * pct };
+    }
     st.telegraphs = st.telegraphs || [];
     st.telegraphs.push({ cd: true, explode: true, type: "circle", x: m.x, y: m.y, radius: E.radius || 1.7, t: warn, max: warn,
-      damage: { fire: life * pct }, source: "monster", name: E.name || "Corpse Burst", src: m, color: E.color || "#ff5a2a", look: Object.assign({}, ((data().heavy) || {}).look || {}, { color: E.color || "#ff5a2a" }) });
+      damage: dmgPkt, source: "monster", name: E.name || "Corpse Burst", src: m, color: E.color || "#ff5a2a", look: Object.assign({}, ((data().heavy) || {}).look || {}, { color: E.color || "#ff5a2a" }) });
     stats.explosions++;
   }
 

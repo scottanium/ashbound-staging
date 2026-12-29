@@ -68,6 +68,7 @@
   function isGen(id) { return on() && !!id && !!allGens()[id]; }
   function rankOf(p, id) {
     var st = state(), sh = st && st.player === p ? st.sheet : null;
+    if (p && root.ABTree && root.ABTree.gearBlocked && root.ABTree.gearBlocked(p, id)) return 0;
     var r = sh && sh.ranks ? sh.ranks[id] : null;
     if (r == null) r = (p && p.skills && p.skills[id]) || 0;
     return r || 0;

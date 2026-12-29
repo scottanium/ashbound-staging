@@ -47,6 +47,8 @@
     var lf = item && item.lineFloor && key ? item.lineFloor[key] : 0; /* v87f: Forge rank-up floor (js/ab-forge.js) */
     var rl = function (x) { return Math.round(x) === x ? Math.round(x * lf) : Math.round(x * lf * 10) / 10; };
     if (lf > 1) o.x = Array.isArray(v) ? v.map(function (x) { return typeof x === "number" ? rl(x) : x; }) : (typeof v === "number" ? rl(v) : v);
+    var ldef = key ? defOf(item) : null, lt = ldef && ldef.lineTrim && ldef.lineTrim[key];
+    if (lt > 0) { var cut = function (x) { return typeof x === "number" ? Math.round(x * lt * 10) / 10 : x; }; o.x = Array.isArray(o.x) ? o.x.map(cut) : cut(o.x); }
     if (root.ABEffects && ABEffects.scaleMods) {
       if (mul != null && mul !== 1) o = ABEffects.scaleMods(o, mul);
       if (cm != null && cm !== 1) o = ABEffects.scaleMods(o, cm);

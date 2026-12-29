@@ -42,7 +42,8 @@
     if (!p || !Array.isArray(p.bar)) return;
     if (root.ABGen && root.ABGen.cleanBar) root.ABGen.cleanBar(p); // v89a: generators live on the big button, never slots 1-4
     var bar = p.bar, sk = p.skills || {}, ranks = (sheet && sheet.ranks) || (root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.sheet && root.ASHBOUND.state.sheet.ranks) || {}, mem = Array.isArray(p.barMemory) ? p.barMemory : null, i, id;
-    function hasSk(k) { return ((sk[k] || 0) > 0) || ((ranks[k] || 0) > 0); }
+    function hasSk(k) { if ((sk[k] || 0) > 0) return true; if (!((ranks[k] || 0) > 0)) return false; return !(root.ABTree && root.ABTree.gearBlocked && root.ABTree.gearBlocked(p, k)); }
+    if (mem && root.ABTree && root.ABTree.gearBlocked) for (i = 0; i < mem.length; i++) if (mem[i] && root.ABTree.gearBlocked(p, mem[i])) mem[i] = null;
     while (bar.length < 4) bar.push(null);
     for (i = 0; i < 4; i++) { if (bar[i] && !hasSk(bar[i])) bar[i] = null; }
     var emptyTok = ((D().headerBar || {}).keepEmptyToken) || "__empty__";
@@ -108,8 +109,11 @@
       if (!usable(id) || seen[id]) { bar[i] = null; continue; }
       seen[id] = true;
     }
+    if (root.ABTree && root.ABTree.gearBlocked) {
+      for (i = 0; i < bar.length; i++) if (bar[i] && root.ABTree.gearBlocked(p, bar[i])) bar[i] = null;
+    }
     var mem = Array.isArray(p.barMemory) ? p.barMemory : null, emptyTok = ((D().headerBar || {}).keepEmptyToken) || "__empty__";
-    if (mem) for (i = 0; i < 4; i++) { var m = mem[i]; if (m && m !== emptyTok && (!usable(m) || bar.indexOf(m) >= 0)) mem[i] = null; }
+    if (mem) for (i = 0; i < 4; i++) { var m = mem[i]; if (m && m !== emptyTok && (!usable(m) || bar.indexOf(m) >= 0 || (root.ABTree && root.ABTree.gearBlocked && root.ABTree.gearBlocked(p, m)))) mem[i] = null; }
     var pool = Object.keys(sk).filter(function (k) { return usable(k) && bar.indexOf(k) < 0; });
     for (var a = 0; a < pool.length; a++) {
       var slot = -1;

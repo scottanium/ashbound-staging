@@ -318,12 +318,22 @@
   /* v93q: experience for one kill. Campaign monsters far below the hero give less (data/progress.json overLevelXp): every level
      the hero is above the monster beyond freeLevels takes perLevel off, down to min. Rifts (and anything not campaign) are untouched
      when campaignOnly. Paragon does not count, only the hero level. */
-  function overLevelMul(heroLevel, mlvl, kind) {
+  function legacyOverLevelMul(heroLevel, mlvl, kind) {
     var c = cfg().overLevelXp; if (!c || c.enabled === false) return 1;
     if (c.campaignOnly !== false && (kind === "rift" || kind === "town")) return 1;
     var gap = (Number(heroLevel) || 1) - (Number(mlvl) || 0) - (c.freeLevels || 0);
     if (!(gap > 0)) return 1;
     return Math.max(c.min == null ? 0.25 : c.min, 1 - gap * (c.perLevel || 0));
+  }
+  function overLevelMul(heroLevel, mlvl, kind) {
+    var O = root.ABOverlevelXp;
+    if (O && O.active()) {
+      if (kind === "rift" || kind === "town" || O.isRift(kind)) return 1;
+      if (O.cfg().preserveParagon && heroLevel >= maxLevel()) return legacyOverLevelMul(heroLevel, mlvl, kind);
+      var diff = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player && root.ASHBOUND.state.player.progress && root.ASHBOUND.state.player.progress.difficulty;
+      return O.penalty((Number(heroLevel) || 1) - O.xpLevel({ mlvl: mlvl }, diff || "normal"));
+    }
+    return legacyOverLevelMul(heroLevel, mlvl, kind);
   }
   /* v94b N-SlowLeveling: per-difficulty campaign XP multiplier (data/progress.json difficultyXpMul).
      Ember Rifts use riftXpMul so endgame Rift Paragon pacing stays intact. */
@@ -353,6 +363,15 @@
   }
   function killXp(player, mon, kind) {
     var x = (mon && mon.xp) || 0; if (!x || !player) return x;
+    var O = root.ABOverlevelXp;
+    var info = O && O.active() ? O.info(player, mon, kind, maxLevel()) : null;
+    if (info) {
+      /* One penalty only: replaces the v93q over-level falloff. */
+      return Math.max(1, Math.round(x * difficultyXpMul(player, kind) * info.penalty * normalActXpMul(player, kind) * info.align));
+    }
+    if (O && O.active()) {
+      return Math.max(1, Math.round(x * difficultyXpMul(player, kind) * legacyOverLevelMul(player.level, mon.mlvl, kind) * normalActXpMul(player, kind)));
+    }
     return Math.max(1, Math.round(x * difficultyXpMul(player, kind) * overLevelMul(player.level, mon.mlvl, kind) * normalActXpMul(player, kind)));
   }
 

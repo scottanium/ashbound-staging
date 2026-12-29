@@ -209,6 +209,119 @@
   /* the campaign gate only; rifts and White Ash open grades in dropAdj */
   function gradeOpen(T, g, mlvl) { return true; }
   var TOP = { elite: 1, epic: 1, legendary: 1, fabled: 1, mythical: 1 };
+  var CURVE_G = { rare: 1, elite: 1, epic: 1, legendary: 1, fabled: 1, unique: 1, set: 1 };
+  var DIFF_BASE_U = { normal: 0, kindled: 4, whiteash: 8 };
+  function curveCfg() {
+    var c = ((cfg() || {}).drops || {}).campaignCurve;
+    return c && c.enabled !== false ? c : null;
+  }
+  function evalCurve(knots, u) {
+    if (!Array.isArray(knots) || !knots.length) return 1;
+    if (u <= knots[0][0]) return +knots[0][1] || 0;
+    var last = knots[knots.length - 1];
+    if (u >= last[0]) return +last[1] || 0;
+    for (var i = 0; i < knots.length - 1; i++) {
+      var x0 = knots[i][0], y0 = knots[i][1], x1 = knots[i + 1][0], y1 = knots[i + 1][1];
+      if (u >= x0 && u <= x1) {
+        var t = (x1 > x0) ? (u - x0) / (x1 - x0) : 1;
+        return y0 + (y1 - y0) * t;
+      }
+    }
+    return +last[1] || 0;
+  }
+  function campaignProgress(ctx, mlvl) {
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    var base = DIFF_BASE_U[diff] != null ? DIFF_BASE_U[diff] : 0;
+    var w = ctx && ctx.world;
+    var zs = (D().campaignIntro && D().campaignIntro.zones) || [];
+    if (w && w.id && zs.length) {
+      var idx = zs.indexOf(w.id);
+      if (idx >= 0) return base + (idx / zs.length) * 4;
+    }
+    var act = actOf(ctx, mlvl, diff);
+    var adj = (mlvl || 1) - (diff === "whiteash" ? 10 : diff === "kindled" ? 5 : 0);
+    var ranges = { 1: [1, 18], 2: [15, 28], 3: [24, 36], 4: [36, 54] };
+    var rg = ranges[act] || [1, 54];
+    var frac = Math.max(0, Math.min(1, (adj - rg[0]) / Math.max(1, rg[1] - rg[0])));
+    return base + Math.max(0, Math.min(3, (act | 0) - 1)) + frac * 0.85;
+  }
+  function introPressureMul(cc, diff, g, ctx) {
+    var ip = cc && cc.introPressure && cc.introPressure[diff] && cc.introPressure[diff][g];
+    if (!ip || !(ip.softCap >= 0)) return 1;
+    var rp = ctx && ctx.player && ctx.player.progress && ctx.player.progress.rarityPacing;
+    var cnt = (rp && rp[diff] && rp[diff][g]) || 0;
+    if (cnt < ip.softCap) return 1;
+    var dec = ip.decay != null ? +ip.decay : 0.25;
+    return Math.pow(Math.max(0.01, dec), cnt - ip.softCap + 1);
+  }
+  function noteRarityDrop(it, ctx, opts) {
+    if (!it || !ctx || !ctx.player) return;
+    var w = ctx.world;
+    if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return;
+    if (opts && (opts.noCeiling || opts.maelGuaranteed)) return;
+    if (curveExemptSource(it, ctx, opts)) return;
+    var diff = (ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    var t = isUSItem(it) ? (it.tier || "epic") : tierOfItem(it);
+    var cc = curveCfg();
+    if (cc && cc.introPressure && cc.introPressure[diff] && cc.introPressure[diff][t]) {
+      ctx.player.progress = ctx.player.progress || {};
+      var rp = ctx.player.progress.rarityPacing || (ctx.player.progress.rarityPacing = {});
+      var bucket = rp[diff] || (rp[diff] = {});
+      bucket[t] = (bucket[t] || 0) + 1;
+    }
+    if (isUSItem(it) && w && w.kind !== "boss" && !(opts && opts.boss)) {
+      w._abZoneUs = (w._abZoneUs || 0) + 1;
+    }
+  }
+  function applyUsIntroGate(it, mlvl, ctx, opts) {
+    if (!it || !isUSItem(it)) return it;
+    var cc = curveCfg(); if (!cc || !cc.usIntroGate) return it;
+    var w = ctx && ctx.world;
+    if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return it;
+    if (opts && (opts.noCeiling || opts.maelGuaranteed)) return it;
+    if (curveExemptSource(it, ctx, opts)) return it;
+    var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    var u = opts && opts.questZone ? questCurveProgress(ctx, mlvl, opts.questZone) : campaignProgress(ctx, mlvl);
+    var g = it.tier || "epic";
+    var stepDown = { mythical: "fabled", fabled: "legendary", legendary: "epic", epic: "elite", elite: "rare" };
+    for (var guard = 0; guard < 5; guard++) {
+      var gate = cc.usIntroGate[g];
+      if (!gate || u >= (gate.doneAt != null ? gate.doneAt : gate.to)) break;
+      var p;
+      if (u < gate.from) p = 0;
+      else if (gate.curve) p = evalCurve(gate.curve, u);
+      else {
+        var frac = Math.max(0, Math.min(1, (u - gate.from) / Math.max(0.01, gate.to - gate.from)));
+        p = (gate.startP || 0) + ((gate.endP != null ? gate.endP : 1) - (gate.startP || 0)) * frac;
+      }
+      p *= introPressureMul(cc, diff, g, ctx);
+      if (Math.random() < p) break;
+      var lower = stepDown[g];
+      if (!lower) break;
+      it.curveCapped = it.curveCapped || g;
+      it.tier = lower;
+      g = lower;
+    }
+    return it;
+  }
+  var curveGen = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function curveRiftWorld(w) { return !!(w && (w.kind === "rift" || w.id === "rift" || w.riftRun)); }
+  function curveExemptSource(it, ctx, opts) {
+    var w = ctx && ctx.world;
+    opts = opts || {};
+    if (curveRiftWorld(w)) return true;
+    if (opts.noCeiling || opts.maelGuaranteed || opts.rift || opts.riftReward || opts.fromRift || opts.riftDrop || opts.raid || opts.raidBoss) return true;
+    if (w && (w.raid || w.kind === "raid")) return true;
+    return !!(it && (it.maelGuaranteed || it.riftOnly || it.riftGuaranteed || it.riftGuaranteedMythical || it.riftReward || it.fromRift || it.rewardMythical));
+  }
+  function questCurveProgress(ctx, mlvl, zone) {
+    var z = zone, zs = D().zones || (D().content && D().content.zones) || [], def = null;
+    for (var i = 0; i < zs.length; i++) if (zs[i] && zs[i].id === z) { def = zs[i]; break; }
+    return campaignProgress({ player: ctx && ctx.player, world: { id: z, act: def ? def.act : undefined } }, mlvl);
+  }
+  /* Side areas belong to the campaign in Normal and Kindled; White Ash side areas remain special endgame sources. */
+  function curveUsesSide(diff) { return diff === "normal" || diff === "kindled"; }
   function actOf(ctx, mlvl, diff) {
     var w = ctx && ctx.world;
     if (w && w.act != null) return w.act | 0;
@@ -228,7 +341,7 @@
     return { isRift: isRift, isRaid: isRaid, isSide: isSide, any: isRift || isRaid || isSide };
   }
   /* v94a (Scott t1874u-t1875u): Mythicals NEVER drop in Normal or Kindled, and NEVER drop from regular White Ash campaign mobs/chests.
-     Only White Ash Rifts, raid boss, side areas, and Act 4 White Ash final boss Mael (guaranteed class Mythical). */
+     Only White Ash Rifts, raid boss, side areas, and Act 4 White Ash final boss Mael (guaranteed class-suited Mythical unique). */
   /* TTPC-293 N-NormalAct1EpicDropGate: true when a Rank 5 Epic (incl. Epic-tier uniques / sets, boss first-kill
      guarantees) must not drop here: Normal difficulty, campaign (not a Rift), and either the act is before
      drops.difficulty.normal.epicMinAct or the monster level is below drops.minMlvl.epic. */
@@ -291,12 +404,17 @@
     if (diff === "normal") { if (rift) return "legendary"; /* v94e: Rifts are exempt from the Normal campaign act ceiling; TTPC-319: pre-Veyra Normal caps at Rare. */ if (eliteLocked(ctx)) return "rare"; return act >= 4 ? "legendary" : act === 3 ? "epic" : "elite"; }
     if (diff === "kindled") { if (rift) return "fabled"; return act >= 3 ? "fabled" : "legendary"; }
     if (mythicalAllowed(ctx, opts)) return "mythical";
-    /* White Ash Act 4 Mael (first_kiln): its guaranteed class Mythical and Mythical drops stay. */
+    /* White Ash Act 4 Mael (first_kiln): its guaranteed class-suited Mythical unique and Mythical drops stay. */
     var mael = !!(w && (w.id === "first_kiln" || w.bossId === "mael"));
     return mael ? "mythical" : "fabled";
   }
   function isUSItem(it) { return !!(it && (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId)); }
   function capDropItem(it, mlvl, ctx, opts) {
+    var result = capDropItem0(it, mlvl, ctx, opts);
+    if (root.ABTree && ABTree.finishSkillRolls) ABTree.finishSkillRolls(it);
+    return result;
+  }
+  function capDropItem0(it, mlvl, ctx, opts) {
     if (!it || typeof it !== "object" || it.charm) return it;
     if (!it.slot && !isUSItem(it)) return it;
     /* TTPC-304: test-kit gear (Quick build / Test Vendor) skips the rarity ceiling, but still gets the Normal req-level clamp below,
@@ -315,12 +433,55 @@
       else { it.rarity = max; if (it.tier && CAPR.indexOf(it.tier) >= 0) it.tier = max; }
       if (it.forgeRank && CAPR.indexOf(it.forgeRank) > mi) it.forgeRank = max;
     }
+    if (opts && opts.curveGenerate && curveGen) {
+      var go = opts.gen || {};
+      curveGen.set(it, { boss: !!go.boss, rift: !!(go.rift || go.riftReward || go.fromRift), maelGuaranteed: !!go.maelGuaranteed,
+        raid: !!(go.raid || go.raidBoss) });
+    }
+    /* Only the actual drop or reward delivery applies campaign pacing; generic item generation never does. */
+    if (opts && opts.curveDrop && !it.curveDone && !it._abCurveDone) {
+      var gen = curveGen && curveGen.get(it);
+      var co = opts;
+      if (gen) {
+        co = {};
+        for (var ck in opts) co[ck] = opts[ck];
+        co.boss = !!(opts.boss || gen.boss);
+        co.rift = !!(opts.rift || gen.rift);
+        co.maelGuaranteed = !!(opts.maelGuaranteed || gen.maelGuaranteed);
+        co.raid = !!(opts.raid || gen.raid);
+      }
+      it.curveDone = true;
+      if (curveGen) curveGen.delete(it);
+      if (!curveExemptSource(it, ctx, co)) {
+        if (co.questId && isUSItem(it)) {
+          var qc = curveCfg(), qd = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+          var qcap = qc && qc.questUniqueTierCaps && qc.questUniqueTierCaps[qd] && qc.questUniqueTierCaps[qd][co.questId];
+          if (qcap && CAPR.indexOf(it.tier) > CAPR.indexOf(qcap)) {
+            it.curveCapped = it.curveCapped || it.tier;
+            it.tier = qcap;
+          }
+        }
+        applyUsIntroGate(it, ml, ctx, co);
+        noteRarityDrop(it, ctx, co);
+      }
+    }
     normalReqClamp(it, ctx);
     return it;
   }
   /* TTPC-294 N-NormalCampaignXPPacingAndItemReqLevel: Normal campaign drops never need a higher level than the Normal
      Lv 1-25 curve for that act (Act 4 zones are mlvl 36-54, which made ilvl 36 / req 32 drops for a ~Lv 18 hero). */
   var NORMAL_REQ_CAP = { 1: 8, 2: 15, 3: 21, 4: 26 };
+  /* r395: the level a new drop will be wearable at, without changing the item. */
+  function skillDropLevel(it) {
+    var ctx = (root.ASHBOUND && root.ASHBOUND.state) || null;
+    if (!it || !ctx || it.charm || (!it.slot && !isUSItem(it))) return null;
+    var us = isUSItem(it), g = us ? (it.tier || "epic") : ((it.tier && CAPR.indexOf(it.tier) >= 0) ? it.tier : it.rarity);
+    if (CAPR.indexOf(g) < 0 && !root.__abTestKitMake) return null;
+    var c = Object.assign({}, it, { reqLevel: Math.max(1, it.ilvl || 1, it.reqLevel || 1) });
+    delete c.reqLevelRaw;
+    normalReqClamp(c, ctx);
+    return c.reqLevel;
+  }
   function normalReqClamp(it, ctx) {
     ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
     var diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
@@ -339,9 +500,9 @@
     if ((it.reqLevel || 1) > cap) { it.reqLevelRaw = it.reqLevel; it.reqLevel = cap; }
     return it;
   }
-  function capDropList(list, mlvl, ctx) {
+  function capDropList(list, mlvl, ctx, opts) {
     if (!Array.isArray(list)) return list;
-    for (var i = 0; i < list.length; i++) capDropItem(list[i], mlvl, ctx);
+    for (var i = 0; i < list.length; i++) capDropItem(list[i], mlvl, ctx, opts);
     return list;
   }
   function mythicalAllowed(ctx, opts) {
@@ -362,11 +523,15 @@
     return pr;
   }
   function dropAdj(T, g, p, mlvl, opts, ctx) {
-    if (!on() || !TOP[g]) return p;
+    if (!on() || (!TOP[g] && !CURVE_G[g])) return p;
     var d = (cfg() || {}).drops || {}, w = ctx && ctx.world, diff = (ctx && ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
     var dm = (d.difficulty || {})[diff] || {}, dmul = dm[g] != null ? dm[g] : 1, mf = ((ctx && ctx.sheet && ctx.sheet.mf) || 0) / 100;
     opts = opts || {};
     var src = specialMythSource(ctx, opts);
+    var riftRewardOpts = !!(opts.riftReward || opts.fromRift || curveRiftWorld(w));
+    var curveHere = !src.isRift && !src.isRaid && !riftRewardOpts && (!src.isSide || curveUsesSide(diff));
+    var curveNow = curveHere ? curveCfg() : null;
+    if (!TOP[g] && !(curveNow && curveNow.curves && curveNow.curves[g])) return p;
     if (g === "mythical") {
       if (!mythicalAllowed(ctx, opts)) return 0;
       if (src.isRift && d.rift) {
@@ -391,7 +556,35 @@
       if (opts.boss) pr *= r.bossMul || 1; else if (opts.elite || opts.champion) pr *= r.packMul || 1;
       return Math.max(0, pr * dmul);
     }
+    if (src.isRift) return p; /* non-TOP grades (rare/unique/set) untouched in Rifts */
     var act = actOf(ctx, mlvl, diff);
+    var cc = curveNow;
+    if (cc && cc.curves && cc.curves[g]) {
+      if (g === "elite" && eliteLocked(ctx)) return 0;
+      if (g === "epic" && diff === "normal") {
+        if (dm.epicMinAct && act < dm.epicMinAct) return 0;
+        var mnE0 = (d.minMlvl || {}).epic;
+        if (mnE0 != null && (mlvl || 0) < mnE0) return 0;
+      }
+      if (g === "legendary" && dm.legendaryMinAct && act < dm.legendaryMinAct) return 0;
+      if (g === "fabled" && ((dm.fabledMinAct && act < dm.fabledMinAct) || !dm.fabledCampaign)) return 0;
+      var u = campaignProgress(ctx, mlvl);
+      var cv = evalCurve(cc.curves[g], u);
+      var res;
+      if (g === "fabled") {
+        res = cv * (1 + 0.5 * mf) * (opts.boss ? 3 : (opts.elite || opts.champion ? 1.5 : 1));
+      } else {
+        res = p * cv;
+      }
+      if ((g === "unique" || g === "set") && cc.zoneUsPressure && w && !opts.boss) {
+        var zc = w._abZoneUs || 0;
+        var zp = cc.zoneUsPressure[Math.min(zc, cc.zoneUsPressure.length - 1)];
+        if (typeof zp === "number") res *= zp;
+      }
+      res *= introPressureMul(cc, diff, g, ctx);
+      return Math.max(0, res);
+    }
+    if (!TOP[g]) return p;
     if (g === "elite") {
       if (eliteLocked(ctx)) return 0;
       /* TTPC-307: Normal Act 1 Elite ramp (drops.difficulty.normal.eliteEarly) */
@@ -471,7 +664,7 @@
      dmg:{pack, boss}}; boss = rift bosses, pack = everything else). riftDmgPast / riftHpExtra / riftDmgExtra only shape tiers <= keepTo. */
   function riftCurveSeg(t) { var c = eg().riftCurve, S = (c && c.segments) || [], last = null; for (var i = 0; i < S.length; i++) { last = S[i]; if (t >= S[i].from && t <= S[i].to) return S[i]; } return last; }
   function riftCurveOn() { var c = eg().riftCurve; return !!(c && c.enabled !== false && c.segments && c.segments.length); }
-  function riftMul(T, kind, rank) {
+  function riftMulShipped(T, kind, rank) {
     if (!on()) return 1;
     var c = eg().riftCurve, k0 = (c && c.keepTo) || 30, t = Math.max(1, Math.round(T || 1));
     if (riftCurveOn() && t > k0) {
@@ -480,6 +673,73 @@
       return m;
     }
     return riftMul0(t, kind, rank);
+  }
+  /* r380 (Scott Dec 28 t2359u / t2361u / t2362u): low-tier Rifts were far easier than the end of White Ash (Rifts never take the
+     difficulty multipliers). Scott: "rift 25 is how rift 1 should feel" and "Boss needs its health and damage scaled up a bit tho at that level."
+     endgame.riftLowTier: below joinTier, the spawned toughness (tier multiplier x monster-level scale) runs on a log-linear ramp from
+     tier 1 = the shipped anchorTier (25) toughness, with the guardian x bossHpBump life and x bossDmgBump damage, to the shipped joinTier value.
+     joinTier and above return the shipped curve exactly. enabled:false = shipped curve. Loot, XP and item level are not touched. */
+  function riftLowCfg() { var c = eg().riftLowTier; return c && c.enabled !== false ? c : null; }
+  function riftLevelFactor(mlvl, kind, boss) {
+    var m = (cfg() || {}).monsterScale || {}, a = m.anchorLevel || 14, L = mlvl || 1;
+    var g = kind === "dmg" ? (m.dmgGrowth || 1.025) : (m.hpGrowth || 1.035);
+    var scale = L > a ? Math.pow(g, L - a) : 1;
+    if (kind === "dmg") return scale;
+    var b = boss ? 560 : 150, gl = boss ? 12 : 9; /* bell_warden (riftBossLife ref) / tomb_warden base life; only the ratio between levels matters */
+    return (b + gl * L) * scale;
+  }
+  /* r380 guardian cycle (index.html Hs): tiers 1-4 Cinder Maw, 5-8 Bell Warden, 9-12 Unbanked Shade, repeating every 12. */
+  function riftGuardianIdx(t) { return (Math.ceil(t / 4) - 1) % 3; }
+  function riftGuardianDef(t) {
+    var B = (D().monsters && D().monsters.bosses) || D().bosses || {}, ids = ["cinder_maw", "bell_warden", "unbanked_shade"], id = ids[riftGuardianIdx(t)];
+    for (var k in B) if (B[k] && B[k].id === id) return B[k];
+    return null;
+  }
+  function riftBossDmgEven(t, c) {
+    /* even guardian base damage x attack speed to Cinder Maw, the anchor guardian of v94l T25 / T28; fades to 1 at joinTier */
+    if (!c.evenBossDamage || !c.evenBossDamage.enabled) return 1;
+    var join = c.joinTier || 50; if (t >= join) return 1;
+    var me = riftGuardianDef(t), ref = riftGuardianDef(1); if (!me || !ref || !me.dmg || !ref.dmg) return 1;
+    var mine = (me.dmg[0] + me.dmg[1]) / 2 * (me.aps || 1), want = (ref.dmg[0] + ref.dmg[1]) / 2 * (ref.aps || 1);
+    if (!(mine > 0) || !(want > 0)) return 1;
+    var full = want / mine, w = (join - t) / (join - 1);
+    return Math.pow(full, w);
+  }
+  function riftAnchorF(tier, kind, boss) { return riftMulShipped(tier, kind, boss ? "boss" : "normal") * riftLevelFactor(riftMlvl(tier), kind, boss); }
+  function riftDmgBumpMul(kind, rank) {
+    if (kind !== "dmg") return 1;
+    var b = eg().riftDamageBump;
+    if (!b || b.enabled === false) return 1;
+    var v = rank === "boss" ? b.boss : b.pack;
+    return v > 0 ? v : 1;
+  }
+  function riftMul(T, kind, rank) {
+    var rBump = riftDmgBumpMul(kind, rank);
+    var base = riftMulShipped(T, kind, rank) * rBump;
+    var c = riftLowCfg(); if (!on() || !c) return base;
+    var join = c.joinTier || 50, t = Math.max(1, Math.round(T || 1));
+    if (t >= join) return base;
+    var boss = rank === "boss";
+    var A1 = c.anchorT1 || {}, A5 = c.anchorT5 || {}, mid = A5.tier || 5;
+    var bump = boss ? (kind === "dmg" ? (A1.guardianDmgBump == null ? 1.15 : A1.guardianDmgBump) : (A1.guardianHpBump == null ? 1.25 : A1.guardianHpBump)) : 1;
+    var F1 = riftAnchorF(boss ? (A1.guardianFromTier || 25) : (A1.packFromTier || 25), kind, boss) * bump;
+    var F5 = riftAnchorF(boss ? (A5.guardianFromTier || 28) : (A5.packFromTier || 28), kind, boss);
+    /* real spawned stats include the tier's map affix (content.json mapAffixes, cycles every 8 tiers): T5 is Swarm (life x0.9),
+       v94l T28 is Bright Finds (x1.12 / x1.12). anchorT5.affixMatch scales the T5 anchor so T5's real stats equal v94l T28's. */
+    var AM = A5.affixMatch || {}; if (AM[kind === "dmg" ? "dmg" : "hp"] > 0) F5 *= AM[kind === "dmg" ? "dmg" : "hp"];
+    var FJ = riftAnchorF(join, kind, boss);
+    if (!(F1 > 0) || !(F5 > 0) || !(FJ > 0)) return base;
+    var want = t <= mid ? F1 * Math.pow(F5 / F1, (t - 1) / (mid - 1)) : F5 * Math.pow(FJ / F5, (t - mid) / (join - mid));
+    var out = want / riftLevelFactor(riftMlvl(t), kind, boss);
+    /* Low tiers also draw weaker monster rosters (T1-3, T4-6, T7-9), while T10+ and the anchors T25 / T28 use the Act 4 roster.
+       packRoster = average base stat of the anchor roster / of this tier's roster. */
+    if (!boss && c.packRoster) {
+      var R = c.packRoster, key = kind === "dmg" ? "dmg" : "hp", best = null;
+      for (var i = 0; i < R.length; i++) if (t <= R[i].toTier && (best == null || R[i].toTier < best.toTier)) best = R[i];
+      if (best && best[key] > 0) out *= best[key];
+    }
+    if (boss && kind === "dmg") out *= riftBossDmgEven(t, c);
+    return out * rBump;
   }
   function riftMul0(T, kind, rank) {
     var g = kind === "dmg" ? eg().riftTierDmg : eg().riftTierHp, m = g ? Math.pow(g, Math.max(0, (T || 1) - 1)) : 1;
@@ -493,7 +753,7 @@
      rift boss gets ref boss base life / its own base life (hp + hpLvl x level), so the boss life curve only follows the tier. T32 (Bell Warden,
      the ref) is unchanged. Returns 1 when off. */
   function riftBossLifeMul(def, mlvl, T) {
-    var c = eg().riftBossLife; if (!on() || !c || c.enabled === false || !def || (T || 0) < (c.fromTier || 13)) return 1;
+    var c = eg().riftBossLife; if (!on() || !c || c.enabled === false || !def || ((T || 0) < (c.fromTier || 13) && !(riftLowCfg() && riftLowCfg().evenBossLifeFromTier1 !== false && (T || 0) >= 1))) return 1;
     var B = (D().monsters && D().monsters.bosses) || D().bosses || {}, ref = null;
     for (var k in B) if (B[k] && B[k].id === c.ref) ref = B[k];
     if (!ref) return 1;
@@ -568,12 +828,13 @@
         var fdP = (item.affixes || []).some(function (x) { return x && x.mods && typeof x.mods.defense === "number"; }); /* TTPC-307: no second flat Defense affix */
         var e = pool.filter(function (a) { return (a.level || 1) <= (item.ilvl || 1) && !used[a.group] && !(fdP && a.mods && typeof a.mods.defense === "number") && a.slots && (root.ABAffix && ABAffix.allowed ? ABAffix.allowed(a, item) : (a.slots.indexOf(item.slot) >= 0 || a.slots.indexOf(item.kind) >= 0)); }); /* v94a */
         if (!e.length) return false;
-        picked = root.ABAffix && ABAffix.pick ? (ABAffix.pickDrop || ABAffix.pick)(e, item, rng) : e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true; /* v87 weighted group pick */
+        picked = root.ABAffix && ABAffix.tracing && ABAffix.tracing() ? ABAffix.traceDecision(item, e, function (x) { return { d: x, pre: pool === pre }; }, function (x) { return ABAffix.traceEquiv(x, pool === pre); }) : root.ABAffix && ABAffix.pick ? (ABAffix.pickDrop || ABAffix.pick)(e, item, rng) : e[Math.floor(rng() * e.length)]; isPre = (j === 0) === (first === pre); return true; /* v87 weighted group pick */
       });
       if (!picked) break;
       used[picked.group] = 1;
       var row = { id: picked.id, name: picked.name, mods: picked.mods, prefix: isPre, level: picked.level || 1, tier: picked.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(picked.level) : 1) };
       rollAffix(row, rng);
+      if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(item, row, rng);
       item.affixes.push(row); added.push(row);
       item.reqLevel = Math.max(item.reqLevel || 1, picked.level || 1);
     }
@@ -591,5 +852,5 @@
   }
   root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, vitalMul: vitalMul, actOf: actOf, mythicalAllowed: mythicalAllowed, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
-    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, eliteLocked: eliteLocked, epicLocked: epicLocked, epicDowngrade: epicDowngrade, epicGateList: epicGateList, dropCeiling: dropCeiling, capDropItem: capDropItem, capDropList: capDropList, riftTiers: riftTiers, riftMul: riftMul, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
+    monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, campaignProgress: campaignProgress, evalCurve: evalCurve, eliteLocked: eliteLocked, epicLocked: epicLocked, epicDowngrade: epicDowngrade, epicGateList: epicGateList, dropCeiling: dropCeiling, capDropItem: capDropItem, capDropList: capDropList, skillDropLevel: skillDropLevel, riftTiers: riftTiers, riftMul: riftMul, riftMulShipped: riftMulShipped, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

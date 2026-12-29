@@ -712,6 +712,14 @@
 
   root.ABZoneGfx = { pre: pre, bake: bake, ground: ground, list: list, post: post, light: light, sprite: sprite, wall: wall, liquid: liquid, prop: prop, prop3: prop3,
     active: function () { return !!(W && root.ASHBOUND && W.d === root.ASHBOUND.state.world); },
+    decorations: function (d) {
+      var w = cur(d); if (!w || !w.L) return null;
+      var out = [], L = w.L;
+      (L.ban || []).forEach(function (f) { out.push({ kind: "scenery", x: f.x, y: f.y }); });
+      (L.lam || []).forEach(function (f) { out.push({ kind: "scenery", x: f.x, y: f.y }); });
+      (L.fol || []).forEach(function (f) { if (f.tree) out.push({ kind: "tree", x: f.x, y: f.y }); });
+      return out;
+    },
     stats: function () { return Object.assign({ set: W && W.st.id, low: lowFx(), ready: Object.keys(sets).filter(function (k) { return sets[k].ready; }), missing: Object.keys(sets).reduce(function (a, k) { (sets[k].miss || []).forEach(function (n) { a.push(k + '/' + n); }); return a; }, []) }, stats); },
     riftTheme: function (d) { return riftTheme(d || (root.ASHBOUND && root.ASHBOUND.state.world)); }, labelOk: labelOk,
     cfg: function () { return CFG; }, lowDpr: function () { return lowFx(); }, todButton: todButton, todCycle: todCycle, setWeather: setWeather, registerWeather: registerWeather,

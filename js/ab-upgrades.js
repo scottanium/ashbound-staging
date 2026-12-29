@@ -137,7 +137,7 @@
     }
     if (u.id === "awaken") {
       w.stage = u.next; w.max = u.max;
-      var a = u.ready ? (X.awakenReady || "Ready: awaken to stage {stage} at the {at}.") : (X.awaken || "Awaken to stage {stage} at the {at}. Wear it and kill for {ichor} more Ichor.");
+      var a = u.ready ? (X.awakenReady || "Awakens automatically to stage {stage}.") : (X.awaken || "Awakens automatically to stage {stage}. Wear it and kill for {ichor} more Ichor.");
       w.ichor = u.ichor;
       a = fill(a, w);
       if (u.ilvl) a += " " + fill(X.awakenIlvl || "Needs item level {n}.", { n: u.ilvl });
@@ -237,7 +237,7 @@
     var u = left(it).find(function (x) { return x.id === id; }); if (!u) return;
     var t = document.createElement("div"); t.id = "abu-tip"; t.className = "abu-tip"; t.setAttribute("data-abu-tip", id); t.setAttribute("role", "dialog");
     t.innerHTML = '<div class="abu-tip-h">' + esc(label(u)) + '</div><div class="abu-tip-t">' + esc(tip(it, u)) + '</div><div class="abu-tip-b">' +
-      (C().marker && C().marker.enabled === false ? "" : '<button type="button" class="abu-show" data-abu-show="' + id + '">' + esc(T("showMe", "Show me")) + "</button>") +
+      (u.id === "awaken" || (C().marker && C().marker.enabled === false) ? "" : '<button type="button" class="abu-show" data-abu-show="' + id + '">' + esc(T("showMe", "Show me")) + "</button>") +
       '<button type="button" class="abu-ok" data-abu-close="1">' + esc(T("close", "Close")) + "</button></div>";
     document.body.appendChild(t);
     tipFor = id; tipUid = it.uid;

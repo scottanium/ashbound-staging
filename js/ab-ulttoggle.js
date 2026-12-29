@@ -117,7 +117,7 @@
     var per = drainAt(o.cfg, run.t); run.last = per; /* v92b: climbs while it stays on */
     var cost = per * dt;
     if (num(o.cfg.drain, 0) > 0 && (p.mana || 0) - cost <= num(d.offBelowFocus, 4)) { /* v94c: a 0-drain ult never fades for low Focus */ setOn(e, false, "focus"); say(e, txt("toastAuto", { name: nameOf(o.id) })); return; }
-    p.mana -= cost; run.spent += cost;
+    p.mana -= cost; run.spent += cost; if (window.ABRework && ABRework.onFocusSpent) ABRework.onFocusSpent(e, cost);
   }
   function pct(p) { return Math.round(100 * (isOn(p) ? rampAt(run.t) : 0)); }
   function fmt(n) { n = +n || 0; return String(Math.round(n * 10) / 10); }

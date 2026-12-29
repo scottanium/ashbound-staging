@@ -108,6 +108,188 @@
     return pool[Math.min(pool.length - 1, Math.floor(rfn() * pool.length))] || null;
   }
 
+  /* r373 N-Diff2SkillPointReward: character-wide ledger of permanent side-quest rewards, once per difficulty and quest.
+     Optional field on SAVE_VERSION 9. The skill tree reads its quest points from here; before r373 the turn-in only added to
+     p.skillPoints, which the tree overwrote on the next recalculation. */
+  var REWARD_DIFFS = ["normal", "kindled", "whiteash"];
+  function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  /* N-QuestSkillPoints122 (Scott t2345u): skill points depend on difficulty: Banked Fire 1, Kindled 2, White Ash 2 (5 total). */
+  function skillReward(q, diff) {
+    var rw = q && q.rewards;
+    if (!rw) return 0;
+    var by = rw.skillPointsByDiff;
+    if (isObj(by)) return Math.max(0, (by[diff] != null ? by[diff] : by.normal) | 0);
+    return Math.max(0, rw.skillPoints | 0);
+  }
+  function skillLabel(n) { return "+" + n + (n === 1 ? " Skill Pt" : " Skill Pts"); }
+  function maxQuestSkillPoints() {
+    var n = 0;
+    quests().forEach(function (q) { REWARD_DIFFS.forEach(function (d) { n += skillReward(q, d); }); });
+    return n;
+  }
+  function earnedSummary(p, diff, q, st) {
+    var had = st && st.rewardSummary ? String(st.rewardSummary) : "";
+    var g = grantedAt(p, diff, q.id);
+    if (!g) return had;
+    var n = Math.max(0, Number(g.skillPoints) || 0);
+    var parts = had ? had.split(" · ") : [], idx = -1;
+    for (var i = 0; i < parts.length; i++) if (/^\+\d+ Skill Pts?$/.test(parts[i])) { idx = i; break; }
+    if (idx >= 0) {
+      if (n) parts[idx] = skillLabel(n); else parts.splice(idx, 1);
+    } else if (n) parts.push(skillLabel(n));
+    return parts.join(" · ");
+  }
+  function permanentOf(q, diff) {
+    var rw = q && q.rewards;
+    if (!rw) return null;
+    var b = rw.boon || {}, r = {}, any = false;
+    function add(k, v) { v = Math.max(0, Number(v) || 0); if (v) { r[k] = v; any = true; } }
+    add("skillPoints", skillReward(q, diff || "normal"));
+    add("statPoints", rw.statPoints | 0);
+    add("allres", b.allres);
+    add("life", b.life);
+    return any ? r : null;
+  }
+  function hasLedger(p) { return !!(p && isObj(p.questRewards) && isObj(p.questRewards.granted)); }
+  function ledger(p) {
+    if (hasLedger(p)) return p.questRewards;
+    if (!isObj(p.questRewards)) p.questRewards = {};
+    p.questRewards.v = 1;
+    p.questRewards.granted = {};
+    return p.questRewards;
+  }
+  function grantedAt(p, diff, id) {
+    if (!hasLedger(p)) return null;
+    var g = p.questRewards.granted[diff];
+    return isObj(g) && g[id] ? g[id] : null;
+  }
+  function recordGrant(p, diff, id, r) {
+    var L = ledger(p);
+    if (!isObj(L.granted[diff])) L.granted[diff] = {};
+    L.granted[diff][id] = r;
+  }
+  function ledgerTotals(p) {
+    var t = { skillPoints: 0, statPoints: 0, allres: 0, life: 0 };
+    if (!p || !isObj(p.questRewards)) return t;
+    var L = p.questRewards;
+    if (isObj(L.granted)) Object.keys(L.granted).forEach(function (d) {
+      var g = L.granted[d];
+      if (!isObj(g)) return;
+      Object.keys(g).forEach(function (id) {
+        var r = g[id];
+        if (!isObj(r)) return;
+        Object.keys(t).forEach(function (k) { t[k] += Math.max(0, Number(r[k]) || 0); });
+      });
+    });
+    return t;
+  }
+  function questSkillPoints(p) {
+    var imported = p && isObj(p.questRewards) ? Math.max(0, Number(p.questRewards.importedSkillPoints) || 0) : 0;
+    return ledgerTotals(p).skillPoints + imported;
+  }
+  function sideStates(p, d) {
+    if (d === diffOf(p)) return p.progress && p.progress.sides;
+    var snap = p.diffProgress && p.diffProgress[d];
+    return snap && snap.sides;
+  }
+  function treeActive(p) { return !!(root.ABTree && root.ABTree.active && root.ABTree.active(p)); }
+  function addRestored(L, restored) {
+    var any = Object.keys(restored).some(function (k) { return restored[k] > 0; });
+    if (!any) return;
+    var pending = isObj(L.pendingRestore) ? L.pendingRestore : (L.pendingRestore = {});
+    Object.keys(restored).forEach(function (k) {
+      if (restored[k] > 0) pending[k] = (pending[k] || 0) + restored[k];
+    });
+  }
+
+  function repairPermanent(p, skip) {
+    if (!p) return null;
+    var qs = quests();
+    if (!qs.length) return null; /* data not ready: leave the save untouched for a later load */
+    var restored = { skillPoints: 0, statPoints: 0, allres: 0, life: 0 };
+    var tree = treeActive(p), changed = false, adjusted = false, reduced = false;
+    /* Stat points and boons were already granted correctly by older turn-ins. Only their skill points were lost on tree heroes.
+       A completed quest that was never paid gets every permanent reward. */
+    REWARD_DIFFS.forEach(function (d) {
+      var sides = sideStates(p, d);
+      if (!isObj(sides)) return;
+      qs.forEach(function (q) {
+        var r = q && permanentOf(q, d);
+        if (!r) return;
+        var st = sides[q.id];
+        if (!isObj(st) || st === skip || !(st.paid || (st.step | 0) >= 2)) return;
+        var previous = grantedAt(p, d, q.id);
+        if (previous) {
+          var was = Math.max(0, Number(previous.skillPoints) || 0), now = r.skillPoints || 0;
+          if (was !== now) {
+            if (now) previous.skillPoints = now; else delete previous.skillPoints;
+            adjusted = true;
+            if (!tree && !(p.tree && p.tree.v)) p.skillPoints = Math.max(0, (p.skillPoints || 0) + now - was);
+            else if (now > was) restored.skillPoints += now - was;
+            if (now < was) reduced = true;
+          }
+          return;
+        }
+        recordGrant(p, d, q.id, r);
+        changed = true;
+        if (!st.paid) {
+          p.statPoints = (p.statPoints || 0) + (r.statPoints || 0);
+          restored.statPoints += r.statPoints || 0;
+          if (r.skillPoints) {
+            restored.skillPoints += r.skillPoints;
+            if (!tree) p.skillPoints = (p.skillPoints || 0) + r.skillPoints;
+          }
+          if (r.allres || r.life) {
+            var b = ensureBoons(p);
+            b.allres += r.allres || 0; b.life += r.life || 0;
+            restored.allres += r.allres || 0; restored.life += r.life || 0;
+          }
+        } else if (r.skillPoints && (tree || (p.tree && p.tree.v))) {
+          restored.skillPoints += r.skillPoints;
+        }
+      });
+    });
+    if (hasLedger(p)) {
+      /* Resistance and life live only in questBoons: top up a shortfall, never reduce a larger saved value. */
+      var totals = ledgerTotals(p);
+      ["allres", "life"].forEach(function (k) {
+        var have = isObj(p.questBoons) && isFinite(p.questBoons[k]) ? Number(p.questBoons[k]) : 0;
+        if (changed && totals[k] > have) {
+          ensureBoons(p)[k] = totals[k];
+          restored[k] += totals[k] - have;
+          changed = true;
+        }
+      });
+      if ((p.questRewards.importedSkillPoints || 0) > maxQuestSkillPoints()) {
+        p.questRewards.importedSkillPoints = maxQuestSkillPoints();
+        reduced = true;
+      }
+      if (reduced && tree && root.ABTree.spentPoints(p) > root.ABTree.totalPoints(p)) {
+        root.ABTree.resetFree(p);
+        restored.refundedTree = 1;
+      }
+      if (changed || adjusted || reduced) addRestored(p.questRewards, restored);
+    }
+    if (tree && hasLedger(p)) p.skillPoints = root.ABTree.freePoints(p);
+    return restored;
+  }
+
+  function showRestored() {
+    var S = root.ASHBOUND && root.ASHBOUND.state;
+    if (!S || S.mode !== "play" || !S.player || !Array.isArray(S.toasts)) return;
+    var L = S.player.questRewards;
+    if (!isObj(L) || !isObj(L.pendingRestore)) return;
+    var r = L.pendingRestore, parts = [];
+    if (r.skillPoints) parts.push("+" + r.skillPoints + " skill point" + (r.skillPoints === 1 ? "" : "s"));
+    if (r.statPoints) parts.push("+" + r.statPoints + " stat point" + (r.statPoints === 1 ? "" : "s"));
+    if (r.allres) parts.push("+" + r.allres + "% All Res");
+    if (r.life) parts.push("+" + r.life + " Max Life");
+    if (r.refundedTree) S.toasts.push({ text: "Skill points changed. Your tree points were refunded.", t: 5, kind: "good" });
+    delete L.pendingRestore;
+    S.pendingSave = true;
+    if (parts.length) S.toasts.push({ text: "Restored side-quest rewards: " + parts.join(", ") + ".", t: 5, kind: "good" });
+  }
+
   function applyBoons(p, mods) {
     if (!p || !mods || !p.questBoons) return mods;
     var b = p.questBoons;
@@ -213,10 +395,10 @@
     return null;
   }
 
-  function giveItem(state, item, helpers) {
+  function giveItem(state, item, helpers, q) {
     if (!item || !state || !state.player) return;
     item.identified = true;
-    if (root.ABPower && ABPower.capDropItem) ABPower.capDropItem(item, null, state); /* TTPC-294 difficulty ceiling (named-unique quest rewards too) */
+    if (root.ABPower && ABPower.capDropItem) ABPower.capDropItem(item, null, state, { curveDrop: true, quest: true, questZone: q && q.zone, questId: q && q.reward && !q.rewards ? q.id : null }); /* TTPC-294 difficulty ceiling (named-unique quest rewards too) */
     var placed = helpers.putInv ? helpers.putInv(state.player.inventory, item) : false;
     if (!placed && helpers.dropGround) helpers.dropGround(state, state.player.x, state.player.y, item);
   }
@@ -228,13 +410,14 @@
     var p = state.player;
     var st = sideState(p, q);
     if (st.step !== 2 || st.paid) return null;
+    if (!hasLedger(p)) repairPermanent(p, st); /* the quest being turned in now is paid below */
     st.paid = true;
 
     /* Legacy 4 merchant side quests: guaranteed named unique */
     if (q.reward && !q.rewards) {
       var uItem = helpers.makeUnique ? helpers.makeUnique(q.reward) : null;
       if (uItem) {
-        giveItem(state, uItem, helpers);
+        giveItem(state, uItem, helpers, q);
         if (state.sfx) state.sfx.push("unique");
         if (helpers.toast && !helpers.quiet) helpers.toast(uItem.name + " is yours.", "good");
         st.rewardSummary = uItem.name;
@@ -270,7 +453,7 @@
       var mf = (state.sheet && state.sheet.mf) || 0;
       var gearItem = helpers.rollGear(mlvl, mf, rng, { slot: rw.gear.slot, rarity: rar });
       if (gearItem) {
-        giveItem(state, gearItem, helpers);
+        giveItem(state, gearItem, helpers, q);
         out.items.push(gearItem);
         parts.push((RAR_LABELS[gearItem.rarity] || gearItem.rarity) + " " + (SLOT_LABELS[gearItem.slot] || gearItem.slot));
       }
@@ -316,31 +499,36 @@
         }
       }
     }
-    if (rw.skillPoints) {
-      p.skillPoints = (p.skillPoints || 0) + (rw.skillPoints | 0);
-      out.skillPoints = rw.skillPoints | 0;
-      parts.push("+" + out.skillPoints + " Skill Pt");
-    }
-    if (rw.statPoints) {
-      p.statPoints = (p.statPoints || 0) + (rw.statPoints | 0);
-      out.statPoints = rw.statPoints | 0;
-      parts.push("+" + out.statPoints + " Stat Pts");
-    }
-    if (rw.boon) {
-      var boons = ensureBoons(p);
-      out.boon = {};
-      if (rw.boon.allres) {
-        boons.allres += rw.boon.allres;
-        out.boon.allres = rw.boon.allres;
-        parts.push("+" + rw.boon.allres + "% All Res");
+    var permanent = permanentOf(q, diff);
+    if (permanent && !grantedAt(p, diff, q.id)) {
+      recordGrant(p, diff, q.id, permanent);
+      if (permanent.skillPoints) {
+        out.skillPoints = permanent.skillPoints;
+        if (treeActive(p)) p.skillPoints = root.ABTree.freePoints(p);
+        else p.skillPoints = (p.skillPoints || 0) + permanent.skillPoints;
+        parts.push(skillLabel(out.skillPoints));
       }
-      if (rw.boon.life) {
-        boons.life += rw.boon.life;
-        out.boon.life = rw.boon.life;
-        parts.push("+" + rw.boon.life + " Max Life");
+      if (permanent.statPoints) {
+        p.statPoints = (p.statPoints || 0) + permanent.statPoints;
+        out.statPoints = permanent.statPoints;
+        parts.push("+" + out.statPoints + " Stat Pts");
       }
-      if (helpers.recalc) helpers.recalc();
+      if (permanent.allres || permanent.life) {
+        var boons = ensureBoons(p);
+        out.boon = {};
+        if (permanent.allres) {
+          boons.allres += permanent.allres;
+          out.boon.allres = permanent.allres;
+          parts.push("+" + permanent.allres + "% All Res");
+        }
+        if (permanent.life) {
+          boons.life += permanent.life;
+          out.boon.life = permanent.life;
+          parts.push("+" + permanent.life + " Max Life");
+        }
+      }
     }
+    if (permanent && helpers.recalc) helpers.recalc();
 
     st.rewardSummary = parts.join(" · ");
     if (state.sfx) state.sfx.push("unique");
@@ -494,7 +682,8 @@
       var rar = legalRarity(diff, act, (rw.gear.byDiff && rw.gear.byDiff[diff]) || rw.gear.rarity || "rare");
       parts.push((RAR_LABELS[rar] || rar) + " " + (SLOT_LABELS[rw.gear.slot] || rw.gear.slot));
     }
-    if (rw.skillPoints) parts.push("+" + rw.skillPoints + " Skill Pt");
+    var skillAmount = skillReward(q, diff || "normal");
+    if (skillAmount) parts.push(skillLabel(skillAmount));
     if (rw.statPoints) parts.push("+" + rw.statPoints + " Stat Pts");
     if (rw.boon) {
       if (rw.boon.allres) parts.push("+" + rw.boon.allres + "% All Res");
@@ -601,7 +790,7 @@
       var npcName = q.npcName || NPC_NAMES[q.npc] || q.npc;
       var townName = q.townName || TOWN_NAMES[q.town || NPC_TOWN[q.npc]] || "town";
       var body = done
-        ? ("Done." + (st.rewardSummary ? " Earned: " + st.rewardSummary + "." : ""))
+        ? ("Done." + (earnedSummary(p, diff, q, st) ? " Earned: " + earnedSummary(p, diff, q, st) + "." : ""))
         : ready
           ? ("Objective complete. Turn in to " + npcName + " in " + townName + ".")
           : active
@@ -623,6 +812,8 @@
     if (firstMain) firstMain.current = true;
 
     var boonParts = [];
+    var earnedSkills = questSkillPoints(p);
+    if (earnedSkills) boonParts.push("Skill points " + earnedSkills + "/" + maxQuestSkillPoints());
     if (boons.allres) boonParts.push("+" + boons.allres + "% All Res");
     if (boons.life) boonParts.push("+" + boons.life + " Life");
 
@@ -857,7 +1048,7 @@
       return '<span class="sq-row" data-side="' + esc(r.id) + '"><span class="sq-h ' + cls + '">' + esc(tag + " \u00b7 " + r.name) + '</span><span class="sq-l">' + esc(r.line) + '</span></span>';
     }).join("") + (total > rows.length ? '<span class="sq-more">+' + (total - rows.length) + ' more in Journal</span>' : "");
   }
-  if (typeof document !== "undefined" && root.setInterval) root.setInterval(paintTracker, 200);
+  if (typeof document !== "undefined" && root.setInterval) root.setInterval(function () { paintTracker(); showRestored(); }, 200);
 
   function migrateSave(dto) {
     if (!dto || !dto.player) return dto;
@@ -865,6 +1056,7 @@
     p.progress = p.progress || {};
     if (!p.progress.sides || typeof p.progress.sides !== "object") p.progress.sides = {};
     ensureBoons(p);
+    repairPermanent(p);
     return dto;
   }
 
@@ -1000,6 +1192,10 @@
 
   root.ABCampaign = {
     quests: quests,
+    questSkillPoints: questSkillPoints,
+    skillReward: skillReward,
+    maxQuestSkillPoints: maxQuestSkillPoints,
+    repairPermanent: function (p) { return repairPermanent(p); },
     legalRarity: legalRarity,
     maxRarity: maxRarity,
     rewardMlvl: rewardMlvl,

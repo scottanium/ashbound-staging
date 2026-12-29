@@ -39,10 +39,10 @@
   }
 
   function drawKiln(e, cx, baseY, time) {
-    if (off()) return false;
+    if (off()) { preload(); return true; } // r375: the pixel kiln fallback is never drawn (painted art rule)
     var c = cfg(), K = c.kiln || {};
     load(K.src || "assets/title/kiln.webp");
-    if (imgState !== 2) return false;
+    if (imgState !== 2) return true; // r375: never fall back to the old pixel kiln while the painted one loads or if it fails
     var sw = (K.spriteSize || [img.naturalWidth, img.naturalHeight])[0], sh = (K.spriteSize || [img.naturalWidth, img.naturalHeight])[1];
     var H = K.heightPx || 118, k = H / sh, W = sw * k;
     // index.html passes the old pixel kiln's spot (cx = 0.42 x width, baseY = 0.68 x height); the data anchors are fractions of the same screen
@@ -148,5 +148,15 @@
     return true;
   }
 
-  root.ABTitleArt = { drawKiln: drawKiln, ready: function () { return imgState === 2; }, off: off };
+  // r375: start fetching the painted kiln as soon as data/title.json is in, and tell the boot splash when it is settled.
+  function settled() {
+    try { if (/(?:^|[?&])titleart=0(?:&|$)/.test(location.search || "")) return true; } catch (e) {}
+    if (!dataDone) return false;
+    var c = cfg(); if (!c || c.enabled === false) return true;
+    return imgState === 2 || imgState === 3;
+  }
+  var dataDone = !(root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then);
+  function preload() { var c = cfg(); if (!c || off()) return; load((c.kiln && c.kiln.src) || "assets/title/kiln.webp"); }
+  if (!dataDone) root.ASHBOUND_DATA_READY.then(function () { dataDone = true; preload(); }, function () { dataDone = true; }); else preload();
+  root.ABTitleArt = { drawKiln: drawKiln, ready: function () { return imgState === 2; }, settled: settled, off: off };
 })(typeof window !== "undefined" ? window : this);

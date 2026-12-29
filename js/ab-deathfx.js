@@ -68,7 +68,7 @@
       var life = 0.55 + h3 * 0.35, f = u / life; if (f >= 1) continue;
       var rise = (E.rise[0] + (E.rise[1] - E.rise[0]) * h2) * n * u;
       var px = (h1 - 0.5) * E.spread * n * sz + Math.sin(u * 6 + h3 * 9) * E.sway * n;
-      var py = -sink - h2 * E.height * n * sz * 0.6 - rise;
+      var py = -sink - h2 * E.height * n * sz * 0.6 - rise - (root.abEnemyLift ? root.abEnemyLift(ent, n) : 0);
       var r = (E.size[0] + (E.size[1] - E.size[0]) * h3) * (1 - f * 0.6) * (big ? 1.3 : 1);
       var ci = Math.floor(h1 * 997) % E.colors.length, col = E.colors[ci], ash = ci >= (E.hot || 3);
       ctx.globalCompositeOperation = ash ? "source-over" : "lighter";

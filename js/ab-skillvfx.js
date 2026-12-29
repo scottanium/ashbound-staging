@@ -301,7 +301,7 @@
   }
   function addBurst(x, y, pal, ang, k, t) {
     var low = lowFx(), m = pool(BURST, "b", low ? CAP.burstLow : CAP.burst);
-    m.x = x; m.y = y; m.pal = pal; m.ang = ang; m.k = k; m.t0 = t; m.dur = low ? 0.2 : 0.34; m.seed = Math.random() * TAU; m.on = true; stats.bursts++;
+    m.x = x; m.y = y; m.pal = pal; m.ang = ang; m.k = k; m.t0 = t; m.dur = low ? 0.2 : 0.34; m.seed = Math.random() * TAU; m.on = true; m.body = null; stats.bursts++; return m;
   }
   function addScar(x, y, pal, k, t, world) {
     var low = lowFx(), m = pool(SCAR, "s", low ? CAP.scarLow : CAP.scar);
@@ -323,7 +323,7 @@
       useClock(st); var pal = hitPal(ev); stats.hits++; stats.hitByPal[pal]++;
       var pl = st.player, ang = pl ? Math.atan2(t.y - pl.y, t.x - pl.x) : 0;
       var tt = clockT || now();
-      addBurst(t.x, t.y, pal, ang, ev.crit ? 1.35 : 1, tt);
+      var burst = addBurst(t.x, t.y, pal, ang, ev.crit ? 1.35 : 1, tt); if (burst) burst.body = t;
       addScar(t.x, t.y + 0.1, pal, ev.crit ? 1.25 : 1, tt, st.world);
     } catch (e) { stats.errors++; }
   }
@@ -439,7 +439,7 @@
     ctx.drawImage(st, -st.__ax, -st.__ay); ctx.restore();
     stats.legacyDrawn++; stats.byPal[pal]++;
   }
-  function isArt(b) { return b.fx === "cinder_spark"; }
+  function isArt(b) { return b.fx === "cinder_spark" || b.fx === "bell_note"; }
   function skillFxOwns(b) { try { return !!(b.fx && root.ABSkillFx && ABSkillFx.on && ABSkillFx.on()); } catch (e) { return false; } }
 
   function under(ctx, g, s, st) {
@@ -471,6 +471,7 @@
         b = ps[i]; if (!b || !skillFxOwns(b)) continue;
         var rec = TR && TR.get(b); if (!rec) continue;
         rec.pal = rec.pal || projPal(b); rec.look = lookPal(b, rec.pal);
+        if (b.fx === "bell_note") { stats.projDrawn++; stats.byPal[rec.pal]++; continue; }
         var pos = drawTrailAndOutline(ctx, g, s, b, rec, L, false, isArt(b) ? "skip" : null);
         if (!isArt(b)) {
           var pal = rec.look || rec.pal, stp = headStamp(pal, HEAD[pal] || HEAD[rec.pal]), ang = screenAng(g, b), R = pos.R * 1.05, sc = R / stp.__unit;
@@ -501,6 +502,7 @@
         var v = (t - m.t0) / m.dur; if (v < 0 || v >= 1) { m.on = false; continue; }
         var Q = g(m.x, m.y), bs = burstStamp(m.pal), sz = s * (low ? 1.1 : 1.7) * m.k * (0.6 + 0.55 * v);
         var qa = g(m.x + Math.cos(m.ang), m.y + Math.sin(m.ang)), ba = Math.atan2(qa.y - Q.y, qa.x - Q.x);
+        if (m.body && root.abEnemyLift) Q = { x: Q.x, y: Q.y - root.abEnemyLift(m.body, s) };
         ctx.save(); ctx.translate(Q.x, Q.y - s * 0.4); ctx.rotate(ba + Math.PI); ctx.globalAlpha = (1 - v) * 0.95;
         /* directional: stretch along the hit direction */
         ctx.scale(1.15, 0.85);

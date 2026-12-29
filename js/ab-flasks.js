@@ -554,7 +554,7 @@
     if (!player || !sheet || !(player.hp > 0)) return { ok: false };
     var cd = player.flaskCd || (player.flaskCd = { life: 0, mana: 0 });
     if (cd.life > 0) return { ok: false, reason: "cooldown", left: cd.life, toast: txt("notReady", { s: Math.ceil(cd.life) }) };
-    if (P().drinkAtFullLife === false && player.hp >= sheet.life) return { ok: false, reason: "full", toast: txt("fullLife") };
+    if (P().drinkAtFullLife === false && player.hp >= sheet.life && !(root.ABRework && ABRework.canDrinkAtFullLife(player))) return { ok: false, reason: "full", toast: txt("fullLife") };
     var amt = healAmount(player, sheet);
     var before = player.hp;
     player.hp = Math.min(sheet.life, player.hp + amt);

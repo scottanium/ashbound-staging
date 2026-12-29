@@ -82,7 +82,11 @@
     var base = P * ((it.dmgMin || 0) + (it.dmgMax || 0)) / 2, s = sumBags(bags);
     return base + base * U * s.ed / 100 + P * s.flat;
   }
-  function natMods(a) { var d = poolDef(a); return (a && a.honed > 0 && d) ? d.mods : (a && a.mods); }
+  function natMods(a) {
+    var d = poolDef(a);
+    if (a && a.damageSwap && a.damageSwap.natural) return a.damageSwap.natural;
+    return (a && a.honed > 0 && d) ? d.mods : (a && a.mods);
+  }
   function meter(it) {
     if (!on() || !meterable(it)) return null;
     var nat = (it.affixes || []).map(natMods), honed = (it.affixes || []).map(function (a) { return a && a.mods; });
@@ -127,7 +131,11 @@
     if (!on() || !enforced("hone") || !meterable(it)) return { ok: true };
     var a = (it.affixes || [])[idx], d = poolDef(a); if (!a || !d) return { ok: true };
     var copy = JSON.parse(JSON.stringify(it)), ca = copy.affixes[idx];
-    setHoned(ca, d, (a.honed || 0) + 1);
+    if (ca.damageSwap && root.ABForge && ABForge.swapHone) {
+      var rg = (((((D().power || {}).crafting || {}).hone || {}).rng) || {});
+      var ranked = rg.enabled !== false && rg.chance && rg.chance[it.tier];
+      ABForge.swapHone(ca, (a.tier || 1) + 1, ranked && rg.stepMin != null ? Math.max(rg.stepMin, step()) : step());
+    } else setHoned(ca, d, (a.honed || 0) + 1);
     var m = meter(copy); if (!m) return { ok: true };
     var cap = shares().hone;
     return m.share.hone <= cap + 1e-9 ? { ok: true, share: m.share.hone } : { ok: false, share: m.share.hone, cap: cap, reason: "Hone budget full: honing may add up to +" + Math.round(cap * 100) + "% to this item (item level " + (it.ilvl || 1) + ")." };
@@ -138,6 +146,7 @@
     var changed = false, cap = tierCap(it);
     it.affixes.forEach(function (a) {
       var d = poolDef(a); if (!a || !d) return;
+      if (a.damageSwap && a.mods && Array.isArray(a.mods[a.damageSwap.currentKey])) return; /* r387: keep the converted line and its honed value */
       if (a.overBudget) { var ob = a.overBudget; a.honed = ob.honed; if (ob.honeMul != null) a.honeMul = ob.honeMul; else delete a.honeMul; a.mods = ob.mods; a.tier = ob.tier; delete a.overBudget; changed = true; }
       var n = a.honed || 0, nt = natTier(d), allowed = Math.max(0, Math.min(n, Math.max(0, Math.min(7, cap) - nt)));
       if (allowed < n) { a.overBudget = { v: "v84w", tier: a.tier, honed: n, honeMul: a.honeMul == null ? null : a.honeMul, mods: a.mods }; setHoned(a, d, allowed); changed = true; }
@@ -147,7 +156,7 @@
       var guard = 0, m = meter(it);
       while (m && m.share.hone > shares().hone + 1e-9 && guard++ < 60) {
         var best = -1, bn = 0;
-        it.affixes.forEach(function (a, i) { if (a && (a.honed || 0) > bn && poolDef(a)) { var mm = natMods(a) || {}; if (mm.enhancedDamage != null || ELEM.some(function (k) { return mm[k] != null; })) { best = i; bn = a.honed; } } });
+        it.affixes.forEach(function (a, i) { if (a && (a.honed || 0) > bn && poolDef(a)) { var mm = natMods(a) || {}; if (!a.damageSwap && (mm.enhancedDamage != null || ELEM.some(function (k) { return mm[k] != null; }))) { best = i; bn = a.honed; } } });
         if (best < 0) break;
         var a = it.affixes[best], d = poolDef(a);
         if (!a.overBudget) a.overBudget = { v: "v84w", tier: a.tier, honed: a.honed, honeMul: a.honeMul == null ? null : a.honeMul, mods: a.mods };

@@ -1,6 +1,6 @@
 // Boss-fight sustain: cap on-hit heals and life steal so a Mythical kit can still drop.
 (function (root) {
-  var log = [];
+  var log = [], lastAllowed = 0;
 
   function rules() {
     return (root.ASHBOUND_DATA && ASHBOUND_DATA.sustain) || {
@@ -48,6 +48,7 @@
 
   function applyLife(state, amount, opts) {
     opts = opts || {};
+    lastAllowed = 0;
     amount = Number(amount) || 0;
     if (amount <= 0 || !state || !state.player) return 0;
     var p = state.player;
@@ -64,9 +65,14 @@
       var room = Math.max(0, capFor(state) - usedSince(t, window));
       amount = Math.min(amount, room);
     }
+    lastAllowed = amount;
     if (amount > 0 && !killSkip) log.push({ t: t, amount: amount, kind: opts.kind || "heal" });
     var before = p.hp || 0;
     p.hp = Math.min(life, before + amount);
+    if (before > 0 && root.ABRework && ABRework.onOverheal) {
+      var overflow = Math.max(0, amount - Math.max(0, life - before));
+      if (overflow > 0) ABRework.onOverheal(state, overflow);
+    }
     return p.hp - before;
   }
 
@@ -150,6 +156,7 @@
 
   root.ABSustain = {
     applyLife: applyLife,
+    lastAllowed: function () { return lastAllowed; },
     fightingBoss: fightingBoss,
     capFor: capFor,
     used: function (state) { return usedSince(nowT(state), (rules().window || 1)); },

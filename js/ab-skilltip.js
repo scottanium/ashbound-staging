@@ -41,6 +41,8 @@
     var stats = [], prose = [];
     (lines || []).forEach(function (raw) {
       var l = String(raw == null ? "" : raw).trim(); if (!l || dropped(l)) return;
+      var wm = /^Absorbs (\d+) damage \(([\d.]+)% of max life(, minimum)?\)$/.exec(l);
+      if (wm) { stats.push({ k: "Absorbs", label: labelOf("Absorbs"), val: wm[1] + " damage", wardPct: wm[2] + "% of max life" + (wm[3] || "") }); return; }
       var m = l.length <= 34 && !/[.:]$/.test(l) ? STAT_RE.exec(l) : null;
       if (m) stats.push({ k: m[1], label: labelOf(m[1]), val: m[2] }); else prose.push(l);
     });
@@ -89,7 +91,7 @@
     }
     if (d.usesWeapon) {
       var pm = pr.physMult ? pr.physMult[0] + Math.max(0, rank - 1) * (pr.physMult[1] || 0) : 1;
-      var csp = T.damageModel === "core" && T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1; /* v90r core: the skill's own % in the budget */
+      var csp = T.damageModel === "core" ? (root.ABTree && root.ABTree.coreSkillMul ? root.ABTree.coreSkillMul(e, d) : (T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1)) : 1; /* v90r core + r398 campaign blend */
       var fs = T.weaponSkillFlatMul == null ? 1 : T.weaponSkillFlatMul; /* v90w: the real share of gear fire a weapon skill gets */
       o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * csp * 100), fire: Math.round(pm * csp * fs * 100) });
     } else {
@@ -139,8 +141,8 @@
     return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + (h.critLine ? '<span class="sk-minion-crit">' + esc(h.critLine) + "</span>" : "") + (h.guardLine ? '<span class="sk-minion-guard">' + esc(h.guardLine) + "</span>" : "") + "</div>" + factorsHtml(h);
   }
   /* v90w: the "Weapon damage" chip shows the skill's real weapon % (core-only skill %, tune.coreSkillPct), the same number as the kind line */
-  function applyPctChips(chips, d) {
-    var T = (D().tune || {}), csp = d && T.damageModel === "core" && T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1;
+  function applyPctChips(chips, d, e) {
+    var T = (D().tune || {}), csp = d && T.damageModel === "core" ? (root.ABTree && root.ABTree.coreSkillMul ? root.ABTree.coreSkillMul(e, d) : (T.coreSkillPct && T.coreSkillPct[d.id] > 0 ? T.coreSkillPct[d.id] / 100 : 1)) : 1;
     if (csp === 1) return chips;
     (chips || []).forEach(function (c) { if (c.k === "Weapon damage") c.val = String(c.val).replace(/\d+(?:\.\d+)?/g, function (n) { return String(Math.round(+n * csp)); }); });
     return chips;
@@ -196,7 +198,7 @@
       if (f != null && (s.k === "Mana" || s.k === "Focus")) return; // Focus replaces the old mana line (v91g: the line now reads "Focus N")
       if ((s.k === "Mana" || s.k === "Focus") && ctx.isGen && /^0(\.0+)?$/.test(s.val)) return; // "Mana 0" says nothing
       if (s.k === "Cooldown") hasCd = true;
-      out.push({ k: s.k, label: s.label, val: s.val });
+      out.push(s.wardPct ? { k: s.k, label: s.label, val: s.val, wardPct: s.wardPct } : { k: s.k, label: s.label, val: s.val });
     });
     if (!hasCd && side.cd) out.splice(f != null ? 1 : 0, 0, { k: "Cooldown", label: T("cooldownLabel"), val: side.cd + "s" });
     return { chips: out, prose: ps.prose };
@@ -221,13 +223,24 @@
   function tokLine(ctx, line, rank) {
     if (typeof line !== "string" || line.indexOf("{") < 0 || !ctx.d) return line;
     var d = ctx.d, pr = d.params || {}, sg = (ctx.tree && ctx.tree.sig) || {};
-    return line.replace(/\{([A-Za-z]+)\.([A-Za-z0-9_.]+?)(@now)?\}/g, function (m, ns, path, now) {
+    var dmgTot = null;
+    if (line.indexOf("{dmg") >= 0) {
+      var pe = partsOf(ctx.e, d, Math.max(1, rank || 1));
+      dmgTot = pe && (pe.total && pe.total[1] > 0 ? pe.total : pe.light && pe.light[1] > 0 ? pe.light : null);
+    }
+    return line.replace(/\{dmg(?:\.([A-Za-z0-9_]+))?\}/g, function (m, key) {
+      if (!key) return dmgTot ? rangeVal(dmgTot[0], dmgTot[1]) : m;
+      var pct = pr[key];
+      if (Array.isArray(pct)) pct = (pct[0] || 0) + Math.max(0, (rank || 1) - 1) * (pct[1] || 0);
+      if (typeof pct !== "number") return m;
+      return dmgTot ? rangeVal(dmgTot[0] * pct / 100, dmgTot[1] * pct / 100) : (pct + "% damage");
+    }).replace(/\{([A-Za-z]+)\.([A-Za-z0-9_.]+?)(@now)?\}/g, function (m, ns, path, now) {
       var v;
       if (ns === "sig") { v = path === "maxWith" ? (sg.max || 3) + ((pr.sigBoost && pr.sigBoost.stacks) || 0) : sg[path]; }
       else if (ns === "num") v = (C().numbers || {})[path];
       else if (ns === "up") { var all = ((D().skillTreesByClass || {})[ctx.p && ctx.p.classId] || {}).upgrades || {}; v = tokPath(all[d.id] || {}, path); }
       else v = tokPath(pr[ns], path);
-      return v == null || typeof v === "object" && !Array.isArray(v) ? m : typeof v === "string" ? v : tokNum(v, now ? Math.max(1, rank || 1) : 1);
+      return v == null || typeof v === "object" && !Array.isArray(v) ? m : typeof v === "string" ? v : tokNum(v, now ? Math.max(0, rank || 0) : 1);
     }).replace(/\{([A-Za-z0-9_]+)(%?)\}/g, function (m, k, pc) { /* plain {param} left unfilled (skills.json skills do not go through fillParams): same rule as fillParams, [base, step] scales with the rank shown */
       var v = pr[k]; if (v == null) return m;
       if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
@@ -245,7 +258,7 @@
       var pe = partsOf(ctx.e, ctx.d, ctx.shown), pn = nxt ? partsOf(ctx.e, ctx.d, ctx.nextRank) : null;
       if (ctx.hit && ctx.hit.poisonStack) { if (pe) pe = Object.assign({}, pe, { __poisonStack: ctx.hit.lo + "/s per stack" }); if (pn) pn = Object.assign({}, pn, { __poisonStack: ctx.hit.lo + "/s per stack" }); }
       applyElemChips(cur.chips, pe, pn); if (nxt) applyElemChips(nxt.chips, pn, pe);
-      applyPctChips(cur.chips, ctx.d); if (nxt) applyPctChips(nxt.chips, ctx.d);
+      applyPctChips(cur.chips, ctx.d, ctx.e); if (nxt) applyPctChips(nxt.chips, ctx.d, ctx.e);
       if (ctx.hit && (ctx.hit.factors || []).some(function (f) { return f.id === "impact"; })) { /* v90w: the Includes line already shows the spender impact */
         cur.chips = cur.chips.filter(function (c) { return c.k !== "Impact"; }); if (nxt) nxt.chips = nxt.chips.filter(function (c) { return c.k !== "Impact"; }); }
     }
@@ -260,6 +273,7 @@
     var chips = order(cur.chips).map(function (c) {
       var n = nxt && nxt.chips.filter(function (x) { return x.k === c.k; })[0];
       var delta = n && n.val !== c.val ? '<em class="sk-d">' + esc(arrow + " " + n.val) + "</em>" : "";
+      if (c.wardPct) delta += ' <span class="sk-ward-pct">(' + esc(c.wardPct) + ')</span>';
       return '<span class="sk-chip' + (delta ? " has-d" : "") + '" data-k="' + esc(c.k) + '"><i>' + esc(c.label) + "</i><b>" + esc(c.val) + "</b>" + delta + "</span>";
     }).join("");
     var scaleSet = {}; (ctx.scaleLines || []).forEach(function (l) { scaleSet[l] = 1; });
@@ -333,6 +347,7 @@
     o.push(q + " .sk-chip{display:inline-flex;align-items:baseline;gap:4px;padding:2px 6px;border:1px solid rgba(232,168,92,.28);border-radius:5px;background:rgba(0,0,0,.28);max-width:100%;font-size:" + dp + "px}");
     o.push(q + " .sk-chip i{font-style:normal;font-size:" + lp + "px;color:var(--muted,#b3a58f);letter-spacing:.02em}");
     o.push(q + " .sk-chip b{font-size:" + vp + "px;color:#ffe3b0;font-weight:800}");
+    o.push(q + " .sk-chip[data-k=\'Absorbs\']{flex-wrap:wrap}" + q.slice(1) + " .sk-chip[data-k=\'Absorbs\'] b," + q.slice(1) + " .sk-chip[data-k=\'Absorbs\'] .sk-d{white-space:nowrap}"); /* r392: "83 damage" stays on one line */
     o.push(q + " .sk-chip .sk-d{font-style:normal;font-size:" + xp + "px;color:#8fe3a0;font-weight:700}");
     o.push(q + " .sk-sig{margin:0 0 3px;font-size:" + np + "px;line-height:1.2;color:#e8c36a}");
     o.push(q + " .sk-note{margin:0 0 3px !important;font-size:" + np + "px !important;line-height:var(--sk-lh,1.22) !important;color:var(--text-dim,#cdbfa9)}");

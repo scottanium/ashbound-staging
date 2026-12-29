@@ -116,6 +116,41 @@
     var lo = Math.min(head, tail) - 0.08, hi = Math.max(head, tail) + 0.08;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, lo, hi); ctx.closePath(); ctx.clip();
   }
+  /* r399 finish: existing painted lightning, baked once and feathered to the skill's actual cone. */
+  var coneCache = {};
+  function coneArt(L, arc) {
+    var key = L.sprite + "|" + arc.toFixed(3);
+    if (coneCache[key]) return coneCache[key];
+    var c = document.createElement("canvas"), cw = 384, ch = 512, Y = 0.75;
+    c.width = cw; c.height = ch;
+    var x = c.getContext("2d", { willReadFrequently: true });
+    function ring(name, radius, alpha, rot, stops) {
+      var rc = sprRect(name, 0); if (!rc) return;
+      x.save(); x.setTransform(cw, 0, 0, ch / (2 * Y), 0, ch / 2); x.rotate(rot || 0);
+      x.globalAlpha = alpha; x.globalCompositeOperation = "source-over";
+      if (stops) x.drawImage(tintCanvas(AIMG, rc[0], rc[1], rc[2], rc[3], stops), -radius, -radius, 2 * radius, 2 * radius);
+      else x.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -radius, -radius, 2 * radius, 2 * radius);
+      x.restore();
+    }
+    var violet = [[0, [95, 45, 190]], [0.45, [155, 80, 245]], [1, [218, 155, 255]]];
+    var gold = [[0, [190, 105, 35]], [0.5, [255, 185, 65]], [1, [255, 235, 165]]];
+            ring(L.sprite, 1.30, 1, 0, null);
+    ring(L.sprite, 1.25, 0.8, -0.75, null);
+    ring(L.sprite, 0.91, 0.95, -0.25, gold);
+    ring(L.sprite, 0.65, 0.78, -0.45, null);
+    ring(L.sprite, 0.39, 0.70, -0.20, gold);
+    var id = x.getImageData(0, 0, cw, ch), dt2 = id.data, half = arc / 2;
+    function sm(a, b, v) { var t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+    for (var j = 0; j < ch; j++) for (var i = 0; i < cw; i++) {
+      var k = (j * cw + i) * 4 + 3; if (!dt2[k]) continue;
+      var px = (i + 0.5) / cw, py = ((j + 0.5) / ch * 2 - 1) * Y;
+      var rr = Math.hypot(px, py), an = Math.abs(Math.atan2(py, px));
+      dt2[k] *= (1 - sm(half * 0.70, half, an)) * (1 - sm(0.88, 0.99, rr)) * sm(0.04, 0.20, rr);
+    }
+    x.putImageData(id, 0, 0);
+    return coneCache[key] = c;
+  }
+
   function artLayer(ctx, f, L, p, aMul) {
     var e = artEnv(p, L); if (!e || e.a <= 0.01) return;
     var rc = sprRect(L.sprite, f.seed + (L.seedOff || 0)); if (!rc) return;
@@ -124,6 +159,12 @@
     ctx.save(); ctx.globalCompositeOperation = L.blend === "over" ? "source-over" : "lighter"; ctx.globalAlpha = Math.min(1, e.a * (aMul == null ? 1 : aMul));
     if ((L.plane || "ground") === "ground") {
       gBegin(ctx, f.x, f.y, (L.z || 0) * S); ctx.rotate((L.face === false ? 0 : f.ang) + (L.rot || 0) + (L.spin || 0) * age);
+      if (L.coneMask) {
+        var coneR = f.r * g;
+        var coneImg = coneArt(L, f.o.arc || 1.4);
+        ctx.drawImage(coneImg, 0, -0.75 * coneR, coneR, 1.5 * coneR);
+        ctx.restore(); ctx.restore(); artStats.sprites++; return;
+      }
       if (L.reveal === "sweep") sweepClip(ctx, f, p, u * 3, L);
       if (L.off) ctx.translate(L.off[0] * u, L.off[1] * u);
       if (L.imgRot) ctx.rotate(L.imgRot);
@@ -148,7 +189,8 @@
         if (L.imgRot) ctx.rotate(L.imgRot);
         if (L.flip && (f.o.sweep || 1) < 0) ctx.scale(-1, 1);
       } else { pt = scr(f.x, f.y, L.z || 0); ctx.translate(pt.x, pt.y - LIFT * 0.35); ctx.rotate((L.rot || 0) + (L.spin || 0) * age); }
-      ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd * S / 2, -ht * S / 2, wd * S, ht * S);
+      var ax = L.ax == null ? 0.5 : L.ax, ay = L.ay == null ? 0.5 : L.ay;
+      ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd * S * ax, -ht * S * ay, wd * S, ht * S);
     }
     ctx.restore(); artStats.sprites++;
   }
@@ -253,6 +295,7 @@
     for (var i = 0; i < cap; i++) P.push({ a: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, m: 1, sz: 2, c: "#fff", k: "spark", gr: 0, dr: 0, lit: false, rot: 0, si: 0 });
     PI_ = 0;
   }
+  var bodyFx = null;
   function emit(spec, x, y, z, ang, p, mul, eid) {
     if (!spec || !PCAP) return;
     var kind = spec.kind || "spark", AK = artSkill(eid || CUR); if (AK && AK.kinds && AK.kinds[kind]) kind = AK.kinds[kind];
@@ -268,7 +311,7 @@
       q.m = q.t = rr(spec.life, 0.5); q.sz = rr(spec.size, 2.5);
       var cs = spec.colors || ["main"]; q.c = col(p, cs[(Math.random() * cs.length) | 0]);
       q.k = kind; q.si = (Math.random() * 4) | 0; q.gr = spec.gravity == null ? 0 : spec.gravity; q.dr = spec.drag == null ? 1.5 : spec.drag;
-      q.lit = spec.lit !== false; q.rot = Math.random() * TAU;
+      q.lit = spec.lit !== false; q.rot = Math.random() * TAU; q.body = bodyFx;
       stats.spawned++;
     }
   }
@@ -285,7 +328,7 @@
     var lit = level() === 2;
     for (var i = 0; i < PCAP; i++) {
       var q = P[i]; if (!q.a) continue;
-      var o = G(q.x, q.y), sx = o.x, sy = o.y - LIFT * 0.35 - q.z * S * 0.8, al = Math.max(0, Math.min(1, q.t / q.m * 1.4)), sz = q.sz;
+      var o = G(q.x, q.y), sx = o.x, sy = o.y - LIFT * 0.35 - q.z * S * 0.8 - (q.body && w.abEnemyLift ? w.abEnemyLift(q.body, S) : 0), al = Math.max(0, Math.min(1, q.t / q.m * 1.4)), sz = q.sz;
       ctx.globalAlpha = al;
       if (q.k.charCodeAt(0) === 97 && q.k.indexOf("art_") === 0) { if (AOK) drawArtParticle(ctx, q, sx, sy, al, sz); continue; }
       if (q.k === "ember" || q.k === "mote") {
@@ -497,9 +540,39 @@
       if (level() === 2) for (var l2 = 0; l2 < tg2.length; l2++) { var tp = scr(tg2[l2].x, tg2[l2].y, 0.4); drawGlow(ctx, tp.x, tp.y, S * 0.6, pl.glow, 0.6 * fade); }
       return;
     }
-    if (k === "bolt" || k === "meteor" || k === "pillar" || k === "dome" || k === "swirl" || k === "veil" || k === "burst" || k === "flash" || k === "glint") {
+    if (k === "lbolt" || k === "bolt" || k === "meteor" || k === "pillar" || k === "dome" || k === "swirl" || k === "veil" || k === "burst" || k === "flash" || k === "glint") {
       var base = scr(f.x, f.y, 0);
-      if (k === "bolt") {
+      if (k === "lbolt") {
+        var a0 = scr(f.x, f.y, 0.55), a1 = scr(f.x2, f.y2, 0.55);
+        var al = Math.max(0, 1 - p);
+        var dx = a1.x - a0.x, dy = a1.y - a0.y, distPx = Math.hypot(dx, dy);
+        var ang = Math.atan2(dy, dx);
+        var wScale = o.w || 1;
+        var rcA = AOK ? (sprRect("light_arc_v", f.seed) || sprRect("light_arc", f.seed)) : null;
+        if (rcA && distPx > 4) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.translate(a0.x, a0.y);
+          ctx.rotate(ang);
+          var bh = Math.max(22, Math.min(distPx * 0.55, S * 0.95 * wScale));
+          ctx.globalAlpha = Math.min(1, al * 1.15);
+          ctx.drawImage(AIMG, rcA[0], rcA[1], rcA[2], rcA[3], -distPx * 0.04, -bh * 0.5, distPx * 1.08, bh);
+          ctx.globalAlpha = al * 0.55;
+          ctx.drawImage(AIMG, rcA[0], rcA[1], rcA[2], rcA[3], 0, -bh * 0.28, distPx, bh * 0.56);
+          ctx.restore();
+          artStats.sprites += 2;
+        } else {
+          ctx.save();
+          ctx.globalAlpha = al;
+          ctx.strokeStyle = pl.glow; ctx.lineWidth = Math.max(4, S * 0.14 * wScale);
+          ctx.beginPath(); jag(ctx, a0.x, a0.y, a1.x, a1.y, 7, S * 0.28); ctx.stroke();
+          ctx.strokeStyle = pl.core; ctx.lineWidth = Math.max(1.5, S * 0.05 * wScale); ctx.stroke();
+          ctx.restore();
+        }
+        drawGlow(ctx, a1.x, a1.y, S * 0.75 * wScale, pl.glow, al * 0.85);
+        return;
+      }
+            if (k === "bolt") {
         if (p < 0.55) { var top = scr(f.x + rnd(-0.3, 0.3), f.y - 0.5, 7); ctx.save(); ctx.globalAlpha = 1 - p / 0.55; ctx.strokeStyle = pl.glow; ctx.lineWidth = Math.max(4, S * 0.18); ctx.beginPath(); jag(ctx, top.x, top.y, base.x, base.y, 9, S * 0.35); ctx.stroke(); ctx.strokeStyle = pl.core; ctx.lineWidth = Math.max(1.5, S * 0.05); ctx.stroke(); ctx.restore(); }
         drawGlow(ctx, base.x, base.y, S * r * 1.4, pl.glow, (1 - p) * 0.9);
       } else if (k === "meteor") {
@@ -871,9 +944,11 @@
     if (hitBudget <= 0) return; hitBudget--;
     stats.impacts++;
     var t = ev.target, im = def.impact, p = pal(im.pal || def.pal);
-    emit(im.emit || { n: 6, kind: "spark", speed: [2, 5], life: [0.2, 0.4] }, t.x, t.y, 0.5, 0, p, ev.crit ? 1.5 : 1, id);
+    var prevBody = bodyFx; bodyFx = t && t.defId ? t : null;
+    try { emit(im.emit || { n: 6, kind: "spark", speed: [2, 5], life: [0.2, 0.4] }, t.x, t.y, 0.5, 0, p, ev.crit ? 1.5 : 1, id); }
+    finally { bodyFx = prevBody; }
     var AI = artSkill(id);
-    if (AI && AI.impact) { var c0 = CUR; CUR = id; for (var ai = 0; ai < AI.impact.length; ai++) if (level() > 0 || !AI.impact[ai].fancy) addShape(AI.impact[ai], t.x, t.y, Math.random() * TAU, p); CUR = c0; }
+    if (AI && AI.impact) { var c0 = CUR; CUR = id; for (var ai = 0; ai < AI.impact.length; ai++) if (level() > 0 || !AI.impact[ai].fancy) addShape(AI.impact[ai], t.x, t.y, Math.random() * TAU, p).body = t; CUR = c0; }
     else if (im.ring && level() > 0) addShape({ k: "nova", r: im.ring, dur: 0.22, grow: 0.5, lw: 0.06 }, t.x, t.y, 0, p);
     if (im.shake && ev.amount >= (im.shakeMin || 0) && ST && ST.settings && ST.settings.shake !== false) ST.shake = Math.min(6, (ST.shake || 0) + im.shake);
     if (im.flash) t.flash = Math.max(t.flash || 0, im.flash);
@@ -1700,7 +1775,7 @@
   function gardenArtOn() { return GARDEN_OK && level() > 0; }
   function tintCanvas(src, sx, sy, sw, sh, stops) {
     var c = document.createElement("canvas"); c.width = sw; c.height = sh;
-    var x = c.getContext("2d"); x.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+    var x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
     var id = x.getImageData(0, 0, sw, sh), d = id.data, hi = 1, i, lum = new Float32Array(sw * sh);
     for (i = 0; i < sw * sh; i++) { lum[i] = (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255; if (d[i * 4 + 3] > 12 && lum[i] > hi) hi = lum[i]; }
     for (i = 0; i < sw * sh; i++) {
@@ -2036,6 +2111,7 @@
         continue;
       }
       var sp = scr(m.x, m.y, 0), H = S * (m.boss ? 2.4 : m.mini ? 1.9 : 1.35);
+      if (w.abEnemyLift) sp = { x: sp.x, y: sp.y - w.abEnemyLift(m, S) };
       drawGlow(ctx, sp.x, sp.y - S * 0.5, S * (big ? 1.4 : 0.9) * (0.8 + prog * 0.6), colr, 0.35 + prog * 0.55);
       if (big || tl && tl.warn || armed) {
         var py = sp.y - H - Math.max(26, S * 0.62) - prog * 4, rad = Math.max(7, S * 0.2); /* above the name plate */
@@ -2125,7 +2201,7 @@
       stepParticles();
       for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); try { polishShape(ctx, f, "g"); } catch (ep) { polishStats.errors++; } }
       drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */
-      drawPools(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
+      drawPools(ctx); drawFields(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx ground", e); try { ctx.restore(); } catch (_) {} }
     stats.lastFrameMs = performance.now() - t0;
   }
@@ -2134,7 +2210,13 @@
     var t0 = performance.now();
     try {
       CTX = ctx; G = g; S = s; ST = st; LIFT = lift || 0;
-      for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (f.done) continue; drawShape(ctx, f, "a"); try { polishShape(ctx, f, "a"); } catch (ep) { polishStats.errors++; } }
+      for (var i = 0; i < FX.length; i++) {
+        var f = FX[i]; if (f.done) continue;
+        var bl = f.body && w.abEnemyLift ? w.abEnemyLift(f.body, s) : 0, prevB = bodyFx;
+        if (bl) { ctx.save(); ctx.translate(0, -bl); bodyFx = f.body; }
+        try { drawShape(ctx, f, "a"); try { polishShape(ctx, f, "a"); } catch (ep) { polishStats.errors++; } }
+        finally { if (bl) { ctx.restore(); bodyFx = prevB; } }
+      }
       var k = 0; for (var j = 0; j < FX.length; j++) if (!(FX[j].done || now - FX[j].t0 > FX[j].dur)) FX[k++] = FX[j]; FX.length = k; if (k > maxLive) maxLive = k;
       drawProjectiles(ctx); try { polishProjectiles(ctx); } catch (ep) { polishStats.errors++; } drawAuras(ctx, "a"); try { gardenAir(ctx, ST.player); } catch (eg) { errs++; } /* r348 */ drawParticles(ctx); drawWindups(ctx, "a");
       updateRow(st); updateReady(st);
@@ -2142,6 +2224,123 @@
     stats.lastFrameMs += performance.now() - t0;
   }
   function liveParticles() { var n = 0; for (var i = 0; i < PCAP; i++) if (P[i].a) n++; return n; }
+
+  var lastTargetedFx = [];
+  function spawnTargetedFx(e, skillId, x, y, r) {
+    if (!on() || !e || !e.player) return;
+    var def = skillDef(skillId); if (!def) return;
+    var list = def.targetedShapes || [], p = pal(def.pal), face = e.player.facing || 0;
+    var prevCur = CUR;
+    CUR = skillId;
+    try {
+      for (var i = 0; i < list.length; i++) {
+        var sh = Object.assign({}, list[i]);
+        if (r != null && sh.r == null) sh.r = r;
+        addShape(sh, x, y, face, p);
+      }
+      lastTargetedFx.push({ id: skillId, x: x, y: y, r: r || 1.7, t: now });
+      if (lastTargetedFx.length > 24) lastTargetedFx.shift();
+    } finally {
+      CUR = prevCur;
+    }
+  }
+
+  /* r399 correction: a placed field that stays painted for its whole duration (Slow Hymn). Recast replaces the previous field. */
+  var fields = [];
+  function spawnField(e, skillId, x, y, r, dur, seq) {
+    if (!on() || !e) return;
+    fields = fields.filter(function (q) { return q.id !== skillId; });
+    fields.push({ id: skillId, x: x, y: y, r: r || 3, t0: now, dur: dur || 6, world: e.world, seq: seq });
+  }
+  function spawnCone(e, skillId, x, y, ang, r, arc) {
+    if (!on() || !e || !e.player) return;
+    var def = skillDef(skillId) || { pal: "bell" }, p = pal(def.pal), prevCur = CUR;
+    CUR = skillId;
+    try { var cone = { k: "cone", r: r || 5.5, arc: arc || 1.4, dur: 0.62 }; if (def.coneEmit) cone.emit = def.coneEmit; addShape(cone, x, y, ang, p); }
+    finally { CUR = prevCur; }
+  }
+  function spawnPulse(e, skillId, x, y, r) {
+    if (!on() || !e) return;
+    var def = skillDef(skillId) || { pal: "storm" }, p = pal(def.pal), prevCur = CUR;
+    CUR = skillId;
+    try { addShape({ k: "zapring", r: r || 1, dur: 0.5 }, x, y, 0, p); }
+    finally { CUR = prevCur; }
+  }
+  function drawFields(ctx) {
+    if (!fields.length) return;
+    var e = ST; if (!e) return;
+    for (var i = fields.length - 1; i >= 0; i--) {
+      var F = fields[i], age = now - F.t0;
+      if (age >= F.dur || (F.world && e.world !== F.world)) { fields.splice(i, 1); continue; }
+      var AS = artSkill(F.id), FL = AS && AS.field; if (!FL) continue;
+      var fade = age < 0.25 ? age / 0.25 : (F.dur - age < 0.6 ? Math.max(0, (F.dur - age) / 0.6) : 1);
+      var pulse = 0.86 + 0.14 * Math.sin(age * 5.2);
+      for (var j = 0; j < FL.length; j++) {
+        var L = FL[j], rc = sprRect(L.sprite, j); if (!rc) continue;
+        var sz = L.size || [2, 2], g = 1 + (L.breathe || 0) * Math.sin(age * 3.1 + j);
+        var wd = sz[0] * F.r * g, ht = sz[1] * F.r * g;
+        ctx.save(); gBegin(ctx, F.x, F.y, 0); ctx.rotate((L.spin || 0) * age + (L.rot || 0));
+        ctx.globalCompositeOperation = L.blend === "over" ? "source-over" : "lighter";
+        ctx.globalAlpha = Math.min(1, (L.alpha == null ? 0.9 : L.alpha) * fade * pulse);
+        ctx.drawImage(AIMG, rc[0], rc[1], rc[2], rc[3], -wd / 2, -ht / 2, wd, ht);
+        ctx.restore();
+        artStats.sprites++;
+      }
+    }
+  }
+
+  var lastBoltStrikes = [];
+  function spawnBoltStrike(e, skillId, x, y, r, idx) {
+    if (!on() || !e || !e.player) return;
+    var def = skillDef(skillId) || { pal: "storm" }, p = pal(def.pal), face = e.player.facing || 0;
+    var prevCur = CUR;
+    CUR = skillId;
+    try {
+      addShape({ k: "bolt", r: r || 1.5, dur: 0.34, shake: (idx || 0) >= 2 ? 2.5 : 1.8 }, x, y, face, p);
+      addShape({ k: "zapring", r: r || 1.5, dur: 0.42 }, x, y, face, p);
+      emit({ n: 7, kind: "zap", speed: [1.2, 3.4], life: [0.14, 0.3], size: [3, 5], colors: ["core", "main"] }, x, y, 0.35, face, p, 1, skillId);
+      lastBoltStrikes.push({ id: skillId, x: x, y: y, r: r || 1.5, i: idx || 0, t: now });
+      if (lastBoltStrikes.length > 24) lastBoltStrikes.shift();
+    } finally {
+      CUR = prevCur;
+    }
+  }
+
+  var lastArcs = [];
+  function spawnLightningArc(e, skillId, x0, y0, x1, y1, opts) {
+    if (!on() || !e) return;
+    opts = opts || {};
+    var def = skillDef(skillId) || { pal: "storm" }, p = pal(def.pal);
+    var prevCur = CUR;
+    CUR = skillId;
+    try {
+      addShape({ k: "lbolt", r: 0.9, dur: opts.dur || 0.26, w: opts.width || 1 }, x0, y0, Math.atan2(y1 - y0, x1 - x0), p, { x2: x1, y2: y1 });
+      if (opts.impact) {
+        addShape({ k: "flash", r: 0.55 * (opts.width || 1), dur: 0.2 }, x1, y1, 0, p);
+        emit({ n: 5, kind: "zap", speed: [1, 3], life: [0.12, 0.26], size: [3, 5], colors: ["core", "main"] }, x1, y1, 0.3, 0, p, 1, skillId);
+      }
+      if (opts.echoCharge > 0) {
+        addShape({ k: "zapring", r: opts.echoR || 2.0, dur: opts.echoCharge, lw: 0.05 }, x1, y1, 0, p);
+      }
+      lastArcs.push({ id: skillId, x0: x0, y0: y0, x1: x1, y1: y1, t: now });
+      if (lastArcs.length > 32) lastArcs.shift();
+    } finally {
+      CUR = prevCur;
+    }
+  }
+  function spawnEchoBurst(e, skillId, x, y, r) {
+    if (!on() || !e) return;
+    var def = skillDef(skillId) || { pal: "storm" }, p = pal(def.pal);
+    var prevCur = CUR;
+    CUR = skillId;
+    try {
+      addShape({ k: "bolt", r: r || 2.0, dur: 0.30, shake: 2.0 }, x, y, 0, p);
+      addShape({ k: "zapring", r: r || 2.0, dur: 0.45 }, x, y, 0, p);
+      emit({ n: 10, kind: "zap", speed: [1.5, 4.2], life: [0.15, 0.34], size: [3.5, 5.5], colors: ["core", "main"] }, x, y, 0.4, 0, p, 1, skillId);
+    } finally {
+      CUR = prevCur;
+    }
+  }
 
   function bind() {
     if (w.ABBus && !bind.done) { bind.done = true; w.ABBus.on("combat:hit", onHit); }
@@ -2168,6 +2367,7 @@
     legacyVigilRing: function () { return !(shieldFxOn() && level() > 0); }, /* v93r: index.html skips its old vigil ellipse while the faint ring is on */
     titheHidden: function () { return { plate: titheHide.plate, bloodplate: titheHide.bloodplate, shards: titheHide.shards }; },
     tithe: function () { return { rem: titheSt.rem, live: titheSt.live, frac: titheSt.frac, drawn: titheSt.drawn, frames: titheSt.frames, flashes: titheSt.flashes, breaks: titheSt.breaks, fades: titheSt.fades, endKind: titheSt.endKind, ending: (now - titheSt.endAt) < 1 }; },
+    spawnBoltStrike: spawnBoltStrike, spawnLightningArc: spawnLightningArc, spawnEchoBurst: spawnEchoBurst, lastBolts: function () { return lastBoltStrikes.slice(); }, lastArcs: function () { return lastArcs.slice(); }, spawnTargetedFx: spawnTargetedFx, spawnField: spawnField, spawnCone: spawnCone, spawnPulse: spawnPulse, fields: function () { return fields.slice(); }, drawFields: drawFields, lastTargetedFx: function () { return lastTargetedFx.slice(); },
     artReady: function () { return AOK; }, artData: function () { return A; },
     _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
   };

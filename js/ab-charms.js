@@ -222,6 +222,61 @@
     by.forEach(function (p) { if (p[1] === t) lv = p[0]; });
     return lv;
   }
+  function basePool() {
+    // v94c N-CharmNoFocus: shared by whole-charm rolls, line rolls and the Forge preview.
+    return (D().affixes || []).filter(function (a) { return a && !a.retired && !(a.mods && a.mods.mana != null); });
+  }
+  function tierWeights(ow, fo, top) {
+    var w = {}; for (var k = 0; k < ow.length && k <= fo && top - k >= 1; k++) w[k] = ow[k];
+    return w;
+  }
+  function charmPreview(it, idx) {
+    var r = rcfg(); if (!r || !it || !it.charm) return null;
+    var whole = idx == null || idx < 0, lp = null;
+    var ilvl = Math.max(1, it.ilvl || 1), rar = it.tier || it.rarity || "magic";
+    var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
+    var base = basePool().filter(function (a) { return (!root.ABTree || !ABTree.itemModsEligible || ABTree.itemModsEligible(it, a.mods)); }), pool = base, blocked = [];
+    if (!whole) {
+      lp = linePool(it, idx); if (!lp) return null;
+      pool = lp.pool;
+      var cur = it.affixes[idx], curDef = (D().affixes || []).filter(function (a) { return a && a.id === cur.id; })[0] || cur;
+      var conflictG = {}, conflictK = {};
+      it.affixes.forEach(function (a, j) { if (a && j !== idx) { conflictG[a.group || a.id] = 1; statKeys(a.mods).forEach(function (k) { conflictK[k] = 1; }); } });
+      blocked = base.filter(function (a) {
+        if (pool.indexOf(a) >= 0 || a.id === cur.id) return false;
+        var ks = statKeys(a.mods);
+        if (ks.some(function (k) { return ELEM_PCT[k] || statKeys(cur.mods).indexOf(k) >= 0; })) return false;
+        if (it.fixedMods && ks.some(function (k) { return statKeys(it.fixedMods).indexOf(k) >= 0; })) return false;
+        return !!((conflictG[a.group || a.id] && (a.group || a.id) !== (curDef.group || curDef.id)) || ks.some(function (k) { return conflictK[k]; }));
+      });
+    } else {
+      var legal = dropRarities();
+      if (!base.length) return { pool: [], blocked: [] };
+      if (!(rar && legal.indexOf(rar) >= 0)) {
+        // The actual roll can choose another rarity when the saved one is not droppable.
+        var weights = rarityWeights(ilvl, null), possible = [];
+        for (var rk in weights) if (+weights[rk] > 0) possible.push(rk);
+        rar = possible.length ? possible : ["magic"];
+      }
+      var L = r.lines || {}, baseN = ((D().charmCounts || {})[size.id]) || 1;
+      var rars = Array.isArray(rar) ? rar : [rar];
+      rars = rars.filter(function (x) { return Math.min(baseN + (((L.bonus || {})[x]) | 0), ((L.cap || {})[size.id]) || (baseN + 2)) > 0; });
+      rar = rars;
+    }
+    var T = r.tiers || {}, top = topTier(ilvl), ow = T.offsetWeights || [1], tiers = [];
+    (Array.isArray(rar) ? rar : [rar]).forEach(function (rr) {
+      var fo = (T.floorOffset || {})[rr]; if (fo == null) fo = ow.length - 1;
+      var w = tierWeights(ow, fo, top), any = false;
+      for (var k in w) if (Math.max(0, +w[k] || 0) > 0) { any = true; var t = Math.max(1, top - (+k)); if (tiers.indexOf(t) < 0) tiers.push(t); }
+      if (!any && tiers.indexOf(Math.max(1, top)) < 0) tiers.push(Math.max(1, top));
+    });
+    tiers.sort(function (a, b) { return a - b; });
+    function entry(a) {
+      return { d: a, charm: true, variants: tiers.map(function (t) { return { tier: t, mods: scaleMods(a.mods || {}, (size.scale || 1) * (+((T.mul || {})[t]) || 1)) }; }) };
+    }
+    return { pool: pool.map(entry), blocked: blocked.map(entry) };
+  }
+
   // roll(item, ilvl, rng, rank, wantRar): re-rolls a fresh random charm in place (rarity, lines, tiers). Returns the item.
   // rank is the monster rank (elite bonus on drop weights). wantRar, if it is a droppable rarity, is used instead of a weighted pick (Test Vendor).
   // v91e: picks (optional array of affix ids, testKit Quick build only) = those lines at the item level's top tier instead of random ones; the line count and numbers still come from the rarity, size and tier rules.
@@ -230,7 +285,7 @@
     rng = rng || Math.random; ilvl = Math.max(1, ilvl || it.ilvl || 1);
     var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
     // v94c N-CharmNoFocus (Scott t2042u): flat +Focus (mana) never rolls on new charms, same rule as the v94a retired gear affixes.
-    var pool = (D().affixes || []).filter(function (a) { return a && !a.retired && !(a.mods && a.mods.mana != null); }); if (!pool.length) return it;
+    var pool = basePool().filter(function (a) { return (!root.ABTree || !ABTree.itemModsEligible || ABTree.itemModsEligible(Object.assign({}, it, { ilvl: ilvl }), a.mods)); }); if (!pool.length) return it;
     var legal = dropRarities(), rar = (wantRar && legal.indexOf(wantRar) >= 0) ? wantRar : (pickW(rarityWeights(ilvl, rank), rng) || "magic");
     var L = r.lines || {}, base = ((D().charmCounts || {})[size.id]) || 1;
     var n = Math.min(base + (((L.bonus || {})[rar]) | 0), ((L.cap || {})[size.id]) || (base + 2));
@@ -242,7 +297,7 @@
       var a = src[Math.floor(rng() * src.length) % src.length];
       if (picks && picks[i]) { var pk = src.filter(function (x) { return x.id === picks[i]; })[0]; if (pk) a = pk; }
       used[a.group || a.id] = 1; pool.splice(pool.indexOf(a), 1);
-      var w = {}; for (var k = 0; k < ow.length && k <= fo && top - k >= 1; k++) w[k] = ow[k];
+      var w = tierWeights(ow, fo, top);
       var off = picks ? 0 : +(pickW(w, rng) || 0), t = Math.max(1, top - off), mul = +((T.mul || {})[t]) || 1;
       out.push({ id: a.id, name: a.name, mods: scaleMods(a.mods || {}, (size.scale || 1) * mul), level: tierMinLevel(t), tier: t, charmRoll: 1 });
     }
@@ -257,9 +312,8 @@
   // Returns the new affix, or null when no legal line exists (the charm is left untouched).
   var ELEM_PCT = { fireDamagePercent: 1, coldDamagePercent: 1, lightningDamagePercent: 1, poisonDamagePercent: 1 };
   function statKeys(mods) { var o = []; for (var k in mods || {}) o.push(k); return o; }
-  function rollLine(it, i, rng) {
+  function linePool(it, i) {
     var r = rcfg(); if (!r || !it || !it.charm || !it.affixes || !it.affixes[i]) return null;
-    rng = rng || Math.random;
     var ilvl = Math.max(1, it.ilvl || 1), rar = it.tier || it.rarity || "magic";
     var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
     var usedG = {}, usedK = {}, cur = it.affixes[i];
@@ -269,7 +323,9 @@
     if (it.fixedMods) statKeys(it.fixedMods).forEach(function (k) { usedK[k] = 1; });
     var curDef = defs.filter(function (a) { return a && a.id === cur.id; })[0] || cur;
     var pool = defs.filter(function (a) {
-      if (!a || a.retired || (a.mods && a.mods.mana != null)) return false;
+      if (!a) return false;
+      if (!(!root.ABTree || !ABTree.itemModsEligible || ABTree.itemModsEligible(it, a.mods))) return false;
+      if (a.retired || (a.mods && a.mods.mana != null)) return false;
       if (a.id === cur.id) return false;
       if (usedG[a.group || a.id] && (a.group || a.id) !== (curDef.group || curDef.id)) return false;
       var ks = statKeys(a.mods);
@@ -278,14 +334,20 @@
     });
     // a reroll always changes the stat: the replaced line's own stat keys are not rolled again
     pool = pool.filter(function (a) { return !statKeys(a.mods).some(function (k) { return statKeys(cur.mods).indexOf(k) >= 0; }); });
-    if (!pool.length) return null;
+    return { pool: pool, size: size, ilvl: ilvl, rar: rar, r: r, cur: cur };
+  }
+  function rollLine(it, i, rng) {
+    var lp = linePool(it, i); if (!lp || !lp.pool.length) return null;
+    rng = rng || Math.random;
+    var pool = lp.pool, size = lp.size, ilvl = lp.ilvl, rar = lp.rar, r = lp.r, cur = lp.cur;
     var a = pool[Math.floor(rng() * pool.length) % pool.length];
     var T = r.tiers || {}, top = topTier(ilvl), ow = T.offsetWeights || [1], fo = (T.floorOffset || {})[rar];
     if (fo == null) fo = ow.length - 1;
-    var w = {}; for (var k = 0; k < ow.length && k <= fo && top - k >= 1; k++) w[k] = ow[k];
+    var w = tierWeights(ow, fo, top);
     var off = +(pickW(w, rng) || 0), t = Math.max(1, top - off), mul = +((T.mul || {})[t]) || 1;
     var na = { id: a.id, name: a.name, mods: scaleMods(a.mods || {}, (size.scale || 1) * mul), level: tierMinLevel(t), tier: t, charmRoll: 1 };
     var oldName = cur.name;
+    if (root.ABTree && ABTree.rerouteAffix) ABTree.rerouteAffix(it, na, rng);
     it.affixes[i] = na;
     if (i === 0 && oldName && typeof it.name === "string" && it.name.slice(-oldName.length) === oldName) it.name = it.name.slice(0, it.name.length - oldName.length) + na.name;
     return na;
@@ -315,6 +377,6 @@
   root.ABCharms = {
     cfg: cfg, text: T, ensure: ensure, items: items, isCharm: isCharm, lockedCells: lockedCells, cellLocked: cellLocked, blockedHit: blockedHit,
     stuckItems: stuckItems, packCharms: packCharms, tip: tip, lockedHtml: lockedHtml, hint: hint, boardHtml: boardHtml, css: css, install: install,
-    dropChance: dropChance, rarityWeights: rarityWeights, dropRarities: dropRarities, rarityMinIlvl: rarityMinIlvl, rarityName: rarityName, roll: roll, rollLine: rollLine, canRollLine: canRollLine, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
+    dropChance: dropChance, rarityWeights: rarityWeights, dropRarities: dropRarities, rarityMinIlvl: rarityMinIlvl, rarityName: rarityName, roll: roll, rollLine: rollLine, canRollLine: canRollLine, preview: charmPreview, fixLegacy: fixLegacy, topTier: topTier, kindLine: kindLine
   };
 })(typeof window !== "undefined" ? window : globalThis);

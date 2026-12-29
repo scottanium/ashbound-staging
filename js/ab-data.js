@@ -55,6 +55,7 @@
     ["poisonStacks", "data/poison-stacks.json", true],
     ["feel", "data/feel.json"],
     ["progress", "data/progress.json"],
+    ["overlevelXp", "data/overlevel-xp.json"],
     ["uniqueEffects", "data/unique-effects.json"],
     ["milestoneCurve", "data/milestone-curve.json"],
     ["milestones", "data/milestones.json"],
@@ -74,6 +75,8 @@
     ["uniquesTrees", "data/uniques-trees.json", true],
     // v88x: TTPC-120 batch (5 class weapons + 10 regular uniques), data/uniques-ttpc120.json; behaviour in js/ab-ttpc.js
     ["uniquesTtpc", "data/uniques-ttpc120.json", true],
+    // r389: dedicated regular Mythical uniques for the per-class reward pool (rewardClasses), plus their Ashen counterparts
+    ["uniquesR389", "data/uniques-r389.json", true],
     ["distinctEffects", "data/distinct-effects.json", true],
     // v90l TTPC-155: worn gear art (js/ab-gearlook.js). Optional: missing = no gear layers.
     ["gearLook", "data/gear-look.json", true],
@@ -92,7 +95,7 @@
     // v93u: saved loadouts (js/ab-loadouts.js). Optional: missing = built-in text.
     ["loadouts", "data/loadouts.json", true],
     // v93o: open rift floors (js/ab-riftfloor.js). Optional: missing = the v93n floors.
-    ["riftfloor", "data/riftfloor.json", true], ["riftrun", "data/riftrun.json", true],
+    ["riftfloor", "data/riftfloor.json", true], ["riftrun", "data/riftrun.json", true], ["riftexit", "data/riftexit.json", true],
     // v93q: branching campaign zones (js/ab-zoneshape.js). Optional: missing = the v93p zones.
     ["zoneshape", "data/zoneshape.json", true],
     // v93r: hero slide / shove past monsters, smooth monster crowd (js/ab-slide.js). Optional: missing = v93p collision.
@@ -190,6 +193,7 @@
     D.minimap = bag.minimap || null; // v91j: vector mini map (js/ab-minimap.js)
     D.feel = bag.feel || null;
     D.progress = bag.progress || {};
+    D.overlevelXp = bag.overlevelXp;
     D.uniqueEffects = bag.uniqueEffects || {};
     D.distinctEffects = bag.distinctEffects || null;
     D.milestoneCurve = bag.milestoneCurve || {};
@@ -261,7 +265,7 @@
     D.potion = bag.potion || null; // v93f: data/potion.json (js/ab-flasks.js)
     D.flasks = bag.flasks || null;
     D.loadouts = bag.loadouts || null; // v93u: data/loadouts.json (js/ab-loadouts.js) // v93m: data/flasks.json (js/ab-flaskslot.js)
-    D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; D.zoneshape = bag.zoneshape || null; D.movement = bag.movement || null; // v93q: data/zoneshape.json (js/ab-zoneshape.js) // v93r: data/movement.json (js/ab-slide.js) // v93o: data/riftfloor.json (js/ab-riftfloor.js)
+    D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; D.riftexit = bag.riftexit || null; D.zoneshape = bag.zoneshape || null; D.movement = bag.movement || null; // v93q: data/zoneshape.json (js/ab-zoneshape.js) // v93r: data/movement.json (js/ab-slide.js) // v93o: data/riftfloor.json (js/ab-riftfloor.js)
     D.wardhud = bag.wardhud || null; // v93g // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
     D.kilnflame = bag.kilnflame || null; // v92e: data/kilnflame.json (js/ab-kilnflame.js)
@@ -308,6 +312,14 @@
       for (const u of bag.uniquesTtpc.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
       D.uniques = list;
       D.ttpc = bag.uniquesTtpc;
+    }
+    if (bag.uniquesR389 && Array.isArray(bag.uniquesR389.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesR389.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.uniquesR389 = bag.uniquesR389.uniques;
     }
     if (bag.uniquesAshen) {
       if (typeof ABAshen !== "undefined" && ABAshen.merge) ABAshen.merge(D, bag.uniquesAshen);
