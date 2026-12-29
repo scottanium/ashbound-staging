@@ -137,5 +137,21 @@
     "riftExclude": [
       "fortune_shrine"
     ]
+  },
+  "pressure": {
+    "about": "r364 (Scott Dec 28 t2294u): T100 Ember Rift monster pressure. On wide-open Rift floors a moving endgame hero could full-clear T100 without being hit: Rift monsters chase at most 2.52 tiles/s (heavy 1.65) while an endgame hero runs 5.7-7, ranged shots fly at 6.4 tiles/s aimed at where the hero stands when fired (no lead), and leapers lock their jump direction at the start of a ~0.95 s wind-up. Rift-only (world.kind === 'rift'), non-boss monsters only; campaign zones, boss arenas and the Rift Guardian keep the old behaviour. enabled:false = the old behaviour.",
+    "enabled": true,
+    "chaseMul": 1.3,
+    "chaseCap": 3.3,
+    "heavyChaseCap": 2.2,
+    "chaseCapAbout": "chase speed x chaseMul, capped at chaseCap (heavy shapes golem/brute/knight: heavyChaseCap). Still well below hero run speed.",
+    "projSpeedMul": 1.4,
+    "projLead": 0.6,
+    "projLeadMax": 0.45,
+    "projAbout": "Rift ranged shots fly projSpeedMul times faster (6.4 -> 8.96) and aim projLead of the way to where the hero will be when the shot arrives (hero velocity x flight time), capped at projLeadMax seconds of hero motion. A standing hero is aimed at exactly as before.",
+    "leapWindMul": 0.7,
+    "leapReaim": true,
+    "leapDistMul": 1.3,
+    "leapAbout": "Rift leapers/chargers wind up leapWindMul as long, jump toward where the hero is when the jump starts (not where it was when the wind-up began), and cover leapDistMul more ground."
   }
 }

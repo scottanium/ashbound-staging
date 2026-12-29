@@ -6,6 +6,26 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94l": {
+   "title": "What's new in v94l",
+   "intro": "Batch: more natural Ember Rifts, smoother performance, stronger story bosses, more open towns, easier side quests, Salt Reaver dual-wielding and a separate Awaken detail panel.",
+   "changes": [
+    "Ember Rifts: natural painted ground, cliffs, trees and rubble outside the Rift, with painted outdoor borders. Dungeons keep their brick walls.",
+    "Ember Rifts: monsters now pressure players who keep kiting, with faster chases, quicker and slightly predictive shots, and stronger leaps.",
+    "Zones: elevation plateaus no longer appear in narrow corridors, and their blocking edges show on the minimap.",
+    "Performance: the game view is capped at 2x pixel ratio on phones for smoother frame rates.",
+    "Bosses: Act 1 Veyra and Act 2 Morra deal more damage in their campaign arenas.",
+    "Towns: layouts are more open, with more room around buildings and NPCs.",
+    "Side quests: the HUD tracker shows all three side quests of the current act, and picking up or turning in a quest from an NPC is simpler.",
+    "Runewords: a runeword made in a unique keeps the unique's own name.",
+    "Salt Reaver: can now dual-wield a one-handed dagger or sword in the off hand.",
+    "Uncooled Fang: proc damage is reduced. Procs still trigger without cooldowns and scale with attack speed and crit.",
+    "Class weapons: The Unspent Cut is stronger.",
+    "Item cards: tap the Awaken box to open every Awaken stage's details. The item card itself uses larger text.",
+    "Soul-steal: duplicate stolen unique effects no longer run more than once."
+   ]
+  }
+,
   "v94k": {
    "title": "What's new in v94k",
    "intro": "Batch: Ember Rift walls now curve with nooks, Act 2 salt flats are seafoam again, old saves get a repaired skill bar, eleven new endgame Ashen uniques, and warmer amber and crimson UI.",
