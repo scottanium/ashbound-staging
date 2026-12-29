@@ -1,3 +1,4 @@
+// v94l: evening batch stacked on v94k (r355-r356, r358-r369, Dec 28): painted natural Ember Rift outer edges and outdoor borders; runewords keep unique item names; plateaus moved out of narrow corridors and shown on the minimap; phone frame-rate improvements; stronger Act 1 Veyra and Act 2 Morra story boss damage; more open town layouts; all three act side quests in the HUD and simpler side-quest pickup and turn-in; Rift monsters pressure kiting players; Salt Reaver dual-wielding; Uncooled Fang proc damage reduced without cooldowns and duplicate stolen souls removed; The Unspent Cut strengthened after the class weapon audit; separate tappable Awaken detail panel; hidden once-per-item Stage 5 self-devour empowerment. SAVE_VERSION 9; testKit on. Cache name follows VERSION (ashbound-staging-v94l).
 // v94k: morning batch stacked on v94j (r350-r354, Dec 28): Ember Rift organic curved perimeter walls, bevels and nooks; Act 2 Salt Causeway and Mirror Flats seafoam color fix; skill bar repair on migrated saves; 11 endgame Ashen slot uniques finishing every slot to at least 6, each with its own effect, Mythical capstone, item-specific Awakens and dark oil-painted icon; UI chrome warmed toward amber gold and ember crimson. 11 new assets/awaken/*-awake-0.webp precached. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94k.
 // v94j: batch stacked on v94i (r341-r348, Dec 27): 5-class x 3-tree T100 balance pass + cold/lightning/poison tooltip parity, Stage 5 Awaken Soul-steal option, Reed Caller Pack Sense auto-resummon for all non-ultimate core summons, 5 vibrant Rift tier-band palettes + Test Grounds Anvil spawn cleanup, 40x40 Ember Rift maps with dead space halved, 6 endgame Ashen slot uniques with distinct effects/capstones/Awakens and dark oil-painted icons, 5-class vibrant skill/projectile VFX polish + painted Garden of Thorns bloom. New js/ab-soulsteal.js, assets/fx/garden-of-thorns.webp and 6 assets/awaken/*-awake-0.webp precached. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94j.
 // v94i: evening batch stacked on v94h (TTPC-330, 332-339, Dec 24): Reed Caller melee servants get a Rift guard in high tiers, runeword boss-cap note renders as text, runeword flat damage replaced by scaling mods and percent-of-hit signatures, Glass Dirk 3 sockets, Elder 2-socket poison/physical runewords, Tracked-strip Socket into confirms in place, on-hit heal/Focus procs and leech fixed, distinct Mythical capstones for shared-template uniques, 2 poison/DoT Ashen unique rings (Mirecoil Signet, Blightbloom Band), endgame set bonus overhaul, Briar Stalker poison/snare skills aim at the locked or nearest enemy, T100 Rift monster damage curve lowered, class weapons no longer block cheat-death. SAVE_VERSION 9; testKit on. Rollback: restore-pre-v94i.
@@ -381,6 +382,7 @@ self.addEventListener('install', (event) => {
     './js/ab-ashenslots.js',
     './js/ab-distinct.js',
     './js/ab-soulsteal.js',
+    './js/ab-awakencard.js',
     './data/skillbar.json',
     './data/progress.json',
     './js/ab-progress.js',
@@ -462,6 +464,10 @@ self.addEventListener('install', (event) => {
     './data/summon-defense.json',
     './js/ab-bossphases.js',
     './js/ab-vibrant.js',
+    './js/ab-riftedge.js',
+    './assets/zonegfx/riftedge/outer_ground.webp',
+    './assets/zonegfx/wood/tree1.webp',
+    './assets/zonegfx/wood/tree2.webp',
     './data/boss-phases.json',
     './js/ab-consume.js',
     './js/ab-compare.js',
