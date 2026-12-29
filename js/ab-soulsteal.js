@@ -10,9 +10,14 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function DX() { return root.ABDistinct; }
   function A() { return root.ABAwaken; }
-  function soul(it) { var a = it && it.awaken; return a && a.soul && a.soul.id ? a.soul : null; }
+  function soul(it) { var a = it && it.awaken; var so = a && a.soul && a.soul.id ? a.soul : null;
+    /* r369: a legacy self-stolen soul (r366 flag-on saves) is read as Devoured, never as a stolen Stage 5 */
+    if (so && it.uniqueId && so.id === it.uniqueId && selfDevourOn()) return null;
+    return so; }
   function stage5(it) { return !!(it && A() && ABAwaken.active && ABAwaken.active(it) >= 5); }
-  function stolen(it) { return !!(soul(it) && stage5(it) && (!root.ABWear || !ABWear.active || ABWear.active(it))); }
+  /* r369: a legacy self-stolen soul is the Devoured state, not a stolen Stage 5 */
+  function selfSoul(it) { var so = soul(it); return !!(so && it.uniqueId && so.id === it.uniqueId && selfDevourOn()); }
+  function stolen(it) { return !!(soul(it) && !selfSoul(it) && stage5(it) && (!root.ABWear || !ABWear.active || ABWear.active(it))); }
   function proxy(so) {
     var s = Object.assign({}, so.src || {});
     s.uniqueId = so.id; s.uid = "soul-" + so.id; s.name = so.name; s.identified = true;
@@ -63,7 +68,7 @@
     var s = {};
     ["ilvl", "tier", "rarity", "ashen", "enchantLevel", "forgeRank", "effect", "slot", "consumeMul", "consumeLevel", "baseId"].forEach(function (k) { if (d[k] !== undefined) s[k] = JSON.parse(JSON.stringify(d[k])); });
     if (d.awaken) s.awaken = JSON.parse(JSON.stringify(d.awaken));
-    if (s.awaken) delete s.awaken.soul;
+    if (s.awaken) { delete s.awaken.soul; delete s.awaken.devoured; }
     return s;
   }
   function recalc() { if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc(); var s = S(); if (s && s.ui) s.ui.rev++; }
@@ -99,6 +104,10 @@
     }
     if (isWorn(p, d)) return { ok: false, reason: (d.name || "That item") + " is equipped. Unequip it first." };
     if (!hasEffect(d)) return { ok: false, reason: "That item has no unique effect to steal." };
+    var selfD = sameSoul(host, d);
+    if (selfD && selfDevourOn()) {
+      if (devoured(host)) return { ok: false, reason: "It has already devoured its twin." };
+    } else if (!allowSelfSoul() && selfD) return { ok: false, reason: "It already has this soul." };
     if (isLocked(p, d)) return { ok: false, reason: (d.name || "That item") + " is locked." };
     var so = { id: d.uniqueId, name: d.name || d.uniqueId, src: snapshot(d) };
     var txt = stolenText(so);
@@ -107,6 +116,15 @@
     var back = ((d.sockets) || []).filter(Boolean), where = [];
     back.forEach(function (f) { where.push(returnSocketable(p, f)); });
     if (back.length) d.sockets = d.sockets.map(function () { return null; });
+    if (selfD && selfDevourOn()) {
+      /* devour: no soul is stored, so the item keeps its own Stage 5 and nothing can fire twice */
+      host.awaken.devoured = true;
+      /* the soul is itself, so the item goes back to its own Stage 5 (a previously stolen foreign soul is dropped) */
+      if (host.awaken.soul) delete host.awaken.soul;
+      delete pick[host.uid];
+      recalc();
+      return { ok: true, devoured: true, toast: host.name + " devoured its twin! Its unique effect grows stronger (+" + devourPct(host.uniqueId) + "%)." + (back.length ? " (" + back.length + (back.length === 1 ? " socketed gem or rune" : " socketed gems and runes") + " returned)" : "") };
+    }
     host.awaken.soul = so;
     delete pick[host.uid];
     recalc();
@@ -131,16 +149,68 @@
     for (var k in eq) if (eq[k] && eq[k].uniqueId) wornIds[eq[k].uniqueId] = 1;
     wornSouls(p).forEach(function (it) {
       var so = soul(it); if (isDx(so.id) || wornIds[so.id]) return;
+      if (selfDevourOn() && so.id === it.uniqueId) return;
       if (out.some(function (x) { return x.uniqueId === so.id; })) return;
       var pr = proxy(so); pr.soulHost = it.uid; pr.soulProxy = true; out.push(pr);
     });
     return out;
   }
   function stolenDistinct(p) {
-    var out = [];
-    wornSouls(p).forEach(function (it) { var so = soul(it); if (!isDx(so.id)) return; var pr = proxy(so); out.push({ item: pr, id: so.id, d: DX().effDef(so.id), n: DX().scaled(DX().effDef(so.id), pr), soul: it.uid }); });
+    /* r366 (Scott t2323u): same dedupe as stolenLegacyProxies. A stolen distinct effect is skipped when any worn item already
+       has that uniqueId (e.g. a Stage 5 Uncooled Fang that soul-stole another Uncooled Fang), and only one copy of each stolen id runs
+       (two worn items that each stole the same distinct unique). */
+    var out = [], wornIds = {}, eq = (p && p.equipment) || {};
+    for (var k in eq) if (eq[k] && eq[k].uniqueId) wornIds[eq[k].uniqueId] = 1;
+    wornSouls(p).forEach(function (it) {
+      var so = soul(it); if (!isDx(so.id)) return;
+      if (selfDevourOn() && so.id === it.uniqueId) return; /* r369: legacy self-stolen soul = Devoured, never a second copy */
+      /* r369: the combat dedupe always applies now (a stolen effect never runs twice, whatever allowSelfSoul says) */
+      if (wornIds[so.id]) return; if (out.some(function (x) { return x.id === so.id; })) return;
+      var pr = proxy(so); out.push({ item: pr, id: so.id, d: DX().effDef(so.id), n: DX().scaled(DX().effDef(so.id), pr), soul: it.uid });
+    });
     return out;
   }
+  /* r366: data/unique-effects.json soulSteal.allowSelfSoul (default false). false = a host cannot soul-steal a copy of itself and stolen
+     distinct effects are deduped (skipped if a worn item already has that uniqueId; one copy per stolen id). true = self-steal is allowed
+     and a self-stolen / duplicate stolen distinct effect runs as an extra copy. */
+  function allowSelfSoul() { var c = ((root.ASHBOUND_DATA || {}).uniqueEffects || {}).soulSteal || {}; return c.allowSelfSoul === true; }
+  /* r366 (Scott t2323u): a host cannot soul-steal a donor that is the same unique as itself (it already has that effect). */
+  /* r369 (Scott t2333u, N-SelfDevourCannibal): a Stage 5 unique that consumes a copy of ITSELF does not gain a second copy of its
+     effect. It gains a hidden "Devoured" state: its own unique effect is empowered by a per-unique multiplier (never above 1.3x),
+     and it keeps its own Stage 5 (the soul is itself). Stored as item.awaken.devoured = true (optional; missing = not devoured,
+     SAVE_VERSION stays 9). data/unique-effects.json soulSteal.selfDevour.enabled (default true); false restores the r366 refusal. */
+  function sdCfg() { return (((root.ASHBOUND_DATA || {}).uniqueEffects || {}).soulSteal || {}).selfDevour || {}; }
+  function selfDevourOn() { return sdCfg().enabled === true; }
+  function devourPct(id) {
+    var c = sdCfg(), m = (c.pct || {})[id], v = typeof m === "number" ? m : (typeof c.defaultPct === "number" ? c.defaultPct : 20);
+    var cap = typeof c.maxPct === "number" ? c.maxPct : 30;
+    return Math.max(0, Math.min(cap, v));
+  }
+  /* legacy r366 saves: a self-stolen soul (soul.id === own uniqueId) reads as Devoured */
+  function devoured(it) {
+    if (!it || !it.awaken || !selfDevourOn()) return false;
+    if (it.awaken.devoured === true) return true;
+    var so = it.awaken.soul; return !!(so && so.id && it.uniqueId && so.id === it.uniqueId);
+  }
+  function devourMul(it) { return devoured(it) ? 1 + devourPct(it.uniqueId) / 100 : 1; }
+  function devourLive(it) { return devoured(it) && stage5(it) && (!root.ABWear || !ABWear.active || ABWear.active(it)); }
+  var devourReading = false;
+  function devourText(it) {
+    if (!it) return "";
+    try {
+      if (isDx(it.uniqueId)) { var d = DX().effDef(it.uniqueId); return (d.name ? d.name + " \u2014 " : "") + DX().fillText(d.text, DX().scaled(d, it), S(), it); }
+      /* legacy: read the printed unique-effect line itself, so the Devoured line shows the same real numbers as the card */
+      if (devourReading) return "";
+      devourReading = true;
+      var E = root.ABEffects, h = "";
+      try { h = E && E.tooltipHtml ? E.tooltipHtml(it) : ""; } finally { devourReading = false; }
+      var box = document.createElement("div"); box.innerHTML = h;
+      var sig = box.querySelector(".unique-sig:not(.capstone):not(.dx-devoured)");
+      if (sig) { sig.querySelectorAll(".unique-sig-idle,.unique-sig-override").forEach(function (x) { x.remove(); }); return sig.textContent.trim().replace(/\s+/g, " "); }
+    } catch (e) {}
+    return "";
+  }
+  function sameSoul(host, d) { return !!(host && d && host.uniqueId && d.uniqueId === host.uniqueId); }
   function patchEffects() {
     var E = root.ABEffects; if (!E || E.__soul) return;
     /* legacy engine: a stolen legacy effect runs from a proxy of the consumed unique (its own scaling), only while the host fights at Stage 5 */
@@ -150,8 +220,22 @@
       try { html = cardSoul(item, html); } catch (e) {}
       return html;
     };
+    /* r369: legacy (non-distinct) unique effects are empowered through resolved(), which combat and the tooltip both read. */
+    var rs0 = E.resolved;
+    if (typeof rs0 === "function") E.resolved = function (item) {
+      var r = rs0.apply(this, arguments);
+      try {
+        if (r && r.nums && !r.distinct && !r.runewordSig && !r.capstone && item && !item.soulProxy && devoured(item)) {
+          var dm = devourMul(item), o = Object.assign({}, r.nums);
+          for (var k in o) if (LEGACY_DEVOUR_KEYS.indexOf(k) >= 0 && typeof o[k] === "number") o[k] = Math.round(o[k] * dm * 10) / 10;
+          o._devour = dm; r = Object.assign({}, r, { nums: o });
+        }
+      } catch (e) {}
+      return r;
+    };
     E.__soul = true;
   }
+  var LEGACY_DEVOUR_KEYS = ["pct", "lifePct", "maxPct", "wardPct", "leechPct", "damage", "heal", "absorb", "absorbMax", "mana", "manaGain", "amount", "move", "ias", "fcr", "cdCut", "hpPct", "healPct", "manaPct", "splashPct", "pulsePct", "extraDmgPct", "sameTargetPct", "speedPct", "dr", "reducePct", "revengePct", "bankPct", "sharePct", "perStackPct", "breakBonusPct", "servantEchoPct", "playerEchoPct", "skillSpeedPct", "extraApsPct", "maxBonusPct", "crit"];
   function score(fx) {
     var keys = ((((root.ASHBOUND_DATA || {}).uniqueEffects || {}).duplicates || {}).scoreKeys) || ["pct", "damage", "heal", "absorb", "mana", "amount", "move", "ias", "duration", "chance"], n = fx && fx.nums || {};
     for (var i = 0; i < keys.length; i++) if (typeof n[keys[i]] === "number") return n[keys[i]] * ((keys[i] === "damage" || keys[i] === "pct") && typeof n.chance === "number" ? n.chance / 100 : 1);
@@ -159,7 +243,8 @@
   }
   /* card: the Stage 5 line becomes the stolen effect (distinct items print Stage 5 in .dx-aw too) */
   function cardSoul(item, html) {
-    var so = soul(item); if (!so || !root.document) return html;
+    try { html = cardDevour(item, html); } catch (e) {}
+    var so = soul(item); if (!so || !root.document || (selfDevourOn() && so.id === item.uniqueId)) return html;
     var on5 = stage5(item), txt = stolenText(so);
     var box = document.createElement("div"); box.innerHTML = html;
     var line = '<span class="unique-sig-name">Soul-stolen from ' + esc(so.name) + ":</span> " + esc(txt) + (on5 ? "" : ' <span class="mut">(dormant: needs Stage 5 awake)</span>');
@@ -170,6 +255,18 @@
     var foldPrints = false;
     try { foldPrints = !it_dx(item) && !!(A() && ABAwaken.cardFold && ABAwaken.cardFold(item)); } catch (e) { foldPrints = false; }
     if (!d5 && !m && !foldPrints && A() && ABAwaken.stage && ABAwaken.stage(item) >= 5) box.insertAdjacentHTML("beforeend", '<div class="unique-sig le-mimic" data-soul="' + esc(so.id) + '">' + line + "</div>");
+    return box.innerHTML;
+  }
+  /* r369: card line, only once the item has devoured its twin (nothing hints at it before). Prints the empowered real numbers. */
+  function cardDevour(item, html) {
+    if (devourReading) return html;
+    if (!devoured(item) || !root.document) return html;
+    var box = document.createElement("div"); box.innerHTML = html;
+    if (box.querySelector("[data-devoured]")) return html;
+    var live = stage5(item);
+    var line = '<div class="unique-sig dx-devoured" data-devoured="1"><span class="unique-sig-name">Devoured its twin</span> Its unique effect is ' + devourPct(item.uniqueId) + '% stronger: ' + esc(devourText(item)) + "</div>";
+    var sig = box.querySelector(".dx-sig") || box.querySelector(".unique-sig:not(.capstone)");
+    if (sig) sig.insertAdjacentHTML("afterend", line); else box.insertAdjacentHTML("beforeend", line);
     return box.innerHTML;
   }
   function it_dx(e) { try { return !!(e && e.uniqueId && DX().awDef(e.uniqueId)); } catch (x) { return false; } }
@@ -221,7 +318,8 @@
         var pso = { id: d.uniqueId, name: d.name, src: snapshot(d) }, key = it.uid + "|" + d.uid;
         var armed = pend && pend.key === key && Date.now() - pend.t < 6000;
         o += '<div class="aw-soul-d"><div class="aw-l"><b>' + esc(d.name) + "</b>" + (isLocked(p, d) ? ' <span class="no">locked</span>' : "") + '</div><div class="aw-l">' + esc(stolenText(pso)) + "</div>" +
-          '<button type="button" class="btn2" data-bench-act="soul-steal" data-uid="' + uid + '" data-donor="' + esc(d.uid) + '"' + (isLocked(p, d) ? " disabled" : "") + ">" + (armed ? "Tap again: consume " + esc(d.name) : "Steal its soul") + "</button></div>";
+          '<button type="button" class="btn2" data-bench-act="soul-steal" data-uid="' + uid + '" data-donor="' + esc(d.uid) + '"' + (isLocked(p, d) || (sameSoul(it, d) && (selfDevourOn() ? devoured(it) : !allowSelfSoul())) ? " disabled" : "") + ">" + (armed ? "Tap again: consume " + esc(d.name) : "Steal its soul") + "</button>" +
+          (sameSoul(it, d) && selfDevourOn() && devoured(it) ? '<div class="aw-l no" data-soul-same="1">It has already devoured its twin.</div>' : (!selfDevourOn() && !allowSelfSoul() && sameSoul(it, d) ? '<div class="aw-l no" data-soul-same="1">It already has this soul.</div>' : "")) + "</div>";
       });
       o += "</div>";
     }
@@ -261,7 +359,9 @@
       if (act === "soul-keep") { pend = null; return it ? soulKeep(s.player, it) : { ok: false, toast: "Item not found." }; }
       if (act === "soul-steal") {
         var d = el.getAttribute("data-donor"), key = uid + "|" + d;
-        if (!(pend && pend.key === key && Date.now() - pend.t < 6000)) { pend = { key: key, t: Date.now() }; return { ok: false, toast: "Tap again to consume that unique. Its soul replaces this item's Stage 5.", kind: "bad" }; }
+        if (!(pend && pend.key === key && Date.now() - pend.t < 6000)) { pend = { key: key, t: Date.now() }; var dn = it ? findItem(s.player, d) : null;
+        if (it && dn && selfDevourOn() && sameSoul(it, dn)) return { ok: false, toast: "Tap again to consume that unique.", kind: "bad" };
+        return { ok: false, toast: "Tap again to consume that unique. Its soul replaces this item's Stage 5.", kind: "bad" }; }
         pend = null; return soulSteal(s.player, it, d);
       }
       return a0.apply(this, arguments);
@@ -280,11 +380,11 @@
   function patchMimic() {
     if (!DX() || DX().__soulMimic || !DX().replacesStage5) return;
     var r0 = DX().replacesStage5;
-    DX().replacesStage5 = function (it) { return r0.apply(this, arguments) || !!soul(it); };
+    DX().replacesStage5 = function (it) { return r0.apply(this, arguments) || (!!soul(it) && !selfSoul(it)); };
     DX().__soulMimic = true;
   }
   function install() { css(); patchEffects(); patchAwaken(); patchMimic(); patchBench(); }
   install();
   if (root.document) { document.addEventListener("DOMContentLoaded", install); var n = 0, iv = setInterval(function () { install(); if (++n > 60) clearInterval(iv); }, 250); }
-  root.ABSoulSteal = { install: install, soul: soul, stolen: stolen, stolenText: stolenText, stolenDistinct: stolenDistinct, stolenLegacyProxies: stolenLegacyProxies, soulSteal: soulSteal, soulKeep: soulKeep, donors: donors, proxy: proxy, currentS5: currentS5 };
+  root.ABSoulSteal = { install: install, soul: soul, stolen: stolen, stolenText: stolenText, stolenDistinct: stolenDistinct, stolenLegacyProxies: stolenLegacyProxies, soulSteal: soulSteal, allowSelfSoul: allowSelfSoul, selfDevourOn: selfDevourOn, devoured: devoured, devourMul: devourMul, devourPct: devourPct, devourText: devourText, soulKeep: soulKeep, donors: donors, proxy: proxy, currentS5: currentS5 };
 })(typeof window !== "undefined" ? window : globalThis);

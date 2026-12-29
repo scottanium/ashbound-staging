@@ -170,6 +170,8 @@
     if (typeof root.ABCampaign !== "undefined" && root.ABCampaign.migrateSave) root.ABCampaign.migrateSave(e);
     // v86: skill books, player.tree.books (fill-missing); a slot whose book tree no longer resolves goes back to its class tree. Idempotent.
     if (typeof root.ABBooks !== "undefined" && root.ABBooks.migrateSave) root.ABBooks.migrateSave(e);
+    // r356 (Scott Dec 28 t2295u): a unique holding a runeword keeps its own name; restore it if a saved copy carries the runeword name. No SAVE_VERSION change.
+    if (typeof root.ABRunes !== "undefined" && root.ABRunes.repairSave) { try { root.ABRunes.repairSave(e); } catch (x) {} }
     e.v = VERSION;
     return e;
   }

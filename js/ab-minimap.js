@@ -252,12 +252,54 @@
     var n = 0, e = w.explored; for (var i = 0; i < e.length; i++) if (e[i]) n++;
     return n;
   }
+
+  // r358 (Scott Dec 28 t2297u): elevation cliff edges block movement but were invisible on the minimap,
+  // so a corridor looked open. Draw blocking plateau/cave edges like wall rims; ramp mouths and cave
+  // entrances stay open because those gaps are not in the blocking segment list.
+  function drawElevationEdges(g, world, R) {
+    var AE = root.ABElevation;
+    if (!AE || !AE.mapEdges) return;
+    var segs = AE.mapEdges(world);
+    if (!segs || !segs.length) return;
+    var all = revealAll(world), ex = world.explored, w = world.w;
+    function seenAt(x, y) {
+      var tx = Math.floor(x), ty = Math.floor(y);
+      if (tx < 0 || ty < 0 || tx >= world.w || ty >= world.h) return false;
+      return all || !!(ex && ex[ty * w + tx]);
+    }
+    g.save();
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (var pass = 0; pass < 2; pass++) {
+      g.beginPath();
+      var any = false;
+      for (var i = 0; i < segs.length; i++) {
+        var sg = segs[i];
+        var mx = (sg[0] + sg[2]) * 0.5, my = (sg[1] + sg[3]) * 0.5;
+        if (!seenAt(mx, my) && !seenAt(sg[0], sg[1]) && !seenAt(sg[2], sg[3])) continue;
+        g.moveTo(sg[0] * R, sg[1] * R);
+        g.lineTo(sg[2] * R, sg[3] * R);
+        any = true;
+      }
+      if (!any) continue;
+      if (pass === 0) {
+        g.strokeStyle = "rgba(12,8,6,0.85)";
+        g.lineWidth = Math.max(2.2, R * 0.42);
+      } else {
+        g.strokeStyle = "rgba(236,214,168,0.95)";
+        g.lineWidth = Math.max(1.2, R * 0.20);
+      }
+      g.stroke();
+    }
+    g.restore();
+  }
+
   function buildLayer(world, R, T, pal, C) {
     var K = C.terrain, pad = layer.pad, w = world.w, h = world.h;
     var cv = (layer.canvas && layer.canvas.width === (w + 2 * pad) * R && layer.canvas.height === (h + 2 * pad) * R) ? layer.canvas : mk((w + 2 * pad) * R, (h + 2 * pad) * R);
     var g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     g.translate(pad * R, pad * R);
-    if (painted(C)) { buildPainted(g, cv, world, R, T, pal, C); layer.canvas = cv; layer.world = world; layer.res = R; layer.builds++; stat.builds++; return; }
+    if (painted(C)) { buildPainted(g, cv, world, R, T, pal, C); drawElevationEdges(g, world, R); layer.canvas = cv; layer.world = world; layer.res = R; layer.builds++; stat.builds++; return; }
     var all = revealAll(world), ex = world.explored, tiles = world.tiles;
     function seen(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return false; return all || !!(ex && ex[y * w + x]); }
     function tile(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return T.WALL; return tiles[y * w + x]; }
@@ -353,6 +395,7 @@
     strokeList(front, K.frontier, K.frontierWidth, 1, K.frontierDash);
     strokeList(strong, "rgba(0,0,0,0.55)", K.rimWidth * 1.9, 1);       // dark halo so the rim pops on both sides
     strokeList(strong, K.rim, K.rimWidth, K.rimAlpha);
+    drawElevationEdges(g, world, R);
     layer.canvas = cv; layer.world = world; layer.res = R; layer.builds++; stat.builds++;
   }
 

@@ -475,7 +475,7 @@
       else box.appendChild(foot);
     }
     /* Flavor stays in the scroll so the unique effect keeps viewport height; reqs and pips stay pinned. */
-    var sels = [".le-req", ".wr-req-line", ".aw-card-line", "[data-aw-card]"], i, el;
+    var sels = [".le-req", ".wr-req-line", ".aw-card-line", "[data-aw-card]", "[data-aba-box]"], i, el;
     for (i = 0; i < sels.length; i++) {
       el = scroll.querySelector(sels[i]);
       if (el && el.parentNode !== foot) foot.appendChild(el);
@@ -1014,22 +1014,95 @@
     }
     if (after) after.parentNode.insertBefore(set, after.nextSibling);
   }
+  /* r368 (Scott t2330u): restore readable card text. Only crowded single cards with an Awaken box use two columns. */
+  function readableSplit(el, avail, ceil) {
+    var A = root.ABAwakenCard;
+    if (!A || !A.splitCandidate || !A.splitCandidate(el) || avail < 600) return null;
+    var sc = el.querySelector(".detail-scroll"); if (!sc) return null;
+    var shrunk = parseFloat(el.getAttribute("data-ib-shrink") || "0");
+    if (!shrunk || shrunk >= 12) return null;
+    var nodes = [el].concat([].slice.call(el.querySelectorAll("*")));
+    var saved = nodes.map(function (n) { return [n, n.getAttribute("style")]; });
+    var attrs = ["data-ib-d", "data-ib-merge", "data-ib-shrink", "data-ib-fit"].map(function (k) { return [k, el.getAttribute(k)]; });
+    var w = Math.floor(Math.min(avail, 780));
+    ceil = Math.floor(ceil);
+    var steps = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8];
+    var flavor = sc.querySelector(":scope > .le-flavor");
+    var best = 0;
+    function attempt(px, hideFlavor) {
+      clearShrink(el);
+      el.setAttribute("data-ib-d", "2");
+      el.setAttribute("data-ib-merge", "1");
+      el.style.width = w + "px"; el.style.maxWidth = w + "px";
+      el.style.height = ceil + "px"; el.style.maxHeight = ceil + "px"; el.style.minHeight = "0px";
+      sc.style.removeProperty("flex"); sc.style.height = ""; sc.style.maxHeight = "";
+      applyShrink(el, px);
+      var text = sc.querySelectorAll(".affix,.le-base,.unique-sig,.unique-sig-name,.ttpc-cost,.ttpc-bonus,.item-set,.item-set-bonus,.le-flavor,.abs-line,.abs-lab,.rw-sockline,.rw-word,.rw-block,.rw-block *,.u-range,.abs-line *");
+      for (var i = 0; i < text.length; i++) {
+        var n = text[i];
+        if (n.closest("button")) continue;
+        var size = n.classList.contains("u-range") ? Math.max(10, px - 2) : n.classList.contains("unique-sig-name") ? px + 0.5 : px;
+        n.style.setProperty("font-size", size + "px", "important");
+        n.style.setProperty("line-height", "1.2", "important");
+      }
+      if (hideFlavor) el.setAttribute("data-aba-noflavor", "1"); else el.removeAttribute("data-aba-noflavor");
+      A.arrangeSplit(el);
+      return sc.scrollHeight - sc.clientHeight <= 0.5 && sc.scrollWidth - sc.clientWidth <= 1;
+    }
+    for (var i = 0; i < steps.length && steps[i] > shrunk; i++) {
+      if (attempt(steps[i], false)) { best = steps[i]; break; }
+      /* Flavor is already hidden on dense cards; prefer larger effect text over keeping it. */
+      if (flavor && steps[i] >= 12 && attempt(steps[i], true)) { best = steps[i]; break; }
+    }
+    if (!best) {
+      A.clearSplit(el);
+      saved.forEach(function (q) { if (q[1] == null) q[0].removeAttribute("style"); else q[0].setAttribute("style", q[1]); });
+      attrs.forEach(function (q) { if (q[1] == null) el.removeAttribute(q[0]); else el.setAttribute(q[0], q[1]); });
+      return null;
+    }
+    /* Give unused vertical room back, keeping a little space below the content. */
+    var content = parseFloat(sc.style.getPropertyValue("--aba-h")) || 0;
+    var spare = sc.clientHeight - content;
+    if (spare > 8) {
+      var h = Math.max(120, Math.ceil(ceil - spare + 4));
+      el.style.height = h + "px"; el.style.maxHeight = h + "px";
+      A.arrangeSplit(el);
+      if (sc.scrollHeight - sc.clientHeight > 0.5) {
+        el.style.height = ceil + "px"; el.style.maxHeight = ceil + "px";
+        A.arrangeSplit(el);
+      }
+    }
+    el.setAttribute("data-ib-fit", "2");
+    return el.getBoundingClientRect();
+  }
+
+  function cardFont(el) {
+    var n = el.querySelector(".detail-scroll .affix") || el.querySelector(".detail-scroll .unique-sig") || el.querySelector(".detail-scroll .le-base");
+    return n ? (parseFloat(getComputedStyle(n).fontSize) || 0) : 13;
+  }
   var fitMemo = null;
   function memoSave(a, b) { fitMemo.styles = [a, b].filter(Boolean).map(function (e) { return [e, e.getAttribute("style") || ""]; }); }
   function fitPass(box, cmp, G) {
-    if (!fitActive()) return false;
+    if (!fitActive()) {
+      [box, cmp].forEach(function (el) { if (el && root.ABAwakenCard && ABAwakenCard.clearSplit) ABAwakenCard.clearSplit(el); });
+      return false;
+    }
     var f = fitCfg(), maxL = Math.max(0, f.maxLevel | 0 || 4), step = f.widthStep || 4;
     var ceil = Math.max(120, G.maxY - G.minY), pad = G.pad;
     [box, cmp].forEach(function (el) { if (el) { moveDps(el); moveSet(el); markLost(el); } });
     /* place() runs twice per render (now and next frame) and on resize: if this very card (and peer) is already fitted for the same content and room, keep it. */
     var gk = [root.innerWidth, root.innerHeight, G.minX, G.maxX, G.minY, G.maxY, Math.round(G.ar.left), Math.round(G.ar.top), Math.round(G.ar.right), Math.round(G.ar.bottom), box.innerHTML.length, cmp ? cmp.innerHTML.length : -1].join("|");
     var _sc0 = box.querySelector(".detail-scroll");
-    if (fitMemo && fitMemo.box === box && fitMemo.cmp === (cmp || null) && fitMemo.key === gk && box.hasAttribute("data-ib-fit") && (!cmp || cmp.hasAttribute("data-ib-fit")) && !(_sc0 && _sc0.scrollHeight > _sc0.clientHeight)) {
+    if (fitMemo && fitMemo.box === box && fitMemo.cmp === (cmp || null) && fitMemo.key === gk && box.hasAttribute("data-ib-fit") && (!cmp || cmp.hasAttribute("data-ib-fit")) && !(root.ABAwakenCard && ABAwakenCard.splitStale && ABAwakenCard.splitStale(box)) && !(_sc0 && _sc0.scrollHeight > _sc0.clientHeight)) {
       /* the earlier pair placement in place() has moved the cards again; put them back where the fit put them */
       fitMemo.styles.forEach(function (q) { q[0].setAttribute("style", q[1]); });
       return true;
     }
-    [box, cmp].forEach(function (el) { if (el) FIT_ATTRS.forEach(function (a) { el.removeAttribute(a); }); });
+    [box, cmp].forEach(function (el) {
+      if (el && root.ABAwakenCard && ABAwakenCard.clearSplit) ABAwakenCard.clearSplit(el);
+      if (el) el.removeAttribute("data-aba-compact");
+      if (el) FIT_ATTRS.forEach(function (a) { el.removeAttribute(a); });
+    });
     fitMemo = { box: box, cmp: cmp || null, key: gk, styles: [] };
     var d, w, wm, wc, pick;
     if (!cmp) {
@@ -1039,6 +1112,8 @@
       if (!pick) pick = { d: maxL, w: hi };
       setStripSide(box, "right");
       var br = settleCard(box, pick.w, pick.d, ceil);
+      var splitBr = readableSplit(box, avail, ceil);
+      if (splitBr) br = splitBr;
       root.__ibFit = { single: pick, h: br.height, ceil: ceil, avail: avail };
       var ar = G.ar, needW = br.width + G.swMain, left, top;
       if (ar.right + pad + needW <= G.maxX) { left = ar.right + pad; top = ar.top; }
@@ -1049,6 +1124,7 @@
       left = clamp(left, G.minX, Math.max(G.minX, G.maxX - needW));
       top = clamp(top, G.minY, Math.max(G.minY, G.maxY - br.height));
       setPos(box, left, top); memoSave(box, null);
+      if (box.hasAttribute("data-aba-split")) fitMemo.key = [root.innerWidth, root.innerHeight, G.minX, G.maxX, G.minY, G.maxY, Math.round(G.ar.left), Math.round(G.ar.top), Math.round(G.ar.right), Math.round(G.ar.bottom), box.innerHTML.length, -1].join("|");
       return true;
     }
     /* pair: [main][strip] gap [equipped][strip] */
@@ -1087,6 +1163,49 @@
       }
     }
     var rb = settleCard(box, wm, dm, ceil), rc = settleCard(cmp, wc, dc, ceil);
+    /* r368: when comparing crowded Awaken cards, use the full line width for effects and share the room
+       so the smaller of the two cards is as readable as possible. */
+    if ((box.querySelector("[data-aba-box]") || cmp.querySelector("[data-aba-box]")) && Math.min(cardFont(box), cardFont(cmp)) < 11) {
+      var pairSave = function () {
+        return [box, cmp].map(function (el) {
+          return { el: el, nodes: [el].concat([].slice.call(el.querySelectorAll("*"))).map(function (n) { return [n, n.getAttribute("style")]; }),
+            attrs: ["data-ib-d", "data-ib-merge", "data-ib-shrink", "data-ib-fit", "data-aba-compact"].map(function (k) { return [k, el.getAttribute(k)]; }) };
+        });
+      };
+      var pairRestore = function (sv) {
+        sv.forEach(function (q) {
+          q.nodes.forEach(function (n) { if (n[1] == null) n[0].removeAttribute("style"); else n[0].setAttribute("style", n[1]); });
+          q.attrs.forEach(function (a) { if (a[1] == null) q.el.removeAttribute(a[0]); else q.el.setAttribute(a[0], a[1]); });
+        });
+      };
+      var scorePair = function () {
+        var a = cardFont(box), b = cardFont(cmp);
+        var sa = box.querySelector(".detail-scroll"), sb = cmp.querySelector(".detail-scroll");
+        var overflow = (sa ? Math.max(0, sa.scrollHeight - sa.clientHeight) : 0) + (sb ? Math.max(0, sb.scrollHeight - sb.clientHeight) : 0);
+        return Math.min(a, b, 13) * 100 + Math.min(a, 13) + Math.min(b, 13) - overflow * 100;
+      };
+      var bestScore = scorePair(), bestSave = pairSave();
+      [box, cmp].forEach(function (el) {
+        if (el.querySelector("[data-aba-box]") && cardFont(el) < 12) el.setAttribute("data-aba-compact", "1");
+      });
+      var candidates = [[wm, wc]];
+      [0.5, 0.45, 0.55].forEach(function (share2) {
+        var a = Math.round(total * share2);
+        candidates.push([a, total - a]);
+      });
+      var dm2 = Math.min(dm, maxL), dc2 = Math.min(dc, maxL);
+      candidates.forEach(function (cnd, idx) {
+        if (cnd[0] < 280 || cnd[1] < 280) return;
+        if (bestScore >= 1100) return;
+        for (var prev = 0; prev < idx; prev++) if (candidates[prev][0] === cnd[0] && candidates[prev][1] === cnd[1]) return;
+        settleCard(box, cnd[0], idx === 0 ? dm : dm2, ceil);
+        settleCard(cmp, cnd[1], idx === 0 ? dc : dc2, ceil);
+        var scv = scorePair();
+        if (scv > bestScore + 0.01) { bestScore = scv; bestSave = pairSave(); }
+      });
+      pairRestore(bestSave);
+      rb = box.getBoundingClientRect(); rc = cmp.getBoundingClientRect();
+    }
     root.__ibFit.pick = { best: best, dm: dm, dc: dc, wm: wm, wc: wc, hb: rb.height, hc: rc.height };
     var groupW = rb.width + G.swMain + gap + rc.width + G.swCmp;
     var ar2 = G.ar, gl;
@@ -1100,6 +1219,7 @@
     setStripSide(box, "right"); setStripSide(cmp, "right");
     var pBx = gl, pBy = clamp(top2, G.minY, Math.max(G.minY, G.maxY - rb.height)), pCx = gl + rb.width + G.swMain + gap, pCy = clamp(top2, G.minY, Math.max(G.minY, G.maxY - rc.height));
     setPos(box, pBx, pBy); setPos(cmp, pCx, pCy); memoSave(box, cmp);
+    if (box.hasAttribute("data-aba-compact") || cmp.hasAttribute("data-aba-compact")) fitMemo.key = [root.innerWidth, root.innerHeight, G.minX, G.maxX, G.minY, G.maxY, Math.round(G.ar.left), Math.round(G.ar.top), Math.round(G.ar.right), Math.round(G.ar.bottom), box.innerHTML.length, cmp.innerHTML.length].join("|");
     return true;
   }
 
@@ -1174,6 +1294,7 @@
   }
 
   function placeNow() {
+    if (root.ABAwakenCard && ABAwakenCard.prepare) ABAwakenCard.prepare();
     applyVars();
     var c = cfg();
     var panel = root.document.getElementById("panel");

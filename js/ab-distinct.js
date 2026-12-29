@@ -69,8 +69,21 @@
       o[k] = PCT_KEYS.indexOf(k) >= 0 && typeof v === "number" ? Math.min(cap, r1(v * m)) : v;
     }
     o._mul = m;
+    /* r369 (Scott t2333u): "Devoured its twin". A Stage 5 unique that consumed a copy of itself has its own distinct effect
+       empowered by its per-unique multiplier (data/unique-effects.json soulSteal.selfDevour). Only the base effect spec is
+       empowered (not Awaken stages or the capstone); chance, radius, counts and timings are untouched. */
+    try {
+      if (item && spec === effDef(item.uniqueId) && root.ABSoulSteal && ABSoulSteal.devourMul) {
+        var dm = ABSoulSteal.devourMul(item);
+        if (dm > 1) {
+          for (var dk in o) if (DEVOUR_KEYS.indexOf(dk) >= 0 && typeof o[dk] === "number") o[dk] = PCT_KEYS.indexOf(dk) >= 0 ? Math.min(cap * dm, r1(o[dk] * dm)) : r1(o[dk] * dm);
+          o._devour = dm;
+        }
+      }
+    } catch (e) {}
     return o;
   }
+  var DEVOUR_KEYS = ["pct", "pct2", "maxPct", "healPct", "manaPct", "wardPct", "splashPct", "bonusPct", "takenPct", "lessPct", "leechPct", "shieldPct", "damage", "heal", "absorb", "mana", "amount", "move", "ias", "fcr", "cdCut", "perServant"];
 
   /* register one type per distinct effect so ABEffects resolves and prints it */
   function ensureTypes() {
@@ -188,9 +201,13 @@
   function wornList(p) {
     var out = [];
     if (!on() || !p) return out;
+    var seenFx = {};
     wornItems(p).forEach(function (it) {
       var d = effDef(it.uniqueId); if (!d) return;
       if (root.ABWear && ABWear.active && !ABWear.active(it)) return;
+      /* r365: two copies of the same unique (dual-wield main hand + offhand) count once, like wornCapstones and ABEffects.equippedUniques. */
+      if (seenFx[it.uniqueId]) return;
+      seenFx[it.uniqueId] = 1;
       out.push({ item: it, id: it.uniqueId, d: d, n: scaled(d, it) });
     });
     /* r342 Stage 5 soul-steal: a worn item fighting at Stage 5 that stole a distinct unique's soul runs that effect,
@@ -221,14 +238,21 @@
   function wornAwaken(p) {
     var out = [];
     if (!on() || !p || !root.ABAwaken || !ABAwaken.on || !ABAwaken.on()) return out;
+    var bestAw = {}, orderAw = [];
     wornItems(p).forEach(function (it) {
       var a = awDef(it.uniqueId); if (!a) return;
       if (root.ABAwaken.eligible && !ABAwaken.eligible(it)) return;
       if (root.ABWear && ABWear.active && !ABWear.active(it)) return;
       var st = stageOf(it); if (st < 1) return;
+      /* r365: duplicate copies of one unique (dual-wield) run their Awaken stages once, from the copy with the higher stage. */
+      if (bestAw[it.uniqueId]) { if (st > bestAw[it.uniqueId].st) bestAw[it.uniqueId] = { it: it, a: a, st: st }; return; }
+      bestAw[it.uniqueId] = { it: it, a: a, st: st }; orderAw.push(it.uniqueId);
+    });
+    orderAw.forEach(function (uid) {
+      var it = bestAw[uid].it, a = bestAw[uid].a, st = bestAw[uid].st;
       ["s1", "s2", "s3", "s5"].forEach(function (k, i) {
         var need = [1, 2, 3, 5][i];
-        if (need === 5 && it.awaken && it.awaken.soul && it.awaken.soul.id) return; /* r342: a soul-stolen Stage 5 replaces the item's own Stage 5 */
+        if (need === 5 && it.awaken && it.awaken.soul && it.awaken.soul.id && !(it.awaken.soul.id === it.uniqueId && root.ABSoulSteal && ABSoulSteal.selfDevourOn && ABSoulSteal.selfDevourOn())) return; /* r342: a soul-stolen Stage 5 replaces the item's own Stage 5; r369: a legacy self-stolen soul is Devoured and keeps its own Stage 5 */
         if (a[k] && st >= need) out.push({ item: it, id: it.uniqueId, stage: need, d: a[k], n: scaled(a[k], it, 1) });
       });
     });

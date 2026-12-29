@@ -104,6 +104,22 @@
     return { x: parseFloat(t[0]) || 0, y: parseFloat(t[1]) || 0, s: parseFloat(e.style.scale) || 1 };
   }
 
+  /* r362: the staging Test chip is pinned by the default HUD layout to a fixed spot that the side-quest rows of the
+     quest tracker now reach, so the closed chip is pushed down to sit just under the tracker instead of covering it. */
+  function keepTestBelowQuest(e) {
+    if (!e || e.classList.contains("is-open") || !vis(e)) return;
+    var qt = document.getElementById("quest-track");
+    if (!qt || !vis(qt)) return;
+    var qr = qt.getBoundingClientRect(), er = e.getBoundingClientRect(), gap = 6;
+    if (er.right <= qr.left || er.left >= qr.right) return;
+    if (er.top >= qr.bottom + gap || er.bottom <= qr.top) return;
+    var t = curT(e), dy = qr.bottom + gap - er.top;
+    var S = safeRect();
+    var maxTop = S.b - er.height - 2;
+    if (er.top + dy > maxTop) dy = Math.max(0, maxTop - er.top);
+    if (dy > 0.05) { e.style.translate = r1(t.x) + "px " + r1(t.y + dy) + "px"; e.setAttribute("data-hud-moved", "1"); }
+  }
+
   /* active layout = draft while editing, else saved for this side */
   /* v89f: the default layout (data/ui.json hudEditor.defaultLayout, Scott's own export) for any side the player has not saved */
   function defaultLay() {
@@ -199,6 +215,7 @@
           if (!en) { if (e.hasAttribute("data-hud-moved") || e.style.translate || e.style.scale) clearT(e); return; }
           if (!vis(e)) return;
           applyEntry(e, en, S);
+          if (c.id === "testTray" && !st.editing) keepTestBelowQuest(e);
         });
         if (st.editing) { drawOutlines(); keepPaused(); }
       }

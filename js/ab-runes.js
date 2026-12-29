@@ -981,6 +981,59 @@
   function initFold() { if (!root.document || !root.MutationObserver) return; new MutationObserver(scheduleFold).observe(document.body, { childList: true, subtree: true }); scheduleFold(); }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initFold); else initFold(); }
 
+  /* ---------- r356 (Scott Dec 28, t2295u): a runeword made in a unique item keeps the unique's own name ----------
+     The core display name (Ee in index.html) titles a runeword item with the runeword's name. That stays for non-unique
+     items (common / magic / rare bases and set pieces). A unique (uniqueId / rarity unique, Ashen uniques, class weapons,
+     Mythical uniques) keeps its own name as the title; the runeword's name stays visible in the card's runeword block
+     header ("Runeword <name>") and the socket toast. Forming a runeword never wrote item.name, but if a saved unique
+     ever carries the runeword's name in item.name, repairUniqueName puts the unique's definition name back (no
+     SAVE_VERSION change; idempotent). */
+  function isSetPiece(it) { return !!(it && (it.setId || it.setItemId || it.rarity === "set")); }
+  function isUniqueHost(it) {
+    if (!it) return false;
+    if (it.uniqueId || it.rarity === "unique" || it.ashen || it.classWeapon || it.rarity === "ashen") return true;
+    if (isSetPiece(it)) return false;
+    try { if (root.ABCraft && ABCraft.isUnique && ABCraft.isUnique(it)) return true; } catch (e) {}
+    return false;
+  }
+  function keepsOwnName(it) { return !!(it && it.runeword && isUniqueHost(it)); }
+  function uniqueDefName(it) {
+    if (!it || !it.uniqueId) return null;
+    var list = D().uniques || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === it.uniqueId && list[i].name) return list[i].name;
+    var extra = [].concat(D().ashenUniques || [], D().ashenSlotUniques || []);
+    for (var j = 0; j < extra.length; j++) if (extra[j] && extra[j].id === it.uniqueId && extra[j].name) return extra[j].name;
+    return null;
+  }
+  function wordNames() { var o = {}; words().forEach(function (w) { if (w && w.name) o[w.name] = 1; }); return o; }
+  /* the unique's own name for display: the definition name when the stored name is missing or is a runeword's name */
+  function ownName(it) {
+    if (!it) return "";
+    var def = uniqueDefName(it);
+    if (def && (!it.name || (it.name !== def && wordNames()[it.name]))) return def;
+    return it.name || def || "";
+  }
+  function repairUniqueName(it) {
+    if (!keepsOwnName(it)) return false;
+    var def = uniqueDefName(it);
+    if (!def || it.name === def) return false;
+    if (!it.name || wordNames()[it.name]) { it.name = def; return true; }
+    return false;
+  }
+  function repairSave(dto) {
+    if (!dto || !dto.player) return dto;
+    var t = dto.player, lists = [t.inventory && t.inventory.items, t.stash && t.stash.items, t.cube && t.cube.items, t.belt];
+    if (t.stashTabs && Array.isArray(t.stashTabs.tabs)) t.stashTabs.tabs.forEach(function (tab) { if (tab && tab !== t.stash) lists.push(tab.items); });
+    if (t.charms && Array.isArray(t.charms.items)) lists.push(t.charms.items);
+    lists.forEach(function (l) { (l || []).forEach(repairUniqueName); });
+    Object.keys(t.equipment || {}).forEach(function (k) { repairUniqueName(t.equipment[k]); });
+    Object.keys((t.hireling && t.hireling.equipment) || {}).forEach(function (k) { repairUniqueName(t.hireling.equipment[k]); });
+    (t.companions || []).forEach(function (c) { Object.keys((c && c.equipment) || {}).forEach(function (k) { repairUniqueName(c.equipment[k]); }); });
+    if (t.consume) repairUniqueName(t.consume);
+    ((dto.world && dto.world.loots) || []).forEach(function (l) { if (l) repairUniqueName(l.item || l); });
+    return dto;
+  }
+
   root.ABRunes = {
     on: on, rune: rune, word: word, isElder: isElder, wordMods: wordMods, signature: signature,
     runeReqLevel: runeReqLevel, runeBand: runeBand, wordReqLevel: wordReqLevel,
@@ -992,6 +1045,7 @@
     pick: pick, bossRunes: bossRunes, dropChance: dropChance,
     marks: marks, sockLine: sockLine, foldAll: foldAll, blockHtml: blockHtml,
     upgradeOf: upgradeOf, bandGate: bandGate, scan: scan, wrap: wrap,
+    isUniqueHost: isUniqueHost, keepsOwnName: keepsOwnName, ownName: ownName, repairUniqueName: repairUniqueName, repairSave: repairSave,
     _st: st
   };
 })(typeof window !== "undefined" ? window : self);

@@ -190,10 +190,175 @@
     return total > 0 && (floorCount / total) >= 0.35;
   }
 
-  function findPlacement(d, pw, ph, extraSouth, existing, rng, preferNearSpawn) {
+
+  // r358 (Scott Dec 28 t2297u): keep raised plateaus and cutaway caves out of narrow corridors.
+  // A blocking tile for bypass width: wall, tree/crystal, rock, water/lava, building.
+  function blocksBypass(tv) {
+    return tv === 1 || tv === 2 || tv === 3 || tv === 4 || tv === 7;
+  }
+
+  function medianOf(vals) {
+    if (!vals.length) return 0;
+    vals = vals.slice().sort(function (a, b) { return a - b; });
+    return vals[Math.floor(vals.length / 2)];
+  }
+
+  // Median walkable clearance from each side of rect to the nearest blocking tile.
+  function bypassMargins(d, rect) {
+    var w = d.w, h = d.h, tiles = d.tiles;
+    function scan(dx, dy) {
+      var vals = [], dist, x, y, guard;
+      if (dx) {
+        for (y = Math.floor(rect.y0); y < Math.ceil(rect.y1 - 0.001); y++) {
+          dist = 0;
+          x = dx > 0 ? Math.ceil(rect.x1 - 0.001) : Math.floor(rect.x0) - 1;
+          guard = 0;
+          while (x >= 0 && x < w && y >= 0 && y < h && !blocksBypass(tiles[y * w + x]) && dist < 30 && guard++ < 40) {
+            x += dx; dist++;
+          }
+          vals.push(dist);
+        }
+      } else {
+        for (x = Math.floor(rect.x0); x < Math.ceil(rect.x1 - 0.001); x++) {
+          dist = 0;
+          y = dy > 0 ? Math.ceil(rect.y1 - 0.001) : Math.floor(rect.y0) - 1;
+          guard = 0;
+          while (x >= 0 && x < w && y >= 0 && y < h && !blocksBypass(tiles[y * w + x]) && dist < 30 && guard++ < 40) {
+            y += dy; dist++;
+          }
+          vals.push(dist);
+        }
+      }
+      return medianOf(vals);
+    }
+    return { n: scan(0, -1), s: scan(0, 1), w: scan(-1, 0), e: scan(1, 0) };
+  }
+
+  function overlapsRoad(d, rect) {
+    if (!d.road) return false;
+    var w = d.w;
+    for (var y = Math.floor(rect.y0); y < Math.ceil(rect.y1 - 0.001); y++) {
+      for (var x = Math.floor(rect.x0); x < Math.ceil(rect.x1 - 0.001); x++) {
+        if (x < 0 || y < 0 || x >= d.w || y >= d.h) continue;
+        if (d.road[y * w + x] === 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function corridorOk(d, rect, minBypass) {
+    if (overlapsRoad(d, rect)) return false;
+    var m = bypassMargins(d, rect);
+    var lr = m.w + m.e, ud = m.n + m.s;
+    if (lr < minBypass || ud < minBypass) return false;
+    // At least one side of each axis must be a real walk-around (>= 2 tiles), so a
+    // structure tucked against a wall still leaves a wide opposite margin.
+    if (Math.max(m.w, m.e) < 2 || Math.max(m.n, m.s) < 2) return false;
+    return true;
+  }
+
+  function tileWalkable(d, x, y) {
+    if (x < 0 || y < 0 || x >= d.w || y >= d.h) return false;
+    var tv = d.tiles[y * d.w + x];
+    return !(tv === 1 || tv === 2 || tv === 3 || tv === 4 || tv === 7);
+  }
+
+  function segBlocks(segs, x, y, r) {
+    var r2 = r * r;
+    for (var j = 0; j < segs.length; j++) {
+      var sg = segs[j];
+      if (distPtSegSq(x, y, sg[0], sg[1], sg[2], sg[3]) < r2) return true;
+    }
+    return false;
+  }
+
+  function pathLen(d, sx, sy, ex, ey, segs) {
+    if (!tileWalkable(d, sx, sy) || !tileWalkable(d, ex, ey)) return -1;
+    if (segs && (segBlocks(segs, sx + 0.5, sy + 0.5, 0.36) || segBlocks(segs, ex + 0.5, ey + 0.5, 0.36))) return -1;
+    var w = d.w, h = d.h;
+    var seen = new Uint8Array(w * h);
+    var qx = [sx], qy = [sy], qd = [0], qi = 0;
+    seen[sy * w + sx] = 1;
+    while (qi < qx.length) {
+      var x = qx[qi], y = qy[qi], dist = qd[qi];
+      qi++;
+      if (x === ex && y === ey) return dist;
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var k = 0; k < 4; k++) {
+        var nx = x + dirs[k][0], ny = y + dirs[k][1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        var idx = ny * w + nx;
+        if (seen[idx] || !tileWalkable(d, nx, ny)) continue;
+        if (segs && segBlocks(segs, nx + 0.5, ny + 0.5, 0.36)) continue;
+        seen[idx] = 1;
+        qx.push(nx); qy.push(ny); qd.push(dist + 1);
+      }
+    }
+    return -1;
+  }
+
+  function nearestWalkable(d, x, y, segs) {
+    x = Math.max(0, Math.min(d.w - 1, Math.round(x)));
+    y = Math.max(0, Math.min(d.h - 1, Math.round(y)));
+    for (var rad = 0; rad <= 4; rad++) {
+      for (var dy = -rad; dy <= rad; dy++) {
+        for (var dx = -rad; dx <= rad; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+          var nx = x + dx, ny = y + dy;
+          if (!tileWalkable(d, nx, ny)) continue;
+          if (segs && segBlocks(segs, nx + 0.5, ny + 0.5, 0.36)) continue;
+          return { x: nx, y: ny };
+        }
+      }
+    }
+    return null;
+  }
+
+  function collectSegs(list) {
+    var segs = [];
+    for (var i = 0; i < list.length; i++) {
+      var st = list[i];
+      if (!st || !st.segs) continue;
+      for (var j = 0; j < st.segs.length; j++) segs.push(st.segs[j]);
+    }
+    return segs;
+  }
+
+  // Reject a candidate if it lengthens the spawn->exit route, or if walking from one
+  // side of it to the opposite side becomes a long detour through a squeezed lane.
+  function detourOk(d, struct, existingStructs, baseSpawnExit) {
+    var segs = collectSegs(existingStructs).concat(struct.segs);
+    if (d.spawn && d.exit && baseSpawnExit > 0) {
+      var after = pathLen(d, Math.floor(d.spawn.x), Math.floor(d.spawn.y), Math.floor(d.exit.x), Math.floor(d.exit.y), segs);
+      if (after < 0) { return false; }
+      if (after > baseSpawnExit + Math.max(6, baseSpawnExit * 0.08)) { return false; }
+    }
+    var x0 = struct.x0, y0 = struct.y0, x1 = struct.x1;
+    var y1 = struct.ry1 != null ? struct.ry1 : struct.y1;
+    var midX = (x0 + x1) * 0.5, midY = (y0 + y1) * 0.5;
+    var pairs = [
+      [x0 - 1.6, midY, x1 + 1.6, midY],
+      [midX, y0 - 1.6, midX, y1 + 1.6]
+    ];
+    var beforeSegs = collectSegs(existingStructs);
+    for (var p = 0; p < pairs.length; p++) {
+      var a = nearestWalkable(d, pairs[p][0], pairs[p][1], segs);
+      var b = nearestWalkable(d, pairs[p][2], pairs[p][3], segs);
+      if (!a || !b) continue;
+      var before = pathLen(d, a.x, a.y, b.x, b.y, beforeSegs);
+      if (before < 0) continue;
+      var after2 = pathLen(d, a.x, a.y, b.x, b.y, segs);
+      if (after2 < 0) { return false; }
+      var span = p === 0 ? (y1 - y0) : (x1 - x0);
+      if (after2 > before + span + 8) { return false; }
+    }
+    return true;
+  }
+
+  function findPlacement(d, pw, ph, extraSouth, existing, rng, preferNearSpawn, kind, pal, existingStructs, baseSpawnExit) {
     var sx = d.spawn ? d.spawn.x : d.w * 0.25;
     var sy = d.spawn ? d.spawn.y : d.h * 0.5;
-    var best = null, bestScore = 1e9;
+    var cands = [];
     // Deterministic candidate grid scan (step 2) so placement is fast and guaranteed
     for (var y = 4; y <= d.h - ph - extraSouth - 4; y += 2) {
       for (var x = 4; x <= d.w - pw - 4; x += 2) {
@@ -201,16 +366,23 @@
         if (!isRegionValid(d, box, existing)) continue;
         var cx = x + pw * 0.5, cy = y + ph * 0.5;
         var dist = Math.hypot(cx - sx, cy - sy);
-        // Prefer 9..24 tiles from spawn so player encounters it naturally without crowding spawn
         var ideal = preferNearSpawn ? 13 : 20;
         var score = Math.abs(dist - ideal) + rng() * 3.5;
-        if (score < bestScore) {
-          bestScore = score;
-          best = { x0: x, y0: y, x1: x + pw, y1: y + ph, box: box };
-        }
+        cands.push({ x0: x, y0: y, x1: x + pw, y1: y + ph, box: box, score: score });
       }
     }
-    return best;
+    cands.sort(function (a, b) { return a.score - b.score; });
+    var thresholds = [5, 4, 3];
+    for (var t = 0; t < thresholds.length; t++) {
+      for (var i = 0; i < cands.length; i++) {
+        var c = cands[i];
+        if (!corridorOk(d, c.box, thresholds[t])) continue;
+        var struct = kind === "cave" ? makeCave(c, pal) : makePlateau(c, pal);
+        if (!detourOk(d, struct, existingStructs || [], baseSpawnExit)) continue;
+        return c;
+      }
+    }
+    return null;
   }
 
   function clearTiles(d, x0, y0, x1, y1) {
@@ -326,22 +498,26 @@
     var placed = [];
 
     // 1) Place primary raised plateau with south-facing stone ramp
-    var p1 = findPlacement(d, 6, 5, 3, placed, rng, true);
+    var baseSpawnExit = (d.spawn && d.exit) ? pathLen(d, Math.floor(d.spawn.x), Math.floor(d.spawn.y), Math.floor(d.exit.x), Math.floor(d.exit.y), null) : -1;
+    var built = [];
+    var p1 = findPlacement(d, 6, 5, 3, placed, rng, true, "plateau", pal, built, baseSpawnExit);
     if (p1) {
       var pl1 = makePlateau(p1, pal);
       data.plateaus.push(pl1);
       placed.push(pl1.box);
+      built.push(pl1);
       // Clear trees/rocks on plateau top, ramp, and 1.5-tile ramp landing apron
       clearTiles(d, pl1.x0, pl1.y0, pl1.x1, pl1.y1);
       clearTiles(d, pl1.rx0 - 1.0, pl1.ry0, pl1.rx1 + 1.0, pl1.ry1 + 2.2);
     }
 
     // 2) Place walk-in cutaway cave / grotto
-    var c1 = findPlacement(d, 7, 6, 2, placed, rng, false);
+    var c1 = findPlacement(d, 7, 6, 2, placed, rng, false, "cave", pal, built, baseSpawnExit);
     if (c1) {
       var cv1 = makeCave(c1, pal);
       data.caves.push(cv1);
       placed.push(cv1.box);
+      built.push(cv1);
       // Clear interior and entrance apron so player walks right in smoothly
       clearTiles(d, cv1.x0, cv1.y0, cv1.x1, cv1.y1);
       clearTiles(d, cv1.ex0 - 0.8, cv1.y1, cv1.ex1 + 0.8, cv1.y1 + 2.0);
@@ -349,7 +525,7 @@
 
     // 3) Optional second smaller plateau on larger zones
     if (d.w >= 44 && d.h >= 40) {
-      var p2 = findPlacement(d, 5, 4, 3, placed, rng, false);
+      var p2 = findPlacement(d, 5, 4, 3, placed, rng, false, "plateau", pal, built, baseSpawnExit);
       if (p2) {
         var pl2 = makePlateau(p2, pal);
         data.plateaus.push(pl2);
@@ -1695,9 +1871,38 @@
     };
   }
 
+
+  function onPlateauFloor(d, x, y) {
+    var data = d && d._elevData;
+    if (!data || !data.plateaus) return false;
+    for (var i = 0; i < data.plateaus.length; i++) {
+      var pl = data.plateaus[i];
+      if (x >= pl.x0 && x <= pl.x1 && y >= pl.y0 && y <= pl.y1) return true;
+      if (x >= pl.rx0 && x <= pl.rx1 && y >= pl.ry0 && y <= pl.ry1) return true;
+    }
+    return false;
+  }
+
+  function mapEdges(d) {
+    var data = ensure(d);
+    if (!data) return [];
+    var out = [];
+    for (var i = 0; i < data.plateaus.length; i++) {
+      var pl = data.plateaus[i];
+      for (var j = 0; j < pl.segs.length; j++) out.push(pl.segs[j]);
+    }
+    for (var k = 0; k < data.caves.length; k++) {
+      var cv = data.caves[k];
+      for (var m = 0; m < cv.segs.length; m++) out.push(cv.segs[m]);
+    }
+    return out;
+  }
+
   root.ABElevation = {
     ELEV_H: ELEV_H,
     ensure: ensure,
+    onPlateauFloor: onPlateauFloor,
+    mapEdges: mapEdges,
     elevAt: elevAt,
     liftPx: liftPx,
     blocked: blocked,

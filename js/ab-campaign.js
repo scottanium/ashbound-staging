@@ -807,7 +807,8 @@
       "#ab-side-track .sq-h.avail{color:#ffd24a}",
       "#ab-side-track .sq-h.main{color:#ffc76a}",
       "#ab-side-track .sq-l{font-size:10.5px;color:#e8dcc6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      "#ab-side-track .sq-more{font-size:9.5px;color:#b9c4cc}"
+      "#ab-side-track .sq-more{font-size:9.5px;color:#b9c4cc}",
+      "#ab-side-track .sq-h{letter-spacing:.03em}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -824,19 +825,26 @@
     }
     var show = S.mode === "play" && S.world && S.world.kind !== "rift";
     var all = show ? hudSides(S.player, S.world, 99) : [];
-    var rows = all.slice(0, 2), total = all.length;
-    /* the headline already shows a side quest while you stand in its zone / town: don't repeat it below */
+    /* r362 (Scott Dec 28, t2301u): all 3 side quests of the current act show on the HUD tracker, never behind "+N more in Journal".
+       Carried-over side quests from other acts fill up to 4 side entries in total; any left over keep the "+N more in Journal" line. */
     var kick = document.getElementById("quest-kicker"), goal = document.getElementById("hud-goal");
     var head = kick ? (kick.textContent || "").trim().toLowerCase() : "";
     var headSide = all.find(function (r) { return r.name.toLowerCase() === head; }) || quests().find(function (q) { return q && q.name.toLowerCase() === head; });
+    /* the headline already shows a side quest while you stand in its zone / town: don't repeat it below */
+    var pool = headSide ? all.filter(function (r) { return r.name.toLowerCase() !== head; }) : all;
+    var total = pool.length;
     var mainLine = null;
     if (headSide) {
-      rows = rows.filter(function (r) { return r.name.toLowerCase() !== head; });
-      total = all.filter(function (r) { return r.name.toLowerCase() !== head; }).length;
-      rows = rows.slice(0, 2);
       var mq = mainNow(S.player);
       if (mq) mainLine = mq;
     }
+    var act = currentAct(S.player, S.world);
+    var here = pool.filter(function (r) { return (r.act | 0) === (act | 0); });
+    var carried = pool.filter(function (r) { return (r.act | 0) !== (act | 0); });
+    var SIDE_CAP = 4;
+    var room = Math.max(0, SIDE_CAP - (headSide ? 1 : 0) - here.length);
+    var rows = here.concat(carried.slice(0, room));
+    rows.sort(function (a, b) { return pool.indexOf(a) - pool.indexOf(b); });
     var sig = (mainLine ? "M:" + mainLine.name + ":" + mainLine.line + "|" : "") + rows.map(function (r) { return r.id + ":" + r.line + ":" + (r.ready ? 1 : 0) + (r.available ? "a" : ""); }).join("|") + "#" + total;
     if (sig === trkSig && trkEl.getAttribute("data-sig") === sig) return;
     trkSig = sig;
@@ -860,6 +868,136 @@
     return dto;
   }
 
+
+  /* r363 (Scott Dec 28, t2303u): side-quest pickup / turn-in should not force the NPC's dialogue + service menu.
+     Talking to an NPC that has a side quest to offer (step 0) or ready to turn in (objective done) opens this
+     crisp prompt instead. Accept / Turn In applies the quest and closes straight back to the game.
+     A small secondary button opens that NPC's normal menu only if the player wants it. */
+  var promptEl = null, promptCtx = null;
+  function sidePending(p, npcId) {
+    if (!p || !npcId) return null;
+    var q = quests().find(function (x) { return x && x.npc === npcId; });
+    if (!q) return null;
+    var sides = (p.progress && p.progress.sides) || {}, st = sides[q.id] || { step: 0, kills: 0 };
+    if (st.paid || st.step >= 2) return null;
+    if (st.step === 0) return { mode: (st.kills || 0) >= (q.need || 1) ? "offer" : "offer", q: q, st: st };
+    if (st.step === 1 && (st.kills || 0) >= (q.need || 1)) return { mode: "turnin", q: q, st: st };
+    return null;
+  }
+  function objectiveText(q) {
+    return q.kind === "named" ? ("Slay " + (q.targetName || "the bounty") + " in " + zoneNameOf(q.zone) + ".")
+      : ("Defeat " + (q.need || 1) + " in " + zoneNameOf(q.zone) + ".");
+  }
+  function ensurePromptCss() {
+    if (typeof document === "undefined" || document.getElementById("ab-sqp-css")) return;
+    var st = document.createElement("style");
+    st.id = "ab-sqp-css";
+    st.textContent = [
+      "#ab-sq-prompt{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(6,4,2,.45);padding:calc(8px + var(--safe-t,0px)) 10px 8px;box-sizing:border-box}",
+      "#ab-sq-prompt .sqp-card{position:relative;box-sizing:border-box;width:min(460px, calc(100vw - 24px));max-height:calc(100vh - 20px);padding:10px 14px 10px;border-radius:12px;color:#fff1d6;font-family:var(--sans, sans-serif);"
+        + "background:linear-gradient(180deg, rgba(52,33,17,.98), rgba(24,15,9,.98));border:1px solid #e0a452;box-shadow:0 0 0 2px #1a1410, 0 0 0 3px #6b4322, 0 0 22px rgba(255,160,60,.35), 0 14px 30px rgba(0,0,0,.55)}",
+      "#ab-sq-prompt .sqp-k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#ffc76a;line-height:1.2}",
+      "#ab-sq-prompt.turnin .sqp-k{color:#9ef5bc}",
+      "#ab-sq-prompt .sqp-n{font-family:var(--serif, serif);font-size:17px;font-weight:700;line-height:1.2;color:#fff6e4;margin-top:1px}",
+      "#ab-sq-prompt .sqp-by{font-size:11px;color:#e8c99a;margin-top:1px}",
+      "#ab-sq-prompt .sqp-t{font-size:12.5px;line-height:1.3;color:#f3e2c4;margin:5px 0 0}",
+      "#ab-sq-prompt .sqp-o{font-size:12px;line-height:1.3;color:#ffe2a8;margin:4px 0 0}",
+      "#ab-sq-prompt .sqp-r{font-size:12px;line-height:1.3;color:#ffd59a;margin:2px 0 0}",
+      "#ab-sq-prompt .sqp-b{display:flex;align-items:center;gap:8px;margin-top:9px}",
+      "#ab-sq-prompt button{font:700 13px/1 var(--sans, sans-serif);border-radius:9px;padding:8px 14px;min-height:34px;cursor:pointer}",
+      "#ab-sq-prompt .sqp-main{flex:1 1 auto;color:#2a1606;border:1px solid #ffd58a;background:linear-gradient(180deg,#ffc766,#e08a2c);box-shadow:0 2px 0 #6b3a10, inset 0 1px 0 rgba(255,255,255,.35)}",
+      "#ab-sq-prompt.turnin .sqp-main{color:#06240f;border-color:#b6f5cc;background:linear-gradient(180deg,#9ff0b8,#3fb56a);box-shadow:0 2px 0 #1d5a32, inset 0 1px 0 rgba(255,255,255,.35)}",
+      "#ab-sq-prompt .sqp-side{flex:0 0 auto;font-weight:600;font-size:12px;color:#f1dcb8;border:1px solid rgba(224,164,82,.6);background:rgba(30,19,11,.9)}",
+      "#ab-sq-prompt .sqp-x{position:absolute;top:4px;right:6px;min-height:26px;padding:2px 8px;font-size:16px;line-height:1;color:#e8c99a;border:0;background:transparent}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function closeSidePrompt() {
+    promptCtx = null;
+    if (promptEl && promptEl.parentNode) promptEl.parentNode.removeChild(promptEl);
+    promptEl = null;
+  }
+  function sidePromptOpen() { return !!(promptEl && promptEl.isConnected); }
+  function renderSidePrompt(state, npc, pend, ctx) {
+    ensurePromptCss();
+    if (!promptEl || !promptEl.isConnected) {
+      promptEl = document.createElement("div");
+      promptEl.id = "ab-sq-prompt";
+      promptEl.setAttribute("role", "dialog");
+      document.body.appendChild(promptEl);
+    }
+    var q = pend.q, turnin = pend.mode === "turnin";
+    promptEl.className = turnin ? "turnin" : "offer";
+    promptEl.setAttribute("data-mode", pend.mode);
+    promptEl.setAttribute("data-quest", q.id);
+    promptEl.setAttribute("data-npc", npc.uid);
+    var reward = rewardPreview(q, diffOf(state.player));
+    var svc = ctx && ctx.serviceLabel;
+    promptEl.innerHTML = '<div class="sqp-card">'
+      + '<button type="button" class="sqp-x" data-sqp="close" aria-label="Close">\u00d7</button>'
+      + '<div class="sqp-k">' + (turnin ? "Side quest ready to turn in" : "Side quest") + '</div>'
+      + '<div class="sqp-n">' + esc(q.name) + '</div>'
+      + '<div class="sqp-by">' + esc(npc.name || npcOf(q)) + '</div>'
+      + '<p class="sqp-t">' + esc(turnin ? (q.thanks || "") : (q.offer || q.text || "")) + '</p>'
+      + (turnin ? '' : '<div class="sqp-o">Objective: ' + esc(objectiveText(q)) + '</div>')
+      + (reward ? '<div class="sqp-r">Reward: ' + esc(reward) + '</div>' : '')
+      + '<div class="sqp-b"><button type="button" class="sqp-main" data-sqp="main">' + (turnin ? "Turn In" : "Accept Quest") + '</button>'
+      + (svc ? '<button type="button" class="sqp-side" data-sqp="service">' + esc(svc) + '</button>' : '')
+      + '</div></div>';
+    promptCtx = { state: state, npc: npc, ctx: ctx, mode: pend.mode, id: q.id };
+  }
+  function onPromptClick(ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-sqp]") : null;
+    if (!promptCtx) return;
+    if (!b) { if (ev.target === promptEl) { ev.preventDefault(); ev.stopPropagation(); closeSidePrompt(); } return; }
+    ev.preventDefault(); ev.stopPropagation();
+    var pc = promptCtx, state = pc.state, npc = pc.npc, ctx = pc.ctx || {}, act = b.getAttribute("data-sqp");
+    if (act === "close") { closeSidePrompt(); return; }
+    if (act === "service") { closeSidePrompt(); if (ctx.openService) ctx.openService(npc); return; }
+    if (act !== "main") return;
+    var p = state.player;
+    var q = quests().find(function (x) { return x && x.id === pc.id; });
+    if (!q) { closeSidePrompt(); return; }
+    var st = sideState(p, q);
+    if (pc.mode === "offer") {
+      if (st.step === 0) {
+        st.step = 1;
+        var readyNow = (st.kills || 0) >= (q.need || 1);
+        announce(state, readyNow ? "ready" : "accepted", q,
+          readyNow ? "Side quest ready to turn in" : "Side quest accepted",
+          readyNow ? ("Return to " + npcOf(q) + " in " + townOf(q) + ".") : objectiveText(q));
+        state.pendingSave = true;
+      }
+    } else {
+      if (st.step === 1 && (st.kills || 0) >= (q.need || 1)) st.step = 2;
+      if (st.step === 2 && !st.paid && ctx.pay) ctx.pay(npc.uid);
+      state.pendingSave = true;
+    }
+    /* same NPC has another ready offer / turn-in? show it next; otherwise close cleanly back to the game */
+    var next = sidePending(p, npc.uid);
+    if (next && next.q.id !== pc.id) { renderSidePrompt(state, npc, next, ctx); return; }
+    if (pc.mode === "offer" && next && next.mode === "turnin") { renderSidePrompt(state, npc, next, ctx); return; }
+    closeSidePrompt();
+    if (state.ui) state.ui.rev = (state.ui.rev || 0) + 1;
+  }
+  function bindPromptClicks() {
+    if (typeof document === "undefined" || bindPromptClicks.done) return;
+    bindPromptClicks.done = true;
+    document.addEventListener("click", function (ev) { if (sidePromptOpen() && promptEl.contains(ev.target)) onPromptClick(ev); }, true);
+    document.addEventListener("pointerdown", function (ev) { if (sidePromptOpen() && promptEl.contains(ev.target)) ev.stopPropagation(); }, true);
+  }
+  /* Called from the NPC interaction. Returns true when it opened the quest prompt (caller must not open the normal menu). */
+  function offerSidePrompt(state, npc, ctx) {
+    if (!state || !state.player || !npc || typeof document === "undefined") return false;
+    var pend = sidePending(state.player, npc.uid);
+    if (!pend) return false;
+    bindPromptClicks();
+    state.ui.talk = null;
+    renderSidePrompt(state, npc, pend, ctx || {});
+    if (state.sfx) state.sfx.push("story");
+    return true;
+  }
+
   root.ABCampaign = {
     quests: quests,
     legalRarity: legalRarity,
@@ -869,6 +1007,10 @@
     pickRune: pickRune,
     applyBoons: applyBoons,
     talk: talk,
+    sidePending: sidePending,
+    offerSidePrompt: offerSidePrompt,
+    closeSidePrompt: closeSidePrompt,
+    sidePromptOpen: sidePromptOpen,
     pay: pay,
     finishAllSides: finishAllSides,
     onKill: onKill,
