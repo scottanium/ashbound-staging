@@ -435,8 +435,10 @@
   function baseKind(it) { var b = ((D().itemBases || []).filter(function (x) { return x.id === it.baseId; })[0]); return b ? b.kind : null; }
   /* a non-Ashen, non-class-weapon unique that could drop here (same gear kind when possible) */
   function plainUniqueFor(it, Lt) {
-    var pool = (D().uniques || []).filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly && (u.qlvl || 0) <= (it.ilvl || 1); });
-    if (!pool.length) pool = (D().uniques || []).filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly; });
+    var source = D().uniques || [];
+    if (root.ABLootPick && root.ABLootPick.available) source = root.ABLootPick.available(source);
+    var pool = source.filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly && (u.qlvl || 0) <= (it.ilvl || 1); });
+    if (!pool.length) pool = source.filter(function (u) { return u && !u.ashen && !u.classWeapon && !u.riftOnly; });
     if (!pool.length) return null;
     var k = baseKind(it), same = pool.filter(function (u) { var b = ((D().itemBases || []).filter(function (x) { return x.id === u.baseId; })[0]); return b && b.kind === k; });
     var pick = (same.length ? same : pool), def = null;
@@ -573,12 +575,13 @@
     }
     return markThinSeen(list);
   }
+  function classWeaponEnabled(u) { return !!u && !(root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(u)); }
   function classWeaponsFor(cls) {
-    return defs().filter(function (u) { return u.classWeapon && u.classId === cls; }).map(function (u) { return u.id; });
+    return defs().filter(function (u) { return u.classWeapon && u.classId === cls && classWeaponEnabled(u); }).map(function (u) { return u.id; });
   }
   function pickClassWeapon(cls, ownPct) {
     var own = classWeaponsFor(cls);
-    var others = CW.filter(function (id) { var d = defOf(id); return d && d.classId !== cls; });
+    var others = CW.filter(function (id) { var d = defOf(id); return d && d.classId !== cls && classWeaponEnabled(d); });
     if (own.length && (Math.random() * 100 < ownPct || !others.length)) return own[Math.floor(Math.random() * own.length)];
     if (others.length) return others[Math.floor(Math.random() * others.length)];
     return own[0] || null;

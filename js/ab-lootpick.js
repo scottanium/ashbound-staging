@@ -50,15 +50,80 @@
     for (var i = 0; i < list.length; i++) { var k = kindOf(list[i]); if (!k) continue; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(list[i]); }
     return { g: g, kinds: order };
   }
+  /* r416: one reversible switch for every source of newly obtained gear. Never applied to owned items or saves. */
+  function disabledKinds() { var d = cfg().disabledWeaponTypes; return Array.isArray(d) ? d : []; }
+  function kindDisabled(k) { var d = disabledKinds(); return !!k && (d.indexOf(k) >= 0 || (k === "quiver" && d.indexOf("bow") >= 0)); }
+  function gearDisabled(x) {
+    if (!x || typeof x !== "object" || !disabledKinds().length) return false;
+    var b = x.baseId ? baseOf(x.baseId) : x;
+    if (b && (kindDisabled(b.kind) || kindDisabled(b.weaponKind) || kindDisabled(b.slot) || kindDisabled(b.requiresWeaponKind))) return true;
+    return !!(x.baseId && (kindDisabled(x.kind) || kindDisabled(x.weaponKind) || kindDisabled(x.requiresWeaponKind)));
+  }
+  function available(list) {
+    if (!Array.isArray(list) || !disabledKinds().length) return list;
+    return list.filter(function (x) { return !gearDisabled(x); });
+  }
+  /* Transfer a disabled kind's weight to the other kinds of the same slot, preserving weapon share. */
+  function redistributed(original, ko, gk, wf) {
+    var direct = function (k) { return wf(k, gk.g[k]); };
+    if (!disabledKinds().length || !original) return direct;
+    var full = groupByKind(original, ko), removed = {}, remaining = {}, changed = false, i, k, s;
+    function slot(x) { var b = x && x.baseId ? baseOf(x.baseId) : x; return (b && b.slot) || "other"; }
+    for (i = 0; i < full.kinds.length; i++) {
+      k = full.kinds[i];
+      if (!gk.g[k]) {
+        s = slot(full.g[k][0]);
+        removed[s] = (removed[s] || 0) + Math.max(0, +wf(k, full.g[k]) || 0);
+        changed = true;
+      }
+    }
+    if (!changed) return direct;
+    for (i = 0; i < gk.kinds.length; i++) {
+      k = gk.kinds[i]; s = slot(gk.g[k][0]);
+      remaining[s] = (remaining[s] || 0) + Math.max(0, +wf(k, gk.g[k]) || 0);
+    }
+    return function (kind) {
+      var w = Math.max(0, +wf(kind, gk.g[kind]) || 0), s = slot(gk.g[kind][0]);
+      return removed[s] && remaining[s] > 0 ? w * (1 + removed[s] / remaining[s]) : w;
+    };
+  }
+  function rewardUniqueId(id) {
+    var old = defById(id);
+    if (!old || !gearDisabled(old)) return id;
+    var U = available(D().uniques || []).filter(function (u) { return u && !u.disabled && !u.noDrop && !u.classWeapon && !u.riftOnly && !u.bossOnly; });
+    var ob = baseOf(old.baseId);
+    var tests = [
+      function (u) { var b = baseOf(u.baseId); return !!u.ashen === !!old.ashen && b && ob && b.slot === ob.slot && (u.qlvl || 0) <= (old.qlvl || 0); },
+      function (u) { var b = baseOf(u.baseId); return !!u.ashen === !!old.ashen && b && ob && b.slot === ob.slot; },
+      function (u) { return !u.ashen; },
+      function () { return true; }
+    ];
+    for (var i = 0; i < tests.length; i++) { var c = U.filter(tests[i]); if (c.length) return c[0].id; }
+    return id;
+  }
+  function startingBase(id) {
+    var b = baseOf(id);
+    if (!b || !gearDisabled(b)) return id;
+    var list = available(bases()).filter(function (x) { return !x.uniqueOnly && x.slot === b.slot; });
+    list.sort(function (x, y) { return (x.ilvl || 0) - (y.ilvl || 0); });
+    return list.length ? list[0].id : id;
+  }
   // base for a drop at level e; opts.slot keeps the old slot filter. null = use the game's old picker.
   function pickBase(e, rng, opts) {
     if (!on()) return null;
     opts = opts || {};
     var lvl = Math.max(1, e | 0), win = cfg().baseWindow != null ? cfg().baseWindow : 10;
-    var list = bases().filter(function (b) { return !b.uniqueOnly && b.ilvl <= lvl && (!opts.slot || b.slot === opts.slot); });
-    if (!list.length) return null;
-    var gk = groupByKind(list, function (b) { return b.kind; });
-    var kind = weighted(rng, gk.kinds, kindW);
+    var original = bases().filter(function (b) { return !b.uniqueOnly && b.ilvl <= lvl && (!opts.slot || b.slot === opts.slot); });
+    if (!original.length) return null;
+    var list = available(original);
+    if (!list.length) {
+      list = available(bases()).filter(function (b) { return !b.uniqueOnly && (!opts.slot || b.slot === opts.slot); });
+      if (!list.length) list = available(bases()).filter(function (b) { return !b.uniqueOnly; });
+      if (!list.length) return null;
+    }
+    var baseKindOf = function (b) { return b.kind; };
+    var gk = groupByKind(list, baseKindOf);
+    var kind = weighted(rng, gk.kinds, disabledKinds().length ? redistributed(original, baseKindOf, gk, kindW) : kindW);
     var ofKind = gk.g[kind], top = 0;
     for (var i = 0; i < ofKind.length; i++) top = Math.max(top, ofKind[i].ilvl);
     var near = ofKind.filter(function (b) { return b.ilvl >= top - win; });
@@ -74,6 +139,7 @@
   // pool = the game's eligible list (level, boss, rift gates already applied)
   function pickUnique(e, rng, pool, who, opts) {
     if (!on() || !pool || !pool.length) return null;
+    if (disabledKinds().length && !available(pool).length) return null;
     var uc = cfg().unique || {};
     /* r391: choose the Ashen group or the plain-unique group first, with each group's weight taken as if nothing were found,
        then pick inside that group with duplicate protection. Duplicate drift in uniquesFound can no longer move the Ashen share. */
@@ -82,6 +148,11 @@
       for (var q = 0; q < pool.length; q++) (pool[q] && pool[q].ashen ? ash : plain).push(pool[q]);
       if (ash.length && plain.length) {
         var wa = groupMass(e, ash, who, opts), wp = groupMass(e, plain, who, opts);
+        if (disabledKinds().length) {
+          var ashOk = available(ash).length > 0, plainOk = available(plain).length > 0;
+          if (!ashOk && plainOk) { return pickUnique(e, rng, plain, who, Object.assign({}, opts || {}, { noGroup: true })); }
+          if (!plainOk && ashOk) { return pickUnique(e, rng, ash, who, Object.assign({}, opts || {}, { noGroup: true })); }
+        }
         var tot = wa + wp, useAsh;
         if (tot > 0) useAsh = rng() * tot < wa; else useAsh = rng() * pool.length < ash.length;
         var sub = Object.assign({}, opts || {}, { noGroup: true });
@@ -112,6 +183,8 @@
     var uc = cfg().unique || {}, p = who || player(), found = (p && p.uniquesFound) || {};
     var dw = uc.dupeWeight != null ? uc.dupeWeight : 0.15, dx = uc.dupeWeightPerExtra != null ? uc.dupeWeightPerExtra : 0.5;
     var gap = uc.oldGap != null ? uc.oldGap : 14, ow = uc.oldWeight != null ? uc.oldWeight : 0.5;
+    var original = pool;
+    pool = available(pool);
     var gk = groupByKind(pool, uniqueKind);
     if (!gk.kinds.length) return null;
     function defW(u) {
@@ -124,11 +197,15 @@
       return w;
     }
     // a kind whose uniques are all found already gets a smaller share, so the next unique is more likely new
-    var kind = weighted(rng, gk.kinds, function (k) {
-      var list = gk.g[k], best = 0;
-      for (var i = 0; i < list.length; i++) best = Math.max(best, defW(list[i]));
-      return kindW(k) * Math.min(1, best);
-    });
+    var kind = weighted(rng, gk.kinds, redistributedUnique());
+    function redistributedUnique() {
+      var wf = function (k, list) {
+        var best = 0;
+        for (var i = 0; i < list.length; i++) best = Math.max(best, defW(list[i]));
+        return kindW(k) * Math.min(1, best);
+      };
+      return redistributed(original, uniqueKind, gk, wf);
+    }
     var def = weighted(rng, gk.g[kind], defW);
     return def;
   }
@@ -160,7 +237,7 @@
     pool.forEach(function (u) { have[u.id] = true; });
     var U = D().uniques || [];
     ids.forEach(function (id) { if (have[id]) return; for (var i = 0; i < U.length; i++) if (U[i] && U[i].id === id) { pool.push(U[i]); have[id] = true; } });
-    return pool;
+    return available(pool);
   }
   function riftMythicalPool(mlvl, broad) {
     var cm = ((((D().power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {});
@@ -168,7 +245,7 @@
     var out = broad.filter(function (u) { return u.ashen || caps.indexOf(u.id) >= 0; });
     var have = {}; out.forEach(function (u) { have[u.id] = true; });
     broad.forEach(function (u) { if (!have[u.id] && caps.indexOf(u.id) >= 0) { out.push(u); have[u.id] = true; } });
-    return out;
+    return available(out);
   }
   function riftCaps() {
     var cm = ((((D().power || {}).crafting || {}).uniqueDrops || {}).capstoneMythical || {});
@@ -180,7 +257,7 @@
   function rewardCfg() { return cfg().mythicalReward || {}; }
   function defById(id) { var U = D().uniques || []; for (var i = 0; i < U.length; i++) if (U[i] && U[i].id === id) return U[i]; return null; }
   function rewardOk(u) {
-    if (!u || u.ashen || u.classWeapon || u.disabled || u.noDrop) return false;
+    if (!u || u.ashen || u.classWeapon || u.disabled || u.noDrop || gearDisabled(u)) return false;
     if (root.ABTtpc && root.ABTtpc.poolBlock && root.ABTtpc.poolBlock(u)) return false;
     return true;
   }
@@ -318,9 +395,12 @@
   }
   function pickSet(e, rng, pool) {
     if (!on() || !pool || !pool.length) return null;
+    var original = pool;
+    pool = available(pool);
+    if (!pool.length) return null;
     var gk = groupByKind(pool, uniqueKind);
     if (!gk.kinds.length) return null;
-    var kind = weighted(rng, gk.kinds, kindW);
+    var kind = weighted(rng, gk.kinds, disabledKinds().length ? redistributed(original, uniqueKind, gk, kindW) : kindW);
     var list = gk.g[kind];
     return list[Math.floor(rng() * list.length)];
   }
@@ -441,6 +521,6 @@
     if (Array.isArray(s.tabs)) s.tabs.forEach(function (t) { (t && t.items || []).forEach(function (it) { fixItem(it, null); }); });
     return s;
   }
-  root.ABLootPick = { cfg: cfg, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: riftGuaranteedPool, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
+  root.ABLootPick = { cfg: cfg, disabledKinds: disabledKinds, kindDisabled: kindDisabled, gearDisabled: gearDisabled, available: available, rewardUniqueId: rewardUniqueId, startingBase: startingBase, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: riftGuaranteedPool, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
     inRift: inRift, leanStrength: leanStrength, rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
 })(typeof window !== "undefined" ? window : globalThis);

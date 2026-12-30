@@ -225,7 +225,15 @@
     return (d && Array.isArray(d.slots) && d.slots.length) ? d : DEFAULT_CFG;
   }
 
-  function slots() { return cfg().slots || []; }
+  function slotDisabled(s) {
+    var LP = root.ABLootPick;
+    return !!(s && LP && LP.kindDisabled && Array.isArray(s.kinds) && s.kinds.length && s.kinds.every(function (k) { return LP.kindDisabled(k); }));
+  }
+  function slots() {
+    var list = cfg().slots || [];
+    return root.ABLootPick && root.ABLootPick.kindDisabled ? list.filter(function (s) { return !slotDisabled(s); }) : list;
+  }
+  function avail(list) { return root.ABLootPick && root.ABLootPick.available ? root.ABLootPick.available(list) : list; }
 
   function slotById(id) {
     var list = slots();
@@ -326,7 +334,7 @@
       var b = allBases[i];
       if (!b) continue;
       baseMap[b.id] = b;
-      if (baseMatchesSlot(b, def)) slotBases.push(b);
+      if (baseMatchesSlot(b, def) && !(root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(b))) slotBases.push(b);
     }
     var eligibleBases = slotBases.filter(function (b) { return (b.ilvl || 1) <= ilvl; });
     if (!eligibleBases.length && slotBases.length) {
@@ -340,7 +348,7 @@
       var u = allUniques[j];
       if (!u || !u.baseId) continue;
       var ub = baseMap[u.baseId];
-      if (!baseMatchesSlot(ub, def)) continue;
+      if (!baseMatchesSlot(ub, def) || (root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(u))) continue;
       if (isAshenDef(u)) {
         ashen.push(u);
       } else {
@@ -354,7 +362,7 @@
       var s = allSets[k];
       if (!s || s.legacy || !s.baseId) continue;
       var sb = baseMap[s.baseId];
-      if (!baseMatchesSlot(sb, def)) continue;
+      if (!baseMatchesSlot(sb, def) || (root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(s))) continue;
       if ((s.qlvl || 0) > ilvl) continue;
       // Never leak Fabled-floor sets in Normal difficulty
       if (diff === "normal" && (s.baseRarity === "fabled" || s.tier === "fabled")) continue;
@@ -476,6 +484,7 @@
     rng = rng || Math.random;
     var d = getDeps(deps);
     if (!d) throw new Error("ABGambleDeps not attached");
+    if ((cfg().slots || []).some(function (s) { return s.id === slotId && slotDisabled(s); })) slotId = selectedSlotId({ ui: {} });
     var def = slotById(slotId);
     var p = pools(def.id, player, d);
     var tbl = odds(def.id, player, d);
@@ -558,6 +567,10 @@
     if (!st || !st.player) return { toast: "No hero loaded.", kind: "bad" };
     if (!st.world || st.world.kind !== "town") {
       return { toast: "Gambling is only at a town stall.", kind: "bad" };
+    }
+    if (slotId && (cfg().slots || []).some(function (s) { return s.id === slotId && slotDisabled(s); })) {
+      st.ui.gambleSlot = selectedSlotId({ ui: {} });
+      return { toast: "Pick a slot to gamble.", kind: "bad" };
     }
     var def = slotById(slotId || selectedSlotId(st));
     if (!def) return { toast: "Pick a slot to gamble.", kind: "bad" };

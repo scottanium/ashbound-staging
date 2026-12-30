@@ -48,6 +48,7 @@
     var pr = def.params || {};
     if (def.behavior === "melee") return num(pr.range, 1.3);
     if (def.behavior === "projectile") return num(pr.range, 7);
+    if (def.id === "tide_ring" && pr.waveLength != null) return Math.max(num(pr.waveLength, 5.6), pr.radius != null ? rankVal(pr.radius, rank) : 0); /* Tide Surge: cast from anywhere its wave reaches */
     if (def.behavior === "nova") return pr.radius != null ? rankVal(pr.radius, rank) : num(pr.range, 2.2);
     return num(pr.range, 0);
   }

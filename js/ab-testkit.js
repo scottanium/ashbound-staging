@@ -1200,6 +1200,7 @@
     var cat = V.cat || "all", q = (V.q || "").toLowerCase(), slotF = V.slot || "";
     var rows = [], i, b, u, s, id, name, kind, slot, armor = P().armorSlots || [], jew = P().jewelrySlots || [];
     function add(row) {
+      if (root.ABLootPick && root.ABLootPick.gearDisabled && ["base", "unique", "ashen", "classWeapon", "set"].indexOf(row.kind) >= 0 && root.ABLootPick.gearDisabled(row.def)) return;
       if (slotF && row.slot !== slotF && !(slotF === "ring" && (row.slot === "ring" || row.eq === "ring1"))) return;
       if (q && (row.name + " " + row.id + " " + (row.slot || "")).toLowerCase().indexOf(q) < 0) return;
       rows.push(row);

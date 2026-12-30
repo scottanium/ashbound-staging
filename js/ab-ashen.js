@@ -181,7 +181,7 @@
         var u = defs[id];
         if (!u || seen[id] || !bases[u.baseId]) return;
         var orig = u.ashenOf && defs[u.ashenOf];
-        if (!isAshen(u) || u.tier !== c.tier || u.disabled || u.noDrop) return;
+        if (!isAshen(u) || u.tier !== c.tier || u.disabled || u.noDrop || (root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(u))) return;
         if (u.classWeapon || u.riftOnly || (orig && (orig.classWeapon || orig.riftOnly))) return;
         if (root.ABTtpc && root.ABTtpc.poolBlock && root.ABTtpc.poolBlock(u)) return;
         if (u.classId && u.classId !== cls) return;

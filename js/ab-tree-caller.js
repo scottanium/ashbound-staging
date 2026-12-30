@@ -358,6 +358,127 @@
     T.offered = (T.offered || 0) + list.length;
   }
 
+
+  // ===================== r415 Tide creativity pass =====================
+  // Ice Lance (was a piercing Reed Bolt): a lance of black ice erupts from the ground under the target and impales it,
+  // then shatters, and the shards hit the other foes around it.
+  // Tide Ring (was a self nova): a cold wave rolls forward from you toward the target, hits each foe in its path once
+  // and pushes non-boss foes back.
+  const r415Fx = [];
+  const r415Hostile = (m) => !!(m && !m.dead && !m.friendly && !m.ally && !(m.hp != null && m.hp <= 0));
+  const r415Num = (v, rank, d) => Array.isArray(v) ? H().J(v, rank) : (v == null ? d : +v);
+  // Same packet the engine builds for a projectile / nova cast of this skill (cold roll, gear elemental via abSpellOffElem,
+  // native-element data, spell that can crit). Tree multiplier, core and generator/spender scale apply at hit time.
+  function r415Packet(e, d2, rank, tag) {
+    const pr = d2.params || {};
+    const a = { skill: d2.id, fire: pr.fire ? H().fire(e, pr.fire, rank) : 0, cold: pr.cold ? H().cold(e, pr.cold, rank) : 0,
+      poison: pr.poison ? H().poison(e, pr.poison, rank) : 0, light: pr.light ? H().light(e, pr.light, rank) : 0,
+      kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: true, tag };
+    if (root.abSpellOffElem) root.abSpellOffElem(e, d2, a);
+    return a;
+  }
+  function r415Hit(e, m, pk, k) {
+    if (!r415Hostile(m)) return false;
+    const a = Object.assign({}, pk);
+    if (k !== 1) for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= k;
+    H().apply(e, m, a);
+    return true;
+  }
+  function r415FxPush(f) { f.t0 = performance.now(); r415Fx.push(f); if (r415Fx.length > 16) r415Fx.shift(); }
+
+  function iceLance(e, d2, rank, mul) {
+    const p = e.player, pr = d2.params || {}, rng = pr.range || 8;
+    const tgt = X.pickTarget(e, rng);
+    if (tgt) p.facing = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    const aim = tgt ? { x: tgt.x, y: tgt.y } : X.aimPoint(e, rng);
+    const pk = r415Packet(e, d2, rank, "ice_lance");
+    const rad = r415Num(pr.shatterRadius, rank, 2.2), k = (pr.shatterPct == null ? 70 : pr.shatterPct) / 100;
+    const hit = new Set();
+    if (tgt && r415Hostile(tgt)) { r415Hit(e, tgt, pk, 1); hit.add(tgt); }
+    else for (const m of X.near(e, aim.x, aim.y, 0.9)) if (r415Hostile(m) && !hit.has(m)) { r415Hit(e, m, pk, 1); hit.add(m); }
+    r415FxPush({ kind: "lance", world: e.world, x: aim.x, y: aim.y, tx: tgt || null, dur: 0.55 });
+    T.r415LanceCasts = (T.r415LanceCasts || 0) + 1;
+    const w0 = e.world, ax = aim.x, ay = aim.y;
+    X.pending.push({ t: pr.shatterDelay == null ? 0.32 : pr.shatterDelay, mul, skill: d2.id, fn: () => {
+      if (e.world !== w0) return;
+      const cx = tgt && !tgt.dead && e.world.monsters.indexOf(tgt) >= 0 ? tgt.x : ax, cy = tgt && !tgt.dead && e.world.monsters.indexOf(tgt) >= 0 ? tgt.y : ay;
+      let n = 0;
+      for (const m of X.near(e, cx, cy, rad)) { if (hit.has(m) || !r415Hostile(m)) continue; if (r415Hit(e, m, pk, k)) { hit.add(m); n++; } }
+      r415FxPush({ kind: "shatter", world: e.world, x: cx, y: cy, r: rad, dur: 0.5 });
+      T.r415ShatterHits = (T.r415ShatterHits || 0) + n;
+    } });
+  }
+
+  function tideWave(e, d2, rank) {
+    const p = e.player, pr = d2.params || {}, w0 = e.world;
+    const baseLen = r415Num(pr.waveLength, rank, 5.6), half = r415Num(pr.waveWidth, rank, 3.4) / 2;
+    // Use the foe the real cast path aimed at. While steering, a locked foe can be beyond normal cast range.
+    const AT = root.ABTarget, cfg = AT && AT.cfg ? AT.cfg() : {};
+    const dist = (m) => Math.hypot(m.x - p.x, m.y - p.y);
+    const locked = AT && AT.lockedFoe ? AT.lockedFoe(e) : null;
+    const selected = (w0.monsters || []).find((m) => m && m.uid === p.targetId);
+    const castR = AT && AT.rangeOf ? AT.rangeOf(X.skillDef(d2.id) || d2, rank) : baseLen;
+    const reach = Math.max(baseLen, castR, r415Num(pr.radius, rank, 0), cfg.acquireTiles || 7);
+    let tgt = r415Hostile(locked) ? locked : null;
+    if (!tgt && r415Hostile(selected) && dist(selected) <= reach + (selected.radius || 0.3) + 1e-6) tgt = selected;
+    if (!tgt) tgt = X.pickTarget(e, reach);
+    if (tgt && dist(tgt) > 1e-6) p.facing = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    const ang = p.facing || 0, dx = Math.cos(ang), dy = Math.sin(ang);
+    // The crest itself rolls through the target, with a little room beyond its center.
+    const len = tgt && dist(tgt) > baseLen - 0.35 ? Math.max(baseLen, dist(tgt) + 0.35) : baseLen;
+    const pk = r415Packet(e, d2, rank, "tide_ring");
+    const push = pr.pushDist == null ? 1.3 : pr.pushDist;
+    const mul = T.curMul || 1, ox = p.x, oy = p.y;
+    const travel = 0.48 * Math.max(1, len / baseLen);
+    const hit = new Set((w0.monsters || []).filter((m) => m && (m.friendly || m.ally)));
+    const f = { kind: "wave", world: w0, x: ox, y: oy, ang, len, half, head: 0, age: 0, travel, dur: travel + 0.26, done: false, doneAt: 0 };
+    r415FxPush(f);
+    T.r415WaveCasts = (T.r415WaveCasts || 0) + 1; T.r415WaveHits = 0; T.r415WavePushed = 0;
+    let n = 0, pushed = 0, last = X.now();
+    const step = () => {
+      if (e.world !== w0) return;
+      const now = X.now(); f.age += Math.max(0, now - last); last = now;
+      const u = Math.min(1, f.age / travel);
+      f.head = len * u;
+      for (const m of (w0.monsters || []).slice()) {
+        if (hit.has(m) || !r415Hostile(m)) continue;
+        const rx = m.x - ox, ry = m.y - oy, along = rx * dx + ry * dy, side = Math.abs(-rx * dy + ry * dx), mr = m.radius || 0.3;
+        if (along < -0.6 - mr || along > len + mr) continue;
+        const close = Math.hypot(rx, ry) <= 1.0 + mr;
+        if (!(side <= half + mr || close)) continue;
+        // The leading body of the crest reaches the foe's near edge.
+        if (u < 1 && f.head < along - Math.min(mr, 0.35) && !(close && along <= 0.35)) continue;
+        hit.add(m);
+        if (!r415Hit(e, m, pk, 1)) continue;
+        n++;
+        if (m.rank !== "boss" && !m.boss && push > 0 && !m.dead && H().knock) {
+          H().knock(w0, m, dx * push, dy * push); /* wall-safe: stops at walls */
+          if (m._abStillT > 0) { m._abStillX = m.x; m._abStillY = m.y; }
+          pushed++;
+        }
+        T.r415WaveHits = n; T.r415WavePushed = pushed;
+      }
+      if (u < 1) X.pending.push({ t: 0, mul, skill: d2.id, fn: step });
+      else { f.done = true; f.doneAt = performance.now(); f.head = len; }
+    };
+    X.pending.push({ t: 0, mul, skill: d2.id, fn: step });
+  }
+
+  // Keep the old behavior names (projectile / nova) so targeting, approach range and cast animation stay the same;
+  // only the two Tide skills swap their raw engine cast for the new one. Book skills copied from Tide Ring keep their own ids.
+  if (!T.__r415) {
+    T.__r415 = true;
+    const wc = T.wrapCast;
+    T.wrapCast = function (e, def, rank, raw) {
+      if (def && (def.id === "ice_lance" || def.id === "tide_ring") && typeof raw === "function") {
+        const raw2 = function (e2, d2, rk) { if (def.id === "ice_lance") iceLance(e2, d2, rk); else tideWave(e2, d2, rk); };
+        return wc.call(this, e, def, rank, raw2);
+      }
+      return wc.apply(this, arguments);
+    };
+  }
+  T.r415 = { fx: r415Fx };
+
   T.kit(CLS, {
     buffs: ["chime_aura"],
     sheetMods(p, m) {
@@ -504,7 +625,7 @@
       if (chimeAuraTick <= 0) chimeAuraTick = 0.5;
       for (const m of (e.world && e.world.monsters) || []) if (m._abFrozenT > 0) m._abFrozenT -= dt;
     },
-    clear() { seen = new Map(); offered.clear(); reform.length = 0; fractureCd = 0; lastKills = -1; chimeAuraTick = 0; }
+    clear() { seen = new Map(); offered.clear(); reform.length = 0; fractureCd = 0; lastKills = -1; chimeAuraTick = 0; r415Fx.length = 0; }
   });
   T.marksOf = (m) => marks.get(m) || 0;
   T.packSenseEligible = (f) => packSenseEligible(f); // r343: data-driven Pack Sense rule (tests)

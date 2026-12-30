@@ -830,7 +830,8 @@
     if (!on() || !sk) return null;
     var pl = e.player, def = skillDef(sk.id);
     if (def) lastCast = { id: sk.id, t: now, win: def.window || 0.6 };
-    return { n: (e.projectiles || []).length, x: pl.x, y: pl.y, face: pl.facing || 0, traps: (e.world && e.world.traps || []).map(function (t) { return { x: t.x, y: t.y }; }) };
+    return { r418Before: (sk.id === "salt_cut" || sk.id === "miasma") && r418On() ? (e.effects || []).slice() : null,
+      n: (e.projectiles || []).length, x: pl.x, y: pl.y, face: pl.facing || 0, traps: (e.world && e.world.traps || []).map(function (t) { return { x: t.x, y: t.y }; }) };
   }
   function aimPoint(e, def, k) {
     var pl = e.player, rng = def.aim || 5, best = null, bd = 1e9, ms = e.world && e.world.monsters || [];
@@ -858,6 +859,10 @@
       var shapes = def.shapes || [], AS0 = artSkill(sk.id);
       if (def.v90oShapes && plateOff(sk.id)) shapes = def.v90oShapes; /* v90p: plates.<id>.enabled false -> the v90o cast shapes */ if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
       if (sk.id === "tripwire" || sk.id === "bramble_bed" || sk.id === "seed_scatter") shapes = []; /* r414 draws its own painted effects */
+      if (sk.id === "tide_ring" || sk.id === "ice_lance") shapes = []; /* r415 draws its own painted effects */
+      if (r418On() && (sk.id === "salt_cut" || sk.id === "miasma")) {
+        shapes = []; r418Cast(e, sk, face, k); /* r418: painted Salt Cut and Miasma */
+      }
       for (var j = 0; j < shapes.length; j++) {
         var sh = shapes[j], at = sh.at || "hero", x = pl.x, y = pl.y, ex = null;
         if (at === "aim") { aim = aim || aimPoint(e, def, k); x = aim.x; y = aim.y; }
@@ -2166,6 +2171,7 @@
     var ps = w.ABTree && w.ABTree._pools; if (!ps || !ps.length || !D.pools) return;
     for (var i = 0; i < ps.length; i++) {
       var q = ps[i], d = D.pools[q.tag] || D.pools[q.el]; if (!d) continue;
+      if (q.tag === "black_ice" && r418On()) { r418PoolSeen(q); continue; } /* r418: painted sheet replaces the flat pool disc */
       var p = pal(d.pal), life = Math.max(0, Math.min(1, q.t / 0.6)), pulse = 0.8 + Math.sin(now * (d.rate || 6) + i) * 0.2;
       var APo = AOK && A.pools && (A.pools[q.tag] || A.pools[q.el]);
       if (APo) { /* r75: painted pool (cracked char + molten glow) */
@@ -2291,6 +2297,242 @@
     } finally { ctx.restore(); }
   }
 
+
+
+  /* r418: painted effects for three skills whose old looks were generic.
+     Salt Cut (Salt Reaver): a crescent of crystallized salt and blood sweeps through the cut's arc.
+     Black Glass (Reed Caller): a cracked black-glass sheet with cyan fractures lies on the sheet's hit area while it lasts.
+     Miasma (Briar Stalker): a billowing painted venom cloud fills the nova around the hero. */
+  var R418_IMG = null, R418_OK = false;
+  var R418_RECT = { salt: [8, 8, 488, 482], glass: [504, 8, 529, 446], cloud: [8, 498, 814, 512] };
+  var R418 = { fx: [], pools: [], drawn: { salt: 0, glass: 0, cloud: 0 }, last: {}, pending: false, lastCast: null };
+  (function () {
+    try {
+      if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
+      var im = new Image(); im.decoding = "async"; im.onload = function () { R418_OK = true; }; im.src = "assets/fx/r418-skills.webp"; R418_IMG = im;
+    } catch (e) {}
+  })();
+  function r418On() { return R418_OK && level() > 0; }
+  function r418Sprite(ctx, name, x, y, w, h) {
+    var r = R418_RECT[name]; ctx.drawImage(R418_IMG, r[0], r[1], r[2], r[3], x, y, w, h);
+  }
+  function r418Cast(e, sk, face, k) {
+    var pl = e.player; if (!pl) return;
+    var id = sk.id, pr = sk.params || {}, ef = e.effects || [], q = null;
+    var type = id === "salt_cut" ? "arc" : "ring";
+    // Use the actual, area-scaled extent recorded by this cast. Only mark its visual effect.
+    for (var i = ef.length - 1; i >= 0; i--) {
+      var candidate = ef[i];
+      if (!candidate || (k && k.r418Before && k.r418Before.indexOf(candidate) >= 0)) continue;
+      if (candidate.type === type && Math.abs(candidate.x - pl.x) < 0.05 && Math.abs(candidate.y - pl.y) < 0.05 &&
+          (type !== "ring" || candidate.color === "#9dce6a" || candidate.max === 0.28)) { q = candidate; break; }
+    }
+    if (q) { q.r418Fx = true; q.r418Skill = id; }
+    if (id === "miasma") R418.fx = R418.fx.filter(function (f) { return f.kind !== "cloud"; });
+    if (R418.fx.length > 12) R418.fx.shift();
+    var d = skillDef(id) || {};
+    if (id === "salt_cut") {
+      R418.fx.push({ kind: "salt", id: id, world: e.world, t0: now, dur: 0.42,
+        x: q ? q.x : pl.x, y: q ? q.y : pl.y, ang: q && typeof q.angle === "number" ? q.angle : face,
+        r: (q && +q.radius) || +pr.range || 1.35, arc: (q && +q.arc) || +pr.arc || 2.2,
+        flip: (R418.saltFlip = -(R418.saltFlip || 1)) });
+    } else {
+      var rr = pr.radius;
+      var rank = 1; try { rank = (e.sheet && e.sheet.ranks && e.sheet.ranks.miasma) || 1; } catch (e2) {}
+      var rad = q && +q.radius || (Array.isArray(rr) ? rr[0] + (rr[1] || 0) * Math.max(0, rank - 1) : (+rr || 2.3)) * FXSCALE;
+      var dur = d.shapes && d.shapes[0] && d.shapes[0].dur || 0.9;
+      R418.fx.push({ kind: "cloud", id: id, world: e.world, t0: now, dur: dur, x: pl.x, y: pl.y, r: rad });
+    }
+    R418.lastCast = { id: id, casts: stats.casts };
+  }
+  function r418Glass(e, x, y, r) {
+    var ef = e.effects || [];
+    for (var i = ef.length - 1; i >= 0 && i >= ef.length - 4; i--) {
+      var q = ef[i];
+      if (q && q.type === "ring" && Math.abs(q.x - x) < 0.01 && Math.abs(q.y - y) < 0.01) { q.r418Fx = true; break; }
+    }
+    R418.pendingGlass = { x: x, y: y };
+  }
+  function r418PoolSeen(q) { q._r418 = true; }
+  function r418Ground(ctx) {
+    var e = ST; if (!e || !e.world || !r418On() || !G) return;
+    var T = w.ABTree, ps = T && T._pools; if (!ps) return;
+    var pn = performance.now();
+    ctx.save();
+    try {
+      for (var i = 0; i < ps.length; i++) {
+        var q = ps[i]; if (q.tag !== "black_ice" || !(q.t > 0)) continue;
+        var total = q.dur || q.max || q.life0 || 5;
+        var fadeIn = 1, fade = Math.min(1, q.t / 0.6);
+        gBegin(ctx, q.x, q.y, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 0.96 * fade;
+        var R2 = q.r * 1.04;
+        r418Sprite(ctx, "glass", -R2, -R2 * 0.92, R2 * 2, R2 * 1.84);
+        ctx.restore();
+        R418.drawn.glass++;
+      }
+    } finally { ctx.restore(); }
+  }
+  // The venom cloud lies on the ground layer, like the original Miasma, so the hero and foes remain readable.
+  function r418Air(ctx, layer) {
+    var e = ST; if (!e || !e.world || !G) return;
+    if (!r418On()) {
+      for (var j = R418.fx.length - 1; j >= 0; j--) if (R418.fx[j].world !== e.world || now - R418.fx[j].t0 > R418.fx[j].dur) R418.fx.splice(j, 1);
+      return;
+    }
+    if (!R418.fx.length) return;
+    var low = level() < 2;
+    ctx.save();
+    try {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.filter = "none"; ctx.shadowBlur = 0; ctx.imageSmoothingEnabled = true;
+      for (var i = R418.fx.length - 1; i >= 0; i--) {
+        var f = R418.fx[i], age = Math.max(0, now - f.t0);
+        if (layer && f.kind !== layer) continue;
+        if (f.world !== e.world || age >= f.dur) { R418.fx.splice(i, 1); continue; }
+        var u = age / f.dur;
+        if (f.kind === "salt") {
+          var ca = Math.cos(f.ang), sa = Math.sin(f.ang);
+          var sdx = B.ex * ca + B.fx * sa, sdy = B.ey * ca + B.fy * sa;
+          var sang = Math.atan2(sdy, sdx);
+          var grow = 0.88 + 0.12 * Math.min(1, age / 0.05);
+          var reach = Math.hypot(sdx, sdy) * f.r * grow;
+          var P = G(f.x + ca * f.r * 0.48, f.y + sa * f.r * 0.48);
+          var fade = u < 0.58 ? 1 : (1 - u) / 0.42;
+          var sweep = (-0.22 + 0.44 * Math.min(1, age / 0.16)) * f.flip;
+          ctx.save();
+          ctx.translate(P.x, P.y - S * 0.5);
+          ctx.rotate(sang + sweep);
+          if (f.flip < 0) ctx.scale(1, -1);
+          ctx.rotate(Math.PI); /* the painted crescent bulges to the left */
+          var hh = reach * 1.45, ww = hh * 488 / 482;
+          ctx.globalAlpha = Math.max(0, fade);
+          if (!low) { ctx.shadowColor = "rgba(255,90,90,0.55)"; ctx.shadowBlur = Math.max(2, S * 0.10); }
+          r418Sprite(ctx, "salt", -ww * 0.62, -hh / 2, ww, hh);
+          ctx.restore();
+          R418.drawn.salt++;
+          R418.last.salt = { cx: P.x, cy: P.y, alpha: fade, age: age, r: f.r, layer: "ABSkillVfx" };
+        } else if (f.kind === "cloud") {
+          // Miasma is a self-centred nova. Project the current hero position with this frame's projection.
+          var cx = e.player.x, cy = e.player.y, C = G(cx, cy);
+          var rx = f.r * Math.hypot(B.ex, B.fx), ry = f.r * Math.hypot(B.ey, B.fy);
+          var g2 = Math.min(1, age / 0.10), ease2 = 1 - Math.pow(1 - g2, 3);
+          var sc = 0.78 + 0.22 * ease2;
+          var fade2 = u < 0.76 ? 1 : (1 - u) / 0.24;
+          var wid = rx * 2 * sc, hgt = ry * 2 * sc;
+          ctx.save();
+          if (!low) {
+            // Fill the same footprint with the existing painted cloud; mirrored copies balance its drifting tail.
+            var sides = [[-0.28, -0.08, 1, 0.72], [0.28, 0.08, -1, 0.70]];
+            for (var ci = 0; ci < sides.length; ci++) {
+              var side = sides[ci], sw = wid * 0.65, sh = hgt * 0.78;
+              ctx.save(); ctx.translate(C.x + side[0] * wid, C.y + side[1] * hgt);
+              if (side[2] < 0) ctx.scale(-1, 1);
+              ctx.globalAlpha = side[3] * Math.max(0, fade2);
+              r418Sprite(ctx, "cloud", -sw * 0.514, -sh * 0.493, sw, sh);
+              ctx.restore();
+            }
+          }
+          // The main painted mass is centred on the hero, below the hero and foe sprites.
+          ctx.globalAlpha = 0.86 * Math.max(0, fade2);
+          ctx.translate(C.x, C.y);
+          r418Sprite(ctx, "cloud", -wid * 0.514, -hgt * 0.493, wid, hgt);
+          ctx.restore();
+          R418.drawn.cloud++;
+          R418.last.cloud = { cx: C.x, cy: C.y, rx: rx * sc, ry: ry * sc, alpha: 0.86 * fade2, age: age, dur: f.dur, r: f.r };
+        }
+      }
+    } finally { ctx.restore(); }
+  }
+  function r418Late(ctx, g, s, st) {
+    if (!R418.pending || !st || !st.player || !st.world || !g) return;
+    R418.pending = false;
+    var oldG = G, oldS = S, oldST = ST, oldCtx = CTX;
+    var oldB = { ox: B.ox, oy: B.oy, ex: B.ex, ey: B.ey, fx: B.fx, fy: B.fy, s: B.s };
+    try {
+      G = g; S = s; ST = st; CTX = ctx; basis(g, s, st);
+      r418Air(ctx, "salt");
+    } catch (err) { errs++; if (w.console && errs < 4) console.warn("skillfx r418", err); }
+    finally { G = oldG; S = oldS; ST = oldST; CTX = oldCtx; Object.assign(B, oldB); }
+  }
+  function r418ArtOn() { return r418On(); }
+
+  /* r415: painted Tide effects. Ice Lance: a black-ice spire bursts up under the target, then painted ice shards scatter outward.
+     Tide Ring: a painted cold wave crest rolls forward from the hero. */
+  var R415_IMG = null, R415_OK = false;
+  var R415_RECT = { spire: [8, 8, 332, 420], burst: [348, 8, 363, 380], wave: [348, 396, 524, 300], surge: [8, 712, 560, 680] };
+  (function () {
+    try {
+      if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
+      var im = new Image(); im.decoding = "async"; im.onload = function () { R415_OK = true; }; im.src = "assets/fx/tide-lance.webp"; R415_IMG = im;
+    } catch (e) {}
+  })();
+  function r415Sprite(ctx, name, x, y, w, h) {
+    var r = R415_RECT[name]; ctx.drawImage(R415_IMG, r[0], r[1], r[2], r[3], x, y, w, h);
+  }
+  function r415Air(ctx) {
+    var T = window.ABTree, R = T && T.r415, e = ST; if (!R || !e || !e.world || !R415_OK || !G) return;
+    var w = e.world, pn = performance.now(), unit = Math.hypot(B.ex, B.ey) || S;
+    ctx.save();
+    try {
+      ctx.globalCompositeOperation = "source-over";
+      for (var i = R.fx.length - 1; i >= 0; i--) {
+        var f = R.fx[i], age = f.kind === "wave" ? f.age + (f.done ? (pn - f.doneAt) / 1000 : 0) : (pn - f.t0) / 1000;
+        if (f.world !== w || age > f.dur) { R.fx.splice(i, 1); continue; }
+        var u = Math.max(0, Math.min(1, age / f.dur));
+        if (f.kind === "lance") {
+          var tx = f.tx && !f.tx.dead ? f.tx.x : f.x, ty = f.tx && !f.tx.dead ? f.tx.y : f.y;
+          var P0 = G(tx, ty);
+          var rise = 1 - Math.pow(1 - Math.min(1, age / 0.09), 3);
+          var fade = u > 0.62 ? 1 - (u - 0.62) / 0.38 : 1;
+          var ht = unit * 2.3 * rise * (1 - (u > 0.62 ? (u - 0.62) * 0.6 : 0)), wd = ht * 332 / 420;
+          ctx.save(); ctx.translate(P0.x, P0.y + unit * 0.08); ctx.globalAlpha = fade;
+          ctx.shadowColor = "rgba(120,230,255,0.75)"; ctx.shadowBlur = Math.max(3, unit * 0.18);
+          r415Sprite(ctx, "spire", -wd / 2, -ht, wd, ht);
+          ctx.restore();
+        } else if (f.kind === "shatter") {
+          var fade2 = u > 0.5 ? 1 - (u - 0.5) / 0.5 : 1;
+          var rise2 = 1 - Math.pow(1 - Math.min(1, age / 0.08), 3);
+          var pts = [];
+          for (var k = 0; k < 6; k++) {
+            var a = k * 1.0472 + 0.35, d = f.r * (0.5 + 0.22 * u);
+            pts.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, n: 0.62 + 0.12 * (k % 3), k: k });
+          }
+          pts.sort(function (x, y) { return G(x.x, x.y).y - G(y.x, y.y).y; });
+          for (var q = 0; q < pts.length; q++) {
+            var Pq = pts[q], Q = G(Pq.x, Pq.y);
+            var sh = unit * 1.25 * Pq.n * rise2 * (1 - (u > 0.5 ? (u - 0.5) * 0.7 : 0)), sw = sh * 332 / 420;
+            ctx.save(); ctx.translate(Q.x, Q.y + unit * 0.05); ctx.rotate((Pq.k % 2 ? 1 : -1) * 0.12);
+            if (Pq.k % 2) ctx.scale(-1, 1);
+            ctx.globalAlpha = 0.95 * fade2;
+            r415Sprite(ctx, "spire", -sw / 2, -sh, sw, sh);
+            ctx.restore();
+          }
+        } else if (f.kind === "wave") {
+          var head = f.head;
+          var fade3 = age > f.travel ? Math.max(0, 1 - (age - f.travel) / (f.dur - f.travel)) : 1;
+          var wdx = Math.cos(f.ang), wdy = Math.sin(f.ang);
+          var Fx = B.ex * wdx + B.fx * wdy, Fy = B.ey * wdx + B.fy * wdy;
+          var Lx = -B.ex * wdy + B.fx * wdx, Ly = -B.ey * wdy + B.fy * wdx;
+          var H0 = G(f.x + wdx * head, f.y + wdy * head);
+          var widthW = f.half * 2 + 0.8, depthW = 3.2, crest = 0.73;
+          var R3 = R415_RECT.surge;
+          ctx.save();
+          // One coherent painted wave, projected along its travel direction in isometric space.
+          // Lift it slightly so the curling crest covers the bodies of the foes it reaches.
+          ctx.translate(H0.x, H0.y - unit * 0.38);
+          ctx.transform(Fx * depthW, Fy * depthW, Lx * widthW, Ly * widthW, 0, 0);
+          ctx.globalAlpha = fade3;
+          ctx.shadowColor = "rgba(60,215,255,0.85)";
+          ctx.shadowBlur = Math.max(4, unit * 0.18);
+          ctx.drawImage(R415_IMG, R3[0], R3[1], R3[2], R3[3], -crest, -0.5, 1, 1);
+          ctx.restore();
+        }
+      }
+    } finally { ctx.restore(); }
+  }
+
   function ground(ctx, g, s, st) {
     if (!on() || !st || !st.player || !st.world) return;
     var t0 = performance.now();
@@ -2299,6 +2541,7 @@
       stepParticles();
       for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); try { polishShape(ctx, f, "g"); } catch (ep) { polishStats.errors++; } }
       drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */ try { r414Ground(ctx); } catch (e4) { errs++; }
+      try { r418Ground(ctx); } catch (e418) { errs++; } try { r418Air(ctx, "cloud"); } catch (e418c) { errs++; }
       drawPools(ctx); drawFields(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx ground", e); try { ctx.restore(); } catch (_) {} }
     stats.lastFrameMs = performance.now() - t0;
@@ -2316,7 +2559,7 @@
         finally { if (bl) { ctx.restore(); bodyFx = prevB; } }
       }
       var k = 0; for (var j = 0; j < FX.length; j++) if (!(FX[j].done || now - FX[j].t0 > FX[j].dur)) FX[k++] = FX[j]; FX.length = k; if (k > maxLive) maxLive = k;
-      try { r414Air(ctx); } catch (e414) { errs++; }
+      try { r414Air(ctx); } catch (e414) { errs++; } try { r415Air(ctx); } catch (e415) { errs++; } R418.pending = true;
       drawProjectiles(ctx); try { polishProjectiles(ctx); } catch (ep) { polishStats.errors++; } drawAuras(ctx, "a"); try { gardenAir(ctx, ST.player); } catch (eg) { errs++; } /* r348 */ drawParticles(ctx); drawWindups(ctx, "a");
       updateRow(st); updateReady(st);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx air", e); try { ctx.restore(); } catch (_) {} }
@@ -2329,6 +2572,7 @@
     if (!on() || !e || !e.player) return;
     var def = skillDef(skillId); if (!def) return;
     var list = def.targetedShapes || [], p = pal(def.pal), face = e.player.facing || 0;
+    if (skillId === "black_ice" && r418On()) { list = []; r418Glass(e, x, y, r || 1.8); } /* r418 painted black glass sheet */
     var prevCur = CUR;
     CUR = skillId;
     try {
@@ -2457,7 +2701,9 @@
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
     stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites, plateShards: stats.plateShards || 0, polish: { shapes: polishStats.shapes, projectiles: polishStats.projectiles || 0, flecks: polishStats.flecks, errors: polishStats.errors } }; }, /* r347 polish counters (read-only) */
-    gardenArtOn: function () { return gardenArtOn(); }, gardenStats: function () { return { ground: gardenStats.ground, snares: gardenStats.snares, motes: gardenStats.motes, loaded: GARDEN_OK, briar: GARDEN_BR_OK }; }, /* r348 */
+    gardenArtOn: function () { return gardenArtOn(); }, r418ArtOn: function () { return r418ArtOn(); }, r418Late: r418Late,
+    r418CastId: function (casts) { return R418.lastCast && R418.lastCast.casts === casts ? R418.lastCast.id : null; },
+    r418Stats: function () { return { loaded: R418_OK, on: r418On(), level: level(), live: R418.fx.length, drawn: R418.drawn, last: R418.last }; }, gardenStats: function () { return { ground: gardenStats.ground, snares: gardenStats.snares, motes: gardenStats.motes, loaded: GARDEN_OK, briar: GARDEN_BR_OK }; }, /* r348 */
     hasAuraArt: function (id) { return !!(AOK && level() > 0 && A.auras && A.auras[id]); }, /* v90j2: index.html hero draw skips its crisp ward circle when the painted dome is up */
     hidesNovaRing: function (id) { return !!(AOK && level() > 0 && id && A.skills && A.skills[id] && A.skills[id].replace && A.skills[id].replace.nova); }, /* v90j3: skip Fi's flat orange ring when the painted bloom is up */
     auraBox: function () { return lastAuraBox; },

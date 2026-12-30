@@ -142,6 +142,7 @@
   function makeBought(id) {
     var d = D(), made = null, def = defById(id);
     if (!def) return null;
+    if (root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(def)) return null;
     if (root.ASHBOUND && ASHBOUND.makeUnique) made = ASHBOUND.makeUnique(id);
     if (!made) return null;
     made.ilvl = d.itemLevel;
@@ -162,6 +163,7 @@
   function buy(id) {
     var o = st(), p = o && o.player, d = D(), def = defById(id);
     if (!p || !def) return { ok: false };
+    if (root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(def)) return { ok: false, toast: txt("blockedGone"), kind: "bad" };
     if (tokens(p) < d.buyCost) { stats.refused++; return { ok: false, toast: txt("buyShort", { n: d.buyCost }), kind: "bad" }; }
     var made = makeBought(id);
     if (!made) return { ok: false, toast: txt("blockedGone"), kind: "bad" };
@@ -185,6 +187,7 @@
     var o = st(), p = o.player, d = D(), have = tokens(p), out = [];
     out.push('<div class="tok-wrap" id="tok-wrap">');
     var pick0 = V.pick && defById(V.pick), can0 = have >= d.buyCost;
+    if (pick0 && root.ABLootPick && root.ABLootPick.gearDisabled && root.ABLootPick.gearDisabled(pick0)) pick0 = null;
     out.push('<div class="tok-top"><b class="tok-have" id="tok-have">' + esc(txt("have", { n: have })) + '</b><span class="tok-rules">' + esc(txt("rules", { sell: d.sellTokens, buy: d.buyCost })) + "</span>" +
       '<span class="tok-preview small" id="tok-preview">' + esc(pick0 ? txt("buyPreview", { name: pick0.name, base: baseName(pick0.baseId), lvl: d.itemLevel }) : txt("buyPick")) + "</span>" +
       '<button class="btn slim primary" id="tok-buy" data-act="tok-buy"' + (pick0 && can0 ? "" : " disabled") + ">" + esc(txt("buyBtn", { n: d.buyCost })) + "</button></div>");
@@ -215,7 +218,7 @@
     out.push("</div></div>");
     // buy
     out.push('<div class="tok-col tok-buy"><h3>' + esc(txt("buyHead")) + '</h3><div class="tok-classes" id="tok-classes">');
-    var all = defs();
+    var all = root.ABLootPick && root.ABLootPick.available ? root.ABLootPick.available(defs()) : defs();
     all.forEach(function (u) {
       var sel = V.pick === u.id;
       out.push('<button class="tok-class' + (sel ? " is-sel" : "") + '" data-act="tok-pick" data-id="' + esc(u.id) + '" aria-pressed="' + (sel ? "true" : "false") + '">' +

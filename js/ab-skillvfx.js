@@ -325,7 +325,7 @@
       useClock(st); var pal = hitPal(ev); stats.hits++; stats.hitByPal[pal]++;
       var pl = st.player, ang = pl ? Math.atan2(t.y - pl.y, t.x - pl.x) : 0;
       var tt = clockT || now();
-      var burst = addBurst(t.x, t.y, pal, ang, ev.crit ? 1.35 : 1, tt); if (burst) burst.body = t;
+      var burst = addBurst(t.x, t.y, pal, ang, ev.crit ? 1.35 : 1, tt); if (burst) { burst.body = t; burst.r418Skill = ev.skill || null; }
       addScar(t.x, t.y + 0.1, pal, ev.crit ? 1.25 : 1, tt, st.world);
     } catch (e) { stats.errors++; }
   }
@@ -362,7 +362,10 @@
         var cs = ABSkillFx.stats().casts || 0;
         if (lastCasts >= 0 && cs > lastCasts) {
           var hp = heroPal(st), fx = pl.facing || 0;
-          addFlash(pl.x + Math.cos(fx) * 0.6, pl.y + Math.sin(fx) * 0.6, hp, fx, 1.1, t, "cast"); stats.casts++; stats.castByPal[hp]++;
+          var r418id = root.ABSkillFx.r418CastId ? root.ABSkillFx.r418CastId(cs) : null;
+          if (!(r418id && root.ABSkillFx.r418ArtOn && root.ABSkillFx.r418ArtOn())) {
+            addFlash(pl.x + Math.cos(fx) * 0.6, pl.y + Math.sin(fx) * 0.6, hp, fx, 1.1, t, "cast"); stats.casts++; stats.castByPal[hp]++;
+          }
         }
         lastCasts = cs;
       }
@@ -371,6 +374,7 @@
     var ef = st.effects || [];
     if (SEEN_FX) for (var j = 0; j < ef.length; j++) {
       var e = ef[j]; if (!e || e.type !== "arc" || SEEN_FX.has(e)) continue;
+      if (e.r418Fx && root.ABSkillFx && ABSkillFx.r418ArtOn && ABSkillFx.r418ArtOn()) continue; /* r418: painted Salt Cut crescent replaces the generic slash flash */
       SEEN_FX.add(e);
       if (Math.hypot((e.x || 0) - pl.x, (e.y || 0) - pl.y) > 0.6) continue;
       var pal = colorPal(e.color) || "phys"; if (pal === "fire" && e.color === "#fff6e0") pal = "phys";
@@ -502,6 +506,7 @@
       for (i = 0; i < BURST.length; i++) {
         var m = BURST[i]; if (!m.on) continue;
         var v = (t - m.t0) / m.dur; if (v < 0 || v >= 1) { m.on = false; continue; }
+        if ((m.r418Skill === "salt_cut" || m.r418Skill === "miasma") && root.ABSkillFx && ABSkillFx.r418ArtOn && ABSkillFx.r418ArtOn()) continue; /* r418: Salt Cut and Miasma painted art replaces their impact starbursts */
         var Q = g(m.x, m.y), bs = burstStamp(m.pal), sz = s * (low ? 1.1 : 1.7) * m.k * (0.6 + 0.55 * v);
         var qa = g(m.x + Math.cos(m.ang), m.y + Math.sin(m.ang)), ba = Math.atan2(qa.y - Q.y, qa.x - Q.x);
         if (m.body && root.abEnemyLift) Q = { x: Q.x, y: Q.y - root.abEnemyLift(m.body, s) };
@@ -520,6 +525,8 @@
       }
     } catch (e) { stats.errors++; if (stats.errors < 4 && root.console) console.warn("skillvfx air", e); try { ctx.restore(); } catch (_) {} }
     stats.lastMs += performance.now() - t0;
+    /* r418: draw painted swings with the melee highlights, above the generic impact flashes. */
+    if (root.ABSkillFx && ABSkillFx.r418Late) ABSkillFx.r418Late(ctx, g, s, st);
   }
 
   function ground(ctx, g, s, st) {

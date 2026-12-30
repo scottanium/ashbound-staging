@@ -1495,7 +1495,36 @@
     if (d && root.ABSkillNum) { try { for (const xl of root.ABSkillNum.lines(d, Math.max(1, rank || 1), lines || [])) if ((lines || []).indexOf(xl) < 0) lines.push(xl); } catch (x) {} } /* r392: live numbers the hand-written tree text leaves out */
     if (d && d.classPassive) lines = cpLines(d, rank, lines || []);
     try { const pe = root.ASHBOUND && root.ASHBOUND.state; if (root.ABPoison && pe && pe.player) for (const pl of ABPoison.tipLines(pe, d, rank)) if (lines.indexOf(pl) < 0) lines.push(pl); } catch (x) {} /* TTPC-295 poison stack lines */
-    return snareTipLines(d, rank, (lines || []).filter(Boolean).map(sigTokens));
+    return r415TipLines(d, rank, snareTipLines(d, rank, (lines || []).filter(Boolean).map(sigTokens)));
+  }
+  // r415: live shard damage, delay, radius and wave size for the reworked Tide skills.
+  function r415TipLines(d, rank, lines) {
+    if (!d || (d.id !== "ice_lance" && d.id !== "tide_ring")) return lines;
+    const e = root.ASHBOUND && root.ASHBOUND.state;
+    const r = Math.max(1, rank || 1), pr = d.params || {};
+    const val = (v, dflt) => Array.isArray(v) ? (v[0] || 0) + (r - 1) * (v[1] || 0) : (v == null ? dflt : +v);
+    const n1 = (v) => String(Math.round(v * 10) / 10);
+    const fmt = (v) => v >= 1000000 ? n1(v / 1000000) + "M" : v >= 10000 ? n1(v / 1000) + "k" : n1(v);
+    const range = (a, b) => { a = a < 10 ? Math.round(a * 10) / 10 : Math.round(a); b = b < 10 ? Math.round(b * 10) / 10 : Math.round(b); return a === b ? fmt(a) : fmt(a) + "\u2013" + fmt(b); };
+    const shard = () => {
+      const parts = e && root.ABHitEst && root.ABHitEst.parts ? root.ABHitEst.parts(e, d, r) : null;
+      if (!parts) return null;
+      const k = (pr.shatterPct == null ? 70 : pr.shatterPct) / 100;
+      let lo = 0, hi = 0; const kinds = [];
+      for (const el of ["phys", "fire", "cold", "light", "poison", "holy", "magic"]) { const v = parts[el]; if (!Array.isArray(v) || !(v[1] > 0)) continue; lo += v[0] * k; hi += v[1] * k; kinds.push(el); }
+      const names = { phys: "physical", fire: "fire", cold: "cold", light: "lightning", poison: "poison", holy: "holy", magic: "magic" };
+      return range(lo, hi) + " " + (kinds.length === 1 ? names[kinds[0]] + " damage" : "damage");
+    };
+    if (d.id === "tide_ring") lines = (lines || []).filter((l) => !(typeof l === "string" && /^Radius \d/.test(l.trim()))); // the old ring radius; the wave size line replaces it
+    return (lines || []).map((l) => typeof l !== "string" ? l : l.replace(/\{r415\.(delay|radius|shard|waveLen|waveWide|push)\}/g, (m, key) => {
+      if (key === "delay") return n1(pr.shatterDelay == null ? 0.32 : pr.shatterDelay);
+      if (key === "radius") return n1(val(pr.shatterRadius, 2.2));
+      if (key === "shard") return shard() || m;
+      if (key === "waveLen") return n1(val(pr.waveLength, 5.6));
+      if (key === "waveWide") return n1(val(pr.waveWidth, 3.4));
+      if (key === "push") return n1(pr.pushDist == null ? 1.3 : pr.pushDist);
+      return m;
+    }));
   }
   // r414: live lengths, limits and per-hit damage for the reworked Snare skills.
   function snareTipLines(d, rank, lines) {
