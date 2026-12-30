@@ -1,3 +1,4 @@
+// v94o: morning batch stacked on v94n (r416, r415, Dec 30): bows disabled in drops, shops and gambling until the bow class exists; Reed Caller Ice Lance and Tide Surge reworked. SAVE_VERSION 9; testKit on.
 // v94n: evening batch stacked on v94m (r403, r376c, r404, r405, Dec 29): universal flat fire, cold and lightning damage on all skills and spells (spells get half of off-element flat); gear and runeword single-element % damage now universal +% Elemental Damage with automatic saved-item migration; distinct unique batch 3; eight fire uniques moved to cold, lightning and poison; three damage-conversion uniques that keep source and target element bonuses. SAVE_VERSION 9; testKit on.
 // v94m: morning batch stacked on v94l (Dec 29): tougher Normal and Kindled campaign with endgame skill buffs phasing in toward level 50; deadlier Rifts; Salt Reaver retune with Salt Leap replacing Shard Fan; Bell Chanter lightning rework (Overtone chain lightning, Counterpoint echo) and Chanter kit passives; distinct unique batches 1-2; five new Mythical uniques; gear skill bonuses gated by tree points; difficulty-2 side-quest skill points; rarity curve by campaign progress; loading screens on major transitions; Rift exit loot warning; new Test menu; salvage returns sockets and lists keep their scroll position; skill and item tooltips show real numbers.
 // v94l: evening batch stacked on v94k (r355-r356, r358-r369, Dec 28): painted natural Ember Rift outer edges and outdoor borders; runewords keep unique item names; plateaus moved out of narrow corridors and shown on the minimap; phone frame-rate improvements; stronger Act 1 Veyra and Act 2 Morra story boss damage; more open town layouts; all three act side quests in the HUD and simpler side-quest pickup and turn-in; Rift monsters pressure kiting players; Salt Reaver dual-wielding; Uncooled Fang proc damage reduced without cooldowns and duplicate stolen souls removed; The Unspent Cut strengthened after the class weapon audit; separate tappable Awaken detail panel; hidden once-per-item Stage 5 self-devour empowerment. SAVE_VERSION 9; testKit on. Cache name follows VERSION (ashbound-staging-v94l).
@@ -751,6 +752,8 @@ self.addEventListener('install', (event) => {
     './assets/fx/kiln-blue.webp',
     './assets/fx/garden-of-thorns.webp',
     './assets/fx/snare-briars.webp',
+    './assets/fx/tide-lance.webp',
+    './assets/fx/r418-skills.webp',
     // v84m zone graphics (painted Reed Marsh set, time of day) + FPS readout
     './js/ab-zonegfx.js',
     './js/ab-towngfx.js',
