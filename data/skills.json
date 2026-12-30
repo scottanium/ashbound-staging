@@ -2276,11 +2276,10 @@
       "weapon",
       "skillMul"
     ],
-    "about": "A longer cut. It reaches a step farther than Searing Brand.",
+    "about": "Throw a hooked chain up to {r422.reach} tiles through a {r422.lane}-tile-wide lane.",
     "notes": [
-      "Kindle and the fire on your weapon still apply.",
-      "Pulls foes it hits up to {up.pull} tiles toward you (not bosses).",
-      "This also applies a Brand."
+      "Applies 1 Brand to each foe hit.",
+      "Drags foes to within {r422.end} tiles of you, except bosses."
     ],
     "params": {
       "range": 1.7,

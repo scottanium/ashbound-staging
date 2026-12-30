@@ -6,6 +6,20 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+   "v94q": {
+    "title": "What's new in v94q",
+    "intro": "Batch: tougher Kindled and White Ash, and class balance for the Cinder Warden.",
+    "changes": [
+     "Kindled and White Ash are much tougher, and White Ash Act 1 is no longer a walkover after Kindled Act 4.",
+     "Monster charge-up attacks with clear tells hit much harder, taking about a third of your life.",
+     "Kindled and White Ash Act 1-3 bosses have much more life.",
+     "A single boss telegraph attack can't take more than 60% of your life from full on Kindled and White Ash (50% on Normal).",
+     "Act 4 elite and champion packs now bring monsters with charge-up attacks.",
+     "The Cinder Warden's skills hit much harder. It used to take 3-5 times longer than the Salt Reaver to kill things.",
+     "Bell Chanter bell skills got a small trim.",
+     "The Cinder Warden has two new skills: Kiln Hook, a chain that hauls foes in its lane to you (bosses don't move), and Coal Lance, a molten lance through your target that opens a cross fissure."
+    ]
+   },
   "v94p": {
    "title": "What's new in v94p",
    "intro": "Batch: three new painted skill effects and livelier act boss fights.",

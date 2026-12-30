@@ -801,9 +801,10 @@
         "skillMul",
         "tree.scaling"
       ],
-      "about": "A white-hot coal that bores through {pierceN} foes in a line and Kindles each one.",
+      "about": "Drive a molten lance up to {r422.lance} tiles through your target.",
       "notes": [
-        "Scales from Energy, not Strength."
+        "{r422.delay} s later, it splits into a {r422.cross}-tile cross, dealing {r422.fissure} to other foes there.",
+        "Applies 1 Kindled."
       ],
       "params": {
         "speed": 12,

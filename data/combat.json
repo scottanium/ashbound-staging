@@ -44,9 +44,9 @@
       }
     },
     "damagePctLife": {
-      "circle": 0.13,
-      "cone": 0.11,
-      "line": 0.15
+      "circle": 0.34,
+      "cone": 0.3,
+      "line": 0.38
     },
     "look": {
       "about": "Marker colours. The fill grows from the monster outward (cone / line) or as an inner progress ring (circle) as the windup runs.",
@@ -79,7 +79,12 @@
       "name_wraith": "cone",
       "cinder_wisp": "cone",
       "cinder_charger": "line",
-      "briar_charger": "line"
+      "briar_charger": "line",
+      "pale_wolf": "circle",
+      "gale_kite": "cone",
+      "kiln_drake": "cone",
+      "pale_kiter": "cone",
+      "r424Note": "r424 phase 2: Act 4 Quiet Fields champions were mostly pale_wolf / gale_kite / kiln_drake / pale_kiter, which had no charge-up, so Act 4 packs showed none. These four Act 4 monsters now get a heavy (only champions/elites wind up, as before)."
     },
     "maxConcurrentWithBoss": 2,
     "windupFloor": 1.25,
@@ -309,15 +314,15 @@
         },
         "kindled": {
           "veyra": 2.2,
-          "morra": 2,
-          "sallow": 3,
+          "morra": 1.9,
+          "sallow": 4.8,
           "mael": 2.1,
           "side": 1.2
         },
         "whiteash": {
-          "veyra": 2.3,
-          "morra": 2,
-          "sallow": 3.2,
+          "veyra": 3.1,
+          "morra": 1.4,
+          "sallow": 5.2,
           "mael": 2.1,
           "side": 1.2
         }
@@ -402,39 +407,63 @@
         ],
         [
           26,
-          7.5
+          16.0
         ],
         [
           27,
-          6
+          20.0
         ],
         [
           28,
-          5.2
+          19.0
         ],
         [
           30,
-          4.2
+          9.0
         ],
         [
           32,
-          3.8
+          5.45
         ],
         [
           34,
-          3.6
+          5.57
         ],
         [
           36,
-          2.2
+          3.47
         ],
         [
           38,
-          0.9
+          1.08
         ],
         [
           40,
           0
+        ],
+        [
+          41,
+          5.0
+        ],
+        [
+          42,
+          7.33
+        ],
+        [
+          44,
+          5.67
+        ],
+        [
+          46,
+          3.33
+        ],
+        [
+          48,
+          1.33
+        ],
+        [
+          50,
+          0.4
         ]
       ]
     },
@@ -481,27 +510,55 @@
         ],
         [
           26,
-          5.6
+          7.56
         ],
         [
           28,
-          4.6
+          6.31
         ],
         [
           31,
-          3.5
+          4.93
         ],
         [
           34,
-          2.8
+          4.06
         ],
         [
           37,
-          1.4
+          1.76
         ],
         [
           40,
           0
+        ],
+        [
+          40.5,
+          0
+        ],
+        [
+          41,
+          3.78
+        ],
+        [
+          42,
+          3.78
+        ],
+        [
+          44,
+          2.0
+        ],
+        [
+          46,
+          1.33
+        ],
+        [
+          48,
+          0.67
+        ],
+        [
+          50,
+          0.67
         ]
       ]
     },
@@ -576,7 +633,8 @@
           0
         ]
       ]
-    }
+    },
+    "r424Note": "r424 round 1 (Dec 30): White Ash bridge points X41-50 on life and damage curves; Kindled X26-38 lifted. Round 2 (last tuning round): White Ash A1-A2 life raised so pack TTK reaches the 80%/120% handoff for both classes, tapering through A3-A4; White Ash A1 damage up for the Warden standing-damage handoff; Kindled A1 life up for the Reaver Normal A4 -> Kindled A1 handoff; overshot boss telegraphs pulled back."
   },
   "riftFairness": {
     "about": "r394 fairness pass: inside Rifts only. softKnee compresses the damage a hero actually takes (after DR, resists, block, class reduction and ward absorption) from dodgeable telegraphs with a smooth tanh knee, never a flat cap: below kneePctLife of max life nothing changes, above it the taken share bends toward asymPctLife. burstGroup: death bursts (Corpse, Volatile, Ember, Frost Death) that land on the hero within windowSec of each other count once, the strongest.",
@@ -619,6 +677,38 @@
           1
         ]
       ]
+    }
+  },
+  "bossLifeMul": {
+    "about": "r424 phase 2: per-difficulty, per-boss campaign boss life multiplier so Kindled and White Ash Veyra, Morra and Sallow last long enough to be real fights. Mael is 1 everywhere (Kindled Mael unchanged). Rift guardians and named side bosses are not affected.",
+    "enabled": true,
+    "normal": {
+      "veyra": 1,
+      "morra": 1,
+      "sallow": 1,
+      "mael": 1
+    },
+    "kindled": {
+      "veyra": 3.5,
+      "morra": 2.4,
+      "sallow": 2.0,
+      "mael": 1
+    },
+    "whiteash": {
+      "veyra": 3.2,
+      "morra": 3.6,
+      "sallow": 2.5,
+      "mael": 1
+    },
+    "r424Adjust": "r424 phase 2 follow-up (Dec 30): boss life multipliers set from estimated kill times so the Reaver/Warden average lands near 25-45 s. Mael stays 1."
+  },
+  "bossTelegraphCap": {
+    "about": "r424 (Dec 30): cap on one story-boss telegraph hit as a share of the hero's max life, so a careless player dies to a second hit or adds, not instantly. Applied to the telegraph packet before mitigation.",
+    "enabled": true,
+    "capPct": {
+      "normal": 0.5,
+      "kindled": 0.6,
+      "whiteash": 0.6
     }
   }
 }

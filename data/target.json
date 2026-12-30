@@ -60,6 +60,14 @@
   "cinder_bloom": {
    "approach": false
   },
+  "kiln_hook": {
+   "range": 5,
+   "about": "r422: Kiln Hook throws its chain up to 5 tiles; walk in only when the foe is farther (cast range stays 5 even with area bonuses)."
+  },
+  "coal_lance": {
+   "range": 7,
+   "about": "r422: Coal Lance aims at the nearest visible foe within 7 tiles."
+  },
   "parting_cut": {
    "approach": true,
    "pick": "strongest",
