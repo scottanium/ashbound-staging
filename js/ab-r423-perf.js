@@ -16,6 +16,9 @@
   }
 
   function trimEffects(state) {
+    try { trimEffectsNow(state); } catch (e) { stats.trimErrors = (stats.trimErrors || 0) + 1; } /* r430: never throw into the draw */
+  }
+  function trimEffectsNow(state) {
     var fx = state && state.effects;
     if (!fx || fx.length <= HIT_RING_CAP) {
       if (fx && fx.length > stats.peakAfter) stats.peakAfter = fx.length;
@@ -50,10 +53,10 @@
     if (keep.length > stats.peakAfter) stats.peakAfter = keep.length;
   }
 
-  var glow = new Map();
+  var glowCache = new Map(); /* r430: was "glow", which overwrote the glow() function below (var and function share one binding) */
   function glowSprite(color, rad) {
     var key = color + "|" + (Math.round(rad * 4) / 4);
-    var c = glow.get(key);
+    var c = glowCache.get(key);
     if (c) return c;
     var R = Math.ceil(rad) + 2;
     c = root.document.createElement("canvas");
@@ -68,11 +71,14 @@
     x.arc(R, R, rad, 0, Math.PI * 2);
     x.fill();
     c._cx = R;
-    glow.set(key, c);
-    stats.glowSprites = glow.size;
+    glowCache.set(key, c);
+    stats.glowSprites = glowCache.size;
     return c;
   }
   function glow(ctx, color, y0, rad) {
+    try { return glowDraw(ctx, color, y0, rad); } catch (e) { stats.glowErrors = (stats.glowErrors || 0) + 1; return false; } /* r430: a glow failure falls back to the plain gradient */
+  }
+  function glowDraw(ctx, color, y0, rad) {
     if (!ctx || !(rad > 0) || !root.document) return false;
     var sp = glowSprite(color, rad);
     var R = sp._cx;
@@ -102,6 +108,9 @@
     return c;
   }
   function beam(ctx, color, x, m, h) {
+    try { return beamDraw(ctx, color, x, m, h); } catch (e) { stats.beamErrors = (stats.beamErrors || 0) + 1; return false; } /* r430 */
+  }
+  function beamDraw(ctx, color, x, m, h) {
     if (!ctx || !(h > 0) || !root.document) return false;
     var sp = beamSprite(color, h);
     ctx.drawImage(sp, x - 12, m - h, 24, h);
