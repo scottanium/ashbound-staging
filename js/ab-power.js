@@ -11,7 +11,16 @@
   var sets = null;
   function D() { return root.ASHBOUND_DATA || {}; }
   function cfg() { return D().power || null; }
-  function off() { try { return /(?:^|[?&])power=off(?:&|$)/.test(root.location && root.location.search || ""); } catch (e) { return false; } }
+  var offSearch = null, offVal = false;
+  function off() {
+    try {
+      var q = root.location && root.location.search || "";
+      if (q === offSearch) return offVal;
+      offSearch = q;
+      offVal = /(?:^|[?&])power=off(?:&|$)/.test(q);
+      return offVal;
+    } catch (e) { return false; }
+  }
   function on() { var c = cfg(); return !!(c && c.enabled !== false && !off()); }
   function keySets() {
     if (sets) return sets;

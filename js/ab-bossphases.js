@@ -30,6 +30,14 @@
     if (h.moveEnt) host.moveEnt = h.moveEnt;
   }
 
+  /* r420 N-ActBossesClunkyWeak: encounter pacing (data/boss-phases.json "encounter"). */
+  function encCfg() {
+    var b = root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases;
+    var e = b && b.encounter;
+    if (!e || e.enabled === false) return null;
+    return e;
+  }
+
   function cfgFor(entOrId) {
     var id = typeof entOrId === "string" ? entOrId : (entOrId && (entOrId.defId || entOrId.bossId));
     if (!id) return null;
@@ -182,6 +190,17 @@
       root.ABBossFx.checkPhase(ent, st);
     }
     addShake(st, pObj && pObj.colossal ? 0.52 : 0.30);
+    /* r420: a phase change opens with the new phase's signature attack shortly after the shield beat */
+    var encP = encCfg();
+    if (encP && pObj && !pObj.colossal) {
+      var open = encP.phaseOpen != null ? encP.phaseOpen : 0.45;
+      var atks = pObj.attacks || [];
+      for (var oi = 0; oi < atks.length; oi++) bs.cds[atks[oi]] = open + oi * 0.9;
+      bs.strafeDir = bs.strafeDir || (Math.random() < 0.5 ? 1 : -1);
+    }
+    if (encP && root.ABBossFx && root.ABBossFx.triggerShockwave && root.ABBossFx.themeFor && !(pObj && pObj.colossal)) {
+      try { root.ABBossFx.triggerShockwave(st, ent.x, ent.y, 4.6, 0.8, root.ABBossFx.themeFor(ent), 3, true); } catch (e) {}
+    }
 
     // Phase 3 Colossal True Form (Mael, Belial-style)
     if (pObj && pObj.colossal) {
@@ -332,6 +351,60 @@
           abKey: abKey
         });
       }
+      return true;
+    }
+
+    var ENC = encCfg();
+    if (ab.type === "volley" && ENC && ENC.volleyRework !== false && bossId === "sallow") {
+      /* r420: Sallow "Gilded Volley" -> "Gilded Chime March": five chime strikes march from Sallow
+         through the hero's spot, one after another. Step out of the lane sideways. */
+      var nC = ab.marchCount || 5, gapC = ab.marchGap || 1.45, radC = ab.marchRadius || 1.2;
+      var stagC = ab.marchStagger || 0.26;
+      var wC = Math.max(1.25, ab.windup || 1.25);
+      for (var ci2 = 0; ci2 < nC; ci2++) {
+        (function (idx) {
+          var dist = 1.1 + idx * gapC;
+          var fn = function () {
+            if (ent.dead) return;
+            st.telegraphs.push({
+              type: "circle", boss: true, bossId: bossId, src: ent, name: ab.name || "Gilded Volley",
+              x: ent.x + Math.cos(ang) * dist, y: ent.y + Math.sin(ang) * dist,
+              radius: radC, t: wC, max: wC,
+              rgb: "255,214,72", hotRgb: "255,248,196",
+              damage: dmgPacket(ent, ab.dmgMul, ab.element),
+              shake: 0.14, abKey: abKey, march: idx
+            });
+          };
+          if (idx === 0) fn(); else pendingSpawns.push({ delay: idx * stagC, world: st.world, boss: ent, fn: fn });
+        })(ci2);
+      }
+      return true;
+    }
+    if (ab.type === "volley" && ENC && ENC.volleyRework !== false && bossId === "mael") {
+      /* r420: Mael "Orb Volley" -> "Crown of Cinders": a ring of fire erupts around the hero's spot with one
+         safe opening, then the hero's own spot bursts a moment later. Step out through the opening. */
+      var wM = Math.max(1.25, ab.windup || 1.25);
+      var gapM = ang + Math.PI + (Math.random() < 0.5 ? 0.5 : -0.5);
+      var pxM = p.x, pyM = p.y;
+      st.telegraphs.push({
+        type: "ring", boss: true, bossId: bossId, src: ent, name: ab.name || "Orb Volley",
+        x: pxM, y: pyM, innerRadius: 1.25, radius: 3.3,
+        gapAngle: gapM, gapWidth: 1.25,
+        t: wM, max: wM,
+        rgb: "214,96,255", hotRgb: "255,214,120",
+        damage: dmgPacket(ent, ab.dmgMul, ab.element),
+        shake: 0.22, abKey: abKey
+      });
+      pendingSpawns.push({ delay: 0.6, world: st.world, boss: ent, fn: function () {
+        if (ent.dead) return;
+        st.telegraphs.push({
+          type: "circle", boss: true, bossId: bossId, src: ent, name: ab.name || "Orb Volley",
+          x: pxM, y: pyM, radius: 1.35, t: wM, max: wM,
+          rgb: "255,120,40", hotRgb: "255,226,120",
+          damage: dmgPacket(ent, ab.dmgMul, ab.element),
+          shake: 0.2, abKey: abKey
+        });
+      } });
       return true;
     }
 
@@ -599,6 +672,26 @@
       return true;
     }
 
+    // r420: between attacks, circle the hero instead of standing still (planted during wind-ups by the cast root)
+    var encM = encCfg();
+    if (encM && encM.strafe > 0 && st.player && host.moveEnt && !(ent._pgT > 0)) {
+      var busy = false, tgm = st.telegraphs || [];
+      for (var bi = 0; bi < tgm.length; bi++) { if (tgm[bi] && tgm[bi].src === ent && tgm[bi].t > 0) { busy = true; break; } }
+      var dM = Math.hypot(st.player.x - ent.x, st.player.y - ent.y);
+      if (!busy && dM < (encM.strafeRange || 3.4) && dM > 0.2) {
+        if (!bs.strafeDir) bs.strafeDir = Math.random() < 0.5 ? 1 : -1;
+        bs.strafeT = (bs.strafeT || 0) + dt;
+        if (bs.strafeT > 2.6) { bs.strafeT = 0; bs.strafeDir = -bs.strafeDir; }
+        var toP = Math.atan2(st.player.y - ent.y, st.player.x - ent.x);
+        var tang = toP + bs.strafeDir * Math.PI * 0.5;
+        var spd = (ent.move || 2) * encM.strafe;
+        var radial = dM > 2.3 ? 0.45 : (dM < 1.5 ? -0.35 : 0);
+        var vx = Math.cos(tang) * spd + Math.cos(toP) * spd * radial;
+        var vy = Math.sin(tang) * spd + Math.sin(toP) * spd * radial;
+        host.moveEnt(st.world, ent, vx * dt, vy * dt);
+      }
+    }
+
     // Standard multi-phase Act Boss cooldown & attack selection
     if (!st.player || st.player.hp <= 0) return true;
     var dist = Math.hypot(st.player.x - ent.x, st.player.y - ent.y);
@@ -616,10 +709,14 @@
       if (ab.maxRange && dist > ab.maxRange) continue;
       if (fireAbility(st, ent, cfg, bs, key)) {
         var cd = (bs.phase >= 2 && ab.cdP2) ? ab.cdP2 : (ab.cdP1 || ab.cdP2 || 5.0);
+        var encS = encCfg();
+        if (encS && encS.cdMul > 0) cd *= encS.cdMul;
         bs.cds[key] = cd;
+        bs.lastFired = key;
         // Brief global stagger so attacks don't overlap unfairly on the same frame
+        var stag = encS && encS.stagger > 0 ? encS.stagger : 1.35;
         for (var m = 0; m < attacks.length; m++) {
-          if (attacks[m] !== key && bs.cds[attacks[m]] < 1.35) bs.cds[attacks[m]] = 1.35;
+          if (attacks[m] !== key && bs.cds[attacks[m]] < stag) bs.cds[attacks[m]] = stag;
         }
         break;
       }
@@ -631,6 +728,26 @@
   function onTelegraphImpact(st, t) {
     if (!st || !t) return;
     if (t.shake) addShake(st, t.shake);
+    /* r420: tighter chains. Once an attack lands and none of this boss's telegraphs are still winding up,
+       the next ready attack comes within followUp seconds instead of waiting out its full cooldown. */
+    var encF = encCfg();
+    if (encF && t.boss && t.src && !t.src.colossal && encF.followUp > 0) {
+      var bsF = bossStates.get(t.src);
+      var live = false;
+      var tl = st.telegraphs || [];
+      for (var li = 0; li < tl.length; li++) { var lt = tl[li]; if (lt && lt !== t && lt.src === t.src && lt.t > 0) { live = true; break; } }
+      var pend = false;
+      for (var pi = 0; pi < pendingSpawns.length; pi++) { if (pendingSpawns[pi].boss === t.src) { pend = true; break; } }
+      if (bsF && !live && !pend) {
+        var cfgF = cfgFor(t.src);
+        var pF = cfgF && (cfgF.phases || []).find(function (q) { return q.phase === bsF.phase; });
+        var arr = (pF && pF.attacks) || [];
+        for (var ai2 = 0; ai2 < arr.length; ai2++) {
+          var kk = arr[ai2];
+          if (kk !== bsF.lastFired && bsF.cds[kk] > encF.followUp) bsF.cds[kk] = encF.followUp;
+        }
+      }
+    }
 
     // Veyra Dash-Cleave lunge along telegraph lane
     if (t.dashDistance && t.src && !t.src.dead && !t.src.colossal) {
@@ -706,7 +823,9 @@
     var lane = laneLast > 0 ? laneLast : 0;
     var cv = typeof document !== "undefined" ? document.getElementById("view") : null;
     if (lane && cv) { var cr = cv.getBoundingClientRect(); if (cr.height > 0) lane = lane * (viewH / cr.height) - cr.top * (viewH / cr.height); }
-    return Math.max(Math.max(46, viewH * 0.14), lane + 4);
+    var top = Math.max(Math.max(46, viewH * 0.14), lane + 4);
+    if (encCfg()) top = Math.max(top, viewH * 0.27); /* r420: sit below the quest banner so phase banners are not covered */
+    return top;
   }
   function tickWorld(st, dt) {
     if (!st || !st.world) return;

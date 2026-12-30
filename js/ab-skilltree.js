@@ -27,7 +27,15 @@
     return s;
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-  function skillDef(id) { return (D().skills || []).find((s) => s && s.id === id) || null; }
+  let skillDefArr = null, skillDefMap = null, skillDefLen = -1;
+  function skillDef(id) {
+    const arr = D().skills || [];
+    if (arr !== skillDefArr || !skillDefMap || skillDefLen !== arr.length) {
+      skillDefArr = arr; skillDefLen = arr.length; skillDefMap = new Map();
+      for (const s of arr) if (s && s.id != null && !skillDefMap.has(s.id)) skillDefMap.set(s.id, s);
+    }
+    return skillDefMap.get(id) || null;
+  }
 
   // ---- trees and points -------------------------------------------------
   function treeDef(id) {
@@ -943,8 +951,11 @@
       const s = m._sigs[id]; if (!(s.t > 0)) continue; const t = treeDef(id); if (!sigOf(t)) continue;
       const b = sigBoost(p, t).burst; if (!b) continue;
       const amt = (m.maxHp || m.hp || 50) * (b.pct || 15) / 100 * Math.min(1, 0.5 + 0.25 * s.n);
-      burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false });
-      api.sigBursts = (api.sigBursts || 0) + 1;
+      if (root.ABR423Q && ABR423Q.enabled()) root.ABR423Q.burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false }); /* r423: queued, runs within the frame budget */
+      else {
+        burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false });
+        api.sigBursts = (api.sigBursts || 0) + 1;
+      }
     }
     m._sigs = null;
   }

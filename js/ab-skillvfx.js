@@ -363,7 +363,8 @@
         if (lastCasts >= 0 && cs > lastCasts) {
           var hp = heroPal(st), fx = pl.facing || 0;
           var r418id = root.ABSkillFx.r418CastId ? root.ABSkillFx.r418CastId(cs) : null;
-          if (!(r418id && root.ABSkillFx.r418ArtOn && root.ABSkillFx.r418ArtOn())) {
+          var r419id = root.ABSkillFx.r419CastId ? root.ABSkillFx.r419CastId(cs) : null;
+          if (!(r418id && root.ABSkillFx.r418ArtOn && root.ABSkillFx.r418ArtOn()) && !(r419id && root.ABSkillFx.r419Hides(r419id))) {
             addFlash(pl.x + Math.cos(fx) * 0.6, pl.y + Math.sin(fx) * 0.6, hp, fx, 1.1, t, "cast"); stats.casts++; stats.castByPal[hp]++;
           }
         }
@@ -374,7 +375,8 @@
     var ef = st.effects || [];
     if (SEEN_FX) for (var j = 0; j < ef.length; j++) {
       var e = ef[j]; if (!e || e.type !== "arc" || SEEN_FX.has(e)) continue;
-      if (e.r418Fx && root.ABSkillFx && ABSkillFx.r418ArtOn && ABSkillFx.r418ArtOn()) continue; /* r418: painted Salt Cut crescent replaces the generic slash flash */
+      if (e.r418Fx && root.ABSkillFx && ABSkillFx.r418ArtOn && ABSkillFx.r418ArtOn()) continue;
+      if (e.r419Fx && root.ABSkillFx && ABSkillFx.r419Hides && ABSkillFx.r419Hides(e.r419Fx)) continue; /* r419: painted Pyre Arc replaces the generic slash flash */
       SEEN_FX.add(e);
       if (Math.hypot((e.x || 0) - pl.x, (e.y || 0) - pl.y) > 0.6) continue;
       var pal = colorPal(e.color) || "phys"; if (pal === "fire" && e.color === "#fff6e0") pal = "phys";
@@ -507,6 +509,7 @@
         var m = BURST[i]; if (!m.on) continue;
         var v = (t - m.t0) / m.dur; if (v < 0 || v >= 1) { m.on = false; continue; }
         if ((m.r418Skill === "salt_cut" || m.r418Skill === "miasma") && root.ABSkillFx && ABSkillFx.r418ArtOn && ABSkillFx.r418ArtOn()) continue; /* r418: Salt Cut and Miasma painted art replaces their impact starbursts */
+        if (m.r418Skill && root.ABSkillFx && ABSkillFx.r419Hides && ABSkillFx.r419Hides(m.r418Skill)) continue;
         var Q = g(m.x, m.y), bs = burstStamp(m.pal), sz = s * (low ? 1.1 : 1.7) * m.k * (0.6 + 0.55 * v);
         var qa = g(m.x + Math.cos(m.ang), m.y + Math.sin(m.ang)), ba = Math.atan2(qa.y - Q.y, qa.x - Q.x);
         if (m.body && root.abEnemyLift) Q = { x: Q.x, y: Q.y - root.abEnemyLift(m.body, s) };

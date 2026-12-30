@@ -31,8 +31,41 @@
     }
     return o;
   }
-  /* not cached: a few calls per hit, and edits to ASHBOUND_DATA.hitfx apply at once */
-  function cfg() { var s = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.hitfx) || null; return merge(DEF, s || {}); }
+  /* r423: reuse the merged config while ASHBOUND_DATA.hitfx still has the same values.
+     Cracked Bell chains call this several times per hit, and each call used to deep-merge the file.
+     The comparison walks the live object against a snapshot, so an in-place edit is seen on the next call. */
+  var cfgCache = null, cfgSnap = null, cfgSrc = undefined, cfgHas = false;
+  function cloneTree(o) {
+    if (o == null || typeof o !== "object") return o;
+    if (Array.isArray(o)) { var a = []; for (var i = 0; i < o.length; i++) a.push(cloneTree(o[i])); return a; }
+    var c = {}, ks = Object.keys(o);
+    for (var j = 0; j < ks.length; j++) c[ks[j]] = cloneTree(o[ks[j]]);
+    return c;
+  }
+  function sameTree(a, b) {
+    if (a === b) return true;
+    if (a == null || b == null || typeof a !== "object" || typeof b !== "object") return a === b;
+    var aa = Array.isArray(a), ba = Array.isArray(b);
+    if (aa !== ba) return false;
+    if (aa) {
+      if (a.length !== b.length) return false;
+      for (var i = 0; i < a.length; i++) if (!sameTree(a[i], b[i])) return false;
+      return true;
+    }
+    var ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (var j = 0; j < ka.length; j++) {
+      var k = ka[j];
+      if (!Object.prototype.hasOwnProperty.call(b, k) || !sameTree(a[k], b[k])) return false;
+    }
+    return true;
+  }
+  function cfg() {
+    var s = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.hitfx) || null;
+    if (cfgHas && cfgSrc === s && cfgCache && sameTree(s, cfgSnap)) return cfgCache;
+    cfgSrc = s; cfgSnap = cloneTree(s); cfgCache = merge(DEF, s || {}); cfgHas = true;
+    return cfgCache;
+  }
   function on() { return cfg().enabled !== false; }
   function game() { return root.ASHBOUND && root.ASHBOUND.state; }
   function clock() { var g = game(); return g ? (g.time || 0) : 0; }

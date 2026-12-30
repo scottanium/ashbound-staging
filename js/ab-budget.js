@@ -11,7 +11,16 @@
   "use strict";
   function D() { return root.ASHBOUND_DATA || {}; }
   function B() { return D().powerBudget || null; }
-  function off() { try { return /(?:^|[?&])budget=off(?:&|$)/.test(root.location && root.location.search || ""); } catch (e) { return false; } }
+  var offSearch = null, offVal = false;
+  function off() {
+    try {
+      var q = root.location && root.location.search || "";
+      if (q === offSearch) return offVal;
+      offSearch = q;
+      offVal = /(?:^|[?&])budget=off(?:&|$)/.test(q);
+      return offVal;
+    } catch (e) { return false; }
+  }
   function on() { var b = B(); return !!(b && b.enforce !== false && !off() && (!root.ABPower || ABPower.on())); }
   function clamp01(x) { return Math.max(0, Math.min(1, x)); }
   function isUniq(it) { return !!(it && (it.uniqueId || it.rarity === "unique")); }

@@ -10,12 +10,13 @@
   const P = (id) => (X.skillDef(id) || { params: {} }).params;
 
   // Lightning jumps (Sympathy, Carillon). Jumps are tagged "arc" and never jump again.
-  function jump(e, from, amount, n, pct) {
+  function* jumpSteps(e, from, amount, n, pct) {
     if (n <= 0 || !(amount > 0)) return 0;
     const r = P("sympathy").radius || 3, list = X.near(e, from.x, from.y, r, from).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
     let k = 0;
     for (const m of list.slice(0, n)) {
       X.hit(e, m, "light", amount * pct / 100, "arc");
+      yield;
       if (root.ABSkillFx && root.ABSkillFx.spawnLightningArc) {
         root.ABSkillFx.spawnLightningArc(e, "sympathy", from.x, from.y, m.x, m.y, { width: 0.85, dur: 0.24 });
       } else {
@@ -25,6 +26,12 @@
     }
     if (k) { H().particles(e, from.x, from.y, "#f3e6a0", 3, "holy"); T.arcs = (T.arcs || 0) + k; }
     return k;
+  }
+  function jump(e, from, amount, n, pct) {
+    const it = jumpSteps(e, from, amount, n, pct);
+    let r = it.next();
+    while (!r.done) r = it.next();
+    return r.value;
   }
   function isFoe(m) { return !!(m && !m.dead && !m.friendly && (m.hp == null || m.hp > 0)); }
   function edgeDist(p, m) { return Math.max(0, Math.hypot(m.x - p.x, m.y - p.y) - (m.radius || 0.3)); }
@@ -475,7 +482,10 @@
       let n = 0, pct = 0;
       if (X.rankOf(e, "sympathy") > 0) { n = P("sympathy").arcs || 1; pct = P("sympathy").pct || 40; }
       if (X.hasBuff(e.player, "carillon")) { n += P("carillon").arcs || 2; pct = Math.max(pct, P("carillon").arcPct || 50); }
-      if (n > 0) jump(e, m, ev.amount, n, pct);
+      if (n > 0) {
+        if (root.ABR423Q && ABR423Q.enabled()) root.ABR423Q.jump(e, m, ev.amount, n, pct, jump, jumpSteps); /* r423: queued, runs within the frame budget */
+        else jump(e, m, ev.amount, n, pct);
+      }
     },
     onHurt(ev, e) {
       const p = e.player; if (!(ev.amount > 0)) return;

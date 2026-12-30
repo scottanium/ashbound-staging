@@ -63,13 +63,17 @@
   function bootMove() { return cfg().bootMove; }
   function affix() { return cfg().affix; }
 
+  var lowFxMQ = null;
   function lowFx() {
     var C = root.ASHBOUND_CONFIG;
     if (C && C.LOW_FX) return true;
     var st = root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.settings;
     if (st && (st.gfx === "low" || st.particles === "low" || st.particles === "off" || st.reducedMotion)) return true;
     try {
-      if (root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+      if (root.matchMedia) {
+        if (!lowFxMQ) lowFxMQ = root.matchMedia("(prefers-reduced-motion: reduce)");
+        if (lowFxMQ && lowFxMQ.matches) return true;
+      }
     } catch (e) {}
     return false;
   }

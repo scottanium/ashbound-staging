@@ -830,7 +830,7 @@
     if (!on() || !sk) return null;
     var pl = e.player, def = skillDef(sk.id);
     if (def) lastCast = { id: sk.id, t: now, win: def.window || 0.6 };
-    return { r418Before: (sk.id === "salt_cut" || sk.id === "miasma") && r418On() ? (e.effects || []).slice() : null,
+    return { r419Before: r419Hides(sk.id) ? (e.effects || []).slice() : null, r418Before: (sk.id === "salt_cut" || sk.id === "miasma") && r418On() ? (e.effects || []).slice() : null,
       n: (e.projectiles || []).length, x: pl.x, y: pl.y, face: pl.facing || 0, traps: (e.world && e.world.traps || []).map(function (t) { return { x: t.x, y: t.y }; }) };
   }
   function aimPoint(e, def, k) {
@@ -863,6 +863,7 @@
       if (r418On() && (sk.id === "salt_cut" || sk.id === "miasma")) {
         shapes = []; r418Cast(e, sk, face, k); /* r418: painted Salt Cut and Miasma */
       }
+      if (r419Hides(sk.id)) { shapes = []; r419Cast(e, sk, rank, face, k); }
       for (var j = 0; j < shapes.length; j++) {
         var sh = shapes[j], at = sh.at || "hero", x = pl.x, y = pl.y, ex = null;
         if (at === "aim") { aim = aim || aimPoint(e, def, k); x = aim.x; y = aim.y; }
@@ -956,7 +957,7 @@
     finally { bodyFx = prevBody; }
     var AI = artSkill(id);
     if (AI && AI.impact) { var c0 = CUR; CUR = id; for (var ai = 0; ai < AI.impact.length; ai++) if (level() > 0 || !AI.impact[ai].fancy) addShape(AI.impact[ai], t.x, t.y, Math.random() * TAU, p).body = t; CUR = c0; }
-    else if (im.ring && level() > 0) addShape({ k: "nova", r: im.ring, dur: 0.22, grow: 0.5, lw: 0.06 }, t.x, t.y, 0, p);
+    else if (im.ring && level() > 0 && !r419Hides(id)) addShape({ k: "nova", r: im.ring, dur: 0.22, grow: 0.5, lw: 0.06 }, t.x, t.y, 0, p);
     if (im.shake && ev.amount >= (im.shakeMin || 0) && ST && ST.settings && ST.settings.shake !== false) ST.shake = Math.min(6, (ST.shake || 0) + im.shake);
     if (im.flash) t.flash = Math.max(t.flash || 0, im.flash);
   }
@@ -2453,10 +2454,160 @@
     try {
       G = g; S = s; ST = st; CTX = ctx; basis(g, s, st);
       r418Air(ctx, "salt");
+      try { r419Draw(ctx, "late"); } catch (e419) { errs++; if (w.console && errs < 4) console.warn("skillfx r419", e419); }
     } catch (err) { errs++; if (w.console && errs < 4) console.warn("skillfx r418", err); }
     finally { G = oldG; S = oldS; ST = oldST; CTX = oldCtx; Object.assign(B, oldB); }
   }
   function r418ArtOn() { return r418On(); }
+  /* r419: painted Pyre Arc, Pull the Knot and The Slow Ring. Visual only. */
+  var R419_IMG = null, R419_OK = false;
+  var R419_KIND = { pyre_arc: "pyre", pull_the_knot: "knot", hush: "hush" };
+  var R419_RECT = { pyre: [8, 8, 496, 496], knot: [520, 8, 496, 496], hush: [1032, 8, 496, 496] };
+  var R419 = { fx: [], drawn: { pyre: 0, knot: 0, hush: 0 }, last: {}, lastCast: null };
+  (function () {
+    try {
+      if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
+      var im = new Image(); im.decoding = "async"; im.onload = function () { R419_OK = true; }; im.src = "assets/fx/r419-skills.webp"; R419_IMG = im;
+    } catch (e) {}
+  })();
+  function r419On() { return R419_OK && level() > 0; }
+  function r419Has(id) { return !!id && Object.prototype.hasOwnProperty.call(R419_KIND, id); }
+  function r419Hides(id) { return r419Has(id) && r419On(); }
+  function r419Sprite(ctx, kind, x, y, w0, h0) {
+    var r = R419_RECT[kind]; ctx.drawImage(R419_IMG, r[0], r[1], r[2], r[3], x, y, w0, h0);
+  }
+  function r419Cast(e, sk, rank, face, k) {
+    var pl = e.player; if (!pl) return;
+    var id = sk.id, kind = R419_KIND[id], pr = sk.params || {}, ef = e.effects || [], q = null;
+    var type = kind === "pyre" ? "arc" : "ring";
+    for (var i = ef.length - 1; i >= 0; i--) {
+      var c = ef[i];
+      if (!c || (k && k.r419Before && k.r419Before.indexOf(c) >= 0)) continue;
+      if (c.type === type && Math.abs(c.x - pl.x) < 0.05 && Math.abs(c.y - pl.y) < 0.05) { q = c; break; }
+    }
+    if (q) q.r419Fx = id;
+    var v = kind === "pyre" ? pr.range : pr.radius, rk = Math.max(1, +rank || 1);
+    var fallback = Array.isArray(v) ? v[0] + (v[1] || 0) * (rk - 1) : (+v || 1.7);
+    R419.fx = R419.fx.filter(function (f) { return f.id !== id && f.world === e.world; });
+    R419.fx.push({ id: id, kind: kind, world: e.world, t0: now,
+      dur: kind === "pyre" ? 0.46 : kind === "knot" ? 0.70 : 0.80,
+      x: q ? q.x : pl.x, y: q ? q.y : pl.y,
+      ang: q && typeof q.angle === "number" ? q.angle : face,
+      r: (q && +q.radius) || fallback,
+      arc: (q && +q.arc) || +pr.arc || 2.4 });
+    if (kind === "pyre") r419Fire(R419.fx[R419.fx.length - 1].arc);
+    R419.lastCast = { id: id, casts: stats.casts };
+  }
+  /* Bake the painted fire to the arc recorded by the cast; reuse it on later casts. */
+  var R419_FIRE = {"env":[0.967,0.9614,0.9549,0.959,0.9569,0.9549,0.9415,0.9261,0.9202,0.9154,0.9048,0.8878,0.8612,0.8324,0.7727,0.6442,0.4306,0.1837,0.0404],"aspect":0.890295358649789,"tip":0.5142405063291139}, R419_FIRE_CACHE = {}, R419_FIRE_KEYS = [];
+  function r419Fire(arc) {
+    arc = Math.max(0.2, Math.min(arc, Math.PI * 2));
+    var key = String(Math.round(arc * 1000));
+    if (R419_FIRE_CACHE[key]) return R419_FIRE_CACHE[key];
+    var half = arc / 2, N = 384;
+    var minX = half >= Math.PI ? -1 : Math.min(0, Math.cos(half));
+    var maxY = half >= Math.PI ? 1 : (half >= Math.PI / 2 ? 1 : Math.sin(half));
+    var W = N, H = Math.max(1, Math.round(N * (2 * maxY) / (1 - minX)));
+    if (H > 512) { W = Math.round(W * 512 / H); H = 512; }
+    var rc = R419_RECT.pyre, src = document.createElement("canvas");
+    src.width = rc[2]; src.height = rc[3];
+    var sc = src.getContext("2d", { willReadFrequently: true });
+    sc.drawImage(R419_IMG, rc[0], rc[1], rc[2], rc[3], 0, 0, rc[2], rc[3]);
+    var sd = sc.getImageData(0, 0, rc[2], rc[3]).data;
+    var out = document.createElement("canvas"); out.width = W; out.height = H;
+    var oc = out.getContext("2d"), od = oc.createImageData(W, H), d = od.data;
+    var m = R419_FIRE;
+    for (var yy = 0; yy < H; yy++) {
+      var Y = -maxY + (yy + 0.5) / H * 2 * maxY;
+      for (var xx = 0; xx < W; xx++) {
+        var X = minX + (xx + 0.5) / W * (1 - minX);
+        var rho = Math.sqrt(X * X + Y * Y); if (rho >= 1.015 || rho < 0.04) continue;
+        var th = Math.abs(Math.atan2(Y, X)); if (th > half) continue;
+        // Spread the whole painted fan across the actual arc, keeping its textured outer flames.
+        var q = th / half, ang = 0.86 * q;
+        var en = 0.97 - 0.40 * Math.pow(q, 2.2);
+        var sr = rho * en * 1.04;
+        var fx0 = sr * Math.cos(ang) * (rc[2] - 1);
+        var fy0 = (m.tip + (Y < 0 ? -1 : 1) * sr * Math.sin(ang) * m.aspect) * (rc[3] - 1);
+        var x0 = Math.floor(fx0), y0 = Math.floor(fy0);
+        if (x0 < 0 || y0 < 0 || x0 >= rc[2] - 1 || y0 >= rc[3] - 1) continue;
+        var tx = fx0 - x0, ty = fy0 - y0;
+        var i0 = (y0 * rc[2] + x0) * 4, i1 = i0 + 4, i2 = i0 + rc[2] * 4, i3 = i2 + 4;
+        var w0 = (1-tx)*(1-ty)*sd[i0+3], w1 = tx*(1-ty)*sd[i1+3];
+        var w2 = (1-tx)*ty*sd[i2+3], w3 = tx*ty*sd[i3+3], al = w0+w1+w2+w3;
+        if (al <= 0) continue;
+        var di = (yy * W + xx) * 4;
+        var edge = Math.min(1, (half-th)/0.06, (1.015-rho)/0.045, (rho-0.04)/0.12);
+        for (var ch=0; ch<3; ch++) d[di+ch]=(sd[i0+ch]*w0+sd[i1+ch]*w1+sd[i2+ch]*w2+sd[i3+ch]*w3)/al;
+        d[di+3]=al*Math.max(0,edge);
+      }
+    }
+    oc.putImageData(od, 0, 0);
+    var result = { canvas: out, minX: minX, maxY: maxY };
+    if (R419_FIRE_KEYS.length >= 3) delete R419_FIRE_CACHE[R419_FIRE_KEYS.shift()];
+    R419_FIRE_KEYS.push(key); R419_FIRE_CACHE[key] = result;
+    return result;
+  }
+  // Area effects lie beneath the characters so the hero and foes stay readable.
+  function r419Draw(ctx, layer) {
+    var e = ST; if (!e || !e.world || !G || !R419.fx.length) return;
+    var low = level() < 2;
+    for (var i = R419.fx.length - 1; i >= 0; i--) {
+      var f = R419.fx[i], age = Math.max(0, now - f.t0);
+      if (f.world !== e.world || age >= f.dur) { R419.fx.splice(i, 1); continue; }
+      if ((layer === "ground") === (f.kind === "pyre")) continue;
+      if (!r419On()) continue;
+      var u = age / f.dur, g0 = Math.min(1, age / 0.07), en = 1 - Math.pow(1 - g0, 3);
+      var fade = u < 0.60 ? 1 : Math.max(0, (1 - u) / 0.40);
+      var scale = 1, alpha = 0.92 * fade, rot = 0;
+      if (f.kind === "pyre") scale = 0.80 + 0.20 * en;
+      else if (f.kind === "knot") {
+        scale = u < 0.40 ? 1 : 1 - 0.42 * Math.pow((u - 0.40) / 0.60, 1.4);
+        rot = f.ang - u * 1.65;
+        alpha = 0.92 * fade;
+      } else {
+        scale = 0.62 + 0.38 * en;
+        rot = f.ang + u * 0.24;
+        alpha = 0.96 * fade;
+      }
+      var R = f.r * scale;
+      ctx.save();
+      try {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.filter = "none"; ctx.shadowBlur = 0; ctx.imageSmoothingEnabled = true;
+        var P = G(f.x, f.y);
+        ctx.translate(P.x, P.y - (f.kind === "pyre" ? S * 0.16 : 0));
+        ctx.transform(B.ex, B.ey, B.fx, B.fy, 0, 0);
+        ctx.globalAlpha = alpha;
+        if (f.kind === "pyre") {
+          ctx.rotate(f.ang);
+          var fire = r419Fire(f.arc);
+          if (!low) { ctx.shadowColor = "rgba(255,110,20,0.55)"; ctx.shadowBlur = Math.max(2, S * 0.10); }
+          ctx.drawImage(fire.canvas, fire.minX * R, -fire.maxY * R, (1 - fire.minX) * R, 2 * fire.maxY * R);
+          ctx.shadowBlur = 0;
+        } else {
+          ctx.rotate(rot);
+          if (!low) {
+            ctx.shadowColor = f.kind === "knot" ? "rgba(20,220,210,0.45)" : "rgba(235,120,255,0.55)";
+            ctx.shadowBlur = Math.max(2, S * 0.12);
+          }
+          r419Sprite(ctx, f.kind, -R, -R, 2 * R, 2 * R);
+          ctx.shadowBlur = 0;
+          if (!low) {
+            ctx.rotate(f.kind === "knot" ? 0.7 - u * 1.2 : -0.4 - u * 0.55);
+            var inner = f.kind === "knot" ? 0.55 : 0.58;
+            ctx.globalAlpha = alpha * (f.kind === "knot" ? 0.32 : 0.38) * (1 - u * 0.5);
+            r419Sprite(ctx, f.kind, -R * inner, -R * inner, 2 * R * inner, 2 * R * inner);
+          }
+        }
+        R419.drawn[f.kind]++;
+        R419.last[f.kind] = { id: f.id, cx: P.x, cy: P.y, x: f.x, y: f.y, r: f.r, scale: scale,
+          ang: f.ang, arc: f.arc, alpha: alpha, age: age, dur: f.dur, low: low, layer: layer };
+      } finally { ctx.restore(); }
+    }
+  }
+
+
 
   /* r415: painted Tide effects. Ice Lance: a black-ice spire bursts up under the target, then painted ice shards scatter outward.
      Tide Ring: a painted cold wave crest rolls forward from the hero. */
@@ -2541,7 +2692,7 @@
       stepParticles();
       for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); try { polishShape(ctx, f, "g"); } catch (ep) { polishStats.errors++; } }
       drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */ try { r414Ground(ctx); } catch (e4) { errs++; }
-      try { r418Ground(ctx); } catch (e418) { errs++; } try { r418Air(ctx, "cloud"); } catch (e418c) { errs++; }
+      try { r418Ground(ctx); } catch (e418) { errs++; } try { r419Draw(ctx, "ground"); } catch (e419g) { errs++; if (w.console && errs < 4) console.warn("skillfx r419", e419g); } try { r418Air(ctx, "cloud"); } catch (e418c) { errs++; }
       drawPools(ctx); drawFields(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx ground", e); try { ctx.restore(); } catch (_) {} }
     stats.lastFrameMs = performance.now() - t0;
@@ -2701,6 +2852,9 @@
     readyOk: function (id) { var d = skillDef(id), st = w.ASHBOUND && w.ASHBOUND.state; return !!(d && d.ready && st && st.player && condOk(st, id, d.ready)); },
     drawnBy: function (id) { return id ? BYID[id] || 0 : BYID; },
     stats: function () { return { drawn: stats.drawn, projDrawn: stats.projDrawn, live: FX.length, maxLive: maxLive, particles: liveParticles(), cap: PCAP, level: level(), casts: stats.casts, impacts: stats.impacts, spawned: stats.spawned, dropped: stats.dropped, poses: stats.poses, ready: stats.ready, auras: stats.auras, wind: stats.wind, errors: errs, ms: +stats.lastFrameMs.toFixed(3), art: AOK, artLayers: artStats.layers, artSprites: artStats.sprites, plateShards: stats.plateShards || 0, polish: { shapes: polishStats.shapes, projectiles: polishStats.projectiles || 0, flecks: polishStats.flecks, errors: polishStats.errors } }; }, /* r347 polish counters (read-only) */
+    r419Hides: r419Hides,
+    r419CastId: function (casts) { return R419.lastCast && R419.lastCast.casts === casts ? R419.lastCast.id : null; },
+    r419Stats: function () { return { loaded: R419_OK, on: r419On(), level: level(), live: R419.fx.length, drawn: Object.assign({}, R419.drawn), last: R419.last }; },
     gardenArtOn: function () { return gardenArtOn(); }, r418ArtOn: function () { return r418ArtOn(); }, r418Late: r418Late,
     r418CastId: function (casts) { return R418.lastCast && R418.lastCast.casts === casts ? R418.lastCast.id : null; },
     r418Stats: function () { return { loaded: R418_OK, on: r418On(), level: level(), live: R418.fx.length, drawn: R418.drawn, last: R418.last }; }, gardenStats: function () { return { ground: gardenStats.ground, snares: gardenStats.snares, motes: gardenStats.motes, loaded: GARDEN_OK, briar: GARDEN_BR_OK }; }, /* r348 */
@@ -2714,6 +2868,6 @@
     tithe: function () { return { rem: titheSt.rem, live: titheSt.live, frac: titheSt.frac, drawn: titheSt.drawn, frames: titheSt.frames, flashes: titheSt.flashes, breaks: titheSt.breaks, fades: titheSt.fades, endKind: titheSt.endKind, ending: (now - titheSt.endAt) < 1 }; },
     spawnBoltStrike: spawnBoltStrike, spawnLightningArc: spawnLightningArc, spawnEchoBurst: spawnEchoBurst, lastBolts: function () { return lastBoltStrikes.slice(); }, lastArcs: function () { return lastArcs.slice(); }, spawnTargetedFx: spawnTargetedFx, spawnField: spawnField, spawnCone: spawnCone, spawnPulse: spawnPulse, fields: function () { return fields.slice(); }, drawFields: drawFields, lastTargetedFx: function () { return lastTargetedFx.slice(); },
     artReady: function () { return AOK; }, artData: function () { return A; },
-    _clear: function () { FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
+    _clear: function () { R419.fx.length = 0; FX.length = 0; for (var i = 0; i < PCAP; i++) P[i].a = false; }
   };
 })(window);
