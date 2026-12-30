@@ -65,13 +65,14 @@
           "windup": 1.25,
           "cdP1": 4.8,
           "cdP2": 4.1,
-          "minRange": 1.6,
+          "minRange": 0,
           "maxRange": 8.5,
           "dmgMul": 1.35,
           "element": "fire",
           "dashDistance": 4.2,
           "shake": 0.22,
-          "name": "Dash-Cleave"
+          "name": "Dash-Cleave",
+          "minRangeAbout": "r420: was 1.6, so Dash-Cleave never fired while the hero stood in melee and Veyra waited on Wildfire Slam alone (gaps up to 14 s)."
         },
         "wildfireSlam": {
           "type": "circle",
@@ -489,5 +490,16 @@
         }
       }
     }
+  },
+  "encounter": {
+    "enabled": true,
+    "about": "r420 N-ActBossesClunkyWeak (Scott Dec 29 t2427u): act bosses felt clunky. stagger = seconds the other attacks are held after one fires (was 1.35). cdMul scales every attack cooldown. phaseOpen = seconds after a phase change before the new phase's signature attack starts. followUp = after an attack lands, the next ready attack comes this soon (tighter chains). strafe = between attacks, while in reach of the hero, the boss circles the hero at this fraction of its move speed instead of standing still. volleyRework replaces Sallow's Gilded Volley and Mael's Orb Volley (fans of small balls) with telegraphed ground patterns. enabled:false = previous behaviour.",
+    "stagger": 0.7,
+    "cdMul": 0.85,
+    "phaseOpen": 0.45,
+    "followUp": 1.1,
+    "strafe": 0.62,
+    "strafeRange": 3.4,
+    "volleyRework": true
   }
 }

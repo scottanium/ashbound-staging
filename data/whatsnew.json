@@ -6,6 +6,18 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94p": {
+   "title": "What's new in v94p",
+   "intro": "Batch: three new painted skill effects and livelier act boss fights.",
+   "changes": [
+    "Cinder Warden's Pyre Arc, Reed Caller's Pull the Knot and Bell Chanter's The Slow Ring have new painted effects.",
+    "Act bosses now attack more often and keep moving between attacks, and each new phase opens with a signature attack.",
+    "Veyra can now use Dash-Cleave even when you are right next to her.",
+    "Sallow's Gilded Chime March sends five strikes down a line toward you, and Mael's Crown of Cinders rings you in fire with one gap to escape through before bursting at the center. These replace their old volleys of small projectiles.",
+    "Mael hits less hard on Normal difficulty.",
+    "Fixed heavy lag and freezes when Bell Chanter lightning chains through big packs."
+   ]
+  },
   "v94o": {
    "title": "What's new in v94o",
    "intro": "Batch: bows paused until the bow class exists, and two reworked Reed Caller Tide skills.",
