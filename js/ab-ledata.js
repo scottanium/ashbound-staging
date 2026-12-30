@@ -144,6 +144,7 @@
     if (it.charm && root.ABCharms && ABCharms.fixLegacy) ABCharms.fixLegacy(it); // v87g: old charms read T5 / T2 by size; relabel honestly
     (it.affixes || []).forEach(function (a) { if (a && !a.tier) { var t = tierOf(a); if (t) a.tier = t; } });
     if (root.ABAffixMerge && ABAffixMerge.fixItem) ABAffixMerge.fixItem(it); // v92h: Kindled / Rimed / Stormy / Noxious -> Prismatic (before the budget pass so tiers and hones see the new id)
+    if (root.ABForge && ABForge.rescaleHoneSteps) ABForge.rescaleHoneSteps(it); // r413: pre-r413 hone steps rescaled once by stat (honeStepV)
     if (root.ABBudget && ABBudget.fixItem) ABBudget.fixItem(it); // v84w: tiers and hones re-capped to the item level (originals kept in affix.overBudget)
     return it;
   }

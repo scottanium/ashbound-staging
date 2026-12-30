@@ -116,7 +116,7 @@
         const nxt = cands[0];
         visited.add(nxt.uid);
         const amt = H().light(e, pr.light, rank) * jPct;
-        X.hit(e, nxt, "light", amt, "arc", { canCrit: true });
+        X.hit(e, nxt, "light", amt, "arc", { canCrit: true, _offScale: jPct });
         if (root.ABSkillFx && root.ABSkillFx.spawnLightningArc) {
           root.ABSkillFx.spawnLightningArc(e, d2.id, px, py, nxt.x, nxt.y, { width: 0.95, dur: 0.26, impact: true });
         }
@@ -143,7 +143,7 @@
     T.counterpointCasts = (T.counterpointCasts || 0) + 1;
     // Heavy initial strike (applies sigApply: 2 Ringing stacks via curSkill = counterpoint)
     const strikeAmt = H().light(e, pr.light, rank) * strikePct;
-    X.hit(e, tgt, "light", strikeAmt, "counterpoint", { canCrit: true });
+    X.hit(e, tgt, "light", strikeAmt, "counterpoint", { canCrit: true, _offScale: strikePct });
     if (root.ABSkillFx && root.ABSkillFx.spawnLightningArc) {
       root.ABSkillFx.spawnLightningArc(e, d2.id, p.x, p.y, tgt.x, tgt.y, { width: 1.35, dur: 0.30, impact: true, echoCharge: delay, echoR: echoRad });
     }
@@ -424,7 +424,7 @@
     for (let i = 0; i < hitList.length; i++) {
       const m = hitList[i];
       const base = H().light(e, pr.light, rank) * focusMul;
-      X.hit(e, m, "light", base, "spent_breath", { canCrit: true });
+      X.hit(e, m, "light", base, "spent_breath", { canCrit: true, _offScale: focusMul });
     }
     if (root.ABSkillFx && root.ABSkillFx.spawnTargetedFx) {
       root.ABSkillFx.spawnTargetedFx(e, d2.id, tgt.x, tgt.y, rad);
@@ -471,7 +471,7 @@
     onHit(ev, e) {
       const m = ev.target; if (!m) return;
       if (m._abSilT > 0 && ev.tag !== "silence") { m._abStored = (m._abStored || 0) + (ev.amount || 0) * (P("grand_silence").storePct || 40) / 100; }
-      if (ev.tag === "arc" || ev.tag === "silence" || ev.element !== "holy") return;
+      if (ev.tag === "arc" || ev.tag === "silence" || !(ev.element === "holy" || (ev.convElems && ev.convElems.holy))) return;
       let n = 0, pct = 0;
       if (X.rankOf(e, "sympathy") > 0) { n = P("sympathy").arcs || 1; pct = P("sympathy").pct || 40; }
       if (X.hasBuff(e.player, "carillon")) { n += P("carillon").arcs || 2; pct = Math.max(pct, P("carillon").arcPct || 50); }

@@ -220,6 +220,7 @@
       try { ABForge.famApplyRank(it, "mythical", null, rng, { drop: true, rewardFill: true }); it.rewardMythical = true; } catch (x) {}
     }
     if (!it) return null;
+    if (regular && root.ABElemConv && ABElemConv.rollReward) ABElemConv.rollReward(it, p.classId, rng);
     if (root.ABLootPick && root.ABLootPick.on() && root.ABLootPick.noteFound) root.ABLootPick.noteFound(pick, p);
     it.forClass = p.classId || null;
     it.maelGuaranteed = true;

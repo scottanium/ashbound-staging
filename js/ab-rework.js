@@ -469,6 +469,10 @@
 
     /* Vigil Hood: defer pct% of incoming damage into Vigil Pool */
     var wVigil = findMech(list, "rw_vigil_stagger");
+    c3Graft(ev);
+    try { c4MarshGuard(ev); } catch (eC4) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(eC4 && eC4.stack || eC4); }
+    var c3g = m.c3 && m.c3.graftEvent === ev ? m.c3.graftAbsorbed : 0;
+    amt = Math.max(0, amt - c3g);
     var graceH = false;
     try { graceH = !!(root.ABGrace && ABGrace.blockDamage && ABGrace.blockDamage()); } catch (eG) {}
     if (wVigil && amt > 0 && !graceH && p.hp > 0 && s.mode !== "dead") {
@@ -790,6 +794,7 @@
     }
   }
   function onFocusSpent(s, spent) {
+    try { c4Spent(s, spent); } catch (eC4) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(eC4 && eC4.stack || eC4); }
     if (!s || !s.player || !(spent > 0)) return;
     var p = s.player, m = mem(p), h = H(); if (!h) return;
     var list = allWorn(p), w = findMech(list, "rw_garnet_heat");
@@ -910,6 +915,7 @@
     if (inTown || (m._rwWorldB2 !== undefined && m._rwWorldB2 !== wid)) { m.maws = []; m.b2later = []; m.tempoBeats = 0; }
     m._rwWorldB2 = wid;
     if (!(p.hp > 0) || s.mode === "dead") {
+      m.c3 = null;
       m.vigilPool = 0; m.stitches = []; m.sennUntil = 0; m.sennStacks = 0;
       m.garnetStacks = 0; m.garnetSpent = 0; m.crouchAmbushUntil = 0;
       m.crouchStride = 0; m.crouchWasMoving = false; m.jawBloodSnapUntil = 0;
@@ -970,6 +976,8 @@
       }
     }
 
+    try { c3Tick(s, dt); } catch (eC3) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(eC3 && eC3.stack || eC3); }
+    try { c4Tick(s, dt); } catch (eC4) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(eC4 && eC4.stack || eC4); }
     if (!list.length) {
       clearSenn(s);
       return;
@@ -1285,6 +1293,8 @@
   }
 
   function batch2Event(kind, ev, s, list) {
+    c3Event(kind, ev, s, list);
+    try { c4Event(kind, ev, s, list); } catch (eC4) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(eC4 && eC4.stack || eC4); }
     var t = ev && ev.target;
     if (kind === "hurt") { searHurt(s, ev, list); veinHurt(s, ev, list); return; }
     if (!t) return;
@@ -1315,6 +1325,407 @@
   }
   /* ===================== end r376b Batch 2 ===================== */
 
+  /* ======================= r376c Batch 2 remainder ======================= */
+  var C3_MECHS = { rw_cinder_channel: 1, rw_hush_frost: 1, rw_sap_amber: 1, rw_graft_roots: 1, rw_keeper_lantern: 1 };
+  function c3Active(list) {
+    if (list.__c3 === undefined) {
+      var yes = false;
+      for (var i = 0; i < list.length; i++) if (list[i].n && C3_MECHS[list[i].n.mech]) { yes = true; break; }
+      list.__c3 = yes;
+    }
+    return list.__c3;
+  }
+  function c3(s) {
+    var m = mem(s.player);
+    if (!m.c3 || m.c3.world !== s.world) m.c3 = { world: s.world, amber: 0, amberEnd: 0, roots: 0, rootsEnd: 0 };
+    return m.c3;
+  }
+  function c3Alive(t) { return !!(t && !t.dead && t.hp > 0 && !t.friendly && !t.npc); }
+  function c3EnemyHurt(s, ev) {
+    var src = ev && ev.source;
+    if (!src || typeof src !== "object" || src === s.player || src.friendly || src.minionId) return false;
+    var grace = false;
+    try { grace = !!(root.ABGrace && ABGrace.blockDamage && ABGrace.blockDamage()); } catch (e) {}
+    return !grace;
+  }
+  function c3Visual(s, x, y, color, radius) {
+    var c = c3(s), tm = now(s);
+    /* Visual coalescing only; damage is never limited. */
+    if (c.visualAt != null && tm - c.visualAt < 0.12 && tm >= c.visualAt) return;
+    c.visualAt = tm;
+    H().flash(s, x, y, color, radius);
+  }
+  function c3NearestList(s, t, radius) {
+    var out = [];
+    if (c3Alive(t)) out.push(t);
+    var ms = (s.world && s.world.monsters) || [];
+    for (var i = 0; i < ms.length; i++) {
+      var q = ms[i];
+      if (q !== t && c3Alive(q) && dist2(q, t) <= radius + (q.radius || 0.3)) out.push(q);
+    }
+    return out;
+  }
+
+  function c3Graft(ev) {
+    var s = ev.state, p = s.player, list = allWorn(p);
+    if (!c3Active(list) || !c3EnemyHurt(s, ev)) return;
+    var w = findMech(list, "rw_graft_roots"); if (!w) return;
+    var h = H(), c = c3(s), amt = ev.amount || 0;
+    c.graftAbsorbed = 0; c.graftEvent = ev;
+    if (!(amt > 0) || !(p.mana > 0)) return;
+    var life = h.maxLife(s), mana = h.maxMana(s);
+    var want = amt * Math.min(90, w.n.lessPct || 0) / 100;
+    var costRate = w.n.focusPerLife > 0 ? (w.n.focusPerLife * mana / Math.max(1, life)) : 0;
+    /* Only Focus above the floor can be spent, so skills keep a reserve. */
+    var spendable = Math.max(0, p.mana - mana * (w.n.floorPct || 0) / 100);
+    var absorbed = costRate > 0 ? Math.min(want, spendable / costRate) : want;
+    if (!(absorbed > 0)) return;
+    p.mana = Math.max(0, p.mana - absorbed * costRate);
+    p.hp = Math.min(life, p.hp + absorbed);
+    /* Twin Roots twist: the absorbed damage is also stored and returns as life over dur seconds. */
+    c.roots = Math.min(life * 0.3, (c.roots || 0) + absorbed);
+    c.rootsEnd = now(s) + (w.n.dur || 2);
+    c.graftAbsorbed = absorbed;
+    c3Visual(s, p.x, p.y, w.d.flash || "#8ee65a", 1.2);
+  }
+
+  function c3Hurt(s, ev, list) {
+    if (!c3EnemyHurt(s, ev) || !(ev.amount > 0)) return;
+    var p = s.player, h = H(), c = c3(s), tm = now(s);
+    var sap = findMech(list, "rw_sap_amber");
+    if (sap && p.hp > 0) {
+      var limit = h.maxLife(s) * (sap.n.maxPct || 0) / 100;
+      c.amber = Math.max(c.amber, Math.min(limit, c.amber + ev.amount * (sap.n.pct || 0) / 100));
+      c.amberEnd = tm + (sap.n.dur || 3);
+    }
+    var cap = findMech(list, "rw_graft_roots_cap");
+    if (cap && findMech(list, "rw_graft_roots") && c.graftEvent === ev && c.graftAbsorbed > 0) {
+      var absorbed = c.graftAbsorbed;
+      c.graftAbsorbed = 0; c.graftEvent = null;
+      var share = absorbed / h.maxLife(s) * 100;
+      var pct = Math.min(cap.n.capPct * (cap.n._mul || 1), share * cap.n.pct);
+      if (c3Alive(ev.source)) exact(s, ev.source, "poison", refHit(s) * pct / 100, cap.d.name);
+      if (h.logCapFire) h.logCapFire(cap, "cap");
+    }
+  }
+
+  function c3Hit(s, ev, list) {
+    var t = ev.target, p = s.player, h = H();
+    if (!t || t === p || t.friendly) return;
+    if (ev.minion) { c3ServantHit(s, ev, list); return; }
+    if (ev.source !== "player" || !(ev.amount > 0) || ev._dot) return;
+    if (PROC[ev.kind] || ev.kind === "thorns") return;
+
+    var ch = findMech(list, "rw_cinder_channel");
+    if (ch) {
+      var cc = findMech(list, "rw_cinder_channel_cap");
+      var dx = t.x - p.x, dy = t.y - p.y, len = Math.hypot(dx, dy);
+      if (len > 0.001) { dx /= len; dy /= len; }
+      else { dx = Math.cos(p.facing || 0); dy = Math.sin(p.facing || 0); }
+      var end = len + (ch.n.reach || 3), ms = (s.world && s.world.monsters) || [], line = [];
+      for (var i = 0; i < ms.length; i++) {
+        var q = ms[i]; if (q === t || !c3Alive(q)) continue;
+        var qx = q.x - p.x, qy = q.y - p.y, along = qx * dx + qy * dy;
+        if (along < 0 || along > end + (q.radius || 0.3)) continue;
+        var off = Math.abs(qx * dy - qy * dx);
+        if (off <= (ch.n.width || 0.7) + (q.radius || 0.3)) line.push({ q: q, along: along });
+      }
+      line.sort(function (a, b) { return a.along - b.along; });
+      var count = (ch.n.targets || 2) + (cc ? (cc.n.extra || 0) : 0);
+      var dmg = ev.amount * ch.n.pct / 100;
+      if (c3Alive(t)) {
+        exact(s, t, "light", dmg, ch.d.name);
+        }
+      for (var j = 0; j < line.length && j < count; j++) exact(s, line[j].q, "light", dmg * (ch.n.splashPct || 100) / 100, ch.d.name);
+      if (cc) { h.shave(p, cc.n.cdCut || 0); if (h.logCapFire) h.logCapFire(cc, "cap"); }
+      c3Visual(s, t.x, t.y, ch.d.flash || "#ffe45c", 1.3);
+    }
+
+    var hu = findMech(list, "rw_hush_frost");
+    if (hu) {
+      if (c3Alive(t)) h.chill(t, hu.n.chill || 2);
+      var hc = findMech(list, "rw_hush_frost_cap");
+      var nearH = c3NearestList(s, t, hu.n.radius || 3), low = null;
+      for (var hi = 0; hi < nearH.length; hi++) if (!low || nearH[hi].hp < low.hp) low = nearH[hi];
+      if (low) {
+        exact(s, low, "cold", ev.amount * hu.n.pct / 100, hu.d.name);
+        h.chill(c3Alive(low) ? low : null, hu.n.chill || 2);
+        c3Visual(s, low.x, low.y, hu.d.flash || "#76d4ff", 1.3);
+      }
+      if (hc) {
+        var hs = c3NearestList(s, t, hc.n.radius || 3), high = null;
+        for (var hj = 0; hj < hs.length; hj++) if (hs[hj] !== low && (!high || hs[hj].hp > high.hp)) high = hs[hj];
+        if (!high && c3Alive(low)) high = low;
+        if (high) exact(s, high, "cold", ev.amount * hc.n.pct / 100, hc.d.name);
+        if (h.logCapFire) h.logCapFire(hc, "cap");
+      }
+    }
+
+    var sc = findMech(list, "rw_sap_amber_cap");
+    if (sc && findMech(list, "rw_sap_amber") && c3(s).amber > 0 && c3Alive(t)) {
+      exact(s, t, "poison", ev.amount * sc.n.pct / 100, sc.d.name);
+      if (h.logCapFire) h.logCapFire(sc, "cap");
+    }
+
+    var ke = findMech(list, "rw_keeper_lantern");
+    if (ke && !ev.minion && c3Alive(t) && !c3HasServant(s)) {
+      h.heal(s, ev.amount * (ke.n.healPct || 0) / 100);
+    }
+  }
+  function c3HasServant(s) {
+    var fr = (s.world && s.world.friends) || [];
+    for (var f = 0; f < fr.length; f++) if (fr[f] && !fr[f].dead && !fr[f].hireling && fr[f].minionId) return true;
+    return false;
+  }
+  function c3ServantHit(s, ev, list) {
+    if (!ev.minion || !(ev.amount > 0) || ev._dot) return;
+    var t = ev.target, p = s.player;
+    if (!t || t === p || t.friendly || !(p.hp > 0)) return;
+    var ke = findMech(list, "rw_keeper_lantern"); if (!ke) return;
+    var kc = findMech(list, "rw_keeper_lantern_cap");
+    var pct = (ke.n.pct || 0) + (kc ? (kc.n.pct || 0) : 0);
+    H().heal(s, ev.amount * pct / 100);
+  }
+
+  function c3Event(kind, ev, s, list) {
+    if (!ev || !c3Active(list)) return;
+    if (kind === "hurt") c3Hurt(s, ev, list);
+    else if (kind === "hit") c3Hit(s, ev, list);
+    else if (kind === "kill") {
+      var sap = findMech(list, "rw_sap_amber"), t = ev.target, p = s.player;
+      if (sap && sap.n.healPct > 0 && t && t !== p && !t.friendly && p.hp > 0) {
+        var c = c3(s), life = H().maxLife(s);
+        c.amber = Math.max(c.amber, Math.min(life * sap.n.maxPct / 100, c.amber + life * sap.n.healPct / 100));
+        c.amberEnd = now(s) + (sap.n.dur || 2);
+      }
+      var kl = findMech(list, "rw_keeper_lantern_cap");
+      if (kl && findMech(list, "rw_keeper_lantern") && ev.minion && t && t !== p && !t.friendly && p.hp > 0) {
+        H().heal(s, H().maxLife(s) * (kl.n.healPct || 0) / 100);
+      }
+    }
+  }
+  function c3Tick(s, dt) {
+    var p = s.player, m = mem(p);
+    if (!m.c3) {
+      /* Most heroes wear none of these items; only initialize state on demand. */
+      return;
+    }
+    var c = m.c3, list = allWorn(p), h = H();
+    if (c.world !== s.world || !(p.hp > 0) || s.mode === "dead" ||
+        (s.world && s.world.kind === "town" && s.world.id !== "test_grounds") || !c3Active(list)) {
+      m.c3 = null; return;
+    }
+    if (c.roots > 0 && dt > 0 && p.hp > 0) {
+      if (!findMech(list, "rw_graft_roots")) c.roots = 0;
+      else {
+        var rl = c.rootsEnd - (now(s) - dt);
+        var ra = rl <= dt ? c.roots : c.roots * Math.min(1, dt / rl);
+        ra = Math.min(c.roots, Math.max(0, ra));
+        c.roots -= ra; if (c.roots < 0.001) c.roots = 0;
+        if (ra > 0) h.heal(s, ra);
+      }
+    }
+    if (!findMech(list, "rw_sap_amber")) { c.amber = 0; return; }
+    if (!(c.amber > 0) || !(dt > 0)) return;
+    var tm = now(s), left = c.amberEnd - (tm - dt);
+    var amount = left <= dt ? c.amber : c.amber * Math.min(1, dt / left);
+    amount = Math.min(c.amber, Math.max(0, amount));
+    c.amber -= amount;
+    if (c.amber < 0.001) c.amber = 0;
+    if (amount > 0) h.heal(s, amount);
+  }
+  /* ===================== end r376c ===================== */
+
+
+  /* ======================= r376d Batch 2 end + Batch 3 start ======================= */
+  var C4_MECHS = { rw_wayfarer_road: 1, rw_marsh_lantern: 1, rw_bronze_clapper: 1, rw_bell_answer: 1, rw_hearth_stone: 1 };
+  function c4Active(list) {
+    if (list.__c4 === undefined) {
+      var yes = false;
+      for (var i = 0; i < list.length; i++) if (list[i].n && C4_MECHS[list[i].n.mech]) { yes = true; break; }
+      list.__c4 = yes;
+    }
+    return list.__c4;
+  }
+  function c4(s) {
+    var m = mem(s.player);
+    if (!m.c4 || m.c4.world !== s.world) m.c4 = { world: s.world, road: 0, roadBuff: null, lantern: 0, lanternFlow: 0, lanternEnd: 0, charge: 0, chargeRef: 0, hearths: [] };
+    return m.c4;
+  }
+  function c4Direct(s, ev) {
+    var t = ev.target;
+    return !!(t && t !== s.player && !t.friendly && !ev.minion && ev.source === "player" && ev.amount > 0 && !ev._dot && !PROC[ev.kind] && ev.kind !== "thorns");
+  }
+  function c4Skill(ev) { return !!(ev && (ev.skill || ev.kind === "spell")); }
+
+  /* Wayfarer's Loop: Open Road. Distance walked builds the road; standing still lets it fade. */
+  function c4RoadTick(s, list, dt) {
+    var p = s.player, c = c4(s), h = H(), w = findMech(list, "rw_wayfarer_road");
+    if (!w) { if (c.roadBuff) { removeBuff(s, "dx-b-wayfarer"); c.roadBuff = null; } c.road = 0; c.roadX = null; return; }
+    var x = p.x || 0, y = p.y || 0, maxTiles = w.n.maxTiles || 8;
+    var capRoad = findMech(list, "rw_wayfarer_road_cap");
+    if (c.roadX != null) {
+      var d = Math.hypot(x - c.roadX, y - c.roadY);
+      if (d >= 4) d = 0;
+      if (p.moving && d > 0.005) {
+        c.road = Math.min(maxTiles, c.road + d * (capRoad ? (capRoad.n.buildMul || 2) : 1));
+        c.roadStill = 0;
+      } else if (!p.moving && dt > 0) {
+        var hold = capRoad ? (capRoad.n.holdSec || 2) : (w.n.holdSec || 1);
+        var fade = capRoad ? (capRoad.n.fadeSec || 4) : (w.n.fadeSec || 3);
+        var before = c.roadStill || 0;
+        c.roadStill = before + dt;
+        var fadeDt = Math.max(0, c.roadStill - Math.max(before, hold));
+        if (fadeDt > 0) c.road = Math.max(0, c.road - maxTiles * fadeDt / fade);
+      }
+    }
+    c.roadX = x; c.roadY = y;
+    var frac = c.road / (w.n.maxTiles || 8);
+    var mv = Math.round(frac * (w.n.move || 0) * 2) / 2;
+    if (mv >= 0.5) {
+      var key = mv;
+      var b = (p.buffs || []).find(function (q) { return q && q.id === "dx-b-wayfarer"; });
+      if (!b || c.roadBuff !== key) {
+        var f = mv / Math.max(0.01, w.n.move || 1);
+        h.buff(s, "dx-b-wayfarer", w.d.name || "Open Road", 9999, { frw: mv, ias: Math.round((w.n.ias || 0) * f * 10) / 10, fcr: Math.round((w.n.fcr || 0) * f * 10) / 10 });
+        c.roadBuff = key;
+      } else b.remaining = 9999;
+    } else if (c.roadBuff) { removeBuff(s, "dx-b-wayfarer"); c.roadBuff = null; }
+  }
+
+  /* Marsh Lantern Ring: Lantern Reserve. */
+  function c4Spent(s, spent) {
+    if (!s || !s.player || !(spent > 0)) return;
+    var p = s.player, list = allWorn(p); if (!c4Active(list)) return;
+    var h = H(), mana = h.maxMana(s); if (!(mana > 0)) return;
+    var c = c4(s);
+    var ml = findMech(list, "rw_marsh_lantern");
+    if (ml) {
+      var before = ((p.mana || 0) + spent) / mana * 100;
+      if (before > (ml.n.above || 70)) {
+        c.lantern = Math.min(mana * (ml.n.maxPct || 25) / 100, c.lantern + spent * (ml.n.pct || 30) / 100);
+        if (c.lanternFlow > 0) c.lanternFlow = c.lantern;
+      }
+      if ((p.mana || 0) / mana * 100 <= (ml.n.below || 40) && c.lantern > 0 && !(c.lanternFlow > 0)) {
+        c.lanternFlow = c.lantern; c.lanternEnd = now(s) + (ml.n.dur || 2);
+        c3Visual(s, p.x, p.y, ml.d.flash || "#9fe8c8", 1.4);
+      }
+    }
+    var bh = findMech(list, "rw_bronze_clapper");
+    if (bh && (p.mana || 0) / mana * 100 < (bh.n.below || 40)) {
+      var back = spent * (bh.n.pct || 30) / 100;
+      var got = h.mana(s, back);
+      var cap = findMech(list, "rw_bronze_clapper_cap");
+      if (cap && back > 0 && p.hp > 0) {
+        h.heal(s, h.maxLife(s) * (back / mana) * (cap.n.pct || 100) / 100);
+        if (h.logCapFire) h.logCapFire(cap, "cap");
+      }
+      if (got > 0) c3Visual(s, p.x, p.y, bh.d.flash || "#e8cfa0", 1.1);
+    }
+  }
+
+  function c4Event(kind, ev, s, list) {
+    if (!ev || !c4Active(list)) return;
+    var p = s.player, h = H(), c = c4(s), t = ev.target;
+    if (kind === "hit") {
+      if (!c4Direct(s, ev)) return;
+      var mlan = findMech(list, "rw_marsh_lantern");
+      if (mlan && mlan.n.pct2 > 0) {
+        var maxM = h.maxMana(s);
+        if (maxM > 0 && (p.mana || 0) / maxM * 100 > (mlan.n.above || 70)) {
+          c.lantern = Math.min(maxM * (mlan.n.maxPct || 35) / 100, c.lantern + maxM * mlan.n.pct2 / 100);
+          if (c.lanternFlow > 0) c.lanternFlow = c.lantern;
+        }
+      }
+      var bell = findMech(list, "rw_bell_answer");
+      if (bell) {
+        var skillHit = c4Skill(ev);
+        if (skillHit) {
+          if (c.charge > 0) {
+            var bc = findMech(list, "rw_bell_answer_cap");
+            var total = c.charge * (1 + (bc ? (bc.n.pct || 0) : 0) / 100);
+            c.charge = 0;
+            var foes = c3NearestList(s, t, bell.n.radius || 2.6);
+            var mainFoe = foes.length ? foes[0] : null;
+            for (var i = 0; i < foes.length; i++) exact(s, foes[i], "light", foes[i] === mainFoe ? total : total * (bell.n.splash != null ? bell.n.splash : 50) / 100, bell.d.name);
+            if (bc) { h.mana(s, h.maxMana(s) * (bc.n.manaPct || 0) / 100); if (h.logCapFire) h.logCapFire(bc, "cap"); }
+            c3Visual(s, t.x, t.y, bell.d.flash || "#ffe268", bell.n.radius || 2.6);
+          }
+        }
+        if (!skillHit || bell.n.skillCharge) {
+          var cap = (c.chargeRef || ev.amount) * (bell.n.maxHitPct || 60) / 100;
+          c.chargeRef = Math.max(c.chargeRef || 0, ev.amount);
+          c.charge = Math.min(Math.max(cap, c.charge), c.charge + ev.amount * (bell.n.pct || 14) / 100);
+        }
+      }
+    } else if (kind === "kill") {
+      if (!t || t === p || t.friendly) return;
+      var wf = findMech(list, "rw_wayfarer_road");
+      if (wf && p.hp > 0 && c.road > 0 && (p.buffs || []).some(function (b) { return b && b.id === "dx-b-wayfarer" && b.remaining > 0; })) {
+        h.heal(s, h.maxLife(s) * (wf.n.healPct || 0) / 100);
+      }
+      var hs = findMech(list, "rw_hearth_stone");
+      if (hs) {
+        c.hearths.push({ x: t.x, y: t.y, end: now(s) + (hs.n.dur || 6) });
+        if (c.hearths.length > 6) c.hearths.shift();
+        h.flash(s, t.x, t.y, hs.d.flash || "#8edfff", hs.n.radius || 2.4);
+      }
+    }
+  }
+
+  function c4Tick(s, dt) {
+    var p = s.player, m = mem(p);
+    var list = allWorn(p);
+    if (!m.c4 && !c4Active(list)) return;
+    var c = c4(s), h = H();
+    if (c.world !== s.world || !(p.hp > 0) || s.mode === "dead" ||
+        (s.world && s.world.kind === "town" && s.world.id !== "test_grounds") || !c4Active(list)) {
+      if (c.roadBuff) removeBuff(s, "dx-b-wayfarer");
+      m.c4 = null; return;
+    }
+    c4RoadTick(s, list, dt);
+    var ml = findMech(list, "rw_marsh_lantern");
+    if (!ml) { c.lantern = 0; c.lanternFlow = 0; }
+    else if (c.lanternFlow > 0 && dt > 0) {
+      var left = c.lanternEnd - (now(s) - dt);
+      var amt = left <= dt ? c.lanternFlow : c.lanternFlow * Math.min(1, dt / left);
+      amt = Math.min(c.lanternFlow, Math.max(0, amt));
+      c.lanternFlow -= amt; c.lantern -= amt;
+      if (c.lanternFlow < 0.001) { c.lanternFlow = 0; c.lantern = Math.max(0, c.lantern); }
+      if (amt > 0) h.mana(s, amt);
+    }
+    var hs = findMech(list, "rw_hearth_stone");
+    if (!hs) { c.hearths = []; return; }
+    if (!c.hearths.length || !(dt > 0)) return;
+    var tm = now(s), hc = findMech(list, "rw_hearth_stone_cap");
+    c.hearths = c.hearths.filter(function (q) { return q.end > tm; });
+    var rad = (hs.n.radius || 2.4) + (hc ? (hc.n.radiusAdd || 0) : 0), inside = false;
+    for (var i = 0; i < c.hearths.length; i++) if (Math.hypot(p.x - c.hearths[i].x, p.y - c.hearths[i].y) <= rad) { inside = true; break; }
+    if (!inside) return;
+    var mul = 1 + (hc ? (hc.n.pct || 0) : 0) / 100;
+    h.heal(s, h.maxLife(s) * (hs.n.healPct || 0) / 100 * dt * mul);
+    h.mana(s, h.maxMana(s) * (hs.n.manaPct || 0) / 100 * dt * mul);
+    if (hc && hc.n.chill) {
+      var ms = (s.world && s.world.monsters) || [];
+      for (var j = 0; j < ms.length; j++) {
+        var q = ms[j]; if (!c3Alive(q)) continue;
+        for (var k = 0; k < c.hearths.length; k++) if (Math.hypot(q.x - c.hearths[k].x, q.y - c.hearths[k].y) <= rad + (q.radius || 0.3)) { h.chill(q, hc.n.chill); break; }
+      }
+    }
+  }
+  function c4MarshGuard(ev) {
+    var s = ev && ev.state; if (!s || !s.player || !(ev.amount > 0)) return;
+    var p = s.player, m = mem(p); if (!m.c4) return;
+    var list = allWorn(p), cap = findMech(list, "rw_marsh_lantern_cap");
+    var src = ev.source && typeof ev.source === "object" ? ev.source : ev.sourceRef;
+    var enemy = !!(src && typeof src === "object" && src !== p && !src.friendly && !src.minionId);
+    if (!cap || !findMech(list, "rw_marsh_lantern") || !(m.c4.lantern > 0) || !enemy) return;
+    var h = H();
+    p.hp = Math.min(h.maxLife(s), p.hp + ev.amount * Math.min(60, cap.n.pct || 0) / 100);
+    if (h.logCapFire) h.logCapFire(cap, "cap");
+  }
+  /* ===================== end r376d ===================== */
+
   /* ---------- 8. fillText token extension ---------- */
   function fillTokens(o, n, s) {
     var h = H(); if (!h) return;
@@ -1325,8 +1736,25 @@
     if (n.openPct != null) o.openAmt = Math.round(refHit(s) * n.openPct / 100);
     if (n.capHits != null) o.maxAmt = Math.round(refHit(s) * n.capHits);
     if (n.maxHitPct != null) o.maxDamage = Math.round(refHit(s) * n.maxHitPct / 100);
+    if (n.maxPct != null && n.mech === "rw_marsh_lantern") o.maxManaAmt = Math.round(h.maxMana(s) * n.maxPct / 100);
+    if (n.mech === "rw_bronze_clapper_cap") {
+      o.manaAmt = r1c(h.maxMana(s) * 0.1);
+      o.bronzeLifePct = r1c((n.pct || 0) * 0.1);
+      o.healAmt = r1c(h.maxLife(s) * 0.1 * (n.pct || 0) / 100);
+    }
+    if (n.mech === "rw_marsh_lantern") o.hitManaAmt = r1c(h.maxMana(s) * (n.pct2 || 0) / 100);
+    if (n.mech === "rw_bell_answer") o.nearDamage = Math.round(refHit(s) * (n.pct || 0) / 100 * (n.splash || 50) / 100);
+    if (n.mech === "rw_graft_roots") {
+      o.graftLife = r1c(h.maxLife(s) / 100);
+      o.graftFocus = r1c(h.maxMana(s) * n.focusPerLife / 100);
+    }
+    if (n.mech === "rw_graft_roots_cap") {
+      o.graftCapPct = r1c(n.capPct * (n._mul || 1));
+      o.graftMax = Math.round(refHit(s) * n.capPct * (n._mul || 1) / 100);
+    }
   }
 
+  function r1c(v) { return Math.round(v * 10) / 10; }
   /* ---------- 9. Flask wrapper ---------- */
   var flaskDone = false, drinkDepth = 0;
   function wrapFlasks() {

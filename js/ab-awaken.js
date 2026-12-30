@@ -72,7 +72,7 @@
     if (!on() || !mainSlot(item)) return 0;
     if (item.awaken && item.awaken.asleep) return 0;
     var m = (C().maxStageByRarity || {})[tierOf(item)] || 0;
-    if (item.runeword && !(item.elderWord || (root.ABRunes && ABRunes.isElder(item.runeword)))) m = Math.min(m, C().runewordMaxStage != null ? C().runewordMaxStage : 3);
+    if (item.runeword && !item.twinRuneword && item.uniqueId !== "ashen_twinrune_crown" && !(item.elderWord || (root.ABRunes && ABRunes.isElder(item.runeword)))) m = Math.min(m, C().runewordMaxStage != null ? C().runewordMaxStage : 3);
     return m;
   }
   function eligible(item) { return rarityMax(item) > 0; }
@@ -752,6 +752,7 @@
   /* v87h (Scott t864u/t865u): an Ashen unique shows its original unique's art (awakenArt.ashenUseOriginal), tinted and badged by js/ab-ashenmark.js */
   function artKey(item) {
     var a = D().awakenArt || {}, items = a.items || {}, id = item.uniqueId;
+    if (item.twinRuneword || id === "ashen_twinrune_crown") return "ashen_twinrune_crown";
     if (id && a.ashenUseOriginal !== false && (item.ashen || String(id).indexOf("ashen_") === 0)) { var o = item.ashenOf || String(id).replace(/^ashen_/, ""); if (items[o]) return o; }
     return id || item.baseId;
   }

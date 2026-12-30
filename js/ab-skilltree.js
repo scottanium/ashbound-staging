@@ -471,7 +471,7 @@
     for (const f of DMG_KEYS) if (typeof a[f] === "number") a[f] *= H.key(f);
     if (a.fireCritMult) a.fireCritMult = Math.min(a.fireCritMult, T.coreCritMultCap || 2);
     api._lastStrip = 1 / (pay * ult * crit);
-    a._core = m; a._corePay = L.pay; a._corePool = L.pool;
+    a._core = m; a._corePay = L.pay; a._corePool = L.pool; a._coreB = B; a._corePoolCap = H.poolCap; a._coreSpell = !!spell;
     if (root.__coreTrace) root.__coreTrace.push({ sk: api.curSkill || a.skill || null, kind: a.kind, statMul: +coreStatMul(e, a, spell).toFixed(3), pay: +L.pay.toFixed(3), payCapped: +pay.toFixed(3), pool: +L.pool.toFixed(3), B: +B.toFixed(3), fm: fm, crit: L.crit, pre: Math.round(DMG_KEYS.reduce((t, f) => t + (typeof a[f] === "number" ? a[f] : 0), 0)) }); /* diagnostics only (bench) */
   }
   /* v90r core: the per-hit multiplier for a skill hit (not a proc). L = the hit's bucket ledger ({pool, pay, ult, crit}).
@@ -524,7 +524,7 @@
     const T = T_(), sh = e.sheet || {}, p = e.player;
     const t = def ? treeOfSkill(p, def.id) : null, pts = t && p && p.tree && p.tree.pts ? (p.tree.pts[t.id] || 0) : 0;
     const bk = t && root.ABBooks && root.ABBooks.treeDamagePct ? root.ABBooks.treeDamagePct(p, t) : 0;
-    const B = 1 + Math.max(0, sh.edmg || 0) + (t ? (damagePct(t, pts) + bk) / 100 : 0), fm = Math.max(0, sh.fireMult || 0);
+    const B = 1 + Math.max(0, sh.edmg || 0) + (t ? (damagePct(t, pts) + bk) / 100 : 0), fm = Math.max(0, sh.fireMult || 0), cm = Math.max(0, sh.coldMult || 0), lm = Math.max(0, sh.lightMult || 0);
     let pay = Math.min(T.corePayCap || 2, L.pay); const ult = Math.min(T.coreUltCap || 2, L.ult);
     const crit = L.crit > 1 ? Math.min(L.crit, Math.max(1, (T.coreCritMultCap || 2) / (sh.critMult || 1.5))) : 1;
     const rm0 = sh.coreRoleMul > 0 ? sh.coreRoleMul : 1; /* v90r roles (Scott t1420u): tank heroes, unconditional part */
@@ -541,7 +541,17 @@
        Spell damage comes from the skill's own rank damage, the gear elemental damage share (printed on the item), elemental %, and the spell stat. */
     const sp = def ? coreSkillPct(e, def) : 0; if (sp > 0) m *= sp / 100; /* core-only skill % (r398: phased in from pre-r341 base during campaign) */
     const cap = 1 + (T.corePoolCap == null ? 99 : T.corePoolCap), pl = (x) => Math.min(cap, x); /* ONE pool, capped */
-    return { lowLife: ll ? { id: "lowLife", x: 1 + ll.now / 100, now: ll.now, full: ll.full, at: ll.at } : null, m: m, B: B, fm: fm, pay: pay, payRaw: L.pay, ult: ult, crit: crit, rm: rm, rm0: rm0, stat: coreStatMul(e, null, spell), sp: sp > 0 ? sp / 100 : 1, poolCap: cap, key: (f) => m * (f === "fire" ? pl(B + L.pool + fm) / (B * (1 + fm)) : pl(B + L.pool) / B) };
+    /* r403 Part H: these fire spells keep their original coreSkillPct; compensate for the unified spell pool using the reference in tune.fireSpellPoolComp ("fireMult" = the player's own fire %; fixed references could not keep both campaign and T100 in range).
+       The same factor applies to every portion of the hit, in real hits and in "Hits for". */
+    let comp = 1;
+    const refs = T.fireSpellPoolComp;
+    if (spell && def && refs && Object.prototype.hasOwnProperty.call(refs, def.id)) {
+      const r = Math.max(0, +(refs[def.id] === "fireMult" ? fm : refs[def.id]) || 0), now = pl(B + L.pool) / B;
+      if (r > 0 && now > 0) comp = (pl(B + L.pool + r) / (B * (1 + r))) / now;
+      m *= comp;
+    }
+    /* r403 Part C: unified elemental rule per skill type — spells multiply all elements outside corePoolCap; weapon skills pool all elements inside corePoolCap. */
+    return { lowLife: ll ? { id: "lowLife", x: 1 + ll.now / 100, now: ll.now, full: ll.full, at: ll.at } : null, m: m, B: B, fm: fm, cm: cm, lm: lm, pay: pay, payRaw: L.pay, ult: ult, crit: crit, rm: rm, rm0: rm0, stat: coreStatMul(e, null, spell), sp: sp > 0 ? sp / 100 : 1, comp: comp, poolCap: cap, key: (f) => { if (spell) return m * (pl(B + L.pool) / B); const em = f === "fire" ? fm : f === "cold" ? cm : f === "light" ? lm : 0; return m * (em > 0 ? pl(B + L.pool + em) / (B * (1 + em)) : pl(B + L.pool) / B); } };
   }
   /* "Hits for" in core mode: the estimator's raw parts ({phys:[lo,hi], fire:..., total}) x the same core multiplier a real hit gets (no stacks, no crit). */
   /* v90w (Scott t1468u): the always-on outgoing multipliers (class weapon %, Kiln's Due x2, Open Palms) a real hit gets in preDamage, as a bucket ledger. */
@@ -581,10 +591,10 @@
     if (!coreOn()) return out;
     const al = alwaysLedger(e, def), H = coreHitMul(e, def, !def.usesWeapon, al.L);
     if (H.rm !== 1) out.push({ id: H.rm !== H.rm0 ? "tankSide" : "tank", x: H.rm, name: t ? t.name : "" });
-    if (H.sp !== 1 && def.usesWeapon === false) out.push({ id: "skillPct", x: H.sp, name: def.name }); /* v91c: a spell's own tune.coreSkillPct (weapon skills show it in the kind line) */
+    if (H.sp * H.comp !== 1 && def.usesWeapon === false) out.push({ id: "skillPct", x: H.sp * H.comp, name: def.name }); /* v91c: a spell's own tune.coreSkillPct (weapon skills show it in the kind line) */
     for (const it of al.items) out.push({ id: it.bucket === "pay" ? "pay" : it.near ? "poolNear" : "poolItem", x: it.k, name: it.name });
     if (H.payRaw > H.pay + 1e-9) out.push({ id: "payCap", x: H.pay });
-    const poolNow = H.B + al.L.pool + (def.params && def.params.fire ? H.fm : 0);
+    const poolNow = H.B + al.L.pool + (def.usesWeapon ? Math.max(H.fm, H.cm || 0, H.lm || 0) : 0);
     if (poolNow > H.poolCap) out.push({ id: "poolCap", x: H.poolCap - 1 });
     if (H.lowLife) out.push(H.lowLife);
     for (const c of slotSplit(e, def).cond) out.push({ id: "slotCond", type: c.id, x: c.k, pct: c.pct, maxPct: c.maxPct, spec: c.spec, name: c.name, cond: true });
@@ -801,7 +811,12 @@
   // One spell hit of element el ("fire","cold","light","poison","phys") on m.
   function hit(e, m, el, amt, tag, opts) {
     const a = Object.assign({ kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: true, skill: api.curSkill || null, tag }, opts || {});
-    a[el] = amt; return H.apply(e, m, a);
+    a[el] = amt;
+    if (a.canCrit && !a._noOffElem && tag !== "colossus" && tag !== "echo" && root.abSpellOffElem) {
+      const sd = a.skill ? skillDef(a.skill) : null;
+      if (sd && !sd.usesWeapon) root.abSpellOffElem(e, sd, a, a._offScale == null ? 1 : a._offScale);
+    }
+    return H.apply(e, m, a);
   }
   function burst(e, x, y, r, el, amt, tag, color, opts) {
     let n = 0;
@@ -1480,7 +1495,57 @@
     if (d && root.ABSkillNum) { try { for (const xl of root.ABSkillNum.lines(d, Math.max(1, rank || 1), lines || [])) if ((lines || []).indexOf(xl) < 0) lines.push(xl); } catch (x) {} } /* r392: live numbers the hand-written tree text leaves out */
     if (d && d.classPassive) lines = cpLines(d, rank, lines || []);
     try { const pe = root.ASHBOUND && root.ASHBOUND.state; if (root.ABPoison && pe && pe.player) for (const pl of ABPoison.tipLines(pe, d, rank)) if (lines.indexOf(pl) < 0) lines.push(pl); } catch (x) {} /* TTPC-295 poison stack lines */
-    return (lines || []).filter(Boolean).map(sigTokens);
+    return snareTipLines(d, rank, (lines || []).filter(Boolean).map(sigTokens));
+  }
+  // r414: live lengths, limits and per-hit damage for the reworked Snare skills.
+  function snareTipLines(d, rank, lines) {
+    if (!d || (d.behavior !== "tree_tripwire" && d.behavior !== "tree_bramble_bed" && d.behavior !== "tree_seed_scatter")) return lines;
+    const e = root.ASHBOUND && root.ASHBOUND.state, p = e && e.player;
+    if (!p || !e.sheet) return lines;
+    const r = Math.max(1, rank || 1), pr = d.params || {}, wn = (e.sheet.ranks && e.sheet.ranks.wider_net) || 0;
+    const val = (v) => Array.isArray(v) ? (v[0] || 0) + (r - 1) * (v[1] || 0) : (+v || 0);
+    const n1 = (v) => String(Math.round(v * 10) / 10);
+    const fmt = (v) => v >= 1000000 ? n1(v / 1000000) + "M" : v >= 10000 ? n1(v / 1000) + "k" : n1(v);
+    const range = (a, b) => { a = a < 10 ? Math.round(a * 10) / 10 : Math.round(a); b = b < 10 ? Math.round(b * 10) / 10 : Math.round(b); return a === b ? fmt(a) : fmt(a) + "–" + fmt(b); };
+    let src = d, k = 1;
+    if (d.behavior === "tree_bramble_bed") k = (pr.lashPct == null ? 30 : pr.lashPct) / 100;
+    if (d.behavior === "tree_seed_scatter") {
+      const th = skillDef("thorn_snare"); if (th) src = Object.assign({}, th, { id: d.id, name: d.name });
+      k = (pr.eruptPct == null ? 100 : pr.eruptPct) / 100;
+    }
+    let hitText = null;
+    const damage = () => {
+      if (hitText !== null) return hitText;
+      const parts = root.ABHitEst && root.ABHitEst.parts ? root.ABHitEst.parts(e, src, r) : null;
+      if (!parts) return null;
+      const unified = !!(root.ABPoison && root.ABPoison.on(e) && src.params && src.params.poison);
+      let lo = 0, hi = 0; const kinds = [];
+      for (const el of ["phys", "fire", "cold", "light", "poison", "holy", "magic"]) {
+        const v = parts[el]; if (!Array.isArray(v) || !(v[1] > 0)) continue;
+        if (el === "poison" && unified) continue;
+        lo += v[0] * k; hi += v[1] * k; kinds.push(el);
+      }
+      const names = { phys: "physical", fire: "fire", cold: "cold", light: "lightning", poison: "poison", holy: "holy", magic: "magic" };
+      const type = kinds.length === 1 ? names[kinds[0]] + " damage" : "direct damage";
+      hitText = range(lo, hi) + " " + type + (unified ? " plus poison" : "");
+      return hitText;
+    };
+    const baseR = Array.isArray(pr.radius) ? pr.radius[0] : (+pr.radius || 1);
+    const length = (pr.length || 4.4) + (pr.radius != null ? Math.max(0, val(pr.radius) - baseR) : 0) + wn * 0.08;
+    const max = Math.max(1, Math.floor(val(pr.max) || 3)) + Math.floor(wn / 4);
+    const out = [];
+    for (let l of lines || []) {
+      if (typeof l !== "string") { out.push(l); continue; }
+      // The old trap summary describes a full hit; the per-hit line below replaces it.
+      if ((d.behavior === "tree_bramble_bed" || d.behavior === "tree_seed_scatter") && /^(Poison|Physical|Fire|Cold|Shock) \d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?$/.test(l.trim())) continue;
+      l = l.replace(/\{snare\.(wireLength|wireLimit|lash|row)\}/g, (m, key) => {
+        if (key === "wireLength") return n1(length);
+        if (key === "wireLimit") return String(max);
+        return damage() || m;
+      });
+      out.push(l);
+    }
+    return out;
   }
   /* v92u: class passive text gives the totals at this rank ("+20-40 fire damage now") instead of a per-rank line. Labels: data/skilltrees-common.json classPassive.labels. */
   function cpLines(d, rank, lines) {
@@ -1640,7 +1705,7 @@
       angTo, aimPoint, pickTarget, near, hit, burst, still, isStill, pool, pending, pools, behaviors: BEHAVIORS, withSkill, markFoe, sigStacks, fillParams },
     _pools: pools, _pending: pending, _kits: kits
   });
-  Object.assign(api, { bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit, coreSkillPct, coreSkillMul, campaignSkillBlend });
+  Object.assign(api, { coreHitMul, bucket, coreOn, coreStatMul, coreStat, crossFrac, coreEstimate, coreText, dmgFactors, alwaysLedger, bandNow, bandBorrowed, procMul, basicHitMul, procRefHit, missingLifeBonus, slotSplit, coreSkillPct, coreSkillMul, campaignSkillBlend });
   Object.assign(api, { cpNode, cpRank, allNodes, classPassiveOf }); // v92u class passives
   Object.assign(api, { bonusLine, statText, bandLineVars, nextNode, fmtMul, rankLines }); // v90e: used by js/ab-skilltip.js (v92b: rankLines also for tests)
   root.ABTree = api;
@@ -1680,7 +1745,8 @@
         let sum = 0, n = 0;
         for (const m of near(e, x, y, rad)) {
           const f = H.fire(e, lo, hi) * k; sum += f; n++;
-          H.apply(e, m, { fire: f, kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: true, skill: api.curSkill || null, tag: "slag" });
+          const spkt = { fire: f, kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: true, skill: api.curSkill || null, tag: "slag" };
+          H.apply(e, m, root.abSpellOffElem ? root.abSpellOffElem(e, d2, spkt, k) : spkt);
         }
         const avg = n ? sum / n : H.fire(e, lo, hi) * k;
         pool({ x: x, y: y, r: rad, t: pr.poolSeconds || 4, every: pr.poolTick || 0.5, tick: pr.poolTick || 0.5, dmg: avg * (pr.poolPct || 25) / 100, el: "fire", tag: "slag" });
@@ -1822,7 +1888,7 @@
         }
       },
       preDamage(e, target, a) {
-        if (a.fire > 0) target._abBurnAt = clock;
+        if (a.fire > 0 || (e.sheet && e.sheet._elemConv && e.sheet._elemConv.to === "fire" && a[e.sheet._elemConv.from] > 0)) target._abBurnAt = clock;
         if (a.kind === "attack" && rankOf(e, "forgebreaker") > 0) {
           const fp = skillDef("forgebreaker").params;
           fbCount += 1;

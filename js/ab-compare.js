@@ -73,7 +73,8 @@
       else if (s.runeId) { var r = ((root.ASHBOUND_DATA || {}).runes || []).find(function (x) { return x.id === s.runeId; }); fm = r ? r.mods : null; }
       else fm = s.mods || s.fixedMods;
       addMods(T, fm); });
-    if (it.runeword) { var wd = ((root.ASHBOUND_DATA || {}).runewords || []).find(function (x) { return x.id === it.runeword; }); if (wd) addMods(T, root.ABRunes && ABRunes.wordMods ? ABRunes.wordMods(it, wd) : wd.mods); }
+    var _wids = (root.ABRunes && ABRunes.itemWords) ? ABRunes.itemWords(it) : ((it.twinRuneword || it.uniqueId === "ashen_twinrune_crown") && Array.isArray(it.runewords) ? it.runewords.filter(Boolean) : (it.runeword ? [it.runeword] : []));
+    _wids.forEach(function (wid) { var wd = ((root.ASHBOUND_DATA || {}).runewords || []).find(function (x) { return x.id === wid; }); if (wd) addMods(T, root.ABRunes && ABRunes.wordMods ? ABRunes.wordMods(it, wd) : wd.mods); });
     /* v90x (Scott t1474u): compare adds the awaken Stage 1 best-line +20%, the Stage 2 theme line, the held-back leash bonus and bound affixes
        exactly like combat (ABAwaken.bagExtra), so a stat reads the same on the card, in the compare and on the sheet. */
     try { if (root.ABAwaken && ABAwaken.bagExtra) ABAwaken.bagExtra(it, T, function (m) { return m; }, function (t, m) { addMods(t, m); }); } catch (e) {}

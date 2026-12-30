@@ -73,7 +73,13 @@
     if (s.runeId) { var r = (D().runes || []).find(function (x) { return x.id === s.runeId; }); return r ? r.mods : null; }
     return null;
   }
-  function wordMods(it) { if (!it.runeword) return null; var w = (D().runewords || []).find(function (x) { return x.id === it.runeword; }); return w ? (root.ABRunes && ABRunes.wordMods ? ABRunes.wordMods(it, w) : w.mods) : null; }
+  function wordModsList(it) {
+    var ids = (root.ABRunes && ABRunes.itemWords) ? ABRunes.itemWords(it) : ((it.twinRuneword || it.uniqueId === "ashen_twinrune_crown") && Array.isArray(it.runewords) ? it.runewords.filter(Boolean) : (it.runeword ? [it.runeword] : []));
+    var out = [];
+    ids.forEach(function (id) { var w = (D().runewords || []).find(function (x) { return x.id === id; }); if (w) out.push(root.ABRunes && ABRunes.wordMods ? ABRunes.wordMods(it, w) : w.mods); });
+    return out;
+  }
+  function wordMods(it) { var a = wordModsList(it); return a[0] || null; }
   function meterable(it) { return !!(it && it.slot === "weapon" && !isUniq(it) && !isSet(it) && Array.isArray(it.affixes) && ((it.dmgMin || 0) + (it.dmgMax || 0)) > 0); }
   /* pieces: list of mod bags; returns {ed, flat} */
   function sumBags(bags) { var ed = 0, flat = 0; bags.forEach(function (m) { if (!m) return; ed += +m.enhancedDamage || 0; ELEM.forEach(function (k) { if (m[k] != null) flat += avg(m[k]); }); }); return { ed: ed, flat: flat }; }
@@ -87,10 +93,32 @@
     if (a && a.damageSwap && a.damageSwap.natural) return a.damageSwap.natural;
     return (a && a.honed > 0 && d) ? d.mods : (a && a.mods);
   }
+  /* r413: larger hone steps spend the same budget as the original 15% steps.
+     Only the budget reads these copies; the item and its displayed stats keep their full values. */
+  function budgetHoneMods(a) {
+    if (!a) return null;
+    var m = a.mods;
+    if (!m || !(a.honeMul > 1) || !(a.honed > 0) || !root.ABForge || !ABForge.honeBudgetBonus) return m;
+    var bonus = a.honeMul - 1, eq = ABForge.honeBudgetBonus(a);
+    if (!(eq < bonus)) return m;
+    var o = {};
+    for (var q in m) {
+      var v = m[q];
+      function norm(x) {
+        if (typeof x !== "number") return x;
+        var y = x * (1 + eq) / a.honeMul;
+        return x >= 0 ? Math.min(x, y) : Math.max(x, y);
+      }
+      if (q === "enhancedDamage") o[q] = norm(v);
+      else if (ELEM.indexOf(q) >= 0) o[q] = Array.isArray(v) ? v.map(norm) : norm(v);
+      else o[q] = v;
+    }
+    return o;
+  }
   function meter(it) {
     if (!on() || !meterable(it)) return null;
-    var nat = (it.affixes || []).map(natMods), honed = (it.affixes || []).map(function (a) { return a && a.mods; });
-    var sock = (it.sockets || []).map(function (s) { return socketMods(it, s); }), word = it.runeword ? [wordMods(it)] : [];
+    var nat = (it.affixes || []).map(natMods), honed = (it.affixes || []).map(budgetHoneMods);
+    var sock = (it.sockets || []).map(function (s) { return socketMods(it, s); }), word = wordModsList(it);
     var gems = it.runeword ? [] : sock, rw = it.runeword ? sock.concat(word) : [];
     var n = score(it, nat), sh = shares();
     var add = { hone: score(it, honed) - n, gems: score(it, nat.concat(gems)) - n, runewords: score(it, nat.concat(rw)) - n, enchant: 0, setBinding: 0 };
@@ -113,7 +141,7 @@
   }
   /* factor for a system's mods on this item (1 = no clamp). hone is enforced at the forge and on load, so it is not scaled here. */
   var cache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
-  function sig(it) { return [it.ilvl, it.rarity, it.tier, it.runeword || "", (it.affixes || []).map(function (a) { return a && (a.id + ":" + (a.honed || 0)); }).join(","), (it.sockets || []).map(function (s) { return s ? (s.gemId || s.runeId || "?") : "-"; }).join(","), it.dmgMin, it.dmgMax, JSON.stringify(((B() || {}).systemShares) || {})].join("|"); }
+  function sig(it) { return [it.ilvl, it.rarity, it.tier, Array.isArray(it.runewords) ? it.runewords.join("+") : (it.runeword || ""), (it.affixes || []).map(function (a) { return a && (a.id + ":" + (a.honed || 0)); }).join(","), (it.sockets || []).map(function (s) { return s ? (s.gemId || s.runeId || "?") : "-"; }).join(","), it.dmgMin, it.dmgMax, JSON.stringify(((B() || {}).systemShares) || {})].join("|"); }
   function sysMul(it, k) {
     if (!on() || !it || k === "hone" || !meterable(it)) return 1;
     var key = sig(it), c = cache && cache.get(it);
@@ -121,11 +149,31 @@
     return c.m && c.m.mul[k] != null ? c.m.mul[k] : 1;
   }
   /* ---------- hone limits (js/ab-forge.js) ---------- */
-  function step() { var h = (((D().power || {}).crafting) || {}).hone || {}; return h.stepPct == null ? 0.15 : h.stepPct; }
+  function step(a) { var h = (((D().power || {}).crafting) || {}).hone || {}; var b = h.stepPct == null ? 0.15 : h.stepPct; return b * (a && root.ABForge && ABForge.honeStepFactor ? ABForge.honeStepFactor(a) : 1); } /* r413: per-stat hone step */
   function tierCap(it) { return root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(it && it.ilvl || 1) : 7; }
   function natTier(d) { return d.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(d.level || 1) : 1); }
   function scaleBag(m, k) { var o = {}; for (var q in m) { var v = m[q]; o[q] = (q === "skills" || q === "treeSkills") ? v : Array.isArray(v) ? v.map(function (x) { return Math.round(x * k); }) : (typeof v === "number" ? Math.round(v * k * 10) / 10 : v); } return o; }
-  function setHoned(a, d, n) { a.honed = n; if (n > 0) { a.honeMul = 1 + step() * n; a.mods = scaleBag(d.mods, a.honeMul * (a.roll || 1)); } else { delete a.honeMul; a.mods = a.roll && root.ABPower && ABPower.scaleRolled ? ABPower.scaleRolled(d.mods, a.roll) : d.mods; } a.tier = Math.min(7, natTier(d) + n); }
+  function setHoned(a, d, n) { a.honed = n; if (n > 0) { a.honeMul = 1 + step(a) * n; a.mods = scaleBag(d.mods, a.honeMul * (a.roll || 1)); } else { delete a.honeMul; a.mods = a.roll && root.ABPower && ABPower.scaleRolled ? ABPower.scaleRolled(d.mods, a.roll) : d.mods; } a.tier = Math.min(7, natTier(d) + n); }
+  function baseStep() { var h = (((D().power || {}).crafting) || {}).hone || {}; return h.stepPct == null ? 0.15 : h.stepPct; }
+  function saveBudget(a) {
+    return { v: "v84w", tier: a.tier, honed: a.honed, honeMul: a.honeMul == null ? null : a.honeMul, mods: a.mods,
+      honeBudgetBonus: a.honeBudgetBonus == null ? null : a.honeBudgetBonus };
+  }
+  function trimHoned(a, d, n) {
+    var oldN = a.honed || 0;
+    if (!(oldN > 0) || !a.mods || !root.ABForge || !ABForge.honeBudgetBonus) { setHoned(a, d, n); return; }
+    var oldMul = a.honeMul || 1, eq = ABForge.honeBudgetBonus(a);
+    a.honed = n;
+    if (n > 0) {
+      a.honeMul = Math.round((1 + (oldMul - 1) * n / oldN) * 1000) / 1000;
+      a.mods = ABForge.honeScale(a.mods, a.honeMul / oldMul);
+      a.honeBudgetBonus = Math.round(eq * n / oldN * 1000) / 1000;
+    } else {
+      a.mods = ABForge.honeScale(a.mods, 1 / oldMul);
+      delete a.honeMul; delete a.honeBudgetBonus;
+    }
+    a.tier = Math.min(7, natTier(d) + n);
+  }
   /* would one more hone step on affix idx stay inside the hone share? (swaps to a bigger pool entry are the affix system, not hone) */
   function honeRoom(it, idx) {
     if (!on() || !enforced("hone") || !meterable(it)) return { ok: true };
@@ -134,8 +182,13 @@
     if (ca.damageSwap && root.ABForge && ABForge.swapHone) {
       var rg = (((((D().power || {}).crafting || {}).hone || {}).rng) || {});
       var ranked = rg.enabled !== false && rg.chance && rg.chance[it.tier];
-      ABForge.swapHone(ca, (a.tier || 1) + 1, ranked && rg.stepMin != null ? Math.max(rg.stepMin, step()) : step());
-    } else setHoned(ca, d, (a.honed || 0) + 1);
+      var beforeEq = root.ABForge.honeBudgetBonus ? ABForge.honeBudgetBonus(ca) : Math.max(0, (ca.honeMul || 1) - 1);
+      ABForge.swapHone(ca, (a.tier || 1) + 1, ranked && rg.stepMin != null ? Math.max(rg.stepMin, step(ca)) : step(ca));
+      ca.honeBudgetBonus = Math.round((beforeEq + baseStep()) * 1000) / 1000;
+    } else {
+      setHoned(ca, d, (a.honed || 0) + 1);
+      ca.honeBudgetBonus = baseStep() * ca.honed;
+    }
     var m = meter(copy); if (!m) return { ok: true };
     var cap = shares().hone;
     return m.share.hone <= cap + 1e-9 ? { ok: true, share: m.share.hone } : { ok: false, share: m.share.hone, cap: cap, reason: "Hone budget full: honing may add up to +" + Math.round(cap * 100) + "% to this item (item level " + (it.ilvl || 1) + ")." };
@@ -147,9 +200,11 @@
     it.affixes.forEach(function (a) {
       var d = poolDef(a); if (!a || !d) return;
       if (a.damageSwap && a.mods && Array.isArray(a.mods[a.damageSwap.currentKey])) return; /* r387: keep the converted line and its honed value */
-      if (a.overBudget) { var ob = a.overBudget; a.honed = ob.honed; if (ob.honeMul != null) a.honeMul = ob.honeMul; else delete a.honeMul; a.mods = ob.mods; a.tier = ob.tier; delete a.overBudget; changed = true; }
+      if (a.overBudget) { var ob = a.overBudget; a.honed = ob.honed; if (ob.honeMul != null) a.honeMul = ob.honeMul; else delete a.honeMul;
+        if (ob.honeBudgetBonus != null) a.honeBudgetBonus = ob.honeBudgetBonus; else delete a.honeBudgetBonus;
+        a.mods = ob.mods; a.tier = ob.tier; delete a.overBudget; changed = true; }
       var n = a.honed || 0, nt = natTier(d), allowed = Math.max(0, Math.min(n, Math.max(0, Math.min(7, cap) - nt)));
-      if (allowed < n) { a.overBudget = { v: "v84w", tier: a.tier, honed: n, honeMul: a.honeMul == null ? null : a.honeMul, mods: a.mods }; setHoned(a, d, allowed); changed = true; }
+      if (allowed < n) { a.overBudget = saveBudget(a); trimHoned(a, d, allowed); changed = true; }
       else { var want = n > 0 ? Math.min(7, nt + n) : nt; if (a.tier !== want) { a.tier = want; changed = true; } }
     });
     if (enforced("hone") && meterable(it)) {
@@ -159,8 +214,8 @@
         it.affixes.forEach(function (a, i) { if (a && (a.honed || 0) > bn && poolDef(a)) { var mm = natMods(a) || {}; if (!a.damageSwap && (mm.enhancedDamage != null || ELEM.some(function (k) { return mm[k] != null; }))) { best = i; bn = a.honed; } } });
         if (best < 0) break;
         var a = it.affixes[best], d = poolDef(a);
-        if (!a.overBudget) a.overBudget = { v: "v84w", tier: a.tier, honed: a.honed, honeMul: a.honeMul == null ? null : a.honeMul, mods: a.mods };
-        setHoned(a, d, a.honed - 1); changed = true; m = meter(it);
+        if (!a.overBudget) a.overBudget = saveBudget(a);
+        trimHoned(a, d, a.honed - 1); changed = true; m = meter(it);
       }
     }
     return changed;

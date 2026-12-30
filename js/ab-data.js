@@ -77,6 +77,11 @@
     ["uniquesTtpc", "data/uniques-ttpc120.json", true],
     // r389: dedicated regular Mythical uniques for the per-class reward pool (rewardClasses), plus their Ashen counterparts
     ["uniquesR389", "data/uniques-r389.json", true],
+    ["uniquesR405", "data/uniques-r405.json", true],
+    // r410: Dexterity unique shields for Salt Reaver and Briar Stalker, plus their Ashen counterparts
+    ["uniquesR410", "data/uniques-r410.json", true],
+    // r412: non-Ashen uniques batch 2 (Briar Stalker and Salt Reaver amulets, Bell Chanter armor), plus their Ashen counterparts
+    ["uniquesR412", "data/uniques-r412.json", true],
     ["distinctEffects", "data/distinct-effects.json", true],
     // v90l TTPC-155: worn gear art (js/ab-gearlook.js). Optional: missing = no gear layers.
     ["gearLook", "data/gear-look.json", true],
@@ -98,6 +103,8 @@
     ["riftfloor", "data/riftfloor.json", true], ["riftrun", "data/riftrun.json", true], ["riftexit", "data/riftexit.json", true],
     // v93q: branching campaign zones (js/ab-zoneshape.js). Optional: missing = the v93p zones.
     ["zoneshape", "data/zoneshape.json", true],
+    // r411: early-act zone objectives (js/ab-zoneobj.js). Optional: missing = exits as before.
+    ["zoneobj", "data/zoneobj.json", true],
     // v93r: hero slide / shove past monsters, smooth monster crowd (js/ab-slide.js). Optional: missing = v93p collision.
     ["movement", "data/movement.json", true],
     // v93g: ward number + white aura on the health orb (js/ab-wardhud.js). Optional.
@@ -265,7 +272,7 @@
     D.potion = bag.potion || null; // v93f: data/potion.json (js/ab-flasks.js)
     D.flasks = bag.flasks || null;
     D.loadouts = bag.loadouts || null; // v93u: data/loadouts.json (js/ab-loadouts.js) // v93m: data/flasks.json (js/ab-flaskslot.js)
-    D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; D.riftexit = bag.riftexit || null; D.zoneshape = bag.zoneshape || null; D.movement = bag.movement || null; // v93q: data/zoneshape.json (js/ab-zoneshape.js) // v93r: data/movement.json (js/ab-slide.js) // v93o: data/riftfloor.json (js/ab-riftfloor.js)
+    D.riftfloor = bag.riftfloor || null; D.riftrun = bag.riftrun || null; D.riftexit = bag.riftexit || null; D.zoneshape = bag.zoneshape || null; D.zoneobj = bag.zoneobj || null; D.movement = bag.movement || null; // v93q: data/zoneshape.json (js/ab-zoneshape.js) // v93r: data/movement.json (js/ab-slide.js) // v93o: data/riftfloor.json (js/ab-riftfloor.js)
     D.wardhud = bag.wardhud || null; // v93g // v90a: data/deathfx.json (js/ab-deathfx.js)
     D.impactfx = bag.impactfx || null; // v90a: data/impactfx.json (js/ab-impactfx.js)
     D.kilnflame = bag.kilnflame || null; // v92e: data/kilnflame.json (js/ab-kilnflame.js)
@@ -320,6 +327,30 @@
       for (const u of bag.uniquesR389.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
       D.uniques = list;
       D.uniquesR389 = bag.uniquesR389.uniques;
+    }
+    if (bag.uniquesR405 && Array.isArray(bag.uniquesR405.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesR405.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.uniquesR405 = bag.uniquesR405.uniques;
+    }
+    if (bag.uniquesR410 && Array.isArray(bag.uniquesR410.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesR410.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.uniquesR410 = bag.uniquesR410.uniques;
+    }
+    if (bag.uniquesR412 && Array.isArray(bag.uniquesR412.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesR412.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.uniquesR412 = bag.uniquesR412.uniques;
     }
     if (bag.uniquesAshen) {
       if (typeof ABAshen !== "undefined" && ABAshen.merge) ABAshen.merge(D, bag.uniquesAshen);

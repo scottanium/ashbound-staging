@@ -45,8 +45,10 @@
     var d = root.ABCraft && ABCraft.displayId ? ABCraft.displayId(it) : null;
     return d === "mythical" || it.tier === "mythical" || it.rarity === "mythical";
   }
+  function isTwin(it) { return !!(it && (it.twinRuneword || it.uniqueId === "ashen_twinrune_crown")); }
   function maxSockets(it) {
     if (!isGear(it)) return 0;
+    if (isTwin(it)) return 4;
     var cp = SK().caps || {};
     if (isJewel(it)) return ((cp.jewelry || {})[it.slot] | 0);
     var b = baseMaxSockets(it);
@@ -139,11 +141,135 @@
     var tb = (r.chance || {})[it && it.tier] || null; if (!tb) return 1;
     var v = tb[String(t.tier)]; return v == null ? 1 : Math.max(0, Math.min(1, v));
   }
-  function honeStep(it) {
-    var h = C().hone || {}, hi = h.stepPct == null ? 0.15 : h.stepPct, r = honeRng();
-    var ranked = r.enabled !== false && (r.chance || {})[it && it.tier];
-    if (!ranked || r.stepMin == null) return hi;
-    var lo = Math.min(hi, r.stepMin); return Math.round((lo + (hi - lo) * rng()()) * 1000) / 1000;
+  /* r413 N-FlatTierLifeScaling: hone steps by stat kind (data/power.json crafting.hone.stepByStat). */
+  var HONE_STEP_V = 4132;
+  function statKind(k, sb) {
+    if ((sb.lifeStats || []).indexOf(k) >= 0) return "life";
+    if ((sb.flatStats || []).indexOf(k) >= 0) return "flat";
+    return "capped";
+  }
+  function honeKind(a) {
+    var sb = (C().hone || {}).stepByStat; if (!sb || !a) return "capped";
+    var keys = Object.keys(a.mods || {});
+    if (a.damageSwap && a.damageSwap.currentKey) keys = [a.damageSwap.currentKey];
+    if (!keys.length) return "capped";
+    var kinds = keys.map(function (k) { return statKind(k, sb); });
+    if (kinds.every(function (k) { return k === "life"; })) return "life";
+    if (kinds.every(function (k) { return k === "life" || k === "flat"; })) return "flat";
+    return "capped"; /* default: percentages and every unlisted stat */
+  }
+  function honeStepFactor(a) {
+    var sb = (C().hone || {}).stepByStat; if (!sb) return 1;
+    var f = sb[honeKind(a)]; return f > 0 ? +f : 1;
+  }
+  function honeRanked(it) {
+    var r = honeRng(); return !!(r.enabled !== false && r.stepMin != null && (r.chance || {})[it && it.tier]);
+  }
+  function honeRange(a, ranked) {
+    var h = C().hone || {}, sb = h.stepByStat || {}, base = h.stepPct == null ? 0.15 : h.stepPct, f = honeStepFactor(a), r = honeRng();
+    var hi = Math.round(base * f * 1000) / 1000;
+    if (!ranked) return { lo: hi, hi: hi };
+    var kind = honeKind(a);
+    var lo = (kind === "life" || kind === "flat") && sb.randomFloor != null ? hi * sb.randomFloor : r.stepMin * f;
+    return { lo: Math.min(hi, lo), hi: hi };
+  }
+  function honeStep(it, a) {
+    var ranked = honeRanked(it), range = honeRange(a, ranked);
+    if (!ranked) return range.hi;
+    return Math.round((range.lo + (range.hi - range.lo) * rng()()) * 1000) / 1000;
+  }
+  function honeScale(m, k) {
+    if (!m || typeof m !== "object") return m;
+    var o = {};
+    for (var q in m) {
+      var v = m[q];
+      if (q === "skills" || q === "treeSkills") { o[q] = v; continue; }
+      if (Array.isArray(v)) o[q] = v.map(function (x) {
+        if (typeof x !== "number") return x;
+        var y = x * k;
+        return Math.round(x) === x ? Math.round(y) : Math.round(y * 10) / 10;
+      });
+      else if (typeof v === "number") o[q] = Math.round(v * k * 10) / 10;
+      else o[q] = v;
+    }
+    return o;
+  }
+  /* The hone budget counts the growth a line would have had under the original 15% steps. */
+  function honeBudgetBonus(a) {
+    if (!a || !(a.honeMul > 1)) return 0;
+    var bonus = a.honeMul - 1;
+    if (typeof a.honeBudgetBonus === "number" && isFinite(a.honeBudgetBonus)) return Math.max(0, Math.min(bonus, a.honeBudgetBonus));
+    if (a.honeStepV !== HONE_STEP_V) return bonus;
+    return bonus / honeStepFactor(a);
+  }
+  function firstRoundFactor(a) {
+    var keys = Object.keys(a.mods || {});
+    if (a.damageSwap && a.damageSwap.currentKey) return 1;
+    var keep = ["poisonDamage", "minionDamagePercent"];
+    var cap = ["attackSpeed", "castSpeed", "critChance", "critDamage", "cooldownReduction", "fireResist", "coldResist", "lightningResist", "poisonResist", "allResist", "moveSpeed", "blockChance", "damageReduction", "physicalDamageReduction", "areaOfEffect", "magicFind", "dotDamagePercent", "enhancedDamage", "elementalDamagePercent"];
+    if (keys.some(function (k) { return keep.indexOf(k) >= 0; })) return 1;
+    if (keys.length && keys.every(function (k) { return cap.indexOf(k) >= 0; })) return 1.2;
+    return 1.667;
+  }
+  /* Saved hones are migrated once. Scale the values actually saved, preserving merged, converted and otherwise altered lines. */
+  function rescaleHoneSteps(it) {
+    if (!it || !Array.isArray(it.affixes) || it.charm || !(C().hone || {}).stepByStat) return false;
+    var changed = false, h = C().hone, r = honeRng(), ranked = honeRanked(it);
+    it.affixes.forEach(function (a) {
+      if (!a || a.honeStepV === HONE_STEP_V) return;
+      var prev = a.honeStepV === 413 ? firstRoundFactor(a) : 1;
+      var kind = honeKind(a), f = honeStepFactor(a), range = honeRange(a, ranked);
+      function migrate(line) {
+        if (!line || !(line.honeMul > 1)) return 1;
+        var old = line.honeMul, bonus = old - 1, original = bonus / prev, next;
+        var n = +line.honed || +a.honed || 0;
+        if (ranked && (kind === "life" || kind === "flat") && n > 0) {
+          var base = h.stepPct == null ? 0.15 : h.stepPct;
+          var avg = original / n;
+          var pos = base > r.stepMin ? (avg - r.stepMin) / (base - r.stepMin) : 1;
+          pos = Math.max(0, Math.min(1, pos));
+          next = 1 + n * (range.lo + (range.hi - range.lo) * pos);
+        } else next = 1 + original * f;
+        next = Math.max(old, Math.round(next * 1000) / 1000);
+        var ratio = next / old;
+        line.honeMul = next;
+        if (ratio !== 1 && line.mods) line.mods = honeScale(line.mods, ratio);
+        line.honeBudgetBonus = Math.round(Math.min(next - 1, original) * 1000) / 1000;
+        changed = true;
+        return ratio;
+      }
+      var shared = a.overBudget && a.overBudget.mods && a.overBudget.mods === a.mods;
+      var ratio = migrate(a);
+      if (ratio !== 1) {
+        if (a.damageSwap) {
+          if (a.rolled && Array.isArray(a.rolled[a.damageSwap.currentKey]) && a.mods && Array.isArray(a.mods[a.damageSwap.currentKey])) {
+            a.rolled = Object.assign({}, a.rolled);
+            a.rolled[a.damageSwap.currentKey] = a.mods[a.damageSwap.currentKey].slice();
+          }
+          var sw = a.damageSwap = swCopy(a.damageSwap);
+          ["source", "storedSource", "current"].forEach(function (k) {
+            if (Array.isArray(sw[k])) sw[k] = sw[k].map(function (x) { return typeof x === "number" ? Math.round(x * ratio * 10) / 10 : x; });
+          });
+          if (a.mods && Array.isArray(a.mods[sw.currentKey])) sw.current = a.mods[sw.currentKey].slice();
+          sw.modified = true;
+        }
+      }
+      if (a.overBudget) {
+        if (shared) a.overBudget.mods = a.overBudget.mods && Object.assign({}, a.overBudget.mods);
+        migrate(a.overBudget);
+      }
+      a.honeStepV = HONE_STEP_V;
+    });
+    return changed;
+  }
+  function recordHoneBudget(it, a, beforeBonus, st) {
+    var h = C().hone || {}, base = h.stepPct == null ? 0.15 : h.stepPct, r = honeRng(), ranked = honeRanked(it), range = honeRange(a, ranked), eq;
+    if (ranked && range.hi > range.lo) {
+      var pos = Math.max(0, Math.min(1, (st - range.lo) / (range.hi - range.lo)));
+      eq = r.stepMin + (base - r.stepMin) * pos;
+    } else eq = base;
+    a.honeBudgetBonus = Math.round((beforeBonus + Math.min(st, eq)) * 1000) / 1000;
+    a.honeStepV = HONE_STEP_V;
   }
   function hone(p, it, idx) {
     var c = canHone(p, it, idx); if (!c.ok) return c;
@@ -154,9 +280,20 @@
       var rs = honeRng().strings || {};
       return { ok: true, miss: true, chance: chance, toast: tfmt(rs.miss || "The hone slipped. {name} stays T{tier}.", { name: old.name || "Affix", tier: old.tier || tierFor(defOf(old) || old) }), kind: "bad" };
     }
-    if (t.damageSwap) { swHoneAffix(old, t.tier, t.sourceUpgrade ? 0 : honeStep(it), t); if (t.sourceUpgrade) it.reqLevel = Math.max(it.reqLevel || 1, t.sourceUpgrade.level || 1); }
+    if (old.honeStepV !== HONE_STEP_V && (C().hone || {}).stepByStat) {
+      /* An item created or imported since the last load: migrate just this line before adding a new step. */
+      rescaleHoneSteps({ tier: it.tier, affixes: [old] });
+    }
+    var beforeBudget = honeBudgetBonus(old);
+    if (t.damageSwap) {
+      var swSt = t.sourceUpgrade ? 0 : honeStep(it, old);
+      swHoneAffix(old, t.tier, swSt, t);
+      if (t.sourceUpgrade) delete old.honeBudgetBonus; else recordHoneBudget(it, old, beforeBudget, swSt);
+      old.honeStepV = HONE_STEP_V;
+      if (t.sourceUpgrade) it.reqLevel = Math.max(it.reqLevel || 1, t.sourceUpgrade.level || 1);
+    }
     else if (t.swap) { var sw = mkAffix(t.swap, old.prefix, old.roll || 1); if (old.doubleSlot) { sw.doubleSlot = true; sw.slotCost = old.slotCost || 2; sw.doubleSlotMul = old.doubleSlotMul || 1.85; sw.doubleSlotTag = old.doubleSlotTag || "2\u00d7"; if (root.ABAffix && ABAffix.scaleHeavyMods) sw.mods = ABAffix.scaleHeavyMods(t.swap.mods, sw.doubleSlotMul, old.roll || 1); } it.affixes[idx] = (root.ABTree && ABTree.freshSkillAffix ? ABTree.freshSkillAffix(it, sw) : sw); /* v86: a hone keeps the affix's roll */ it.reqLevel = Math.max(it.reqLevel || 1, t.swap.level || 1); }
-    else { var n = (old.honed || 0) + 1, st = honeStep(it); old.honed = n; old.honeMul = Math.round(((old.honeMul || 1) + st) * 1000) / 1000; old.tier = t.tier; old.mods = (old.doubleSlot && root.ABAffix && ABAffix.scaleHeavyMods) ? ABAffix.scaleHeavyMods(t.def.mods, old.honeMul * (old.doubleSlotMul || 1), old.roll || 1) : scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
+    else { var n = (old.honed || 0) + 1, st = honeStep(it, old); recordHoneBudget(it, old, beforeBudget, st); old.honed = n; old.honeMul = Math.round(((old.honeMul || 1) + st) * 1000) / 1000; old.tier = t.tier; old.mods = (old.doubleSlot && root.ABAffix && ABAffix.scaleHeavyMods) ? ABAffix.scaleHeavyMods(t.def.mods, old.honeMul * (old.doubleSlotMul || 1), old.roll || 1) : scaleBag(t.def.mods, old.honeMul * (old.roll || 1)); }
     addXp(p, (C().hone || {}).xp || 4); recalc();
     return { ok: true, chance: chance, toast: (old.name || "Affix") + " honed to T" + t.tier + (t.swap ? " (" + t.swap.name + ")" : "") + "." };
   }
@@ -325,6 +462,7 @@
   function famCost(it) { var n = famNext(it), o = {}, c = n ? ((FAM().cost || {})[n] || {}) : {}; for (var k in c) o[k] = c[k]; return o; }
   function fixedLineCount(it) { var fm = it.fixedMods || {}, n = 0; for (var k in fm) { if (k === "skills" || k === "treeSkills") { for (var q in (fm[k] || {})) n++; } else n++; } return n; }
   function famLineGoal(it, rank) {
+    if (isTwin(it)) return fixedLineCount(it);
     if (isSet(it)) { var sa = ((D().lootPick || {}).setAffixes || {}); return fixedLineCount(it) + (sa[rank] != null ? sa[rank] : 3); }
     var want = (((D().power || {}).affixCount) || {})[rank] || 0, il = root.ABPower && ABPower.ilvlAffixCap ? ABPower.ilvlAffixCap(it.ilvl || 1) : 99;
     return Math.max(fixedLineCount(it), Math.min(want, Math.max(il, fixedLineCount(it))));
@@ -399,6 +537,7 @@
      forgedQ.min and forgedQ.max of a top line; never a stat the unique already has, one per affix group. */
   function famAddLines(it, n, rg, budOver) {
     if (!(n > 0)) return [];
+    if (isTwin(it)) return []; /* r406: the second runeword replaces extra rolled stat lines. */
     if (isClassWeaponIt(it)) return []; /* v89f: a class weapon has ONLY its own fixed stat list, never random extra lines (ashenFill, Rank Up, capstoneLoad all come here) */
     it.affixes = Array.isArray(it.affixes) ? it.affixes : [];
     var r = famRank(it), fq = FAM().forgedQ || { min: 0.35, max: 0.95 };
@@ -663,7 +802,7 @@
     return { ok: true, added: added, temperGain: gained, woke: !!woke, toast: t };
   }
   function baseMaxSockets(it) { var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; }); return (b && b.maxSockets) || 0; }
-  function socketsBusy(it) { return !!(it.runeword) ; }
+  function socketsBusy(it) { if (isTwin(it)) return !!(Array.isArray(it.runewords) && it.runewords[0] && it.runewords[1]); return !!(it.runeword); }
   function canPunch(p, it) {
     if (!isGear(it)) return { ok: false, reason: SKT("notGear", "Only gear takes sockets.") };
     if (socketsBusy(it)) return { ok: false, reason: "A finished runeword can't change its sockets." };
@@ -683,6 +822,7 @@
   }
   function canSeal(p, it) {
     if (!isGear(it) || !(it.socketMax > 0)) return { ok: false, reason: "No socket to seal." };
+    if (isTwin(it)) return { ok: false, reason: "Twin-runeword socket pairs cannot be sealed." };
     if (socketsBusy(it)) return { ok: false, reason: "A finished runeword can't change its sockets." };
     if (!(it.sockets || []).some(function (x) { return !x; })) return { ok: false, reason: "Every socket is full. Take a rune out first." };
     if (!temperOk(it, "seal")) return { ok: false, reason: temperRefusal(it, "seal") };
@@ -1174,6 +1314,7 @@
         for (var j = 0; j < SINGLE_ELEM_PCT.length; j++) if (si.mods && si.mods[SINGLE_ELEM_PCT[j]] != null) return true;
       }
       var sb = (D().setBonuses || {})[it.setId];
+      if (sb && sb.elemLocked) return true;
       if (sb && Array.isArray(sb.bonuses)) {
         for (var b = 0; b < sb.bonuses.length; b++) {
           var bm = sb.bonuses[b] && sb.bonuses[b].mods;
@@ -2284,7 +2425,7 @@
     if (root.ABBench) { ABBench.register({ id: "forge", label: "Forge", order: 20, html: forgeHtml, onAct: forgeAct, onClose: poolClose }); ABBench.register({ id: "salvage", label: "Salvage", order: 30, html: salvageHtml, onAct: salvageAct, onClose: function () { pendAll = null; } }); }
   }
   if (root.document) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
-  root.ABForge = { swapLines: swapLines, restoreDamageSwaps: restoreDamageSwaps, consumeDamageSwaps: consumeDamageSwaps, swapHone: swHoneAffix, affixPoolPreview: affixPoolPreview, poolButton: poolButton, poolViewHtml: poolViewHtml, poolAct: poolAct, poolClose: poolClose, reforgePool: reforgePool, imbuePick: imbuePick, on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear, isCharm: isCharm,
+  root.ABForge = { honeBudgetBonus: honeBudgetBonus, honeScale: honeScale, rescaleHoneSteps: rescaleHoneSteps, honeStepFactor: honeStepFactor, honeKind: honeKind,  swapLines: swapLines, restoreDamageSwaps: restoreDamageSwaps, consumeDamageSwaps: consumeDamageSwaps, swapHone: swHoneAffix, affixPoolPreview: affixPoolPreview, poolButton: poolButton, poolViewHtml: poolViewHtml, poolAct: poolAct, poolClose: poolClose, reforgePool: reforgePool, imbuePick: imbuePick, on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear, isCharm: isCharm,
     honeTarget: honeTarget, canHone: canHone, hone: hone, honeChance: honeChance, honeStep: honeStep, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, maxSockets: maxSockets, isJewel: isJewel, affixForgeable: affixForgeable, famCap: famCap, famScore: famScore, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, naturalFill: naturalFill, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,

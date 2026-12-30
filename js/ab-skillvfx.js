@@ -320,6 +320,8 @@
       if (ev.source !== "player") return;
       var t = ev.target; if (t.friendly || t.ally) return;
       var st = ev.state || (root.ASHBOUND && root.ASHBOUND.state); if (!st) return;
+      // These Snare skills use their own painted effects instead of the generic impact starburst.
+      if (ev.skill === "tripwire" || ev.skill === "bramble_bed" || ev.skill === "seed_scatter") return;
       useClock(st); var pal = hitPal(ev); stats.hits++; stats.hitByPal[pal]++;
       var pl = st.player, ang = pl ? Math.atan2(t.y - pl.y, t.x - pl.x) : 0;
       var tt = clockT || now();

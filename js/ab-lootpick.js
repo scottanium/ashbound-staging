@@ -241,6 +241,9 @@
     if (!it) return it;
     it.riftGuaranteed = true;
     promoteRewardMythical(it); /* r391 */
+    if (ceilingMythical() && rewardCfg().enabled !== false && root.ABElemConv && ABElemConv.rollReward) {
+      ABElemConv.rollReward(it, classOf(), Math.random);
+    }
     if (ceilingMythical() && it.uniqueId && it.tier === "mythical") it.riftGuaranteedMythical = true;
     return it;
   }

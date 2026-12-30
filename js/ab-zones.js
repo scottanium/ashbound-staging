@@ -99,8 +99,14 @@
   function gateRiftStone(w) {
     if (!w || !Array.isArray(w.props) || w.id === groundsId()) return;
     var allow = riftStoneAllowed(w);
+    var layout = (D().townLayout || {})[w.id];
     w.props.forEach(function (q) {
       if (!q) return;
+      /* r408: move the old kiln / Rift stone out from behind the southern stalls in kept and saved towns too. */
+      if (layout && layout.kiln && (w.id === "ashgate" || w.id === "brinehollow" || w.id === "vesper_orchard") &&
+          (q.uid === "rift" || q.uid === "kiln") && q.x === 12.8 && q.y === 13.9) {
+        q.x = layout.kiln[0]; q.y = layout.kiln[1];
+      }
       if (!allow && q.kind === "rift" && (q.uid === "rift" || q.riftStoneGated)) {
         q.kind = "kiln"; q.riftStoneGated = true;
         if (q.riftStoneName == null) q.riftStoneName = q.name;

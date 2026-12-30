@@ -72,6 +72,7 @@
       o.pct = Math.min(cap, Math.round(spec.pct * m * 100) / 100);
       o.maxPct = Math.min(cap, r1(spec.maxPct * m));
     }
+    if (spec.fixedHealPct != null) o.healPct = spec.fixedHealPct;
     o._mul = m;
     /* r369 (Scott t2333u): "Devoured its twin". A Stage 5 unique that consumed a copy of itself has its own distinct effect
        empowered by its per-unique multiplier (data/unique-effects.json soulSteal.selfDevour). Only the base effect spec is
@@ -277,6 +278,7 @@
     var tm = now(s);
     switch (c) {
       case "always": return true;
+      case "twin": return twinBoth(n._item);
       case "still": return !p.moving;
       case "moving": return !!p.moving;
       case "far": return dist(p, t) >= (n.tiles || 5);
@@ -285,6 +287,7 @@
       case "healthyTarget": return lifeFrac(t) > (n.above || 50) / 100;
       case "lowTarget": return lifeFrac(t) < (n.below || 35) / 100;
       case "chilled": return chilled(t);
+      case "poisoned": return !!(t && ((root.ABPoison && ABPoison.stacks && ABPoison.stacks(t) > 0) || (t.poison && (t.poison.stacks > 0 || t.poison.t > 0))));
       case "notChilled": return !chilled(t);
       case "boss": return isBoss(t);
       case "elite": return isElite(t);
@@ -393,6 +396,32 @@
   function splashAround(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { deal(s, m, el, amt, tag); }); }
 
   /* run one mechanic for event ev of kind "hit" | "kill" | "hurt" */
+  /* r406: Crown of Twin Oaths. Holding two runewords is its main effect. */
+  function twinBoth(it) {
+    var w = it && it.runewords;
+    return !!(w && w[0] && w[1] && w[0] !== w[1]);
+  }
+  function twinWord(it, wordId, s) {
+    if (!on() || !s || !s.player || !twinBoth(it)) return;
+    var p = s.player;
+    if (p.equipment.helm !== it || it.identified === false) return;
+    var pair = it.runewords.indexOf(wordId); if (pair < 0) return;
+    wornAll(p).forEach(function (w) {
+      if (w.item !== it || w.n.mech !== "twin_word") return;
+      var n = w.n, id = w.id + ":" + w.key;
+      if (n.pair != null && n.pair !== pair) return;
+      if (n.wardPct) {
+        var cap = maxLife(s) * (n.maxPct || n.wardPct) / 100;
+        var old = (p.buffs || []).find(function (b) { return b.id === "dx-w-" + id; });
+        if (old) old.absorbMax = cap;
+        ward(s, "dx-w-" + id, w.d.name, maxLife(s) * n.wardPct / 100, n.dur || 4, cap);
+      }
+      if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
+      if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
+      bump(id); if (w.key === "cap") logCapFire(w, "cap");
+    });
+  }
   function run(w, kind, ev, s, key) {
     var n = w.n, d = w.d, p = s.player, m = mem(p), t = ev.target, tm = now(s), id = w.id + ":" + key, name = d.name || "Awaken";
     var el = n.element || "fire", M = n.mech, base;
@@ -401,6 +430,16 @@
     if (kind === "kill" && (!t || t === p || t.friendly)) return;
     switch (M) {
       case "bonus": return; /* handled in preDamage */
+      case "twin_passive": return;
+      case "twin_word": return;
+      case "twin_crit": {
+        if (kind !== "hit" || !t || !ev.crit || !twinBoth(w.item)) return;
+        var targets = [t].concat(near(s, t.x, t.y, n.radius || 2.5, t).sort(function (a, b) { return dist(a, t) - dist(b, t); }));
+        targets = targets.slice(0, n.count || 2);
+        base = hitBase(ev, s) * (n.pct || 0) / 100;
+        targets.forEach(function (q) { deal(s, q, n.element || "lightning", base, name); });
+        flash(s, t.x, t.y, d.flash || "#8fd8ff", n.radius || 2.5); bump(id); return;
+      }
       case "chance_burst":
         if (kind !== "hit" || !t) return;
         if (n.cond && !condOk(n.cond, s, p, t, ev, ev, Object.assign({}, n, { _id: id }), m)) return;
@@ -764,6 +803,7 @@
         deal(s, t, "cold", base, name);
         if (n.radius) splashAround(s, t, n.radius, "cold", base, name);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, n.radius || 2.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -776,6 +816,7 @@
         deal(s, t, n.element || "fire", base, name);
         if (n.radius) splashAround(s, t, n.radius, n.element || "fire", base, name);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -807,6 +848,7 @@
         if (ev.crit && !(n.cooldown && cd(id, s, n.cooldown))) {
           m[id + "h"] = n.hits || 2; m[id + "ht"] = tm + (n.dur || 4);
           if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
           flash(s, p.x, p.y, d.flash, 1.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         }
         return;
@@ -828,6 +870,7 @@
         deal(s, t, "phys", base, name);
         if (n.radius) splashAround(s, t, n.radius, "phys", base, name);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, n.radius || 2.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -836,6 +879,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         m[id + "tl"] = tm + (n.dur || 4);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, 1.3); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -901,6 +945,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || n.wardPct * 3) / 100);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -1026,6 +1071,7 @@
         var sx = m.dxDodgeX == null ? p.x : m.dxDodgeX, sy = m.dxDodgeY == null ? p.y : m.dxDodgeY;
         near(s, sx, sy, n.radius || 2.8, null).forEach(function (q) { deal(s, q, "poison", sbase, name); });
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
+      if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, sx, sy, w.d.flash, n.radius || 2.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
       }
     });
@@ -1115,10 +1161,13 @@
     if (n.healPct != null) o.healAmt = Math.round(maxLife(s) * n.healPct / 100);
     if (n.wardPct != null) o.wardAmt = Math.round(maxLife(s) * n.wardPct / 100);
     if (n.shieldPct != null) o.wardAmt = Math.round(maxLife(s) * n.shieldPct / 100);
+    if (n.mech === "hit_ward" && o.wardAmt == null && n.pct != null) o.wardAmt = Math.round(maxLife(s) * n.pct / 100);
     if (n.manaPct != null) o.manaAmt = Math.round(maxMana(s) * n.manaPct / 100);
     if (n.maxPct != null) o.maxAmt = Math.round(maxLife(s) * n.maxPct / 100);
     if (n.splashPct != null && o.damage != null) o.splashAmt = Math.round(o.damage * n.splashPct / 100);
     /* r389: splash given as a % of the hit or of the burst, and burst % of weapon hit */
+    if (n.trigger === "r410" && n.pct2 != null) o.splashAmt = Math.round(refAvg * n.pct2 / 100);
+    if (n.splashOf === "bite" && n.splash != null && o.damage != null) o.splashAmt = Math.round(weaponHit(s) * pm * n.pct / 100 * n.splash / 100);
     if (n.splash != null && o.splashAmt == null) {
       var sbase = n.splashOf === "burst" && n.pct != null ? weaponHit(s) * pm * n.pct / 100 : refAvg;
       o.splashAmt = Math.round(sbase * n.splash / 100);
@@ -1126,6 +1175,16 @@
     if (n.burstPct != null) o.burstAmt = Math.round(weaponHit(s) * pm * n.burstPct / 100);
     if (n.echoOf != null && n.pct != null) o.damage = Math.round(refAvg * n.echoOf / 100 * n.pct / 100);
     if (n.gall && n.maxPct != null) o.maxAmt = Math.round(refAvg * n.maxPct / 100);
+    /* r408: fill display tokens from the same values the combat mechanics use. */
+    if (o.manaAmt == null && n.pct != null) {
+      if (n.mech === "leech" && n.to === "mana") {
+        var manaSource = n.of === "weapon" ? weaponHit(s) * pm : n.of === "life" ? maxLife(s) : n.of === "mana" ? maxMana(s) : refAvg;
+        o.manaAmt = Math.round(manaSource * n.pct / 100);
+      } else if (n.mech === "hit_mana") o.manaAmt = Math.round(maxMana(s) * n.pct / 100);
+    }
+    if (n.mech === "first_negate" && o.window == null) o.window = 6;
+    if (n.mech === "guard" && o.reducePct == null) o.reducePct = n.pct || 0;
+    if (n.cond === "surrounded" && o.needFoes == null) o.needFoes = n.count || 3;
     o.element = elemName(n.element);
     if (root.ABRework && ABRework.fillTokens) ABRework.fillTokens(o, n, s, item);
     /* r389: singular only for exactly 1; fractions and other counts take the plural. */
@@ -1141,13 +1200,16 @@
         return "{" + k + "} " + noun;
       });
     }
+    if (item && root.ABElemConv && ABElemConv.IDS && ABElemConv.IDS[item.uniqueId]) { ABElemConv.rollOn(item); text = ABElemConv.fillText(text, item, o); }
     return String(text || "").replace(/\{(\w+)\}(th|st|nd|rd)?/g, function (mm, k, suf) { if (o[k] == null) return ""; return suf && typeof o[k] === "number" ? ord(o[k]) : String(o[k]); });
   }
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function effectLine(item) {
     var d = item && item.uniqueId ? effDef(item.uniqueId) : null; if (!d || item.identified === false) return "";
     var n = scaled(d, item);
-    return '<div class="unique-sig dx-sig" data-dx="' + esc(item.uniqueId) + '"><span class="unique-sig-name">' + esc(d.name) + "</span> " + esc(fillText(d.text, n, S(), item)) + "</div>";
+    var lineText = esc(fillText(d.text, n, S(), item));
+    if (root.ABElemConv && ABElemConv.IDS[item.uniqueId]) lineText = lineText.replace(/\n/g, "<br>");
+    return '<div class="unique-sig dx-sig" data-dx="' + esc(item.uniqueId) + '"><span class="unique-sig-name">' + esc(d.name) + "</span> " + lineText + "</div>";
   }
   function capstoneLine(item) {
     var d = item && item.uniqueId ? capDef(item.uniqueId) : null; if (!d || item.identified === false || !isMythical(item)) return "";
@@ -1370,7 +1432,7 @@
   if (root.document) {
     document.addEventListener("DOMContentLoaded", install);
     var tries = 0, iv = setInterval(function () { install(); if ((wrappedFx && wrappedAw && wrappedPre) || ++tries > 40) clearInterval(iv); }, 250);
-    var raf = function () { tick(); wrapFlasks(); setTimeout(raf, 100); }; setTimeout(raf, 100);
+    var raf = function () { if (root.ABDistinct && typeof root.ABDistinct.tick === "function") root.ABDistinct.tick(); else tick(); wrapFlasks(); setTimeout(raf, 100); }; setTimeout(raf, 100);
   }
 
   function blockLine(item, n) {
@@ -1379,11 +1441,11 @@
     return "Awaken " + n + ": " + tx;
   }
   function replacesStage5(it) { return isDistinctAw(it) && !!awDef(it.uniqueId).s5; }
-  root.ABDistinct = { blockLine: blockLine, replacesStage5: replacesStage5,
+  root.ABDistinct = { twinWord: twinWord, blockLine: blockLine, replacesStage5: replacesStage5,
     install: install, stats: stats, effects: function () { return CFG().effects || {}; }, awakens: function () { return CFG().awaken || {}; },
     capstones: function () { return CFG().capstones || {}; }, capDef: capDef, wornCapstones: wornCapstones, capstoneLine: capstoneLine, lockedCapstoneLine: lockedCapstoneLine,
     effDef: effDef, awDef: awDef, scaled: scaled, effectLine: effectLine, awakenLines: awakenLines, wornList: wornList, wornAwaken: wornAwaken,
     stageText: stageText, tick: tick, fillText: fillText,
-    _h: { deal: deal, heal: heal, mana: mana, ward: ward, buff: buff, chill: chill, shave: shave, flash: flash, maxLife: maxLife, maxMana: maxMana, weaponHit: weaponHit, procMul: procMul, near: near, mem: mem, now: now, bump: bump, logCapFire: logCapFire }
+    _h: { hitBase: hitBase, deal: deal, heal: heal, mana: mana, ward: ward, buff: buff, chill: chill, shave: shave, flash: flash, maxLife: maxLife, maxMana: maxMana, weaponHit: weaponHit, procMul: procMul, near: near, mem: mem, now: now, bump: bump, logCapFire: logCapFire }
   };
 })(typeof window !== "undefined" ? window : globalThis);

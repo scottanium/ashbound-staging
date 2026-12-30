@@ -31,7 +31,19 @@
   function word(id) { return words().find(function (w) { return w.id === id; }) || null; }
   function isElder(id) { var w = word(id); return !!(w && w.elder); }
   function wordMods(e, a) { return a.mods; }
-  function signature(item) { if (!on() || !item || !item.runeword) return null; return (C().signatures || {})[item.runeword] || null; }
+  function isTwin(it) { return !!(it && (it.twinRuneword || it.uniqueId === "ashen_twinrune_crown")); }
+  function itemWords(it) {
+    if (!it) return [];
+    if (isTwin(it) && Array.isArray(it.runewords)) return it.runewords.filter(Boolean);
+    return it.runeword ? [it.runeword] : [];
+  }
+  function pairWord(it, pIdx) {
+    if (!it) return null;
+    if (!isTwin(it)) return pIdx === 0 ? (it.runeword || null) : null;
+    return (Array.isArray(it.runewords) && it.runewords[pIdx]) || null;
+  }
+  function signatureById(wid) { if (!on() || !wid) return null; return (C().signatures || {})[wid] || null; }
+  function signature(item) { var ids = itemWords(item); return ids.length ? signatureById(ids[0]) : null; }
   function modLines(m) { try { if (root.abModLines) return root.abModLines(m); } catch (e) {} var o = []; for (var k in m || {}) o.push(k + " " + JSON.stringify(m[k])); return o; }
   function recalc() { if (root.ASHBOUND && ASHBOUND.recalc) ASHBOUND.recalc(); var s = S(); if (s && s.ui) s.ui.rev++; if (s) s.pendingSave = true; }
 
@@ -127,11 +139,28 @@
     var b = (D().itemBases || []).find(function (x) { return x.id === it.baseId; });
     return (b && b.maxSockets) || 0;
   }
+  function twinEligiblePair(it, w) {
+    if (!isTwin(it) || !w || !w.runes || w.runes.length !== 2 || !fits(w, it)) return -1;
+    if (itemWords(it).indexOf(w.id) >= 0) return -1;
+    var socks = it.sockets || [], partial = -1, empty = -1;
+    for (var p = 0; p < 2; p++) {
+      if (pairWord(it, p)) continue;
+      var s0 = socks[p * 2], s1 = socks[p * 2 + 1];
+      if (!s0 && !s1) { if (empty < 0) empty = p; }
+      else if (s0 && !s1 && s0.runeId === w.runes[0]) { if (partial < 0) partial = p; }
+    }
+    return partial >= 0 ? partial : empty;
+  }
   function bases(p, w) {
     var exact = [], punch = [], exactLoc = [], punchLoc = [];
     allGearLocated(p).forEach(function (entry) {
       var it = entry.item;
-      if (!fits(w, it) || it.runeword) return;
+      if (!fits(w, it)) return;
+      if (isTwin(it)) {
+        if (twinEligiblePair(it, w) >= 0) { exact.push(it); exactLoc.push(entry); }
+        return;
+      }
+      if (it.runeword) return;
       var filled = (it.sockets || []).filter(Boolean);
       var prefixOk = filled.every(function (r, i) { return r.runeId === w.runes[i]; });
       if ((it.socketMax || 0) === w.runes.length && prefixOk) {
@@ -277,7 +306,7 @@
     }
   }
 
-  function socketWord(p, wordId, itemUid) {
+  function socketWord(p, wordId, itemUid, pairIdx) {
     var k = sock();
     if (!k) return { ok: false, toast: "Sockets are not ready.", kind: "bad" };
     var w = word(wordId);
@@ -285,6 +314,39 @@
     var entry = allGearLocated(p).find(function (e) { return e.item && e.item.uid === itemUid; });
     var it = entry && entry.item;
     if (!it) return { ok: false, toast: "Item not found.", kind: "bad" };
+    if (isTwin(it)) {
+      if (!fits(w, it) || w.runes.length !== 2) return { ok: false, toast: "Only 2-rune helm runewords fit in " + (it.name || "this helm") + ".", kind: "bad" };
+      if (itemWords(it).indexOf(w.id) >= 0) return { ok: false, toast: "Each pair must hold a different runeword (" + w.name + " is already socketed).", kind: "bad" };
+      var pair = (pairIdx === 0 || pairIdx === 1) ? pairIdx : twinEligiblePair(it, w);
+      if (pair < 0) return { ok: false, toast: "No open socket pair can hold " + w.name + ".", kind: "bad" };
+      var base = pair * 2, socks = it.sockets || [];
+      var s0 = socks[base], s1 = socks[base + 1];
+      if (s0 && s1) return { ok: false, toast: "Pair " + (pair + 1) + " is already full.", kind: "bad" };
+      if (s0 && s0.runeId !== w.runes[0]) return { ok: false, toast: "Existing rune in Pair " + (pair + 1) + " does not match " + w.name + ".", kind: "bad" };
+      if (!s0 && s1 && s1.runeId !== w.runes[1]) return { ok: false, toast: "Existing rune in Pair " + (pair + 1) + " does not match " + w.name + ".", kind: "bad" };
+      var slotsToFill = [];
+      if (!s0) slotsToFill.push({ idx: base, runeId: w.runes[0] });
+      if (!s1) slotsToFill.push({ idx: base + 1, runeId: w.runes[1] });
+      var pulledT = [];
+      for (var ti = 0; ti < slotsToFill.length; ti++) {
+        var gotT = pullOneRune(p, slotsToFill[ti].runeId);
+        if (!gotT) { restorePulled(p, pulledT); return { ok: false, toast: "Missing rune: " + ((rune(slotsToFill[ti].runeId) || {}).name || slotsToFill[ti].runeId) + ".", kind: "bad" }; }
+        pulledT.push({ got: gotT, idx: slotsToFill[ti].idx });
+      }
+      var putT = [];
+      for (var tj = 0; tj < pulledT.length; tj++) {
+        var resT = k.put(it, pulledT[tj].got.item, pulledT[tj].idx);
+        if (!resT || !resT.ok) {
+          for (var tu = putT.length - 1; tu >= 0; tu--) k.take(it, putT[tu]);
+          restorePulled(p, pulledT.map(function (x) { return x.got; }));
+          return { ok: false, toast: (resT && resT.reason) || "Could not socket rune.", kind: "bad" };
+        }
+        putT.push(pulledT[tj].idx);
+      }
+      recalc();
+      if (pairWord(it, pair)) onWord(p, it);
+      return { ok: true, toast: w.name + "! Socketed into Pair " + (pair + 1) + " of " + (it.name || "item") + ".", kind: "good" };
+    }
     if (!fits(w, it) || it.runeword || (it.socketMax || 0) !== w.runes.length) {
       return { ok: false, toast: "That item cannot hold " + w.name + ".", kind: "bad" };
     }
@@ -916,44 +978,68 @@
     return it;
   }
   function runeName(id) { var r = rune(id); return r ? r.name : id; }
-  function blockHtml(it) {
-    var w = word(it.runeword); if (!w) return "";
-    var seq = (it.sockets || []).filter(Boolean).map(function (x) { return x.name || runeName(x.runeId); });
+  function blockHtmlOne(it, wid, pairIdx) {
+    var w = word(wid); if (!w) return "";
+    var rawSocks = isTwin(it) && pairIdx != null ? (it.sockets || []).slice(pairIdx * 2, pairIdx * 2 + 2) : (it.sockets || []);
+    var seq = rawSocks.filter(Boolean).map(function (x) { return x.name || runeName(x.runeId); });
     if (!seq.length) seq = w.runes.map(runeName);
-    var sig = signature(it), sigLine = "";
+    var sig = signatureById(wid), sigLine = "";
     if (sig) { var t = sigText(it, sig); var nm = sig.name || ""; if (nm && t.indexOf(nm + ": ") === 0) t = t.slice(nm.length + 2); sigLine = '<div class="rw-block-sig">' + (nm ? '<b>' + esc(nm) + "</b> " : "") + esc(t) + "</div>"; }
     var stats = modLines(w.mods).map(function (x) { var d = document.createElement("div"); d.innerHTML = String(x); return (d.textContent || "").replace(/\s+/g, " ").trim(); }).filter(Boolean);
-    return '<div class="rw-block-head"><span class="rw-block-k">' + (w.elder ? "Elder Runeword" : "Runeword") + '</span> <b class="rw-block-nm">' + esc(w.name) + '</b><span class="rw-block-seq">' + esc(seq.join(" + ")) + "</span></div>" +
-      sigLine + (stats.length ? '<div class="rw-block-stats">' + stats.map(function (x) { return '<div class="rw-block-stat">' + esc(x) + "</div>"; }).join("") + "</div>" : "");
+    var tag = (pairIdx != null ? ("Pair " + (pairIdx + 1) + " · ") : "") + (w.elder ? "Elder Runeword" : "Runeword");
+    var twinHead = pairIdx != null;
+    var head = twinHead
+      ? '<span class="rw-block-k">' + esc("Pair " + (pairIdx + 1)) + '</span> <b class="rw-block-nm">' + esc(w.name) + "</b>"
+      : '<span class="rw-block-k">' + esc(tag) + '</span> <b class="rw-block-nm">' + esc(w.name) + '</b><span class="rw-block-seq">' + esc(seq.join(" + ")) + "</span>";
+    if (twinHead && sig && sig.name === w.name) sigLine = '<div class="rw-block-sig">' + esc((function () { var t0 = sigText(it, sig); return t0.indexOf(w.name + ": ") === 0 ? t0.slice(w.name.length + 2) : t0; })()) + "</div>";
+    return '<div class="rw-block-entry" data-rw-pair="' + (pairIdx != null ? pairIdx : 0) + '" data-rw-id="' + esc(w.id) + '"><div class="rw-block-head">' + head + "</div>" +
+      sigLine + (stats.length ? '<div class="rw-block-stats">' + stats.map(function (x) { return '<div class="rw-block-stat">' + esc(x) + "</div>"; }).join("") + "</div>" : "") + "</div>";
+  }
+  function blockHtml(it) {
+    if (isTwin(it)) {
+      var parts = [];
+      for (var p = 0; p < 2; p++) { var wid = pairWord(it, p); if (wid) parts.push(blockHtmlOne(it, wid, p)); }
+      return parts.join('<div class="rw-block-sep"></div>');
+    }
+    return it && it.runeword ? blockHtmlOne(it, it.runeword, null) : "";
   }
   function hideEl(e) { if (e && !e.classList.contains("rw-folded")) e.classList.add("rw-folded"); }
   function foldCard(box) {
     var scroll = box.querySelector(".detail-scroll"); if (!scroll) return;
     var it = cardItem(box);
     var old = scroll.querySelector(":scope > .rw-block");
-    if (!on() || !it || !it.runeword || !word(it.runeword)) { if (old) old.remove(); [].slice.call(scroll.querySelectorAll(".rw-folded")).forEach(function (e) { e.classList.remove("rw-folded"); }); return; }
+    var wids = itemWords(it).filter(function (id) { return !!word(id); });
+    if (!on() || !it || !wids.length) { if (old) old.remove(); [].slice.call(scroll.querySelectorAll(".rw-folded")).forEach(function (e) { e.classList.remove("rw-folded"); }); return; }
     css(); blockCss();
-    var html = blockHtml(it), w = word(it.runeword), sig = signature(it);
-    var nmEl = null;
-    [].slice.call(scroll.querySelectorAll(":scope > .rar-runeword")).forEach(function (e) { if (e.textContent.trim() === w.name) { nmEl = e; hideEl(e); } });
-    if (nmEl) { var n = nmEl.nextElementSibling; while (n && n.classList.contains("affix")) { hideEl(n); n = n.nextElementSibling; } }
-    if (sig) {
-      var snm = sig.name || "";
-      [].slice.call(scroll.querySelectorAll(":scope > .unique-sig")).forEach(function (e) {
-        if (e.classList.contains("capstone")) return;
-        var ne = e.querySelector(".unique-sig-name");
-        if (ne && ne.textContent.trim() === snm) hideEl(e);
+    var html = blockHtml(it);
+    var firstNmEl = null;
+    wids.forEach(function (wid) {
+      var w = word(wid), sig = signatureById(wid);
+      [].slice.call(scroll.querySelectorAll(":scope > .rar-runeword")).forEach(function (e) {
+        if (e.textContent.trim() === w.name) {
+          if (!firstNmEl) firstNmEl = e;
+          hideEl(e);
+          var n = e.nextElementSibling; while (n && n.classList.contains("affix")) { hideEl(n); n = n.nextElementSibling; }
+        }
       });
-    }
-    if (it.flavor && w.flavor && it.flavor === w.flavor) [].slice.call(scroll.querySelectorAll(":scope > .le-flavor")).forEach(function (e) { if (e.textContent.trim() === w.flavor) hideEl(e); });
+      if (sig) {
+        var snm = sig.name || "";
+        [].slice.call(scroll.querySelectorAll(":scope > .unique-sig")).forEach(function (e) {
+          if (e.classList.contains("capstone")) return;
+          var ne = e.querySelector(".unique-sig-name");
+          if (ne && ne.textContent.trim() === snm) hideEl(e);
+        });
+      }
+      if (it.flavor && w.flavor && it.flavor === w.flavor) [].slice.call(scroll.querySelectorAll(":scope > .le-flavor")).forEach(function (e) { if (e.textContent.trim() === w.flavor) hideEl(e); });
+    });
     var socks = scroll.querySelector(":scope > .abs-socks");
     if (!old) {
       old = document.createElement("div"); old.className = "rw-block";
       if (socks) socks.parentNode.insertBefore(old, socks.nextSibling);
-      else if (nmEl) nmEl.parentNode.insertBefore(old, nmEl);
+      else if (firstNmEl) firstNmEl.parentNode.insertBefore(old, firstNmEl);
       else scroll.appendChild(old);
     } else if (socks && socks.nextSibling !== old) socks.parentNode.insertBefore(old, socks.nextSibling);
-    if (old.getAttribute("data-rw-sig") !== html) { old.innerHTML = html; old.setAttribute("data-rw-sig", html); old.setAttribute("data-rw-word", w.id);
+    if (old.getAttribute("data-rw-sig") !== html) { old.innerHTML = html; old.setAttribute("data-rw-sig", html); old.setAttribute("data-rw-word", wids.join("+"));
       try { if (root.ABItemBox && ABItemBox.fitActive) { var sc = scroll; if (sc.scrollHeight > sc.clientHeight) { ABItemBox.fitActive(); if (ABItemBox.layout) ABItemBox.layout(); } } } catch (e) {} }
   }
   var blockCssDone = false;
@@ -971,7 +1057,8 @@
       ".detail .rw-block .rw-block-sig b{color:#ffe79a}",
       ".detail .rw-block .rw-block-stat{color:#9fc0ff;line-height:1.15}",
       "html.ua-ready :is(#panel,body) .detail.item-pop .detail-scroll .abs-socks:has(+ .rw-block) .abs-line{align-self:stretch;width:100%;box-sizing:border-box}",
-      ".detail .detail-scroll > .rw-block{padding:2px 6px;margin:2px auto 1px}"
+      ".detail .detail-scroll > .rw-block{padding:2px 6px;margin:2px auto 1px}",
+      ".detail .rw-block .rw-block-sep{border-top:1px solid rgba(224,162,74,.45);margin:3px 0 2px}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }
@@ -1014,6 +1101,25 @@
     return it.name || def || "";
   }
   function repairUniqueName(it) {
+    if (isTwin(it)) {
+      it.twinRuneword = true;
+      if ((it.socketMax || 0) < 4) it.socketMax = 4;
+      if (!Array.isArray(it.sockets)) it.sockets = [];
+      while (it.sockets.length < 4) it.sockets.push(null);
+      if (!Array.isArray(it.runewords) || it.runewords.length !== 2) {
+        var rws = [null, null];
+        for (var p = 0; p < 2; p++) {
+          var r0 = it.sockets[p * 2] && it.sockets[p * 2].runeId, r1 = it.sockets[p * 2 + 1] && it.sockets[p * 2 + 1].runeId;
+          if (r0 && r1) {
+            var mw = words().find(function (w) { return w.runes.length === 2 && w.slots.indexOf(it.slot) >= 0 && w.runes[0] === r0 && w.runes[1] === r1; });
+            if (mw) rws[p] = mw.id;
+          }
+        }
+        if (rws[0] && rws[1] && rws[0] === rws[1]) rws[1] = null;
+        it.runewords = rws;
+        it.runeword = rws[0] || rws[1] || null;
+      }
+    }
     if (!keepsOwnName(it)) return false;
     var def = uniqueDefName(it);
     if (!def || it.name === def) return false;
@@ -1045,6 +1151,7 @@
     pick: pick, bossRunes: bossRunes, dropChance: dropChance,
     marks: marks, sockLine: sockLine, foldAll: foldAll, blockHtml: blockHtml,
     upgradeOf: upgradeOf, bandGate: bandGate, scan: scan, wrap: wrap,
+    isTwin: isTwin, itemWords: itemWords, pairWord: pairWord, signatureById: signatureById, twinEligiblePair: twinEligiblePair,
     isUniqueHost: isUniqueHost, keepsOwnName: keepsOwnName, ownName: ownName, repairUniqueName: repairUniqueName, repairSave: repairSave,
     _st: st
   };

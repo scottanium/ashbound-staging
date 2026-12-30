@@ -702,7 +702,7 @@
     if (w.mereheart) {
       var mc = T("mereheart"), friends = ((e.world && e.world.friends) || []).filter(function (f) { return !f.dead; });
       if (friends.length) {
-        if (!minion) later(0.05, function () { if (!t.dead) { deal(e, t, procPacket(ev.element === "cold" ? "cold" : "phys", amt * (mc.servantEchoPct || 50) / 100, "mereheart")); stats.servantEchoes++; } });
+        if (!minion) later(0.05, function () { if (!t.dead) { deal(e, t, procPacket((ev.element === "cold" || (ev.convElems && ev.convElems.cold)) ? "cold" : "phys", amt * (mc.servantEchoPct || 50) / 100, "mereheart")); stats.servantEchoes++; } });
         else later(0.05, function () { if (!t.dead) { deal(e, t, procPacket("phys", weaponHit(e) * (mc.playerEchoPct || 50) / 100, "mereheart")); stats.servantEchoes++; } });
       }
     }

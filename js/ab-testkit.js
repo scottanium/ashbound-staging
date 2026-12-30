@@ -546,7 +546,8 @@
     var cls = (p && p.classId) || "", pri = ((P().affixPriority || {})[cls]) || {};
     return pri.tags || classPreset(p).gearTags || [];
   }
-  function defBlob(def) { return (def.id + " " + (def.name || "") + " " + JSON.stringify(def.mods || def.affixes || def.effects || {})).toLowerCase(); }
+  /* r403: single-element % lines became elementalDamagePercent; elemFrom keeps the original element word so Quick build tag scoring (and gear picks) stay as before. */
+  function defBlob(def) { return (def.id + " " + (def.name || "") + " " + JSON.stringify(def.mods || def.affixes || def.effects || {}) + (def.elemFrom ? " " + def.elemFrom + "damagepercent" : "")).toLowerCase(); }
   function tagScore(blob, tags) {
     var s = 0, i;
     for (i = 0; i < tags.length; i++) if (blob.indexOf(String(tags[i]).toLowerCase()) >= 0) s += Math.max(1, tags.length - i);

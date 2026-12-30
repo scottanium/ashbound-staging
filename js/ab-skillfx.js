@@ -857,6 +857,7 @@
       var aim = null;
       var shapes = def.shapes || [], AS0 = artSkill(sk.id);
       if (def.v90oShapes && plateOff(sk.id)) shapes = def.v90oShapes; /* v90p: plates.<id>.enabled false -> the v90o cast shapes */ if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
+      if (sk.id === "tripwire" || sk.id === "bramble_bed" || sk.id === "seed_scatter") shapes = []; /* r414 draws its own painted effects */
       for (var j = 0; j < shapes.length; j++) {
         var sh = shapes[j], at = sh.at || "hero", x = pl.x, y = pl.y, ex = null;
         if (at === "aim") { aim = aim || aimPoint(e, def, k); x = aim.x; y = aim.y; }
@@ -941,6 +942,7 @@
     if (!on() || !ev || ev.source !== "player" || ev.kind === "dot" || ev.kind === "thorns") return;
     var id = ev.fx || (lastCast && now - lastCast.t <= lastCast.win ? lastCast.id : null); if (!id) return;
     var def = skillDef(id); if (!def || !def.impact) return;
+    if (id === "tripwire" || id === "bramble_bed" || id === "seed_scatter") return;
     if (hitBudget <= 0) return; hitBudget--;
     stats.impacts++;
     var t = ev.target, im = def.impact, p = pal(im.pal || def.pal);
@@ -2193,6 +2195,102 @@
     LV = -1; hitBudget = caps().impactsPerFrame;
     domeSt.frameId = (domeSt.frameId || 0) + 1;
   }
+
+  /* r414: separate painted art for Tripwire (taut thorny vine), Bramble Bed (creeping teal thicket) and A Short Row (upright thorn spikes). */
+  var R414_IMG = null, R414_OK = false;
+  var R414_RECT = { wire: [8, 8, 446, 61], spike: [462, 8, 166, 308], bed: [636, 8, 368, 140] };
+  (function () {
+    try {
+      if (/(?:^|[?&])fxart=0(?:&|$)/.test(location.search || "")) return;
+      var im = new Image(); im.decoding = "async"; im.onload = function () { R414_OK = true; }; im.src = "assets/fx/snare-briars.webp"; R414_IMG = im;
+    } catch (e) {}
+  })();
+  function r414Sprite(ctx, name, x, y, w, h) {
+    var r = R414_RECT[name]; ctx.drawImage(R414_IMG, r[0], r[1], r[2], r[3], x, y, w, h);
+  }
+  function r414Ground(ctx) {
+    var T = window.ABTree, R = T && T.r414, e = ST; if (!R || !e || !e.world || !R414_OK) return;
+    var w = e.world, pn = performance.now();
+    for (var j = R.bursts.length - 1; j >= 0; j--) {
+      var q = R.bursts[j];
+      if (pn - q.t0 > 720 || q.world !== w) R.bursts.splice(j, 1);
+    }
+    // Low, irregular rows of creeping painted briars distinguish the bed from the round Garden ultimate.
+    for (var i = 0; i < R.beds.length; i++) {
+      var Bd = R.beds[i]; if (Bd.world !== w || !(Bd.life > 0)) continue;
+      var bf = Math.min(1, Bd.life / 0.6), pulse = Bd.lashAt ? Math.max(0, 1 - (pn - Bd.lashAt) / 260) : 0;
+      gBegin(ctx, Bd.x, Bd.y, 0); ctx.rotate(Bd.ang || 0);
+      ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.97 * bf;
+      var rows = [[-0.56, -0.40, 1.15], [0.48, -0.43, 1.2], [-0.57, 0.40, 1.2], [0.50, 0.40, 1.15], [0, 0, 1.55]];
+      for (var k = 0; k < rows.length; k++) {
+        var row = rows[k], bw = Bd.r * row[2] * (1 + pulse * 0.06), bh = Bd.r * 0.92 * (1 + 0.07 * Math.sin(now * 3.2 + k * 1.7) + pulse * 0.12);
+        ctx.save(); ctx.translate(row[0] * Bd.r, row[1] * Bd.r);
+        ctx.rotate((k % 2 ? -1 : 1) * (0.06 + 0.04 * Math.sin(now * 2.4 + k)));
+        if (k % 2) ctx.scale(-1, 1);
+        r414Sprite(ctx, "bed", -bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      }
+      ctx.restore(); ctx.restore();
+    }
+  }
+  function r414Air(ctx) {
+    var T = window.ABTree, R = T && T.r414, e = ST; if (!R || !e || !e.world || !R414_OK || !G) return;
+    var w = e.world, pn = performance.now(), unit = Math.hypot(B.ex, B.ey) || S;
+    ctx.save();
+    try {
+      ctx.globalCompositeOperation = "source-over";
+      for (var i = 0; i < R.wires.length; i++) {
+        var Wi = R.wires[i]; if (Wi.world !== w) continue;
+        var sa = Wi.snapped ? (pn - (Wi.snapAt || 0)) / 1000 : 0;
+        if (Wi.snapped ? sa > 0.48 : !(Wi.life > 0)) continue;
+        var fade = Wi.snapped ? Math.max(0, 1 - sa / 0.48) : Math.min(1, Wi.life / 0.6);
+        var dx = Math.cos(Wi.ang) * Wi.half, dy = Math.sin(Wi.ang) * Wi.half;
+        var A1 = G(Wi.x - dx, Wi.y - dy), A2 = G(Wi.x + dx, Wi.y + dy);
+        var len = Math.hypot(A2.x - A1.x, A2.y - A1.y), ang = Math.atan2(A2.y - A1.y, A2.x - A1.x);
+        var lift = unit * 0.12;
+        ctx.save();
+        ctx.translate(A1.x, A1.y - lift); ctx.rotate(ang);
+        ctx.globalAlpha = (Wi.arm > 0 && !Wi.snapped ? 0.65 : 1) * fade;
+        var th = Math.max(7, unit * (Wi.snapped ? 0.46 : 0.34));
+        if (Wi.snapped) {
+          // The cut vine recoils toward its two ends.
+          var piece = len * (0.5 - 0.16 * Math.min(1, sa / 0.48)), r = R414_RECT.wire;
+          ctx.save(); ctx.rotate(0.10 * Math.min(1, sa / 0.2));
+          ctx.drawImage(R414_IMG, r[0], r[1], r[2] / 2, r[3], 0, -th / 2, piece, th); ctx.restore();
+          ctx.save(); ctx.translate(len, 0); ctx.rotate(-0.10 * Math.min(1, sa / 0.2));
+          ctx.drawImage(R414_IMG, r[0] + r[2] / 2, r[1], r[2] / 2, r[3], -piece, -th / 2, piece, th); ctx.restore();
+        } else {
+          ctx.shadowColor = "rgba(255,235,140,0.85)"; ctx.shadowBlur = Math.max(3, unit * 0.12);
+          r414Sprite(ctx, "wire", 0, -th / 2, len, th);
+          ctx.shadowBlur = 0;
+          // Small painted anchors at both ends.
+          var ah = unit * 0.38, aw = ah * 166 / 308;
+          ctx.save(); ctx.translate(0, lift); ctx.rotate(-ang - 0.28); r414Sprite(ctx, "spike", -aw / 2, -ah, aw, ah); ctx.restore();
+          ctx.save(); ctx.translate(len, lift); ctx.rotate(-ang + 0.28); r414Sprite(ctx, "spike", -aw / 2, -ah, aw, ah); ctx.restore();
+        }
+        ctx.restore();
+      }
+      var list = R.bursts.filter(function (q2) { return q2.world === w && pn - q2.t0 <= 720; }).slice();
+      list.sort(function (x, y) { return G(x.x, x.y).y - G(y.x, y.y).y; });
+      for (var bi = 0; bi < list.length; bi++) {
+        var Bu = list[bi], age = Math.max(0, (pn - Bu.t0) / 1000), bp = Math.min(1, age / 0.72);
+        var rise = 1 - Math.pow(1 - Math.min(1, age / 0.10 + 0.18), 3);
+        var sink = bp > 0.68 ? (bp - 0.68) / 0.32 : 0;
+        var alpha = 1 - sink, spread = Math.min(Bu.r, 2.2);
+        var group = [[0, -0.30, 0.78], [-0.48, 0.02, 0.66], [0.46, 0.04, 0.70], [0, 0.27, 1]];
+        var points = group.map(function (g4) { return { p: G(Bu.x + g4[0] * spread, Bu.y + g4[1] * spread), n: g4[2] }; });
+        points.sort(function (x, y) { return x.p.y - y.p.y; });
+        for (var gi = 0; gi < points.length; gi++) {
+          var pt = points[gi], ht = unit * 1.65 * pt.n * rise * (1 - sink * 0.55), wd = ht * 166 / 308;
+          ctx.globalAlpha = alpha;
+          ctx.save(); ctx.translate(pt.p.x, pt.p.y);
+          ctx.rotate(((gi + (Bu.i || 0)) % 2 ? -1 : 1) * 0.055);
+          r414Sprite(ctx, "spike", -wd / 2, -ht, wd, ht); ctx.restore();
+        }
+      }
+    } finally { ctx.restore(); }
+  }
+
   function ground(ctx, g, s, st) {
     if (!on() || !st || !st.player || !st.world) return;
     var t0 = performance.now();
@@ -2200,7 +2298,7 @@
       frame(st); ensurePool(); CTX = ctx; G = g; S = s; ST = st; basis(g, s, st);
       stepParticles();
       for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); try { polishShape(ctx, f, "g"); } catch (ep) { polishStats.errors++; } }
-      drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */
+      drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */ try { r414Ground(ctx); } catch (e4) { errs++; }
       drawPools(ctx); drawFields(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx ground", e); try { ctx.restore(); } catch (_) {} }
     stats.lastFrameMs = performance.now() - t0;
@@ -2218,6 +2316,7 @@
         finally { if (bl) { ctx.restore(); bodyFx = prevB; } }
       }
       var k = 0; for (var j = 0; j < FX.length; j++) if (!(FX[j].done || now - FX[j].t0 > FX[j].dur)) FX[k++] = FX[j]; FX.length = k; if (k > maxLive) maxLive = k;
+      try { r414Air(ctx); } catch (e414) { errs++; }
       drawProjectiles(ctx); try { polishProjectiles(ctx); } catch (ep) { polishStats.errors++; } drawAuras(ctx, "a"); try { gardenAir(ctx, ST.player); } catch (eg) { errs++; } /* r348 */ drawParticles(ctx); drawWindups(ctx, "a");
       updateRow(st); updateReady(st);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx air", e); try { ctx.restore(); } catch (_) {} }

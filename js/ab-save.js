@@ -37,7 +37,8 @@
       mlvl: e.mlvl, resist: e.resist, boss: e.boss,
       state: e.state === "chase" ? "chase" : "idle",
       color: e.color, accent: e.accent, shape: e.shape,
-      summonedAdds: e.summonedAdds, enraged: e.enraged
+      summonedAdds: e.summonedAdds, enraged: e.enraged,
+      ...(e.r411Champion ? { r411Champion: true, r411Obj: true } : {})
     };
   }
 

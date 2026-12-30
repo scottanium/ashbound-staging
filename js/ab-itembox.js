@@ -315,6 +315,10 @@
       "html.ua-ready :is(#panel,body) .detail.item-pop .detail-scroll{flex:1 1 auto;min-height:0;min-width:0;overflow-x:hidden !important;overflow-y:auto !important;contain:paint;isolation:isolate;clip-path:inset(0);z-index:0}",
       "html.ua-ready :is(#panel,body) .detail.item-pop .ib-foot{z-index:4}",
       ".item-side-strip{position:absolute;top:40px;display:flex;flex-direction:column;gap:var(--ib-icon-gap);z-index:8;pointer-events:auto;}",
+      /* r409: vendor Sell sits in the card footer, with its sale price. */
+      ".detail.item-pop .detail-actions .btn.item-sell-inline{display:flex;min-width:0;text-align:center;overflow-wrap:anywhere;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row:has(> .item-sell-inline) > .btn{padding:0 2px;gap:2px;font-size:12px;}",
+      ":is(#panel,body) .detail.item-pop .detail-actions .row:has(> .item-sell-inline) > .btn svg{display:none;}",
       ".item-side-strip.strip-right{left:100%;right:auto;margin-left:var(--ib-strip-gap);margin-right:0;}",
       ".item-side-strip.strip-left{right:100%;left:auto;margin-right:var(--ib-strip-gap);margin-left:0;}",
       "#panel .detail.item-pop .item-icon-btn,.detail.item-pop .item-icon-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:var(--ib-icon) !important;min-width:var(--ib-icon) !important;min-height:var(--ib-icon) !important;max-width:var(--ib-icon);padding:4px 2px 3px;margin:0;border-radius:10px;font-size:9px !important;line-height:1.1;font-weight:600;letter-spacing:0.02em;flex:0 0 auto;}",
@@ -497,7 +501,7 @@
 
     // v84k: Drop sits inside the card, next to Equip, as a normal iron button. Beside the card it could end up
     // under the compare card or the Island on iPhone 17 landscape.
-    var dropBtn = null, xferBtn = null, bagBtn = null, uneqBtn = null;
+    var dropBtn = null, xferBtn = null, bagBtn = null, uneqBtn = null, sellBtn = null;
     var oneRow = cfg().singleRow !== false;
     /* v87d / v89g: To Stash / To Bag / Unequip sit in the same bottom row as Keep, Equip and Drop (all variants, including the equipped compare card). */
     function xferKind(btn) {
@@ -527,6 +531,7 @@
         if (oneRow) { if (!uneqBtn) uneqBtn = btn; else btn.remove(); return; }
         if (!bagBtn && box.id !== "detail-compare" && bagCfg().enabled !== false) bagBtn = btn.cloneNode(true);
       }
+      if (btn.getAttribute("data-act") === "sell" && !sellBtn) { sellBtn = btn; return; }
       restyleIcon(btn);
       strip.appendChild(btn);
     }
@@ -586,12 +591,27 @@
       if (dropBtn && dropBtn.parentNode === row) row.insertBefore(bagBtn, dropBtn); else row.appendChild(bagBtn);
       actions.classList.remove("is-empty");
     }
+    if (sellBtn) {
+      if (!row) {
+        if (!actions) { actions = document.createElement("div"); actions.className = "detail-actions"; box.appendChild(actions); }
+        row = document.createElement("div"); row.className = "row"; actions.appendChild(row);
+      }
+      var sellLabel = (sellBtn.textContent || "").replace(/\s+/g, " ").trim() || "Sell";
+      sellBtn.classList.add("btn", "item-drop-inline", "item-sell-inline");
+      sellBtn.classList.remove("slim", "primary", "item-icon-btn", "equip-btn");
+      sellBtn.innerHTML = '<span class="item-drop-lab"></span>';
+      sellBtn.firstChild.textContent = sellLabel;
+      sellBtn.setAttribute("aria-label", sellLabel);
+      row.insertBefore(sellBtn, row.firstChild);
+      actions.classList.remove("is-empty");
+    }
     if (row && oneRow) {
       var keep = row.querySelector(".keep-lock");
       var pris = [].slice.call(row.querySelectorAll(".btn[data-act=equip], .btn[data-act=buy], .btn[data-act=tt-tv-bag], .btn[data-act=tt-tv-equip], .btn[data-charm-move], .btn[data-card-primary]"));
       var bits = [];
       if (keep) bits.push(keep);
       pris.forEach(function (p0) { bits.push(p0); });
+      if (sellBtn) bits.push(sellBtn);
       if (uneqBtn) bits.push(uneqBtn);
       if (xferBtn) bits.push(xferBtn);
       if (dropBtn) bits.push(dropBtn);
@@ -970,7 +990,7 @@
         el.style.height = h + "px"; el.style.maxHeight = h + "px";
       }
       var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.75, 4.5]; /* v94b r224: heavy cards (awake + locked Mythical capstone + 2-3 filled sockets) keep shrinking past 7px */
-      for (var si = 0; si < steps.length && (sc.scrollHeight - sc.clientHeight) > 0.5; si++) {
+      for (var si = 0; si < steps.length && !isTwinCard(el) && (sc.scrollHeight - sc.clientHeight) > 0.5; si++) {
         applyShrink(el, steps[si]);
       }
       if (sc.scrollHeight > sc.clientHeight && h < ceil) {
@@ -1607,11 +1627,87 @@
     schedule();
   }
 
+  /* r406: the twin-runeword card holds two full runewords. Keep its text readable and scroll the card. */
+  function isTwinCard(el) { return !!(el && el.querySelector(".detail-scroll .abs-twin-pairs")); }
+  function twinReadable(el) {
+    if (!el) return;
+    if (!isTwinCard(el)) {
+      if (el.hasAttribute("data-ib-twin")) {
+        el.removeAttribute("data-ib-twin");
+        [].slice.call(el.querySelectorAll("[data-ib-twin-style]")).forEach(function (n) {
+          n.getAttribute("data-ib-twin-style").split(",").forEach(function (k) { n.style.removeProperty(k); });
+          n.removeAttribute("data-ib-twin-style");
+        });
+      }
+      return;
+    }
+    if (!document.getElementById("ab-twin-card-style")) {
+      var st = document.createElement("style"); st.id = "ab-twin-card-style";
+      st.textContent = ".detail.item-pop[data-ib-twin] .detail-head{min-height:60px!important;height:auto!important;flex:0 0 auto!important;padding-top:2px!important;padding-bottom:2px!important;margin-bottom:3px!important;overflow:visible!important}\n.detail.item-pop[data-ib-twin] .detail-head .detail-name{font-size:16px!important;line-height:1.1!important}\n.detail.item-pop[data-ib-twin] .detail-head .detail-name .detail-ico{left:2px!important;top:3px!important;width:44px!important;height:56px!important}\n.detail.item-pop[data-ib-twin] .detail-head .detail-name .detail-ico img.item-ico{width:100%!important;height:100%!important;object-fit:contain!important;visibility:visible!important}\n.detail.item-pop[data-ib-twin] .detail-head .small{font-size:11px!important;line-height:1.15!important}\n.detail.item-pop[data-ib-twin] .detail-head .item-kind-unique{font-size:inherit!important}\n.detail.item-pop[data-ib-twin] > .detail-scroll{flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;padding:2px 0!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-pair-row{min-height:26px!important;flex:0 0 auto!important;gap:7px}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-cell{width:22px!important;height:22px!important;padding:0!important;flex:0 0 auto!important}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-cell svg{width:18px!important;height:18px!important}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-socket-btn{min-height:22px!important;font-size:12px!important;padding:1px 10px!important}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-twin-pairs + .abs-lines .abs-line{display:block!important;width:100%!important;text-align:center;margin:2px 0!important;padding:1px 4px!important}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-twin-pairs + .abs-lines .abs-sub{display:block!important;padding:0!important}\n.detail.item-pop[data-ib-twin] .detail-scroll .abs-unsock{width:22px!important;height:20px!important;min-width:22px!important;padding:0!important;margin:0 0 0 5px!important;vertical-align:middle}\n.detail.item-pop[data-ib-twin] .detail-scroll .unique-sig{margin:3px 0!important}\n.detail.item-pop[data-ib-twin] .detail-scroll .affix{margin:1px 0!important}";
+      document.head.appendChild(st);
+    }
+    el.setAttribute("data-ib-twin", "1");
+    var sc = el.querySelector(".detail-scroll");
+    var saved = sc.scrollTop;
+    clearShrink(el);
+    var force = function (node, props) {
+      if (!node) return;
+      for (var k in props) {
+        node.style.setProperty(k, props[k], "important");
+        node.setAttribute("data-ib-twin-style", Object.keys(props).join(","));
+      }
+    };
+    force(el.querySelector(".detail-head"), {"min-height":"60px","height":"60px","flex":"0 0 auto","padding-top":"2px","padding-bottom":"2px","margin-bottom":"3px","overflow":"visible"});
+    force(el.querySelector(".detail-head .detail-ico"), {"position":"absolute","top":"3px","left":"2px","width":"44px","height":"56px","z-index":"2","overflow":"visible"});
+    force(el.querySelector(".detail-head .detail-ico img.aw-art"), {"width":"100%","height":"100%","max-width":"100%","max-height":"100%","object-fit":"contain","opacity":"1"});
+    el.removeAttribute("data-le-fit");
+    var nodes = sc.querySelectorAll("*");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.closest("svg") || n.matches(".rw-folded")) continue;
+      var hasText = false;
+      for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.textContent.trim()) { hasText = true; break; }
+      if (!hasText) continue;
+      var size = 12;
+      if (n.classList.contains("u-range")) size = 11;
+      if (n.classList.contains("unique-sig-name") || n.classList.contains("rw-block-nm") || n.classList.contains("abs-pair-word")) size = 12.5;
+      if (n.classList.contains("abs-pair-tag") || n.classList.contains("rw-block-k")) size = 11;
+      if (n.classList.contains("u-perfect")) continue;
+      n.style.setProperty("font-size", size + "px", "important");
+      n.style.setProperty("line-height", "1.2", "important");
+      n.style.setProperty("white-space", "normal", "important");
+    }
+    sc.style.setProperty("font-size", "12px", "important");
+    sc.style.setProperty("line-height", "1.2", "important");
+    var safe = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || {};
+    var minY = Math.max(4, (safe.top || 0) + 4), maxY = (root.innerHeight || 0) - Math.max(4, (safe.bottom || 0) + 4);
+    var r = el.getBoundingClientRect();
+    var short = sc.scrollHeight - sc.clientHeight;
+    if (short > 1 || el.querySelector(".detail-head")) {
+      var h = Math.min(maxY - minY, Math.ceil(r.height + short));
+      if (short > 1) h = Math.min(maxY - minY, Math.ceil(r.height + short + 2));
+      el.style.height = h + "px"; el.style.maxHeight = h + "px";
+    }
+    r = el.getBoundingClientRect();
+    if (r.bottom > maxY || r.top < minY) {
+      var y = Math.max(minY, Math.min(r.top, maxY - r.height));
+      setPos(el, r.left, y);
+    }
+    if (saved > 0) { cardScrollHold++; try { sc.scrollTop = saved; } finally { cardScrollHold--; } }
+  }
+
   function place() {
     cardScrollListen();
     try { cardScrollCaptureLive(); } catch (e) {}
     cardScrollHold++;
-    try { placeNow(); } finally { cardScrollHold--; }
+    try {
+      placeNow();
+      var twinMain = root.document.getElementById("detail");
+      if (twinMain && twinMain.classList.contains("item-pop")) {
+        twinReadable(twinMain);
+        twinReadable(root.document.getElementById("detail-compare"));
+      }
+    } finally { cardScrollHold--; }
     cardScrollRestore();
     if (root.requestAnimationFrame) root.requestAnimationFrame(cardScrollRestore);
   }

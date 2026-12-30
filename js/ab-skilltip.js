@@ -84,8 +84,12 @@
        their old poison roll is discarded by ABPoison.add. The headline shows the real per-stack damage per second and duration instead. */
     if (pr.poison && !d.usesWeapon && root.ABPoison && ABPoison.unifiedSkill && ABPoison.unifiedSkill(d) && e && e.player) {
       var ps = ABPoison.stackDps(e), ns = ABPoison.stacksFor(e, { skill: d.id }), du = ABPoison.duration(e, d.id);
+      var pp = est.parts ? est.parts(e, d, Math.max(1, rank || 1)) : null;
+      var dLo = pp ? ((pp.fire ? pp.fire[0] : 0) + (pp.cold ? pp.cold[0] : 0) + (pp.light ? pp.light[0] : 0)) : 0;
+      var dHi = pp ? ((pp.fire ? pp.fire[1] : 0) + (pp.cold ? pp.cold[1] : 0) + (pp.light ? pp.light[1] : 0)) : 0;
       o.poisonStack = true; o.lo = (ps < 100 ? String(Math.round(ps * 10) / 10) : compact(ps)); o.hi = o.lo; o.stacks = ns; o.dur = fmtS(du);
-      o.kind = "Poison over time: " + ns + " stack" + (ns === 1 ? "" : "s") + " per hit, each lasting " + fmtS(du) + "s. Cannot crit.";
+      var dirTxt = dHi >= 1 ? ("+" + (compact(dLo) === compact(dHi) ? compact(dLo) : compact(dLo) + "–" + compact(dHi)) + " direct elemental hit · ") : "";
+      o.kind = dirTxt + "Poison over time: " + ns + " stack" + (ns === 1 ? "" : "s") + " per hit, each lasting " + fmtS(du) + "s. Cannot crit.";
       o.factors = [];
       return o;
     }
@@ -96,16 +100,26 @@
       o.kind = H(T.weaponSkillFlatFull ? "weapon" : "weaponNoFire", { pct: Math.round(pm * csp * 100), fire: Math.round(pm * csp * fs * 100) });
     } else {
       var el = pr.fire ? "fire" : pr.cold ? "cold" : pr.light ? "light" : pr.poison ? "poison" : "";
-      var sf = T.spellFlatMul == null ? 1 : T.spellFlatMul; /* v90w: the real share of gear elemental damage a spell gets */
-      var en = (HS().elems || {})[el] || el, kn = +T.spellFlatKnee || 0, ab = T.spellFlatAbove == null ? 1 : +T.spellFlatAbove;
-      if (el && kn > 0 && HS().spellKnee) { /* v90z (Scott t1487u): the knee rule and, past it, the gear part the spell really uses */
-        var sh = e && e.sheet || {}, cap = el.charAt(0).toUpperCase() + el.slice(1), tf = +sh["tree" + cap + "Flat"] || 0;
-        var gl = Math.max(0, (+sh[el + "Min"] || 0) - tf) * sf, gh = Math.max(0, (+sh[el + "Max"] || 0) - tf) * sf;
-        var gs = root.abSpellGear || function (g) { return g > kn ? kn + (g - kn) * ab : g; };
-        var kv = { elem: en, share: Math.round(sf * 100), knee: compact(kn), above: rnd(ab * 100) };
+      var sf = T.spellFlatMul == null ? 1 : T.spellFlatMul; /* r403: all gear fire/cold/lightning flat adds to every spell */
+      var kn = +T.spellFlatKnee || 0, ab = T.spellFlatAbove == null ? 1 : +T.spellFlatAbove;
+      if (kn > 0 && HS().spellKnee) {
+        var sh = e && e.sheet || {}, gs = root.abSpellGear || function (g) { return g > kn ? kn + (g - kn) * ab : g; };
+        var fLo = 0, fHi = 0, soe = T.spellOffElemShare == null ? 1 : +T.spellOffElemShare;
+        var _ecT = sh._elemConv || null;
+        ["fire", "cold", "light"].forEach(function (k) {
+          var cap = k.charAt(0).toUpperCase() + k.slice(1), tf = +sh["tree" + cap + "Flat"] || 0, mul = (root.ABElemConv ? ABElemConv.isNativeSpell(pr, k, _ecT) : !!pr[k]) ? 1 : soe;
+          fLo += Math.max(0, (+sh[k + "Min"] || 0) - tf) * sf * mul; fHi += Math.max(0, (+sh[k + "Max"] || 0) - tf) * sf * mul;
+        });
+        var uLo = gs(fLo), uHi = gs(fHi), over = fHi > kn;
+        var kv = { elem: "elemental", share: Math.round(sf * 100), knee: compact(kn), above: rnd(ab * 100) };
         o.kind = H("spellKnee", kv);
-        if (gh > kn) { kv.uLo = compact(gs(gl)); kv.uHi = compact(gs(gh)); kv.fLo = compact(gl); kv.fHi = compact(gh); o.kind = H(kv.uLo === kv.uHi ? "spellKneeOverOne" : "spellKneeOver", kv); }
-      } else o.kind = el ? H("spell", { elem: en, share: Math.round(sf * 100) }) : H("spellNone");
+        if (over) { kv.uLo = compact(uLo); kv.uHi = compact(uHi); kv.fLo = compact(fLo); kv.fHi = compact(fHi); o.kind = H(kv.uLo === kv.uHi ? "spellKneeOverOne" : "spellKneeOver", kv); }
+      } else o.kind = el ? H("spell", { elem: "elemental", share: Math.round(sf * 100) }) : H("spellNone");
+    }
+    var _ppC = est.parts ? est.parts(e, d, Math.max(1, rank || 1)) : null;
+    if (_ppC && _ppC._elemConv && _ppC._elemConv.converted && root.ABElemConv) {
+      var _cNote = ABElemConv.CAPS[_ppC._elemConv.from] + " converted to " + ABElemConv.CAPS[_ppC._elemConv.to];
+      o.kind = o.kind ? (o.kind + " \u00b7 " + _cNote) : _cNote;
     }
     o.factors = root.ABTree && root.ABTree.dmgFactors ? root.ABTree.dmgFactors(e, d) : [];
     return o;
@@ -163,12 +177,24 @@
   }
   function applyElemChips(chips, parts, otherParts) {
     var map = HS().elemKeys || { Fire: "fire", Cold: "cold", Poison: "poison", Shock: "light", Lightning: "light" };
-    (chips || []).forEach(function (c) {
+    var ec = parts && parts._elemConv && parts._elemConv.converted ? parts._elemConv : null;
+    var toLabel = ec && root.ABElemConv ? ABElemConv.CAPS[ec.to] : null;
+    var hasToChip = ec ? (chips || []).some(function (c) { return map[c.k] === ec.to; }) : false;
+    var drop = [];
+    (chips || []).forEach(function (c, idx) {
       var k = map[c.k]; if (!k) return;
+      if (ec && k === ec.from) {
+        if (hasToChip) { drop.push(idx); return; }
+        c.k = toLabel || c.k; c.label = toLabel || c.label;
+        var cv = elemVal(parts, ec.to, otherParts && otherParts[ec.to]);
+        if (cv) c.val = cv;
+        return;
+      }
       var v = elemVal(parts, k, otherParts && otherParts[k]);
       if (k === "poison" && parts && parts.__poisonStack) v = parts.__poisonStack; /* TTPC-307: real per-stack DPS */
       if (v) c.val = v;
     });
+    for (var di = drop.length - 1; di >= 0; di--) chips.splice(drop[di], 1);
     return chips;
   }
   function partsOf(e, d, rank) {

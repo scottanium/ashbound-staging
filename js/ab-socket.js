@@ -138,7 +138,7 @@
     var s = S(), p = s && s.player, A = root.ASHBOUND; if (!p || !A || !A.recalc) return null;
     var eq = p.equipment, socks = it.sockets || [], snapEq = {}, k;
     for (k in eq) snapEq[k] = eq[k];
-    var snapSocks = socks.slice(), snapWord = it.runeword, hadWord = "runeword" in it, hp = p.hp, mana = p.mana, rev = s.ui ? s.ui.rev : 0;
+    var snapSocks = socks.slice(), snapWord = it.runeword, hadWord = "runeword" in it, snapWords = Array.isArray(it.runewords) ? it.runewords.slice() : null, hp = p.hp, mana = p.mana, rev = s.ui ? s.ui.rev : 0;
     var out = null;
     try {
       var at = wornSlot(p, it);
@@ -156,7 +156,7 @@
     } catch (e) { out = null; }
     for (k in snapEq) eq[k] = snapEq[k];
     for (k in eq) if (!(k in snapEq)) delete eq[k];
-    socks.length = 0; for (var q = 0; q < snapSocks.length; q++) socks.push(snapSocks[q]); if (hadWord) it.runeword = snapWord; // restore in place (same array)
+    socks.length = 0; for (var q = 0; q < snapSocks.length; q++) socks.push(snapSocks[q]); if (hadWord) it.runeword = snapWord; if (snapWords) it.runewords = snapWords; // restore in place (same array)
     A.recalc();
     p.hp = hp; p.mana = mana; if (s.ui) s.ui.rev = rev;
     return out;
@@ -198,7 +198,15 @@
   function effectText(it, f, idx) { return effective(it, f, idx).text; }
   function gemColor(f) { if (!f) return "#bfae92"; if (f.color) return f.color; if (f.gemId) { var g = (D().shards || []).find(function (x) { return x.id === f.gemId; }); if (g && g.color) return g.color; } return f.rarity === "rune" ? "#ff8a4a" : "#bfae92"; }
   function iconHtml(f) { try { if (root.ASHBOUND && ASHBOUND.itemIcon) return ASHBOUND.itemIcon(f); } catch (e) {} return ""; }
+  function isTwin(it) { return !!(it && (it.twinRuneword || it.uniqueId === "ashen_twinrune_crown")); }
   function openIndex(it) { return (it.sockets || []).findIndex(function (x) { return !x; }); }
+  function openIndexForPair(it, pIdx) {
+    if (!it || !(pIdx === 0 || pIdx === 1)) return openIndex(it);
+    var socks = it.sockets || [], base = pIdx * 2;
+    if (!socks[base]) return base;
+    if (!socks[base + 1]) return base + 1;
+    return -1;
+  }
   function hasOpen(it) { return !!(it && it.socketMax > 0 && it.slot && openIndex(it) >= 0); }
 
   /* place an item in a grid (first free spot, like the game's own q) */
@@ -227,16 +235,20 @@
     return { it: e.it, back: function () { if (!putIn(g, e.it)) putIn(p.inventory, e.it); } };
   }
 
-  function socketInto(uid, key) {
+  function socketInto(uid, key, pairIdx) {
     var s = S(), p = s && s.player, L = locate(uid); if (!p || !L) return { ok: false, toast: T("gone", "That gem is no longer there.") };
-    var it = L.item; if (!hasOpen(it)) return { ok: false, toast: T("full", "Every socket is full.") };
+    var it = L.item;
+    var twin = isTwin(it) && (pairIdx === 0 || pairIdx === 1);
+    var targetIdx = twin ? openIndexForPair(it, pairIdx) : openIndex(it);
+    if (targetIdx < 0) return { ok: false, toast: twin ? ("Pair " + (pairIdx + 1) + " is full.") : T("full", "Every socket is full.") };
     var grp = owned(p).find(function (g) { return g.key === key; }); if (!grp) return { ok: false, toast: T("gone", "That gem is no longer there.") };
     var tk = takeOwned(p, grp); if (!tk) return { ok: false, toast: T("gone", "That gem is no longer there.") };
-    var r = root.abSock ? root.abSock.put(it, tk.it) : { ok: false, reason: "Sockets are not ready." };
+    var r = root.abSock ? (twin ? root.abSock.put(it, tk.it, targetIdx) : root.abSock.put(it, tk.it)) : { ok: false, reason: "Sockets are not ready." };
     if (!r.ok) { tk.back(); return { ok: false, toast: r.reason }; }
     if (s.sfx) s.sfx.push("socket");
-    var msg = it.runeword ? fill(T("runeword", "{word}! The runeword wakes."), { word: ((D().runewords || []).find(function (w) { return w.id === it.runeword; }) || {}).name || it.runeword })
-      : fill(T("socketed", "{gem} socketed in {name}."), { gem: tk.it.name, name: it.name });
+    var formed = r.runeword || (!isTwin(it) && it.runeword ? ((D().runewords || []).find(function (w) { return w.id === it.runeword; }) || { name: it.runeword }) : null);
+    var msg = formed ? fill(T("runeword", "{word}! The runeword wakes."), { word: formed.name || formed })
+      : fill(T("socketed", "{gem} socketed in {name}."), { gem: tk.it.name, name: twin ? (it.name + " (Pair " + (pairIdx + 1) + ")") : it.name });
     return { ok: true, toast: msg, index: r.index };
   }
   function removeAt(uid, i) {
@@ -264,7 +276,39 @@
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l11 11-11 11L1 12z" fill="#241810" stroke="#0a0604" stroke-width="1"/><path d="M12 3l9 9-9 9-9-9z" fill="#5a3f26"/><path d="M12 4.6l7.4 7.4-7.4 7.4-7.4-7.4z" fill="#8a6840" opacity=".55"/><path d="M12 6.2l5.8 5.8-5.8 5.8-5.8-5.8z" fill="#070504"/><path d="M6.2 12l5.8-5.8 5.8 5.8" fill="none" stroke="#000" stroke-width="1.4" opacity=".8"/><path d="M6.2 12l5.8 5.8 5.8-5.8" fill="none" stroke="#6a5236" stroke-width=".8" opacity=".6"/></svg>';
   }
   function rowHtml(it) {
-    var socks = it.sockets || [], n = it.socketMax || 0, h = '<div class="abs-row" data-abs-row="' + esc(it.uid) + '"><span class="abs-lab">' + esc(fill(T("socketsHead", "Sockets {used} / {n}"), { used: socks.filter(Boolean).length, n: n })) + '</span><span class="abs-cells">';
+    var socks = it.sockets || [], n = it.socketMax || 0;
+    if (isTwin(it)) {
+      var th = '<div class="abs-twin-pairs" data-abs-row="' + esc(it.uid) + '">';
+      for (var p = 0; p < 2; p++) {
+        var b = p * 2, s0 = socks[b], s1 = socks[b + 1], usedP = (s0 ? 1 : 0) + (s1 ? 1 : 0);
+        var wid = Array.isArray(it.runewords) ? it.runewords[p] : null;
+        var wdef = wid ? (D().runewords || []).find(function (x) { return x.id === wid; }) : null;
+        th += '<div class="abs-row abs-pair-row" data-abs-pair="' + p + '"><span class="abs-lab">Pair ' + (p + 1) + '</span><span class="abs-cells">';
+        for (var k = 0; k < 2; k++) {
+          var idx = b + k, f = socks[idx];
+          if (f) th += '<button type="button" class="abs-cell full" data-abs-act="remove" data-i="' + idx + '" aria-label="' + esc(f.name + ", " + T("filledTap", "tap to take out")) + '" title="' + esc(f.name) + '">' + gemSvg(gemColor(f), true) + "</button>";
+          else th += '<span class="abs-cell empty" aria-label="' + esc(T("emptySocket", "Empty socket")) + '">' + gemSvg(null, false) + "</span>";
+        }
+        th += "</span>";
+        if (wdef) th += '<span class="abs-pair-word">' + esc(wdef.name) + "</span>";
+        else if (usedP < 2) th += '<button type="button" class="abs-socket-btn" data-abs-act="open" data-uid="' + esc(it.uid) + '" data-pair="' + p + '">' + esc(T("socketBtn", "Socket")) + "</button>";
+        else th += '<span class="abs-pair-word muted">2 / 2</span>';
+        th += "</div>";
+      }
+      th += "</div>";
+      var tlines = [];
+      for (var tj = 0; tj < 4; tj++) {
+        var tg = socks[tj]; if (!tg) continue;
+        var te = effectText(it, tg, tj);
+        var tparts = te ? String(te).split(/, (?![^()]*\))/) : [];
+        var pTag = tj < 2 ? "P1" : "P2";
+        tlines.push('<div class="abs-line" data-abs-fill="' + tj + '" data-abs-act="remove" data-i="' + tj + '" title="' + esc(T("removeAria", "Take out") + " " + tg.name) + '"><span class="abs-pair-tag">' + pTag + '</span><i style="background:' + esc(gemColor(tg)) + '"></i><b>' + esc(tg.name) + "</b>" + (tparts.length ? ": " + esc(tparts[0]) : "") + tparts.slice(1).map(function (x) { return '<span class="abs-sub">' + esc(x) + "</span>"; }).join("") +
+          ' <button type="button" class="abs-unsock" data-abs-act="remove" data-i="' + tj + '" aria-label="' + esc(T("removeAria", "Take out") + " " + tg.name) + '" title="' + esc(T("removeAria", "Take out") + " " + tg.name) + '">×</button></div>');
+      }
+      if (tlines.length) th += '<div class="abs-lines">' + tlines.join("") + "</div>";
+      return th;
+    }
+    var h = '<div class="abs-row" data-abs-row="' + esc(it.uid) + '"><span class="abs-lab">' + esc(fill(T("socketsHead", "Sockets {used} / {n}"), { used: socks.filter(Boolean).length, n: n })) + '</span><span class="abs-cells">';
     for (var i = 0; i < n; i++) {
       var f = socks[i];
       if (f) h += '<button type="button" class="abs-cell full" data-abs-act="remove" data-i="' + i + '" aria-label="' + esc(f.name + ", " + T("filledTap", "tap to take out")) + '" title="' + esc(f.name) + '">' + gemSvg(gemColor(f), true) + "</button>";
@@ -372,11 +416,23 @@
      uses the game's own painted gem / rune icons. The open tab, tier filter, search text and scroll position of each tab are
      remembered (M) across closing, socketing and switching items, so a rune is not hunted again for every socket.
      Scroll: the grid keeps its own place per tab / filter / search; a re-render never sends it back to the top. */
-  var M = { tab: null, tier: { gem: "all", rune: "all" }, q: { gem: "", rune: "" }, scroll: {} };
+  var M = { tab: null, tier: { gem: "all", rune: "all", word: "all" }, q: { gem: "", rune: "", word: "" }, scroll: {} };
   var GEM_TIERS = [["1", "T1"], ["2", "T2 Cut"], ["3", "T3 Flawless"], ["4", "T4 Radiant"]];
   var RUNE_BANDS = [["low", "Low"], ["mid", "Mid"], ["high", "High"]];
   function completesWord(it, f) {
-    if (!f || !f.runeId || it.runeword) return null;
+    if (!f || !f.runeId) return null;
+    if (isTwin(it)) {
+      if (!wordHost(it)) return null;
+      var pIdx = (V.pair === 0 || V.pair === 1) ? V.pair : (openIndexForPair(it, 0) >= 0 ? 0 : 1);
+      var ixT = openIndexForPair(it, pIdx); if (ixT < 0) return null;
+      var base = pIdx * 2, socksT = (it.sockets || []).slice();
+      socksT[ixT] = f;
+      var r0 = socksT[base] && socksT[base].runeId, r1 = socksT[base + 1] && socksT[base + 1].runeId;
+      if (!r0 || !r1) return null;
+      var otherWord = Array.isArray(it.runewords) ? it.runewords[1 - pIdx] : null;
+      return (D().runewords || []).find(function (w) { return w.runes.length === 2 && (w.slots || []).indexOf(it.slot) >= 0 && w.runes[0] === r0 && w.runes[1] === r1 && w.id !== otherWord; }) || null;
+    }
+    if (it.runeword) return null;
     var socks = (it.sockets || []).slice(), ix = openIndex(it); if (ix < 0) return null;
     socks[ix] = f;
     if (!wordHost(it)) return null;
@@ -399,10 +455,11 @@
   function curTab(list) {
     if (!runesOn()) return "gem";
     if (M.tab === "gem" || M.tab === "rune") return M.tab;
+    if (M.tab === "word" && root.ABRunes) return "word";
     var hasG = list.some(function (g) { return kindOf(g) === "gem"; }), hasR = list.some(function (g) { return kindOf(g) === "rune"; });
     return !hasG && hasR ? "rune" : "gem";
   }
-  function scrollKey(tab) { return tab + "|" + (M.tier[tab] || "all") + "|" + (M.q[tab] || "").trim().toLowerCase(); }
+  function scrollKey(tab) { if (tab === "word") return "word"; return tab + "|" + (M.tier[tab] || "all") + "|" + (M.q[tab] || "").trim().toLowerCase(); }
   function matches(g, tab) {
     var tier = M.tier[tab] || "all", q = (M.q[tab] || "").trim().toLowerCase(), d = defOf(g);
     if (tier !== "all") {
@@ -427,15 +484,126 @@
       '<span class="absp-meta">' + esc(band) + (wh ? ' <small class="wh">' + esc(wh) + "</small>" : "") + (locked ? ' <small class="no">Req Lv ' + req + "</small>" : (w ? ' <small class="wd">' + esc(fill(T("completes", "completes {word}"), { word: w.name })) + "</small>" : "")) + "</span>" +
       linesHtml(it, g.item) + "</button>";
   }
+  /* ---------- r407 N-SocketRunewordTab: compatible runewords for this item ---------- */
+  function wordPair(it) {
+    if (!isTwin(it)) return null;
+    if (V.pair === 0 || V.pair === 1) return V.pair;
+    var socks = it.sockets || [];
+    for (var i = 0; i < 2; i++) if (!socks[i * 2] && !socks[i * 2 + 1]) return i;
+    for (var j = 0; j < 2; j++) if (!socks[j * 2] || !socks[j * 2 + 1]) return j;
+    return 0;
+  }
+  function fittingWords(it) {
+    var R = root.ABRunes;
+    if (!it || !R || !wordHost(it)) return [];
+    var twin = isTwin(it), n = twin ? 2 : (it.socketMax || 0);
+    if (n < 2) return [];
+    return (D().runewords || []).filter(function (w) {
+      return w && w.runes && w.runes.length === n && (w.slots || []).indexOf(it.slot) >= 0;
+    });
+  }
+  function wordState(p, it, w) {
+    var R = root.ABRunes, own = R.owned(p), counts = Object.assign({}, own), pair = wordPair(it);
+    var socks = it.sockets || [], target = pair == null ? socks : [socks[pair * 2], socks[pair * 2 + 1]];
+    var missing = [], missOrder = [], reasons = [];
+    var runes = w.runes.map(function (id) {
+      var rd = R.rune(id) || { id: id, name: id, mods: {} };
+      var have = counts[id] > 0;
+      if (have) counts[id]--;
+      else {
+        if (!missing[id]) { missing[id] = 0; missOrder.push(id); }
+        missing[id]++;
+      }
+      return { id: id, def: rd, have: have, owned: own[id] || 0 };
+    });
+    var bands = ["low", "mid", "high"], band = 0;
+    w.runes.forEach(function (id) {
+      var d = bandOf({ item: { rarity: "rune", runeId: id } });
+      band = Math.max(band, bands.indexOf(d));
+    });
+    var duplicate = pair != null && R.pairWord(it, 1 - pair) === w.id;
+    var active = pair != null ? R.pairWord(it, pair) === w.id : it.runeword === w.id;
+    var blocked = "";
+    if (active) blocked = pair != null ? "Active in Pair " + (pair + 1) : "Already active in this item";
+    else if (duplicate) blocked = "Already in Pair " + (2 - pair) + "; each pair needs a different runeword";
+    else if (target.some(Boolean) || (pair == null && it.runeword)) blocked = pair != null ? "Empty Pair " + (pair + 1) + " first" : "Empty this item's sockets first";
+    var req = R.wordReqLevel(w);
+    var ignore = !!(root.ASHBOUND_CONFIG && root.ASHBOUND_CONFIG.STAGING && root.ABSTG_IGNORE === true);
+    var locked = !ignore && (p.level || 1) < req;
+    if (missOrder.length) reasons.push("Needs " + missOrder.map(function (id) {
+      return (missing[id] > 1 ? missing[id] + "× " : "") + ((R.rune(id) || {}).name || id);
+    }).join(", "));
+    if (locked) reasons.push("Requires level " + req);
+    if (blocked) reasons.push(blocked);
+    return { w: w, pair: pair, runes: runes, missing: missOrder.length, band: bands[band], reasons: reasons, ready: !reasons.length, req: req };
+  }
+  function wordBonus(it, w) {
+    var R = root.ABRunes;
+    var lines = (root.abModLines ? root.abModLines(w.mods || {}) : []).map(plain).filter(Boolean);
+    var sig = R.signatureById(w.id), sigLine = "";
+    if (sig) {
+      var preview = JSON.parse(JSON.stringify(it));
+      preview.runeword = w.id;
+      if (isTwin(it)) {
+        preview.runewords = [w.id, null];
+        preview.sockets = w.runes.map(function (id) {
+          var rd = R.rune(id) || {};
+          return { rarity: "rune", runeId: id, name: rd.name || id, mods: rd.mods || {} };
+        }).concat([null, null]);
+      } else {
+        preview.sockets = w.runes.map(function (id) {
+          var rd = R.rune(id) || {};
+          return { rarity: "rune", runeId: id, name: rd.name || id, mods: rd.mods || {} };
+        });
+      }
+      sigLine = plain(R.sigText(preview, sig));
+    }
+    return { lines: lines, sig: sigLine };
+  }
+  function wordFilter(st, search) {
+    var tier = M.tier.word || "all", q = (M.q.word || "").trim().toLowerCase();
+    if (tier === "ready" ? !st.ready : tier !== "all" && tier !== st.band) return false;
+    return !q || search.indexOf(q) >= 0;
+  }
+  function wordCard(p, it, st) {
+    var w = st.w, bonus = wordBonus(it, w);
+    var runeHtml = st.runes.map(function (r, i) {
+      var mods = r.def.mods && root.abModLines ? root.abModLines(r.def.mods).map(plain).filter(Boolean) : [];
+      var top = '<span class="absp-rw-runehead"><b>' + (i + 1) + ". " + esc(r.def.name) + '</b> <small>' +
+        (r.have ? "Owned (" + r.owned + ")" : "Missing") + "</small></span>";
+      return '<li class="absp-rw-rune ' + (r.have ? "is-owned" : "is-missing") + '" data-rune="' + esc(r.id) + '">' +
+        top + mods.map(function (l) { return '<span class="absp-rw-rmod">' + esc(l) + "</span>"; }).join("") + "</li>";
+    });
+    var cls = "";
+    if (w.classId) {
+      var classes = D().classes || [], cl = Array.isArray(classes) ? classes : (classes.classes || []);
+      var c = Array.isArray(cl) ? cl.find(function (x) { return x.id === w.classId; }) : null;
+      cls = c && c.name ? c.name : String(w.classId).replace(/_/g, " ");
+    }
+    var search = [w.name, cls].concat(st.runes.map(function (r) { return r.def.name; }), bonus.lines, [bonus.sig]).join(" ").toLowerCase();
+    var ok = wordFilter(st, search);
+    var action = st.ready ? '<button type="button" class="absp-btn pri absp-rw-go" data-abs-act="word" data-word="' + esc(w.id) + '"' +
+      (st.pair != null ? ' data-pair="' + st.pair + '"' : "") + ">Socket all</button>" : "";
+    return '<div class="absp-row absp-tile absp-rw' + (st.ready ? " is-ready" : " is-dim") + '" data-rw-card="' + esc(w.id) +
+      '" data-band="' + st.band + '" data-ready="' + (st.ready ? "1" : "0") + '" data-search="' + esc(search) + '"' + (ok ? "" : " hidden") + ">" +
+      '<div class="absp-top"><span class="absp-nm">' + esc(w.name) + (cls ? "<small>" + esc(cls) + "</small>" : "") + "</span>" + action + "</div>" +
+      '<div class="absp-rw-body"><ol class="absp-rw-runes">' + runeHtml.join("") + '</ol><div class="absp-rw-bonus">' +
+      (bonus.sig ? '<span class="absp-eff absp-rw-sig">' + esc(bonus.sig) + "</span>" : "") +
+      bonus.lines.map(function (l) { return '<span class="absp-eff">' + esc(l) + "</span>"; }).join("") + "</div></div>" +
+      (st.reasons.length ? '<div class="absp-rw-need">' + st.reasons.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+      "</div>";
+  }
+
   function pickerHtml() {
     var s = S(), p = s.player, L = locate(V.uid); if (!L) return "";
     var it = L.item, runes = runesOn(), list = owned(p), tab = curTab(list);
     var socks = it.sockets || [], used = socks.filter(Boolean).length;
-    var tabs = runes ? '<div class="absp-tabs" role="tablist">' + [["gem", T("gemsHead", "Gems")], ["rune", T("runesHead", "Runes")]].map(function (t) {
-      var n = list.filter(function (g) { return kindOf(g) === t[0]; }).reduce(function (a, g) { return a + g.n; }, 0);
+    var tabs = runes ? '<div class="absp-tabs" role="tablist">' + [["gem", T("gemsHead", "Gems")], ["rune", T("runesHead", "Runes")]].concat(root.ABRunes ? [["word", "Runewords"]] : []).map(function (t) {
+      var n = t[0] === "word" ? fittingWords(it).length : list.filter(function (g) { return kindOf(g) === t[0]; }).reduce(function (a, g) { return a + g.n; }, 0);
       return '<button type="button" class="absp-tab' + (tab === t[0] ? " is-on" : "") + '" role="tab" aria-selected="' + (tab === t[0]) + '" data-abs-act="tab" data-tab="' + t[0] + '">' + esc(t[1]) + ' <small>' + n + "</small></button>";
     }).join("") + "</div>" : "";
-    var head = '<div class="absp-head"><b class="absp-title">' + esc(fill(T("pickTitle", "Socket {name}"), { name: it.name })) + '</b>' + tabs + '<button type="button" class="absp-x" data-abs-act="close" aria-label="' + esc(T("cancel", "Close")) + '">\u00d7</button></div>';
+    var pairLabel = isTwin(it) && (V.pair === 0 || V.pair === 1) ? (" \u00b7 Pair " + (V.pair + 1)) : "";
+    var head = '<div class="absp-head"><b class="absp-title">' + esc(fill(T("pickTitle", "Socket {name}"), { name: it.name }) + pairLabel) + '</b>' + tabs + '<button type="button" class="absp-x" data-abs-act="close" aria-label="' + esc(T("cancel", "Close")) + '">\u00d7</button></div>';
     if (V.pick) {
       var grp = owned(p).find(function (g) { return g.key === V.pick; });
       if (!grp) V.pick = null;
@@ -446,10 +614,30 @@
           '<div class="absp-btns"><button type="button" class="absp-btn pri" data-abs-act="confirm">' + esc(T("confirmYes", "Socket it")) + '</button><button type="button" class="absp-btn" data-abs-act="back">' + esc(T("confirmNo", "Back")) + "</button></div></div>";
       }
     }
-    var tiers = tab === "rune" ? RUNE_BANDS : GEM_TIERS, cur = M.tier[tab] || "all";
+    var tiers = tab === "word" ? RUNE_BANDS.concat([["ready", "Ready"]]) : tab === "rune" ? RUNE_BANDS : GEM_TIERS, cur = M.tier[tab] || "all";
     var chips = '<div class="absp-tiers">' + [["all", "All"]].concat(tiers).map(function (t) {
       return '<button type="button" class="absp-chip' + (cur === t[0] ? " is-on" : "") + '" data-abs-act="tier" data-tier="' + t[0] + '">' + esc(t[1]) + "</button>";
     }).join("") + '</div><input type="search" class="absp-q" data-absp-q="1" placeholder="Search" aria-label="Search gems and runes" autocomplete="off" value="' + esc(M.q[tab] || "") + '">';
+    if (tab === "word") {
+      var states = fittingWords(it).map(function (w, i) { var st = wordState(p, it, w); st.order = i; return st; });
+      states.sort(function (a, b) { return (Number(b.ready) - Number(a.ready)) || (a.missing - b.missing) || (a.order - b.order); });
+      var wp = wordPair(it), about;
+      if (wp != null) {
+        about = '<span class="absp-about absp-rw-pairs" role="group" aria-label="Socket pair">' + [0, 1].map(function (i) {
+          var existing = root.ABRunes.pairWord(it, i), ew = existing && root.ABRunes.word(existing);
+          return '<button type="button" class="absp-chip' + (wp === i ? " is-on" : "") + '" data-abs-act="word-pair" data-pair="' + i + '" aria-pressed="' + (wp === i) + '"' +
+            (ew ? ' title="' + esc(ew.name) + '"' : "") + ">Pair " + (i + 1) + "</button>";
+        }).join("") + "</span>";
+      } else about = '<span class="absp-about">' + esc((it.socketMax || socks.length) + " sockets") + "</span>";
+      var cards = states.map(function (st) { return wordCard(p, it, st); });
+      var visible = cards.filter(function (c) { return c.slice(0, c.indexOf("><div")).indexOf(" hidden") < 0; }).length;
+      return '<div class="absp-card absp-wordcard" data-absp-tab="word">' + head +
+        '<div class="absp-bar">' + about + chips.replace('aria-label="Search gems and runes"', 'aria-label="Search runewords"') + "</div>" +
+        '<div class="absp-list absp-grid absp-rw-list" id="absp-list" data-ab-scroll-root="socket-pick-' + esc(scrollKey(tab)) + '">' +
+        cards.join("") +
+        (!states.length ? '<div class="absp-none">No runewords fit this item.</div>' : "") +
+        '<div class="absp-none absp-nomatch"' + (states.length && !visible ? "" : " hidden") + ">Nothing matches this filter.</div></div></div>";
+    }
     var mine = list.filter(function (g) { return kindOf(g) === tab; });
     var shown = mine.filter(function (g) { return matches(g, tab); }).length;
     var h = '<div class="absp-card" data-absp-tab="' + tab + '">' + head +
@@ -469,7 +657,17 @@
     var l = listEl(); if (!l) return;
     var top = M.scroll[l.getAttribute("data-ab-scroll-root")] || 0;
     l.scrollTop = top;
-    var keep = function () { var x = listEl(); if (x && x === l && Math.abs(x.scrollTop - top) > 1 && x.scrollHeight - x.clientHeight >= top - 1) x.scrollTop = top; };
+    var moved = false;
+    if (l.classList.contains("absp-rw-list")) {
+      /* A delayed restore must not pull the player back after they scroll the new tab. */
+      ["wheel", "touchstart", "touchmove", "keydown"].forEach(function (type) {
+        l.addEventListener(type, function () { moved = true; }, { passive: true, once: true });
+      });
+      l.addEventListener("scroll", function () {
+        if (l.scrollTop > 1 && Math.abs(l.scrollTop - top) > 1) moved = true;
+      });
+    }
+    var keep = function () { var x = listEl(); if (!moved && x && x === l && Math.abs(x.scrollTop - top) > 1 && x.scrollHeight - x.clientHeight >= top - 1) x.scrollTop = top; };
     if (root.requestAnimationFrame) { requestAnimationFrame(keep); requestAnimationFrame(function () { requestAnimationFrame(keep); }); }
     setTimeout(keep, 60);
   }
@@ -489,7 +687,20 @@
   function applyFilter() {
     var el = pickerEl(); if (!el) return;
     var card = el.querySelector(".absp-card[data-absp-tab]"); if (!card) return;
-    var tab = card.getAttribute("data-absp-tab"), list = owned(S().player), byKey = {};
+    var tab = card.getAttribute("data-absp-tab");
+    if (tab === "word") {
+      var all = el.querySelectorAll("[data-rw-card]"), shownW = 0, qW = (M.q.word || "").trim().toLowerCase(), tW = M.tier.word || "all";
+      var wl = listEl(), before = wl ? wl.scrollTop : 0;
+      all.forEach(function (b) {
+        var ok = (tW === "all" || (tW === "ready" ? b.getAttribute("data-ready") === "1" : b.getAttribute("data-band") === tW)) &&
+          (!qW || (b.getAttribute("data-search") || "").indexOf(qW) >= 0);
+        b.hidden = !ok; if (ok) shownW++;
+      });
+      var nw = el.querySelector(".absp-nomatch"); if (nw) nw.hidden = !(all.length && !shownW);
+      if (wl) { wl.scrollTop = before; M.scroll[wl.getAttribute("data-ab-scroll-root")] = wl.scrollTop; }
+      return;
+    }
+    var list = owned(S().player), byKey = {};
     list.forEach(function (g) { byKey[g.key] = g; });
     var shown = 0, mine = 0;
     el.querySelectorAll(".absp-row:not([data-absp-other])").forEach(function (b) {
@@ -509,8 +720,8 @@
     });
     el.addEventListener("scroll", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("absp-list")) M.scroll[t.getAttribute("data-ab-scroll-root")] = t.scrollTop; }, true);
   }
-  function openPicker(uid) { V.open = true; V.uid = uid; V.pick = null; renderPicker(); }
-  function closePicker() { saveScroll(); V.open = false; V.pick = null; renderPicker(); }
+  function openPicker(uid, pairIdx) { V.open = true; V.uid = uid; V.pick = null; V.pair = (pairIdx === 0 || pairIdx === 1) ? pairIdx : null; renderPicker(); }
+  function closePicker() { saveScroll(); V.open = false; V.pick = null; V.pair = null; renderPicker(); }
 
   function onClick(ev) {
     var t = ev.target && ev.target.closest && ev.target.closest("[data-abs-act]");
@@ -522,9 +733,36 @@
     if (!on()) return;
     ev.preventDefault(); ev.stopPropagation();
     var a = t.getAttribute("data-abs-act"), r = null, s = S();
-    if (a === "open") openPicker(t.getAttribute("data-uid"));
+    if (a === "open") { var dp = t.getAttribute("data-pair"); openPicker(t.getAttribute("data-uid"), dp != null && dp !== "" ? +dp : null); }
     else if (a === "close") closePicker();
-    else if (a === "tab") { saveScroll(); M.tab = t.getAttribute("data-tab") === "rune" ? "rune" : "gem"; renderPicker(); }
+    else if (a === "tab") { saveScroll(); var nt = t.getAttribute("data-tab"); M.tab = nt === "rune" ? "rune" : nt === "word" && root.ABRunes ? "word" : "gem"; renderPicker(); }
+    else if (a === "word-pair") {
+      var selectedPair = +t.getAttribute("data-pair");
+      if (selectedPair === 0 || selectedPair === 1) { saveScroll(); V.pair = selectedPair; renderPicker(); }
+    }
+    else if (a === "word") {
+      var player = s && s.player, loc = locate(V.uid), R = root.ABRunes;
+      if (!player || !loc || !R) return;
+      var host = loc.item, wid = t.getAttribute("data-word");
+      var chosen = fittingWords(host).find(function (w) { return w.id === wid; });
+      if (!chosen) return;
+      var state = wordState(player, host, chosen);
+      var clickedPair = t.getAttribute("data-pair");
+      if (state.pair != null && clickedPair !== String(state.pair)) { saveScroll(); renderPicker(); return; }
+      saveScroll();
+      if (!state.ready) {
+        toast(state.reasons.join(". "), "bad"); renderPicker(); return;
+      }
+      r = state.pair != null ? R.socketWord(player, chosen.id, host.uid, state.pair) : R.socketWord(player, chosen.id, host.uid);
+      if (r && r.toast) toast(r.toast, r.ok ? "good" : "bad");
+      if (r && r.ok) {
+        if (s.sfx) s.sfx.push("socket");
+        var other = state.pair != null ? 1 - state.pair : -1;
+        if (other >= 0 && openIndexForPair(host, other) >= 0) V.pair = other;
+        else V.open = false;
+      }
+      refresh(); renderPicker(); schedule();
+    }
     else if (a === "tier") {
       var card = pickerEl() && pickerEl().querySelector(".absp-card[data-absp-tab]");
       if (card) { saveScroll(); M.tier[card.getAttribute("data-absp-tab")] = t.getAttribute("data-tier") || "all"; renderPicker(); }
@@ -532,8 +770,8 @@
     else if (a === "pick") { V.pick = t.getAttribute("data-key"); renderPicker(); }
     else if (a === "back") { V.pick = null; renderPicker(); }
     else if (a === "confirm") {
-      var key = V.pick; V.pick = null;
-      r = socketInto(V.uid, key);
+      var key = V.pick, pair = V.pair; V.pick = null; V.pair = null;
+      r = socketInto(V.uid, key, pair);
       if (r && r.toast) toast(r.toast, r.ok ? "good" : "bad");
       V.open = false; // back to the item box, which now shows the filled socket
       refresh(); renderPicker(); schedule();
@@ -736,6 +974,14 @@
       "#ab-socket-pick .absp-nm small.ct{font:700 11px/1 'AB Marcellus',Georgia,serif;color:#ffd070;margin-left:3px}",
       "#ab-socket-pick .absp-meta{font-size:10.5px;color:#c8ab7c;letter-spacing:.03em}",
       "#ab-socket-pick .absp-meta small.wh{color:#a8c8e8;margin-left:4px}",
+      ".abs-twin-pairs{display:flex;flex-direction:column;gap:2px;width:100%;align-items:center}",
+      ".abs-pair-row{justify-content:center !important;gap:6px;width:auto}",
+      ".abs-pair-word{font-size:1em;font-weight:700;color:#ffd88a;letter-spacing:.02em;white-space:nowrap}",
+      ".abs-pair-word.muted{color:#9a8f7c;font-weight:500}",
+      ".abs-pair-tag{display:inline-block;font-size:.85em;font-weight:700;color:#e8c27a;background:rgba(120,62,18,.45);border:1px solid rgba(224,162,74,.45);border-radius:3px;padding:0 3px;margin-right:3px;line-height:1.15}",
+      ".abs-twin-pairs + .abs-lines{gap:1px}",
+      ".abs-twin-pairs + .abs-lines .abs-line{display:inline-flex !important;flex-wrap:nowrap !important;align-items:center;justify-content:center;gap:3px;padding:0 4px !important;margin:0 !important;width:auto !important;align-self:center !important}",
+      ".abs-twin-pairs + .abs-lines .abs-unsock{margin-left:3px;padding:0 4px;line-height:1.1;min-height:0;min-width:0}",
       "#ab-socket-pick .absp-meta small.no{color:#ff9a8a;margin-left:4px}",
       "#ab-socket-pick .absp-meta small.wd{color:#9ff0a6;margin-left:4px}",
       "#ab-socket-pick .absp-eff{display:block;font-size:12px;line-height:1.2;color:#ffd58e;text-shadow:0 1px 1px rgba(0,0,0,.8)}",
@@ -748,6 +994,24 @@
       "#ab-socket-pick .absp-confirm .absp-eff{font-size:13.5px;color:#ffd58e}",
       "#ab-socket-pick .absp-btn{border-radius:4px;border:1px solid #8a6438;background:linear-gradient(#3e2c1c,#1e140c);color:#f6dfb4;font:700 13px/1 'AB Cinzel',Georgia,serif;letter-spacing:.04em}",
       "#ab-socket-pick .absp-btn.pri{border-color:#ffb860;background:linear-gradient(#8e4c1a,#4e2810);color:#fff0d0;box-shadow:0 0 10px rgba(255,150,60,.35)}",
+      "#ab-socket-pick .absp-list.absp-grid.absp-rw-list{grid-template-columns:repeat(2,minmax(0,1fr))}",
+      "#ab-socket-pick .absp-row.absp-tile.absp-rw{cursor:default;--mc:#d9a55b;gap:4px;padding:5px 7px;min-width:0;overflow-wrap:anywhere}",
+      "#ab-socket-pick .absp-row.absp-tile.absp-rw.is-dim{opacity:.72;filter:saturate(.55)}",
+      "#ab-socket-pick .absp-row.absp-tile.absp-rw.is-ready{--mc:#9fe09f}",
+      "#ab-socket-pick .absp-rw .absp-top{min-height:26px;border-bottom:1px solid rgba(200,150,80,.25);padding-bottom:2px}",
+      "#ab-socket-pick .absp-rw .absp-nm small{font:400 11px/1.1 'AB Marcellus',Georgia,serif;margin-left:5px}",
+      "#ab-socket-pick .absp-rw-go{flex:0 0 auto;min-height:26px;padding:3px 8px;font-size:11px;white-space:nowrap}",
+      "#ab-socket-pick .absp-rw-body{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:7px}",
+      "#ab-socket-pick .absp-rw-runes{list-style:none;margin:0;padding:0 6px 0 0;border-right:1px solid rgba(200,150,80,.25);display:flex;flex-direction:column;gap:2px}",
+      "#ab-socket-pick .absp-rw-runehead{display:block;font-size:12px;line-height:1.2;color:#b8efa9}",
+      "#ab-socket-pick .absp-rw-runehead small{font-size:10.5px;font-weight:400}",
+      "#ab-socket-pick .absp-rw-rune.is-missing .absp-rw-runehead{color:#ffad99}",
+      "#ab-socket-pick .absp-rw-rmod{display:block;padding-left:12px;font-size:11px;line-height:1.2;color:#dfcfb2}",
+      "#ab-socket-pick .absp-rw-bonus{display:flex;flex-direction:column;gap:1px;min-width:0}",
+      "#ab-socket-pick .absp-rw-sig{color:#9ff0a6;margin-bottom:2px}",
+      "#ab-socket-pick .absp-rw-need{font-size:11.5px;line-height:1.2;color:#ffd0b5}",
+      "#ab-socket-pick .absp-rw-pairs{display:flex;gap:3px;overflow:visible}",
+      "#ab-socket-pick .absp-wordcard .absp-chip{padding:0 6px;white-space:nowrap}",
       "@media (max-height:400px){#ab-socket-pick .absp-list.absp-grid{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}}",
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);

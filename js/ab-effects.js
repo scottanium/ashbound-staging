@@ -125,7 +125,8 @@
   function sigFamily(item) {
     if (!item) return "unique";
     if (item.setBonusFx) return item.setFullFx ? "setFull" : "setTwo";
-    if (item.runeword) return root.ABRunes && ABRunes.isElder && ABRunes.isElder(item.runeword) ? "elder" : "runeword";
+    var _wids = itemWordIds(item);
+    if (_wids.length) return _wids.some(function (id) { return root.ABRunes && ABRunes.isElder && ABRunes.isElder(id); }) ? "elder" : "runeword";
     if (item.ashen || (root.ABAshen && ABAshen.isAshen && ABAshen.isAshen(item))) return "ashen";
     return "unique";
   }
@@ -352,9 +353,20 @@
     if (item && item.effect) return item.effect;
     return def && def.effect || null;
   }
+  function itemWordIds(item) {
+    if (!item) return [];
+    if (root.ABRunes && ABRunes.itemWords) return ABRunes.itemWords(item);
+    if ((item.twinRuneword || item.uniqueId === "ashen_twinrune_crown") && Array.isArray(item.runewords)) return item.runewords.filter(Boolean);
+    return item.runeword ? [item.runeword] : [];
+  }
+  function runewordEffectSpecById(wid) {
+    if (!wid || !root.ABRunes) return null;
+    if (ABRunes.signatureById) return ABRunes.signatureById(wid) || null;
+    return ABRunes.signature ? ABRunes.signature({ runeword: wid }) || null : null;
+  }
   function runewordEffectSpec(item) {
-    if (item && item.runeword && root.ABRunes && ABRunes.signature) return ABRunes.signature(item) || null;
-    return null;
+    var ids = itemWordIds(item);
+    return ids.length ? runewordEffectSpecById(ids[0]) : null;
   }
   function effectSpec(item) {
     return uniqueEffectSpec(item) || runewordEffectSpec(item);
@@ -367,32 +379,46 @@
     return def && def.capstone || null;
   }
 
+  /* r404: Heart Nail and Doorbreaker Nail use cold; other items keep these shared effect looks. */
+  function nailType(item, typ) {
+    if (!typ || !item || (item.uniqueId !== "heart_nail" && item.uniqueId !== "ashen_heart_nail")) return typ;
+    if (typ.id !== "kill_explode" && typ.id !== "ashen_kill_explode" && typ.id !== "hit_burst") return typ;
+    var o = Object.assign({}, typ, { flash: "#76d4ff" });
+    if (typ.id === "ashen_kill_explode") o.name = "Rime Chain";
+    if (typ.id === "hit_burst") o.name = "Rime Burst";
+    return o;
+  }
   function resolved(item) {
     var uSpec = uniqueEffectSpec(item), isRw = !uSpec;
     var spec = uSpec || runewordEffectSpec(item);
     if (!spec || !spec.type) return null;
-    var typ = typeDef(spec.type);
+    var typ = isRw ? typeDef(spec.type) : nailType(item, typeDef(spec.type));
     if (!typ) return null;
     var nums = {};
     for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
     return { type: typ, nums: scaleNums(nums, item, typ, false, isRw), spec: spec, capstone: false, runewordSig: isRw };
   }
 
-  function resolvedRuneword(item) {
-    if (!uniqueEffectSpec(item)) return null;
-    var spec = runewordEffectSpec(item);
-    if (!spec || !spec.type) return null;
-    var typ = typeDef(spec.type);
-    if (!typ) return null;
-    var nums = {};
-    for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
-    return { type: typ, nums: scaleNums(nums, item, typ, false, true), spec: spec, capstone: false, runewordSig: true };
+  function resolvedRunewords(item) {
+    var ids = itemWordIds(item), out = [], hasU = !!uniqueEffectSpec(item);
+    for (var i = 0; i < ids.length; i++) {
+      if (!hasU && i === 0) continue; // non-unique: first word already handled by resolved(item)
+      var spec = runewordEffectSpecById(ids[i]);
+      if (!spec || !spec.type) continue;
+      var typ = typeDef(spec.type);
+      if (!typ) continue;
+      var nums = {};
+      for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
+      out.push({ type: typ, nums: scaleNums(nums, item, typ, false, true), spec: spec, capstone: false, runewordSig: true, wordId: ids[i] });
+    }
+    return out;
   }
+  function resolvedRuneword(item) { var a = resolvedRunewords(item); return a[0] || null; }
 
   function resolvedCapstone(item) {
     var spec = capstoneSpec(item);
     if (!spec || !spec.type) return null;
-    var typ = typeDef(spec.type);
+    var typ = nailType(item, typeDef(spec.type));
     if (!typ) return null;
     var nums = {};
     for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
@@ -539,7 +565,7 @@
     if (item.tier === "mythical" || rarityId(item) === "mythical") return null;
     var def = uniqueDef(item.uniqueId), spec = item.capstone || (def && def.capstone);
     if (!spec || !spec.type) return null;
-    var typ = typeDef(spec.type); if (!typ) return null;
+    var typ = nailType(item, typeDef(spec.type)); if (!typ) return null;
     var nums = {}; for (var k in spec) if (k !== "type" && k !== "id") nums[k] = spec[k];
     var at = Object.assign({}, item, { tier: "mythical" });
     if (!item.ashen && uniqueCardCfg().previewForged !== false) at.forgeRank = item.forgeRank || { from: item.tier || "fabled" }; /* v87f: preview = what a Forge rank-up gives */
@@ -591,10 +617,10 @@
   function effectsOn(item) {
     var list = [], E = root.ABEffects;
     var a = E && E.resolved ? E.resolved(item) : resolved(item);
-    var rw = resolvedRuneword(item);
+    var rws = resolvedRunewords(item);
     var b = E && E.resolvedCapstone ? E.resolvedCapstone(item) : resolvedCapstone(item);
     if (a) list.push(a);
-    if (rw) list.push(rw);
+    for (var ri = 0; ri < rws.length; ri++) list.push(rws[ri]);
     if (b) list.push(b);
     return list;
   }
@@ -798,7 +824,7 @@
 
     if (typId === "thorns_nova") {
       if ((payload.kind || (payload.packet && payload.packet.kind)) === "dot") return;
-      if (onCooldown(item, "thorns_nova", state, 0.5)) return;
+      if (onCooldown(item, (fx.runewordSig && fx.wordId && item && item.twinRuneword ? "thorns_nova:" + fx.wordId : "thorns_nova"), state, 0.5)) return;
       var d4 = nums._pctMode ? (pctCombatAmount(nums, payload, state) || 0) : (nums.damage || 0);
       var src2 = payload.source && typeof payload.source === "object" ? payload.source : null;
       var n4 = 0;
@@ -1313,7 +1339,7 @@
 
     if (typId === "rw_kill_surge") {
       var cutKS = shaveCooldowns(player, nums.cdCut || 0.6);
-      addBuff(state, "fx-rw-surge-" + (item.uid || item.runeword || "rw"), (fx.spec && fx.spec.name) || typ.name, nums.duration || 3.5, {
+      addBuff(state, "fx-rw-surge-" + (item.uid || "it") + "-" + (fx.wordId || item.runeword || "rw"), (fx.spec && fx.spec.name) || typ.name, nums.duration || 3.5, {
         ias: nums.ias || 10,
         fcr: nums.fcr || 10,
         frw: nums.move || 12
@@ -1351,7 +1377,7 @@
     if (typId === "rw_ward_strike") {
       if (payload.source && payload.source !== "player") return;
       if (onCooldown(item, "rw_ward_strike", state, nums.cd || 1.5) && !payload.force) return;
-      var bid = "fx-rw-ward-" + (item.uid || item.runeword || "rw");
+      var bid = "fx-rw-ward-" + (item.uid || "it") + "-" + (fx.wordId || item.runeword || "rw");
       var prevB = (player.buffs || []).find(function (b) { return b.id === bid; });
       var nextAbs = Math.min(nums.absorbMax || 135, ((prevB && prevB.absorb) || 0) + (nums.absorb || 45));
       addBuff(state, bid, (fx.spec && fx.spec.name) || typ.name, nums.duration || 5, { frw: nums.move || 8 }, nextAbs);
@@ -1462,10 +1488,17 @@
       var id = e.fx.type && e.fx.type.id; if (!id) return;
       /* r342: a soul-stolen legacy effect is its own effect, so it is not merged with a worn item's effect of the same type */
       if (e.item && e.item.soulProxy) id = "soul:" + e.item.uniqueId;
+      /* r406: both words in the twin helm apply in full, even when their signatures share a type. */
+      if (e.fx.runewordSig && e.fx.wordId && e.item && (e.item.twinRuneword || e.item.uniqueId === "ashen_twinrune_crown")) id = "twin:" + e.item.uid + ":" + e.fx.wordId;
       if (!best[id]) { best[id] = e; order.push(id); return; }
       if (fxScore(e.fx) > fxScore(best[id].fx)) best[id] = e;
     });
     return order.map(function (id) { return best[id]; });
+  }
+  function twinLinked(entry, state) {
+    if (entry.fx.runewordSig && entry.fx.wordId && entry.item && (entry.item.twinRuneword || entry.item.uniqueId === "ashen_twinrune_crown") && root.ABDistinct && ABDistinct.twinWord) {
+      ABDistinct.twinWord(entry.item, entry.fx.wordId, state);
+    }
   }
   function handle(event, payload) {
     payload = payload || {};
@@ -1484,7 +1517,7 @@
          combat:hit / combat:playerHurt stay proc-guarded below. */
       if (event === "combat:killed" && payloadKind(payload) === "dot" && ((table().procKills || {}).dotKillsFireAll !== false)) {
         var outD = [], listD = activeEffects(state.player), id_, gd;
-        for (id_ = 0; id_ < listD.length; id_++) { gd = fireEffect(listD[id_].fx, event, payload, listD[id_].item); if (gd) outD.push(gd); }
+        for (id_ = 0; id_ < listD.length; id_++) { gd = fireEffect(listD[id_].fx, event, payload, listD[id_].item); if (gd) { outD.push(gd); twinLinked(listD[id_], state); } }
         return outD;
       }
       var allowK = event === "combat:killed" ? ((table().procKills || {}).allowTypes || null) : null;
@@ -1493,14 +1526,14 @@
       for (ik = 0; ik < listK.length; ik++) {
         if (!listK[ik].fx.type || allowK.indexOf(listK[ik].fx.type.id) < 0) continue;
         gk = fireEffect(listK[ik].fx, event, payload, listK[ik].item);
-        if (gk) outK.push(gk);
+        if (gk) { outK.push(gk); twinLinked(listK[ik], state); }
       }
       return outK;
     }
     var out = [], list = activeEffects(state.player), i, got;
     for (i = 0; i < list.length; i++) {
       got = fireEffect(list[i].fx, event, payload, list[i].item);
-      if (got) out.push(got);
+      if (got) { out.push(got); twinLinked(list[i], state); }
     }
     return out;
   }

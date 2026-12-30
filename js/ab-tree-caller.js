@@ -392,7 +392,7 @@
     },
     onHit(ev, e) {
       const m = ev.target; if (!m || m.dead) return;
-      if (ev.element === "cold" && X.rankOf(e, "glassmere_heart") > 0 && !(m._abFrozenT > 0)) {
+      if ((ev.element === "cold" || (ev.convElems && ev.convElems.cold)) && X.rankOf(e, "glassmere_heart") > 0 && !(m._abFrozenT > 0)) {
         const n = (marks.get(m) || 0) + 1;
         if (n >= (P("glassmere_heart").marks || 5)) {
           marks.set(m, 0); const sec = (window.ABUltToggle ? ABUltToggle.val("glassmere_heart", "freezeSec", P("glassmere_heart").freezeSec || 2) : (P("glassmere_heart").freezeSec || 2));
