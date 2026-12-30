@@ -1,3 +1,4 @@
+// v94p: morning batch stacked on v94o (r419, r420, r420b, Dec 30): painted Pyre Arc, Pull the Knot and The Slow Ring effects; act bosses attack more often, keep moving and open phases with signature attacks; Veyra Dash-Cleave in melee; new Sallow and Mael attacks; lower Normal Mael damage. SAVE_VERSION 9; testKit on.
 // v94o: morning batch stacked on v94n (r416, r415, Dec 30): bows disabled in drops, shops and gambling until the bow class exists; Reed Caller Ice Lance and Tide Surge reworked. SAVE_VERSION 9; testKit on.
 // v94n: evening batch stacked on v94m (r403, r376c, r404, r405, Dec 29): universal flat fire, cold and lightning damage on all skills and spells (spells get half of off-element flat); gear and runeword single-element % damage now universal +% Elemental Damage with automatic saved-item migration; distinct unique batch 3; eight fire uniques moved to cold, lightning and poison; three damage-conversion uniques that keep source and target element bonuses. SAVE_VERSION 9; testKit on.
 // v94m: morning batch stacked on v94l (Dec 29): tougher Normal and Kindled campaign with endgame skill buffs phasing in toward level 50; deadlier Rifts; Salt Reaver retune with Salt Leap replacing Shard Fan; Bell Chanter lightning rework (Overtone chain lightning, Counterpoint echo) and Chanter kit passives; distinct unique batches 1-2; five new Mythical uniques; gear skill bonuses gated by tree points; difficulty-2 side-quest skill points; rarity curve by campaign progress; loading screens on major transitions; Rift exit loot warning; new Test menu; salvage returns sockets and lists keep their scroll position; skill and item tooltips show real numbers.
@@ -344,6 +345,7 @@ self.addEventListener('install', (event) => {
     './js/ab-charsheet.js',
     './js/ab-flasks.js',
     './js/ab-flaskslot.js',
+    './js/ab-r423-perf.js',
     './js/ab-lifepct.js',
     './js/ab-riftfloor.js',
     './js/ab-riftrun.js',
@@ -754,6 +756,7 @@ self.addEventListener('install', (event) => {
     './assets/fx/snare-briars.webp',
     './assets/fx/tide-lance.webp',
     './assets/fx/r418-skills.webp',
+    './assets/fx/r419-skills.webp',
     // v84m zone graphics (painted Reed Marsh set, time of day) + FPS readout
     './js/ab-zonegfx.js',
     './js/ab-towngfx.js',
