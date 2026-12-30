@@ -628,8 +628,8 @@
           18
         ],
         "attackSpeed": 14,
-        "poisonDamagePercent": 18,
-        "dexterity": 10
+        "dexterity": 10,
+        "elementalDamagePercent": 18
       },
       "ranges": {
         "enhancedDamage": [
@@ -650,7 +650,7 @@
           12,
           16
         ],
-        "poisonDamagePercent": [
+        "elementalDamagePercent": [
           15,
           21
         ]
@@ -679,7 +679,9 @@
         "lessDmgPct": 25
       },
       "powerTrimV90c": 1.12,
-      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage."
+      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage.",
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "unspent_cut",
@@ -752,7 +754,7 @@
         ],
         "castSpeed": 14,
         "energy": 16,
-        "lightningDamagePercent": 24
+        "elementalDamagePercent": 19
       },
       "ranges": {
         "enhancedDamage": [
@@ -794,7 +796,8 @@
         "manaPct": 1
       },
       "powerTrimV90c": 1.24,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "lightning"
     },
     {
       "id": "echo_palms",

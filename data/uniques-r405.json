@@ -1,0 +1,131 @@
+{
+  "about": "r405 (N-DamageConversionUnique): three regular (non-Ashen) mid/late uniques (belt, boots, gloves). Each rolls one of the 6 conversions between fire, cold and lightning at drop time (item.elemConv = {from, to}), fixed on that item. Only one conversion is active at a time. Distinct Mythical capstones in data/distinct-effects.json; runtime in js/ab-elemconv.js.",
+  "uniques": [
+    {
+      "id": "temper_sash",
+      "name": "The Temper Sash",
+      "baseId": "chain_girdle",
+      "qlvl": 36,
+      "reqLevel": 34,
+      "reqStr": 0,
+      "reqDex": 0,
+      "baseRarity": "fabled",
+      "elemConv": true,
+      "mods": {
+        "life": 28,
+        "allResist": 10,
+        "elementalDamagePercent": 12,
+        "defense": 16
+      },
+      "ranges": {
+        "life": [
+          22,
+          34
+        ],
+        "allResist": [
+          8,
+          12
+        ],
+        "elementalDamagePercent": [
+          9,
+          15
+        ],
+        "defense": [
+          12,
+          20
+        ]
+      },
+      "flavor": "Woven from kiln-wire and storm-braid. Heat, frost, and spark all answer to the buckle.",
+      "effect": {
+        "type": "dx_temper_sash"
+      },
+      "capstone": {
+        "type": "dxcap_temper_sash"
+      }
+    },
+    {
+      "id": "turn_treads",
+      "name": "Turncoat Treads",
+      "baseId": "plated_sabatons",
+      "qlvl": 38,
+      "reqLevel": 36,
+      "reqStr": 0,
+      "reqDex": 0,
+      "baseRarity": "fabled",
+      "elemConv": true,
+      "mods": {
+        "moveSpeed": 18,
+        "life": 24,
+        "defense": 18,
+        "elementalDamagePercent": 10
+      },
+      "ranges": {
+        "moveSpeed": [
+          15,
+          22
+        ],
+        "life": [
+          18,
+          30
+        ],
+        "defense": [
+          14,
+          22
+        ],
+        "elementalDamagePercent": [
+          8,
+          13
+        ]
+      },
+      "flavor": "Shod in split-glazed iron. Every step trades one season's sting for another.",
+      "effect": {
+        "type": "dx_turn_treads"
+      },
+      "capstone": {
+        "type": "dxcap_turn_treads"
+      }
+    },
+    {
+      "id": "prism_grips",
+      "name": "Prismstitch Grips",
+      "baseId": "etched_vambraces",
+      "qlvl": 40,
+      "reqLevel": 38,
+      "reqStr": 0,
+      "reqDex": 0,
+      "baseRarity": "fabled",
+      "elemConv": true,
+      "mods": {
+        "attackSpeed": 10,
+        "castSpeed": 10,
+        "critChance": 4,
+        "elementalDamagePercent": 12
+      },
+      "ranges": {
+        "attackSpeed": [
+          8,
+          12
+        ],
+        "castSpeed": [
+          8,
+          12
+        ],
+        "critChance": [
+          3,
+          5
+        ],
+        "elementalDamagePercent": [
+          9,
+          15
+        ]
+      },
+      "flavor": "Glass-threaded knuckles from the bell-foundry. What leaves the palm is never what was drawn.",
+      "effect": {
+        "type": "dx_prism_grips"
+      },
+      "capstone": {
+        "type": "dxcap_prism_grips"
+      }
+    }
+  ]
+}

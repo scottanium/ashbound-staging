@@ -6,6 +6,28 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94n": {
+   "title": "What's new in v94n",
+   "intro": "Batch: elemental damage works across every skill, more distinct uniques, fewer fire-only uniques, and new damage-conversion uniques.",
+   "changes": [
+    "Elemental damage: flat fire, cold and lightning damage on gear adds to every skill and keeps its own element. Spells get 50% of flat damage from elements other than their own.",
+    "Elemental gear: single-element % damage bonuses on gear and runewords are now universal +% Elemental Damage. Items in existing saves update automatically.",
+    "Uniques: Cinder Gauntlets, Hush Grips, Sapbound Girdle, Graftband and Keeper's Loop each have their own distinct effect.",
+    "More elements: eight fire uniques moved to cold, lightning and poison, and saved copies update automatically. Embertide Torc, Ember Stylus, The Emberglass Band, Slagheart Torc and Vow Burned Thrice are now Frosttide Torc, Storm Stylus, The Stormglass Loop, Bitterheart Torc and Thrice-Sworn Venom.",
+    "Conversion: three new uniques, The Temper Sash, Turncoat Treads and Prismstitch Grips, convert damage between fire, cold and lightning. Each rolls one conversion, and only one worn conversion is active.",
+    "Converted damage keeps bonuses from both elements and uses the lower of the enemy's two resistances.",
+    "Crown of Twin Oaths: a new Ashen helm that holds two different 2-rune helm runewords, both at full strength.",
+    "More uniques: Wayfarer's Loop, Marsh Lantern Ring, Bronze Hush, Bell Pendant and Hearth Cord each have their own distinct effect.",
+    "Runewords tab: the socket menu now lists runewords that fit the item and can socket a whole runeword in one tap.",
+    "Polish: fixed missing numbers and awkward capstone names on unique cards, and moved Rift stones in town out from behind clutter.",
+    "Vendors: the Sell button is back on item cards.",
+    "New Dexterity unique shields: Keelbite Targe arcs lightning on critical hits, and Briarhook Board poisons and bites foes that strike you. Each has an Ashen version.",
+    "Longer early acts: in Acts 1 and 2, the far arch of each zone opens once you finish its objectives off the main road, such as defeating a champion, touching shrines or recovering keys.",
+    "Three new uniques, each with an Ashen version: Thornroot Torc (Briar Stalker), Brinewake Locket (Salt Reaver) and Hymnbound Mail (Bell Chanter).",
+    "Honing gives bigger gains per tier: life grows up to 50% per tier, other flat stats up to 30%, and percentage stats up to 18%. Gear you already honed updates automatically.",
+    "Briar Stalker's Snare skills each play differently now: Tripwire lays a real wire, Bramble Bed keeps lashing foes inside it, and A Short Row erupts in a line to your target."
+   ]
+  },
   "v94m": {
    "title": "What's new in v94m",
    "intro": "Batch: a tougher campaign, deadlier Rifts, a Salt Reaver retune, Bell Chanter lightning reworks, new and more distinct uniques, and easier menus and scrolling.",
@@ -51,7 +73,7 @@
     "Rift maps: Ember Rift perimeter walls now curve, with stepped corners and recessed alcoves and nooks, instead of straight lines.",
     "Act 2: Salt Causeway and Mirror Flats no longer pull grey salt toward green; the salt reads as turquoise seafoam.",
     "Skill bar: loading an older or migrated save now clears generators, stale skills, ultimates, passives, unlearned skills and duplicates from the skill bar, and fills empty slots from unlocked skills.",
-    "Uniques: eleven new endgame Ashen uniques finish every gear slot to at least six. Stormglass Ledger (off-hand), Brinefang Grips (gloves), Briarstep Treads (boots), Reedbind Cincture and Pyrewalk Warbelt (belts), Frosthearth Vestment and Saltscale Brigandine (armor), Embertide Torc and Venomthorn Pendant (amulets), and Saltcrest Visor and Pyrecrown Greathelm (helms). Each has its own effect, Mythical capstone and item-specific Awakens, with dark oil-painted art.",
+    "Uniques: eleven new endgame Ashen uniques finish every gear slot to at least six. Stormglass Ledger (off-hand), Brinefang Grips (gloves), Briarstep Treads (boots), Reedbind Cincture and Pyrewalk Warbelt (belts), Frosthearth Vestment and Saltscale Brigandine (armor), Frosttide Torc and Venomthorn Pendant (amulets), and Saltcrest Visor and Pyrecrown Greathelm (helms). Each has its own effect, Mythical capstone and item-specific Awakens, with dark oil-painted art.",
     "UI: painted interface chrome is warmer, with amber gold and ember crimson instead of drab grey-brown. Rarity colors are unchanged."
    ]
   },
@@ -249,7 +271,7 @@
     "Camera sits at a 28 degree tilt with taller walls and roofs, and the hero's walk and run use a longer, calmer stride. Movement speed is unchanged.",
     "Generators and plain Strike briefly plant you in place (0.20 s, shorter with Attack Speed or Cast Speed, at least 0.07 s), so holding move while firing no longer kites at full speed. Dodge or a movement skill clears it.",
     "Three new Ashen uniques let generators fire while you move: The Gale-Woven Treads (attack generators), The Quicksilver Signet (spell generators) and The Unbroken Stride (all generators).",
-    "11 new caster and summoner Ashen uniques fill thin slots, including The Emberglass Band, The Peal Signet, The Chorus Band, The Glassloom Coat and The Flock Crown. Each has two passives.",
+    "11 new caster and summoner Ashen uniques fill thin slots, including The Stormglass Loop, The Peal Signet, The Chorus Band, The Glassloom Coat and The Flock Crown. Each has two passives.",
     "Ashen slot uniques, Ember Tithe and Ashen weapon uniques now have a second Mythical capstone. The Spoken Grip now gives +10-14% Elemental Damage. New Ashen gloves: The Rimebound Grip (Cold) and The Pealbound Grip (Lightning).",
     "Uniques and Set pieces now have Temper like normal gear of their rank. Hone, Reforge, Punch, Seal, Swap element and unique rerolls spend Temper. The 'Line budget full' block on Unique and Set Hone and Reforge is removed.",
     "Natural Unique drops now roll extra affixes up to their rank's line count. Rift boss Rift-only uniques drop at the Rift boss's item level.",
@@ -507,8 +529,8 @@
     },
     {
      "what": "Wacky uniques (Echo stacking & Heavy 2x affixes)",
-     "where": "Spawn or drop Kiln-Echo Crown, Cinder Refrain, Saltkiln Bulwark, Slagheart Torc, or Ashglass Spire",
-     "feel": "Echo uniques can roll the same stat multiple times and stack it 1:1 (e.g. stacked Life on Kiln-Echo Crown or Crit on Cinder Refrain). Heavy uniques spend 2 affix slots on a single oversized [2x] line (e.g. massive Physical DR on Saltkiln Bulwark or +2 All Skills / amplified All Resist on Slagheart Torc). Both rules are generic building blocks ready for future procedural unique crafting."
+     "where": "Spawn or drop Kiln-Echo Crown, Cinder Refrain, Saltkiln Bulwark, Bitterheart Torc, or Ashglass Spire",
+     "feel": "Echo uniques can roll the same stat multiple times and stack it 1:1 (e.g. stacked Life on Kiln-Echo Crown or Crit on Cinder Refrain). Heavy uniques spend 2 affix slots on a single oversized [2x] line (e.g. massive Physical DR on Saltkiln Bulwark or +2 All Skills / amplified All Resist on Bitterheart Torc). Both rules are generic building blocks ready for future procedural unique crafting."
     },
     {
      "what": "Ashen uniques to 6 per slot (Wands & Caster Off-hands)",
@@ -517,7 +539,7 @@
     }
    ],
    "changes": [
-    "Added 1-handed ranged Caster Wand weapon family (Reed Wand, Glassmere Wand, Spire Wand) with 5 caster/summoner wand uniques (Chorus Twig, Rime Spindle, Pyre-Reed, Ember Stylus, Peal Baton) and updated Reed Caller's starter weapon to Reed Wand.",
+    "Added 1-handed ranged Caster Wand weapon family (Reed Wand, Glassmere Wand, Spire Wand) with 5 caster/summoner wand uniques (Chorus Twig, Rime Spindle, Pyre-Reed, Storm Stylus, Peal Baton) and updated Reed Caller's starter weapon to Reed Wand.",
     "Socketed items and runewords can be salvaged; socketed gems and runes are returned to the bag or stash, and salvage is refused if there is no room for them.",
     "Gem and rune drop rates lowered by about 50% for normal, champion, elite and boss kills (data/difficulty.json drops.socketables).",
     "All ground item names now have the rune-style dark shadowed background pill.",
@@ -537,7 +559,7 @@
      "id": "ashen_distinct_twists",
      "text": "Distinct Ashen unique twists: all 50 Ashen counterparts of regular uniques now have 18 dedicated mechanical twists (Rime Shatter, Cinder Cascade, Ashen Stigma, Kiln Aegis, Cinder Rush, Searing Reprisal, Blood Kiln, Ash Siphon, Final Toll, Pyre Chain, Aegis Pulse, Reaper's Draught, Resonant Peal, White-Hot Crit, Twinflame Volley, Ashdraught Surge, Slagfall Tremor, Glacial Bulwark) with accurate tooltips and 0px phone card overflow."
     },
-    "Added generic data-driven allowDupes (Echo stacking) and doubleSlot (Heavy 2x double-slot) affix rules in js/ab-affixes.js + 5 signature wacky uniques (Kiln-Echo Crown, Cinder Refrain, Saltkiln Bulwark, Slagheart Torc, Ashglass Spire) with exact 1:1 stat parity, Forge/Socket/Salvage/Compare support, and 0px overflow on phone cards.",
+    "Added generic data-driven allowDupes (Echo stacking) and doubleSlot (Heavy 2x double-slot) affix rules in js/ab-affixes.js + 5 signature wacky uniques (Kiln-Echo Crown, Cinder Refrain, Saltkiln Bulwark, Bitterheart Torc, Ashglass Spire) with exact 1:1 stat parity, Forge/Socket/Salvage/Compare support, and 0px overflow on phone cards.",
     "Ashen uniques to 6 per slot: added 6 Ashen 1H Wands (Three-Part Reed, Unthawed Spindle, Ash-Dipped Reed, White-Clay Stylus, Gallery Baton, The Kiln Conductor), 6 universal Ashen Caster Off-hands / Shields (Kilnglass Orb, Ash-Scored Codex, Kilnglass Buckler, Answered Aegis, The Cinder Folio, The Bellglass Orb), and 4 weapon-kind top-ups (bow, dagger, staff, sword) bringing data/uniques-ashen.json to 92 Ashen uniques (>=6 in every slot and weapon kind), plus Kiln Conductor and Cinder Legion engine-backed twists and full L50/P100+ Gamble support."
    ]
   },

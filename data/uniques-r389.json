@@ -71,8 +71,8 @@
         "enhancedDamage": 60,
         "dexterity": 16,
         "attackSpeed": 12,
-        "poisonDamagePercent": 22,
-        "life": 30
+        "life": 30,
+        "elementalDamagePercent": 22
       },
       "ranges": {
         "enhancedDamage": [
@@ -87,13 +87,13 @@
           10,
           14
         ],
-        "poisonDamagePercent": [
-          18,
-          26
-        ],
         "life": [
           25,
           35
+        ],
+        "elementalDamagePercent": [
+          18,
+          26
         ]
       },
       "flavor": "Briar and gall, bound to one edge. The deeper the poison, the deeper the cut.",
@@ -103,7 +103,8 @@
       "capstone": {
         "type": "dxcap_gallbriar_dirk"
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "reedglass_lens",
@@ -215,9 +216,9 @@
       "mods": {
         "enhancedDamage": 70,
         "strength": 16,
-        "fireDamagePercent": 18,
         "life": 40,
-        "allResist": 10
+        "allResist": 10,
+        "elementalDamagePercent": 14
       },
       "ranges": {
         "enhancedDamage": [
@@ -228,10 +229,6 @@
           13,
           19
         ],
-        "fireDamagePercent": [
-          15,
-          21
-        ],
         "life": [
           34,
           46
@@ -239,6 +236,10 @@
         "allResist": [
           8,
           12
+        ],
+        "elementalDamagePercent": [
+          12,
+          17
         ]
       },
       "flavor": "The heart of a kiln, hafted. It remembers every blow it lands when the blow comes back.",
@@ -248,7 +249,8 @@
       },
       "capstone": {
         "type": "dxcap_cinderwake_maul"
-      }
+      },
+      "elemFrom": "fire"
     },
     {
       "id": "ashen_saltwake_targe",
@@ -338,8 +340,8 @@
         "enhancedDamage": 82,
         "dexterity": 22,
         "attackSpeed": 16,
-        "poisonDamagePercent": 30,
-        "life": 40
+        "life": 40,
+        "elementalDamagePercent": 30
       },
       "ranges": {
         "enhancedDamage": [
@@ -354,13 +356,13 @@
           13,
           19
         ],
-        "poisonDamagePercent": [
-          25,
-          35
-        ],
         "life": [
           34,
           46
+        ],
+        "elementalDamagePercent": [
+          25,
+          35
         ]
       },
       "flavor": "Every briar on the grip has tasted gall, and asks for more.",
@@ -370,7 +372,8 @@
       "capstone": {
         "type": "dxcap_ashen_gallbriar_dirk"
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_reedglass_lens",
@@ -510,9 +513,9 @@
       "mods": {
         "enhancedDamage": 95,
         "strength": 22,
-        "fireDamagePercent": 25,
         "life": 54,
-        "allResist": 13
+        "allResist": 13,
+        "elementalDamagePercent": 20
       },
       "ranges": {
         "enhancedDamage": [
@@ -523,10 +526,6 @@
           18,
           26
         ],
-        "fireDamagePercent": [
-          21,
-          29
-        ],
         "life": [
           46,
           62
@@ -534,6 +533,10 @@
         "allResist": [
           11,
           15
+        ],
+        "elementalDamagePercent": [
+          17,
+          23
         ]
       },
       "flavor": "Struck so often the kiln learned to strike back.",
@@ -542,7 +545,8 @@
       },
       "capstone": {
         "type": "dxcap_ashen_cinderwake_maul"
-      }
+      },
+      "elemFrom": "fire"
     }
   ]
 }

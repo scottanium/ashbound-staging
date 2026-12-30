@@ -260,14 +260,30 @@
       "scaleVia": [
         "skillMul"
       ],
-      "about": "Three snares land in an arc ahead of you. They use Thorn Snare's damage. You can have up to 6 of these snares at once.",
-      "notes": [],
+      "about": "Briars erupt in a row of {count}, ending at your target. Hits each foe once per cast and leaves {sigApply} Snared stack.",
+      "notes": [
+        "Each foe takes {snare.row}."
+      ],
       "params": {
         "count": 3,
-        "dist": 2.4,
-        "spread": 0.55,
-        "max": 6,
-        "sigApply": 1
+        "gap": 0.07,
+        "radius": 1.45,
+        "range": 7,
+        "eruptPct": 120,
+        "poison": [
+          38.4,
+          62.4,
+          9.6,
+          12
+        ],
+        "phys": [
+          7.2,
+          12,
+          1.2,
+          1.68
+        ],
+        "sigApply": 1,
+        "noTargetDist": 4.3
       }
     },
     {

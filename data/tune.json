@@ -87,7 +87,7 @@
   "coreSkillPct": {
     "ice_lance": 120,
     "struck_bronze": 115,
-    "swell": 90,
+    "swell": 78,
     "pounce": 780,
     "two_beat": 1020,
     "salt_spray": 150,
@@ -134,10 +134,10 @@
     "close_vein": 205,
     "red_reckoning": 205,
     "red_tide": 205,
-    "bell_note": 125,
-    "counterpoint": 125,
-    "peal": 125,
-    "thunder_toll": 125
+    "bell_note": 98,
+    "counterpoint": 98,
+    "peal": 98,
+    "thunder_toll": 98
   },
   "coreSigConsume": {
     "anvil_bash": 25
@@ -226,5 +226,14 @@
       "two_beat": 535,
       "vigil": 100
     }
+  },
+  "spellOffElemShare": 0.5,
+  "fireSpellPoolComp": {
+    "cinder_spark": "fireMult",
+    "coal_lance": "fireMult",
+    "cinder_bloom": "fireMult",
+    "slag_rain": "fireMult",
+    "ash_detonation": "fireMult",
+    "iron_call": "fireMult"
   }
 }

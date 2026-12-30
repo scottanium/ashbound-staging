@@ -2,8 +2,8 @@
   "version": 1,
   "enabled": true,
   "swapDamage": {
-    "about": "r387: Forge Swap Element conversion. Weapon skills apply 45% of flat fire damage; the original source is saved so swapping back restores it exactly.",
-    "physicalPerElemental": 0.45
+    "about": "r387/r403: Forge Swap Element conversion. Weapon skills apply 45% of gear flat elemental damage and universal +% Elemental Damage boosts all four elements; 0.40 keeps physical and elemental comparable while saving the original source so swapping back restores it exactly.",
+    "physicalPerElemental": 0.4
   },
   "about": "v84v forge (forge-notes/DESIGN.md). A forge yard in each town hub, built from props of kind 'forge' added at runtime by js/ab-forgeyard.js (ABZones.onWorld), on open tiles only. Every station opens the Forge screen (js/ab-bench.js skinned by js/ab-forgeui.js) on its tab. Painted art: assets/forge (tools/import_forgegfx.py from forge-notes/gen-src). Costs of the old actions stay in data/power.json crafting; new actions (smelt, ashmark bind, starter kit) are here. Player-facing text: forge-notes/KOTO-forge-text.txt (Koto polishes).",
   "access": {
@@ -294,14 +294,14 @@
       "smith": {
         "h": 1.55,
         "ay": 0.97,
-        "labelAt": 1.0
+        "labelAt": 1
       },
       "markstone": {
         "h": 1.5,
         "ay": 0.93,
         "glow": [
           0,
-          1.0,
+          1,
           0.35,
           "#ffa040",
           0.2,
@@ -407,7 +407,7 @@
         {
           "st": "hall",
           "x": 23.5,
-          "y": 9.0
+          "y": 9
         },
         {
           "st": "smith",
@@ -449,7 +449,7 @@
         {
           "id": "banner_w",
           "art": "banner",
-          "x": 21.0,
+          "x": 21,
           "y": 8.5,
           "from": 2
         },
@@ -464,7 +464,7 @@
           "id": "brazier_w",
           "art": "brazier",
           "x": 20.5,
-          "y": 12.0,
+          "y": 12,
           "from": 3
         },
         {
@@ -494,7 +494,7 @@
       "props": [
         {
           "st": "smith",
-          "x": 17.0,
+          "x": 17,
           "y": 10.6
         },
         {
@@ -527,7 +527,7 @@
         {
           "id": "brazier_s",
           "art": "brazier",
-          "x": 18.0,
+          "x": 18,
           "y": 6.6,
           "from": 5
         }
@@ -537,7 +537,7 @@
       "props": [
         {
           "st": "smith",
-          "x": 17.0,
+          "x": 17,
           "y": 10.6
         },
         {
@@ -570,7 +570,7 @@
         {
           "id": "brazier_s",
           "art": "brazier",
-          "x": 18.0,
+          "x": 18,
           "y": 6.6,
           "from": 5
         }
@@ -580,7 +580,7 @@
       "props": [
         {
           "st": "smith",
-          "x": 17.0,
+          "x": 17,
           "y": 10.6
         },
         {
@@ -613,7 +613,7 @@
         {
           "id": "brazier_s",
           "art": "brazier",
-          "x": 18.0,
+          "x": 18,
           "y": 6.6,
           "from": 5
         }
@@ -634,7 +634,7 @@
         },
         {
           "st": "crucible",
-          "x": 11.0,
+          "x": 11,
           "y": 7.6
         },
         {
@@ -936,7 +936,7 @@
     },
     "drawScale": {
       "about": "station art height multiplier per look",
-      "base": 1.0,
+      "base": 1,
       "fine": 1.08,
       "grand": 1.18
     },
@@ -946,12 +946,12 @@
       "radius": 4.5
     },
     "glow": {
-      "about": "extra light / glow per tier (multiplies the station glow alpha); tier 5 pulses",
-      "1": 1.0,
+      "1": 1,
       "2": 1.05,
       "3": 1.2,
       "4": 1.35,
-      "5": 1.6
+      "5": 1.6,
+      "about": "extra light / glow per tier (multiplies the station glow alpha); tier 5 pulses"
     }
   },
   "testKit": {

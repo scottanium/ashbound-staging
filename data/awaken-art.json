@@ -1084,6 +1084,48 @@
     },
     "ashen_cinderwake_maul": {
       "0": "assets/awaken/cinderwake_maul-awake-0.webp"
+    },
+    "temper_sash": {
+      "0": "assets/awaken/temper_sash-awake-0.webp"
+    },
+    "turn_treads": {
+      "0": "assets/awaken/turn_treads-awake-0.webp"
+    },
+    "prism_grips": {
+      "0": "assets/awaken/prism_grips-awake-0.webp"
+    },
+    "ashen_twinrune_crown": {
+      "0": "assets/awaken/ashen_twinrune_crown-awake-0.webp"
+    },
+    "keelbite_targe": {
+      "0": "assets/awaken/keelbite_targe-awake-0.webp"
+    },
+    "ashen_keelbite_targe": {
+      "0": "assets/awaken/keelbite_targe-awake-0.webp"
+    },
+    "briarhook_board": {
+      "0": "assets/awaken/briarhook_board-awake-0.webp"
+    },
+    "thornroot_torc": {
+      "0": "assets/awaken/thornroot_torc-awake-0.webp"
+    },
+    "ashen_thornroot_torc": {
+      "0": "assets/awaken/thornroot_torc-awake-0.webp"
+    },
+    "brinewake_locket": {
+      "0": "assets/awaken/brinewake_locket-awake-0.webp"
+    },
+    "ashen_brinewake_locket": {
+      "0": "assets/awaken/brinewake_locket-awake-0.webp"
+    },
+    "hymnbound_mail": {
+      "0": "assets/awaken/hymnbound_mail-awake-0.webp"
+    },
+    "ashen_hymnbound_mail": {
+      "0": "assets/awaken/hymnbound_mail-awake-0.webp"
+    },
+    "ashen_briarhook_board": {
+      "0": "assets/awaken/briarhook_board-awake-0.webp"
     }
   },
   "ashenUseOriginal": false,

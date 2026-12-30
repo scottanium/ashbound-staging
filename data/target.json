@@ -51,7 +51,9 @@
   "tree_swell": true,
   "tree_slow_hymn": true,
   "tree_struck_bronze": true,
-  "tree_spent_breath": true
+  "tree_spent_breath": true,
+  "tree_tripwire": false,
+  "tree_bramble_bed": false
  },
  "approachAbout": "true = walk into range first. melee (swing range), projectile (its range, needs a clear line), nova (its radius: Iron Call, Cinder Bloom, Peal...: damage bursts around you that would hit nothing from where you stand) walk in. In place: dash and step skills (they ARE movement), wards, vigils/auras, summons, servant commands, traps (placed at your feet), detonate, and all tree ultimates (big area / self buffs with their own aim). skill overrides behavior. r383: tree_flurry (Brine Flurry / Salt Rake, Two-Beat, Furnace Flurry), tree_bloodletting and tree_measure (Full Measure) are targeted melee arcs, so they walk in like melee.",
  "skill": {
@@ -87,7 +89,9 @@
   "tree_swell",
   "tree_slow_hymn",
   "tree_struck_bronze",
-  "tree_spent_breath"
+  "tree_spent_breath",
+  "tree_tripwire",
+  "tree_bramble_bed"
  ],
  "facesLockAbout": "behaviors that turn to face the locked target when cast (if it is within acquireTiles); others keep their own aim.",
  "drag": {

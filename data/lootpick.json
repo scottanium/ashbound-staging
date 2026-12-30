@@ -239,7 +239,10 @@
         "kiln_door",
         "kindlers_hood",
         "clinker_mitts",
-        "mawglass"
+        "mawglass",
+        "temper_sash",
+        "turn_treads",
+        "prism_grips"
       ],
       "salt_reaver": [
         "stillbell",
@@ -268,7 +271,10 @@
         "rime_spindle",
         "pyre_reed",
         "cantor_codex",
-        "shadechord"
+        "shadechord",
+        "temper_sash",
+        "turn_treads",
+        "prism_grips"
       ],
       "bell_chanter": [
         "stillbell",
@@ -278,7 +284,10 @@
         "peal_baton",
         "choirglass_orb",
         "bronze_hush",
-        "hymn_board"
+        "hymn_board",
+        "temper_sash",
+        "turn_treads",
+        "prism_grips"
       ]
     }
   }

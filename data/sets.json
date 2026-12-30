@@ -67,7 +67,7 @@
           "mods": {
             "lifePct": 8,
             "fireResist": 25,
-            "fireDamagePercent": 22
+            "elementalDamagePercent": 20
           },
           "effect": {
             "type": "thorns_nova",
@@ -80,11 +80,11 @@
           "count": 3,
           "text": "+30% fire damage, +2 to Searing Brand, +12% attack speed",
           "mods": {
-            "fireDamagePercent": 30,
             "skills": {
               "ash_strike": 2
             },
-            "attackSpeed": 12
+            "attackSpeed": 12,
+            "elementalDamagePercent": 27
           }
         },
         {
@@ -92,19 +92,19 @@
           "text": "+10% max life, +36% fire damage, +28% enhanced damage, +20% fire resist",
           "mods": {
             "lifePct": 10,
-            "fireDamagePercent": 36,
             "enhancedDamage": 28,
-            "fireResist": 20
+            "fireResist": 20,
+            "elementalDamagePercent": 33
           }
         },
         {
           "count": 6,
           "text": "+52% fire damage, +36% enhanced damage, +1 to all skills, +12% elemental penetration",
           "mods": {
-            "fireDamagePercent": 52,
             "enhancedDamage": 36,
             "allSkills": 1,
-            "elementalPenetration": 12
+            "elementalPenetration": 12,
+            "elementalDamagePercent": 46
           },
           "effect": {
             "type": "kill_explode",
@@ -128,7 +128,8 @@
           "baseRarity": "epic",
           "legacy": true
         }
-      ]
+      ],
+      "elemLocked": true
     },
     "saltglass_pair": {
       "name": "Saltglass Pair",
@@ -306,7 +307,7 @@
           "text": "+8% max life, +24% poison damage",
           "mods": {
             "lifePct": 8,
-            "poisonDamagePercent": 24
+            "elementalDamagePercent": 24
           },
           "effect": {
             "type": "brand",
@@ -330,17 +331,17 @@
           "mods": {
             "lifePct": 10,
             "dotDamagePercent": 36,
-            "poisonDamagePercent": 26
+            "elementalDamagePercent": 26
           }
         },
         {
           "count": 6,
           "text": "+48% poison damage, +34% damage over time, +15% attack speed, +1 to all skills",
           "mods": {
-            "poisonDamagePercent": 48,
             "dotDamagePercent": 34,
             "attackSpeed": 15,
-            "allSkills": 1
+            "allSkills": 1,
+            "elementalDamagePercent": 48
           },
           "effect": {
             "type": "kill_explode",
@@ -349,7 +350,8 @@
             "radius": 1.8
           }
         }
-      ]
+      ],
+      "elemLocked": true
     },
     "march_pair": {
       "name": "First March",
@@ -603,10 +605,11 @@
           "qlvl": 18,
           "mods": {
             "defense": 6,
-            "coldDamagePercent": 6
+            "elementalDamagePercent": 5
           },
           "flavor": "A muffled chime in the lining.",
-          "baseRarity": "epic"
+          "baseRarity": "epic",
+          "elemFrom": "cold"
         },
         {
           "id": "bell_coat",
@@ -627,10 +630,11 @@
           "qlvl": 16,
           "mods": {
             "defense": 5,
-            "coldDamagePercent": 5
+            "elementalDamagePercent": 4
           },
           "flavor": "Soft soles under a loud hymn.",
-          "baseRarity": "epic"
+          "baseRarity": "epic",
+          "elemFrom": "cold"
         },
         {
           "id": "bell_gloves",
@@ -651,8 +655,8 @@
           "text": "+25% cold resist, +26% cold damage, +1 to all skills",
           "mods": {
             "coldResist": 25,
-            "coldDamagePercent": 26,
-            "allSkills": 1
+            "allSkills": 1,
+            "elementalDamagePercent": 24
           },
           "effect": {
             "type": "frost_on_hit",
@@ -663,9 +667,9 @@
           "count": 3,
           "text": "+30% cold damage, +14% Faster Cast Rate, +14% skill area",
           "mods": {
-            "coldDamagePercent": 30,
             "castSpeed": 14,
-            "areaOfEffect": 14
+            "areaOfEffect": 14,
+            "elementalDamagePercent": 27
           }
         },
         {
@@ -673,9 +677,9 @@
           "text": "+8% max life, +40% cold damage, +12% elemental penetration, 10% Faster Cooldowns",
           "mods": {
             "lifePct": 8,
-            "coldDamagePercent": 40,
             "elementalPenetration": 12,
-            "cooldownReduction": 10
+            "cooldownReduction": 10,
+            "elementalDamagePercent": 36
           }
         },
         {
@@ -683,9 +687,9 @@
           "text": "+1 to all skills, +56% cold damage, +15% Faster Cast Rate, +14% elemental penetration",
           "mods": {
             "allSkills": 1,
-            "coldDamagePercent": 56,
             "castSpeed": 15,
-            "elementalPenetration": 14
+            "elementalPenetration": 14,
+            "elementalDamagePercent": 50
           },
           "effect": {
             "type": "execute",
@@ -709,7 +713,8 @@
           "baseRarity": "epic",
           "legacy": true
         }
-      ]
+      ],
+      "elemLocked": true
     },
     "pale_watch": {
       "name": "Pale Watch",
@@ -915,8 +920,8 @@
           "text": "+8% max life, +24% fire damage, +8 strength",
           "mods": {
             "lifePct": 8,
-            "fireDamagePercent": 24,
-            "strength": 8
+            "strength": 8,
+            "elementalDamagePercent": 22
           },
           "effect": {
             "type": "ward_on_hit",
@@ -930,8 +935,8 @@
           "text": "+28% enhanced damage, +28% fire damage, +12% attack speed",
           "mods": {
             "enhancedDamage": 28,
-            "fireDamagePercent": 28,
-            "attackSpeed": 12
+            "attackSpeed": 12,
+            "elementalDamagePercent": 25
           }
         },
         {
@@ -939,19 +944,19 @@
           "text": "+10% max life, +38% fire damage, +34% enhanced damage, +10% elemental penetration",
           "mods": {
             "lifePct": 10,
-            "fireDamagePercent": 38,
             "enhancedDamage": 34,
-            "elementalPenetration": 10
+            "elementalPenetration": 10,
+            "elementalDamagePercent": 34
           }
         },
         {
           "count": 6,
           "text": "+52% fire damage, +46% enhanced damage, +1 to all skills, +16% skill area",
           "mods": {
-            "fireDamagePercent": 52,
             "enhancedDamage": 46,
             "allSkills": 1,
-            "areaOfEffect": 16
+            "areaOfEffect": 16,
+            "elementalDamagePercent": 46
           },
           "effect": {
             "type": "kill_explode",
@@ -979,7 +984,8 @@
           "baseRarity": "fabled",
           "legacy": true
         }
-      ]
+      ],
+      "elemLocked": true
     }
   },
   "bonusPower": {

@@ -1,0 +1,332 @@
+{
+  "about": "r412 N-MoreNonAshenUniques batch 2: three mid/late non-Ashen uniques (Briar Stalker amulet, Salt Reaver amulet, Bell Chanter armor), each with an Ashen counterpart. rewardClasses joins the per-class Mythical reward pool; rewardMythical drops at true Mythical like r389/r410. Mechanics: js/ab-r412.js. Text, capstones and the armor Awaken ladders: data/distinct-effects.json.",
+  "uniques": [
+    {
+      "id": "thornroot_torc",
+      "name": "Thornroot Torc",
+      "baseId": "hallowed_torc",
+      "qlvl": 40,
+      "reqLevel": 40,
+      "rewardClasses": [
+        "briar_stalker"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "dexterity": 16,
+        "attackSpeed": 9,
+        "elementalDamagePercent": 18,
+        "life": 30,
+        "allResist": 8
+      },
+      "ranges": {
+        "dexterity": [
+          14,
+          18
+        ],
+        "attackSpeed": [
+          8,
+          10
+        ],
+        "elementalDamagePercent": [
+          15,
+          21
+        ],
+        "life": [
+          26,
+          34
+        ],
+        "allResist": [
+          7,
+          9
+        ]
+      },
+      "flavor": "A torc of living root. The longer its venom stays in a foe, the deeper the roots drink.",
+      "effect": {
+        "type": "dx_thornroot_torc"
+      },
+      "capstone": {
+        "type": "dxcap_thornroot_torc"
+      }
+    },
+    {
+      "id": "brinewake_locket",
+      "name": "Brinewake Locket",
+      "baseId": "silver_locket",
+      "qlvl": 38,
+      "reqLevel": 38,
+      "rewardClasses": [
+        "salt_reaver"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "strength": 12,
+        "attackSpeed": 8,
+        "critChance": 5,
+        "life": 34,
+        "moveSpeed": 10
+      },
+      "ranges": {
+        "strength": [
+          10,
+          14
+        ],
+        "attackSpeed": [
+          7,
+          9
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "life": [
+          29,
+          39
+        ],
+        "moveSpeed": [
+          8,
+          12
+        ]
+      },
+      "flavor": "A locket of black brine. Every turn of the tide leaves another wake behind its wearer.",
+      "effect": {
+        "type": "dx_brinewake_locket"
+      },
+      "capstone": {
+        "type": "dxcap_brinewake_locket"
+      }
+    },
+    {
+      "id": "hymnbound_mail",
+      "name": "Hymnbound Mail",
+      "baseId": "burnished_mail",
+      "qlvl": 42,
+      "reqLevel": 42,
+      "rewardClasses": [
+        "bell_chanter"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "defense": 70,
+        "energy": 14,
+        "castSpeed": 8,
+        "mana": 30,
+        "life": 36,
+        "coldResist": 14
+      },
+      "ranges": {
+        "defense": [
+          60,
+          80
+        ],
+        "energy": [
+          12,
+          16
+        ],
+        "castSpeed": [
+          7,
+          9
+        ],
+        "mana": [
+          26,
+          34
+        ],
+        "life": [
+          31,
+          41
+        ],
+        "coldResist": [
+          12,
+          16
+        ]
+      },
+      "flavor": "Mail stitched with cold bronze thread. Every note rung into a chilled foe comes back as frost.",
+      "effect": {
+        "type": "dx_hymnbound_mail"
+      },
+      "capstone": {
+        "type": "dxcap_hymnbound_mail"
+      },
+      "reqStr": 12
+    },
+    {
+      "id": "ashen_thornroot_torc",
+      "name": "The Deepening Thornroot",
+      "baseId": "hallowed_torc",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "thornroot_torc",
+      "origQlvl": 40,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "dexterity": 22,
+        "attackSpeed": 12,
+        "elementalDamagePercent": 24,
+        "life": 40,
+        "allResist": 11
+      },
+      "ranges": {
+        "dexterity": [
+          19,
+          25
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "elementalDamagePercent": [
+          20,
+          28
+        ],
+        "life": [
+          34,
+          46
+        ],
+        "allResist": [
+          9,
+          13
+        ]
+      },
+      "flavor": "The root went down past the graves, and it remembers every second.",
+      "effect": {
+        "type": "dx_ashen_thornroot_torc"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_thornroot_torc"
+      }
+    },
+    {
+      "id": "ashen_brinewake_locket",
+      "name": "The Low Tide",
+      "baseId": "silver_locket",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "brinewake_locket",
+      "origQlvl": 38,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "strength": 16,
+        "attackSpeed": 11,
+        "critChance": 7,
+        "life": 46,
+        "moveSpeed": 14
+      },
+      "ranges": {
+        "strength": [
+          14,
+          18
+        ],
+        "attackSpeed": [
+          9,
+          13
+        ],
+        "critChance": [
+          6,
+          8
+        ],
+        "life": [
+          39,
+          53
+        ],
+        "moveSpeed": [
+          11,
+          17
+        ]
+      },
+      "flavor": "When the tide goes out, the wrecks are bare and the reavers come.",
+      "effect": {
+        "type": "dx_ashen_brinewake_locket"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_brinewake_locket"
+      }
+    },
+    {
+      "id": "ashen_hymnbound_mail",
+      "name": "The Frost Toll",
+      "baseId": "burnished_mail",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "ashen": true,
+      "ashenOf": "hymnbound_mail",
+      "origQlvl": 42,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "defense": 94,
+        "energy": 19,
+        "castSpeed": 11,
+        "mana": 40,
+        "life": 49,
+        "coldResist": 19
+      },
+      "ranges": {
+        "defense": [
+          80,
+          108
+        ],
+        "energy": [
+          16,
+          22
+        ],
+        "castSpeed": [
+          9,
+          13
+        ],
+        "mana": [
+          34,
+          46
+        ],
+        "life": [
+          42,
+          56
+        ],
+        "coldResist": [
+          16,
+          22
+        ]
+      },
+      "flavor": "The last bell of a frozen choir. It tolls loudest for those already cold.",
+      "effect": {
+        "type": "dx_ashen_hymnbound_mail"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_hymnbound_mail"
+      },
+      "reqStr": 12
+    }
+  ]
+}

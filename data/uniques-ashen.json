@@ -53,7 +53,7 @@
     ],
     "outlierNote": "Ashen Mythical signature, capstone, and Last Watch absorb are trimmed so each of the five outliers stays within ~15% of its slot's next-best Ashen Mythical. Ordinary mods still use the full ashen scale. Campaign (non-Ashen) uniques are not trimmed and cap at Fabled.",
     "campaignTarget": "Original uniques cap at Fabled and are tuned for the campaign. The light 4% boss heal cap only stops on-hit heals and life steal from fully cancelling incoming damage. There is no Mael-difficulty floor for a unique kit: Mael is paced separately against level-appropriate Elite gear.",
-    "endgameTarget": "Ashen L50 uniques can be Mythical and are stronger (x1.15–x2.00 by original qlvl) for rifts and later First Kiln / White Ash Mael. The same heal cap applies so they can still be threatened. Outlier signatures stay within ~15% of the slot's next-best Ashen.",
+    "endgameTarget": "Ashen L50 uniques can be Mythical and are stronger (x1.15\u2013x2.00 by original qlvl) for rifts and later First Kiln / White Ash Mael. The same heal cap applies so they can still be threatened. Outlier signatures stay within ~15% of the slot's next-best Ashen.",
     "requireMythicalCeiling": true,
     "requireMythicalCeilingAbout": "TTPC-318 (Scott t2254u): Ashen uniques only drop where Mythical drops are allowed (drop ceiling Mythical: White Ash rifts, raid, side areas, White Ash Act 4 Mael). Never in Normal or Kindled, where they would be downgraded to Legendary."
   },
@@ -1085,7 +1085,7 @@
       "reqLevel": 50,
       "mods": {
         "enhancedDamage": 25,
-        "fireDamage": [
+        "coldDamage": [
           5,
           11
         ],
@@ -1097,7 +1097,7 @@
           21,
           29
         ],
-        "fireDamage": [
+        "coldDamage": [
           [
             4,
             6
@@ -1135,7 +1135,7 @@
       "effect": {
         "type": "ashen_kill_explode",
         "damage": 19,
-        "element": "fire",
+        "element": "cold",
         "radius": 1.7,
         "chillSec": 2,
         "healPct": 1.5,
@@ -1145,7 +1145,7 @@
         "type": "hit_burst",
         "chance": 35,
         "damage": 12,
-        "element": "fire",
+        "element": "cold",
         "radius": 1.2
       },
       "dpsTrim": 0.34
@@ -1790,8 +1790,8 @@
           10,
           24
         ],
-        "poisonDamagePercent": 30,
-        "attackSpeed": 17
+        "attackSpeed": 17,
+        "elementalDamagePercent": 30
       },
       "ranges": {
         "enhancedDamage": [
@@ -1812,7 +1812,7 @@
           14,
           20
         ],
-        "poisonDamagePercent": [
+        "elementalDamagePercent": [
           26,
           34
         ]
@@ -1848,7 +1848,9 @@
         "damage": 37,
         "element": "poison"
       },
-      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage."
+      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage.",
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_branded_saber",
@@ -1866,7 +1868,7 @@
           "ash_strike": 3,
           "cinder_spark": 3
         },
-        "fireDamagePercent": 18
+        "elementalDamagePercent": 14
       },
       "ranges": {
         "enhancedDamage": [
@@ -1883,9 +1885,9 @@
             9
           ]
         ],
-        "fireDamagePercent": [
-          15,
-          21
+        "elementalDamagePercent": [
+          12,
+          17
         ]
       },
       "flavor": "The brand it leaves does not wash off. It was made for Searing Brand.",
@@ -1918,7 +1920,8 @@
         "damage": 12
       },
       "dpsTrim": 0.29,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "ashen_callers_cord",
@@ -2379,24 +2382,24 @@
       "reqLevel": 50,
       "mods": {
         "castSpeed": 10,
-        "fireDamagePercent": 24,
         "energy": 8,
         "skills": {
           "cinder_spark": 3
-        }
+        },
+        "elementalDamagePercent": 13
       },
       "ranges": {
         "castSpeed": [
           9,
           11
         ],
-        "fireDamagePercent": [
-          20,
-          28
-        ],
         "energy": [
           6,
           10
+        ],
+        "elementalDamagePercent": [
+          11,
+          15
         ]
       },
       "flavor": "A ring that helps you throw Cinder Spark.",
@@ -2430,7 +2433,8 @@
         "element": "fire",
         "radius": 1.1
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "ashen_coalcaller_staff",
@@ -2498,24 +2502,24 @@
       "reqLevel": 50,
       "mods": {
         "energy": 8,
-        "fireDamagePercent": 22,
         "fireResist": 27,
         "skills": {
           "cinder_bloom": 3
-        }
+        },
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "energy": [
           6,
           10
         ],
-        "fireDamagePercent": [
-          18,
-          26
-        ],
         "fireResist": [
           22,
           32
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Soot-lined, warm at the brow. It drinks the heat of anything already burning.",
@@ -2549,7 +2553,8 @@
       },
       "ember": true,
       "kotoPolish": true,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "ashen_clinker_mitts",
@@ -2560,7 +2565,7 @@
       "mods": {
         "energy": 8,
         "castSpeed": 16,
-        "fireDamagePercent": 22
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "energy": [
@@ -2571,9 +2576,9 @@
           13,
           19
         ],
-        "fireDamagePercent": [
-          18,
-          26
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
@@ -2609,7 +2614,8 @@
       },
       "ember": true,
       "kotoPolish": true,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "ashen_brine_board",
@@ -3178,8 +3184,8 @@
           11
         ],
         "energy": 8,
-        "coldDamagePercent": 22,
-        "moveSpeed": 10
+        "moveSpeed": 10,
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "coldDamage": [
@@ -3196,13 +3202,13 @@
           6,
           10
         ],
-        "coldDamagePercent": [
-          18,
-          26
-        ],
         "moveSpeed": [
           8,
           12
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Worn by something that stepped out of its own shadow.",
@@ -3236,7 +3242,8 @@
         "element": "cold"
       },
       "dpsTrim": 0.673,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "id": "ashen_kilntooth",
@@ -3391,25 +3398,25 @@
       "effectScale": 1.64,
       "mods": {
         "energy": 8,
-        "coldDamagePercent": 34,
         "castSpeed": 16,
         "skills": {
           "whistle": 3,
           "ice_lance": 3
-        }
+        },
+        "elementalDamagePercent": 27
       },
       "ranges": {
         "energy": [
           6,
           8
         ],
-        "coldDamagePercent": [
-          28,
-          40
-        ],
         "castSpeed": [
           13,
           19
+        ],
+        "elementalDamagePercent": [
+          22,
+          32
         ]
       },
       "flavor": "Lake ice spun beside the First Kiln. Still cold enough to crack glass.",
@@ -3428,7 +3435,8 @@
         "chains": 2,
         "radius": 2.4
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "qlvl": 50,
@@ -3536,7 +3544,7 @@
           10
         ]
       },
-      "flavor": "Scored runes into white-hot clay; every spark still writes twice.",
+      "flavor": "Scored into white clay during a storm; every spark still writes twice.",
       "effect": {
         "type": "ashen_crit_ignite",
         "damage": 32,
@@ -3548,7 +3556,7 @@
       "capstone": {
         "type": "kill_explode",
         "damage": 40,
-        "element": "fire",
+        "element": "light",
         "radius": 2
       }
     },
@@ -3576,25 +3584,25 @@
       "effectScale": 1.41,
       "mods": {
         "energy": 8,
-        "lightningDamagePercent": 36,
         "castSpeed": 18,
         "skills": {
           "bell_note": 3,
           "peal": 3
-        }
+        },
+        "elementalDamagePercent": 29
       },
       "ranges": {
         "energy": [
           6,
           8
         ],
-        "lightningDamagePercent": [
-          30,
-          42
-        ],
         "castSpeed": [
           15,
           21
+        ],
+        "elementalDamagePercent": [
+          24,
+          34
         ]
       },
       "flavor": "One stroke in the gallery and every bell answers in unison.",
@@ -3612,7 +3620,8 @@
         "type": "mana_on_kill",
         "mana": 22
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "lightning"
     },
     {
       "qlvl": 50,
@@ -4029,7 +4038,7 @@
         "mult": 2.5,
         "rollMin": 0.9,
         "rollMax": 1,
-        "tag": "2×",
+        "tag": "2\u00d7",
         "extraSlots": 1
       },
       "flavor": "Salt packed the seams until the plates stopped being two. Blows land on the wall, not the wearer."
@@ -4048,7 +4057,7 @@
       "craftable": false,
       "cubable": false,
       "id": "ashen_slagheart_torc",
-      "name": "Vow Burned Thrice",
+      "name": "Thrice-Sworn Venom",
       "baseId": "hallowed_torc",
       "baseRarity": "fabled",
       "ashenOf": "slagheart_torc",
@@ -4080,10 +4089,10 @@
         "mult": 2.45,
         "rollMin": 0.9,
         "rollMax": 1,
-        "tag": "2×",
+        "tag": "2\u00d7",
         "extraSlots": 1
       },
-      "flavor": "One vow, burned twice, then burned again in the ash of the second fire."
+      "flavor": "One vow, steeped twice, then sealed a third time in the venom of the first."
     },
     {
       "qlvl": 50,
@@ -4128,7 +4137,7 @@
         "mult": 2.45,
         "rollMin": 0.9,
         "rollMax": 1,
-        "tag": "2×"
+        "tag": "2\u00d7"
       },
       "allowDupes": {
         "enabled": true,
@@ -4430,19 +4439,15 @@
       "reqLevel": 50,
       "slot": "ring",
       "mods": {
-        "coldDamagePercent": 10,
         "coldDamage": [
           6,
           14
         ],
         "energy": 8,
-        "attackRating": 40
+        "attackRating": 40,
+        "elementalDamagePercent": 8
       },
       "ranges": {
-        "coldDamagePercent": [
-          8,
-          12
-        ],
         "coldDamage": [
           [
             5,
@@ -4460,6 +4465,10 @@
         "attackRating": [
           32,
           48
+        ],
+        "elementalDamagePercent": [
+          6,
+          10
         ]
       },
       "flavor": "A loop of river glass. What stands far off looks closer through it.",
@@ -4489,7 +4498,9 @@
         "chains": 1,
         "radius": 2.2
       },
-      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques."
+      "capstoneNote": "v94c N-AshenSlotUniquesCapstone (Scott t2061u): second Mythical passive (capstone), same schema and wired capstone types as the Ashen campaign uniques.",
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "id": "ashen_coalcheek_ring",
@@ -5321,18 +5332,14 @@
       "slot": "offhand",
       "mods": {
         "energy": 8,
-        "coldDamagePercent": 24,
         "cooldownReduction": 8,
-        "manaRegen": 1.8
+        "manaRegen": 1.8,
+        "elementalDamagePercent": 19
       },
       "ranges": {
         "energy": [
           6,
           8
-        ],
-        "coldDamagePercent": [
-          20,
-          28
         ],
         "cooldownReduction": [
           7,
@@ -5341,6 +5348,10 @@
         "manaRegen": [
           1.5,
           2.1
+        ],
+        "elementalDamagePercent": [
+          16,
+          22
         ]
       },
       "flavor": "Clear as winter glass; every fallen foe rings it full again.",
@@ -5357,7 +5368,8 @@
         "absorb": 9,
         "absorbMax": 28,
         "duration": 6
-      }
+      },
+      "elemFrom": "cold"
     },
     {
       "id": "ashen_rimebound_grip",
@@ -5370,7 +5382,7 @@
         "castSpeed": 14,
         "cooldownReduction": 6,
         "energy": 8,
-        "coldDamagePercent": 22
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "castSpeed": [
@@ -5385,9 +5397,9 @@
           6,
           10
         ],
-        "coldDamagePercent": [
-          18,
-          26
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Frost creeps along the stitching and never melts, even beside the kiln.",
@@ -5421,7 +5433,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): Ashen caster gloves themed to one element (+18-26% single-element damage, higher than the universal +10-14% on The Spoken Grip); elemLocked. Name is a placeholder for Koto. Art: ashen redraw of the base gloves (assets/awaken/<id>-awake-0.png)."
+      "newNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): Ashen caster gloves themed to one element (+18-26% single-element damage, higher than the universal +10-14% on The Spoken Grip); elemLocked. Name is a placeholder for Koto. Art: ashen redraw of the base gloves (assets/awaken/<id>-awake-0.png).",
+      "elemFrom": "cold"
     },
     {
       "id": "ashen_pealbound_grip",
@@ -5434,7 +5447,7 @@
         "castSpeed": 16,
         "energy": 8,
         "manaRegen": 2.6,
-        "lightningDamagePercent": 22
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "castSpeed": [
@@ -5449,9 +5462,9 @@
           2.1,
           3.1
         ],
-        "lightningDamagePercent": [
-          18,
-          26
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Copper thread runs knuckle to knuckle, and every cast rings it.",
@@ -5487,11 +5500,12 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): Ashen caster gloves themed to one element (+18-26% single-element damage, higher than the universal +10-14% on The Spoken Grip); elemLocked. Name is a placeholder for Koto. Art: ashen redraw of the base gloves (assets/awaken/<id>-awake-0.png)."
+      "newNote": "v94c N-CasterGlovesElementVariety (Scott t2060u): Ashen caster gloves themed to one element (+18-26% single-element damage, higher than the universal +10-14% on The Spoken Grip); elemLocked. Name is a placeholder for Koto. Art: ashen redraw of the base gloves (assets/awaken/<id>-awake-0.png).",
+      "elemFrom": "lightning"
     },
     {
       "id": "ashen_emberglass_band",
-      "name": "The Emberglass Band",
+      "name": "The Stormglass Loop",
       "baseId": "copper_ring",
       "qlvl": 50,
       "reqLevel": 50,
@@ -5520,7 +5534,7 @@
           7
         ]
       },
-      "flavor": "A ring of kiln glass that hums a half-beat ahead of every spell.",
+      "flavor": "A ring of glass fused by lightning, humming a half-beat ahead of every spell.",
       "forBuilds": "casters of any element (Ember, Tide, Bell, Hymn)",
       "effect": {
         "type": "spoken_grip"
@@ -5556,18 +5570,14 @@
       "slot": "ring",
       "mods": {
         "castSpeed": 14,
-        "lightningDamagePercent": 22,
         "energy": 8,
-        "manaRegen": 2.6
+        "manaRegen": 2.6,
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "castSpeed": [
           11,
           17
-        ],
-        "lightningDamagePercent": [
-          18,
-          26
         ],
         "energy": [
           6,
@@ -5576,6 +5586,10 @@
         "manaRegen": [
           2.1,
           3.1
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Struck like a bell, it rings in the bones of whoever wears it.",
@@ -5611,7 +5625,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen Lightning caster ring unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Lightning-themed: +18-26% Lightning Damage (higher than universal +10-14%); elemLocked."
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen Lightning caster ring unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Lightning-themed: +18-26% Lightning Damage (higher than universal +10-14%); elemLocked.",
+      "elemFrom": "lightning"
     },
     {
       "id": "ashen_chorus_band",
@@ -6028,18 +6043,14 @@
       "slot": "helm",
       "mods": {
         "castSpeed": 14,
-        "lightningDamagePercent": 22,
         "energy": 8,
-        "cooldownReduction": 6
+        "cooldownReduction": 6,
+        "elementalDamagePercent": 12
       },
       "ranges": {
         "castSpeed": [
           11,
           17
-        ],
-        "lightningDamagePercent": [
-          18,
-          26
         ],
         "energy": [
           6,
@@ -6048,6 +6059,10 @@
         "cooldownReduction": [
           5,
           7
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Thin glass beads chime along the brow with every spark cast.",
@@ -6079,7 +6094,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen Lightning caster helm unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Lightning-themed: +18-26% Lightning Damage (higher than universal +12-16% on armor/helm); elemLocked."
+      "newNote": "v94c N-CasterSummonerAshenGaps (Scott t2065u): new Ashen Lightning caster helm unique for a thin slot, 2 wired passives (effect + Mythical capstone), normal Ashen drop gate (monster level >= 45, late zones or any rift). Name is a placeholder for Koto. Art: ashen redraw of the base item (assets/awaken/<id>-awake-0.png). Lightning-themed: +18-26% Lightning Damage (higher than universal +12-16% on armor/helm); elemLocked.",
+      "elemFrom": "lightning"
     },
     {
       "id": "ashen_tether_sash",
@@ -6315,17 +6331,13 @@
       "reqLevel": 50,
       "slot": "ring",
       "mods": {
-        "poisonDamagePercent": 24,
         "dotDamagePercent": 20,
         "attackSpeed": 14,
         "dexterity": 10,
-        "life": 44
+        "life": 44,
+        "elementalDamagePercent": 13
       },
       "ranges": {
-        "poisonDamagePercent": [
-          20,
-          28
-        ],
         "dotDamagePercent": [
           16,
           24
@@ -6341,6 +6353,10 @@
         "life": [
           38,
           50
+        ],
+        "elementalDamagePercent": [
+          11,
+          15
         ]
       },
       "flavor": "Wound tight in bog-brass and veined with bitter sap. Every strike pulls the coil tighter.",
@@ -6365,7 +6381,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Attack-Speed/Dex Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon."
+      "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Attack-Speed/Dex Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon.",
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_blightbloom_band",
@@ -6375,18 +6392,14 @@
       "reqLevel": 50,
       "slot": "ring",
       "mods": {
-        "poisonDamagePercent": 24,
         "dotDamagePercent": 22,
         "areaOfEffect": 14,
         "cooldownReduction": 8,
         "allResist": 14,
-        "life": 48
+        "life": 48,
+        "elementalDamagePercent": 13
       },
       "ranges": {
-        "poisonDamagePercent": [
-          20,
-          28
-        ],
         "dotDamagePercent": [
           18,
           26
@@ -6406,6 +6419,10 @@
         "life": [
           40,
           56
+        ],
+        "elementalDamagePercent": [
+          11,
+          15
         ]
       },
       "flavor": "Thorns that only flower in rot. Its petals drink the blight and feed it back to the wearer.",
@@ -6430,7 +6447,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Area/CDR/Sustain Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon."
+      "newNote": "v94h TTPC-335 N-PoisonAshenUniqueRings (Scott Dec 24, t2277u-t2278u): dedicated Poison/DoT Area/CDR/Sustain Ashen unique ring (0 crit, 0 energy, elemLocked) with distinct primary, distinct Mythical capstone, distinct Stage 1/2/3/5 Awakens, and dark oil-painted 192x192 RGBA WebP icon.",
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_rimewake_circlet",
@@ -6440,17 +6458,13 @@
       "reqLevel": 50,
       "slot": "helm",
       "mods": {
-        "coldDamagePercent": 24,
         "castSpeed": 14,
         "critChance": 5,
         "energy": 8,
-        "life": 40
+        "life": 40,
+        "elementalDamagePercent": 13
       },
       "ranges": {
-        "coldDamagePercent": [
-          20,
-          28
-        ],
         "castSpeed": [
           11,
           17
@@ -6466,6 +6480,10 @@
         "life": [
           34,
           46
+        ],
+        "elementalDamagePercent": [
+          11,
+          15
         ]
       },
       "flavor": "Ice crowned with a storm that never quite breaks.",
@@ -6490,7 +6508,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only). Cold-themed: +20-28% Cold Damage (higher than universal +10-14%); elemLocked."
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only). Cold-themed: +20-28% Cold Damage (higher than universal +10-14%); elemLocked.",
+      "elemFrom": "cold"
     },
     {
       "id": "ashen_lantern_vigil",
@@ -6614,17 +6633,13 @@
       "reqLevel": 50,
       "slot": "armor",
       "mods": {
-        "poisonDamagePercent": 24,
         "dotDamagePercent": 22,
         "defense": 58,
         "life": 48,
-        "allResist": 12
+        "allResist": 12,
+        "elementalDamagePercent": 14
       },
       "ranges": {
-        "poisonDamagePercent": [
-          20,
-          28
-        ],
         "dotDamagePercent": [
           18,
           26
@@ -6640,6 +6655,10 @@
         "allResist": [
           10,
           14
+        ],
+        "elementalDamagePercent": [
+          12,
+          16
         ]
       },
       "flavor": "Grown, not forged. The seams weep venom that remembers every wound.",
@@ -6664,7 +6683,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only). Poison-themed: +20-28% Poison Damage (higher than universal +10-14%); elemLocked; 0 crit."
+      "newNote": "r346 TTPC-131 (Dec 27): new endgame Ashen slot unique with its own distinct primary effect, its own distinct Mythical capstone and its own item-specific Awakens (Stages 1/2/3/5), wired live in js/ab-distinct.js; dark oil-painted icon (assets/awaken/<id>-awake-0.webp). Normal Ashen drop gate (monster level >= 45, late zones or any rift, Mythical ceiling only). Poison-themed: +20-28% Poison Damage (higher than universal +10-14%); elemLocked; 0 crit.",
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_flaskroad_girdle",
@@ -6786,17 +6806,13 @@
       "baseId": "spire_grimoire",
       "slot": "offhand",
       "mods": {
-        "lightningDamagePercent": 24,
         "castSpeed": 14,
         "critChance": 5,
         "energy": 9,
-        "manaRegen": 22
+        "manaRegen": 22,
+        "elementalDamagePercent": 19
       },
       "ranges": {
-        "lightningDamagePercent": [
-          20,
-          28
-        ],
         "castSpeed": [
           11,
           17
@@ -6812,6 +6828,10 @@
         "manaRegen": [
           18,
           26
+        ],
+        "elementalDamagePercent": [
+          16,
+          22
         ]
       },
       "flavor": "Every page is etched in salt-lightning; the ink still hums before rain.",
@@ -6838,7 +6858,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen offhand unique with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon. Lightning-themed (+20-28% Lightning Damage, elemLocked)."
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen offhand unique with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon. Lightning-themed (+20-28% Lightning Damage, elemLocked).",
+      "elemFrom": "lightning"
     },
     {
       "id": "ashen_brinefang_grips",
@@ -6905,17 +6926,13 @@
       "baseId": "trail_boots",
       "slot": "boots",
       "mods": {
-        "poisonDamagePercent": 24,
         "dexterity": 9,
         "attackSpeed": 13,
         "moveSpeed": 16,
-        "life": 38
+        "life": 38,
+        "elementalDamagePercent": 12
       },
       "ranges": {
-        "poisonDamagePercent": [
-          20,
-          28
-        ],
         "dexterity": [
           7,
           11
@@ -6931,6 +6948,10 @@
         "life": [
           32,
           44
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "Walk fast enough through the thicket and the thorns come with you.",
@@ -6957,7 +6978,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen boots unique for Briar Stalker poison/DoT (Dex + AS, +20-28% Poison Damage, elemLocked, 0 crit) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen boots unique for Briar Stalker poison/DoT (Dex + AS, +20-28% Poison Damage, elemLocked, 0 crit) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon.",
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_reedbind_sash",
@@ -7024,17 +7046,13 @@
       "baseId": "burnished_mail",
       "slot": "armor",
       "mods": {
-        "coldDamagePercent": 25,
         "defense": 56,
         "life": 52,
         "energy": 9,
-        "allResist": 12
+        "allResist": 12,
+        "elementalDamagePercent": 14
       },
       "ranges": {
-        "coldDamagePercent": [
-          21,
-          29
-        ],
         "defense": [
           48,
           64
@@ -7050,6 +7068,10 @@
         "allResist": [
           10,
           14
+        ],
+        "elementalDamagePercent": [
+          12,
+          16
         ]
       },
       "flavor": "Cold outside, furnace-calm within. Strikes crack against its rime.",
@@ -7076,11 +7098,12 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen armor unique for cold/ward casters (+21-29% Cold Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+      "newNote": "r352 TTPC-131 (Dec 28): endgame Ashen armor unique for cold/ward casters (+21-29% Cold Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon.",
+      "elemFrom": "cold"
     },
     {
       "id": "ashen_embertide_torc",
-      "name": "Embertide Torc",
+      "name": "Frosttide Torc",
       "baseId": "hallowed_torc",
       "slot": "amulet",
       "mods": {
@@ -7112,7 +7135,7 @@
           56
         ]
       },
-      "flavor": "Hammered where lava meets the surf; it rewards every change of pace.",
+      "flavor": "Hammered where the glacier breaks into the surf; it rewards every change of pace.",
       "forBuilds": "universal (hybrid / melee / caster)",
       "effect": {
         "type": "dx_ashen_embertide_torc"
@@ -7143,17 +7166,13 @@
       "baseId": "gilt_warbelt",
       "slot": "belt",
       "mods": {
-        "fireDamagePercent": 28,
         "castSpeed": 15,
         "critChance": 5,
         "life": 60,
-        "allResist": 11
+        "allResist": 11,
+        "elementalDamagePercent": 13
       },
       "ranges": {
-        "fireDamagePercent": [
-          24,
-          32
-        ],
         "castSpeed": [
           12,
           18
@@ -7169,6 +7188,10 @@
         "allResist": [
           9,
           13
+        ],
+        "elementalDamagePercent": [
+          11,
+          15
         ]
       },
       "flavor": "The coals inside never go out; they only wait for the next spell to feed them.",
@@ -7195,7 +7218,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen belt unique for fire casters (+21-29% Fire Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen belt unique for fire casters (+21-29% Fire Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon.",
+      "elemFrom": "fire"
     },
     {
       "id": "ashen_saltscale_brigandine",
@@ -7262,17 +7286,13 @@
       "baseId": "chain_amulet",
       "slot": "amulet",
       "mods": {
-        "poisonDamagePercent": 22,
         "dotDamagePercent": 18,
         "dexterity": 10,
         "attackSpeed": 13,
-        "life": 44
+        "life": 44,
+        "elementalDamagePercent": 12
       },
       "ranges": {
-        "poisonDamagePercent": [
-          18,
-          26
-        ],
         "dotDamagePercent": [
           15,
           21
@@ -7288,6 +7308,10 @@
         "life": [
           36,
           52
+        ],
+        "elementalDamagePercent": [
+          10,
+          14
         ]
       },
       "flavor": "A single drop of green sap held in iron thorns that never dries.",
@@ -7314,7 +7338,8 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen amulet unique for Briar Stalker poison/DoT (+22-30% Poison Damage, Dex + AS, elemLocked, 0 crit) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen amulet unique for Briar Stalker poison/DoT (+22-30% Poison Damage, Dex + AS, elemLocked, 0 crit) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon.",
+      "elemFrom": "poison"
     },
     {
       "id": "ashen_saltcrest_helm",
@@ -7381,17 +7406,13 @@
       "baseId": "haloed_greathelm",
       "slot": "helm",
       "mods": {
-        "fireDamagePercent": 28,
         "castSpeed": 14,
         "defense": 54,
         "life": 52,
-        "allResist": 12
+        "allResist": 12,
+        "elementalDamagePercent": 14
       },
       "ranges": {
-        "fireDamagePercent": [
-          24,
-          32
-        ],
         "castSpeed": [
           11,
           17
@@ -7407,6 +7428,10 @@
         "allResist": [
           10,
           14
+        ],
+        "elementalDamagePercent": [
+          12,
+          16
         ]
       },
       "flavor": "Crowned in kiln-iron that glows brighter the harder the blow it takes.",
@@ -7433,7 +7458,56 @@
       "craftable": false,
       "cubable": false,
       "elemLocked": true,
-      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen helm unique for Cinder Warden fire caster/bruiser (+22-30% Fire Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon."
+      "newNote": "r353 TTPC-131 (Dec 28): endgame Ashen helm unique for Cinder Warden fire caster/bruiser (+22-30% Fire Damage, elemLocked) with distinct primary, Mythical capstone, item-specific Awakens 1/2/3/5, dark oil-painted icon.",
+      "elemFrom": "fire"
+    },
+    {
+      "id": "ashen_twinrune_crown",
+      "name": "Crown of Twin Oaths",
+      "baseId": "crested_helm",
+      "slot": "helm",
+      "mods": {
+        "life": 36,
+        "allResist": 8
+      },
+      "ranges": {
+        "life": [
+          30,
+          42
+        ],
+        "allResist": [
+          6,
+          10
+        ]
+      },
+      "twinRuneword": true,
+      "socketPairs": 2,
+      "pairSize": 2,
+      "flavor": "Two vows hammered into one brow; neither word bends to the other.",
+      "forBuilds": "any class (dual 2-rune helm runewords)",
+      "effect": {
+        "type": "dx_ashen_twinrune_crown"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_twinrune_crown"
+      },
+      "qlvl": 50,
+      "reqLevel": 50,
+      "reqStr": 20,
+      "baseRarity": "epic",
+      "tier": "mythical",
+      "ashen": true,
+      "ashenOnly": true,
+      "ashenScale": 1.8,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "newNote": "r406 N-TwinRunewordAshenHelm (Scott Dec 29 t2406u): Ashen helm with fewer stat lines (2 fixed mods vs 4-5 on other Ashen helms) and two separate 2-socket pairs. Each pair takes its own different 2-rune helm runeword; both apply in full with no hidden multipliers. Exempt from Mythical/unique socket cap. Dark oil-painted icon (assets/awaken/ashen_twinrune_crown-awake-0.webp)."
     }
   ],
   "weaponUniquesAbout": "v88x-ashen (Scott 9:40 AM ET: fill the short weapon kinds too, so every weapon kind has at least 6 Ashen uniques, counting r61's class weapons as merged). 11 new Ashen-only weapon uniques: bow +4, mace +4, sword +2, staff +1 (dagger already 7 with r61). Only five weapon kinds exist (dagger, sword, mace, staff, bow; no axe or wand). Each has ONE build-shaping signature suited to that kind's classes, percent-based (v88v) via weaponEffectTypes / weaponEffectPct, no proc damage. Same drop gate as every Ashen unique. Behaviour: js/ab-ashenslots.js. weaponUniquesEnabled:false leaves them out of the game.",

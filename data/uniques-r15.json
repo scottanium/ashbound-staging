@@ -637,9 +637,9 @@
           4,
           9
         ],
-        "fireDamagePercent": 18,
         "attackSpeed": 10,
-        "strength": 3
+        "strength": 3,
+        "elementalDamagePercent": 14
       },
       "ranges": {
         "fireDamage": [
@@ -652,10 +652,6 @@
             10
           ]
         ],
-        "fireDamagePercent": [
-          16,
-          20
-        ],
         "attackSpeed": [
           8,
           12
@@ -663,6 +659,10 @@
         "strength": [
           2,
           4
+        ],
+        "elementalDamagePercent": [
+          13,
+          16
         ]
       },
       "flavor": "A forked kiln-poker hammered into a short blade; its prongs stay red in the rain.",
@@ -674,7 +674,9 @@
         "radius": 1.8
       },
       "r15": true,
-      "earlyRare": true
+      "earlyRare": true,
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "marsh_thorn",
@@ -690,9 +692,9 @@
           5,
           10
         ],
-        "poisonDamagePercent": 22,
         "dexterity": 4,
-        "attackSpeed": 8
+        "attackSpeed": 8,
+        "elementalDamagePercent": 22
       },
       "ranges": {
         "poisonDamage": [
@@ -705,10 +707,6 @@
             11
           ]
         ],
-        "poisonDamagePercent": [
-          20,
-          25
-        ],
         "dexterity": [
           3,
           5
@@ -716,6 +714,10 @@
         "attackSpeed": [
           6,
           10
+        ],
+        "elementalDamagePercent": [
+          20,
+          25
         ]
       },
       "flavor": "Carved from a sap-heavy briar root; the edge weeps green before it cuts.",
@@ -726,7 +728,9 @@
         "radius": 1.7
       },
       "r15": true,
-      "earlyRare": true
+      "earlyRare": true,
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "brine_crook",
@@ -742,9 +746,9 @@
           6,
           12
         ],
-        "coldDamagePercent": 20,
         "castSpeed": 10,
-        "energy": 4
+        "energy": 4,
+        "elementalDamagePercent": 16
       },
       "ranges": {
         "coldDamage": [
@@ -757,10 +761,6 @@
             13
           ]
         ],
-        "coldDamagePercent": [
-          18,
-          22
-        ],
         "castSpeed": [
           8,
           12
@@ -768,6 +768,10 @@
         "energy": [
           3,
           5
+        ],
+        "elementalDamagePercent": [
+          14,
+          18
         ]
       },
       "flavor": "Salt-crusted driftwood that freezes puddle water around the bearer's boots.",
@@ -776,7 +780,9 @@
         "duration": 2
       },
       "r15": true,
-      "earlyRare": true
+      "earlyRare": true,
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "id": "kiln_apron",

@@ -1901,7 +1901,7 @@
       "qlvl": 17,
       "mods": {
         "enhancedDamage": 42,
-        "fireDamage": [
+        "coldDamage": [
           8,
           18
         ],
@@ -1913,7 +1913,7 @@
           35,
           49
         ],
-        "fireDamage": [
+        "coldDamage": [
           [
             7,
             9
@@ -1937,14 +1937,14 @@
       "effect": {
         "type": "kill_explode",
         "damage": 32,
-        "element": "fire",
+        "element": "cold",
         "radius": 1.7
       },
       "capstone": {
         "type": "hit_burst",
         "chance": 35,
         "damage": 20,
-        "element": "fire",
+        "element": "cold",
         "radius": 1.2
       }
     },
@@ -2400,8 +2400,8 @@
           6,
           14
         ],
-        "poisonDamagePercent": 20,
-        "attackSpeed": 10
+        "attackSpeed": 10,
+        "elementalDamagePercent": 20
       },
       "ranges": {
         "enhancedDamage": [
@@ -2422,7 +2422,7 @@
           8,
           12
         ],
-        "poisonDamagePercent": [
+        "elementalDamagePercent": [
           17,
           23
         ]
@@ -2441,7 +2441,9 @@
         "damage": 22,
         "element": "poison"
       },
-      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage."
+      "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage.",
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "branded_saber",
@@ -2458,7 +2460,7 @@
           "ash_strike": 2,
           "cinder_spark": 1
         },
-        "fireDamagePercent": 18
+        "elementalDamagePercent": 14
       },
       "ranges": {
         "enhancedDamage": [
@@ -2475,9 +2477,9 @@
             19
           ]
         ],
-        "fireDamagePercent": [
-          15,
-          21
+        "elementalDamagePercent": [
+          12,
+          17
         ]
       },
       "flavor": "The brand it leaves does not wash off. It was made for Searing Brand.",
@@ -2493,7 +2495,8 @@
         "type": "crit_ignite",
         "damage": 24
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "callers_cord",
@@ -2827,24 +2830,24 @@
       "qlvl": 7,
       "mods": {
         "castSpeed": 8,
-        "fireDamagePercent": 16,
         "energy": 8,
         "skills": {
           "cinder_spark": 1
-        }
+        },
+        "elementalDamagePercent": 10
       },
       "ranges": {
         "castSpeed": [
           7,
           9
         ],
-        "fireDamagePercent": [
-          13,
-          19
-        ],
         "energy": [
           6,
           10
+        ],
+        "elementalDamagePercent": [
+          10,
+          15
         ]
       },
       "flavor": "A ring that helps you throw Cinder Spark.",
@@ -2860,7 +2863,8 @@
         "element": "fire",
         "radius": 1.1
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "coalcaller_staff",
@@ -2904,24 +2908,24 @@
       "qlvl": 14,
       "mods": {
         "energy": 10,
-        "fireDamagePercent": 16,
         "fireResist": 15,
         "skills": {
           "cinder_bloom": 2
-        }
+        },
+        "elementalDamagePercent": 10
       },
       "ranges": {
         "energy": [
           8,
           12
         ],
-        "fireDamagePercent": [
-          13,
-          19
-        ],
         "fireResist": [
           12,
           18
+        ],
+        "elementalDamagePercent": [
+          10,
+          15
         ]
       },
       "flavor": "Soot-lined, warm at the brow. It drinks the heat of anything already burning.",
@@ -2939,7 +2943,8 @@
       },
       "ember": true,
       "kotoPolish": true,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "clinker_mitts",
@@ -2949,7 +2954,7 @@
       "mods": {
         "energy": 10,
         "castSpeed": 10,
-        "fireDamagePercent": 16
+        "elementalDamagePercent": 10
       },
       "ranges": {
         "energy": [
@@ -2960,9 +2965,9 @@
           8,
           12
         ],
-        "fireDamagePercent": [
-          13,
-          19
+        "elementalDamagePercent": [
+          10,
+          15
         ]
       },
       "flavor": "The palms are slag-crusted. Whatever you throw, a second lump follows.",
@@ -2981,7 +2986,8 @@
       },
       "ember": true,
       "kotoPolish": true,
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "fire"
     },
     {
       "id": "brine_board",
@@ -3388,8 +3394,8 @@
           14
         ],
         "energy": 12,
-        "coldDamagePercent": 16,
-        "moveSpeed": 8
+        "moveSpeed": 8,
+        "elementalDamagePercent": 10
       },
       "ranges": {
         "coldDamage": [
@@ -3406,13 +3412,13 @@
           10,
           14
         ],
-        "coldDamagePercent": [
-          13,
-          19
-        ],
         "moveSpeed": [
           7,
           9
+        ],
+        "elementalDamagePercent": [
+          10,
+          15
         ]
       },
       "flavor": "Worn by something that stepped out of its own shadow.",
@@ -3427,7 +3433,8 @@
         "damage": 22,
         "element": "cold"
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "id": "kilntooth",
@@ -3531,25 +3538,25 @@
       "qlvl": 22,
       "mods": {
         "energy": 11,
-        "coldDamagePercent": 24,
         "castSpeed": 12,
         "skills": {
           "whistle": 2,
           "ice_lance": 2
-        }
+        },
+        "elementalDamagePercent": 19
       },
       "ranges": {
         "energy": [
           9,
           13
         ],
-        "coldDamagePercent": [
-          20,
-          28
-        ],
         "castSpeed": [
           10,
           14
+        ],
+        "elementalDamagePercent": [
+          16,
+          22
         ]
       },
       "flavor": "Spun from lake ice that refuses to thaw even beside the kiln.",
@@ -3566,7 +3573,8 @@
         "chains": 2,
         "radius": 2.4
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "id": "pyre_reed",
@@ -3613,7 +3621,7 @@
     },
     {
       "id": "ember_stylus",
-      "name": "Ember Stylus",
+      "name": "Storm Stylus",
       "baseId": "spire_wand",
       "qlvl": 30,
       "mods": {
@@ -3640,7 +3648,7 @@
           7
         ]
       },
-      "flavor": "Used to score runes into hot clay. Still writes in sparks.",
+      "flavor": "Used to score storm runes into wet clay. Still writes in sparks.",
       "baseRarity": "legendary",
       "effect": {
         "type": "crit_ignite",
@@ -3649,7 +3657,7 @@
       "capstone": {
         "type": "kill_explode",
         "damage": 28,
-        "element": "fire",
+        "element": "light",
         "radius": 1.8
       }
     },
@@ -3660,25 +3668,25 @@
       "qlvl": 34,
       "mods": {
         "energy": 15,
-        "lightningDamagePercent": 26,
         "castSpeed": 15,
         "skills": {
           "bell_note": 2,
           "peal": 2
-        }
+        },
+        "elementalDamagePercent": 21
       },
       "ranges": {
         "energy": [
           12,
           18
         ],
-        "lightningDamagePercent": [
-          22,
-          30
-        ],
         "castSpeed": [
           12,
           18
+        ],
+        "elementalDamagePercent": [
+          18,
+          24
         ]
       },
       "flavor": "Strike the air once and the whole gallery hums back.",
@@ -3695,7 +3703,8 @@
         "type": "mana_on_kill",
         "mana": 16
       },
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "lightning"
     },
     {
       "id": "choirglass_orb",
@@ -3984,14 +3993,14 @@
         "mult": 2.3,
         "rollMin": 0.85,
         "rollMax": 1,
-        "tag": "2×",
+        "tag": "2\u00d7",
         "extraSlots": 1
       },
-      "flavor": "Two plates fused in brine and ash—half a wall worn on the ribs."
+      "flavor": "Two plates fused in brine and ash\u2014half a wall worn on the ribs."
     },
     {
       "id": "slagheart_torc",
-      "name": "Slagheart Torc",
+      "name": "Bitterheart Torc",
       "baseId": "hallowed_torc",
       "qlvl": 36,
       "baseRarity": "fabled",
@@ -4020,10 +4029,10 @@
         "mult": 2.35,
         "rollMin": 0.85,
         "rollMax": 1,
-        "tag": "2×",
+        "tag": "2\u00d7",
         "extraSlots": 1
       },
-      "flavor": "A heavy collar of kiln-slag; one vow burned twice as deep."
+      "flavor": "A heavy collar stained with marsh venom; one vow cut twice as deep."
     },
     {
       "id": "ashglass_spire",
@@ -4053,7 +4062,7 @@
         "mult": 2.35,
         "rollMin": 0.85,
         "rollMax": 1,
-        "tag": "2×"
+        "tag": "2\u00d7"
       },
       "allowDupes": {
         "enabled": true,
@@ -4203,12 +4212,13 @@
       "qlvl": 14,
       "mods": {
         "coldResist": 12,
-        "coldDamagePercent": 14,
-        "magicFind": 8
+        "magicFind": 8,
+        "elementalDamagePercent": 11
       },
       "flavor": "A ring that wants to ring. The wrapping is the only reason it does not.",
       "baseRarity": "epic",
-      "elemLocked": true
+      "elemLocked": true,
+      "elemFrom": "cold"
     },
     {
       "id": "bell_cord",
@@ -4386,22 +4396,23 @@
           "mods": {
             "lifePct": 8,
             "fireResist": 25,
-            "fireDamagePercent": 22
+            "elementalDamagePercent": 20
           }
         },
         {
           "count": 3,
           "text": "+30% fire damage, +2 to Searing Brand, +12% attack speed",
           "mods": {
-            "fireDamagePercent": 30,
             "skills": {
               "ash_strike": 2
             },
-            "attackSpeed": 12
+            "attackSpeed": 12,
+            "elementalDamagePercent": 27
           }
         }
       ],
-      "baseRarity": "epic"
+      "baseRarity": "epic",
+      "elemLocked": true
     },
     "saltglass_pair": {
       "name": "Saltglass Pair",
@@ -4426,7 +4437,7 @@
           "text": "+8% max life, +24% poison damage",
           "mods": {
             "lifePct": 8,
-            "poisonDamagePercent": 24
+            "elementalDamagePercent": 24
           }
         },
         {
@@ -4439,7 +4450,8 @@
           }
         }
       ],
-      "baseRarity": "epic"
+      "baseRarity": "epic",
+      "elemLocked": true
     },
     "march_pair": {
       "name": "First March",
@@ -4493,12 +4505,13 @@
           "text": "+8% max life, +24% fire damage, +8 strength",
           "mods": {
             "lifePct": 8,
-            "fireDamagePercent": 24,
-            "strength": 8
+            "strength": 8,
+            "elementalDamagePercent": 22
           }
         }
       ],
-      "baseRarity": "fabled"
+      "baseRarity": "fabled",
+      "elemLocked": true
     },
     "wrapped_bells": {
       "name": "Wrapped Bells",
@@ -4508,12 +4521,13 @@
           "text": "+25% cold resist, +26% cold damage, +1 to all skills",
           "mods": {
             "coldResist": 25,
-            "coldDamagePercent": 26,
-            "allSkills": 1
+            "allSkills": 1,
+            "elementalDamagePercent": 24
           }
         }
       ],
-      "baseRarity": "epic"
+      "baseRarity": "epic",
+      "elemLocked": true
     }
   },
   "materials": {
@@ -4731,7 +4745,514 @@
       "rimed": "coldDamagePercent",
       "stormy": "lightningDamagePercent",
       "noxious": "poisonDamagePercent"
-    }
+    },
+    "singleElemKeys": [
+      "fireDamagePercent",
+      "coldDamagePercent",
+      "lightningDamagePercent",
+      "poisonDamagePercent"
+    ],
+    "singleElemTrim": 0.8,
+    "singleElemTrimPoison": 1.0,
+    "singleElemDefMap": {
+      "adder_coil": [
+        40,
+        32
+      ],
+      "arc_buckler": [
+        16,
+        13
+      ],
+      "arc_conductor": [
+        32,
+        26
+      ],
+      "ash_mantle": [
+        22,
+        18
+      ],
+      "ashen_bellglass_circlet": [
+        22,
+        12
+      ],
+      "ashen_bellglass_orb": [
+        24,
+        19
+      ],
+      "ashen_blightbloom_band": [
+        24,
+        13
+      ],
+      "ashen_blightcarapace": [
+        24,
+        14
+      ],
+      "ashen_branded_saber": [
+        18,
+        14
+      ],
+      "ashen_briarstep_greaves": [
+        24,
+        12
+      ],
+      "ashen_cinderwake_maul": [
+        25,
+        20
+      ],
+      "ashen_clinker_mitts": [
+        22,
+        12
+      ],
+      "ashen_frosthearth_coat": [
+        25,
+        14
+      ],
+      "ashen_gallbriar_dirk": [
+        30,
+        30
+      ],
+      "ashen_kindlers_hood": [
+        22,
+        12
+      ],
+      "ashen_longwater_loop": [
+        10,
+        8
+      ],
+      "ashen_mirecoil_signet": [
+        24,
+        13
+      ],
+      "ashen_orchard_knife": [
+        30,
+        30
+      ],
+      "ashen_peal_baton": [
+        36,
+        29
+      ],
+      "ashen_peal_signet": [
+        22,
+        12
+      ],
+      "ashen_pealbound_grip": [
+        22,
+        12
+      ],
+      "ashen_pyre": [
+        58,
+        46
+      ],
+      "ashen_pyrecrown_greathelm": [
+        28,
+        14
+      ],
+      "ashen_pyrewalk_warbelt": [
+        28,
+        13
+      ],
+      "ashen_rime_spindle": [
+        34,
+        27
+      ],
+      "ashen_rimebound_grip": [
+        22,
+        12
+      ],
+      "ashen_rimewake_circlet": [
+        24,
+        13
+      ],
+      "ashen_shadechord": [
+        22,
+        12
+      ],
+      "ashen_spark_band": [
+        24,
+        13
+      ],
+      "ashen_stormglass_tome": [
+        24,
+        19
+      ],
+      "ashen_venomthorn_pendant": [
+        22,
+        12
+      ],
+      "bell_boots": [
+        5,
+        4
+      ],
+      "bell_hood": [
+        6,
+        5
+      ],
+      "bell_loop": [
+        14,
+        11
+      ],
+      "bile_edge": [
+        40,
+        32
+      ],
+      "blight_coat": [
+        24,
+        19
+      ],
+      "bog_spores": [
+        38,
+        30
+      ],
+      "bramble_cloak": [
+        28,
+        22
+      ],
+      "branded_saber": [
+        18,
+        14
+      ],
+      "briarbind": [
+        6,
+        5
+      ],
+      "brine_crook": [
+        20,
+        16
+      ],
+      "caldera_plate": [
+        40,
+        32
+      ],
+      "char_wall": [
+        26,
+        21
+      ],
+      "chime_spark": [
+        26,
+        21
+      ],
+      "cinder_aegis": [
+        16,
+        13
+      ],
+      "cinder_kiss": [
+        24,
+        19
+      ],
+      "cinder_warden_oath": [
+        50,
+        40
+      ],
+      "cinderwake_maul": [
+        18,
+        14
+      ],
+      "clinker_mitts": [
+        16,
+        10
+      ],
+      "coalbrand": [
+        6,
+        5
+      ],
+      "coil_aegis": [
+        26,
+        21
+      ],
+      "ember_creed": [
+        36,
+        29
+      ],
+      "ember_diadem": [
+        28,
+        22
+      ],
+      "ember_hymn": [
+        18,
+        17
+      ],
+      "ember_tine": [
+        18,
+        14
+      ],
+      "emberwake": [
+        14,
+        11
+      ],
+      "fen_lantern": [
+        24,
+        19
+      ],
+      "frost_bulwark": [
+        26,
+        21
+      ],
+      "frost_canticle": [
+        40,
+        32
+      ],
+      "fulgur_edge": [
+        46,
+        37
+      ],
+      "fulmination": [
+        58,
+        46
+      ],
+      "galeforce_plate": [
+        26,
+        21
+      ],
+      "gallbriar_dirk": [
+        22,
+        22
+      ],
+      "glacial_edge": [
+        44,
+        35
+      ],
+      "glacier_corsair": [
+        42,
+        34
+      ],
+      "hearth_spark": [
+        16,
+        13
+      ],
+      "hoarfrost": [
+        24,
+        19
+      ],
+      "icebound_crown": [
+        28,
+        22
+      ],
+      "inferno_choir": [
+        60,
+        48
+      ],
+      "kiln_brand": [
+        26,
+        21
+      ],
+      "kiln_lash": [
+        38,
+        30
+      ],
+      "kindlers_hood": [
+        16,
+        10
+      ],
+      "lightning_spire": [
+        50,
+        40
+      ],
+      "marsh_thorn": [
+        22,
+        22
+      ],
+      "miasma_shroud": [
+        38,
+        30
+      ],
+      "mire_fang": [
+        24,
+        19
+      ],
+      "nightshade_fang": [
+        60,
+        48
+      ],
+      "orchard_knife": [
+        20,
+        20
+      ],
+      "peal_baton": [
+        26,
+        21
+      ],
+      "peal_of_thunder": [
+        42,
+        34
+      ],
+      "permafrost": [
+        50,
+        40
+      ],
+      "pestilent_plate": [
+        42,
+        34
+      ],
+      "plague_needle": [
+        38,
+        30
+      ],
+      "plague_sovereign": [
+        60,
+        48
+      ],
+      "pyre_fang": [
+        44,
+        35
+      ],
+      "pyre_vestment": [
+        44,
+        35
+      ],
+      "rime_cloak": [
+        22,
+        18
+      ],
+      "rime_edge": [
+        8,
+        6
+      ],
+      "rime_requiem": [
+        58,
+        46
+      ],
+      "rime_spindle": [
+        24,
+        19
+      ],
+      "rot_canopy": [
+        44,
+        35
+      ],
+      "rot_mask": [
+        16,
+        13
+      ],
+      "rowmother": [
+        18,
+        18
+      ],
+      "septic_ward": [
+        26,
+        21
+      ],
+      "shadechord": [
+        16,
+        10
+      ],
+      "sky_mantle": [
+        28,
+        22
+      ],
+      "slag_crown": [
+        22,
+        18
+      ],
+      "sleet_lance": [
+        38,
+        30
+      ],
+      "spark_band": [
+        16,
+        10
+      ],
+      "spark_needle": [
+        24,
+        19
+      ],
+      "spores_crown": [
+        28,
+        22
+      ],
+      "squall_blade": [
+        24,
+        19
+      ],
+      "static_visor": [
+        16,
+        13
+      ],
+      "storm_diadem": [
+        24,
+        19
+      ],
+      "stormcall": [
+        20,
+        18
+      ],
+      "stormguard_plate": [
+        40,
+        32
+      ],
+      "sunforge": [
+        32,
+        26
+      ],
+      "tempest_carillon": [
+        60,
+        48
+      ],
+      "tempest_shroud": [
+        42,
+        34
+      ],
+      "thorn_bite": [
+        26,
+        21
+      ],
+      "thunder_lash": [
+        38,
+        30
+      ],
+      "thunder_sovereign": [
+        60,
+        48
+      ],
+      "tide_shroud": [
+        28,
+        22
+      ],
+      "tundra_bastion": [
+        40,
+        32
+      ],
+      "undertow_edge": [
+        38,
+        30
+      ],
+      "unrung": [
+        24,
+        19
+      ],
+      "venom_requiem": [
+        58,
+        46
+      ],
+      "venom_targe": [
+        16,
+        13
+      ],
+      "vesper_coal": [
+        26,
+        21
+      ],
+      "viper_fang": [
+        50,
+        40
+      ],
+      "volt_weave": [
+        24,
+        19
+      ],
+      "winter_cap": [
+        16,
+        13
+      ],
+      "winter_sovereign": [
+        60,
+        48
+      ],
+      "witherfang": [
+        46,
+        37
+      ]
+    },
+    "singleElemDefMapAbout": "r403 Part F: saved uniqueRoll / fixedMods / rwMods on a known def convert old single-element % (plus any elemental % in the same bag) by new/old of that def, so roll quality and scaling carry over. singleElemTrim (0.8) is only the fallback for unknown defs."
   },
   "statIds": {
     "strength": "str",
@@ -7073,7 +7594,7 @@
       "blockMax": 42
     },
     "modText": {
-      "physicalDamage": "Adds {a}–{b} Physical Damage",
+      "physicalDamage": "Adds {a}\u2013{b} Physical Damage",
       "elementalDamagePercent": "+{v}% Elemental Damage",
       "coldDamagePercent": "+{v}% Cold Damage",
       "lightningDamagePercent": "+{v}% Lightning Damage",
@@ -7230,7 +7751,7 @@
       "label": "Unique: fixed stats",
       "count": "{n} lines: {s} stats + effect",
       "countNoFx": "{n} lines",
-      "lockedHead": "🔒 Capstone at Mythical:",
+      "lockedHead": "\ud83d\udd12 Capstone at Mythical:",
       "lockedColor": "#9b8f78",
       "lockedHint": "Rank up to Mythical at the Forge to wake it.",
       "hintColor": "#ffcf96",

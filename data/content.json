@@ -282,7 +282,7 @@
       "name": "Cinderwood",
       "act": 1,
       "kind": "wild",
-      "rec": "1–4",
+      "rec": "1\u20134",
       "mlvl": [
         1,
         4
@@ -318,7 +318,7 @@
       "name": "Salt Causeway",
       "act": 1,
       "kind": "wild",
-      "rec": "5–9",
+      "rec": "5\u20139",
       "mlvl": [
         5,
         9
@@ -354,7 +354,7 @@
       "name": "Ruined Spire",
       "act": 1,
       "kind": "dungeon",
-      "rec": "6–9",
+      "rec": "6\u20139",
       "mlvl": [
         6,
         9
@@ -384,7 +384,7 @@
       "name": "Sunken Kiln",
       "act": 1,
       "kind": "dungeon",
-      "rec": "13–17",
+      "rec": "13\u201317",
       "mlvl": [
         13,
         17
@@ -438,7 +438,7 @@
       "name": "Reed Marsh",
       "act": 2,
       "kind": "wild",
-      "rec": "15–19",
+      "rec": "15\u201319",
       "mlvl": [
         15,
         19
@@ -474,7 +474,7 @@
       "name": "Mirror Flats",
       "act": 2,
       "kind": "wild",
-      "rec": "19–23",
+      "rec": "19\u201323",
       "mlvl": [
         19,
         23
@@ -505,7 +505,7 @@
       "name": "Drowned Archive",
       "act": 2,
       "kind": "dungeon",
-      "rec": "21–25",
+      "rec": "21\u201325",
       "mlvl": [
         21,
         25
@@ -534,7 +534,7 @@
       "name": "Bell Caverns",
       "act": 2,
       "kind": "dungeon",
-      "rec": "24–28",
+      "rec": "24\u201328",
       "mlvl": [
         24,
         28
@@ -587,7 +587,7 @@
       "name": "Briar Rows",
       "act": 3,
       "kind": "wild",
-      "rec": "24–28",
+      "rec": "24\u201328",
       "mlvl": [
         24,
         28
@@ -623,7 +623,7 @@
       "name": "Sap Press",
       "act": 3,
       "kind": "wild",
-      "rec": "27–31",
+      "rec": "27\u201331",
       "mlvl": [
         27,
         31
@@ -653,7 +653,7 @@
       "name": "Hush Galleries",
       "act": 3,
       "kind": "dungeon",
-      "rec": "30–34",
+      "rec": "30\u201334",
       "mlvl": [
         30,
         34
@@ -682,7 +682,7 @@
       "name": "Root Nave",
       "act": 3,
       "kind": "dungeon",
-      "rec": "33–37",
+      "rec": "33\u201337",
       "mlvl": [
         33,
         37
@@ -735,7 +735,7 @@
       "name": "Pale Steps",
       "act": 4,
       "kind": "wild",
-      "rec": "36–40",
+      "rec": "36\u201340",
       "mlvl": [
         36,
         40
@@ -771,7 +771,7 @@
       "name": "Ember Tombs",
       "act": 4,
       "kind": "dungeon",
-      "rec": "40–44",
+      "rec": "40\u201344",
       "mlvl": [
         40,
         44
@@ -800,7 +800,7 @@
       "name": "Quiet Fields",
       "act": 4,
       "kind": "wild",
-      "rec": "44–48",
+      "rec": "44\u201348",
       "mlvl": [
         44,
         48
@@ -830,7 +830,7 @@
       "name": "Stair of Names",
       "act": 4,
       "kind": "dungeon",
-      "rec": "48–52",
+      "rec": "48\u201352",
       "mlvl": [
         48,
         52
@@ -1514,9 +1514,9 @@
       ],
       "mods": {
         "defense": 26,
-        "poisonDamagePercent": 6,
         "life": 18,
-        "poisonResist": 12
+        "poisonResist": 12,
+        "elementalDamagePercent": 5
       },
       "flavor": "Bound with living thorn. It holds tight, and it does not like being worn.",
       "element": "poison"
@@ -1666,10 +1666,10 @@
         "weapon"
       ],
       "mods": {
-        "fireDamagePercent": 14,
         "skills": {
           "kindle": 2
-        }
+        },
+        "elementalDamagePercent": 11
       },
       "flavor": "Two runes, and the fire is ready. Kindle comes easier after that.",
       "element": "fire"
@@ -1724,9 +1724,9 @@
         "weapon"
       ],
       "mods": {
-        "fireDamagePercent": 6,
         "enhancedDamage": 12,
-        "critChance": 3
+        "critChance": 3,
+        "elementalDamagePercent": 5
       },
       "flavor": "A coal pressed into the fuller. It brands what it cuts.",
       "element": "fire"
@@ -1742,8 +1742,7 @@
         "weapon"
       ],
       "mods": {
-        "fireDamagePercent": 6,
-        "elementalDamagePercent": 12,
+        "elementalDamagePercent": 17,
         "castSpeed": 10,
         "mana": 14
       },
@@ -1761,9 +1760,9 @@
         "weapon"
       ],
       "mods": {
-        "coldDamagePercent": 8,
         "critChance": 4,
-        "attackSpeed": 8
+        "attackSpeed": 8,
+        "elementalDamagePercent": 6
       },
       "flavor": "The edge never quite thaws.",
       "element": "cold"
@@ -1779,10 +1778,9 @@
         "weapon"
       ],
       "mods": {
-        "elementalDamagePercent": 12,
+        "elementalDamagePercent": 18,
         "cooldownReduction": 6,
-        "castSpeed": 12,
-        "lightningDamagePercent": 8
+        "castSpeed": 12
       },
       "flavor": "Call it once and the sky answers twice.",
       "element": "lightning"
@@ -2036,11 +2034,11 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 26,
         "strength": 8,
         "treeSkills": {
           "brand": 1
-        }
+        },
+        "elementalDamagePercent": 21
       },
       "classId": "cinder_warden"
     },
@@ -2060,10 +2058,10 @@
         "defense": 58,
         "life": 42,
         "fireResist": 18,
-        "fireDamagePercent": 16,
         "treeSkills": {
           "warden": 1
-        }
+        },
+        "elementalDamagePercent": 13
       },
       "classId": "cinder_warden"
     },
@@ -2128,12 +2126,12 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 36,
         "castSpeed": 12,
         "critChance": 6,
         "treeSkills": {
           "ember": 2
-        }
+        },
+        "elementalDamagePercent": 29
       },
       "classId": "cinder_warden"
     },
@@ -2224,12 +2222,12 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 24,
         "minionLife": 20,
         "manaRegen": 4,
         "treeSkills": {
           "tide": 1
-        }
+        },
+        "elementalDamagePercent": 19
       },
       "classId": "reed_caller"
     },
@@ -2271,12 +2269,12 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 38,
         "minionDamagePercent": 22,
         "life": 40,
         "treeSkills": {
           "call": 2
-        }
+        },
+        "elementalDamagePercent": 30
       },
       "classId": "reed_caller"
     },
@@ -2294,14 +2292,14 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 28,
         "defense": 68,
         "coldResist": 20,
         "life": 52,
         "cooldownReduction": 8,
         "treeSkills": {
           "tide": 2
-        }
+        },
+        "elementalDamagePercent": 22
       },
       "classId": "reed_caller"
     },
@@ -2345,14 +2343,14 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 44,
         "dotDamagePercent": 24,
         "minionLife": 42,
         "life": 96,
         "poisonResist": 26,
         "treeSkills": {
           "call": 2
-        }
+        },
+        "elementalDamagePercent": 35
       },
       "classId": "reed_caller",
       "elder": true
@@ -2369,12 +2367,12 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 26,
         "attackSpeed": 12,
         "dexterity": 6,
         "treeSkills": {
           "venom": 1
-        }
+        },
+        "elementalDamagePercent": 21
       },
       "classId": "briar_stalker"
     },
@@ -2415,13 +2413,13 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 40,
         "attackSpeed": 16,
         "dexterity": 12,
         "lifeOnKill": 14,
         "treeSkills": {
           "venom": 2
-        }
+        },
+        "elementalDamagePercent": 32
       },
       "classId": "briar_stalker"
     },
@@ -2463,14 +2461,14 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 28,
         "dotDamagePercent": 18,
         "life": 64,
         "poisonResist": 22,
         "moveSpeed": 12,
         "treeSkills": {
           "hide": 2
-        }
+        },
+        "elementalDamagePercent": 22
       },
       "classId": "briar_stalker"
     },
@@ -2488,14 +2486,14 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 60,
         "dotDamagePercent": 26,
         "attackSpeed": 22,
         "dexterity": 20,
         "lifeOnKill": 24,
         "treeSkills": {
           "venom": 2
-        }
+        },
+        "elementalDamagePercent": 48
       },
       "classId": "briar_stalker",
       "elder": true
@@ -2561,12 +2559,12 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 24,
         "attackSpeed": 14,
         "dexterity": 6,
         "treeSkills": {
           "tempo": 1
-        }
+        },
+        "elementalDamagePercent": 19
       },
       "classId": "salt_reaver"
     },
@@ -2583,13 +2581,13 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 38,
         "attackSpeed": 16,
         "critChance": 6,
         "lifeLeech": 4,
         "treeSkills": {
           "edge": 2
-        }
+        },
+        "elementalDamagePercent": 30
       },
       "classId": "salt_reaver"
     },
@@ -2631,14 +2629,14 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 26,
         "defense": 66,
         "attackSpeed": 12,
         "moveSpeed": 14,
         "lightningResist": 22,
         "treeSkills": {
           "tempo": 2
-        }
+        },
+        "elementalDamagePercent": 21
       },
       "classId": "salt_reaver"
     },
@@ -2682,7 +2680,6 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 42,
         "defense": 132,
         "life": 94,
         "attackSpeed": 16,
@@ -2690,7 +2687,8 @@
         "allResist": 12,
         "treeSkills": {
           "vein": 2
-        }
+        },
+        "elementalDamagePercent": 34
       },
       "classId": "salt_reaver",
       "elder": true
@@ -2708,12 +2706,12 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 26,
         "castSpeed": 14,
         "mana": 24,
         "treeSkills": {
           "bell": 1
-        }
+        },
+        "elementalDamagePercent": 21
       },
       "classId": "bell_chanter"
     },
@@ -2730,12 +2728,12 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 26,
         "castSpeed": 14,
         "manaRegen": 4,
         "treeSkills": {
           "hymn": 1
-        }
+        },
+        "elementalDamagePercent": 21
       },
       "classId": "bell_chanter"
     },
@@ -2752,13 +2750,13 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 42,
         "castSpeed": 18,
         "cooldownReduction": 8,
         "energy": 12,
         "treeSkills": {
           "bell": 2
-        }
+        },
+        "elementalDamagePercent": 34
       },
       "classId": "bell_chanter"
     },
@@ -2801,13 +2799,13 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 40,
         "castSpeed": 16,
         "manaRegen": 6,
         "coldResist": 18,
         "treeSkills": {
           "hymn": 2
-        }
+        },
+        "elementalDamagePercent": 32
       },
       "classId": "bell_chanter"
     },
@@ -2825,14 +2823,14 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 60,
         "castSpeed": 24,
         "critChance": 10,
         "cooldownReduction": 12,
         "energy": 22,
         "treeSkills": {
           "bell": 2
-        }
+        },
+        "elementalDamagePercent": 48
       },
       "classId": "bell_chanter",
       "elder": true
@@ -2851,7 +2849,6 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 44,
         "defense": 124,
         "life": 88,
         "castSpeed": 18,
@@ -2859,7 +2856,8 @@
         "allResist": 12,
         "treeSkills": {
           "hymn": 2
-        }
+        },
+        "elementalDamagePercent": 35
       },
       "classId": "bell_chanter",
       "elder": true
@@ -2877,10 +2875,10 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 16,
         "life": 28,
         "fireResist": 16,
-        "manaRegen": 3
+        "manaRegen": 3,
+        "elementalDamagePercent": 13
       }
     },
     {
@@ -2895,9 +2893,9 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 24,
         "attackSpeed": 12,
-        "critChance": 4
+        "critChance": 4,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -2912,10 +2910,10 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 22,
         "defense": 56,
         "fireResist": 20,
-        "life": 44
+        "life": 44,
+        "elementalDamagePercent": 18
       }
     },
     {
@@ -2930,10 +2928,10 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 22,
         "strength": 10,
         "fireResist": 18,
-        "critChance": 5
+        "critChance": 5,
+        "elementalDamagePercent": 18
       }
     },
     {
@@ -2948,9 +2946,9 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 44,
         "critChance": 8,
-        "critDamage": 24
+        "critDamage": 24,
+        "elementalDamagePercent": 35
       },
       "elder": true
     },
@@ -2967,9 +2965,9 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 38,
         "attackSpeed": 16,
-        "castSpeed": 12
+        "castSpeed": 12,
+        "elementalDamagePercent": 30
       }
     },
     {
@@ -2986,11 +2984,11 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 26,
         "defense": 78,
         "life": 58,
         "fireResist": 24,
-        "blockChance": 8
+        "blockChance": 8,
+        "elementalDamagePercent": 21
       }
     },
     {
@@ -3006,10 +3004,10 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 32,
         "enhancedDamage": 28,
         "critChance": 8,
-        "lifeLeech": 4
+        "lifeLeech": 4,
+        "elementalDamagePercent": 26
       }
     },
     {
@@ -3025,11 +3023,11 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 28,
         "castSpeed": 14,
         "mana": 38,
         "fireResist": 22,
-        "cooldownReduction": 8
+        "cooldownReduction": 8,
+        "elementalDamagePercent": 22
       }
     },
     {
@@ -3046,9 +3044,9 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 50,
         "elementalPenetration": 10,
-        "castSpeed": 14
+        "castSpeed": 14,
+        "elementalDamagePercent": 40
       },
       "elder": true
     },
@@ -3066,10 +3064,10 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 60,
         "castSpeed": 20,
         "critChance": 10,
-        "elementalPenetration": 14
+        "elementalPenetration": 14,
+        "elementalDamagePercent": 48
       },
       "elder": true
     },
@@ -3087,11 +3085,11 @@
       ],
       "element": "fire",
       "mods": {
-        "fireDamagePercent": 40,
         "defense": 140,
         "life": 104,
         "fireResist": 32,
-        "allResist": 14
+        "allResist": 14,
+        "elementalDamagePercent": 32
       },
       "elder": true
     },
@@ -3110,10 +3108,10 @@
       "element": "fire",
       "mods": {
         "allSkills": 2,
-        "fireDamagePercent": 58,
         "enhancedDamage": 38,
         "attackSpeed": 16,
-        "castSpeed": 16
+        "castSpeed": 16,
+        "elementalDamagePercent": 46
       },
       "elder": true
     },
@@ -3129,9 +3127,9 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 24,
         "attackSpeed": 10,
-        "attackRating": 32
+        "attackRating": 32,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -3147,10 +3145,10 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 16,
         "defense": 38,
         "coldResist": 18,
-        "life": 26
+        "life": 26,
+        "elementalDamagePercent": 13
       }
     },
     {
@@ -3165,10 +3163,10 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 22,
         "defense": 58,
         "life": 48,
-        "coldResist": 22
+        "coldResist": 22,
+        "elementalDamagePercent": 18
       }
     },
     {
@@ -3183,9 +3181,9 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 44,
         "enhancedDamage": 26,
-        "critChance": 6
+        "critChance": 6,
+        "elementalDamagePercent": 35
       },
       "elder": true
     },
@@ -3202,9 +3200,9 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 38,
         "attackSpeed": 16,
-        "castSpeed": 12
+        "castSpeed": 12,
+        "elementalDamagePercent": 30
       }
     },
     {
@@ -3220,11 +3218,11 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 26,
         "defense": 82,
         "blockChance": 10,
         "coldResist": 24,
-        "life": 54
+        "life": 54,
+        "elementalDamagePercent": 21
       }
     },
     {
@@ -3240,11 +3238,11 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 28,
         "castSpeed": 14,
         "mana": 40,
         "coldResist": 24,
-        "cooldownReduction": 8
+        "cooldownReduction": 8,
+        "elementalDamagePercent": 22
       }
     },
     {
@@ -3261,9 +3259,9 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 50,
         "elementalPenetration": 10,
-        "castSpeed": 14
+        "castSpeed": 14,
+        "elementalDamagePercent": 40
       },
       "elder": true
     },
@@ -3281,10 +3279,10 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 60,
         "castSpeed": 22,
         "cooldownReduction": 12,
-        "elementalPenetration": 14
+        "elementalPenetration": 14,
+        "elementalDamagePercent": 48
       },
       "elder": true
     },
@@ -3302,12 +3300,12 @@
       ],
       "element": "cold",
       "mods": {
-        "coldDamagePercent": 40,
         "defense": 148,
         "life": 112,
         "coldResist": 32,
         "allResist": 14,
-        "damageReduction": 8
+        "damageReduction": 8,
+        "elementalDamagePercent": 32
       },
       "elder": true
     },
@@ -3326,10 +3324,10 @@
       "element": "cold",
       "mods": {
         "allSkills": 2,
-        "coldDamagePercent": 58,
         "critChance": 9,
         "attackSpeed": 16,
-        "castSpeed": 16
+        "castSpeed": 16,
+        "elementalDamagePercent": 46
       },
       "elder": true
     },
@@ -3345,9 +3343,9 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 24,
         "attackSpeed": 12,
-        "critChance": 4
+        "critChance": 4,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -3362,10 +3360,10 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 16,
         "defense": 36,
         "lightningResist": 18,
-        "castSpeed": 10
+        "castSpeed": 10,
+        "elementalDamagePercent": 13
       }
     },
     {
@@ -3380,10 +3378,10 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 16,
         "defense": 42,
         "blockChance": 7,
-        "lightningResist": 18
+        "lightningResist": 18,
+        "elementalDamagePercent": 13
       }
     },
     {
@@ -3398,11 +3396,11 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 24,
         "attackSpeed": 12,
         "castSpeed": 12,
         "moveSpeed": 12,
-        "lightningResist": 20
+        "lightningResist": 20,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -3417,10 +3415,10 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 24,
         "castSpeed": 14,
         "mana": 34,
-        "cooldownReduction": 8
+        "cooldownReduction": 8,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -3435,9 +3433,9 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 46,
         "critChance": 9,
-        "critDamage": 24
+        "critDamage": 24,
+        "elementalDamagePercent": 37
       },
       "elder": true
     },
@@ -3454,9 +3452,9 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 38,
         "attackSpeed": 18,
-        "castSpeed": 14
+        "castSpeed": 14,
+        "elementalDamagePercent": 30
       }
     },
     {
@@ -3472,11 +3470,11 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 26,
         "defense": 76,
         "blockChance": 9,
         "lightningResist": 26,
-        "allResist": 8
+        "allResist": 8,
+        "elementalDamagePercent": 21
       }
     },
     {
@@ -3492,10 +3490,10 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 32,
         "enhancedDamage": 26,
         "critChance": 8,
-        "attackSpeed": 14
+        "attackSpeed": 14,
+        "elementalDamagePercent": 26
       }
     },
     {
@@ -3511,11 +3509,11 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 28,
         "defense": 80,
         "life": 62,
         "moveSpeed": 14,
-        "lightningResist": 24
+        "lightningResist": 24,
+        "elementalDamagePercent": 22
       }
     },
     {
@@ -3532,9 +3530,9 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 50,
         "elementalPenetration": 10,
-        "castSpeed": 16
+        "castSpeed": 16,
+        "elementalDamagePercent": 40
       },
       "elder": true
     },
@@ -3552,10 +3550,10 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 60,
         "attackSpeed": 22,
         "critChance": 10,
-        "critDamage": 28
+        "critDamage": 28,
+        "elementalDamagePercent": 48
       },
       "elder": true
     },
@@ -3573,12 +3571,12 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 40,
         "defense": 138,
         "life": 98,
         "lightningResist": 34,
         "allResist": 14,
-        "cooldownReduction": 10
+        "cooldownReduction": 10,
+        "elementalDamagePercent": 32
       },
       "elder": true
     },
@@ -3597,10 +3595,10 @@
       "element": "lightning",
       "mods": {
         "allSkills": 2,
-        "lightningDamagePercent": 58,
         "castSpeed": 22,
         "cooldownReduction": 12,
-        "elementalPenetration": 14
+        "elementalPenetration": 14,
+        "elementalDamagePercent": 46
       },
       "elder": true
     },
@@ -3618,12 +3616,12 @@
       ],
       "element": "lightning",
       "mods": {
-        "lightningDamagePercent": 42,
         "defense": 126,
         "life": 90,
         "attackSpeed": 18,
         "moveSpeed": 20,
-        "lightningResist": 30
+        "lightningResist": 30,
+        "elementalDamagePercent": 34
       },
       "elder": true
     },
@@ -3639,9 +3637,9 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 24,
         "attackSpeed": 12,
-        "lifeOnKill": 8
+        "lifeOnKill": 8,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -3656,10 +3654,10 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 16,
         "life": 32,
         "poisonResist": 18,
-        "lifeRegen": 4
+        "lifeRegen": 4,
+        "elementalDamagePercent": 13
       }
     },
     {
@@ -3674,10 +3672,10 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 16,
         "defense": 44,
         "blockChance": 7,
-        "poisonResist": 20
+        "poisonResist": 20,
+        "elementalDamagePercent": 13
       }
     },
     {
@@ -3692,11 +3690,11 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 24,
         "dotDamagePercent": 14,
         "life": 54,
         "poisonResist": 24,
-        "moveSpeed": 10
+        "moveSpeed": 10,
+        "elementalDamagePercent": 19
       }
     },
     {
@@ -3712,10 +3710,10 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 38,
         "attackSpeed": 16,
         "dexterity": 10,
-        "lifeOnKill": 14
+        "lifeOnKill": 14,
+        "elementalDamagePercent": 30
       }
     },
     {
@@ -3731,11 +3729,11 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 26,
         "defense": 76,
         "life": 58,
         "poisonResist": 26,
-        "blockChance": 8
+        "blockChance": 8,
+        "elementalDamagePercent": 21
       }
     },
     {
@@ -3751,11 +3749,11 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 28,
         "dotDamagePercent": 18,
         "life": 60,
         "poisonResist": 24,
-        "lifeRegen": 6
+        "lifeRegen": 6,
+        "elementalDamagePercent": 22
       }
     },
     {
@@ -3771,10 +3769,10 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 40,
         "enhancedDamage": 24,
         "attackSpeed": 16,
-        "lifeLeech": 4
+        "lifeLeech": 4,
+        "elementalDamagePercent": 32
       }
     },
     {
@@ -3791,11 +3789,11 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 38,
         "dotDamagePercent": 22,
         "life": 78,
         "poisonResist": 28,
-        "moveSpeed": 14
+        "moveSpeed": 14,
+        "elementalDamagePercent": 30
       },
       "elder": true
     },
@@ -3812,10 +3810,10 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 50,
         "attackSpeed": 18,
         "dexterity": 16,
-        "lifeOnKill": 18
+        "lifeOnKill": 18,
+        "elementalDamagePercent": 40
       },
       "elder": true
     },
@@ -3834,10 +3832,10 @@
       "element": "poison",
       "mods": {
         "allSkills": 2,
-        "poisonDamagePercent": 60,
         "dotDamagePercent": 24,
         "attackSpeed": 20,
-        "dexterity": 18
+        "dexterity": 18,
+        "elementalDamagePercent": 48
       },
       "elder": true
     },
@@ -3855,12 +3853,12 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 42,
         "dotDamagePercent": 22,
         "defense": 136,
         "life": 108,
         "poisonResist": 34,
-        "allResist": 14
+        "allResist": 14,
+        "elementalDamagePercent": 34
       },
       "elder": true
     },
@@ -3878,11 +3876,11 @@
       ],
       "element": "poison",
       "mods": {
-        "poisonDamagePercent": 58,
         "enhancedDamage": 36,
         "attackSpeed": 22,
         "lifeLeech": 5,
-        "moveSpeed": 14
+        "moveSpeed": 14,
+        "elementalDamagePercent": 46
       },
       "elder": true
     },
@@ -4099,11 +4097,11 @@
       "element": "poison",
       "elder": true,
       "mods": {
-        "poisonDamagePercent": 46,
         "dotDamagePercent": 22,
         "attackSpeed": 16,
         "dexterity": 14,
-        "lifeOnKill": 16
+        "lifeOnKill": 16,
+        "elementalDamagePercent": 37
       },
       "flavor": "Two venoms in one edge: the blight that slows the blood, and the vesk that finishes it."
     },
@@ -4396,7 +4394,7 @@
     "damage": {
       "title": "Damage",
       "text": "Damage is your weapon hit, raised by Strength and enhanced damage. The high number is a hard hit.",
-      "coreText": "Damage is your weapon hit with enhanced damage, after the hero damage scale (×{dmgMul}). Strength, skill % and tree bonuses apply on top when you hit; the skill popups show the full hit."
+      "coreText": "Damage is your weapon hit with enhanced damage, after the hero damage scale (\u00d7{dmgMul}). Strength, skill % and tree bonuses apply on top when you hit; the skill popups show the full hit."
     },
     "defense": {
       "title": "Defense",

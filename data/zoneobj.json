@@ -1,0 +1,68 @@
+{
+  "about": "r411 N-LongerEarlyActs (Scott Dec 29: early acts are so short it feels like Act 1 shouldn't be over before Act 3 starts). In the four non-boss zones of Acts 1 and 2 the forward exit (far arch) stays shut until the zone's required objective is done. Objectives sit off the direct route in the v93q dead-end elite camps and side pockets. kind: champion = defeat a named champion holding the way; shrines = touch N shrines guarded by packs; keys = recover N keys from guarded pockets. Once the objective is done, the zone is left through its forward exit, or the next zone is already known (old saves, or the zone was cleared before), the exit stays open on that difficulty. Backward exits and town portals are never blocked. If an objective cannot be placed or goes missing, the exit opens (fail open). xpMul scales kill XP during the first-clear visit only, in these zones only, so the longer clear does not over-level the hero. Later revisits give normal XP. Drops are unchanged. enabled:false = exits behave as before r411. Champion zones also ask for the extra shrines / keys listed (shrines / keys fields), so every zone sends the hero to two or three off-route places.",
+  "enabled": true,
+  "offRouteMin": 6,
+  "xpMul": {
+    "1": 0.8,
+    "2": 0.8
+  },
+  "zones": {
+    "cinderwood": {
+      "kind": "champion",
+      "name": "Old Knot's Kin",
+      "shrines": 2
+    },
+    "salt_causeway": {
+      "kind": "shrines",
+      "count": 4
+    },
+    "ruined_spire": {
+      "kind": "keys",
+      "count": 4
+    },
+    "sunken_kiln": {
+      "kind": "champion",
+      "name": "Kiln Warden",
+      "keys": 3
+    },
+    "reed_marsh": {
+      "kind": "shrines",
+      "count": 4
+    },
+    "mirror_flats": {
+      "kind": "champion",
+      "name": "Mirror Keeper",
+      "shrines": 3
+    },
+    "drowned_archive": {
+      "kind": "keys",
+      "count": 4
+    },
+    "bell_caverns": {
+      "kind": "shrines",
+      "count": 4
+    }
+  },
+  "text": {
+    "championTodo": "Defeat {name} to open the far arch",
+    "shrinesTodo": "Touch the shrines ({done}/{need}), then take the far arch",
+    "keysTodo": "Recover the keys ({done}/{need}), then take the far arch",
+    "championShut": "The far arch is shut. Defeat {name} first.",
+    "shrinesShut": "The far arch is shut. Touch the shrines first ({done}/{need}).",
+    "keysShut": "The far arch is shut. Recover the keys first ({done}/{need}).",
+    "championLabel": "Shut: defeat {name} first",
+    "shrinesLabel": "Shut: shrines {done}/{need}",
+    "keysLabel": "Shut: keys {done}/{need}",
+    "opened": "The far arch opens.",
+    "shrineLit": "Shrine touched ({done}/{need}).",
+    "shrineGuarded": "Defeat the nearby monsters, or stay by the shrine for 3 seconds to touch it.",
+    "keyFound": "Key recovered ({done}/{need}).",
+    "keyName": "Old Key",
+    "shrineName": "Wayshrine",
+    "champMixTodo": "Defeat {name} and {extra} to open the far arch",
+    "champMixShut": "The far arch is shut. Defeat {name} and {extra}.",
+    "champMixLabel": "Shut: defeat {name} first",
+    "shrinesShort": "touch the shrines ({left} left)",
+    "keysShort": "recover the keys ({left} left)"
+  }
+}

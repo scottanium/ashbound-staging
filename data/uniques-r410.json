@@ -1,0 +1,243 @@
+{
+  "about": "r410 N-DexShieldUniques: two mid/late Dexterity unique shields (reqStr 0, Dexterity requirement) for Salt Reaver and Briar Stalker, each with an Ashen counterpart. rewardClasses joins the per-class Mythical reward pool; rewardMythical drops at true Mythical like r389. Mechanics: js/ab-r410.js. Text, capstones and Awaken ladders: data/distinct-effects.json.",
+  "uniques": [
+    {
+      "id": "keelbite_targe",
+      "name": "Keelbite Targe",
+      "baseId": "banded_targe",
+      "qlvl": 38,
+      "reqLevel": 38,
+      "reqStr": 0,
+      "reqDex": 80,
+      "rewardClasses": [
+        "salt_reaver"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "defense": 38,
+        "dexterity": 15,
+        "attackSpeed": 8,
+        "critChance": 5,
+        "blockChance": 8,
+        "life": 32
+      },
+      "ranges": {
+        "defense": [
+          32,
+          44
+        ],
+        "dexterity": [
+          13,
+          17
+        ],
+        "attackSpeed": [
+          7,
+          9
+        ],
+        "critChance": [
+          4,
+          6
+        ],
+        "blockChance": [
+          7,
+          9
+        ],
+        "life": [
+          27,
+          37
+        ]
+      },
+      "flavor": "A keel torn from a wrecked tide boat. Lightning still runs along its salt-crusted edge.",
+      "effect": {
+        "type": "dx_keelbite_targe"
+      },
+      "capstone": {
+        "type": "dxcap_keelbite_targe"
+      }
+    },
+    {
+      "id": "briarhook_board",
+      "name": "Briarhook Board",
+      "baseId": "banded_targe",
+      "qlvl": 36,
+      "reqLevel": 36,
+      "reqStr": 0,
+      "reqDex": 75,
+      "rewardClasses": [
+        "briar_stalker"
+      ],
+      "rewardMythical": true,
+      "baseRarity": "fabled",
+      "mods": {
+        "defense": 34,
+        "dexterity": 16,
+        "attackSpeed": 9,
+        "blockChance": 7,
+        "life": 30,
+        "elementalDamagePercent": 18
+      },
+      "ranges": {
+        "defense": [
+          29,
+          39
+        ],
+        "dexterity": [
+          14,
+          18
+        ],
+        "attackSpeed": [
+          8,
+          10
+        ],
+        "blockChance": [
+          6,
+          8
+        ],
+        "life": [
+          26,
+          34
+        ],
+        "elementalDamagePercent": [
+          15,
+          21
+        ]
+      },
+      "flavor": "Woven reeds, wound with briar and hung with a bone hook. Whatever strikes it leaves poisoned.",
+      "effect": {
+        "type": "dx_briarhook_board"
+      },
+      "capstone": {
+        "type": "dxcap_briarhook_board"
+      }
+    },
+    {
+      "id": "ashen_keelbite_targe",
+      "name": "The Keelstorm",
+      "baseId": "banded_targe",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "reqStr": 0,
+      "reqDex": 80,
+      "ashen": true,
+      "ashenOf": "keelbite_targe",
+      "origQlvl": 38,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "defense": 51,
+        "dexterity": 20,
+        "attackSpeed": 11,
+        "critChance": 7,
+        "blockChance": 11,
+        "life": 43
+      },
+      "ranges": {
+        "defense": [
+          43,
+          59
+        ],
+        "dexterity": [
+          17,
+          23
+        ],
+        "attackSpeed": [
+          9,
+          13
+        ],
+        "critChance": [
+          6,
+          8
+        ],
+        "blockChance": [
+          9,
+          13
+        ],
+        "life": [
+          37,
+          49
+        ]
+      },
+      "flavor": "The wreck went down in a storm. The storm stayed in the keel.",
+      "effect": {
+        "type": "dx_ashen_keelbite_targe"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_keelbite_targe"
+      }
+    },
+    {
+      "id": "ashen_briarhook_board",
+      "name": "The Briarhook Snare",
+      "baseId": "banded_targe",
+      "qlvl": 50,
+      "reqLevel": 50,
+      "reqStr": 0,
+      "reqDex": 75,
+      "ashen": true,
+      "ashenOf": "briarhook_board",
+      "origQlvl": 36,
+      "tier": "mythical",
+      "baseRarity": "fabled",
+      "ashenScale": 1.35,
+      "dropMinLevel": 45,
+      "lateZones": [
+        "quiet_fields",
+        "stair_of_names",
+        "first_kiln"
+      ],
+      "craftable": false,
+      "cubable": false,
+      "mods": {
+        "defense": 46,
+        "dexterity": 22,
+        "attackSpeed": 12,
+        "blockChance": 9,
+        "life": 40,
+        "elementalDamagePercent": 24
+      },
+      "ranges": {
+        "defense": [
+          39,
+          53
+        ],
+        "dexterity": [
+          19,
+          25
+        ],
+        "attackSpeed": [
+          10,
+          14
+        ],
+        "blockChance": [
+          8,
+          10
+        ],
+        "life": [
+          34,
+          46
+        ],
+        "elementalDamagePercent": [
+          20,
+          28
+        ]
+      },
+      "flavor": "The briar learned to wait, and to bite back harder.",
+      "effect": {
+        "type": "dx_ashen_briarhook_board"
+      },
+      "capstone": {
+        "type": "dxcap_ashen_briarhook_board"
+      }
+    }
+  ]
+}

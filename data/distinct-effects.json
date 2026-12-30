@@ -166,13 +166,14 @@
       "of": "hit"
     },
     "keepers_loop": {
-      "name": "Keeper's Share",
-      "text": "Critical hits restore {pct}% of the hit as life ({damage}).",
+      "name": "Shared Lantern",
+      "text": "Shared Lantern: Your servants' hits restore {pct}% of the damage they deal as your life. With no servants, your hits restore {healPct}% of the hit as life ({healAmt}).",
       "trigger": "hit",
-      "mech": "leech",
-      "cond": "crit",
-      "pct": 25,
-      "of": "hit"
+      "mech": "rw_keeper_lantern",
+      "pct": 4.5,
+      "healPct": 0.1,
+      "of": "hit",
+      "flash": "#8edfff"
     },
     "tempo_wraps": {
       "name": "Stillbeat",
@@ -251,12 +252,16 @@
       "dur": 1.2
     },
     "hush_grips": {
-      "name": "Hushing Grip",
-      "text": "Hits on chilled foes deal +{pct}% damage.",
+      "name": "Silent Frost",
+      "text": "Your hits chill the target for {chill}s and deal {pct}% of the hit ({damage} cold damage) to the foe with the least life within {radius} tiles of it, including itself.",
       "trigger": "hit",
-      "mech": "bonus",
-      "cond": "chilled",
-      "pct": 22
+      "mech": "rw_hush_frost",
+      "pct": 18,
+      "of": "hit",
+      "element": "cold",
+      "radius": 3,
+      "chill": 2,
+      "flash": "#76d4ff"
     },
     "hush_staff": {
       "name": "Broken Quiet",
@@ -377,13 +382,17 @@
       "cdCut": 0.5
     },
     "marsh_lantern_ring": {
-      "name": "Lantern Light",
-      "text": "Hits while above {above}% Focus restore {pct}% of max Focus ({manaAmt}).",
-      "trigger": "hit",
-      "mech": "hit_mana",
-      "cond": "focusHigh",
+      "name": "Lantern Reserve",
+      "text": "While above {above}% Focus, store {pct}% of the Focus you spend, and each hit stores {pct2}% of max Focus ({hitManaAmt}). Holds up to {maxPct}% of max Focus ({maxManaAmt}). At {below}% Focus or less, returns it over {dur}s.",
+      "trigger": "passive",
+      "mech": "rw_marsh_lantern",
       "above": 70,
-      "pct": 1.5
+      "pct": 60,
+      "maxPct": 35,
+      "below": 40,
+      "dur": 2,
+      "flash": "#9fe8c8",
+      "pct2": 0.5
     },
     "chorus_cord": {
       "name": "Chorus Knot",
@@ -396,13 +405,13 @@
       "maxPct": 12
     },
     "bronze_hush": {
-      "name": "Bronze Quiet",
-      "text": "Hits while below {below}% Focus restore {pct}% of max Focus ({manaAmt}).",
-      "trigger": "hit",
-      "mech": "hit_mana",
-      "cond": "focusLow",
+      "name": "Tied Clapper",
+      "text": "When you spend Focus and are left below {below}% Focus, {pct}% of the Focus spent is returned.",
+      "trigger": "passive",
+      "mech": "rw_bronze_clapper",
       "below": 40,
-      "pct": 3
+      "pct": 30,
+      "flash": "#e8cfa0"
     },
     "banked_coal": {
       "name": "Banked Heat",
@@ -444,12 +453,15 @@
       "pct": 18
     },
     "hearth_cord": {
-      "name": "Hearth Cord",
-      "text": "Kills restore {healPct}% of max life ({healAmt}) and {manaPct}% of max Focus ({manaAmt}).",
+      "name": "Waystone Hearth",
+      "text": "Kills leave a hearth for {dur}s. While you stand within {radius} tiles of a hearth, you restore {healPct}% of max life ({healAmt}) and {manaPct}% of max Focus ({manaAmt}) each second.",
       "trigger": "kill",
-      "mech": "kill",
-      "healPct": 4,
-      "manaPct": 6
+      "mech": "rw_hearth_stone",
+      "dur": 6,
+      "radius": 2.4,
+      "healPct": 2.0,
+      "manaPct": 2.8,
+      "flash": "#8edfff"
     },
     "orchard_crown": {
       "name": "Orchard Crown",
@@ -460,14 +472,15 @@
       "buffSec": 3
     },
     "sapbound_girdle": {
-      "name": "Sapbound",
-      "text": "Kills chill foes within {radius} tiles for {chill}s and restore {healPct}% of max life ({healAmt}).",
-      "trigger": "kill",
-      "mech": "kill",
-      "pct": 0,
-      "radius": 2.5,
-      "healPct": 4,
-      "chill": 2
+      "name": "Sealed Amber",
+      "text": "Sealed Amber: You take enemy damage, then {pct}% of it is sealed in amber and returns as life over {dur}s. Kills seal {healPct}% of your max life ({healAmt}). Amber holds up to {maxPct}% of your max life ({maxAmt}).",
+      "trigger": "hurt",
+      "mech": "rw_sap_amber",
+      "pct": 18,
+      "maxPct": 30,
+      "dur": 2,
+      "flash": "#ffc34d",
+      "healPct": 4
     },
     "vein_belt": {
       "name": "Vein Bank",
@@ -529,15 +542,16 @@
       "of": "hit"
     },
     "bell_pendant": {
-      "name": "Small Bell",
-      "text": "Every {every}th hit rings: {pct}% of the hit ({damage} lightning damage) to the target.",
+      "name": "Answering Bell",
+      "text": "Your hits charge the bell with {pct}% of the hit ({damage}), up to {maxHitPct}% of your biggest hit ({maxDamage}). Your next skill hit releases the charge as lightning damage to the target. Foes within {radius} tiles take {splash}% of that damage.",
       "trigger": "hit",
-      "mech": "nth",
-      "every": 4,
-      "pct": 55,
-      "element": "light",
-      "onTarget": true,
-      "of": "hit"
+      "mech": "rw_bell_answer",
+      "pct": 19,
+      "maxHitPct": 80,
+      "radius": 2.6,
+      "flash": "#ffe268",
+      "skillCharge": 1,
+      "splash": 50
     },
     "black_glass_pendant": {
       "name": "Black Glass",
@@ -563,14 +577,14 @@
     },
     "ember_stylus": {
       "name": "Spark Script",
-      "text": "Hits stack sparks. At {stacks} stacks they ignite for {pct}% of the hit ({damage} fire damage) in {radius} tiles and restore {manaPct}% of max Focus ({manaAmt}).",
+      "text": "Hits stack sparks. At {stacks} stacks they discharge {pct}% of the hit ({damage} lightning damage) in {radius} tiles and restore {manaPct}% of max Focus ({manaAmt}).",
       "trigger": "hit",
       "mech": "stacks",
       "stacks": 4,
       "pct": 60,
       "radius": 1.8,
       "manaPct": 3,
-      "element": "fire",
+      "element": "light",
       "of": "hit"
     },
     "emberglass_buckler": {
@@ -584,30 +598,29 @@
       "of": "weapon"
     },
     "cinder_gauntlets": {
-      "name": "Cinder Grip",
-      "text": "Critical hits sear the target for {pct}% of the hit ({damage} fire damage) and restore {healPct}% of max life ({healAmt}).",
+      "name": "Lightning Channel",
+      "text": "Your hits send lightning through the target and {reach} tiles beyond it, dealing {pct}% of the hit ({damage} lightning damage) to the target. Up to {targets} other foes in that line take {splashPct}% of that damage ({splashAmt} lightning damage).",
       "trigger": "hit",
-      "mech": "chance_burst",
-      "cond": "crit",
-      "chance": 100,
-      "pct": 40,
-      "healPct": 1.5,
-      "element": "fire",
-      "of": "hit"
+      "mech": "rw_cinder_channel",
+      "pct": 17,
+      "of": "hit",
+      "element": "light",
+      "reach": 3,
+      "targets": 2,
+      "width": 0.7,
+      "flash": "#ffe45c",
+      "splashPct": 45
     },
     "graftband": {
-      "name": "Graft",
-      "text": "Critical hits graft {healPct}% of max life ({healAmt}) back and grant a {wardAmt} point ward.",
-      "trigger": "hit",
-      "mech": "chance_burst",
-      "cond": "crit",
-      "chance": 100,
-      "pct": 0,
-      "healPct": 3,
-      "wardPct": 3,
-      "dur": 4,
-      "maxPct": 12,
-      "of": "hit"
+      "name": "Twin Roots",
+      "text": "Twin Roots: Focus absorbs {lessPct}% of enemy damage you take, and the absorbed damage returns as life over {dur}s. Each 1% of your max life ({graftLife}) absorbed spends {focusPerLife}% of your max Focus ({graftFocus}). Stops below {floorPct}% Focus.",
+      "trigger": "hurt",
+      "mech": "rw_graft_roots",
+      "lessPct": 22,
+      "focusPerLife": 2,
+      "flash": "#8ee65a",
+      "floorPct": 25,
+      "dur": 2
     },
     "chorus_aegis": {
       "name": "Answered Bell",
@@ -670,24 +683,24 @@
       "dur": 4
     },
     "slagheart_torc": {
-      "name": "Twice-Burned Vow",
-      "text": "Hits stack the vow. At {stacks} stacks it burns for {pct}% of the hit ({damage} fire damage) and restores {healPct}% of max life ({healAmt}).",
+      "name": "Twice-Sworn Venom",
+      "text": "Hits stack the vow. At {stacks} stacks it deals {pct}% of the hit ({damage} poison damage over time) and restores {healPct}% of max life ({healAmt}).",
       "trigger": "hit",
       "mech": "stacks",
       "stacks": 5,
       "pct": 85,
       "healPct": 3,
-      "element": "fire",
+      "element": "poison",
       "of": "hit"
     },
     "ashglass_spire": {
       "name": "Twice-Drawn",
-      "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} fire damage).",
+      "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} lightning damage).",
       "trigger": "hit",
       "mech": "delay",
       "delay": 1,
       "pct": 40,
-      "element": "fire",
+      "element": "light",
       "of": "hit",
       "cond": "skill"
     },
@@ -728,27 +741,27 @@
       "cooldown": 4
     },
     "ashen_slagheart_torc": {
-      "name": "Vow Burned Thrice",
-      "text": "Hits stack the vow. At {stacks} stacks it burns thrice: {pct}% of the hit ({damage} fire damage) in {radius} tiles, and cooldowns drop {cdCut}s.",
+      "name": "Venom Thrice Sworn",
+      "text": "Hits stack the vow. At {stacks} stacks it deals {pct}% of the hit ({damage} poison damage over time) in {radius} tiles and takes {cdCut}s off your cooldowns.",
       "trigger": "hit",
       "mech": "stacks",
       "stacks": 3,
       "pct": 70,
       "radius": 2,
       "cdCut": 0.5,
-      "element": "fire",
+      "element": "poison",
       "of": "hit"
     },
     "ashen_ashglass_spire": {
       "name": "Spark Drawn Twice",
-      "text": "Every {every}th skill hit draws a second spark: {pct}% of the hit ({damage}) to {chains} nearby foes.",
+      "text": "Every {every}th skill hit draws a second spark: {pct}% of the hit ({damage} lightning damage) to {chains} nearby foes.",
       "trigger": "hit",
       "mech": "nth",
       "every": 2,
       "pct": 45,
       "chains": 1,
       "radius": 4,
-      "element": "fire",
+      "element": "light",
       "of": "hit",
       "cond": "skill"
     },
@@ -839,7 +852,7 @@
     },
     "ashen_last_watch_plate": {
       "name": "Last-Shift Stand",
-      "text": "When you are struck below {below}% life, gain a {wardAmt} point ward for {dur}s and deal {pct}% of your weapon hit ({damage} fire damage) to foes within {radius} tiles. {cooldown}s cooldown.",
+      "text": "When you are struck below {below}% life, gain a {wardAmt} point ward for {dur}s and deal {pct}% of your weapon hit ({damage} cold damage) to foes within {radius} tiles. {cooldown}s cooldown.",
       "trigger": "hurt",
       "mech": "hurt",
       "below": 35,
@@ -848,8 +861,9 @@
       "pct": 60,
       "radius": 3,
       "cooldown": 10,
-      "element": "fire",
-      "of": "weapon"
+      "element": "cold",
+      "of": "weapon",
+      "flash": "#76d4ff"
     },
     "ashen_vigil_hood": {
       "name": "The Vigil Holds",
@@ -1291,19 +1305,19 @@
     },
     "ashen_ember_stylus": {
       "name": "White-Clay Spark",
-      "text": "Critical hits splash {pct}% of the hit ({damage} fire damage) to foes within {radius} tiles.",
+      "text": "Critical hits splash {pct}% of the hit ({damage} lightning damage) to foes within {radius} tiles.",
       "trigger": "hit",
       "mech": "chance_burst",
       "cond": "crit",
       "chance": 100,
       "pct": 40,
       "radius": 2.2,
-      "element": "fire",
+      "element": "light",
       "of": "hit"
     },
     "ashen_emberglass_buckler": {
       "name": "Kilnglass Turn",
-      "text": "While above {above}% life, you take {reducePct}% less damage.",
+      "text": "While above {aboveLife}% life, you take {pct}% less damage.",
       "trigger": "hurt",
       "mech": "guard",
       "aboveLife": 80,
@@ -1344,14 +1358,14 @@
     },
     "ashen_shepherd_locket": {
       "name": "Shepherd's Call",
-      "text": "Every {every}s, the shepherd calls: {pct}% of your weapon hit ({damage} fire damage) to foes within {radius} tiles and restores {manaPct}% of max Focus ({manaAmt}).",
+      "text": "Every {every}s, the shepherd calls: {pct}% of your weapon hit ({damage} cold damage) to foes within {radius} tiles and restores {manaPct}% of max Focus ({manaAmt}).",
       "trigger": "time",
       "mech": "periodic",
       "every": 5,
       "radius": 4,
       "pct": 55,
       "manaPct": 4,
-      "element": "fire",
+      "element": "cold",
       "of": "weapon"
     },
     "ashen_herd_treads": {
@@ -1377,13 +1391,13 @@
       "buffSec": 3
     },
     "ashen_emberglass_band": {
-      "name": "Emberglass Word",
-      "text": "Every {every}th skill hit is echoed by the glass: {pct}% of the hit ({damage} fire damage) to the target and restores {healPct}% of max life ({healAmt}).",
+      "name": "Stormglass Word",
+      "text": "Every {every}th skill hit is echoed by the glass: {pct}% of the hit ({damage} lightning damage) to the target and restores {healPct}% of max life ({healAmt}).",
       "trigger": "hit",
       "mech": "nth",
       "every": 3,
       "pct": 50,
-      "element": "fire",
+      "element": "light",
       "onTarget": true,
       "of": "hit",
       "cond": "skill",
@@ -1480,14 +1494,17 @@
       "maxPct": 12
     },
     "wayfarer_loop": {
-      "name": "Roadstride",
-      "text": "Killing a foe grants +{move}% move speed, +{ias}% attack speed, and +{fcr}% cast speed for {buffSec}s and restores {healPct}% max life ({healAmt}).",
-      "trigger": "kill",
-      "mech": "kill",
-      "buffSec": 4,
-      "move": 15,
-      "ias": 10,
-      "fcr": 10,
+      "name": "Open Road",
+      "text": "Moving builds up to +{move}% move speed, +{ias}% attack speed and +{fcr}% cast speed after {maxTiles} tiles. When you stop, it holds for {holdSec}s, then a full bonus fades over {fadeSec}s. Kills while it is active restore {healPct}% of max life ({healAmt}).",
+      "trigger": "passive",
+      "mech": "rw_wayfarer_road",
+      "move": 20,
+      "ias": 14,
+      "fcr": 14,
+      "maxTiles": 8,
+      "flash": "#9fd8ff",
+      "holdSec": 1,
+      "fadeSec": 3,
       "healPct": 2
     },
     "ashen_mirecoil_signet": {
@@ -1667,7 +1684,7 @@
     },
     "ashen_embertide_torc": {
       "name": "Ebb and Surge",
-      "text": "Alternating between basic strikes and skills releases a tidal flare for {pct}% of the hit ({damage} fire damage) across {radius} tiles and restores {healPct}% of max life ({healAmt}).",
+      "text": "Alternating between basic strikes and skills releases a tidal wave for {pct}% of the hit ({damage} cold damage) across {radius} tiles and restores {healPct}% of max life ({healAmt}).",
       "trigger": "hit",
       "mech": "tide_pendulum",
       "pct": 50,
@@ -1675,8 +1692,8 @@
       "healPct": 2.5,
       "cooldown": 0.9,
       "of": "hit",
-      "element": "fire",
-      "flash": "#ff7e3d"
+      "element": "cold",
+      "flash": "#76d4ff"
     },
     "ashen_pyrewalk_warbelt": {
       "name": "Kilnbrand Detonation",
@@ -1882,6 +1899,140 @@
       "radius": 2.4,
       "of": "weapon",
       "splashOf": "burst"
+    },
+    "temper_sash": {
+      "name": "Tempered Conversion",
+      "text": "Converts 100% of {from} damage to {to} damage. Only one conversion works at a time.\nConverted damage uses the lower of the two resistances.",
+      "trigger": "elem_conv",
+      "mech": "elem_conv",
+      "flash": "#f0b860"
+    },
+    "turn_treads": {
+      "name": "Turncoat Conversion",
+      "text": "Converts 100% of {from} damage to {to} damage. Only one conversion works at a time.\nConverted damage uses the lower of the two resistances.",
+      "trigger": "elem_conv",
+      "mech": "elem_conv",
+      "flash": "#88d4f4"
+    },
+    "prism_grips": {
+      "name": "Prism Conversion",
+      "text": "Converts 100% of {from} damage to {to} damage. Only one conversion works at a time.\nConverted damage uses the lower of the two resistances.",
+      "trigger": "elem_conv",
+      "mech": "elem_conv",
+      "flash": "#d9b4ff"
+    },
+    "ashen_twinrune_crown": {
+      "name": "Twin Oaths",
+      "text": "Two separate 2-socket pairs hold two different 2-rune helm runewords, both at full strength.",
+      "trigger": "none",
+      "mech": "twin_passive",
+      "flash": "#8fd8ff"
+    },
+    "keelbite_targe": {
+      "name": "Crosscurrent",
+      "text": "Your critical hits arc lightning to the nearest other foe within {radius} tiles for {pct}% of the hit ({damage} lightning damage). If none is in range, the same foe takes {pct2}% of the hit ({splashAmt} lightning damage).",
+      "pct": 50,
+      "radius": 5,
+      "of": "hit",
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct2": 30
+    },
+    "ashen_keelbite_targe": {
+      "name": "Keelstorm Current",
+      "text": "Your critical hits arc lightning to up to {targets} other foes within {radius} tiles for {pct}% of the hit ({damage} lightning damage). If none is in range, the same foe takes {pct2}% of the hit ({splashAmt} lightning damage).",
+      "pct": 60,
+      "radius": 5.5,
+      "targets": 2,
+      "of": "hit",
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "pct2": 36
+    },
+    "briarhook_board": {
+      "name": "Briar Bite",
+      "text": "When a foe strikes you, briars hook it and add {stacks} poison stack. If it was already poisoned, the briars bite it for {pct}% of your weapon hit ({damage} poison damage).",
+      "stacks": 1,
+      "pct": 60,
+      "of": "weapon",
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_briarhook_board": {
+      "name": "Snare Bite",
+      "text": "When a foe strikes you, briars hook it and add {stacks} poison stacks. If it was already poisoned, the briars bite it for {pct}% of your weapon hit ({damage} poison damage) and bite other poisoned foes within {radius} tiles for {splash}% of that ({splashAmt} poison damage).",
+      "stacks": 2,
+      "pct": 80,
+      "splash": 40,
+      "radius": 2.4,
+      "of": "weapon",
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "splashOf": "bite"
+    },
+    "thornroot_torc": {
+      "name": "Deepening Venom",
+      "text": "For each second a foe has been poisoned without a break, you deal +{pct}% damage to it, up to +{maxPct}%.",
+      "pct": 4,
+      "maxPct": 20,
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_thornroot_torc": {
+      "name": "Deepening Thornroot",
+      "text": "For each second a foe has been poisoned without a break, you deal +{pct}% damage to it, up to +{maxPct}%.",
+      "pct": 5,
+      "maxPct": 25,
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "brinewake_locket": {
+      "name": "Brinewake",
+      "text": "Each time you hit a different foe, or move at least {moveTiles} tiles between hits, gain a Wake stack for {dur}s (up to {maxStacks}). Each stack gives +{pct}% damage. Every {bossEvery}th hit on the same boss also grants a stack.",
+      "pct": 4,
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "moveTiles": 3,
+      "dur": 5,
+      "maxStacks": 5,
+      "bossEvery": 4
+    },
+    "ashen_brinewake_locket": {
+      "name": "Low Tide",
+      "text": "Each time you hit a different foe, or move at least {moveTiles} tiles between hits, gain a Wake stack for {dur}s (up to {maxStacks}). Each stack gives +{pct}% damage. Every {bossEvery}th hit on the same boss also grants a stack.",
+      "pct": 5,
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "moveTiles": 3,
+      "dur": 5,
+      "maxStacks": 5,
+      "bossEvery": 4
+    },
+    "hymnbound_mail": {
+      "name": "Hymnbound Frost",
+      "text": "Your skill hits chill the foe for {chill}s. If the foe was already chilled, the hymn rings frost through it for {pct}% of the hit ({damage} cold damage).",
+      "chill": 2,
+      "pct": 20,
+      "of": "hit",
+      "trigger": "r412",
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_hymnbound_mail": {
+      "name": "Frost Toll",
+      "text": "Your skill hits chill the foe for {chill}s. If the foe was already chilled, the toll rings frost through it for {pct}% of the hit ({damage} cold damage) and through foes within {radius} tiles for {splashPct}% of that ({splashAmt} cold damage).",
+      "chill": 2.5,
+      "pct": 25,
+      "splashPct": 30,
+      "radius": 2.4,
+      "of": "hit",
+      "trigger": "r412",
+      "mech": "r389",
+      "flash": "#ffd27a"
     }
   },
   "awaken": {
@@ -2494,7 +2645,7 @@
       "family": "offense",
       "s1": {
         "name": "Beetle Mail Stirs",
-        "text": "While you stand still, every {every}th hit grants a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
+        "text": "While you stand still, every hit grants a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
         "mech": "hit_ward",
         "pct": 1.1,
         "dur": 5,
@@ -3253,11 +3404,11 @@
     "ember_stylus": {
       "family": "crit",
       "s1": {
-        "name": "Ember Stylus Stirs",
-        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} fire damage) and grants {ias}% attack speed for {buffSec}s.",
+        "name": "Storm Stylus Stirs",
+        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} lightning damage) and grants {ias}% attack speed for {buffSec}s.",
         "mech": "stacks",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "stacks": 4,
         "pct": 30,
         "cond": "crit",
@@ -3265,22 +3416,22 @@
         "ias": 10
       },
       "s2": {
-        "name": "Ember Stylus Watches",
-        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} fire damage) and takes {cdCut}s off your cooldowns.",
+        "name": "Storm Stylus Watches",
+        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} lightning damage) and takes {cdCut}s off your cooldowns.",
         "mech": "stacks",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "stacks": 4,
         "pct": 55,
         "cond": "crit",
         "cdCut": 0.3
       },
       "s3": {
-        "name": "Ember Stylus Hungers",
-        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} fire damage) and grants a {wardAmt} point ward.",
+        "name": "Storm Stylus Hungers",
+        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} lightning damage) and grants a {wardAmt} point ward.",
         "mech": "stacks",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "stacks": 4,
         "pct": 44,
         "cond": "crit",
@@ -3289,11 +3440,11 @@
         "maxPct": 10
       },
       "s5": {
-        "name": "Ember Stylus Awakened",
-        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} fire damage) and grants {move}% move speed for {buffSec}s.",
+        "name": "Storm Stylus Awakened",
+        "text": "Critical hits stack a mark; at {stacks} stacks it bursts for {pct}% of the hit ({damage} lightning damage) and grants {move}% move speed for {buffSec}s.",
         "mech": "stacks",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "stacks": 4,
         "pct": 88,
         "cond": "crit",
@@ -3381,7 +3532,7 @@
       },
       "s5": {
         "name": "Choirglass Orb Awakened",
-        "text": "While you are moving, every {every}th hit grants a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
+        "text": "While you are moving, every hit grants a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
         "mech": "hit_ward",
         "pct": 3.2,
         "dur": 5,
@@ -3621,10 +3772,10 @@
       "family": "offense",
       "s1": {
         "name": "Ashglass Spire Stirs",
-        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} fire damage) and chill the target for {freeze}s.",
+        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} lightning damage) and chill the target for {freeze}s.",
         "mech": "delay",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "delay": 1,
         "pct": 19,
         "cond": "skill",
@@ -3632,21 +3783,21 @@
       },
       "s2": {
         "name": "Ashglass Spire Watches",
-        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} fire damage) and restore {healPct}% of max life ({healAmt}).",
+        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} lightning damage) and restore {healPct}% of max life ({healAmt}).",
         "mech": "delay",
         "delay": 0.8,
         "pct": 35,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "skill",
         "healPct": 1
       },
       "s3": {
         "name": "Ashglass Spire Hungers",
-        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} fire damage) and grant {ias}% attack speed for {buffSec}s.",
+        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} lightning damage) and grant {ias}% attack speed for {buffSec}s.",
         "mech": "delay",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "delay": 1,
         "pct": 28,
         "cond": "skill",
@@ -3655,12 +3806,12 @@
       },
       "s5": {
         "name": "Ashglass Spire Awakened",
-        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} fire damage) and take {cdCut}s off your cooldowns.",
+        "text": "Skill hits repeat {delay}s later for {pct}% of the hit ({damage} lightning damage) and take {cdCut}s off your cooldowns.",
         "mech": "delay",
         "delay": 0.8,
         "pct": 56,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "skill",
         "cdCut": 0.3
       }
@@ -4129,10 +4280,10 @@
       "family": "kill",
       "s1": {
         "name": "Doorbreaker Nail Stirs",
-        "text": "Hits on bosses, on kill: deals {pct}% of your weapon hit ({damage} fire damage) to foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
+        "text": "Hits on bosses, on kill: deals {pct}% of your weapon hit ({damage} cold damage) to foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
         "pct": 28,
         "radius": 2,
-        "element": "fire",
+        "element": "cold",
         "of": "weapon",
         "healPct": 1.5,
         "mech": "kill",
@@ -4140,20 +4291,20 @@
       },
       "s2": {
         "name": "Doorbreaker Nail Watches",
-        "text": "On kill, deals {pct}% of your weapon hit ({damage} fire damage) to foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
+        "text": "On kill, deals {pct}% of your weapon hit ({damage} cold damage) to foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
         "pct": 50,
         "radius": 2,
-        "element": "fire",
+        "element": "cold",
         "of": "weapon",
         "healPct": 1.5,
         "mech": "kill"
       },
       "s3": {
         "name": "Doorbreaker Nail Hungers",
-        "text": "Hits on elites and bosses, on kill: deals {pct}% of your weapon hit ({damage} fire damage) to foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
+        "text": "Hits on elites and bosses, on kill: deals {pct}% of your weapon hit ({damage} cold damage) to foes within {radius} tiles and restores {healPct}% of max life ({healAmt}).",
         "pct": 40,
         "radius": 2,
-        "element": "fire",
+        "element": "cold",
         "of": "weapon",
         "healPct": 1.5,
         "mech": "kill",
@@ -5114,33 +5265,33 @@
       "family": "crit",
       "s1": {
         "name": "White-Clay Stylus Stirs",
-        "text": "Critical hits deal {pct}% of the hit ({damage} fire damage) to the target and restore {manaPct}% of max Focus ({manaAmt}).",
+        "text": "Critical hits deal {pct}% of the hit ({damage} lightning damage) to the target and restore {manaPct}% of max Focus ({manaAmt}).",
         "mech": "chance_burst",
         "chance": 100,
         "pct": 25,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "crit",
         "manaPct": 1.5
       },
       "s2": {
         "name": "White-Clay Stylus Watches",
-        "text": "Critical hits, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to the target and restores {manaPct}% of max Focus ({manaAmt}).",
+        "text": "Critical hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to the target and restores {manaPct}% of max Focus ({manaAmt}).",
         "mech": "nth",
         "every": 3,
         "pct": 50,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "crit",
         "onTarget": true,
         "manaPct": 1.5
       },
       "s3": {
         "name": "White-Clay Stylus Hungers",
-        "text": "Critical hits repeat {delay}s later for {pct}% of the hit ({damage} fire damage) and grant {ias}% attack speed for {buffSec}s.",
+        "text": "Critical hits repeat {delay}s later for {pct}% of the hit ({damage} lightning damage) and grant {ias}% attack speed for {buffSec}s.",
         "mech": "delay",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "delay": 1,
         "pct": 28,
         "cond": "crit",
@@ -5149,10 +5300,10 @@
       },
       "s5": {
         "name": "White-Clay Stylus Awakened",
-        "text": "Critical hits: the first hit on each foe deals {pct}% of the hit ({damage} fire damage) and grants a {wardAmt} point ward.",
+        "text": "Critical hits: the first hit on each foe deals {pct}% of the hit ({damage} lightning damage) and grants a {wardAmt} point ward.",
         "mech": "every_target",
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "pct": 72,
         "cond": "crit",
         "wardPct": 2.5,
@@ -5230,7 +5381,7 @@
       },
       "s2": {
         "name": "Kilnglass Orb Watches",
-        "text": "Every {every}s, a pulse chills foes within {radius} tiles for {chill}s and grant a {wardAmt} point ward.",
+        "text": "Every {every}s, grants a {wardAmt} point ward for {dur}s.",
         "wardPct": 5,
         "dur": 5,
         "maxPct": 15,
@@ -5525,12 +5676,12 @@
       "family": "offense",
       "s1": {
         "name": "Twice-Drawn Spark Stirs",
-        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to the target and grants {move}% move speed for {buffSec}s.",
+        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to the target and grants {move}% move speed for {buffSec}s.",
         "mech": "nth",
         "every": 3,
         "pct": 28,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "skill",
         "onTarget": true,
         "buffSec": 3,
@@ -5538,12 +5689,12 @@
       },
       "s2": {
         "name": "Twice-Drawn Spark Watches",
-        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to the target and foes within {radius} tiles and grants {ias}% attack speed for {buffSec}s.",
+        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles and grants {ias}% attack speed for {buffSec}s.",
         "mech": "nth",
         "every": 3,
         "pct": 50,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "skill",
         "radius": 2.2,
         "buffSec": 3,
@@ -5551,12 +5702,12 @@
       },
       "s3": {
         "name": "Twice-Drawn Spark Hungers",
-        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to {chains} nearby foes and chills the target for {freeze}s.",
+        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to {chains} nearby foes and chills the target for {freeze}s.",
         "mech": "nth",
         "every": 5,
         "pct": 40,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "cond": "skill",
         "chains": 2,
         "radius": 4,
@@ -5564,12 +5715,12 @@
       },
       "s5": {
         "name": "Twice-Drawn Spark Awakened",
-        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} fire damage) to the target and foes within {radius} tiles.",
+        "text": "Skill hits, every {every}th hit deals {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles.",
         "mech": "nth",
         "every": 3,
         "pct": 80,
         "of": "hit",
-        "element": "fire",
+        "element": "light",
         "radius": 2.2,
         "cond": "skill"
       }
@@ -8482,15 +8633,15 @@
     "ashen_embertide_torc": {
       "family": "universal",
       "s1": {
-        "name": "Embertide Spark",
+        "name": "Frosttide Rally",
         "text": "Hits after a kill deal +{pct}% damage.",
         "mech": "bonus",
         "cond": "afterKill",
         "pct": 18
       },
       "s2": {
-        "name": "Embertide Swell",
-        "text": "Every {every}th hit on a healthy foe above {above}% life flares {radius} tiles for {pct}% of the hit ({damage} fire damage).",
+        "name": "Frosttide Swell",
+        "text": "Every {every}th hit on a healthy foe above {above}% life releases a cold wave {radius} tiles wide for {pct}% of the hit ({damage} cold damage).",
         "mech": "nth",
         "every": 4,
         "cond": "healthyTarget",
@@ -8498,10 +8649,10 @@
         "radius": 2.4,
         "pct": 56,
         "of": "hit",
-        "element": "fire"
+        "element": "cold"
       },
       "s3": {
-        "name": "Embertide Recoil",
+        "name": "Frosttide Recoil",
         "text": "Hits after taking damage restore {manaPct}% of max Focus ({manaAmt}) and heal {healPct}% of max life ({healAmt}).",
         "mech": "hit_mana",
         "cond": "afterHurt",
@@ -8509,8 +8660,8 @@
         "healPct": 2.1
       },
       "s5": {
-        "name": "Embertide Awakened",
-        "text": "Every {every}th hit on the same foe releases a tidal burst for {pct}% of the hit ({damage} fire damage) across {radius} tiles and chills nearby foes for {chill}s.",
+        "name": "Frosttide Awakened",
+        "text": "Every {every}th hit on the same foe releases a tidal burst for {pct}% of the hit ({damage} cold damage) across {radius} tiles and chills nearby foes for {chill}s.",
         "mech": "stacks",
         "stacks": 5,
         "every": 5,
@@ -8518,7 +8669,7 @@
         "radius": 2.6,
         "chill": 1.4,
         "of": "hit",
-        "element": "fire"
+        "element": "cold"
       }
     },
     "ashen_pyrewalk_warbelt": {
@@ -9557,6 +9708,296 @@
         "healPct": 1,
         "count": 3
       }
+    },
+    "ashen_twinrune_crown": {
+      "family": "utility",
+      "s1": {
+        "name": "First Vow",
+        "text": "With both runewords socketed, Pair 1's runeword effect also restores {manaPct}% of max Focus ({manaAmt}) whenever it triggers.",
+        "mech": "twin_word",
+        "pair": 0,
+        "manaPct": 0.6
+      },
+      "s2": {
+        "name": "Second Vow",
+        "text": "With both runewords socketed, Pair 2's runeword effect also heals {healPct}% of max life ({healAmt}) whenever it triggers.",
+        "mech": "twin_word",
+        "pair": 1,
+        "healPct": 0.5
+      },
+      "s3": {
+        "name": "Joined Oaths",
+        "text": "With both runewords socketed, either runeword effect also grants +{move}% Movement Speed and +{ias}% Attack Speed for {buffSec}s.",
+        "mech": "twin_word",
+        "move": 8,
+        "ias": 8,
+        "buffSec": 3
+      },
+      "s5": {
+        "name": "Twin Resonance",
+        "text": "With both runewords socketed, critical hits deal {pct}% of the hit ({damage} lightning damage) to up to {count} nearby foes within {radius} tiles, one for each runeword.",
+        "mech": "twin_crit",
+        "pct": 12,
+        "of": "hit",
+        "count": 2,
+        "radius": 2.5,
+        "element": "lightning",
+        "flash": "#8fd8ff"
+      }
+    },
+    "keelbite_targe": {
+      "family": "offense",
+      "s1": {
+        "name": "Keelbite Stirs",
+        "text": "Critical hits deal {pct}% of the hit ({damage} lightning damage) to the target.",
+        "mech": "chance_burst",
+        "pct": 20,
+        "of": "hit",
+        "element": "light",
+        "chance": 100,
+        "cond": "crit"
+      },
+      "s2": {
+        "name": "Keelbite Watches",
+        "text": "When struck, the keel sparks: {pct}% of your weapon hit ({damage} lightning damage) to the attacker.",
+        "mech": "hurt",
+        "pct": 45,
+        "of": "weapon",
+        "element": "light"
+      },
+      "s3": {
+        "name": "Keelbite Hungers",
+        "text": "Every {every}th critical hit calls a squall: {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 60,
+        "of": "hit",
+        "element": "light",
+        "radius": 2.2,
+        "cond": "crit"
+      },
+      "s5": {
+        "name": "Keelbite Awakened",
+        "text": "Critical hits have a {chance}% chance to deal {pct}% of the hit ({damage} lightning damage) to the target and chill it for {chill}s.",
+        "mech": "chance_burst",
+        "chance": 35,
+        "pct": 70,
+        "of": "hit",
+        "element": "light",
+        "chill": 1.5,
+        "cond": "crit"
+      }
+    },
+    "ashen_keelbite_targe": {
+      "family": "offense",
+      "s1": {
+        "name": "Keelstorm Stirs",
+        "text": "Critical hits deal {pct}% of the hit ({damage} lightning damage) to the target.",
+        "mech": "chance_burst",
+        "pct": 25,
+        "of": "hit",
+        "element": "light",
+        "chance": 100,
+        "cond": "crit"
+      },
+      "s2": {
+        "name": "Keelstorm Watches",
+        "text": "When struck, the storm answers: {pct}% of your weapon hit ({damage} lightning damage) to the attacker and foes within {radius} tiles.",
+        "mech": "hurt",
+        "pct": 55,
+        "radius": 2.2,
+        "of": "weapon",
+        "element": "light"
+      },
+      "s3": {
+        "name": "Keelstorm Hungers",
+        "text": "Every {every}th critical hit calls a squall: {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 75,
+        "of": "hit",
+        "element": "light",
+        "radius": 2.6,
+        "cond": "crit"
+      },
+      "s5": {
+        "name": "Keelstorm Awakened",
+        "text": "Critical hits have a {chance}% chance to deal {pct}% of the hit ({damage} lightning damage) to the target and foes within {radius} tiles, and chill the target for {chill}s.",
+        "mech": "chance_burst",
+        "chance": 40,
+        "pct": 85,
+        "of": "hit",
+        "element": "light",
+        "radius": 2.2,
+        "chill": 2,
+        "cond": "crit"
+      }
+    },
+    "briarhook_board": {
+      "family": "guard",
+      "s1": {
+        "name": "Briarhook Stirs",
+        "text": "Every {every}th hit deals {pct}% of the hit ({damage} poison damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 4,
+        "pct": 32,
+        "radius": 1.8,
+        "element": "poison",
+        "of": "hit"
+      },
+      "s2": {
+        "name": "Briarhook Watches",
+        "text": "When struck, thorns lash the attacker: {pct}% of your weapon hit ({damage} poison damage).",
+        "mech": "hurt",
+        "pct": 40,
+        "of": "weapon",
+        "element": "poison"
+      },
+      "s3": {
+        "name": "Briarhook Hungers",
+        "text": "Killing a poisoned foe restores {healPct}% of max life ({healAmt}).",
+        "mech": "kill",
+        "pct": 0,
+        "healPct": 2,
+        "of": "hit",
+        "cond": "poisoned"
+      },
+      "s5": {
+        "name": "Briarhook Awakened",
+        "text": "For 4s after you block a hit: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "afterBlock",
+        "pct": 14
+      }
+    },
+    "ashen_briarhook_board": {
+      "family": "guard",
+      "s1": {
+        "name": "Briarhook Snare Stirs",
+        "text": "Every {every}th hit deals {pct}% of the hit ({damage} poison damage) to the target and foes within {radius} tiles.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 36,
+        "radius": 2,
+        "element": "poison",
+        "of": "hit"
+      },
+      "s2": {
+        "name": "Briarhook Snare Watches",
+        "text": "When struck, thorns lash out: {pct}% of your weapon hit ({damage} poison damage) to the attacker and foes within {radius} tiles.",
+        "mech": "hurt",
+        "pct": 50,
+        "radius": 2.2,
+        "of": "weapon",
+        "element": "poison"
+      },
+      "s3": {
+        "name": "Briarhook Snare Hungers",
+        "text": "Killing a poisoned foe restores {healPct}% of max life ({healAmt}) and grants a {wardAmt} point ward.",
+        "mech": "kill",
+        "pct": 0,
+        "healPct": 2.5,
+        "wardPct": 2,
+        "dur": 4,
+        "of": "hit",
+        "cond": "poisoned"
+      },
+      "s5": {
+        "name": "Briarhook Snare Awakened",
+        "text": "For 4s after you block a hit: your hits deal +{pct}% damage.",
+        "mech": "bonus",
+        "cond": "afterBlock",
+        "pct": 16
+      }
+    },
+    "hymnbound_mail": {
+      "family": "offense",
+      "about": "r412 Hymnbound Mail: item-specific ladder built on frost and skill hits.",
+      "s1": {
+        "name": "Hymnbound Stirs",
+        "text": "Skill hits deal {pct}% of the hit ({damage} cold damage) to the target.",
+        "mech": "chance_burst",
+        "chance": 100,
+        "pct": 7,
+        "of": "hit",
+        "element": "cold",
+        "cond": "skill"
+      },
+      "s2": {
+        "name": "Hymnbound Watches",
+        "text": "When struck, the mail rings back: {pct}% of your weapon hit ({damage} cold damage) to the attacker, chilling it for {chill}s.",
+        "mech": "hurt",
+        "pct": 45,
+        "of": "weapon",
+        "element": "cold",
+        "chill": 1.5
+      },
+      "s3": {
+        "name": "Hymnbound Hungers",
+        "text": "Hits on chilled foes grant a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
+        "mech": "hit_ward",
+        "dur": 3,
+        "cond": "chilled",
+        "pct": 3,
+        "maxPct": 6
+      },
+      "s5": {
+        "name": "Hymnbound Awakened",
+        "text": "Every {every}th skill hit rings frost: {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles, chilling them for {chill}s.",
+        "mech": "nth",
+        "every": 4,
+        "pct": 55,
+        "of": "hit",
+        "element": "cold",
+        "radius": 2.2,
+        "chill": 1.5,
+        "cond": "skill"
+      }
+    },
+    "ashen_hymnbound_mail": {
+      "family": "offense",
+      "about": "r412 The Frost Toll: item-specific ladder built on frost and skill hits.",
+      "s1": {
+        "name": "Frost Toll Stirs",
+        "text": "Skill hits deal {pct}% of the hit ({damage} cold damage) to the target.",
+        "mech": "chance_burst",
+        "chance": 100,
+        "pct": 9,
+        "of": "hit",
+        "element": "cold",
+        "cond": "skill"
+      },
+      "s2": {
+        "name": "Frost Toll Watches",
+        "text": "When struck, the toll rings back: {pct}% of your weapon hit ({damage} cold damage) to the attacker and foes within {radius} tiles, chilling them for {chill}s.",
+        "mech": "hurt",
+        "pct": 55,
+        "radius": 2.2,
+        "of": "weapon",
+        "element": "cold",
+        "chill": 2
+      },
+      "s3": {
+        "name": "Frost Toll Hungers",
+        "text": "Hits on chilled foes grant a {wardAmt} point ward for {dur}s, up to {maxAmt}.",
+        "mech": "hit_ward",
+        "dur": 4,
+        "cond": "chilled",
+        "pct": 4,
+        "maxPct": 8
+      },
+      "s5": {
+        "name": "Frost Toll Awakened",
+        "text": "Every {every}rd skill hit rings frost: {pct}% of the hit ({damage} cold damage) to the target and foes within {radius} tiles, chilling them for {chill}s.",
+        "mech": "nth",
+        "every": 3,
+        "pct": 65,
+        "of": "hit",
+        "element": "cold",
+        "radius": 2.6,
+        "chill": 2,
+        "cond": "skill"
+      }
     }
   },
   "capstones": {
@@ -9659,7 +10100,7 @@
       "dur": 4,
       "maxPct": 16,
       "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage), and grants a {wardPct}% max life ward ({wardAmt}).",
-      "name": "Last's Aegis"
+      "name": "Final Aegis"
     },
     "kilnwalker": {
       "trigger": "hit",
@@ -9816,7 +10257,7 @@
       "cond": "fullTarget",
       "pct": 18,
       "text": "Your hits on full-life foes deal +{pct}% damage.",
-      "flash": "#ff7832",
+      "flash": "#76d4ff",
       "name": "Heart's Fang"
     },
     "last_watch_plate": {
@@ -9833,7 +10274,7 @@
       "dur": 4,
       "maxPct": 16,
       "text": "Every {every}th hit within {tiles} tiles unleashes {pct}% of the hit ({damage} {element} damage), and grants a {wardPct}% max life ward ({wardAmt}).",
-      "name": "Last's Keep"
+      "name": "Final Keep"
     },
     "wicker_prayer": {
       "trigger": "hit",
@@ -9966,7 +10407,7 @@
       "pct": 18,
       "text": "Your hits on elites and bosses deal +{pct}% damage.",
       "flash": "#ff7832",
-      "name": "Branded's Verdict"
+      "name": "Branded Verdict"
     },
     "callers_cord": {
       "name": "Caller's Chorus",
@@ -10004,7 +10445,7 @@
       "chains": 2,
       "manaPct": 3,
       "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage) chaining to {chains} nearby foes, and restores {manaPct}% max Focus ({manaAmt}).",
-      "name": "Unbanked's Rhythm"
+      "name": "Blazing Rhythm"
     },
     "short_promise": {
       "trigger": "hit",
@@ -10013,7 +10454,7 @@
       "pct": 18,
       "text": "Your hits with basic attacks deal +{pct}% damage.",
       "flash": "#e8cfa0",
-      "name": "Short's Rending"
+      "name": "Promised Rending"
     },
     "kept_bell": {
       "trigger": "kill",
@@ -10026,7 +10467,7 @@
       "pct": 130,
       "radius": 2.6,
       "text": "Kills while above {above}% life erupt for {pct}% weapon hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Kept's Pyre"
+      "name": "Lingering Pyre"
     },
     "sear_cuff": {
       "name": "Sear's Passing",
@@ -10116,7 +10557,7 @@
       "cond": "elite",
       "healPct": 3.5,
       "text": "Every {every}th hit on elites and bosses unleashes {pct}% of the hit ({damage} {element} damage), and heals {healPct}% max life ({healAmt}).",
-      "name": "Second's Renewal"
+      "name": "Second Renewal"
     },
     "jaw_cord": {
       "name": "Jaw's Last Bite",
@@ -10157,7 +10598,7 @@
       "buffSec": 4,
       "move": 14,
       "text": "Kills grant a {wardPct}% max life ward ({wardAmt}), grant +{move}% move speed for {buffSec}s.",
-      "name": "Banked's Vigil"
+      "name": "Smoldering Vigil"
     },
     "pale_note": {
       "trigger": "hit",
@@ -10170,7 +10611,7 @@
       "manaPct": 3,
       "cdCut": 0.6,
       "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage), and restores {manaPct}% max Focus ({manaAmt}) and shaves {cdCut}s off cooldowns.",
-      "name": "Pale's Current"
+      "name": "Pale Current"
     },
     "mawglass": {
       "name": "Mawglass Eruption",
@@ -10256,8 +10697,8 @@
       "cond": "servants",
       "pct": 18,
       "text": "Your hits while you command a servant deal +{pct}% damage.",
-      "flash": "#ff7832",
-      "name": "Ember's Scythe"
+      "flash": "#ffe268",
+      "name": "Storm's Scythe"
     },
     "peal_baton": {
       "trigger": "hit",
@@ -10350,7 +10791,7 @@
       "shieldPct": 16,
       "cdCut": 1,
       "text": "When struck below {below}% life, gain a {shieldPct}% max life ward ({wardAmt}) for {dur}s and shave {cdCut}s off cooldowns. {cooldown}s cooldown.",
-      "name": "Unrelieved's Bulwark"
+      "name": "Relentless Bulwark"
     },
     "ashen_kilnwalker": {
       "trigger": "hit",
@@ -10378,7 +10819,7 @@
       "buffSec": 4,
       "move": 20,
       "text": "When struck below {below}% life, gain a {shieldPct}% max life ward ({wardAmt}) for {dur}s and gain +{move}% move speed for {buffSec}s. {cooldown}s cooldown.",
-      "name": "Broken-Beam's Bastion"
+      "name": "Broken-Beam Bastion"
     },
     "ashen_ember_tithe": {
       "trigger": "hurt",
@@ -10483,7 +10924,7 @@
       "radius": 2,
       "manaPct": 3.5,
       "text": "{chance}% chance on hit to trigger a {pct}% hit burst ({damage} {element} damage) in {radius} tiles and restores {manaPct}% max Focus ({manaAmt}).",
-      "name": "Broken's Channel"
+      "name": "Broken Channel"
     },
     "ashen_spire_vow": {
       "trigger": "hit",
@@ -10494,16 +10935,16 @@
       "pct": 18,
       "text": "Your hits on foes grouped with {count}+ allies deal +{pct}% damage.",
       "flash": "#e8cfa0",
-      "name": "Cracked-Step's Oath"
+      "name": "Faltering Oath"
     },
     "ashen_heart_nail": {
       "trigger": "hit",
       "mech": "nth",
       "every": 3,
       "pct": 54,
-      "element": "fire",
+      "element": "cold",
       "of": "hit",
-      "flash": "#ff7832",
+      "flash": "#76d4ff",
       "radius": 2,
       "text": "Every {every}th hit unleashes {pct}% of the hit ({damage} {element} damage) across {radius} tiles.",
       "name": "Doorbreaker's Wrath"
@@ -10522,7 +10963,7 @@
       "radius": 2.8,
       "shieldPct": 10,
       "text": "When struck with {needFoes}+ foes nearby, gain a {shieldPct}% max life ward ({wardAmt}) for {dur}s and retaliate for {pct}% weapon hit ({damage} {element} damage) in {radius} tiles. {cooldown}s cooldown.",
-      "name": "Last-Shift's Hold"
+      "name": "Final Hold"
     },
     "ashen_wicker_prayer": {
       "trigger": "hurt",
@@ -10676,7 +11117,7 @@
       "above": 75,
       "radius": 2.4,
       "text": "Every {every}th hit while above {above}% life unleashes {pct}% of the hit ({damage} {element} damage) across {radius} tiles.",
-      "name": "Kept's Verdict"
+      "name": "Promised Verdict"
     },
     "ashen_kept_bell": {
       "trigger": "hit",
@@ -10691,7 +11132,7 @@
       "radius": 4.2,
       "chains": 2,
       "text": "Every {every}th hit from {tiles}+ tiles away unleashes {pct}% of the hit ({damage} {element} damage) chaining to {chains} nearby foes.",
-      "name": "Unwrapped's Wake"
+      "name": "Unwritten Wake"
     },
     "ashen_sear_cuff": {
       "name": "Sear's Passing",
@@ -10820,7 +11261,7 @@
       "cond": "near",
       "tiles": 2,
       "text": "Hits within {tiles} tiles grant a {pct}% max life ward ({wardAmt}, up to {maxPct}% / {maxAmt}) for {dur}s.",
-      "name": "Spent's Anchor"
+      "name": "Fading Anchor"
     },
     "ashen_pale_note": {
       "trigger": "hit",
@@ -10855,7 +11296,7 @@
       "flash": "#ffe268",
       "cond": "still",
       "text": "Hits while standing still grant a {pct}% max life ward ({wardAmt}, up to {maxPct}% / {maxAmt}) for {dur}s.",
-      "name": "Unfinished's Bastion"
+      "name": "Unfinished Bastion"
     },
     "ashen_shadechord": {
       "trigger": "hit",
@@ -10869,7 +11310,7 @@
       "above": 60,
       "radius": 2.1,
       "text": "{chance}% chance on hit on foes above {above}% life to trigger a {pct}% hit burst ({damage} {element} damage) in {radius} tiles.",
-      "name": "Its's Severance"
+      "name": "Shadow Severance"
     },
     "ashen_kilntooth": {
       "trigger": "hit",
@@ -10883,7 +11324,7 @@
       "buffSec": 3,
       "move": 14,
       "text": "{chance}% chance on hit while moving to trigger a {pct}% hit burst ({damage} {element} damage) and grants +{move}% move speed for {buffSec}s.",
-      "name": "Uncooled's Ruin"
+      "name": "Searing Ruin"
     },
     "ashen_chorus_twig": {
       "trigger": "hit",
@@ -10897,7 +11338,7 @@
       "radius": 2,
       "cdCut": 0.5,
       "text": "{chance}% chance on hit with basic attacks to trigger a {pct}% hit burst ({damage} {element} damage) in {radius} tiles and shaves {cdCut}s off cooldowns.",
-      "name": "Three-Part's Current"
+      "name": "Threefold Current"
     },
     "ashen_rime_spindle": {
       "trigger": "hit",
@@ -10911,7 +11352,7 @@
       "buffSec": 3,
       "ias": 14,
       "text": "{chance}% chance on hit while standing still to trigger a {pct}% hit burst ({damage} {element} damage) and grants +{ias}% attack speed for {buffSec}s.",
-      "name": "Unthawed's Fury"
+      "name": "Frozen Fury"
     },
     "ashen_pyre_reed": {
       "trigger": "hit",
@@ -10926,21 +11367,21 @@
       "buffSec": 3,
       "fcr": 14,
       "text": "{chance}% chance on hit while above {above}% Focus to trigger a {pct}% hit burst ({damage} {element} damage) and grants +{fcr}% cast speed for {buffSec}s.",
-      "name": "Ash-Dipped's Cinder"
+      "name": "Ash-Dipped Cinder"
     },
     "ashen_ember_stylus": {
       "trigger": "hit",
       "mech": "chance_burst",
       "chance": 22,
       "pct": 85,
-      "element": "fire",
+      "element": "light",
       "of": "hit",
-      "flash": "#ff7832",
+      "flash": "#ffe268",
       "cond": "chilled",
       "radius": 2.4,
       "splashPct": 70,
       "text": "{chance}% chance on hit on chilled foes to trigger a {pct}% hit burst ({damage} {element} damage) splashing {splashPct}% ({splashAmt}) in {radius} tiles.",
-      "name": "White-Clay's Wake"
+      "name": "White-Clay Wake"
     },
     "ashen_peal_baton": {
       "trigger": "hit",
@@ -10978,7 +11419,7 @@
       "flash": "#ffe268",
       "cond": "moving",
       "text": "Hits while moving grant a {pct}% max life ward ({wardAmt}, up to {maxPct}% / {maxAmt}) for {dur}s.",
-      "name": "Ash-Scored's Guard"
+      "name": "Inscribed Guard"
     },
     "ashen_emberglass_buckler": {
       "trigger": "hit",
@@ -11004,7 +11445,7 @@
       "cond": "elite",
       "healPct": 4,
       "text": "Hits on elites and bosses build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage), and heals {healPct}% max life ({healAmt}).",
-      "name": "Answered's Harvest"
+      "name": "Answered Harvest"
     },
     "ashen_longwater_loop": {
       "trigger": "hit",
@@ -11053,7 +11494,7 @@
       "flash": "#e8cfa0",
       "cond": "skill",
       "text": "Hits with skills grant a {pct}% max life ward ({wardAmt}, up to {maxPct}% / {maxAmt}) for {dur}s.",
-      "name": "Answered's Carapace"
+      "name": "Answering Carapace"
     },
     "ashen_borrowed_cup": {
       "trigger": "hit",
@@ -11065,7 +11506,7 @@
       "flash": "#76d4ff",
       "cond": "basic",
       "text": "Hits with basic attacks grant a {pct}% max life ward ({wardAmt}, up to {maxPct}% / {maxAmt}) for {dur}s.",
-      "name": "Borrowed's Shroud"
+      "name": "Borrowed Shroud"
     },
     "ashen_many_hands": {
       "trigger": "hit",
@@ -11077,7 +11518,7 @@
       "flash": "#e8cfa0",
       "cdCut": 0.6,
       "text": "Hits build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage), and shaves {cdCut}s off cooldowns.",
-      "name": "Many's Chord"
+      "name": "Harmonic Chord"
     },
     "ashen_spoken_grip": {
       "trigger": "hit",
@@ -11090,7 +11531,7 @@
       "cond": "basic",
       "manaPct": 4.5,
       "text": "Hits with basic attacks build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage), and restores {manaPct}% max Focus ({manaAmt}).",
-      "name": "Spoken's Conduit"
+      "name": "Spoken Conduit"
     },
     "ashen_plain_hand": {
       "trigger": "hit",
@@ -11103,7 +11544,7 @@
       "radius": 2,
       "slowEach": 1.5,
       "text": "Hits build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage) in {radius} tiles, and each hit chills {slowEach}s.",
-      "name": "Plain's Crescendo"
+      "name": "Quiet Crescendo"
     },
     "ashen_road_warm": {
       "trigger": "hit",
@@ -11128,7 +11569,7 @@
       "flash": "#e8cfa0",
       "cond": "elite",
       "text": "Hits on elites and bosses grant a {pct}% max life ward ({wardAmt}, up to {maxPct}% / {maxAmt}) for {dur}s.",
-      "name": "Unstruck's Sanctuary"
+      "name": "Silent Sanctuary"
     },
     "ashen_flask_oath": {
       "trigger": "kill",
@@ -11155,7 +11596,7 @@
       "below": 35,
       "radius": 2.4,
       "text": "Hits on foes below {below}% life build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Borrowed's Calamity"
+      "name": "Borrowed Calamity"
     },
     "ashen_packed_kiln": {
       "trigger": "hit",
@@ -11169,7 +11610,7 @@
       "tiles": 4.5,
       "cdCut": 0.5,
       "text": "Hits from {tiles}+ tiles away build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage), and shaves {cdCut}s off cooldowns.",
-      "name": "Packed's Spoils"
+      "name": "Heaped Spoils"
     },
     "ashen_cinder_folio": {
       "trigger": "hit",
@@ -11209,7 +11650,7 @@
       "cond": "moving",
       "radius": 2.4,
       "text": "Hits while moving build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Rimebound's Edge"
+      "name": "Rimebound Edge"
     },
     "ashen_pealbound_grip": {
       "trigger": "hit",
@@ -11223,19 +11664,19 @@
       "radius": 2.6,
       "splashPct": 75,
       "text": "Hits while standing still build marks; at {stacks} marks they detonate for {pct}% of the hit ({damage} {element} damage) and splash {splashPct}% ({splashAmt}) in {radius} tiles.",
-      "name": "Pealbound's Climax"
+      "name": "Resonant Climax"
     },
     "ashen_emberglass_band": {
       "trigger": "kill",
       "mech": "kill",
-      "element": "fire",
+      "element": "light",
       "of": "weapon",
-      "flash": "#ff7832",
+      "flash": "#ffe268",
       "pct": 105,
       "radius": 2.3,
       "cdCut": 0.5,
       "text": "Kills erupt for {pct}% weapon hit ({damage} {element} damage) in {radius} tiles, shave {cdCut}s off cooldowns.",
-      "name": "Emberglass's Refrain"
+      "name": "Stormglass Refrain"
     },
     "ashen_peal_signet": {
       "trigger": "hit",
@@ -11303,9 +11744,9 @@
     "ashen_shepherd_locket": {
       "trigger": "kill",
       "mech": "kill",
-      "element": "fire",
+      "element": "cold",
       "of": "weapon",
-      "flash": "#ff7832",
+      "flash": "#76d4ff",
       "manaPct": 5.5,
       "cdCut": 0.5,
       "text": "Kills restore {manaPct}% max Focus ({manaAmt}), shave {cdCut}s off cooldowns.",
@@ -11321,7 +11762,7 @@
       "buffSec": 4,
       "fcr": 15,
       "text": "Kills restore {manaPct}% max Focus ({manaAmt}), grant +{fcr}% cast speed for {buffSec}s.",
-      "name": "Braided's Toll"
+      "name": "Braided Toll"
     },
     "ashen_flock_crown": {
       "trigger": "tick",
@@ -11373,7 +11814,7 @@
       "healPct": 4.5,
       "cdCut": 0.5,
       "text": "Kills heal {healPct}% max life ({healAmt}), shave {cdCut}s off cooldowns.",
-      "name": "Gale-Woven's Aftermath"
+      "name": "Windswept Aftermath"
     },
     "ashen_quicksilver_signet": {
       "trigger": "kill",
@@ -11401,7 +11842,7 @@
       "dur": 5,
       "maxPct": 18,
       "text": "Kills while below {below}% life heal {healPct}% max life ({healAmt}), grant a {wardPct}% max life ward ({wardAmt}).",
-      "name": "Unbroken's Draught"
+      "name": "Sustaining Draught"
     },
     "ashen_drawn_breath": {
       "trigger": "kill",
@@ -11414,7 +11855,7 @@
       "manaPct": 8,
       "cdCut": 1,
       "text": "Kills on elites and bosses heal {healPct}% max life ({healAmt}), restore {manaPct}% max Focus ({manaAmt}), shave {cdCut}s off cooldowns.",
-      "name": "Drawn's Marrow"
+      "name": "Deep Marrow"
     },
     "ashen_lone_quarry": {
       "trigger": "hit",
@@ -11428,7 +11869,7 @@
       "of": "hit",
       "flash": "#76d4ff",
       "text": "Hits on foes below {below}% life echo {delay}s later for {pct}% of the hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Lone's Fury"
+      "name": "Lone Fury"
     },
     "ashen_untouched_prey": {
       "trigger": "hit",
@@ -11441,7 +11882,7 @@
       "of": "hit",
       "flash": "#e8cfa0",
       "text": "Hits on chilled foes echo {delay}s later for {pct}% of the hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Untouched's Verdict"
+      "name": "First Verdict"
     },
     "ashen_opening_shot": {
       "trigger": "kill",
@@ -11453,7 +11894,7 @@
       "move": 16,
       "fcr": 12,
       "text": "Kills grant +{move}% move speed and +{fcr}% cast speed for {buffSec}s.",
-      "name": "Opening's Wake"
+      "name": "First-Strike Wake"
     },
     "ashen_kilns_measure": {
       "trigger": "tick",
@@ -11484,7 +11925,7 @@
       "radius": 2.6,
       "healPct": 3.5,
       "text": "When struck, retaliate for {pct}% weapon hit ({damage} {element} damage) in {radius} tiles and heal {healPct}% max life ({healAmt}). {cooldown}s cooldown.",
-      "name": "Unbroken's Vitality"
+      "name": "Unbroken Vitality"
     },
     "ashen_empty_row": {
       "trigger": "kill",
@@ -11498,7 +11939,7 @@
       "radius": 2.4,
       "manaPct": 4,
       "text": "Kills from {tiles}+ tiles away erupt for {pct}% weapon hit ({damage} {element} damage) in {radius} tiles, restore {manaPct}% max Focus ({manaAmt}).",
-      "name": "Empty's Husk"
+      "name": "Empty Husk"
     },
     "ashen_closing_ring": {
       "trigger": "hurt",
@@ -11507,7 +11948,7 @@
       "pct": 12,
       "text": "While standing still, take {pct}% less damage from hits.",
       "flash": "#e8cfa0",
-      "name": "Closing's Shell"
+      "name": "Closing Shell"
     },
     "ashen_traded_cut": {
       "trigger": "hurt",
@@ -11516,7 +11957,7 @@
       "pct": 14,
       "text": "While below {below}% life, take {pct}% less damage from hits.",
       "flash": "#e8cfa0",
-      "name": "Traded's Hearth"
+      "name": "Shared Hearth"
     },
     "ashen_back_cut": {
       "trigger": "hit",
@@ -11530,7 +11971,7 @@
       "of": "hit",
       "flash": "#e8cfa0",
       "text": "Hits from {tiles}+ tiles away echo {delay}s later for {pct}% of the hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Back's Wrath"
+      "name": "Returning Wrath"
     },
     "ashen_full_cup": {
       "trigger": "hurt",
@@ -11544,7 +11985,7 @@
       "shieldPct": 15,
       "manaPct": 8,
       "text": "When struck below {below}% life, gain a {shieldPct}% max life ward ({wardAmt}) for {dur}s and restore {manaPct}% max Focus ({manaAmt}). {cooldown}s cooldown.",
-      "name": "Full's Measure"
+      "name": "Full Measure"
     },
     "ashen_kiln_conductor": {
       "trigger": "hurt",
@@ -11613,17 +12054,14 @@
       "name": "Ember's Apex"
     },
     "hearth_cord": {
-      "trigger": "hit",
-      "mech": "delay",
-      "cond": "still",
-      "delay": 1,
-      "pct": 35,
-      "radius": 1.8,
-      "element": "fire",
-      "of": "hit",
-      "flash": "#ff7832",
-      "text": "Hits while standing still echo {delay}s later for {pct}% of the hit ({damage} {element} damage) in {radius} tiles.",
-      "name": "Hearth's Crescendo"
+      "name": "Hearth's Welcome",
+      "text": "Hearths reach {radiusAdd} tile farther and restore {pct}% more. Foes inside a hearth are chilled.",
+      "trigger": "passive",
+      "mech": "rw_hearth_stone_cap",
+      "radiusAdd": 1,
+      "pct": 40,
+      "chill": 1.5,
+      "flash": "#8edfff"
     },
     "tidewrack_band": {
       "trigger": "hurt",
@@ -11639,33 +12077,30 @@
       "name": "Tidewrack's Vigor"
     },
     "cinder_gauntlets": {
+      "name": "Storm Conduction",
+      "text": "Storm Conduction: Lightning Channel strikes up to {extra} more foes and shortens active skill cooldowns by {cdCut}s.",
       "trigger": "hit",
-      "mech": "hit_mana",
-      "cond": "skill",
-      "pct": 3.5,
-      "of": "mana",
-      "flash": "#ff7832",
-      "text": "Hits with skills restore {pct}% max Focus ({manaAmt}).",
-      "name": "Cinder's Toll"
+      "mech": "rw_cinder_channel_cap",
+      "extra": 2,
+      "cdCut": 0.15,
+      "flash": "#ffe45c"
     },
     "bell_pendant": {
+      "name": "Bell's Answer",
+      "text": "The bell deals {pct}% more damage and restores {manaPct}% of max Focus ({manaAmt}).",
       "trigger": "hit",
-      "mech": "hit_mana",
-      "cond": "moving",
-      "pct": 3.5,
-      "of": "mana",
-      "flash": "#ffe268",
-      "text": "Hits while moving restore {pct}% max Focus ({manaAmt}).",
-      "name": "Bell's Focus"
+      "mech": "rw_bell_answer_cap",
+      "pct": 40,
+      "manaPct": 1,
+      "flash": "#ffe268"
     },
     "marsh_lantern_ring": {
+      "name": "Marsh's Mantle",
+      "text": "While the lantern holds Focus, take {pct}% less damage from enemy hits.",
       "trigger": "hurt",
-      "mech": "guard",
-      "aboveLife": 75,
+      "mech": "rw_marsh_lantern_cap",
       "pct": 11,
-      "text": "While above {aboveLife}% life, take {pct}% less damage from hits.",
-      "flash": "#6ee05a",
-      "name": "Marsh's Mantle"
+      "flash": "#6ee05a"
     },
     "drowned_visor": {
       "trigger": "hit",
@@ -11675,7 +12110,7 @@
       "of": "mana",
       "flash": "#76d4ff",
       "text": "Hits while standing still restore {pct}% max Focus ({manaAmt}).",
-      "name": "Drowned's Rampart"
+      "name": "Drowned Rampart"
     },
     "tollkeeper_board": {
       "trigger": "hit",
@@ -11723,36 +12158,36 @@
       "name": "Rowwalker's Redoubt"
     },
     "graftband": {
-      "trigger": "hit",
-      "mech": "leech",
-      "to": "life",
-      "cond": "lowLife",
-      "below": 50,
-      "pct": 4.5,
+      "name": "Venom Roots",
+      "text": "When Focus absorbs damage, the foe that dealt it takes {pct}% of your hit as poison damage for every 1% of your max life absorbed. Maximum: {graftMax} poison damage.",
+      "trigger": "hurt",
+      "mech": "rw_graft_roots_cap",
+      "pct": 8,
+      "capPct": 24,
       "of": "hit",
-      "flash": "#e8cfa0",
-      "text": "Hits while below {below}% life leech {pct}% of the hit as life.",
-      "name": "Graftband's Feast"
+      "element": "poison",
+      "flash": "#8ee65a"
     },
     "hush_grips": {
+      "name": "Hush's Winter",
+      "text": "Silent Frost also deals {pct}% of the hit ({damage} cold damage) to the foe with the most life within {radius} tiles of the foe you hit. If there is only one foe, it takes this damage.",
       "trigger": "hit",
-      "mech": "every_target",
-      "pct": 65,
-      "element": "cold",
+      "mech": "rw_hush_frost_cap",
+      "pct": 4,
       "of": "hit",
-      "flash": "#76d4ff",
-      "text": "Your first hit on each foe deals an extra {pct}% of the hit ({damage} {element} damage).",
-      "name": "Hush's Strike"
+      "element": "cold",
+      "radius": 3,
+      "flash": "#76d4ff"
     },
     "sapbound_girdle": {
+      "name": "Amber Venom",
+      "text": "While amber holds sealed life, your hits deal {pct}% of the hit ({damage} poison damage).",
       "trigger": "hit",
-      "mech": "hit_mana",
-      "cond": "chilled",
-      "pct": 3.5,
-      "of": "mana",
-      "flash": "#ff7832",
-      "text": "Hits on chilled foes restore {pct}% max Focus ({manaAmt}).",
-      "name": "Sapbound's Hearth"
+      "mech": "rw_sap_amber_cap",
+      "pct": 8,
+      "of": "hit",
+      "element": "poison",
+      "flash": "#a6e85c"
     },
     "nave_ward": {
       "trigger": "hit",
@@ -11788,17 +12223,13 @@
       "name": "Chorus's Crux"
     },
     "keepers_loop": {
-      "trigger": "tick",
-      "mech": "periodic",
-      "every": 5,
-      "radius": 4,
-      "pct": 85,
-      "element": "phys",
-      "of": "weapon",
-      "flash": "#e8cfa0",
-      "targets": 3,
-      "text": "Every {every}s, pulse {pct}% weapon hit ({damage} {element} damage) to up to {targets} foes within {radius} tiles.",
-      "name": "Keeper's Bite"
+      "name": "Keeper's Second Light",
+      "text": "Your servants' hits restore an extra {pct}% of the damage they deal as your life. Servant kills restore {healPct}% of your max life ({healAmt}).",
+      "trigger": "hit",
+      "mech": "rw_keeper_lantern_cap",
+      "pct": 1.5,
+      "healPct": 1.5,
+      "flash": "#8edfff"
     },
     "black_glass_pendant": {
       "trigger": "hit",
@@ -11809,7 +12240,7 @@
       "of": "mana",
       "flash": "#ffe268",
       "text": "Hits while below {below}% Focus restore {pct}% max Focus ({manaAmt}).",
-      "name": "Black's Toll"
+      "name": "Black Toll"
     },
     "dusk_knife": {
       "trigger": "tick",
@@ -11844,15 +12275,12 @@
       "flash": "#d84a5a"
     },
     "bronze_hush": {
-      "trigger": "hit",
-      "mech": "leech",
-      "to": "life",
-      "cond": "chilled",
-      "pct": 4.5,
-      "of": "hit",
-      "flash": "#e8cfa0",
-      "text": "Hits on chilled foes leech {pct}% of the hit as life.",
-      "name": "Bronze's Bastion"
+      "name": "Bronze's Breath",
+      "text": "Each 10% of max Focus ({manaAmt}) that Tied Clapper returns restores {bronzeLifePct}% of your max life ({healAmt}).",
+      "trigger": "passive",
+      "mech": "rw_bronze_clapper_cap",
+      "pct": 100,
+      "flash": "#e8cfa0"
     },
     "hymn_board": {
       "trigger": "hit",
@@ -12031,7 +12459,7 @@
     },
     "ashen_embertide_torc": {
       "name": "Undertow Crown",
-      "text": "Slaying a foe pulls a cinder wave {radius} tiles around the body for {pct}% of weapon damage ({damage} fire damage) and empowers your next hit within {dur}s by +{bonusPct}%.",
+      "text": "Slaying a foe pulls a cold wave {radius} tiles around the body for {pct}% of weapon damage ({damage} cold damage) and empowers your next hit within {dur}s by +{bonusPct}%.",
       "trigger": "kill",
       "mech": "cinder_undertow",
       "radius": 3.4,
@@ -12040,8 +12468,8 @@
       "bonusPct": 28,
       "cooldown": 1,
       "of": "weapon",
-      "element": "fire",
-      "flash": "#ff6b35"
+      "element": "cold",
+      "flash": "#76d4ff"
     },
     "ashen_pyrewalk_warbelt": {
       "name": "Furnace Overdrive",
@@ -12232,6 +12660,141 @@
       "dur": 5,
       "pct": 25,
       "radius": 2.4
+    },
+    "temper_sash": {
+      "name": "Tempered Flow",
+      "text": "Converted hits grant +{pct}% Elemental Damage for {dur}s, stacking up to {max} times (up to +{maxPct}%).",
+      "mech": "elem_conv_cap",
+      "pct": 4,
+      "max": 5,
+      "dur": 4,
+      "flash": "#f0b860"
+    },
+    "turn_treads": {
+      "name": "Refracted Stride",
+      "text": "Converted crits grant +{ms}% Move Speed and +{as}% Attack & Cast Speed for {dur}s.",
+      "mech": "elem_conv_cap",
+      "ms": 12,
+      "as": 10,
+      "dur": 4,
+      "flash": "#88d4f4"
+    },
+    "prism_grips": {
+      "name": "Split Seam",
+      "text": "Converted hits ignore an extra {pen}% resistance. Converted crits grant a {ward} ward for {dur}s.",
+      "mech": "elem_conv_cap",
+      "pen": 12,
+      "wardPct": 6,
+      "dur": 3,
+      "flash": "#d9b4ff"
+    },
+    "ashen_twinrune_crown": {
+      "name": "Concord of Vows",
+      "text": "With both runewords socketed, each triggered runeword effect grants a {wardPct}% max life ward ({wardAmt}) for {dur}s, stacking up to {maxAmt}.",
+      "trigger": "runeword",
+      "mech": "twin_word",
+      "wardPct": 0.8,
+      "maxPct": 5,
+      "dur": 4,
+      "flash": "#8fd8ff"
+    },
+    "wayfarer_loop": {
+      "name": "Wayfarer's Homecoming",
+      "text": "Open Road builds twice as fast. When you stop, it holds for {holdSec}s, then a full bonus fades over {fadeSec}s.",
+      "trigger": "passive",
+      "mech": "rw_wayfarer_road_cap",
+      "buildMul": 2,
+      "holdSec": 2,
+      "fadeSec": 4,
+      "flash": "#9fd8ff"
+    },
+    "keelbite_targe": {
+      "name": "Crosscurrent Chill",
+      "text": "Crosscurrent chills the foes it strikes for {chill}s.",
+      "chill": 1.5,
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_keelbite_targe": {
+      "name": "Keelstorm Chill",
+      "text": "Keelstorm Current chills the foes it strikes for {chill}s, and chilled foes take +{takenPct}% damage from your hits.",
+      "chill": 2,
+      "takenPct": 12,
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "briarhook_board": {
+      "name": "Hooked Guard",
+      "text": "Each Briar Bite grants a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+      "wardPct": 6,
+      "dur": 3,
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_briarhook_board": {
+      "name": "Snare Guard",
+      "text": "Each Snare Bite grants a {wardPct}% max life ward ({wardAmt}) for {dur}s, and the bitten foe takes +{takenPct}% damage from your hits for {takenDur}s.",
+      "wardPct": 8,
+      "dur": 4,
+      "takenPct": 15,
+      "takenDur": 4,
+      "trigger": "r410",
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "thornroot_torc": {
+      "name": "Rooted Grip",
+      "text": "While a foe is at the maximum Deepening Venom bonus, your hits on it grant a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+      "wardPct": 5,
+      "dur": 3,
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_thornroot_torc": {
+      "name": "Deepening Grip",
+      "text": "Deepening Thornroot builds twice as fast. While a foe is at the maximum bonus, your hits on it grant a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+      "wardPct": 7,
+      "dur": 4,
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "buildRate": 2
+    },
+    "brinewake_locket": {
+      "name": "Brinewake Guard",
+      "text": "Gaining or renewing a Wake stack grants a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+      "wardPct": 5,
+      "dur": 3,
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_brinewake_locket": {
+      "name": "Low Tide Guard",
+      "text": "Gaining or renewing a Wake stack grants a {wardPct}% max life ward ({wardAmt}) for {dur}s. Each new stack also heals {healPct}% of max life ({healAmt}).",
+      "wardPct": 7,
+      "dur": 4,
+      "mech": "r389",
+      "flash": "#ffd27a",
+      "fixedHealPct": 1
+    },
+    "hymnbound_mail": {
+      "name": "Ringing Frost",
+      "text": "Each frost ring grants a {wardPct}% max life ward ({wardAmt}) for {dur}s.",
+      "wardPct": 4,
+      "dur": 3,
+      "mech": "r389",
+      "flash": "#ffd27a"
+    },
+    "ashen_hymnbound_mail": {
+      "name": "Tolling Frost",
+      "text": "Each frost ring grants a {wardPct}% max life ward ({wardAmt}) for {dur}s and restores {manaPct}% of max Focus ({manaAmt}).",
+      "wardPct": 6,
+      "dur": 4,
+      "manaPct": 0.5,
+      "mech": "r389",
+      "flash": "#ffd27a"
     }
   }
 }

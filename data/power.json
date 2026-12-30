@@ -294,6 +294,7 @@
             "ashen_beetle_mail"
           ],
           "general": [
+            "ashen_twinrune_crown",
             "ashen_last_vigil",
             "ashen_kilnwalker",
             "ashen_senns_measure",
@@ -351,6 +352,7 @@
             "ashen_borrowed_cup"
           ],
           "general": [
+            "ashen_twinrune_crown",
             "ashen_last_vigil",
             "ashen_kilnwalker",
             "ashen_senns_measure",
@@ -406,6 +408,7 @@
             "ashen_sallow_crown"
           ],
           "general": [
+            "ashen_twinrune_crown",
             "ashen_last_vigil",
             "ashen_kilnwalker",
             "ashen_senns_measure",
@@ -444,6 +447,7 @@
             "ashen_gale_woven_treads"
           ],
           "general": [
+            "ashen_twinrune_crown",
             "ashen_last_vigil",
             "ashen_kilnwalker",
             "ashen_senns_measure",
@@ -486,6 +490,7 @@
             "ashen_borrowed_cup"
           ],
           "general": [
+            "ashen_twinrune_crown",
             "ashen_last_vigil",
             "ashen_kilnwalker",
             "ashen_senns_measure",
@@ -1655,8 +1660,17 @@
         "7": 6
       },
       "xp": 4,
-      "about": "Raise one affix one tier (T1-T7). If its group has a bigger affix the item level allows, it becomes that one; otherwise its numbers grow by stepPct (15%) of the pool values per hone. Capped by the item level's tier; T6/T7 need crafting level 4/6.",
+      "about": "Raise one affix one tier (T1-T7). If its group has a bigger affix the item level allows, it becomes that one; otherwise its numbers grow by the step for its stat in stepByStat (default stepPct) of the pool values per hone. Capped by the item level's tier; T6/T7 need crafting level 4/6.",
       "stepPct": 0.15,
+      "stepByStat": {
+        "about": "r413 N-FlatTierLifeScaling (Scott Dec 28 t2354u: 'T1 life on this was 20. T5 being 27 is a joke'). Final tuning round. Life and life regeneration grow 50% per hone; explicitly listed other flat stats grow 30%; every other stat, including unknown stats, grows 18%. Fabled/Mythical life and flat hones roll 70-100% of that step; other random hones keep 40-100%. Saved hones migrate once (js/ab-forge.js rescaleHoneSteps).",
+        "life": 3.333,
+        "flat": 2.0,
+        "capped": 1.2,
+        "randomFloor": 0.7,
+        "lifeStats": ["life", "lifeRegen"],
+        "flatStats": ["strength", "dexterity", "vitality", "energy", "mana", "manaRegen", "defense", "attackRating", "thorns", "fireDamage", "coldDamage", "lightningDamage", "physicalDamage", "lifeOnKill", "manaOnKill"]
+      },
       "rng": {
         "about": "v88k (from held v87i TTPC-108, kept): tier upgrades on Fabled and Mythical gear are a gamble. chance[rank][targetTier] = hit chance for a Hone to that tier (a missing tier or rank is certain). A miss spends the mats and Temper (crafting.temperCost.hone) and leaves the affix as it was; crafting XP is still earned. A hit grows the affix by a rolled step between stepMin and stepPct (15%) of its pool value instead of the flat 15%. enabled:false restores the old certain hone. Chance is the same for an unawakened or maxed item (hone is a craft rule, not combat).",
         "enabled": true,
