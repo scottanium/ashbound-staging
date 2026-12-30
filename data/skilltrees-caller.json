@@ -134,7 +134,7 @@
         "slow": true,
         "color": "#9fd4ea"
       },
-      "sigAbout": "Reed Bolt Rimes a foe (slowed, easier to hurt); Tide Ring spreads it, Black Glass spends it.",
+      "sigAbout": "Reed Bolt Rimes a foe (slowed, easier to hurt); Tide Surge spreads it, Black Glass spends it.",
       "classPassive": {
         "skill": "undertow"
       }
@@ -722,24 +722,28 @@
       ],
       "cooldown": 3,
       "behavior": "projectile",
-      "about": "A lance of black ice that passes through {pierceN} foes in a line, leaving each one Rimed.",
-      "notes": [],
+      "about": "A lance of black ice bursts up from the ground under your target and impales it. A moment later it shatters, and the shards hit the other foes around it.",
+      "notes": [
+        "The shards hit {r415.delay}s later, within {r415.radius} tiles of the target, for {r415.shard} each.",
+        "Both hits leave the foe Rimed."
+      ],
       "params": {
-        "speed": 12,
         "range": 8,
         "radius": 0.2,
-        "pierce": 3,
-        "pierceN": 4,
         "cold": [
           8.5,
           13.6,
           2.4,
           2.9
         ],
-        "sigApply": 1
+        "sigApply": 1,
+        "shatterDelay": 0.32,
+        "shatterRadius": 2.2,
+        "shatterPct": 50
       },
       "v92v": "Scott t1689u: Tide 5-point active (replaces the Undertow tile; Undertow is now the Tide class passive). FX and art from reed_bolt.",
-      "kotoPolish": true
+      "kotoPolish": true,
+      "r415": "Ice Lance reworked: ground eruption under the target, then a shard shatter around it."
     },
     {
       "id": "knot_ward",

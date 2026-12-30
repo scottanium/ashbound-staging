@@ -1,6 +1,10 @@
 {
   "about": "r15 loot picker (js/ab-lootpick.js). Fixes the item-base window that collapsed to Heart Mallet / Spire Blade / Kiln Plate at monster level 19-26 (Act 2), which made Act 2 uniques mostly weapons and mostly Heart Nail. Drops now pick a gear kind first (kindWeights), then a base of that kind near the top of what the level allows (baseWindow levels below the best base of that kind). Uniques and set pieces pick their kind the same way, so every slot can roll from Act 1. Uniques already found are weighted down (dupeWeight) but never locked out. Set pieces roll real affixes on top of their set stats (setAffixes per rank), like a rare of the same item level.",
   "enabled": true,
+  "disabledWeaponTypesAbout": "r416 N-DisableBowDrops (Scott Dec 29, 2026): gear types that cannot be newly obtained until a dedicated class exists. Empty list [] restores them. Item definitions, art and owned items are unchanged. Disabling bow also disables quivers.",
+  "disabledWeaponTypes": [
+    "bow"
+  ],
   "baseWindow": 10,
   "kindWeights": {
     "dagger": 0.6,

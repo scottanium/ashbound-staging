@@ -755,7 +755,7 @@
   },
   {
     "id": "tide_ring",
-    "name": "Tide Ring",
+    "name": "Tide Surge",
     "branch": "tide",
     "type": "active",
     "reqLevel": 8,
@@ -780,10 +780,10 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "A ring of cold water spreads around you and hits anything it touches.",
+    "about": "A cold wave rolls forward from you toward your target, hitting each foe in its path once and pushing foes back. Bosses are not pushed.",
     "notes": [
-      "Undertow increases this cold damage.",
-      "This applies Rimed to everything it touches."
+      "The wave is {r415.waveLen} tiles long and {r415.waveWide} tiles wide, reaches farther targets beyond that length, and pushes foes back {r415.push} tiles.",
+      "This applies Rimed to everything it hits."
     ],
     "params": {
       "radius": [
@@ -796,9 +796,13 @@
         3.19,
         3.77
       ],
-      "sigApply": 1
+      "sigApply": 1,
+      "waveLength": 5.6,
+      "waveWidth": 3.4,
+      "pushDist": 1.3
     },
-    "kotoPolish": true
+    "kotoPolish": true,
+    "r415": "Tide Surge reworked: forward cold wave that pushes foes back."
   },
   {
     "id": "keepers_knot",

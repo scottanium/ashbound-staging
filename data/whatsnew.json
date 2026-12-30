@@ -6,6 +6,16 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v94o": {
+   "title": "What's new in v94o",
+   "intro": "Batch: bows paused until the bow class exists, and two reworked Reed Caller Tide skills.",
+   "changes": [
+    "Bows no longer drop or show up in shops and gambling; other weapons take their place, and bows you already own still work.",
+    "Two Reed Caller Tide skills were reworked. Ice Lance now bursts up under your target and shatters into nearby foes, and Tide Ring is now Tide Surge, a wave that rolls forward and pushes foes back.",
+    "Reed Caller's Black Glass now lays a painted sheet of cracked black ice over the area it covers.",
+    "Salt Reaver's Salt Cut and Briar Stalker's Miasma have new painted effects: a salt-and-blood crescent and a creeping venom cloud."
+   ]
+  },
   "v94n": {
    "title": "What's new in v94n",
    "intro": "Batch: elemental damage works across every skill, more distinct uniques, fewer fire-only uniques, and new damage-conversion uniques.",
