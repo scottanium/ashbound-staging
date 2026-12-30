@@ -1,3 +1,4 @@
+// v94q: evening batch stacked on v94p (r424 difficulty curve, r425 class baselines, Dec 30): tougher Kindled and White Ash with heavier monster charge-ups; Kindled and White Ash Act 1-3 story bosses have more life; single story-boss telegraph hit capped at 50% (Normal) / 60% (Kindled, White Ash) of max life; Act 4 champion/elite pack leaders are charge-up monsters; Cinder Warden skill scaling raised, Bell tree skills trimmed slightly. SAVE_VERSION 9; testKit on.
 // v94p: morning batch stacked on v94o (r419, r420, r420b, Dec 30): painted Pyre Arc, Pull the Knot and The Slow Ring effects; act bosses attack more often, keep moving and open phases with signature attacks; Veyra Dash-Cleave in melee; new Sallow and Mael attacks; lower Normal Mael damage. SAVE_VERSION 9; testKit on.
 // v94o: morning batch stacked on v94n (r416, r415, Dec 30): bows disabled in drops, shops and gambling until the bow class exists; Reed Caller Ice Lance and Tide Surge reworked. SAVE_VERSION 9; testKit on.
 // v94n: evening batch stacked on v94m (r403, r376c, r404, r405, Dec 29): universal flat fire, cold and lightning damage on all skills and spells (spells get half of off-element flat); gear and runeword single-element % damage now universal +% Elemental Damage with automatic saved-item migration; distinct unique batch 3; eight fire uniques moved to cold, lightning and poison; three damage-conversion uniques that keep source and target element bonuses. SAVE_VERSION 9; testKit on.
@@ -415,6 +416,7 @@ self.addEventListener('install', (event) => {
     './js/ab-tree-caller.js',
     './data/skilltrees-stalker.json',
     './js/ab-tree-stalker.js',
+    './js/ab-r422-warden.js',
     './js/ab-hero2.js',
     './data/models-hd.json',
     './js/ab-gearlook.js',
@@ -757,6 +759,7 @@ self.addEventListener('install', (event) => {
     './assets/fx/tide-lance.webp',
     './assets/fx/r418-skills.webp',
     './assets/fx/r419-skills.webp',
+    './assets/fx/r422-warden.webp',
     // v84m zone graphics (painted Reed Marsh set, time of day) + FPS readout
     './js/ab-zonegfx.js',
     './js/ab-towngfx.js',
