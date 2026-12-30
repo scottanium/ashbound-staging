@@ -260,7 +260,7 @@
       if (Array.isArray(pct)) pct = (pct[0] || 0) + Math.max(0, (rank || 1) - 1) * (pct[1] || 0);
       if (typeof pct !== "number") return m;
       return dmgTot ? rangeVal(dmgTot[0] * pct / 100, dmgTot[1] * pct / 100) : (pct + "% damage");
-    }).replace(/\{([A-Za-z]+)\.([A-Za-z0-9_.]+?)(@now)?\}/g, function (m, ns, path, now) {
+    }).replace(/\{([A-Za-z][A-Za-z0-9]*)\.([A-Za-z0-9_.]+?)(@now)?\}/g /* r422: namespaces may carry digits */, function (m, ns, path, now) {
       var v;
       if (ns === "sig") { v = path === "maxWith" ? (sg.max || 3) + ((pr.sigBoost && pr.sigBoost.stacks) || 0) : sg[path]; }
       else if (ns === "num") v = (C().numbers || {})[path];

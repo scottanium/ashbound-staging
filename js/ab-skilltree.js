@@ -1911,7 +1911,7 @@
         }
       },
       afterCast(e, def, d2, t) {
-        if (def.id === "kiln_hook") hookPull(e, d2);
+        if (def.id === "kiln_hook" && !(root.ABTree && ABTree.r422)) hookPull(e, d2); /* r422: the new Kiln Hook reels foes itself */
         if (t.id === "ember" && def.type === "active" && def.id !== "ash_ward") {
           const b = getBuff(e.player, "ash_ward"), pr = ((skillDef("ash_ward") || {}).params) || {};
           if (b && b.absorbMax && (pr.refreshOnCastPct || 0) > 0) {

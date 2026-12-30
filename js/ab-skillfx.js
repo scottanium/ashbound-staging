@@ -860,6 +860,7 @@
       if (def.v90oShapes && plateOff(sk.id)) shapes = def.v90oShapes; /* v90p: plates.<id>.enabled false -> the v90o cast shapes */ if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
       if (sk.id === "tripwire" || sk.id === "bramble_bed" || sk.id === "seed_scatter") shapes = []; /* r414 draws its own painted effects */
       if (sk.id === "tide_ring" || sk.id === "ice_lance") shapes = []; /* r415 draws its own painted effects */
+      if (sk.id === "kiln_hook" || sk.id === "coal_lance") shapes = []; /* r422 draws its own painted chain and lance */
       if (r418On() && (sk.id === "salt_cut" || sk.id === "miasma")) {
         shapes = []; r418Cast(e, sk, face, k); /* r418: painted Salt Cut and Miasma */
       }
@@ -2692,6 +2693,7 @@
       stepParticles();
       for (var i = 0; i < FX.length; i++) { var f = FX[i]; if (now - f.t0 > f.dur) { f.done = true; continue; } drawShape(ctx, f, "g"); try { polishShape(ctx, f, "g"); } catch (ep) { polishStats.errors++; } }
       drawPools(ctx); try { gardenGround(ctx, st.player); } catch (eg) { errs++; } /* r348 */ try { r414Ground(ctx); } catch (e4) { errs++; }
+      try { if (window.ABR422Fx && ABR422Fx.ground) ABR422Fx.ground(ctx, G, S, ST); } catch (e422) { errs++; } /* r422: scorched drag streaks and the molten cross fissure, under characters */
       try { r418Ground(ctx); } catch (e418) { errs++; } try { r419Draw(ctx, "ground"); } catch (e419g) { errs++; if (w.console && errs < 4) console.warn("skillfx r419", e419g); } try { r418Air(ctx, "cloud"); } catch (e418c) { errs++; }
       drawPools(ctx); drawFields(ctx); drawAuras(ctx, "g"); drawWindups(ctx, "g"); drawReadyHero(ctx);
     } catch (e) { errs++; if (w.console && errs < 4) console.warn("skillfx ground", e); try { ctx.restore(); } catch (_) {} }

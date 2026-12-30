@@ -510,6 +510,7 @@
         var v = (t - m.t0) / m.dur; if (v < 0 || v >= 1) { m.on = false; continue; }
         if ((m.r418Skill === "salt_cut" || m.r418Skill === "miasma") && root.ABSkillFx && ABSkillFx.r418ArtOn && ABSkillFx.r418ArtOn()) continue; /* r418: Salt Cut and Miasma painted art replaces their impact starbursts */
         if (m.r418Skill && root.ABSkillFx && ABSkillFx.r419Hides && ABSkillFx.r419Hides(m.r418Skill)) continue;
+        if ((m.r418Skill === "kiln_hook" || m.r418Skill === "coal_lance") && root.ABR422Fx && ABR422Fx.on && ABR422Fx.on()) continue; /* r422: painted chain and lance replace their impact starbursts */
         var Q = g(m.x, m.y), bs = burstStamp(m.pal), sz = s * (low ? 1.1 : 1.7) * m.k * (0.6 + 0.55 * v);
         var qa = g(m.x + Math.cos(m.ang), m.y + Math.sin(m.ang)), ba = Math.atan2(qa.y - Q.y, qa.x - Q.x);
         if (m.body && root.abEnemyLift) Q = { x: Q.x, y: Q.y - root.abEnemyLift(m.body, s) };
@@ -530,6 +531,8 @@
     stats.lastMs += performance.now() - t0;
     /* r418: draw painted swings with the melee highlights, above the generic impact flashes. */
     if (root.ABSkillFx && ABSkillFx.r418Late) ABSkillFx.r418Late(ctx, g, s, st);
+    /* r422: painted Kiln Hook chain and Coal Lance, in the later pass above characters. */
+    if (root.ABR422Fx && ABR422Fx.late) { try { ABR422Fx.late(ctx, g, s, st); } catch (e422) { stats.errors++; } }
   }
 
   function ground(ctx, g, s, st) {
