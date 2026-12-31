@@ -1,4 +1,15 @@
-// v94q1: hotfix on v94q (r430): ground-loot glow crash fix. Cache name follows config VERSION.
+// v95b: Cinder Warden Iron Call deals more damage to bosses, and more still after Anvil Bash spends Answered stacks (r440, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95a: Cinder Warden Answered Steel on Anvil Bash (dodged boss wind-ups empower it against bosses); Kindled Act 4 regular-monster damage back to v94x (r439, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94z: Parting Cut targets the strongest nearby enemy by current life (r438, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94y: tougher Kindled Act 1, earlier Kindled bosses and White Ash monsters (r437, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94x: distinct unique effects for leftover gloves, rings and belts (r436, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94w: distinct unique effects for the remaining helm, armor, offhand and weapon uniques (r435, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94v: awakened items show base stats with awakened stats in brackets (r434, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94u: flat cooldown refunds split into on kill, once per attack, and on hit, and lowered (r432, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94t: boss wind-up attacks come less often and hit harder (r433, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v94s: tree element swaps and cross-class spell books (r429, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// r430: ground-loot glow crash fix, included in v94r. Cache name follows config VERSION.
+// v94r: distinct unique effects for Mere Pearl, Unbanked Loop, Banked Coal, Stillbell, Bitterheart Torc, Chorus Cord, Black Glass Pendant, Salt March and Ashen Brinestitch March (r427, Dec 30). SAVE_VERSION 9; testKit on.
 // v94q: evening batch stacked on v94p (r424 difficulty curve, r425 class baselines, Dec 30): tougher Kindled and White Ash with heavier monster charge-ups; Kindled and White Ash Act 1-3 story bosses have more life; single story-boss telegraph hit capped at 50% (Normal) / 60% (Kindled, White Ash) of max life; Act 4 champion/elite pack leaders are charge-up monsters; Cinder Warden skill scaling raised, Bell tree skills trimmed slightly. SAVE_VERSION 9; testKit on.
 // v94p: morning batch stacked on v94o (r419, r420, r420b, Dec 30): painted Pyre Arc, Pull the Knot and The Slow Ring effects; act bosses attack more often, keep moving and open phases with signature attacks; Veyra Dash-Cleave in melee; new Sallow and Mael attacks; lower Normal Mael damage. SAVE_VERSION 9; testKit on.
 // v94o: morning batch stacked on v94n (r416, r415, Dec 30): bows disabled in drops, shops and gambling until the bow class exists; Reed Caller Ice Lance and Tide Surge reworked. SAVE_VERSION 9; testKit on.
@@ -256,6 +267,7 @@ self.addEventListener('install', (event) => {
     './js/ab-affixes.js',
     './js/ab-affixmerge.js',
     './data/books.json',
+    './data/tree-elements.json',
     './data/gear-look.json',
     './js/ab-zonekeep.js',
     './js/ab-loadscreen.js',
@@ -392,6 +404,9 @@ self.addEventListener('install', (event) => {
     './js/ab-ashenslots.js',
     './js/ab-distinct.js',
   './js/ab-rework.js',
+  './js/ab-r427-uniques.js',
+  './js/ab-r435-uniques.js',
+  './js/ab-r436-uniques.js',
     './js/ab-r389.js',
     './js/ab-elemconv.js',
     './js/ab-r410.js',
@@ -418,6 +433,9 @@ self.addEventListener('install', (event) => {
     './data/skilltrees-stalker.json',
     './js/ab-tree-stalker.js',
     './js/ab-r422-warden.js',
+    './js/ab-r439-warden.js',
+    './js/ab-treeelem.js',
+    './js/ab-spellbooks.js',
     './js/ab-hero2.js',
     './data/models-hd.json',
     './js/ab-gearlook.js',
