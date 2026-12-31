@@ -1,3 +1,7 @@
+// v95k: Stronger low poison stacks and faster early stacking (r449, Dec 31). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95j: Three new alchemist uniques for the Hide poison heal tank (r448, Dec 31). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95d: swapped tree passives and Skills panel spellbook layout (r442, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95c: tooltip sweep with real skill and item numbers and one item stat per line (r441, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95b: Cinder Warden Iron Call deals more damage to bosses, and more still after Anvil Bash spends Answered stacks (r440, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95a: Cinder Warden Answered Steel on Anvil Bash (dodged boss wind-ups empower it against bosses); Kindled Act 4 regular-monster damage back to v94x (r439, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v94z: Parting Cut targets the strongest nearby enemy by current life (r438, Dec 30). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
@@ -411,6 +415,7 @@ self.addEventListener('install', (event) => {
     './js/ab-elemconv.js',
     './js/ab-r410.js',
     './js/ab-r412.js',
+    './js/ab-r448.js',
     './js/ab-zoneobj.js',
     './js/ab-soulsteal.js',
     './js/ab-awakencard.js',
@@ -483,6 +488,7 @@ self.addEventListener('install', (event) => {
     './data/uniques-r405.json',
     './data/uniques-r410.json',
     './data/uniques-r412.json',
+    './data/uniques-r448.json',
     './data/zoneobj.json',
     './js/ab-sustain.js',
     './js/ab-effects.js',
