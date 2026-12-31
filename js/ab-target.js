@@ -71,20 +71,22 @@
   }
   function chooseFoe(s, def) { return lockedFoe(s) || pickFor(s, def) || nearest(s, num(CFG.acquireTiles, 7)); }
   /* r383 (Scott Dec 28 t2365u): per-skill pick "strongest" (data/target.json skill.<id>.pick): boss > elite/champion > normal, then highest max life
-     (abPickTarget "highest"), then nearest, among living foes within pickTiles. A drag-locked foe still wins (chooseFoe). */
+     (abPickTarget "highest"), then nearest, among living foes within pickTiles. A drag-locked foe still wins (chooseFoe).
+     r438: currentLife ranks by highest current life instead. */
   function skillOpt(def) { return (def && CFG.skill && CFG.skill[def.id]) || null; }
   function tierOf(m) { if (m.boss || m.rank === "boss") return 2; if (m.rank === "elite" || m.rank === "champion" || m.elite) return 1; return 0; }
-  function strongest(s, lim) {
+  function strongest(s, lim, currentLife) {
     var p = s.player, ms = (s.world && s.world.monsters) || [], best = null, bt = -1, bl = -1, bd = 1e9;
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i]; if (!ok(m)) continue;
       var d = dist(p, m); if (d > lim + (m.radius || 0)) continue;
-      var t = tierOf(m), l = num(m.maxHp, num(m.hp, 0));
-      if (t > bt || (t === bt && (l > bl * 1.0001 || (Math.abs(l - bl) <= bl * 0.0001 && d < bd)))) { best = m; bt = t; bl = l; bd = d; }
+      var t = tierOf(m), l = currentLife ? num(m.hp, num(m.maxHp, 0)) : num(m.maxHp, num(m.hp, 0));
+      if (currentLife ? (t > bt || (t === bt && (l > bl || (l === bl && d < bd)))) :
+          (t > bt || (t === bt && (l > bl * 1.0001 || (Math.abs(l - bl) <= bl * 0.0001 && d < bd))))) { best = m; bt = t; bl = l; bd = d; }
     }
     return best;
   }
-  function pickFor(s, def) { var o = skillOpt(def); if (!o || o.pick !== "strongest") return null; return strongest(s, num(o.pickTiles, 5)); }
+  function pickFor(s, def) { var o = skillOpt(def); if (!o || o.pick !== "strongest") return null; return strongest(s, num(o.pickTiles, 5), !!o.currentLife); }
   function forceAimOf(def) { var o = skillOpt(def); return !!(o && o.forceAim); }
   /* the foe a forceAim skill committed to on this cast (read by index.html abSkillAim so aim assist cannot swap it) */
   function aimFoe(s, def) {
@@ -112,6 +114,7 @@
     var R = rangeOf(def, rank); if (!(R > 0)) return false;
     var o = skillOpt(def), held = stickMag(e) > deadzone();
     if (held && !(o && o.ignoreHeldStick)) return false;              /* steering yourself: cast where you stand */
+    if (o && o.currentLife && o.pick === "strongest" && !lockedFoe(e) && !pickFor(e, def)) T.aim = null;
     var m = chooseFoe(e, def); if (!m) return false;                   /* nobody near: cast in place, as before */
     var P = { id: id || def.id, uid: m.uid, R: R, ranged: ranged(def), t0: T.clock, best: dist(e.player, m), bestT: T.clock, walking: false, locked: T.lock === m.uid,
       strong: !!(o && o.pick === "strongest"), force: forceAimOf(def), holdStick: held, stickSeen: held };
@@ -330,7 +333,7 @@
   if (root.ASHBOUND_DATA) boot(root.ASHBOUND_DATA);
   else if (root.ASHBOUND_DATA_READY && root.ASHBOUND_DATA_READY.then) root.ASHBOUND_DATA_READY.then(function () { boot(root.ASHBOUND_DATA); }, function () {});
   root.ABTarget = { cfg: function () { return CFG; }, attach: attach, tick: tick, approach: approach, preCast: preCast, onCast: onCast, ground: ground,
-    lockedFoe: lockedFoe, holdStickWalk: function () { return !!(T.pend && T.pend.holdStick && T.pend.walk); }, aimFoe: aimFoe, strongest: function (lim) { var s = S(); return s ? strongest(s, num(lim, 5)) : null; }, setLock: function (uid) { var s = S(); setLock(s && find(s, uid)); }, clearLock: clearLock, facesLock: facesLock, rangeOf: rangeOf, approachOf: approachOf,
+    lockedFoe: lockedFoe, holdStickWalk: function () { return !!(T.pend && T.pend.holdStick && T.pend.walk); }, aimFoe: aimFoe, strongest: function (lim) { var s = S(), o = CFG.skill && CFG.skill.parting_cut; return s ? strongest(s, num(lim, 5), !!(o && o.currentLife)) : null; }, setLock: function (uid) { var s = S(); setLock(s && find(s, uid)); }, clearLock: clearLock, facesLock: facesLock, rangeOf: rangeOf, approachOf: approachOf,
     pickByDrag: function (dx, dy) { var m = pickByDrag(S(), dx, dy); return m ? m.uid : null; }, casting: function () { return T.casting; },
     state: function () { var d = T.drag; return { lock: T.lock, lockWhy: T.lockWhy || null, pend: T.pend ? { id: T.pend.id, uid: T.pend.uid, R: T.pend.R } : null, pendWhy: T.pendWhy || null,
       hold: T.hold ? { id: T.hold.id } : null, drag: d ? { active: d.active, cand: d.cand ? d.cand.uid : null, cancel: d.cancel } : null, view: T.view ? { hx: T.view.hx, hy: T.view.hy, ex: T.view.ex, ey: T.view.ey } : null }; },

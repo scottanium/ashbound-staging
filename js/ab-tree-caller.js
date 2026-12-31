@@ -14,6 +14,16 @@
   const offered = new Set(); // uids shattered/sacrificed on purpose this frame
   const reform = []; // {t, minionId, packHaste}
   const marks = new WeakMap();
+  function glassmereElem(ev, e) {
+    var want = "cold";
+    try {
+      var TE = window.ABTreeElem, p = e && e.player;
+      if (TE && TE.swapOfTree && p) { var sw = TE.swapOfTree(p, ABTree.treeDef("tide")); if (sw) want = sw.to === "light" ? "holy" : sw.to; }
+    } catch (x) {}
+    if (want === "cold") return ev.element === "cold" || (ev.convElems && ev.convElems.cold);
+    return ev.element === want;
+  }
+
   let fractureCd = 0;
   let lastKills = -1;
   let chimeAuraTick = 0;
@@ -371,9 +381,19 @@
   // native-element data, spell that can crit). Tree multiplier, core and generator/spender scale apply at hit time.
   function r415Packet(e, d2, rank, tag) {
     const pr = d2.params || {};
-    const a = { skill: d2.id, fire: pr.fire ? H().fire(e, pr.fire, rank) : 0, cold: pr.cold ? H().cold(e, pr.cold, rank) : 0,
+    const a = { skill: d2.id, fire: pr.fire ? (Array.isArray(pr.fire) ? H().fire(e, ...H().te(pr.fire, rank), null, pr) : H().fire(e, pr.fire, rank, null, pr)) : 0 /* r429: a cold/other spell swapped to fire passes its range array */, cold: pr.cold ? H().cold(e, pr.cold, rank) : 0,
       poison: pr.poison ? H().poison(e, pr.poison, rank) : 0, light: pr.light ? H().light(e, pr.light, rank) : 0,
       kind: "spell", source: "player", canMiss: false, canCrit: true, canLeech: true, tag };
+    if (d2._r429 && d2._r429.to === "phys" && pr.phys) {
+      /* r429: this custom packet has no native physical spell roll; keep the original spell's scaled damage. */
+      const from = d2._r429.from;
+      const calc = from === "cold" ? () => H().cold(e, pr.phys, rank)
+        : from === "light" ? () => H().light(e, pr.phys, rank)
+        : from === "poison" ? () => H().poison(e, pr.phys, rank)
+        : from === "fire" ? () => H().fire(e, ...H().te(pr.phys, rank), null, pr) / (1 + Math.max(0, e.sheet.fireMult || 0))
+        : null;
+      if (calc) a.phys = calc();
+    }
     if (root.abSpellOffElem) root.abSpellOffElem(e, d2, a);
     return a;
   }
@@ -513,7 +533,7 @@
     },
     onHit(ev, e) {
       const m = ev.target; if (!m || m.dead) return;
-      if ((ev.element === "cold" || (ev.convElems && ev.convElems.cold)) && X.rankOf(e, "glassmere_heart") > 0 && !(m._abFrozenT > 0)) {
+      if ((glassmereElem(ev, e)) && X.rankOf(e, "glassmere_heart") > 0 && !(m._abFrozenT > 0)) {
         const n = (marks.get(m) || 0) + 1;
         if (n >= (P("glassmere_heart").marks || 5)) {
           marks.set(m, 0); const sec = (window.ABUltToggle ? ABUltToggle.val("glassmere_heart", "freezeSec", P("glassmere_heart").freezeSec || 2) : (P("glassmere_heart").freezeSec || 2));

@@ -25,6 +25,8 @@
     ["zonesCfg", "data/zones.json", true],
     ["ui", "data/ui.json", true],
     ["books", "data/books.json", true],
+    // r429: skill tree element swaps (js/ab-treeelem.js). Optional: missing = built-in defaults.
+    ["treeElements", "data/tree-elements.json", true],
     ["uiArt", "data/ui-art.json", true],
     ["reskin", "data/reskin.json", true],
     ["audio", "data/audio.json", true],
@@ -203,6 +205,7 @@
     D.overlevelXp = bag.overlevelXp;
     D.uniqueEffects = bag.uniqueEffects || {};
     D.distinctEffects = bag.distinctEffects || null;
+    D.treeElements = bag.treeElements || null;
     D.milestoneCurve = bag.milestoneCurve || {};
     D.milestones = bag.milestones || bag.milestoneCurve || {};
     if (D.milestones && D.milestones.weights) {

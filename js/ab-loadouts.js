@@ -270,7 +270,7 @@
 
     // 5. trees + skill bar
     if (applyTree) {
-      setTree(p, L.tree);
+      setTree(p, root.ABSpellBooks && ABSpellBooks.loadoutTree ? ABSpellBooks.loadoutTree(p, L.tree) : L.tree); /* r429: loadouts cannot learn or forget a Spellbook tree */
       p.gold -= treeCost;
       dropTreeBuffs(p);
       notes.push(T("treeCost", { cost: treeCost }));

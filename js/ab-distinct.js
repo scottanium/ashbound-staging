@@ -81,7 +81,7 @@
       if (item && spec === effDef(item.uniqueId) && root.ABSoulSteal && ABSoulSteal.devourMul) {
         var dm = ABSoulSteal.devourMul(item);
         if (dm > 1) {
-          for (var dk in o) if (DEVOUR_KEYS.indexOf(dk) >= 0 && typeof o[dk] === "number") o[dk] = PCT_KEYS.indexOf(dk) >= 0 ? Math.min(cap * dm, r1(o[dk] * dm)) : r1(o[dk] * dm);
+          for (var dk in o) if (DEVOUR_KEYS.indexOf(dk) >= 0 && typeof o[dk] === "number") o[dk] = (dk === "cdCut" || dk === "cdCutSec") ? Math.round(o[dk] * dm * 10000) / 10000 : (PCT_KEYS.indexOf(dk) >= 0 ? Math.min(cap * dm, r1(o[dk] * dm)) : r1(o[dk] * dm));
           var hasStr = DEVOUR_KEYS.some(function (k) { return typeof spec[k] === "number" && spec[k] !== 0; });
           if (!hasStr) {
             DEVOUR_CHILL_KEYS.forEach(function (k) { if (typeof o[k] === "number") o[k] = r1(o[k] * dm); });
@@ -164,7 +164,38 @@
   function chill(t, dur) { if (t && dur > 0) t.slowT = Math.max(t.slowT || 0, dur); }
   function chilled(t) { return !!(t && t.slowT > 0); }
   function cd(key, s, sec) { var m = mem(s.player), t = now(s); if ((m[key] || 0) > t) return true; m[key] = t + (sec || 0); return false; }
-  function shave(p, sec) { var c = p.cooldowns || {}, n = 0; for (var k in c) if (c[k] > 0) { c[k] = Math.max(0, c[k] - sec); n++; } return n; }
+  function shave(p, sec, spec) {
+    /* Once per attack: a hit-triggered flat cooldown refund applies at most once per effect for one attack, cast, swing, volley or chain. Kills, hurt and dodge are not gated. */
+    if (spec && spec.cdrNth && p) {
+      var nk = "cdrNth:" + (refundHit && refundHit.key ? refundHit.key : "x");
+      var nm = p._cdrNth || (p._cdrNth = {});
+      nm[nk] = (nm[nk] || 0) + 1;
+      if (nm[nk] % spec.cdrNth !== 0) return 0;
+    }
+    if (spec && spec.cdrOnce && refundHit && refundHit.kind === "hit" && p) {
+      var key = refundHit.key;
+      var act = refundHit.action;
+      if (act) {
+        var seen = act._cdrOnce || (act._cdrOnce = {});
+        if (seen[key]) return 0;
+        seen[key] = 1;
+      } else {
+        var fr = p._cdrFrame;
+        var fk = refundHit.frame;
+        if (!fr || fr.f !== fk) { fr = p._cdrFrame = { f: fk, seen: {} }; }
+        if (fr.seen[key]) return 0;
+        fr.seen[key] = 1;
+      }
+    }
+    var c = p.cooldowns || {}, n = 0; for (var k in c) if (c[k] > 0) { c[k] = Math.max(0, c[k] - sec); n++; } return n;
+  }
+  var refundHit = null;
+  var refundFrameSeq = 0;
+  function attackAction(ev) {
+    if (!ev) return null;
+    if (ev.rwAction) return ev.rwAction;
+    return null;
+  }
   function dist(a, b) { if (!a || !b) return Infinity; return Math.hypot((a.x || 0) - (b.x || 0), (a.y || 0) - (b.y || 0)); }
   function mons(s) { return ((s.world && s.world.monsters) || []).filter(function (m) { return m && !m.dead && !m.npc; }); }
   function near(s, x, y, r, except) { return mons(s).filter(function (m) { return m !== except && Math.hypot((m.x || 0) - x, (m.y || 0) - y) <= r + (m.radius || 0.3); }); }
@@ -187,12 +218,17 @@
   function focusFrac(s) { var p = s.player, mm = maxMana(s); return mm > 0 ? (p.mana || 0) / mm : 1; }
   function isSkill(ev) { return !!((ev && (ev.skill || ev.kind === "spell")) || (root.ABTree && ABTree.curSkill)); }
   /* packet: fire is not multiplied by fireMult in the damage function, the others are; pre-divide so the dealt amount is pct. */
+  /* r428 (port of held r390 correction): a proc that deals "% of the (pre-crit) hit" is a derived hit. It already carries the
+     triggering hit's core stat, pool and payoffs, so it is marked _derived and coreFinal strips the payoff bucket
+     instead of multiplying by core stat x pool again. Weapon-hit procs (which include procMul) are unchanged. */
+  function dealH(s, t, el, amt, tag) { return deal(s, t, el, amt, tag, "derived"); }
   function deal(s, t, el, amt, tag, exact) {
     if (!t || t.dead || !(amt > 0) || !root.ABEffects || !ABEffects.applyHit) return 0;
     el = el || "fire";
     var em = elemMult(s, el), raw = el === "fire" ? amt : amt / (1 + em);
     var pk = { kind: "effect", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: tag || "distinct" };
-    if (exact) { pk._rwExact = true; pk._rwOwn = true; }
+    if (exact === "derived") pk._derived = true;
+    else if (exact) { pk._rwExact = true; pk._rwOwn = true; }
     pk[el === "lightning" ? "light" : el] = raw;
     ABEffects.applyHit(s, t, pk);
     return amt;
@@ -381,19 +417,24 @@
   /* ---------- action helpers for event mechanics ---------- */
   function hitBase(ev, s) { return Math.max(0, preCrit(ev.amount || 0, ev, s)); }
   function rider(s, n, t, id, name) {
+    var prevKey = refundHit && refundHit.key;
+    if (refundHit) refundHit.key = id || prevKey || "rider";
     var p = s.player;
     if (n.chill) chill(t, n.chill);
     if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
     if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
-    if (n.cdCut) shave(p, n.cdCut);
+    if (n.cdCut) shave(p, n.cdCut, n);
     if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || n.wardPct * 3) / 100);
+    if (refundHit) refundHit.key = prevKey;
   }
+  
   /* TTPC-308 awaken riders: a short speed buff, and a chill on the struck foe */
   function rider2(s, n, t, id, name) {
     if (n.buffSec && n.mech !== "kill" && n.mech !== "hit_buff") { var mods = {}; if (n.move) mods.frw = n.move; if (n.ias) mods.ias = n.ias; if (n.fcr) mods.fcr = n.fcr; buff(s, "dx-b-" + id, name, n.buffSec, mods); }
     if (n.freeze && t) chill(t, n.freeze);
   }
   function splashAround(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { deal(s, m, el, amt, tag); }); }
+  function splashH(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { dealH(s, m, el, amt, tag); }); }
 
   /* run one mechanic for event ev of kind "hit" | "kill" | "hurt" */
   /* r406: Crown of Twin Oaths. Holding two runewords is its main effect. */
@@ -437,7 +478,7 @@
         var targets = [t].concat(near(s, t.x, t.y, n.radius || 2.5, t).sort(function (a, b) { return dist(a, t) - dist(b, t); }));
         targets = targets.slice(0, n.count || 2);
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        targets.forEach(function (q) { deal(s, q, n.element || "lightning", base, name); });
+        targets.forEach(function (q) { dealH(s, q, n.element || "lightning", base, name); });
         flash(s, t.x, t.y, d.flash || "#8fd8ff", n.radius || 2.5); bump(id); return;
       }
       case "chance_burst":
@@ -445,17 +486,17 @@
         if (n.cond && !condOk(n.cond, s, p, t, ev, ev, Object.assign({}, n, { _id: id }), m)) return;
         if (!chance(n.chance == null ? 25 : n.chance, ev)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, el, base, name); if (n.radius) splashAround(s, t, n.radius, el, base * (n.splashPct == null ? 100 : n.splashPct) / 100, name);
+        dealH(s, t, el, base, name); if (n.radius) splashH(s, t, n.radius, el, base * (n.splashPct == null ? 100 : n.splashPct) / 100, name);
         rider(s, n, t, id, name); rider2(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id); return;
       case "nth":
         if (kind !== "hit" || !t) return;
         if (n.cond && !condOk(n.cond, s, p, t, ev, ev, Object.assign({}, n, { _id: id }), m)) return;
         m[id] = (m[id] || 0) + 1; if (m[id] < (n.every || 4)) return; m[id] = 0;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        if (n.onTarget !== false) deal(s, t, el, base, name);
+        if (n.onTarget !== false) dealH(s, t, el, base, name);
         if (n.chains) {
-          near(s, t.x, t.y, n.radius || 4, t).sort(function (x, y) { return dist(x, t) - dist(y, t); }).slice(0, n.chains).forEach(function (q) { deal(s, q, el, base, name); });
-        } else if (n.radius) splashAround(s, t, n.radius, el, base, name);
+          near(s, t.x, t.y, n.radius || 4, t).sort(function (x, y) { return dist(x, t) - dist(y, t); }).slice(0, n.chains).forEach(function (q) { dealH(s, q, el, base, name); });
+        } else if (n.radius) splashH(s, t, n.radius, el, base, name);
         if (n.chill) { chill(t, n.chill); if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { chill(q, n.chill); }); }
         rider2(s, n, t, id, name);
         rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id); return;
@@ -467,7 +508,7 @@
         if (c >= (n.stacks || 4)) {
           t._dxStacks[id] = 0;
           base = hitBase(ev, s) * (n.pct || 0) / 100;
-          deal(s, t, el, base, name); if (n.radius) splashAround(s, t, n.radius, el, base * (n.splashPct == null ? 100 : n.splashPct) / 100, name);
+          dealH(s, t, el, base, name); if (n.radius) splashH(s, t, n.radius, el, base * (n.splashPct == null ? 100 : n.splashPct) / 100, name);
           if (n.chill) near(s, t.x, t.y, n.radius || 2.4, null).forEach(function (q) { chill(q, n.chill); });
           rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id);
           rider2(s, n, t, id, name);
@@ -480,11 +521,11 @@
         if (n.cond && !condOk(n.cond, s, p, t, ev, ev, Object.assign({}, n, { _id: id }), m)) return;
         t._dxSeen[id] = 1;
         rider2(s, n, t, id, name);
-        base = hitBase(ev, s) * (n.pct || 0) / 100; deal(s, t, el, base, name); rider(s, n, t, id, name); bump(id); return;
+        base = hitBase(ev, s) * (n.pct || 0) / 100; dealH(s, t, el, base, name); rider(s, n, t, id, name); bump(id); return;
       case "delay":
         if (kind !== "hit" || !t) return;
         if (n.cond && !condOk(n.cond, s, p, t, ev, ev, Object.assign({}, n, { _id: id }), m)) return;
-        delayed.push({ at: tm + (n.delay || 1), t: t, el: el, amt: hitBase(ev, s) * (n.pct || 0) / 100, tag: name, id: id, radius: n.radius, s: s, n: n });
+        delayed.push({ fromHit: true, at: tm + (n.delay || 1), t: t, el: el, amt: hitBase(ev, s) * (n.pct || 0) / 100, tag: name, id: id, radius: n.radius, s: s, n: n, cdrAction: ev && ev.rwAction, cdrFrame: s.time || 0 });
         bump(id + ":queued"); return;
       case "leech":
         if (kind !== "hit") return;
@@ -511,7 +552,7 @@
           chill(t, n.dur || 2);
           if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { chill(q, n.dur || 2); });
         } else if (!chilled(t)) return;
-        if (n.pct && chilled(t) && n.shatter && !cd(id, s, n.cooldown || 1)) { base = hitBase(ev, s) * n.pct / 100; splashAround(s, t, n.radius || 1.8, "cold", base, name); deal(s, t, "cold", base, name); }
+        if (n.pct && chilled(t) && n.shatter && !cd(id, s, n.cooldown || 1)) { base = hitBase(ev, s) * n.pct / 100; splashH(s, t, n.radius || 1.8, "cold", base, name); dealH(s, t, "cold", base, name); }
         rider(s, { healPct: n.healPct, manaPct: n.manaPct, cdCut: n.cdCut, wardPct: n.wardPct, dur: n.dur, maxPct: n.maxPct }, t, id, name); rider2(s, n, t, id, name);
         bump(id); return;
       case "hit_buff":
@@ -660,7 +701,7 @@
         var k = m[id + "alt"] || 0; m[id + "alt"] = k + 1;
         var el = (k % 2 === 0) ? (n.elemA || "cold") : (n.elemB || "light");
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, el, base, name);
+        dealH(s, t, el, base, name);
         if (el === "cold" && n.chill) chill(t, n.chill);
         if (el !== "cold" && n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
         flash(s, t.x, t.y, el === "cold" ? "#7fd8ff" : "#c9a6ff", 1.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -682,8 +723,8 @@
         if (c >= (n.stacks || 4)) {
           t._dxStacks[id] = 0;
           base = hitBase(ev, s) * (n.pct || 0) / 100;
-          deal(s, t, "poison", base, name);
-          if (n.radius) splashAround(s, t, n.radius, "poison", base, name);
+          dealH(s, t, "poison", base, name);
+          if (n.radius) splashH(s, t, n.radius, "poison", base, name);
           rider(s, n, t, id, name); flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         } else t._dxStacks[id] = c;
         return;
@@ -702,8 +743,8 @@
         if ((ci + 1) % every !== 0) return;
         var cel = CYCLE[(Math.floor(ci / every)) % 3];
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, cel, base, name);
-        if (n.radius) splashAround(s, t, n.radius, cel, base, name);
+        dealH(s, t, cel, base, name);
+        if (n.radius) splashH(s, t, n.radius, cel, base, name);
         if (cel === "cold" && n.chill) { chill(t, n.chill); if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { chill(q, n.chill); }); }
         flash(s, t.x, t.y, cel === "fire" ? "#ff7a3d" : cel === "cold" ? "#7fd8ff" : "#c9a6ff", n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -724,8 +765,8 @@
         if (!ev.crit) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "cold", base / 2, name); deal(s, t, "light", base / 2, name);
-        if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { deal(s, q, "cold", base / 2, name); deal(s, q, "light", base / 2, name); if (n.chill) chill(q, n.chill); });
+        dealH(s, t, "cold", base / 2, name); dealH(s, t, "light", base / 2, name);
+        if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { dealH(s, q, "cold", base / 2, name); dealH(s, q, "light", base / 2, name); if (n.chill) chill(q, n.chill); });
         if (n.chill) chill(t, n.chill);
         flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -736,8 +777,8 @@
         var canArc = prevUid != null && prevT > tm && (prevUid !== t.uid || foesNear(s, 5) <= 1);
         if (canArc && !(n.cooldown && cd(id, s, n.cooldown))) {
           base = hitBase(ev, s) * (n.pct || 0) / 100;
-          deal(s, t, n.element || "light", base, name);
-          if (prevRef && prevRef !== t && !prevRef.dead) deal(s, prevRef, n.element || "light", base, name);
+          dealH(s, t, n.element || "light", base, name);
+          if (prevRef && prevRef !== t && !prevRef.dead) dealH(s, prevRef, n.element || "light", base, name);
           if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
           m[id + "tag"] = t.uid; m[id + "tagT"] = tm + (n.dur || 4); m[id + "tagRef"] = t;
           flash(s, t.x, t.y, d.flash, 1.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -752,10 +793,10 @@
         if (chg < (n.stacks || 4)) { m[id + "chg"] = chg; return; }
         m[id + "chg"] = 0;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, n.element || "light", base, name);
+        dealH(s, t, n.element || "light", base, name);
         if (n.chill) chill(t, n.chill);
         var others = near(s, t.x, t.y, n.radius || 4.2, t).slice(0, n.chains || 3);
-        others.forEach(function (q) { deal(s, q, n.element || "light", base, name); if (n.chill) chill(q, n.chill); });
+        others.forEach(function (q) { dealH(s, q, n.element || "light", base, name); if (n.chill) chill(q, n.chill); });
         flash(s, t.x, t.y, d.flash, n.radius || 4.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -765,7 +806,7 @@
         if (!moved) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, n.element || "phys", base, name);
+        dealH(s, t, n.element || "phys", base, name);
         if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 10) / 100);
         flash(s, t.x, t.y, d.flash, 1.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -774,7 +815,7 @@
         if (!ev.crit) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        delayed.push({ at: tm + (n.delay || 0.6), t: t, el: n.element || "phys", amt: base, tag: name, radius: n.radius || 2.2, n: { healPct: n.healPct }, id: id });
+        delayed.push({ fromHit: true, at: tm + (n.delay || 0.6), t: t, el: n.element || "phys", amt: base, tag: name, radius: n.radius || 2.2, n: { healPct: n.healPct }, id: id });
         bump(id + ":armed"); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -784,9 +825,9 @@
         if (!(prevPt > 0 && tm - prevPt <= (n.dur || 1.5))) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "poison", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "poison", base, name);
-        if (n.cdCut) shave(p, n.cdCut);
+        dealH(s, t, "poison", base, name);
+        if (n.radius) splashH(s, t, n.radius, "poison", base, name);
+        if (n.cdCut) shave(p, n.cdCut, n);
         flash(s, t.x, t.y, d.flash, n.radius || 2.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -800,8 +841,8 @@
         if (!chilled(t) || !hasWard(p)) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "cold", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "cold", base, name);
+        dealH(s, t, "cold", base, name);
+        if (n.radius) splashH(s, t, n.radius, "cold", base, name);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
       if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, n.radius || 2.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -813,8 +854,8 @@
         if (prevSk == null || prevSk === sk) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, n.element || "fire", base, name);
-        if (n.radius) splashAround(s, t, n.radius, n.element || "fire", base, name);
+        dealH(s, t, n.element || "fire", base, name);
+        if (n.radius) splashH(s, t, n.radius, n.element || "fire", base, name);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
       if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -834,8 +875,8 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         t._dxCinderN = 0;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "fire", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "fire", base, name);
+        dealH(s, t, "fire", base, name);
+        if (n.radius) splashH(s, t, n.radius, "fire", base, name);
         if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
         flash(s, t.x, t.y, d.flash, n.radius || 2.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -867,8 +908,8 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         m[id + "rw"] = 0;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "phys", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "phys", base, name);
+        dealH(s, t, "phys", base, name);
+        if (n.radius) splashH(s, t, n.radius, "phys", base, name);
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
       if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, t.x, t.y, d.flash, n.radius || 2.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -890,9 +931,9 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         m[id + "bp"] = 0;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "poison", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "poison", base, name);
-        if (n.cdCut) shave(p, n.cdCut);
+        dealH(s, t, "poison", base, name);
+        if (n.radius) splashH(s, t, n.radius, "poison", base, name);
+        if (n.cdCut) shave(p, n.cdCut, n);
         flash(s, t.x, t.y, d.flash, n.radius || 3.0); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -914,8 +955,8 @@
         if (dist(p, t) > (n.range || 2.8) + (t.radius || 0.3)) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "phys", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "phys", base, name);
+        dealH(s, t, "phys", base, name);
+        if (n.radius) splashH(s, t, n.radius, "phys", base, name);
         if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
         flash(s, t.x, t.y, d.flash, n.radius || 2.4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -926,8 +967,8 @@
         if (!haloOn && !healthy) return;
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        deal(s, t, "fire", base, name);
-        if (n.radius) splashAround(s, t, n.radius, "fire", base, name);
+        dealH(s, t, "fire", base, name);
+        if (n.radius) splashH(s, t, n.radius, "fire", base, name);
         if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 14) / 100);
         flash(s, t.x, t.y, d.flash, n.radius || 2.5); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -990,9 +1031,13 @@
   function onNewEvent(kind, ev) {
     var s = ev && ev.state; if (!s || !s.player || !on()) return;
     if (PROC[ev.kind] && !(kind === "kill" && ev.kind === "dot")) return;
+    var prevRefundN = refundHit;
+    if (kind === "hit") refundHit = { kind: "hit", action: attackAction(ev), key: "hit", frame: (s.time || 0) };
+    else refundHit = null;
     try {
       wornAll(s.player).forEach(function (w) { if (NEW_MECH[w.n.mech]) newRun(w, kind, ev, s); });
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
+    finally { refundHit = prevRefundN; }
   }
   /* spectrum: the skill hit after every {every}th skill hit deals +pct% */
   function spectrumBonus(s, a) {
@@ -1062,7 +1107,7 @@
       } else if (n.mech === "dodge_reward") {
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         if (n.manaPct) mana(s, maxMana(s) * n.manaPct / 100);
-        if (n.cdCut) shave(p, n.cdCut);
+        if (n.cdCut) shave(p, n.cdCut, n);
         if (n.move && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { frw: n.move });
         bump(id); if (w.key === "cap") logCapFire(w, "cap");
       } else if (n.mech === "spore_trail") {
@@ -1089,11 +1134,17 @@
     try {
       track(kind, ev, s);
       var p = s.player;
+      var prevRefund = refundHit;
+      if (kind === "hit") {
+        var act = attackAction(ev);
+        refundHit = { kind: "hit", action: act, key: "hit", frame: (s.time || 0) };
+      } else refundHit = null;
       wornList(p).forEach(function (w) { run(w, kind, ev, s, "fx"); });
       wornCapstones(p).forEach(function (w) { var b0 = stats[w.id + ":cap"] || 0; run(w, kind, ev, s, "cap"); if ((stats[w.id + ":cap"] || 0) > b0) logCapFire(w, "cap"); });
       wornAwaken(p).forEach(function (w) { run(w, kind, ev, s, "s" + w.stage); });
       if (root.ABRework && ABRework.onEvent) ABRework.onEvent(kind, ev, s);
     } catch (err) { stats.err = (stats.err || 0) + 1; stats.lastErr = String(err && err.stack || err); }
+    finally { if (typeof prevRefund !== "undefined") refundHit = prevRefund; }
   }
 
   /* periodic mechanics + delayed echoes, driven by the awaken tick (every frame) */
@@ -1105,7 +1156,7 @@
     try {
       for (var i = delayed.length - 1; i >= 0; i--) {
         var q = delayed[i]; if (q.at > tm) continue; delayed.splice(i, 1);
-        if (q.t && !q.t.dead) { deal(s, q.t, q.el, q.amt, q.tag); if (q.radius) splashAround(s, q.t, q.radius, q.el, q.amt, q.tag); if (q.n) { rider(s, q.n, q.t, q.id, q.tag); rider2(s, q.n, q.t, q.id, q.tag); } flash(s, q.t.x, q.t.y, "#ffd34d", q.radius); bump(q.id); }
+        if (q.t && !q.t.dead) { deal(s, q.t, q.el, q.amt, q.tag, q.fromHit ? "derived" : false); if (q.radius) (q.fromHit ? splashH : splashAround)(s, q.t, q.radius, q.el, q.amt, q.tag); if (q.n) { var prevDR = refundHit; if (q.n.cdrOnce) refundHit = { kind: "hit", action: q.cdrAction || null, key: q.id || "delay", frame: q.cdrFrame || 0 }; rider(s, q.n, q.t, q.id, q.tag); rider2(s, q.n, q.t, q.id, q.tag); refundHit = prevDR; } flash(s, q.t.x, q.t.y, "#ffd34d", q.radius); bump(q.id); }
       }
       if (s.mode && s.mode !== "play") return;
       if (s.world && s.world.kind === "town" && s.world.id !== "test_grounds") return;

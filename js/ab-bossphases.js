@@ -19,6 +19,8 @@
     meteorBarrages: 0,
     sweepsStarted: 0,
     chimeHits: 0,
+    meleeSwings: 0,
+    telegraphStarts: 0,
     byBoss: {}
   };
 
@@ -28,6 +30,7 @@
     if (h.spawnAdd) host.spawnAdd = h.spawnAdd;
     if (h.randRange) host.randRange = h.randRange;
     if (h.moveEnt) host.moveEnt = h.moveEnt;
+    if (h.meleeHit) host.meleeHit = h.meleeHit; if (h.bossTeleCap) host.bossTeleCap = h.bossTeleCap;
   }
 
   /* r420 N-ActBossesClunkyWeak: encounter pacing (data/boss-phases.json "encounter"). */
@@ -36,6 +39,22 @@
     var e = b && b.encounter;
     if (!e || e.enabled === false) return null;
     return e;
+  }
+  /* r433 N-BossTelegraphRework: wind-up pacing (encounter.telegraphPacing). */
+  function paceCfg() {
+    var e = encCfg();
+    var p = e && e.telegraphPacing;
+    return p && p.enabled !== false ? p : null;
+  }
+  function ownBusy(st, ent) {
+    var tl = (st && st.telegraphs) || [];
+    for (var i = 0; i < tl.length; i++) { var t = tl[i]; if (t && t.src === ent && t.t > 0 && t.type !== "hold") return true; }
+    for (var j = 0; j < pendingSpawns.length; j++) if (pendingSpawns[j].boss === ent) return true;
+    return false;
+  }
+  function markTele(ent, gap) {
+    ent._tgGap = Math.max(ent._tgGap || 0, gap);
+    STATS.telegraphStarts++;
   }
 
   function cfgFor(entOrId) {
@@ -171,6 +190,10 @@
     if (pObj && pObj.phaseBurst && st && st.telegraphs) {
       var pb = pObj.phaseBurst;
       var pw = Math.max(1.25, pb.windup || 1.25);
+      /* r433: the phase burst is a wind-up too; it waits out the gap after the last one and starts a new gap */
+      var pcB = paceCfg();
+      var burstFn = function () {
+      if (pcB) markTele(ent, pcB.gap || 5.5);
       st.telegraphs.push({
         type: "circle", boss: true, bossId: cfg.id, src: ent, name: pb.name || "Phase Nova",
         x: ent.x, y: ent.y, radius: pb.radius || 4.4,
@@ -181,6 +204,9 @@
         shake: pb.shake || 0.32,
         abKey: "phaseBurst"
       });
+      };
+      var burstWait = pcB ? Math.max(0, ent._tgGap || 0) : 0;
+      if (burstWait > 0.05) pendingSpawns.push({ delay: burstWait, world: st.world, boss: ent, fn: burstFn }); else burstFn();
     }
     if (pObj && pObj.summonOnce && !bs.summoned[newPhase]) {
       bs.summoned[newPhase] = true;
@@ -660,7 +686,7 @@
       }
       if (st.player) ent.facing = Math.atan2(st.player.y - ent.y, st.player.x - ent.x);
       bs.cycleCd -= dt;
-      if (bs.cycleCd <= 0 && st.player && st.player.hp > 0) {
+      if (bs.cycleCd <= 0 && st.player && st.player.hp > 0 && !(paceCfg() && (ownBusy(st, ent) || (ent._tgGap || 0) > 0))) {
         var cycle = (pObj && pObj.attacks) || ["colossalFistSlam", "meteorBarrage", "radiantSweep"];
         var abKey = cycle[bs.colossalIdx % cycle.length];
         bs.colossalIdx++;
@@ -668,6 +694,8 @@
         bs.cycleCd = (pObj && pObj.cycleCd) || 3.3;
         if (abKey === "radiantSweep") bs.cycleCd += 0.9;
         if (abKey === "meteorBarrage") bs.cycleCd += 0.45;
+        var pcC = paceCfg();
+        if (pcC) { var cg = pcC.colossalGap || pcC.gap || 5.5; bs.cycleCd = Math.max(bs.cycleCd, cg); markTele(ent, cg); }
       }
       return true;
     }
@@ -686,6 +714,9 @@
         var tang = toP + bs.strafeDir * Math.PI * 0.5;
         var spd = (ent.move || 2) * encM.strafe;
         var radial = dM > 2.3 ? 0.45 : (dM < 1.5 ? -0.35 : 0);
+        /* r433: close in for the regular swing when it is nearly ready */
+        var pcR = paceCfg();
+        if (pcR && pcR.melee && (bs.meleeCd || 0) < 0.45 && dM > (ent.range || 1) + (st.player.radius || 0.34)) radial = 0.9;
         var vx = Math.cos(tang) * spd + Math.cos(toP) * spd * radial;
         var vy = Math.sin(tang) * spd + Math.sin(toP) * spd * radial;
         host.moveEnt(st.world, ent, vx * dt, vy * dt);
@@ -695,6 +726,26 @@
     // Standard multi-phase Act Boss cooldown & attack selection
     if (!st.player || st.player.hp <= 0) return true;
     var dist = Math.hypot(st.player.x - ent.x, st.player.y - ent.y);
+    /* r433: between wind-ups the boss walks to the hero and uses its regular melee swing */
+    var pc = paceCfg();
+    var busyNow = pc ? ownBusy(st, ent) : false;
+    if (pc && !(ent._pgT > 0)) {
+      bs.meleeCd = Math.max(0, (bs.meleeCd == null ? 0.8 : bs.meleeCd) - dt);
+      var reach = (ent.range || 1) + (st.player.radius || 0.34) + 0.2;
+      if (!busyNow && pc.chase !== false && host.moveEnt && dist >= ((encM && encM.strafeRange) || 3.4)) {
+        var toC = Math.atan2(st.player.y - ent.y, st.player.x - ent.x), spC = (ent.move || 2) * dt;
+        host.moveEnt(st.world, ent, Math.cos(toC) * spC, Math.sin(toC) * spC);
+        ent.facing = toC;
+      }
+      if (!busyNow && pc.melee && host.meleeHit && bs.meleeCd <= 0 && dist <= reach && !(ent.swing > 0)) {
+        ent.facing = Math.atan2(st.player.y - ent.y, st.player.x - ent.x);
+        var lo = ent.dmgMin || 10, hi = ent.dmgMax || lo;
+        var roll = host.randRange ? host.randRange(lo, hi) : lo + Math.random() * (hi - lo);
+        host.meleeHit(st, ent, st.player, { phys: roll * (ent.enraged ? 1.2 : 1), kind: "attack", source: "monster", sourceRef: ent, canMiss: true, canBlock: true, attackRating: ent.attack, attackName: "Melee" });
+        bs.meleeCd = 1 / Math.max(0.3, ent.aps || 0.8);
+        STATS.meleeSwings++;
+      }
+    }
     var attacks = (pObj && pObj.attacks) || [];
     for (var k = 0; k < attacks.length; k++) {
       var ak = attacks[k];
@@ -702,6 +753,7 @@
       bs.cds[ak] -= dt;
     }
     for (var j = 0; j < attacks.length; j++) {
+      if (pc && ((ent._tgGap || 0) > 0 || busyNow)) break;
       var key = attacks[j];
       var ab = cfg.abilities && cfg.abilities[key];
       if (!ab || bs.cds[key] > 0) continue;
@@ -711,6 +763,8 @@
         var cd = (bs.phase >= 2 && ab.cdP2) ? ab.cdP2 : (ab.cdP1 || ab.cdP2 || 5.0);
         var encS = encCfg();
         if (encS && encS.cdMul > 0) cd *= encS.cdMul;
+        if (pc && ab.teleCd > 0) cd = ab.teleCd;
+        if (pc) markTele(ent, pc.gap || 5.5);
         bs.cds[key] = cd;
         bs.lastFired = key;
         // Brief global stagger so attacks don't overlap unfairly on the same frame
@@ -731,7 +785,7 @@
     /* r420: tighter chains. Once an attack lands and none of this boss's telegraphs are still winding up,
        the next ready attack comes within followUp seconds instead of waiting out its full cooldown. */
     var encF = encCfg();
-    if (encF && t.boss && t.src && !t.src.colossal && encF.followUp > 0) {
+    if (encF && !paceCfg() && t.boss && t.src && !t.src.colossal && encF.followUp > 0) {
       var bsF = bossStates.get(t.src);
       var live = false;
       var tl = st.telegraphs || [];
@@ -831,7 +885,7 @@
     if (!st || !st.world) return;
     /* TTPC-293: phase-gate shield timer runs here, because the boss AI tick is skipped while the boss is mid-telegraph. */
     var mons = st.world.monsters || [];
-    for (var gi = 0; gi < mons.length; gi++) { var gm = mons[gi]; if (gm && gm._pgT > 0) gm._pgT = Math.max(0, gm._pgT - dt); }
+    for (var gi = 0; gi < mons.length; gi++) { var gm = mons[gi]; if (gm && gm._pgT > 0) gm._pgT = Math.max(0, gm._pgT - dt); if (gm && gm._tgGap > 0) gm._tgGap = Math.max(0, gm._tgGap - dt); }
 
     // 1. Staggered spawns (ember-bloom rings, meteor-crater barrage)
     for (var i = pendingSpawns.length - 1; i >= 0; i--) {
@@ -871,7 +925,9 @@
         var pr = p.radius || 0.34;
         if (along >= 0 && along <= sw.range + pr && perp <= (sw.width * 0.5) + pr) {
           sw.hitCd = sw.tickCd;
-          applyDamage(st, p, Object.assign({ kind: "spell", source: "monster", sourceRef: sw.boss, canMiss: false, canBlock: true }, sw.damage));
+          var swPk = Object.assign({ kind: "spell", source: "monster", sourceRef: sw.boss, canMiss: false, canBlock: true }, sw.damage);
+          if (host.bossTeleCap) host.bossTeleCap(st, { boss: true, bossId: sw.bossId, src: sw.boss }, swPk);
+          applyDamage(st, p, swPk);
         }
       }
     }

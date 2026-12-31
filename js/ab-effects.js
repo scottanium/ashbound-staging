@@ -469,7 +469,7 @@
     if (nums && (nums._type === "rw_echo" || nums._type === "rw_chain_pulse" || nums._type === "rw_minion_frenzy" || nums._type === "rw_ward_strike")) {
       var oRw = Object.assign({}, nums), shRw = st && st.sheet || {}, elRw = bestElement(st, item);
       oRw.element = elRw;
-      if (nums._type === "rw_chain_pulse") oRw.cdText = nums.cdCut ? (" & -" + nums.cdCut + "s CD") : "";
+      if (nums._type === "rw_chain_pulse") oRw.cdText = nums.cdCut ? (" & -" + nums.cdCut + "s CD" + (nums.cdrOnce ? ", once per attack" : "")) : "";
       if (nums._type === "rw_echo") {
         var refRw = T && T.procRefHit && st && st.player ? T.procRefHit(st) : null;
         var baseHit = refRw && refRw.avg > 0 ? refRw.avg : (weaponHit(st) * (T && T.basicHitMul && st && st.player ? T.basicHitMul(st) : 1));
@@ -1014,6 +1014,17 @@
 
     if (typId === "ashen_nth_strike") {
       if (payload.source && payload.source !== "player") return;
+      if (nums.cdrOnce) {
+        var actN = payload.rwAction || null;
+        if (actN) {
+          if (item._cdrAct === actN) return;
+          item._cdrAct = actN;
+        } else {
+          var frN = (state && state.time) || 0;
+          if (item._cdrFrame === frN) return;
+          item._cdrFrame = frN;
+        }
+      }
       item._strikes = (item._strikes || 0) + 1;
       var everyA = nums.every || 5;
       if (!payload.force && item._strikes % everyA !== 0) return;
@@ -1331,7 +1342,16 @@
         pkC.tag = (fx.spec && fx.spec.name) || typ.name;
         applyHit(state, m, pkC);
       });
-      var cutCP = nums.cdCut ? shaveCooldowns(player, nums.cdCut) : 0;
+      var cutCP = 0;
+      if (nums.cdCut) {
+        var skipCP = false;
+        if (nums.cdrOnce && payload) {
+          var actCP = payload.rwAction || null;
+          if (actCP) { if (item._cdrAct === actCP) skipCP = true; else item._cdrAct = actCP; }
+          else { var frCP = (state && state.time) || 0; if (item._cdrFrame === frCP) skipCP = true; else item._cdrFrame = frCP; }
+        }
+        if (!skipCP) cutCP = shaveCooldowns(player, nums.cdCut);
+      }
       rec = note(item, typ, nums, { hits: pool.length, amount: cpRaw, element: cpEl, cdCut: cutCP, capstone: fx.capstone });
       flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
       return rec;

@@ -1404,7 +1404,7 @@
     const fill = Math.min(100, pts / treeMax() * 100);
     const ticks = t.nodes.map((n) => `<span class="tt-tick ${pts >= n.at ? "on" : ""} ${n.ultimate ? "ult" : ""}" style="left:${n.at / treeMax() * 100}%"></span>`).join("");
     const forestHtml = forest
-      ? `<div class="tt-forest">${trees.map(colHtml).join("")}</div>`
+      ? `<div class="tt-forest">${trees.map(colHtml).join("")}</div>${!e.__pv && root.ABSpellBooks && ABSpellBooks.slotHtml ? ABSpellBooks.slotHtml(p) : ""}`
       : colHtml(t);
 
     return `<p class="tt-bonus" id="tt-bonus"><span class="muted">${esc(str("bonusTitle"))}:</span> ${bonusLine(t, pts)}</p>

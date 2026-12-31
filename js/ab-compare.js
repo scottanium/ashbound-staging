@@ -90,6 +90,144 @@
     for (var k in m) { if (k === "skills") continue; if (k === "treeSkills" && m.treeSkills && typeof m.treeSkills === "object") { for (var tid in m.treeSkills) out.push("treeSkills:" + tid); continue; } out.push(k); }
     return out;
   }
+  /* r434: display-only pre-Awaken copy. The saved item and its combat values are never changed. */
+  var awCssDone=false;
+  function hasAwaken(it) { return !!(it && it.awaken && (it.awaken.stage || 0) > 0 && (!root.ABPower || ABPower.on())); }
+  function baseItem(it) {
+    if (!hasAwaken(it)) return it;
+    var b=Object.assign({},it);
+    b.awaken=Object.assign({},it.awaken,{stage:0,active:null,starved:false,asleep:false});
+    delete b.awaken.soul;
+    return b;
+  }
+  function awCss() {
+    if(awCssDone || !root.document)return;
+    awCssDone=true;
+    var st=root.document.createElement("style");st.id="ab-awaken-compare-style";
+    var g=(cfg().colors||{}).better||"#6fdc7a";
+    st.textContent=".aw-value{display:inline;font-family:inherit;font-weight:600;color:"+g+";white-space:nowrap}";
+    (root.document.head||root.document.documentElement).appendChild(st);
+  }
+  var numRe=/[+−-]?(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?(?:%|s\b)?/g;
+  function groups(text) {
+    var out=[],m,prev=0;numRe.lastIndex=0;
+    while((m=numRe.exec(text))) {
+      var start=m.index,t=m[0];
+      if(/^[−-]/.test(t)&&start>0&&/\d/.test(text.charAt(start-1))){start++;t=t.slice(1);}
+      var end=m.index+m[0].length;
+      var last=out[out.length-1];
+      if(last&&/^\s*[–—-]\s*$/.test(text.slice(last.end,start))){last.end=end;last.text=text.slice(last.start,end);}
+      else out.push({start:start,end:end,text:t});
+    }
+    numRe.lastIndex=0;
+    return out;
+  }
+  function numberInfo(t){
+    var m=/^([+−-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(.*)$/.exec(t);
+    if(!m)return null;
+    var v=parseFloat(m[2].replace(/,/g,"")+(m[3]?"."+m[3]:""));
+    return {v:m[1]==="-"||m[1]==="−"?-v:v,dec:m[3]?m[3].length:0,unit:m[4],comma:m[2].indexOf(",")>=0};
+  }
+  function added(a,b){
+    var re=function(t){return String(t).match(new RegExp(numRe.source,"g"))||[];};
+    var A=re(a.text).map(numberInfo),B=re(b.text).map(numberInfo);
+    if(!A.length||A.length!==B.length||A.some(function(x){return !x;})||B.some(function(x){return !x;}))return null;
+    var ds=A.map(function(x,i){
+      var y=B[i],dec=Math.max(x.dec,y.dec),d=Number((y.v-x.v).toFixed(dec));
+      var text=String(Math.abs(d));
+      if(x.comma||y.comma){
+        var sp=text.split(".");
+        text=sp[0].replace(/\B(?=(\d{3})+(?!\d))/g,",")+(sp.length>1?"."+sp[1]:"");
+      }
+      return {d:d,text:text};
+    });
+    if(ds.every(function(x){return x.d===0;}))return "";
+    var unit=B[B.length-1].unit||A[A.length-1].unit||"";
+    var signed=function(x){return (x.d<0?"−":"+")+x.text;};
+    if(ds.length===1)return signed(ds[0])+unit;
+    if(ds.every(function(x){return x.d>=0;}))return "+"+ds.map(function(x){return x.text;}).join("–")+unit;
+    if(ds.every(function(x){return x.d<=0;}))return "−"+ds.map(function(x){return x.text;}).join("–")+unit;
+    return ds.map(signed).join(" to ")+unit;
+  }
+  function bonusHtml(text){
+    awCss();
+    var g=(cfg().colors||{}).better||"#6fdc7a";
+    return '<span class="aw-value aw-bonus" style="color:'+esc(g)+' !important">'+'['+esc(text)+']'+'</span>';
+  }
+  /* r434: base stat followed by only the amount awakening adds. */
+  function pair(base,current,multi) {
+    base=String(base==null?"":base);current=String(current==null?"":current);
+    if(base===current)return esc(current);
+    var A=groups(base),B=groups(current),changed=[];
+    if(A.length!==B.length||!A.length)return esc(current);
+    var ok=true;
+    A.forEach(function(x,i){
+      if(x.text===B[i].text)return;
+      var d=added(x,B[i]);
+      if(d==null){ok=false;return;}
+      if(d)changed.push({i:i,text:d});
+    });
+    if(!ok)return esc(current);
+    if(!changed.length)return esc(base);
+    if(!multi && changed.length===1)return esc(base)+" "+bonusHtml(changed[0].text);
+    var out="",pos=0;
+    changed.forEach(function(x){
+      var a=A[x.i];
+      out+=esc(base.slice(pos,a.end))+" "+bonusHtml(x.text);
+      pos=a.end;
+    });
+    return out+esc(base.slice(pos));
+  }
+  function single(k,v) {
+    var m={};
+    if(k.indexOf("skills:")===0){m.skills={};m.skills[k.slice(7)]=v;}
+    else if(k.indexOf("treeSkills:")===0){m.treeSkills={};m.treeSkills[k.slice(11)]=v;}
+    else m[k]=v;
+    return m;
+  }
+  function flat(m) {
+    var o={};if(!m)return o;
+    for(var k in m){
+      if((k==="skills"||k==="treeSkills")&&m[k]&&typeof m[k]==="object"){
+        for(var id in m[k])o[k+":"+id]=m[k][id];
+      }else o[k]=m[k];
+    }
+    return o;
+  }
+  function zero(v){return Array.isArray(v)?v.map(function(x){return typeof x==="number"?0:x;}):(typeof v==="number"?0:v);}
+  function statLines(n,printedLines,base,scale,IoFn) {
+    if(!base||!n||!n.mods)return null;
+    var current=flat(n._ab434current||n.mods);
+    var shown=flat(n._ab434shown||n.mods);
+    var raw=n._ab434?(n._ab434.extra?{}:n._ab434.mods):n.mods;
+    var bm=raw||{};
+    if(!(n._ab434&&n._ab434.extra))bm=scale(base,bm,n.sys)||{};
+    var bf=flat(bm),ks=keys(n.mods),out=[];
+    var aligned=ks.length===printedLines.length;
+    for(var i=0;i<printedLines.length;i++){
+      var cur=String(printedLines[i]);
+      var k=aligned?ks[i]:null;
+      if(k==null){out.push(esc(cur));continue;}
+      var bmod;
+      if(Object.prototype.hasOwnProperty.call(bf,k))bmod=single(k,bf[k]);
+      else {
+        if(!(n._ab434&&n._ab434.extra)){out.push(esc(cur));continue;}
+        bmod=single(k,zero(shown[k]));
+      }
+      var bl=root.ABSustain&&ABSustain.modLines?ABSustain.modLines(bmod,IoFn):IoFn(bmod);
+      var bt=bl&&bl.length?String(bl[0]):"";
+      if(!bt) {
+        var gs=groups(cur);
+        if(gs.length&&n._ab434&&n._ab434.extra)bt=cur.slice(0,gs[0].start)+(Array.isArray(shown[k])?"0–0":"0")+cur.slice(gs[0].end);
+        else {out.push(esc(cur));continue;}
+      }
+      out.push(pair(bt,cur,false));
+    }
+    return out;
+  }
+
+  /* Comparison uses the normal rows for current effective values. */
+  function mergeRows(baseRows,currentRows){return currentRows;}
   function ctx(item, peer) {
     if (!item || !peer || peer.uid === item.uid) return null;
     css();
@@ -240,5 +378,5 @@
     return { label: "DPS", delta: d, value: (d > 0 ? "+" : "") + v, text: (d > 0 ? "+" : "") + v + " DPS" };
   }
 
-  root.ABCompare = { totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml, gainTag: gainTag, isNew: isNew, dpsOf: dpsOf, dpsDelta: dpsDelta, midDmg: midDmg };
+  root.ABCompare = { hasAwaken: hasAwaken, baseItem: baseItem, pair: pair, statLines: statLines, mergeRows: mergeRows,  totals: totals, keys: keys, ctx: ctx, mark: mark, lost: lost, lostTag: lostTag, cfg: cfg, blockHtml: blockHtml, dualSlots: dualSlots, slotName: slotName, dualHead: dualHead, blocksHtml: blocksHtml, gainTag: gainTag, isNew: isNew, dpsOf: dpsOf, dpsDelta: dpsDelta, midDmg: midDmg };
 })(typeof window !== "undefined" ? window : self);

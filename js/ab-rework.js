@@ -1437,7 +1437,7 @@
         exact(s, t, "light", dmg, ch.d.name);
         }
       for (var j = 0; j < line.length && j < count; j++) exact(s, line[j].q, "light", dmg * (ch.n.splashPct || 100) / 100, ch.d.name);
-      if (cc) { h.shave(p, cc.n.cdCut || 0); if (h.logCapFire) h.logCapFire(cc, "cap"); }
+      if (cc) { h.shave(p, cc.n.cdCut || 0, cc.n); if (h.logCapFire) h.logCapFire(cc, "cap"); }
       c3Visual(s, t.x, t.y, ch.d.flash || "#ffe45c", 1.3);
     }
 
