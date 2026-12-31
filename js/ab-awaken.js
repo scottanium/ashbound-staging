@@ -63,7 +63,7 @@
   }
   /* ---------- items ---------- */
   function tierOf(item) { return root.ABPower ? ABPower.tierOf(item) : (item.tier || item.rarity); }
-  function mainSlot(item) { return !!(item && (C().slots || []).indexOf(item.slot) >= 0); }
+  function mainSlot(item) { return !!(item && ((C().slots || []).indexOf(item.slot) >= 0 || item.uniqueId === "steeping_bile_bandolier")); }
   /* v84w: rarityMax = the rank's cap (power.json maxStageByRarity); maxStage also applies the item level cap (js/ab-budget.js).
      Ichor keeps filling to the rank's cap, so nothing earned is lost when the item level is the limit. */
   function maxStage(item) { var m = rarityMax(item); return root.ABBudget ? ABBudget.capStage(item, m) : m; }

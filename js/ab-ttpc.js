@@ -490,6 +490,7 @@
     return base + (1 - base) * Math.pow(t, pw > 0 ? pw : 1);
   }
   function carryRiftGuaranteed(from, to) {
+    if (from && to && from.actBossGuaranteed) to.actBossGuaranteed = from.actBossGuaranteed;
     if (from && to && from.riftGuaranteed) to.riftGuaranteed = true;
     return to;
   }

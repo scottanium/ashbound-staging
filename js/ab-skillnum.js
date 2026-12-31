@@ -71,7 +71,7 @@
       out.push(s + ".");
     }
     if (sb && !hasNum(text, sb.pct) && text.indexOf("sigBoost.burst.pct") < 0) { /* the note may still hold the {sigBoost.burst.pct} token here; ab-skilltip.js fills it later */
-      out.push("The burst deals " + n1(sb.pct) + "% of the foe's max life as " + (ELEM[sb.el] || sb.el) + " within " + n1(sb.radius || 1.8) + " tiles.");
+      out.push((d.id === "ash_detonation" ? "When a marked foe dies, a separate burst deals " : "The burst deals ") + n1(sb.pct) + "% of the foe's max life as " + (ELEM[sb.el] || sb.el) + " within " + n1(sb.radius || 1.8) + " tiles.");
     }
     if (sb && !/75% of (that|the burst)/.test((existing || []).join(" ") + " " + out.join(" "))) {
       var mn = markName(d), one = mn ? "1 " + mn + (mn === "Brand" ? "" : " stack") : "1 stack";

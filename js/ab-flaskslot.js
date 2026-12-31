@@ -118,7 +118,8 @@
     rng = rng || Math.random;
     stats.rolls++;
     if (rng() * 100 >= chance) return null;
-    var ml = m.mlvl || (e.player && e.player.level) || 1;
+    var ml = (e.player && e.player.level) || m.mlvl || 1;
+    if (root.abPlayerDropCtx) ml = root.abPlayerDropCtx.level;
     var pool = defs().filter(function (d) { return (d.qlvl || 1) <= ml; });
     if (!pool.length) return null;
     var it = make(pool[Math.floor(rng() * pool.length)].id, ml);

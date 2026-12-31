@@ -451,7 +451,8 @@
       var wantRar = (rw.gear.byDiff && rw.gear.byDiff[diff]) || rw.gear.rarity || "rare";
       var rar = legalRarity(diff, act, wantRar);
       var mf = (state.sheet && state.sheet.mf) || 0;
-      var gearItem = helpers.rollGear(mlvl, mf, rng, { slot: rw.gear.slot, rarity: rar });
+      var rollQuestGear = function () { return helpers.rollGear(helpers.withPlayerDrops && p.level ? p.level : mlvl, mf, rng, { slot: rw.gear.slot, rarity: rar }); };
+      var gearItem = helpers.withPlayerDrops ? helpers.withPlayerDrops(mlvl, rollQuestGear, state) : rollQuestGear();
       if (gearItem) {
         giveItem(state, gearItem, helpers, q);
         out.items.push(gearItem);

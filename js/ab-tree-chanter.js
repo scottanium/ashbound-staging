@@ -15,7 +15,8 @@
     const r = P("sympathy").radius || 3, list = X.near(e, from.x, from.y, r, from).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
     let k = 0;
     for (const m of list.slice(0, n)) {
-      X.hit(e, m, "light", amount * pct / 100, "arc");
+      const sw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "bell") : null;
+      X.hit(e, m, "light", amount * pct / 100, "arc", sw ? { skill: "sympathy" } : undefined);
       yield;
       if (root.ABSkillFx && root.ABSkillFx.spawnLightningArc) {
         root.ABSkillFx.spawnLightningArc(e, "sympathy", from.x, from.y, m.x, m.y, { width: 0.85, dur: 0.24 });
@@ -40,6 +41,24 @@
   function pickBellTarget(e, range, opts) {
     return X.pickTarget(e, range, opts && opts.preferRinging ? { preferSig: "bell" } : null);
   }
+  // r443: Three Tolls picks like Parting Cut: a drag-locked foe wins, else the strongest foe in range in any direction
+  // (boss > elite/champion > normal, then highest current life, then nearest body edge). Never facing- or sticky-target-dependent.
+  function tollTier(m) { return (m.boss || m.rank === "boss") ? 2 : (m.rank === "elite" || m.rank === "champion" || m.elite) ? 1 : 0; }
+  function pickTollTarget(e, range) {
+    if (!e || !e.player || !e.world) return null;
+    const p = e.player, r = range || 7;
+    const lk = root.ABTarget && root.ABTarget.lockedFoe ? root.ABTarget.lockedFoe(e) : null;
+    if (isFoe(lk) && edgeDist(p, lk) <= r) return lk;
+    let best = null, bt = -1, bl = -1, bd = 1e9;
+    for (const m of e.world.monsters || []) {
+      if (!isFoe(m)) continue;
+      const d = edgeDist(p, m); if (d > r) continue;
+      const t = tollTier(m), l = m.hp == null ? (m.maxHp || 0) : m.hp;
+      if (t > bt || (t === bt && (l > bl || (l === bl && d < bd)))) { best = m; bt = t; bl = l; bd = d; }
+    }
+    return best;
+  }
+  T.pickTollTarget = pickTollTarget;
   T.pickBellTarget = pickBellTarget;
 
   // r396: refuse Three Tolls if no foe is in range (and no locked foe to walk toward), so cooldown/Focus are never wasted.
@@ -50,7 +69,7 @@
       if ((id === "thunder_toll" || id === "overtone" || id === "counterpoint" || id === "peal" || id === "spent_breath") && e && e.player && e.world) {
         const def = X.skillDef(id), rng = (def && def.params && def.params.range) || 7;
         const lk = root.ABTarget && root.ABTarget.lockedFoe ? root.ABTarget.lockedFoe(e) : null;
-        if (!lk && !pickBellTarget(e, rng, { preferRinging: id === "thunder_toll" })) {
+        if (!lk && !(id === "thunder_toll" ? pickTollTarget(e, rng) : pickBellTarget(e, rng))) {
           if (e.toasts) e.toasts.push({ text: "No foe in range.", t: 1.0, kind: "bad" });
           return "No foe in range.";
         }
@@ -67,13 +86,13 @@
 
   function toll(e, d2, rank, mul) {
     const pr = d2.params, rng = pr.range || 7, rad = Array.isArray(pr.radius) ? pr.radius[0] : pr.radius || 1.5;
-    let cur = pickBellTarget(e, rng, { preferRinging: true });
+    let cur = pickTollTarget(e, rng);
     if (!cur) return;
     e.player.facing = Math.atan2(cur.y - e.player.y, cur.x - e.player.x);
     e.player.targetId = cur.uid;
     T.tollHits = T.tollHits || [];
     for (let i = 0; i < (pr.strikes || 3); i++) X.pending.push({ t: i * (pr.gap || 0.25), mul, skill: d2.id, fn: () => {
-      if (!isFoe(cur)) cur = pickBellTarget(e, rng, { preferRinging: true });
+      if (!isFoe(cur)) cur = pickTollTarget(e, rng);
       if (!cur) return;
       const sx = cur.x, sy = cur.y;
       for (const m of X.near(e, sx, sy, rad)) X.hit(e, m, "light", H().light(e, pr.light, rank), "toll", { canCrit: true });
@@ -449,7 +468,15 @@
       installBellCastBlock();
       if (((sheet.ranks && sheet.ranks.bell_that_holds) || 0) > 0) {
         const add = (window.ABGen && ABGen.finalPool ? ABGen.finalPool(p, sheet) : (sheet.mana || 0)) * (window.ABUltToggle ? ABUltToggle.val("bell_that_holds", "manaToLightPct", P("bell_that_holds").manaToLightPct || 1.5) : (P("bell_that_holds").manaToLightPct || 1.5)) / 100;
-        sheet.lightMin = (sheet.lightMin || 0) + add; sheet.lightMax = (sheet.lightMax || 0) + add; sheet.bellLight = Math.round(add * 10) / 10; sheet.treeLightFlat = (sheet.treeLightFlat || 0) + add; /* tree flat, exempt from the spell flat-add rule */
+        const sw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(p, "keep") : null;
+        const el = sw ? sw.to : "light";
+        sheet.bellLight = Math.round(add * 10) / 10;
+        if (el === "phys") sheet.r442PhysFlat = (sheet.r442PhysFlat || 0) + add;
+        else {
+          sheet[el + "Min"] = (sheet[el + "Min"] || 0) + add; sheet[el + "Max"] = (sheet[el + "Max"] || 0) + add;
+          const tk = { fire: "treeFireFlat", cold: "treeColdFlat", light: "treeLightFlat", poison: "treePoisonFlat" }[el];
+          sheet[tk] = (sheet[tk] || 0) + add; /* tree flat, exempt from the spell flat-add rule */
+        }
       }
     },
     behaviors: { tree_toll: toll, tree_overtone: overtoneChain, tree_counterpoint: counterpointEcho, tree_peal: peal, tree_carillon: carillon, tree_swell: swell, tree_hush: hush, tree_slow_hymn: slowHymn, tree_silence: silence, tree_struck_bronze: struckBronze, tree_still_water: stillWater, tree_spent_breath: spentBreath },
@@ -478,10 +505,16 @@
     onHit(ev, e) {
       const m = ev.target; if (!m) return;
       if (m._abSilT > 0 && ev.tag !== "silence") { m._abStored = (m._abStored || 0) + (ev.amount || 0) * (P("grand_silence").storePct || 40) / 100; }
-      if (ev.tag === "arc" || ev.tag === "silence" || !(ev.element === "holy" || (ev.convElems && ev.convElems.holy))) return;
+      if (ev.tag === "arc" || ev.tag === "silence") return;
+      const nativeHit = !!(ev.element === "holy" || (ev.convElems && ev.convElems.holy));
+      const TE = root.ABTreeElem;
+      const jumpHit = TE && TE.hitMatches ? TE.hitMatches(ev, e, "bell", nativeHit) : nativeHit;
+      // Carillon and Sympathy share the Bell tree; resolve each trigger by its own tree.
+      const carHit = jumpHit;
+      if (!jumpHit && !carHit) return;
       let n = 0, pct = 0;
-      if (X.rankOf(e, "sympathy") > 0) { n = P("sympathy").arcs || 1; pct = P("sympathy").pct || 40; }
-      if (X.hasBuff(e.player, "carillon")) { n += P("carillon").arcs || 2; pct = Math.max(pct, P("carillon").arcPct || 50); }
+      if (X.rankOf(e, "sympathy") > 0 && jumpHit) { n = P("sympathy").arcs || 1; pct = P("sympathy").pct || 40; }
+      if (X.hasBuff(e.player, "carillon") && carHit) { n += P("carillon").arcs || 2; pct = Math.max(pct, P("carillon").arcPct || 50); }
       if (n > 0) {
         if (root.ABR423Q && ABR423Q.enabled()) root.ABR423Q.jump(e, m, ev.amount, n, pct, jump, jumpSteps); /* r423: queued, runs within the frame budget */
         else jump(e, m, ev.amount, n, pct);

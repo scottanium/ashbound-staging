@@ -40,7 +40,7 @@
     }
     const rules = rulesOf();
     const min = (def && def.dropMinLevel != null) ? def.dropMinLevel : (rules.dropMinLevel || 45);
-    if ((mlvl || 0) < min) return false;
+    if (((root.abPlayerDropCtx ? root.abPlayerDropCtx.gate : mlvl) || 0) < min) return false;
     if (!inLateZone(world(), rules)) return false;
     return endgameMythicalOk(rules);
   }

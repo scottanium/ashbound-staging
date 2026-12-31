@@ -96,7 +96,7 @@
   function cardHtml(it) {
     if (!isBook(it)) return "";
     var t = treeInfo(it.spellTree);
-    return '<div class="sb-card"><div>Learn the ' + esc(t.name) + ' tree as a fourth skill tree.</div><div class="muted">Only one spellbook tree can be learned. Lye can make you forget it.</div></div>';
+    return '<div class="sb-card"><div>Use to learn one tree from another class.</div><div>Adds the ' + esc(t.name) + ' tree as your fourth skill tree.</div><div class="muted">Only one spellbook tree can be learned. Lye can make you forget it.</div></div>';
   }
   function actionHtml(it, where) {
     if (!isBook(it) || (where !== "inventory" && where !== "stash")) return "";
@@ -185,14 +185,13 @@
         return out;
       };
     });
+    var ok = B.kindLine;
+    B.kindLine = function (it) { return isBook(it) ? "Spellbook" : (ok ? ok.apply(this, arguments) : ""); };
     B.__sbook = true; return true;
   }
 
-  /* Skill screen: empty Spellbook slot when no tree is borrowed (design phase 2 UI). Plain text, no art. */
-  function slotHtml(p) {
-    if (!p || !p.tree || extra(p)) return "";
-    return '<div class="sb-slot" data-sbook-slot="1" style="margin:6px 4px;padding:6px 8px;border:1px dashed rgba(220,200,160,.45);border-radius:6px"><b>Spellbook</b> <span class="small muted">Find a Spellbook to learn one tree from another class.</span></div>';
-  }
+  /* r442: learned books add a fourth column; never render an empty placeholder. */
+  function slotHtml(p) { return ""; }
   /* Loadouts change points only; they cannot learn or forget a borrowed tree. */
   function loadoutTree(p, t) {
     if (!p || !p.tree || !t) return t;
@@ -243,6 +242,17 @@
   }
 
   function boot() {
+    if (root.document && root.document.head && !root.document.getElementById("sb-layout-css")) {
+      var st = root.document.createElement("style"); st.id = "sb-layout-css";
+      st.textContent =
+        "#panel .tt-col>.tt-cp,#panel .tt-col>.tt-hdr{flex:0 0 auto;box-sizing:border-box}" +
+        "#panel .tt-col>.tt-board{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}" +
+        "#panel .tt-col>.tt-board>.tt-spine{flex:0 0 auto;align-self:center}" +
+        "#panel .tt-forest{container-type:inline-size}" +
+        "#panel .tt-forest.has-spellbook{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin}" +
+        "#panel .tt-forest.has-spellbook>.tt-col{box-sizing:border-box;width:calc((100cqw - 16px) / 3);flex:0 0 calc((100cqw - 16px) / 3);min-width:0}";
+      root.document.head.appendChild(st);
+    }
     wrapBooks();
     if (root.ABBus && ABBus.on && !boot.bound) { boot.bound = true; ABBus.on("combat:killed", onKilled); }
   }

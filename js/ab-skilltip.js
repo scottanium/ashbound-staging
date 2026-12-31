@@ -83,7 +83,7 @@
     /* TTPC-307 N-PoisonStackDamageAndRampTooWeak (Scott t2208u): unified poison skills (Needle, Spit, Miasma, Gall Shot ...) deal no direct hit;
        their old poison roll is discarded by ABPoison.add. The headline shows the real per-stack damage per second and duration instead. */
     if (pr.poison && !d.usesWeapon && root.ABPoison && ABPoison.unifiedSkill && ABPoison.unifiedSkill(d) && e && e.player) {
-      var ps = ABPoison.stackDps(e), ns = ABPoison.stacksFor(e, { skill: d.id }), du = ABPoison.duration(e, d.id);
+      var ps = ABPoison.stackDps(e) * (ABPoison.lowMul ? ABPoison.lowMul(1) : 1), ns = ABPoison.stacksFor(e, { skill: d.id }), du = ABPoison.duration(e, d.id);
       var pp = est.parts ? est.parts(e, d, Math.max(1, rank || 1)) : null;
       var dLo = pp ? ((pp.fire ? pp.fire[0] : 0) + (pp.cold ? pp.cold[0] : 0) + (pp.light ? pp.light[0] : 0)) : 0;
       var dHi = pp ? ((pp.fire ? pp.fire[1] : 0) + (pp.cold ? pp.cold[1] : 0) + (pp.light ? pp.light[1] : 0)) : 0;
@@ -150,7 +150,7 @@
   function fmtS(x) { return String(Math.round((Number(x) || 0) * 10) / 10); }
   function hitHtml(h) {
     if (!h) return "";
-    if (h.poisonStack) return '<div class="sk-hit sk-poison"><b>' + esc("Poison: " + h.lo + " damage per second per stack") + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
+    if (h.poisonStack) return '<div class="sk-hit sk-poison"><b>' + esc("Poison at 1 stack: " + h.lo + " damage per second") + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + "</div>";
     var head = h.lo === h.hi ? H("headlineOne", { lo: h.lo }) : H("headline", { lo: h.lo, hi: h.hi });
     return '<div class="sk-hit"><b>' + esc(head) + "</b>" + (h.kind ? "<span>" + esc(h.kind) + "</span>" : "") + (h.critLine ? '<span class="sk-minion-crit">' + esc(h.critLine) + "</span>" : "") + (h.guardLine ? '<span class="sk-minion-guard">' + esc(h.guardLine) + "</span>" : "") + "</div>" + factorsHtml(h);
   }

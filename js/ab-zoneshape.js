@@ -124,7 +124,7 @@
     var k = kindCfg(z); if (!k) return null;
     var W = w.w, H = w.h, T = w.tiles, r = rng(((r0() * 4294967296) >>> 0) ^ ((C().seedSalt || 0) >>> 0)), wild = z.kind === "wild";
     var corner = wild ? { s: [0, 1], e: [1, 0], sx: 3, sy: H - 4, ex: W - 4, ey: 3 } : { s: [0, 0], e: [1, 1], sx: 4, sy: 4, ex: W - 5, ey: H - 5 };
-    var g = graph(W, H, k, r, corner), G = new Uint8Array(W * H), road = new Uint8Array(W * H), camps = [], pockets = [];
+    var g = graph(W, H, k, r, corner), G = new Uint8Array(W * H), road = new Uint8Array(W * H), branch = new Uint8Array(W * H), camps = [], pockets = [];
     var nodeR = k.nodeR || [3, 4.5], campR = k.campR || [4.5, 5.5], corR = k.corridorR || [1.2, 1.8];
     g.nodes.forEach(function (n) {
       var leaf = n.deg <= 1 && !n.entry && !n.exit;
@@ -156,14 +156,14 @@
       var pts = wild ? walk(A.x, A.y, B.x, B.y, k.bend == null ? 0.22 : k.bend, r, W, H) : lshape(A.x, A.y, B.x, B.y, r);
       var rad = wild ? rf(r, corR[0], corR[1]) : (k.corridorR ? k.corridorR[0] : 1.2);
       if (ed.main) rad = Math.max(rad, k.mainR || rad);
-      for (var p = 0; p < pts.length; p++) carveDisk(G, W, H, pts[p].x, pts[p].y, rad, ed.main ? road : null);
+      for (var p = 0; p < pts.length; p++) carveDisk(G, W, H, pts[p].x, pts[p].y, rad, ed.main ? road : branch);
       ed.pts = pts;
       if (!ed.main && pts.length > 8 && r() < (k.pocketShare == null ? 0.5 : k.pocketShare)) {
         var q = pts[ri(r, 3, pts.length - 4)], ang = rf(r, 0, 6.28), d = rf(r, 2.6, 3.6), px = Math.round(q.x + Math.cos(ang) * d), py = Math.round(q.y + Math.sin(ang) * d);
         if (px > 3 && py > 3 && px < W - 4 && py < H - 4) {
           if (wild) blob(G, W, H, px, py, rf(r, 1.8, 2.4), r, 0.3); else rect(G, W, H, px - 1, py - 1, 3, 3);
           var bridge = lshape(q.x, q.y, px, py, function () { return ((Math.round(px) * 7 + Math.round(py) * 13) & 1) === 0; }); /* r324: L order from pocket coords, no RNG draw, so the zone RNG stream (later bridge/ravine placement) stays as before r319 */
-          for (var bp = 0; bp < bridge.length; bp++) carveDisk(G, W, H, bridge[bp].x, bridge[bp].y, 1.2, null);
+          for (var bp = 0; bp < bridge.length; bp++) carveDisk(G, W, H, bridge[bp].x, bridge[bp].y, 1.2, branch);
           pockets.push({ x: px + 0.5, y: py + 0.5 });
         }
       }
@@ -195,6 +195,7 @@
     var roadOut = new Uint8Array(W * H).fill(V.WALL);
     for (var m = 0; m < W * H; m++) if (road[m]) roadOut[m] = V.FLOOR;
     var spawn = { x: corner.sx, y: corner.sy }, exit = { x: corner.ex, y: corner.ey };
+    Object.defineProperty(w, "_branchWalk", { value: branch, writable: true, configurable: true, enumerable: false });
     w.camps = camps; w.pockets = pockets; w.shape = { nodes: g.nodes.length, edges: g.edges.length, loops: g.edges.filter(function (e) { return e.loop; }).length, camps: camps.length, pockets: pockets.length, cols: g.cols, rows: g.rows };
     return { spawn: spawn, exit: exit, spine: spine, road: roadOut, rooms: g.nodes.map(function (n) { return { x: n.x - 1, y: n.y - 1, w: 3, h: 3, cx: n.x, cy: n.y, camp: n.camp }; }) };
   }

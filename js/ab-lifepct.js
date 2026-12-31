@@ -88,7 +88,7 @@
           var pct = +m.lifePct, txt = lineFor(pct, tipIncluded()), done = false;
           out = out.map(function (x) {
             var plain = String(x).replace(/<[^>]*>/g, "").trim();
-            if (!done && /^lifePct /.test(plain)) { done = true; return txt; }
+            if (!done && (/^lifePct /.test(plain) || plain === "+" + fmtPct(pct) + "% max life")) { done = true; return txt; }
             return x;
           });
           if (!done) out.push(txt);
@@ -152,7 +152,14 @@
         var re = /\+\d+(\.\d+)? life\b(?! ?stolen)|\+\d+(\.\d+)?% max life(?! \()/;
         if (!(pct > 0) || !re.test(orig)) continue;
         var txt = orig.replace(re, function () { return lineFor(pct, !!rows[i].active); });
-        if (lpText(el) !== txt) lpSet(el, txt);
+        if (lpText(el) !== txt && el.querySelector(".item-set-stat")) {
+          var walker = root.document.createTreeWalker(el, 4), nd, changed = false;
+          while ((nd = walker.nextNode())) {
+            if (nd.parentElement && nd.parentElement.closest(".abs-unsock")) continue;
+            if (re.test(nd.nodeValue)) { nd.nodeValue = nd.nodeValue.replace(re, function () { return lineFor(pct, !!rows[i].active); }); changed = true; break; }
+          }
+          if (!changed) lpSet(el, txt);
+        } else if (lpText(el) !== txt) lpSet(el, txt);
       }
     }
   }

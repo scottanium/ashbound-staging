@@ -9,7 +9,7 @@
   function D() { return root.ASHBOUND_DATA || {}; }
   function cfg() { return D().zonesCfg || {}; }
   function T(k, vars) {
-    var s = (cfg().text || {})[k] || k;
+    var s = (cfg().text || {})[k] || (k === "nextDifficulty" ? "Enter {difficulty}: {zone}" : k);
     return String(s).replace(/\{(\w+)\}/g, function (_, n) { return vars && vars[n] != null ? vars[n] : ""; });
   }
   function S() { return A && A.state(); }
@@ -135,7 +135,200 @@
     });
     if (L.spawn && L.spawn.length >= 2 && w.spawn) { w.spawn.x = L.spawn[0]; w.spawn.y = L.spawn[1]; }
   }
+  /* v95h (Scott t2483u): caves and side entrances sit beside the walkways. Only placement changes. */
+  var EP_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function epSolid(w, x, y) {
+    if (x < 0 || y < 0 || x >= w.w || y >= w.h) return true;
+    var t = w.tiles[y * w.w + x];
+    return t === 1 || t === 2 || t === 3 || t === 4 || t === 7;
+  }
+  function isSideEntrance(p) {
+    return !!p && !p.town && (p.kind === "entry" || p.uid === "secret-door");
+  }
+  function entranceRect(p) {
+    if (p.sideEntrance) return { x0: p.x - 1, y0: p.y - 1, x1: p.x + 1, y1: p.y + 1 };
+    return { x0: p.x - 0.7, y0: p.y - 0.4, x1: p.x + 0.7, y1: p.y + 0.4 };
+  }
+  function epOverlap(a, b, pad) {
+    pad = pad || 0;
+    return a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.y0 < b.y1 + pad && a.y1 > b.y0 - pad;
+  }
+  function epHits(w, mask, r) {
+    if (r.x0 < 0 || r.y0 < 0 || r.x1 > w.w || r.y1 > w.h) return true;
+    for (var y = Math.floor(r.y0); y < Math.ceil(r.y1); y++)
+      for (var x = Math.floor(r.x0); x < Math.ceil(r.x1); x++)
+        if (mask[y * w.w + x]) return true;
+    return false;
+  }
+  function epReach(w) {
+    var W0 = w.w, H0 = w.h, seen = new Uint8Array(W0 * H0);
+    if (!w.spawn) return seen;
+    var sx = Math.floor(w.spawn.x), sy = Math.floor(w.spawn.y);
+    if (sx < 0 || sy < 0 || sx >= W0 || sy >= H0) return seen;
+    var q = [sy * W0 + sx]; seen[q[0]] = 1;
+    for (var h = 0; h < q.length; h++) {
+      var c = q[h], x = c % W0, y = (c - x) / W0;
+      for (var k = 0; k < 4; k++) {
+        var nx = x + EP_DIRS[k][0], ny = y + EP_DIRS[k][1], n = ny * W0 + nx;
+        if (epSolid(w, nx, ny) || seen[n]) continue;
+        seen[n] = 1; q.push(n);
+      }
+    }
+    return seen;
+  }
+  function walkMask(w) {
+    var W0 = w.w, H0 = w.h, mask = new Uint8Array(W0 * H0);
+    function put(x, y) {
+      x = Math.floor(x); y = Math.floor(y);
+      if (x >= 0 && y >= 0 && x < W0 && y < H0) mask[y * W0 + x] = 1;
+    }
+    function line(a, b) {
+      var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4));
+      for (var i = 0; i <= n; i++) put(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n);
+    }
+    for (var i = 0; i < W0 * H0; i++) {
+      if ((w.road && w.road[i] === 0) || (w._branchWalk && w._branchWalk[i]) || w.tiles[i] === 6) mask[i] = 1;
+    }
+    var sp = w.roadSpine;
+    if (sp && sp.length) {
+      put(sp[0].x, sp[0].y);
+      for (var j = 1; j < sp.length; j++) line(sp[j - 1], sp[j]);
+      if (w.spawn) line(w.spawn, sp[0]);
+      var terminal = (w.props || []).find(function (p) { return p && p.kind === "exit" && !p.town && !p.sideEntrance; });
+      if (terminal) line(sp[sp.length - 1], terminal);
+      else if (w.exit) line(sp[sp.length - 1], w.exit);
+    } else if (w.spawn) {
+      // Fixed arenas: protect the route from the back entrance through the start to the forward arch.
+      var forward = (w.props || []).find(function (p) { return p && p.kind === "exit" && !p.town; });
+      var end = forward || w.exit;
+      if (end) line(w.spawn, end);
+      if (w.kind === "boss") line({ x: w.w / 2, y: w.h - 3 }, w.spawn);
+    }
+    (w.ravines || []).forEach(function (rv) {
+      for (var y = Math.max(0, Math.floor(rv.y - (rv.halfL || 9.2))); y < Math.min(H0, Math.ceil(rv.y + (rv.halfL || 9.2))); y++)
+        for (var x = Math.max(0, Math.floor(rv.x - (rv.halfW || 2.1))); x < Math.min(W0, Math.ceil(rv.x + (rv.halfW || 2.1))); x++)
+          put(x, y);
+    });
+    return mask;
+  }
+  function epCaveBoxes(w) {
+    var ed = w._elevData, out = [];
+    if (ed) {
+      (ed.caves || []).forEach(function (c) { out.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 + 2 }); });
+      (ed.plateaus || []).forEach(function (c) { out.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.ry1 != null ? c.ry1 + 1 : c.y1 }); });
+    }
+    return out;
+  }
+  function epApproach(w, seen, r, caves) {
+    // Two clear tiles leading straight out of the doorway.
+    var sides = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+    for (var k = 0; k < sides.length; k++) {
+      var dx = sides[k][0], dy = sides[k][1];
+      for (var lane = 0; lane < 2; lane++) {
+        var x = dx > 0 ? r.x1 : dx < 0 ? r.x0 - 1 : r.x0 + lane;
+        var y = dy > 0 ? r.y1 : dy < 0 ? r.y0 - 1 : r.y0 + lane;
+        var x2 = x + dx, y2 = y + dy;
+        if (epSolid(w, x, y) || epSolid(w, x2, y2)) continue;
+        if (!seen[y * w.w + x] || !seen[y2 * w.w + x2]) continue;
+        var apr = { x0: Math.min(x, x2), y0: Math.min(y, y2), x1: Math.max(x, x2) + 1, y1: Math.max(y, y2) + 1 };
+        if (caves.some(function (c) { return epOverlap(apr, c); })) continue;
+        return { x: x + .5, y: y + .5 };
+      }
+    }
+    return null;
+  }
+  function epClear(w, r) {
+    for (var y = r.y0; y < r.y1; y++) for (var x = r.x0; x < r.x1; x++) {
+      if (epSolid(w, x, y)) w.tiles[y * w.w + x] = 0;
+      if (w.kind === "wild") {
+        for (var k = 0; k < 4; k++) {
+          var nx = x + EP_DIRS[k][0], ny = y + EP_DIRS[k][1];
+          if (nx > 0 && ny > 0 && nx < w.w - 1 && ny < w.h - 1 && w.tiles[ny * w.w + nx] === 1)
+            w.tiles[ny * w.w + nx] = 3;
+        }
+      }
+    }
+  }
+  function placeSideEntrances(w) {
+    if (!w || !w.props || !w.tiles || !w.spawn) return;
+    var z = zone(w.id);
+    if (!z || w.kind === "town" || z.kind === "town" || w.kind === "rift" || w.riftRun || w.id === groundsId()) return;
+    var doors = w.props.filter(isSideEntrance);
+    if (!doors.length) return;
+    if (root.ABElevation && root.ABElevation.ensure) root.ABElevation.ensure(w);
+    var mask = walkMask(w), seen = epReach(w), caves = epCaveBoxes(w);
+
+    doors.forEach(function (p) {
+      if (p.sideEntrance) {
+        var oldR = entranceRect(p);
+        if (!epHits(w, mask, oldR) && !caves.some(function (c) { return epOverlap(oldR, c); }) && epApproach(w, seen, oldR, caves)) {
+          var safe = true;
+          for (var yy = oldR.y0; yy < oldR.y1; yy++) for (var xx = oldR.x0; xx < oldR.x1; xx++) {
+            var tv = w.tiles[yy * w.w + xx];
+            if (tv === 4 || tv === 5 || tv === 7 || (!epSolid(w, xx, yy) && !seen[yy * w.w + xx])) safe = false;
+          }
+          if (safe) { epClear(w, oldR); seen = epReach(w); return; }
+        }
+      }
+      var origin = p.sideFrom ? { x: p.sideFrom[0], y: p.sideFrom[1] } : { x: p.x, y: p.y };
+      var heart = p.uid === "secret-door" ? w.props.find(function (q) { return q && q.uid === "secret-heart"; }) : null;
+      var best = null;
+      // Search nearby first; expand only if the nearby terrain has no valid side area.
+      var ranges = [10, Math.max(w.w, w.h)];
+      for (var pass = 0; pass < ranges.length && !best; pass++) {
+        var range = ranges[pass];
+        var minX = Math.max(1, Math.floor(origin.x) - range), maxX = Math.min(w.w - 1, Math.ceil(origin.x) + range);
+        var minY = Math.max(1, Math.floor(origin.y) - range), maxY = Math.min(w.h - 1, Math.ceil(origin.y) + range);
+        for (var y = minY + 1; y < maxY; y++) {
+          for (var x = minX + 1; x < maxX; x++) {
+            var dist = Math.hypot(x - origin.x, y - origin.y);
+            if (best && dist >= best.score) continue;
+            var r = { x0: x - 1, y0: y - 1, x1: x + 1, y1: y + 1 };
+            if (epHits(w, mask, r)) continue;
+            if (caves.some(function (c) { return epOverlap(r, c, .5); })) continue;
+            var cleared = 0, bad = false;
+            for (var fy = r.y0; fy < r.y1 && !bad; fy++) for (var fx = r.x0; fx < r.x1; fx++) {
+              var idx = fy * w.w + fx, t = w.tiles[idx];
+              if (t === 4 || t === 5 || t === 7) { bad = true; break; }
+              if (epSolid(w, fx, fy)) cleared++;
+              else if (!seen[idx]) { bad = true; break; }
+            }
+            if (bad) continue;
+            if (!epApproach(w, seen, r, caves)) continue;
+            for (var pi = 0; pi < w.props.length; pi++) {
+              var op = w.props[pi];
+              if (!op || op === p || op.x == null || op.y == null) continue;
+              if (op.sideEntrance) {
+                if (epOverlap(r, entranceRect(op), 1)) { bad = true; break; }
+              } else if (op.x > r.x0 - .65 && op.x < r.x1 + .65 && op.y > r.y0 - .65 && op.y < r.y1 + .65) {
+                bad = true; break;
+              }
+            }
+            if (bad) continue;
+            // Keep the back door from sitting on the hero's starting tile.
+            if (w.spawn.x >= r.x0 && w.spawn.x <= r.x1 && w.spawn.y >= r.y0 && w.spawn.y <= r.y1) continue;
+            var edge = epSolid(w, x - 1, r.y0 - 1) || epSolid(w, x, r.y0 - 1) ||
+                       epSolid(w, r.x0 - 1, y - 1) || epSolid(w, r.x1, y - 1);
+            var score = dist + cleared * .45 + (edge ? 0 : 1.2);
+            if (heart) score += Math.hypot(x - heart.x, y - heart.y) * .35;
+            if (!best || score < best.score) best = { x: x, y: y, r: r, score: score };
+          }
+        }
+      }
+      if (!best) return;
+      epClear(w, best.r);
+      p.sideFrom = [origin.x, origin.y];
+      p.sideEntrance = true;
+      p.x = best.x; p.y = best.y;
+      seen = epReach(w);
+    });
+  }
+
   function decorate(w) {
+    decorateWorld(w);
+    placeSideEntrances(w);
+  }
+  function decorateWorld(w) {
     if (!w || !w.props) return;
     try { gateRiftStone(w); } catch (e) {}
     try { relayoutGrounds(w); } catch (e) {}
@@ -156,6 +349,8 @@
         var nx = nextOf(z.id), f = walk(w, w.w / 2, 3.4);
         w.props.push({ uid: "zfwd", kind: "exit", bossGate: true, to: nx, name: zname(nx), x: f.x, y: f.y });
       }
+      var fwd = w.props.find(function (p) { return p.uid === "zfwd"; }), nd = nextDifficulty(w);
+      if (fwd && nd) fwd.name = nd.name + " · " + zname("hearthveil");
     }
   }
   function arrive(w, side) {
@@ -617,12 +812,25 @@
     A.go(id);
     return true;
   }
+  /* v95h (Scott t2482u): Mael's forward exit leads into the next difficulty's Act 1. White Ash keeps its old exit. */
+  function nextDifficulty(w) {
+    var st = S(), p = st && st.player;
+    if (!w || !p || w.kind === "rift" || w.riftRun || w.id !== "first_kiln" || !root.ABDiffCamp) return null;
+    var ds = root.ABDiffCamp.DIFFS, cur = root.ABDiffCamp.curOf(p), next = ds[ds.indexOf(cur) + 1];
+    if (!next) return null;
+    var def = ((A && A.difficulties) || []).find(function (d) { return d.id === next; });
+    return { id: next, name: def ? def.name : (next === "kindled" ? "Kindled" : "White Ash") };
+  }
   function doorTarget(e) {
     var st = S(), w = st.world; if (!w) return null;
     if (w.kind === "rift" && e.kind === "exit") return { to: riftReturn(actTown(w.act || 4)), side: "back", rift: true };
     if (e.kind === "entry") return { to: e.to || prevOf(w.id), side: "back" };
     if (e.kind === "gate") return { to: e.to || nextOf(w.id), side: "fwd" };
-    if (e.kind === "exit" && e.bossGate) return { to: e.to || nextOf(w.id), side: "fwd", boss: true };
+    if (e.kind === "exit" && e.bossGate) {
+      var nd = nextDifficulty(w);
+      if (nd) return { to: "hearthveil", side: "fwd", boss: true, difficulty: nd.id, diffName: nd.name };
+      return { to: e.to || nextOf(w.id), side: "fwd", boss: true };
+    }
     if (e.kind === "exit" && !e.town) return { to: nextOf(w.id), side: "fwd" };
     return null;
   }
@@ -636,10 +844,23 @@
       var b = aliveBoss(S().world);
       if (b) { A.toast(T("sealedToast", { boss: b.name }), "bad"); return true; }
     }
+    if (d.difficulty) {
+      var pl = S().player, pr = pl && pl.progress;
+      if (!pr || !pr.bosses || !pr.bosses.mael) { A.toast(T("sealedToast", { boss: "Mael" }), "bad"); return true; }
+    }
     if (!d.to) return false;
     // v84u: an unpicked item within reach holds the door once (data/pickup.json door)
     if (!(d.rift && window.ABRiftExit && ABRiftExit.replacesDoorGuard && ABRiftExit.replacesDoorGuard()) && window.ABPickup && ABPickup.guardDoor()) return true;
     A.closePanel();
+    if (d.difficulty && A.nextDifficulty) {
+      var hero = S().player;
+      root.ABDiffCamp.refreshUnlocks(hero);
+      hero.diffUnlocks[d.difficulty] = true;
+      pendingArrive = null;
+      hero.walkTo = null; hero.targetId = null;
+      if (S().ui) { S().ui.panel = null; S().ui.talk = null; }
+      return A.nextDifficulty(d.difficulty);
+    }
     return go(d.to, d.side === "back" ? "back" : "fwd");
   }
   function label(e) {
@@ -649,7 +870,7 @@
     if (e.kind === "tportal") { var pl = S().player; return e.side === "town" ? T("tpEnterTown", { zone: zname((pl.tp && pl.tp.zone) || e.zone) }) : T("tpEnterField", { town: zname(e.town) }); }
     var d = doorTarget(e); if (!d || !d.to) return "";
     try { if (doorLocked(S().world)) return ""; } catch (eL) {}
-    if (d.boss) { var b = aliveBoss(S().world); if (b) return T("sealed", { boss: b.name }); return T("roadTo", { zone: zname(d.to) }); }
+    if (d.boss) { var b = aliveBoss(S().world); if (b) return T("sealed", { boss: b.name }); if (d.difficulty) return T("nextDifficulty", { difficulty: d.diffName, zone: zname(d.to) }); return T("roadTo", { zone: zname(d.to) }); }
     if (d.rift) return T("riftOut", { zone: zname(d.to) });
     return T(d.side === "back" ? "backTo" : "goTo", { zone: zname(d.to) });
   }
@@ -735,6 +956,7 @@
     grantGrounds: grantGrounds, kitOn: kitOn, riftStoneAllowed: riftStoneAllowed, syncZoneList: syncZoneList, groundsId: groundsId,
     rememberOrigin: rememberOrigin, riftReturn: riftReturn, riftReturnName: function (fb) { return zname(riftReturn(fb)); },
     drawGroundsGrid: drawGroundsGrid, gridStats: gridStats,
+    walkMask: walkMask, entranceRect: entranceRect, isSideEntrance: isSideEntrance, placeSideEntrances: placeSideEntrances,
     _go: go
   };
 })(typeof window !== "undefined" ? window : self);

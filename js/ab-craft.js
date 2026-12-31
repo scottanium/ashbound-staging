@@ -396,7 +396,48 @@
 
   // v87f: a Forge rank-up stores per-stat floor multipliers (item.lineFloor, js/ab-forge.js) so each fixed line reaches the
   // new rank's floor at the item's level. Old items have none and are unchanged. Never lowers a number.
+  // v95i: forged uniques and set pieces gain +8% fixed stats for each rank above their drop rank.
+  const RANK447 = ["common", "magic", "rare", "elite", "epic", "legendary", "fabled", "mythical"];
+  function rankSteps447(item) {
+    if (!item || (!isUnique(item) && !isSet(item))) return 0;
+    const cur = RANK447.indexOf(displayId(item));
+    if (cur < 0) return 0;
+    let steps = 0;
+    if (item.forgeRank) {
+      const from = RANK447.indexOf(item.forgeRank.from);
+      if (from >= 0) steps = Math.max(0, cur - from);
+      else steps = Math.max(0, +item.forgeRank.n || (item.forgeRank.drop ? 1 : 0));
+    }
+    // Ashen twins match an original forged all the way from Rare to the same rank.
+    if (isAshen(item)) steps = Math.max(steps, cur - RANK447.indexOf("rare"), 0);
+    return steps;
+  }
+  function rankBoost447(x, steps) {
+    const pct = (((root.ASHBOUND_DATA || {}).power || {}).crafting || {}).rankUpFamily || {};
+    const per = pct.fixedStepPct == null ? 8 : +pct.fixedStepPct;
+    if (typeof x !== "number" || !(x > 0) || !(steps > 0) || !(per > 0)) return x;
+    const y = x * (1 + per * steps / 100);
+    // Keep small increases visible, including low-level items.
+    let out = Number.isInteger(x) && x >= 20 ? Math.round(y) : Math.round(y * 10) / 10;
+    if (out <= x) out = Math.round((x + .1 * steps) * 10) / 10;
+    return out;
+  }
+  function rankFixed447(item, mods) {
+    const steps = rankSteps447(item);
+    if (!mods || !steps) return mods;
+    const out = {};
+    for (const k of Object.keys(mods)) {
+      const v = mods[k];
+      if (k === "skills" || k === "treeSkills" || k === "allSkills") out[k] = v;
+      else if (Array.isArray(v)) out[k] = v.map(x => rankBoost447(x, steps));
+      else out[k] = rankBoost447(v, steps);
+    }
+    return out;
+  }
   function applyLineFloor(item, mods) {
+    return rankFixed447(item, applyLineFloorBase(item, mods));
+  }
+  function applyLineFloorBase(item, mods) {
     const f = (item && item.lineFloor) || {};
     const def = item && item.uniqueId ? uniqueDef(item.uniqueId) : null;
     const lt = def && def.lineTrim;
@@ -454,6 +495,14 @@
     if (isUnique(item) && root.ABForge && ABForge.liftLines) ABForge.liftLines(item);
     if (isSet(item) && root.ABForge && ABForge.setLift) ABForge.setLift(item); // v88a: set pieces get the line lift at setLift.mul on load (never lowers) // v87h: weak-line lift for saved uniques (never lowers; data/power.json crafting.uniqueDrops.lineLift)
     if (isUnique(item)) scaleUnique(item);
+    if (isSet(item) && !isUnique(item) && item.forgeRank && root.ABForge && ABForge.famBaseMods) {
+      const base = ABForge.famBaseMods(item);
+      if (base) {
+        item.fixedMods = applyLineFloor(item, base);
+        if (root.ABForge.restoreDamageSwaps) ABForge.restoreDamageSwaps(item, "fixed");
+        if (isConsumePiece(item)) scaleUnique(item);
+      }
+    }
     if (item.damageSwaps && root.ABForge && ABForge.restoreDamageSwaps) ABForge.restoreDamageSwaps(item);
     const cap = affixCount(item.tier || displayId(item));
     const n = (item.affixes && item.affixes.length) || 0;
@@ -922,7 +971,7 @@
         const scaled = scaleSetBonus(row, bestOn ? setAverageRank(sub) : avg, awakened && on, sub);
         let text = (row.count || 0) + " pieces: " + (scaled.text || "");
         /* v88k: a set row's effect shows in the text, at live numbers once the row is active (Epic-base numbers before) */
-        if (row.effect && root.ABEffects && ABEffects.typeDef) { const td = ABEffects.typeDef(row.effect.type); if (td) { let nums = row.effect; try { const ps = on && ABEffects.setEffectItems ? ABEffects.setEffectItems(player || { equipment: equipment }).find(function (x) { return x.uid === "setfx-" + sid + "-" + row.count; }) : null; const rs = ps && ABEffects.resolved(ps); if (rs) nums = rs.nums; } catch (e) {} text += (scaled.text ? ", " : "") + (td.name || td.id) + ": " + ABEffects.formatText(td, nums); } }
+        if (row.effect && root.ABEffects && ABEffects.typeDef) { const td = ABEffects.typeDef(row.effect.type); if (td) { let nums = row.effect; try { const ps = on && ABEffects.setEffectItems ? ABEffects.setEffectItems(player || { equipment: equipment }).find(function (x) { return x.uid === "setfx-" + sid + "-" + row.count; }) : null; const rs = ps && ABEffects.resolved(ps) || (!on && ABEffects.previewSetEffect ? ABEffects.previewSetEffect(player, sid, row.count, worn) : null); if (rs) nums = rs.nums; } catch (e) {} text += (scaled.text ? ", " : "") + (td.name || td.id) + ": " + ABEffects.formatText(td, nums); } }
         detail.push({
           setId: sid,
           name: def.name,
@@ -1280,7 +1329,7 @@
     rarityDef, affixCount, isUnique, isSet, isCurrency,
     baseRarityFor, displayId, rankLabel, floorLabel, kindLabel,
     cssClass, family, familyDef, families, color, nameColor, legacyColorMap, rarityCss, outline, pip, goldMul, stampTier, isAshen, isStagingStore, mythicRefusal, tierCap, canSetTier, setTier, enforceTierCap, migrateItem, migrateSave,
-    migrateShared, migrateAllItems, ranks, strings, scaleUnique: scaleUniqueWithConsume, applyLineFloor, uniqueBaseMods, setItemDef, uniqueStatMul,
+    migrateShared, migrateAllItems, ranks, strings, scaleUnique: scaleUniqueWithConsume, applyLineFloor, rankBoost447, rankSteps447, uniqueBaseMods, setItemDef, uniqueStatMul,
     milestoneMul, consumeCfg, milestones, setDef, setTable, majorSlots, isMajorSlot,
     matDef, isBoundMat, makeMat, canConsume, uniqueKey, isConsumePiece, consumePieceId,
     remnantList, remnantOf, remnantActive, remnantMods, buildRemnant,

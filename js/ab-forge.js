@@ -571,19 +571,147 @@
     }
     return added;
   }
+  /* v95i: the preview runs the same rank change on a copy, so its numbers are the ones the item will get. */
+  function num447(v) {
+    if (Array.isArray(v)) return v.map(num447).join("\u2013");
+    return typeof v === "number" ? String(Math.round(v * 100) / 100) : String(v);
+  }
+  function diff447(a, b) {
+    a = String(a || ""); b = String(b || "");
+    if (a === b) return a;
+    var re = /\d+(?:,\d{3})*(?:\.\d+)?/g;
+    var ap = a.split(re), bp = b.split(re), an = a.match(re) || [], bn = b.match(re) || [];
+    if (ap.length !== bp.length || an.length !== bn.length || ap.some(function (x, i) { return x !== bp[i]; })) return a + " \u2192 " + b;
+    var out = "";
+    for (var i = 0; i < ap.length; i++) {
+      out += ap[i];
+      if (i < an.length) out += an[i] === bn[i] ? an[i] : an[i] + " \u2192 " + bn[i];
+    }
+    return out;
+  }
+  function fixedShown447(it) {
+    try {
+      var aw = root.ABAwaken && ABAwaken.cardFold ? ABAwaken.cardFold(it) : null;
+      if (aw && aw.fixed) return aw.fixed.pre ? aw.fixed.mods : (root.ABPower ? ABPower.scaleMods(it, aw.fixed.mods) : aw.fixed.mods);
+    } catch (e) {}
+    return root.ABPower ? ABPower.scaleMods(it, it.fixedMods || {}) : (it.fixedMods || {});
+  }
+  function fxText447(r, it) {
+    if (!r) return "";
+    var text = "";
+    if (r.distinct && root.ABDistinct && ABDistinct.fillText) {
+      var d = r.capstone ? ABDistinct.capDef(it.uniqueId) : ABDistinct.effDef(it.uniqueId);
+      text = ABDistinct.fillText((d && r.type.text) || r.type.text || "", r.nums, S(), it);
+    } else text = ABEffects.formatText(r.type, ABEffects.shownNums ? ABEffects.shownNums(r.nums, it) : r.nums);
+    text = String(text || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "");
+    if (root.document) { var el = root.document.createElement("textarea"); el.innerHTML = text; text = el.value; }
+    return text;
+  }
+  function addFx447(out, label, a, b, it, next) {
+    if (!a && !b) return;
+    var r = b || a, name = (r.spec && r.spec.name) || (r.type && r.type.name) || label;
+    var before = fxText447(a, it), after = fxText447(b, next);
+    if (!a) { out.push(label + " unlocked \u2014 " + name + ": " + after); return; }
+    if (!b) return;
+    if (before !== after) {
+      var bs = before.split(/(?<=[.!?])\s+/), as = after.split(/(?<=[.!?])\s+/);
+      var diff = diff447(before, after);
+      if (bs.length === as.length && bs.length > 1) {
+        diff = bs.map(function (x, i) { return x === as[i] ? "" : diff447(x, as[i]); }).filter(Boolean).join(" ");
+      }
+      out.push(name + ": " + diff);
+      return;
+    }
+    // Show a changed underlying value if a derived, rounded display value stayed the same.
+    var changes = [];
+    for (var k in a.nums || {}) {
+      if (k.charAt(0) === "_") continue;
+      var x = a.nums[k], y = (b.nums || {})[k];
+      if (typeof x === "number" && typeof y === "number" && x !== y) changes.push(k + " " + num447(x) + " \u2192 " + num447(y));
+    }
+    if (changes.length) out.push(name + ": " + changes.join(", "));
+  }
+  function affixShown447(it, a) {
+    var m = (root.ABFeel && ABFeel.affixMods ? ABFeel.affixMods(a, it.slot) : null) || a.mods || {};
+    return root.ABPower ? ABPower.scaleMods(it, m) : m;
+  }
+  function modsDiff447(out, it, next, a, b, seen) {
+    a = a || {}; b = b || {};
+    var keys = Object.keys(a);
+    Object.keys(b).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    keys.forEach(function (k) {
+      var x = a[k], y = b[k];
+      if (x == null || y == null || JSON.stringify(x) === JSON.stringify(y)) return;
+      var mx = {}, my = {}; mx[k] = x; my[k] = y;
+      var lx = modLines(mx).join(", "), ly = modLines(my).join(", ");
+      var line = diff447(lx, ly);
+      if (line.indexOf("\u2192") < 0) line = lx + " \u2192 " + ly;
+      out.push(line);
+    });
+  }
   function famPreview(it) {
     var n = famNext(it); if (!n) return { to: null, lines: [], gain: false };
-    var cur = famRank(it), sim = Object.assign({}, it, { tier: n, forgeRank: it.forgeRank || { from: cur } }), L = [];
+    var cur = famRank(it), sim = Object.assign({}, it, { tier: n, forgeRank: it.forgeRank || { from: cur } }), L = [], changes = [];
     var l0 = fixedLineCount(it) + affixSlots(it), l1 = Math.max(l0, famLineGoal(it, n));
-    L.push(tfmt(l1 > l0 ? FS("lines", "Stat lines {from} \u2192 {to}") : FS("linesSame", "Stat lines {n}"), { from: l0, to: l1, n: l0 }));
     var p0 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(it) : 1, p1 = root.ABPower && ABPower.itemMul ? ABPower.itemMul(sim) : 1;
-    L.push(tfmt(FS("power", "Item power \u00d7{from} \u2192 \u00d7{to}"), { from: fmtMul(p0), to: fmtMul(p1) }));
-    if ((FAM().lineFloor || {})[n]) L.push(tfmt(FS("floor", "Weak stat lines lifted to {pct}% of a top {rank} line"), { pct: Math.round(100 * FAM().lineFloor[n]), rank: rankName(n) }));
+    var next = null;
+    try {
+      next = JSON.parse(JSON.stringify(it));
+      var seed = 447;
+      var prng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      var pl = S() && S().player;
+      var ap = famApplyRank(next, n, pl || null, prng);
+      if (!ap.ok) next = null;
+    } catch (e) { next = null; }
+    if (next) {
+      l1 = fixedLineCount(next) + affixSlots(next);
+      try {
+        if (root.ABEffects) {
+          var e0 = ABEffects.resolved(it), e1 = ABEffects.resolved(next);
+          if (!(e0 && e0.runewordSig)) addFx447(changes, "Effect", e0, e1, it, next);
+          addFx447(changes, "Capstone", ABEffects.resolvedCapstone(it), ABEffects.resolvedCapstone(next), it, next);
+          if (isSet(it) && ABEffects.previewSetEffect) {
+            var defs = D().setDefs && D().setDefs.sets, sd = defs && defs[it.setId], player = S() && S().player;
+            (sd && sd.bonuses || []).forEach(function (row) {
+              if (!row.effect) return;
+              var worn = [];
+              if (player && player.equipment) Object.keys(player.equipment).forEach(function (k) { var x = player.equipment[k]; if (x && x.setId === it.setId) worn.push(x); });
+              var match = worn.findIndex(function (x) { return x === it || (x.uid != null && x.uid === it.uid); });
+              if (match < 0) worn.push(it); else worn[match] = it;
+              var count = row.count || 1;
+              while (worn.length < count) worn.push(it);
+              var afterWorn = worn.map(function (x) { return x === it ? next : x; });
+              var a = ABEffects.previewSetEffect(player, it.setId, count, worn);
+              var b = ABEffects.previewSetEffect(player, it.setId, count, afterWorn);
+              if (a && b) {
+                var ta = fxText447(a, it), tb = fxText447(b, next);
+                if (ta !== tb) changes.push((a.type.name || "Set bonus") + ": " + diff447(ta, tb));
+              }
+            });
+          }
+        }
+        modsDiff447(changes, it, next, fixedShown447(it), fixedShown447(next));
+        (it.affixes || []).forEach(function (a, i) {
+          var b = (next.affixes || [])[i];
+          if (a && b) modsDiff447(changes, it, next, affixShown447(it, a), affixShown447(next, b));
+        });
+      } catch (err) {
+        if (root.console && root.console.warn) root.console.warn("Rank Up preview", err);
+      }
+    }
+    L = changes.slice();
+    if (l1 > l0) L.push(tfmt(FS("lines", "Stat lines {from} \u2192 {to}"), { from: l0, to: l1 }));
     var s0 = reachStage(Object.assign({}, it, { rarity: cur })), s1 = reachStage(Object.assign({}, it, { rarity: n }));
     if (s1 > s0) L.push(tfmt(FS("awaken", "Awaken cap {from} \u2192 {to}"), { from: s0, to: s1 }));
-    if (isUniq(it) && n === "mythical" && root.ABEffects && ABEffects.lockedCapstone) { var lc = ABEffects.lockedCapstone(it); if (lc) L.push(tfmt(FS("capstone", "Wakes the capstone: {name}"), { name: (lc.spec && lc.spec.name) || lc.type.name || "" })); }
-    if (isSet(it)) L.push(FS("setBonus", "Set bonuses grow with the set's average rank"));
-    var ch = (FAM().chance || {})[n]; return { to: n, lines: L, gain: true, chance: ch == null ? 1 : ch, l0: l0, l1: l1, p0: p0, p1: p1 };
+    if (isSet(it) && !(next && D().setDefs && D().setDefs.sets && D().setDefs.sets[it.setId] && (D().setDefs.sets[it.setId].bonuses || []).some(function (r) { return r.effect; }))) L.push(FS("setBonus", "Set bonuses grow with the set's average rank"));
+    var ch = (FAM().chance || {})[n]; return { to: n, lines: L, changes: changes, gain: true, chance: ch == null ? 1 : ch, l0: l0, l1: l1, p0: p0, p1: p1 };
+  }
+  function rankTipHtml447(it) {
+    if (!on() || !it || it.identified === false || !(isUniq(it) || isSet(it)) || FAM().enabled === false) return "";
+    var n = famNext(it); if (!n) return "";
+    var pv = famPreview(it), lines = pv.changes || [];
+    if (!lines.length) return "";
+    return '<div class="small muted" data-rank-next="1"><b>At ' + esc(rankName(n)) + ':</b>' + lines.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join("") + '</div>';
   }
   function canFamRankUp(p, it) {
     if (FAM().enabled === false) return { ok: false, reason: FS("off", "Uniques and set pieces keep their rank.") };
@@ -2193,7 +2321,7 @@
   function famCardHtml(p, it) {
     var cu = canFamRankUp(p, it), n = famNext(it), pv = cu.preview || (n ? famPreview(it) : null);
     var head = n ? "\u2192 " + esc(rankName(n)) + (pv && pv.chance != null ? " \u00b7 " + Math.round(100 * pv.chance) + "%" : "") : "";
-    var body = (cu.ok || cu.reason === "Missing materials.") ? (pv && pv.lines.length ? pv.lines.map(esc).join(" \u00b7 ") + "<br>" : "") + costHtml(p, famCost(it)) : esc(cu.reason || "");
+    var body = (cu.ok || cu.reason === "Missing materials.") ? (pv && pv.lines.length ? pv.lines.map(esc).join("<br>") + "<br>" : "") + costHtml(p, famCost(it)) : esc(cu.reason || "");
     return '<div class="facts"><div class="card" data-forge-famrank="1"><div class="t"><b>' + esc(FS("title", "Rank Up")) + '</b> <span class="mut">' + head + '</span><div class="mut">' + body +
       (n ? '<div class="mut" style="opacity:.8">' + esc(FS("note", "Keeps its name and stats; certain, no Temper.")) + "</div>" : "") + (n && !isClassWeaponIt(it) && ((pv && pv.l1 > pv.l0) || isSet(it)) ? poolButton("rankup") : "") + "</div></div>" + btn("rankup", esc(FS("button", "Rank Up")), cu) + "</div></div>";
   }
@@ -2428,7 +2556,7 @@
   root.ABForge = { honeBudgetBonus: honeBudgetBonus, honeScale: honeScale, rescaleHoneSteps: rescaleHoneSteps, honeStepFactor: honeStepFactor, honeKind: honeKind,  swapLines: swapLines, restoreDamageSwaps: restoreDamageSwaps, consumeDamageSwaps: consumeDamageSwaps, swapHone: swHoneAffix, affixPoolPreview: affixPoolPreview, poolButton: poolButton, poolViewHtml: poolViewHtml, poolAct: poolAct, poolClose: poolClose, reforgePool: reforgePool, imbuePick: imbuePick, on: on, craftLevel: craftLevel, addXp: addXp, levelFor: levelFor, isNormal: isNormal, isGear: isGear, isCharm: isCharm,
     honeTarget: honeTarget, canHone: canHone, hone: hone, honeChance: honeChance, honeStep: honeStep, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, maxSockets: maxSockets, isJewel: isJewel, affixForgeable: affixForgeable, famCap: famCap, famScore: famScore, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
-    famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, naturalFill: naturalFill, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
+    rankTipHtml: rankTipHtml447, famBaseMods: famBaseMods, famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, naturalFill: naturalFill, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
     rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, isElemLocked: isElemLocked, flatElemInfo: flatElemInfo, canSwapElement: canSwapElement, swapElement: swapElement, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, salvageBelow: salvageBelow, salvageCharms: salvageCharms, previewBelow: previewBelow, previewCharms: previewCharms, ranksBelow: ranksBelow, getBelow: getBelow, setBelow: setBelow, protectWhy: protectWhy, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     canRerollCharm: canRerollCharm, rerollCharm: rerollCharm, charmRerollCost: charmRerollCost, charmLines: charmLines,
     canReforgeCharmLine: canReforgeCharmLine, reforgeCharmLine: reforgeCharmLine, charmLineCost: charmLineCost, charmFreeAvailable: charmFreeAvailable, charmFreeOn: charmFreeOn, setCharmFree: setCharmFree,

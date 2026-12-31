@@ -169,7 +169,7 @@
         var pr = d.props[p];
         if (!pr) continue;
         var pad = (pr.kind === "setpiece" || pr.kind === "exit" || pr.kind === "waypoint" || pr.kind === "npc") ? 3.8 : 2.2;
-        if (pointInRect(pr.x, pr.y, rect, pad)) return false;
+        if (pointInRect(pr.sideFrom ? pr.sideFrom[0] : pr.x, pr.sideFrom ? pr.sideFrom[1] : pr.y, rect, pad)) return false;
       }
     }
     // Keep clear of existing elevation/cave structures
@@ -355,7 +355,188 @@
     return true;
   }
 
+  function sideWalkHits(d, mask, r) {
+    if (!mask) return false;
+    for (var y = Math.floor(r.y0); y < Math.ceil(r.y1 - .001); y++)
+      for (var x = Math.floor(r.x0); x < Math.ceil(r.x1 - .001); x++)
+        if (x < 0 || y < 0 || x >= d.w || y >= d.h || mask[y * d.w + x]) return true;
+    return false;
+  }
+  function sideReach(d) {
+    var seen = new Uint8Array(d.w * d.h);
+    if (!d.spawn) return seen;
+    var sx = Math.floor(d.spawn.x), sy = Math.floor(d.spawn.y);
+    if (sx < 0 || sy < 0 || sx >= d.w || sy >= d.h) return seen;
+    var q = [sy * d.w + sx]; seen[q[0]] = 1;
+    for (var h = 0; h < q.length; h++) {
+      var c = q[h], x = c % d.w, y = (c - x) / d.w;
+      for (var k = 0; k < 4; k++) {
+        var nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
+        if (!tileWalkable(d, nx, ny)) continue;
+        var n = ny * d.w + nx;
+        if (!seen[n]) { seen[n] = 1; q.push(n); }
+      }
+    }
+    return seen;
+  }
+  // A two-tile-wide, two-tile-deep approach opens south from the existing painted arch.
+  function sideCaveApproach(d, c, seen, walls) {
+    var mx0 = Math.floor((c.x0 + c.x1) / 2) - 1, mx1 = mx0 + 2;
+    if (c.y1 + 2 >= d.h) return false;
+    for (var y = c.y1; y < c.y1 + 2; y++) for (var x = mx0; x < mx1; x++) {
+      var t = d.tiles[y * d.w + x];
+      if (t === 4 || t === 5 || t === 7) return false;
+      if (t === 1 && !walls) return false;
+    }
+    // Both first-row tiles must already connect to the zone, or connect through the second row.
+    var first = seen[c.y1 * d.w + mx0] && seen[c.y1 * d.w + mx1 - 1];
+    var second = seen[(c.y1 + 1) * d.w + mx0] && seen[(c.y1 + 1) * d.w + mx1 - 1];
+    if (first) return true;
+    return !!(second && (
+      seen[c.y1 * d.w + mx0] || seen[c.y1 * d.w + mx1 - 1] ||
+      d.tiles[c.y1 * d.w + mx0] === 2 || d.tiles[c.y1 * d.w + mx0] === 3 || (walls && d.tiles[c.y1 * d.w + mx0] === 1) ||
+      d.tiles[c.y1 * d.w + mx1 - 1] === 2 || d.tiles[c.y1 * d.w + mx1 - 1] === 3 || (walls && d.tiles[c.y1 * d.w + mx1 - 1] === 1)
+    ));
+  }
+  function sideCaveEdge(d, c) {
+    var n = 0;
+    for (var x = c.x0; x < c.x1; x++) if (blocksBypass(d.tiles[(c.y0 - 1) * d.w + x])) n++;
+    for (var y = c.y0; y < c.y1; y++) {
+      if (blocksBypass(d.tiles[y * d.w + c.x0 - 1])) n++;
+      if (blocksBypass(d.tiles[y * d.w + c.x1])) n++;
+    }
+    return n;
+  }
+
+  function findSideCave(d, pw, ph, existing, rng, pal, existingStructs, baseSpawnExit) {
+    var mask = root.ABZones.walkMask(d), seen = sideReach(d), cands = [];
+    var sx = d.spawn ? d.spawn.x : d.w * .25, sy = d.spawn ? d.spawn.y : d.h * .5;
+    for (var y = 4; y <= d.h - ph - 4; y++) {
+      for (var x = 4; x <= d.w - pw - 4; x++) {
+        var box = { x0: x, y0: y, x1: x + pw, y1: y + ph + 2 };
+        var c = { x0: x, y0: y, x1: x + pw, y1: y + ph, box: box, score: 0, walls: false };
+        if (sideWalkHits(d, mask, c)) continue;
+        var cx = x + pw / 2, cy = y + ph / 2;
+        var dist = Math.hypot(cx - sx, cy - sy);
+        c.score = Math.abs(dist - 20) - Math.min(10, sideCaveEdge(d, c) * .65);
+        var apronMask = { x0: Math.floor(cx) - 1, x1: Math.floor(cx) + 1, y0: c.y1, y1: c.y1 + 1 };
+        // The immediate doorway itself should also be off the through-route.
+        if (sideWalkHits(d, mask, apronMask)) continue;
+        if (sideCaveApproach(d, c, seen, false) && isRegionValid(d, box, existing)) {
+          cands.push(c);
+          continue;
+        }
+        // A cave can be tucked into inner terrain to create a side alcove, without opening lava or buildings.
+        if (!sideCaveApproach(d, c, seen, true)) continue;
+        var tilesCopy = [], walls = 0, bad = false;
+        for (var ty = box.y0; ty < box.y1; ty++) for (var tx = box.x0; tx < box.x1; tx++) {
+          var ti = ty * d.w + tx;
+          if (d.tiles[ti] === 1 && tx > 1 && ty > 1 && tx < d.w - 2 && ty < d.h - 2) {
+            tilesCopy.push(ti); d.tiles[ti] = 3; walls++;
+          }
+        }
+        if (walls) bad = !isRegionValid(d, box, existing);
+        else bad = true;
+        for (var j = 0; j < tilesCopy.length; j++) d.tiles[tilesCopy[j]] = 1;
+        if (bad || walls > pw * ph * .65) continue;
+        c.walls = true;
+        c.score += 5 + walls * .35;
+        cands.push(c);
+      }
+    }
+    var jitter = rng(); // preserve a deterministic variation without using the gameplay random stream
+    cands.forEach(function (c) {
+      c.score += (((c.x0 * 73856093) ^ (c.y0 * 19349663)) >>> 0) % 100 / 100 * 1.5 * jitter;
+    });
+    cands.sort(function (a, b) { return a.score - b.score; });
+    for (var i = 0; i < cands.length; i++) {
+      var pick = cands[i], struct = makeCave(pick, pal);
+      if (!detourOk(d, struct, existingStructs || [], baseSpawnExit)) continue;
+      return pick;
+    }
+    return null;
+  }
+
+  // Dense branching maps: carve a side alcove into the terrain rather than drop the cave
+  // or put it across a walkway.
+  function findSideCaveAlcove(d, pw, ph, pal, baseSpawnExit) {
+    var mask = root.ABZones.walkMask(d), seen = sideReach(d), cands = [];
+    var sx = d.spawn ? d.spawn.x : d.w * .25, sy = d.spawn ? d.spawn.y : d.h * .5;
+    for (var y = 3; y + ph + 2 < d.h - 2; y++) {
+      for (var x = 3; x + pw < d.w - 2; x++) {
+        var c = { x0: x, y0: y, x1: x + pw, y1: y + ph, score: 0, sideCarve: true };
+        if (sideWalkHits(d, mask, c)) continue;
+        if (d.spawn && pointInRect(d.spawn.x, d.spawn.y, c, 2.5)) continue;
+        if (d.exit && pointInRect(d.exit.x, d.exit.y, c, 2.5)) continue;
+        var mx = Math.floor(x + pw / 2) - 1;
+        var apron = { x0: mx, y0: c.y1, x1: mx + 2, y1: c.y1 + 2 };
+        var full = { x0: x, y0: y, x1: x + pw, y1: c.y1 + 2 };
+        var bad = false, carved = 0;
+        for (var ty = y; ty < c.y1 && !bad; ty++) for (var tx = x; tx < x + pw; tx++) {
+          var t = d.tiles[ty * d.w + tx];
+          if (t === 4 || t === 5 || t === 7) { bad = true; break; }
+          if (blocksBypass(t)) carved++;
+        }
+        if (bad) continue;
+        var connected = false;
+        for (var ay = apron.y0; ay < apron.y1 && !bad; ay++) for (var ax = apron.x0; ax < apron.x1; ax++) {
+          var at = d.tiles[ay * d.w + ax];
+          if (at === 4 || at === 5 || at === 7) { bad = true; break; }
+          if (seen[ay * d.w + ax]) { connected = true; continue; }
+          var dirs = [[1, 0], [-1, 0], [0, 1]];
+          for (var k = 0; k < dirs.length; k++) {
+            var nx = ax + dirs[k][0], ny = ay + dirs[k][1];
+            if (nx >= 0 && ny >= c.y1 && nx < d.w && ny < d.h && seen[ny * d.w + nx]) connected = true;
+          }
+        }
+        if (bad || !connected) continue;
+        for (var pi = 0; pi < (d.props || []).length && !bad; pi++) {
+          var pr = d.props[pi]; if (!pr) continue;
+          var px = pr.sideFrom ? pr.sideFrom[0] : pr.x, py = pr.sideFrom ? pr.sideFrom[1] : pr.y;
+          if (pointInRect(px, py, full, pr.kind === "setpiece" ? 3 : 1.2)) bad = true;
+        }
+        if (bad) continue;
+        if ((d.ravines || []).some(function (rv) {
+          return rectsOverlap(full, { x0: rv.x - (rv.halfW || 2.1), x1: rv.x + (rv.halfW || 2.1), y0: rv.y - (rv.halfL || 9.2), y1: rv.y + (rv.halfL || 9.2) }, 1);
+        })) continue;
+        var zs = (root.ASHBOUND_DATA || {}).zoneshape;
+        if (zs && zs.elevation && zs.elevation.freestandingPlateaus === true && d._sidePlateaus) {
+          if (d._sidePlateaus.some(function (pl) { return rectsOverlap(full, pl, 1); })) continue;
+        }
+        c.score = carved * .45 + Math.abs(Math.hypot(x + pw / 2 - sx, y + ph / 2 - sy) - 20) * .25;
+        cands.push(c);
+      }
+    }
+    cands.sort(function (a, b) { return a.score - b.score; });
+    for (var i = 0; i < cands.length && i < 60; i++) {
+      var pick = cands[i], changed = [];
+      var cx0 = Math.floor((pick.x0 + pick.x1) / 2) - 1;
+      for (var yy = pick.y0; yy < pick.y1 + 2; yy++) for (var xx = pick.x0; xx < pick.x1; xx++) {
+        if (yy >= pick.y1 && (xx < cx0 || xx >= cx0 + 2)) continue;
+        var idx = yy * d.w + xx;
+        if (d.tiles[idx] === 1 || d.tiles[idx] === 2 || d.tiles[idx] === 3) {
+          changed.push([idx, d.tiles[idx]]); d.tiles[idx] = 0;
+        }
+      }
+      var ok = detourOk(d, makeCave(pick, pal), [], baseSpawnExit);
+      for (var j = 0; j < changed.length; j++) d.tiles[changed[j][0]] = changed[j][1];
+      if (ok) return pick;
+    }
+    return null;
+  }
+
   function findPlacement(d, pw, ph, extraSouth, existing, rng, preferNearSpawn, kind, pal, existingStructs, baseSpawnExit) {
+    if (kind === "cave" && root.ABZones && root.ABZones.walkMask) {
+      var side = findSideCave(d, pw, ph, existing, rng, pal, existingStructs, baseSpawnExit);
+      var zs0 = (root.ASHBOUND_DATA || {}).zoneshape;
+      if (!side) {
+        if (zs0 && zs0.elevation && zs0.elevation.freestandingPlateaus === true) d._sidePlateaus = existing;
+        try { side = findSideCaveAlcove(d, pw, ph, pal, baseSpawnExit); }
+        finally { if (d._sidePlateaus) delete d._sidePlateaus; }
+      }
+      if (side) { side.sideCarve = true; return side; }
+      return null;
+    }
     var sx = d.spawn ? d.spawn.x : d.w * 0.25;
     var sy = d.spawn ? d.spawn.y : d.h * 0.5;
     var cands = [];
@@ -519,8 +700,25 @@
       placed.push(cv1.box);
       built.push(cv1);
       // Clear interior and entrance apron so player walks right in smoothly
+      if (c1.sideCarve) {
+        for (var sy1 = cv1.y0; sy1 < cv1.y1 + 2; sy1++) for (var sx1 = cv1.x0; sx1 < cv1.x1; sx1++) {
+          if (sy1 >= cv1.y1 && (sx1 < Math.floor(cv1.ex0 - .8) || sx1 > Math.floor(cv1.ex1 + .8 - .001))) continue;
+          if (d.tiles[sy1 * d.w + sx1] === 1) d.tiles[sy1 * d.w + sx1] = 0;
+        }
+      }
       clearTiles(d, cv1.x0, cv1.y0, cv1.x1, cv1.y1);
       clearTiles(d, cv1.ex0 - 0.8, cv1.y1, cv1.ex1 + 0.8, cv1.y1 + 2.0);
+      if (c1.sideCarve) {
+        // Keep the existing woodland rim around any newly opened side ground.
+        for (var ry1 = cv1.y0; ry1 < cv1.y1 + 2; ry1++) for (var rx1 = cv1.x0; rx1 < cv1.x1; rx1++) {
+          if (!tileWalkable(d, rx1, ry1)) continue;
+          for (var oy1 = -1; oy1 <= 1; oy1++) for (var ox1 = -1; ox1 <= 1; ox1++) {
+            var nx1 = rx1 + ox1, ny1 = ry1 + oy1;
+            if (nx1 > 0 && ny1 > 0 && nx1 < d.w - 1 && ny1 < d.h - 1 && d.tiles[ny1 * d.w + nx1] === 1)
+              d.tiles[ny1 * d.w + nx1] = 3;
+          }
+        }
+      }
     }
 
     // 3) Optional second smaller plateau on larger zones

@@ -1,4 +1,6 @@
-/* v86 boss drops (Scott t796u): the guaranteed unique/set is for the first kill only, per hero per boss.
+/* v95g: every campaign act boss gives one set item and one unique on the first kill only, per hero per boss per difficulty (actBosses in data/difficulty.json).
+   The original v86 rule below remains for other named bosses.
+   v86 boss drops (Scott t796u): the guaranteed unique/set is for the first kill only, per hero per boss.
    Numbers: data/difficulty.json "bosses". Kills are kept in player.progress.bossLoot = {bossDefId: kills} (saved with the
    player; old saves are filled from progress.bosses by migrateSave, nothing else changes).
    index.html ds() asks plan(monster) once per boss kill; Vo() asks repeatP() for the unique/set chance on repeat kills.
@@ -111,5 +113,56 @@
     if (perDiff() && !p.progress.bossLoot[baseDiff()]) p.progress.bossLoot[baseDiff()] = {};
     return e;
   }
-  root.ABBossLoot = { cfg: cfg, book: book, kills: kills, nest: nest, diffOf: diffOf, perDifficulty: perDiff, plan: plan, firstGrade: firstGrade, forceRoll: forceRoll, nearestUS: nearestUS, repeatP: repeatP, migrateSave: migrateSave, isUS: isUS, stats: stats };
+  /* r444 N-BossGuaranteedDrops; v95g Scott t2479u: first kill only. White Ash Mael separately keeps his Mythical unique on every kill. */
+  function actBoss(m, pl) {
+    var c = cfg();
+    if (!c || !m || m.rank !== "boss" || !pl || pl.rift) return false;
+    return (c.actBosses || ["veyra", "morra", "sallow", "mael"]).indexOf(pl.id) >= 0;
+  }
+  function isKind(it, kind) {
+    if (!it || !it.slot) return false;
+    var lp = root.ABLootPick;
+    if (lp && lp.gearDisabled && lp.gearDisabled(it)) return false;
+    if (kind === "unique") return !!it.uniqueId && !it.setId && !it.setItemId;
+    return !it.uniqueId && !!(it.setId || it.setItemId);
+  }
+  function guaranteedKind(kind, ml, roll, rng) {
+    var it = roll(ml, kind), c = cfg() || {};
+    if (isKind(it, kind)) { it.actBossGuaranteed = kind; stats.forced++; return it; }
+    var cap = c.nearestMaxDelta == null ? 80 : +c.nearestMaxDelta;
+    for (var d = 1; d <= cap; d++) {
+      var levels = [ml + d];
+      if (ml - d >= 1) levels.push(ml - d);
+      for (var j = 0; j < levels.length; j++) {
+        it = roll(levels[j], kind);
+        if (isKind(it, kind)) {
+          stats.fallback++; stats.forced++;
+          it.actBossGuaranteed = kind;
+          warn("ABBossLoot: guaranteed " + kind + " missing at mlvl " + ml + ", used nearest level " + levels[j]);
+          return it;
+        }
+      }
+    }
+    /* Last resort: only a level outside the configured search distance has one. */
+    var defs = D()[kind === "unique" ? "uniques" : "setItems"] || [];
+    var levels = defs.map(function (x) { return +x.qlvl || 1; }).filter(function (v, i, a) { return v > ml + cap && a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+    for (var k = 0; k < levels.length; k++) {
+      it = roll(levels[k], kind);
+      if (isKind(it, kind)) { stats.fallback++; stats.forced++; it.actBossGuaranteed = kind; return it; }
+    }
+    warn("ABBossLoot: no eligible " + kind + " for guaranteed act boss drop at mlvl " + ml);
+    return null;
+  }
+  function actRewards(existing, ml, roll, rng) {
+    var out = [];
+    var myth = (existing || []).filter(function (x) { return x && x.maelGuaranteed && x.uniqueId; })[0];
+    ["set", "unique"].forEach(function (kind) {
+      if (kind === "unique" && myth) { myth.actBossGuaranteed = "unique"; return; }
+      var it = guaranteedKind(kind, ml, roll, rng);
+      if (it) out.push(it);
+    });
+    return out;
+  }
+
+  root.ABBossLoot = { actBoss: actBoss, actRewards: actRewards, isKind: isKind, cfg: cfg, book: book, kills: kills, nest: nest, diffOf: diffOf, perDifficulty: perDiff, plan: plan, firstGrade: firstGrade, forceRoll: forceRoll, nearestUS: nearestUS, repeatP: repeatP, migrateSave: migrateSave, isUS: isUS, stats: stats };
 })(typeof window !== "undefined" ? window : self);

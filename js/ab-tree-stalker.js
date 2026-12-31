@@ -297,6 +297,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
     buffs: ["twilight_veil", "garden_of_thorns"],
     behaviors: { tree_seed_scatter: shortRow, tree_tripwire: tripwire, tree_bramble_bed: brambleBed, tree_garden: garden, tree_fang_volley: fangVolley, tree_veil: veil },
     afterCast(e, def, d2, t, rank) {
+      if (def.id === "antidote" && root.ABPoison && ABPoison.htCast) ABPoison.htCast(e, "antidote", rank);
       if (def.id === "spring_jaw") r414SpringJaw(e, d2 || def, rank || X.rankOf(e, "spring_jaw") || 1);
       if (def.id === "vanish" && !(window.ABTtpc && ABTtpc.noVanish && ABTtpc.noVanish(e))) { e.player.iframes = Math.max(e.player.iframes || 0, P("vanish").iframes || 1.2); T.vanishes = (T.vanishes || 0) + 1; }
     },
@@ -304,13 +305,16 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
       const p = e.player, trap = trapOf(e, a);
       if (trap) { trap._abFired = true; if (trap._abLife == null) trap._abLife = trap.life; T.trapHits = (T.trapHits || 0) + 1; }
       if (a.kind === "dot") return;
-      if (X.rankOf(e, "ambusher") > 0 && m.hp >= (m.maxHp || 1) * (P("ambusher").fullAt || 0.98) && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) { /* v88x: Rowmother blocks first-strike-from-hide */
+      if (P("ambusher").pct > 0 && X.rankOf(e, "ambusher") > 0 && m.hp >= (m.maxHp || 1) * (P("ambusher").fullAt || 0.98) && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) { /* v88x: Rowmother blocks first-strike-from-hide */
         mulAll(a, 1 + (P("ambusher").pct || 60) / 100); T.ambushes = (T.ambushes || 0) + 1;
       }
       if (!trap && a.kind !== "thorns" && X.hasBuff(p, "twilight_veil") && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) {
         const pr = P("twilight_veil"), r = X.rankOf(e, "twilight_veil") || 1;
         mulAll(a, pr.mult || 3);
-        a.poison = (a.poison || 0) + H().poison(e, pr.poison, r);
+        const hideSw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(p, "hide") : null;
+        if (hideSw && hideSw.from === "poison") {
+          ABTreeElem.extraStatus(e, m, hideSw.to, { source: "player", skill: "twilight_veil" });
+        } else a.poison = (a.poison || 0) + H().poison(e, pr.poison, r);
         a.canMiss = false;
         p.buffs = p.buffs.filter((b) => b.id !== "twilight_veil");
         p.iframes = Math.min(p.iframes || 0, 0.3);
@@ -334,6 +338,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
     },
     onKilled(ev, e) {
       const t = ev.target;
+      if (root.ABPoison && ABPoison.venomElem && ABPoison.venomElem(e) !== "poison") return;
       if (window.ABPoison && ABPoison.on(e) && X.rankOf(e, "virulence") > 0 && t && t._abPs && t._abPs.length) {
         const pr2 = P("virulence"); let n2 = 0;
         for (const m of X.near(e, t.x, t.y, pr2.radius || 2.5, t)) { ABPoison.copyStacks(e, t, m, pr2.extraSec || 2); n2++; }

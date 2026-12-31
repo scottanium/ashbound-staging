@@ -84,6 +84,7 @@
     ["uniquesR410", "data/uniques-r410.json", true],
     // r412: non-Ashen uniques batch 2 (Briar Stalker and Salt Reaver amulets, Bell Chanter armor), plus their Ashen counterparts
     ["uniquesR412", "data/uniques-r412.json", true],
+    ["uniquesR448", "data/uniques-r448.json", true],
     ["distinctEffects", "data/distinct-effects.json", true],
     // v90l TTPC-155: worn gear art (js/ab-gearlook.js). Optional: missing = no gear layers.
     ["gearLook", "data/gear-look.json", true],
@@ -354,6 +355,14 @@
       for (const u of bag.uniquesR412.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
       D.uniques = list;
       D.uniquesR412 = bag.uniquesR412.uniques;
+    }
+    if (bag.uniquesR448 && Array.isArray(bag.uniquesR448.uniques)) {
+      const list = Array.isArray(D.uniques) ? D.uniques.slice() : [];
+      const have = {};
+      for (let i = 0; i < list.length; i++) if (list[i] && list[i].id) have[list[i].id] = true;
+      for (const u of bag.uniquesR448.uniques) if (u && u.id && !have[u.id]) { list.push(u); have[u.id] = true; }
+      D.uniques = list;
+      D.uniquesR448 = bag.uniquesR448.uniques;
     }
     if (bag.uniquesAshen) {
       if (typeof ABAshen !== "undefined" && ABAshen.merge) ABAshen.merge(D, bag.uniquesAshen);

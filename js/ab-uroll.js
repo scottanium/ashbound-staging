@@ -49,6 +49,10 @@
     if (lf > 1) o.x = Array.isArray(v) ? v.map(function (x) { return typeof x === "number" ? rl(x) : x; }) : (typeof v === "number" ? rl(v) : v);
     var ldef = key ? defOf(item) : null, lt = ldef && ldef.lineTrim && ldef.lineTrim[key];
     if (lt > 0) { var cut = function (x) { return typeof x === "number" ? Math.round(x * lt * 10) / 10 : x; }; o.x = Array.isArray(o.x) ? o.x.map(cut) : cut(o.x); }
+    if (root.ABCraft && ABCraft.rankSteps447 && key !== "skills" && key !== "treeSkills" && key !== "allSkills") {
+      var steps447 = ABCraft.rankSteps447(item);
+      if (steps447) o.x = Array.isArray(o.x) ? o.x.map(function (x) { return ABCraft.rankBoost447(x, steps447); }) : ABCraft.rankBoost447(o.x, steps447);
+    }
     if (root.ABEffects && ABEffects.scaleMods) {
       if (mul != null && mul !== 1) o = ABEffects.scaleMods(o, mul);
       if (cm != null && cm !== 1) o = ABEffects.scaleMods(o, cm);

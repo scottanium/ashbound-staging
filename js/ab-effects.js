@@ -164,6 +164,22 @@
     var r = Math.round(v * 10) / 10;
     return Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r;
   }
+  // v95i: percentage effects use the same visible Forge rank steps as flat effects.
+  function rankPct447(item) {
+    if (!item || (item.setBonusFx && !item.forgeRank)) return 1;
+    var C0 = (((root.ASHBOUND_DATA || {}).power || {}).crafting) || {};
+    var F = (C0.rankUpFamily || {}).effectMul || {};
+    var tier = root.ABPower && ABPower.tierOf ? ABPower.tierOf(item) : (item.tier || item.rarity);
+    var fe = +F[tier] || 1;
+    if (fe <= 1) return 1;
+    if (item.ashen || (root.ABCraft && ABCraft.isAshen && ABCraft.isAshen(item))) {
+      var fm = pctCfg().familyMul || {}, af = fm.ashen || 1, uf = fm.unique || 1;
+      var prem = Math.max(1, +((C0.uniqueDrops || {}).ashen || {}).premium || 1);
+      return Math.max(1, fe * prem * uf / af);
+    }
+    if (item.forgeRank && (item.uniqueId || item.rarity === "unique" || item.setId || item.rarity === "set")) return fe;
+    return 1;
+  }
   function effectPct(item, typ, capstone) {
     var c = pctCfg();
     if (!pctOn() || !typ) return null;
@@ -178,6 +194,12 @@
     if (lifePct != null && c.maxPct != null) lifePct = Math.min(lifePct, c.maxPct);
     var wardMax = typeof rule.maxPct === "number" ? rule.maxPct * mul : null;
     if (wardMax != null && c.maxPct != null) wardMax = Math.min(wardMax, c.maxPct);
+    var forge447 = rankPct447(item);
+    if (forge447 !== 1) {
+      pct *= forge447;
+      if (lifePct != null) lifePct *= forge447;
+      if (wardMax != null) wardMax *= forge447;
+    }
     return { pct: pct, lifePct: lifePct, wardMaxPct: wardMax, rule: rule, mul: mul };
   }
   function currentState() { return root.ASHBOUND && ASHBOUND.state || null; }
@@ -280,7 +302,7 @@
     if (ep.lifePct != null) out.lifePct = roundPct(ep.lifePct);
     if (ep.wardMaxPct != null) out.maxPct = roundPct(ep.wardMaxPct);
     if (ep.rule.combine) out._combine = ep.rule.combine;
-    if (ep.rule.capOfHit != null) out._capOfHit = ep.rule.capOfHit;
+    if (ep.rule.capOfHit != null) out._capOfHit = !epOverride && rankPct447(item) !== 1 ? roundPct(ep.rule.capOfHit * rankPct447(item)) : ep.rule.capOfHit;
     var preview = previewAmount(out, null);
     var n = preview == null ? 0 : Math.round(preview);
     var of = out._pctOf;
@@ -312,6 +334,13 @@
       if (isRuneword) { out[k] = v; continue; }
       if (keys.indexOf(k) >= 0 && dk.indexOf(k) >= 0 && typeof v === "number") { var dv = scaleVal(v, Math.max(1, dmul)); if (dmax != null) dv = Math.max(v, Math.min(dmax, dv)); out[k] = dv; continue; }
       out[k] = keys.indexOf(k) >= 0 ? scaleVal(v, mul * (catchKeys.indexOf(k) >= 0 ? catchUp : 1)) : v;
+      // v95i: preserve small rank steps instead of hiding them through integer rounding.
+      if (keys.indexOf(k) >= 0 && typeof v === "number" && v > 0 && item && (item.forgeRank || item.ashen)) {
+        var fm447 = (((((root.ASHBOUND_DATA || {}).power || {}).crafting || {}).rankUpFamily || {}).effectMul || {});
+        var ft447 = root.ABPower && ABPower.tierOf ? ABPower.tierOf(item) : item.tier;
+        var raw447 = v * mul * (catchKeys.indexOf(k) >= 0 ? catchUp : 1);
+        if (fm447[ft447] && raw447 < 100) out[k] = Math.round(raw447 * 10) / 10;
+      }
     }
     out._mul = mul;
     out._catchUp = catchUp;
@@ -1493,12 +1522,30 @@
         var nm = String((row.fullSet ? (cfg.names || {}).full : (cfg.names || {}).two) || "Set: {set}").replace("{set}", def.name || sid);
         var uidK = "setfx-" + sid + "-" + row.count, prev = _setFxCache[uidK];
         var obj = { uid: uidK, name: nm, rarity: "set", tier: rarityId(low), ilvl: Math.min.apply(null, sub.map(function (x) { return x.ilvl || 1; })), identified: true, setBonusFx: true, setFullFx: !!row.fullSet, setId: sid, effect: fx };
+        if (sub.length && sub.every(function (x) { return !!x.forgeRank; })) obj.forgeRank = { from: low.forgeRank.from, v: 1 };
         if (prev && prev._fxCd) obj._fxCd = prev._fxCd; if (prev && prev._strikes) obj._strikes = prev._strikes;
         _setFxCache[uidK] = obj; out.push(obj);
       });
     }
     return out;
   }
+  // r441: show inactive set effects in the same units as the active effect, without touching combat state.
+  function previewSetEffect(player, sid, count, worn) {
+    if (!worn || !worn.length) return null;
+    var saved = _setFxCache;
+    try {
+      _setFxCache = {};
+      var eq = {};
+      for (var i = 0; i < Math.max(count, worn.length); i++) {
+        var src = worn[i] || worn[worn.length - 1];
+        eq["p" + i] = Object.assign({}, src, { uid: "r441-preview-" + i, setItemId: "r441-preview-" + i, identified: true });
+      }
+      var pl = Object.assign({}, player || {}, { equipment: eq, consume: null });
+      var ps = setEffectItems(pl).find(function (x) { return x.uid === "setfx-" + sid + "-" + count; });
+      return ps ? resolved(ps) : null;
+    } finally { _setFxCache = saved; }
+  }
+
   function activeEffects(player) {
     var items = equippedUniques(player).concat(setEffectItems(player)), all = [], i, j, list;
     for (i = 0; i < items.length; i++) { list = effectsOn(items[i]); for (j = 0; j < list.length; j++) all.push({ fx: list[j], item: items[i] }); }
@@ -1718,7 +1765,7 @@
     equipped: equippedUniques,
     passiveSum: passiveSum,
     grantBuff: addBuff,
-    activeEffects: activeEffects, idleCopies: idleCopies, isIdle: isIdle, idlePeer: idlePeer, overridesPeer: overridesPeer, fxScore: fxScore, setEffectItems: setEffectItems,
+    activeEffects: activeEffects, idleCopies: idleCopies, isIdle: isIdle, idlePeer: idlePeer, overridesPeer: overridesPeer, fxScore: fxScore, setEffectItems: setEffectItems, previewSetEffect: previewSetEffect,
     passiveMax: passiveMax,
     fired: function () { return fired.slice(); },
     recordFired: function (rec) { if (rec) { fired.push(rec); if (fired.length > 40) fired.shift(); } return rec; },

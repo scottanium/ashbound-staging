@@ -475,7 +475,7 @@
   function rollSetTier(item, ctx) {
     var st = cfg().setTier || {};
     if (!item || !ctx || st.enabled === false || !(item.setId || item.setItemId)) return item;
-    var state = (root.ASHBOUND && ASHBOUND.state) || null, odds = topGradeOdds(ctx.mlvl || item.ilvl || 1, ctx.opts, state);
+    var state = (root.ASHBOUND && ASHBOUND.state) || null, odds = topGradeOdds(root.abPlayerDropCtx ? root.abPlayerDropCtx.gate : ctx.mlvl || item.ilvl || 1, ctx.opts, state);
     if (!odds) return item;
     var rng = ctx.rng || Math.random, r = rng(), pick = null;
     for (var g in odds) { r -= odds[g]; if (r < 0) { pick = g; break; } }

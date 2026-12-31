@@ -419,8 +419,11 @@
   }
   function isUSItem(it) { return !!(it && (it.rarity === "unique" || it.rarity === "set" || it.uniqueId || it.setId || it.setItemId)); }
   function capDropItem(it, mlvl, ctx, opts) {
+    var dc = root.abPlayerDropCtx;
+    if (dc && root.abFinishPlayerDrop) root.abFinishPlayerDrop(it, dc);
     var result = capDropItem0(it, mlvl, ctx, opts);
     if (root.ABTree && ABTree.finishSkillRolls) ABTree.finishSkillRolls(it);
+    if (dc && root.abFinishPlayerDrop) root.abFinishPlayerDrop(it, dc);
     return result;
   }
   function capDropItem0(it, mlvl, ctx, opts) {

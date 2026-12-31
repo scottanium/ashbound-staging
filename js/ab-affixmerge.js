@@ -101,6 +101,8 @@
   }
   function fixItem(it) {
     try { r404Fix(it); } catch (eR404) {}
+    /* r448: these themed alchemist uniques keep their locked +% Poison Damage. */
+    if (it && root.ABR448 && ABR448.owns(it.uniqueId)) return false;
     var c = C(), d = newDef(); if (!c || c.enabled === false || !d || !it || typeof it !== "object") return false;
     var changed = false, firstElemAff = null, ent = defEntry(it);
     if (convertBag(it.fixedMods, ent)) changed = true;

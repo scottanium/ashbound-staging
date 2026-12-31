@@ -21,7 +21,7 @@
       if (TE && TE.swapOfTree && p) { var sw = TE.swapOfTree(p, ABTree.treeDef("tide")); if (sw) want = sw.to === "light" ? "holy" : sw.to; }
     } catch (x) {}
     if (want === "cold") return ev.element === "cold" || (ev.convElems && ev.convElems.cold);
-    return ev.element === want;
+    return ev.element === want || ev.r442 === (want === "holy" ? "light" : want);
   }
 
   let fractureCd = 0;
@@ -75,7 +75,8 @@
   function servantBurst(e, f, pct, radius, why) {
     const mul = X.skillMul(e.player, "glass_offering").mul * burstMul(e);
     const amt = (f.maxHp || 20) * pct / 100 * mul;
-    const n = X.burst(e, f.x, f.y, radius, "cold", amt, "shatter_" + why, "#cfefff");
+    const sw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "bond") : null;
+    const n = X.burst(e, f.x, f.y, radius, "cold", amt, "shatter_" + why, "#cfefff", sw ? { skill: "shatter_bond" } : undefined);
     H().particles(e, f.x, f.y, "#d7f4ff", 10, "cold");
     T.servantBursts = (T.servantBursts || 0) + 1; T.servantBurstLast = amt;
     return n;
@@ -515,17 +516,31 @@
       if (def && def.id === "whistle") fractureOrFold(e, d2);
     },
     preDamage(e, target, a) {
+      const TE = root.ABTreeElem;
+      const callSw = TE && TE.swapTree ? TE.swapTree(e.player, "call") : null;
+      const tideSw = TE && TE.swapTree ? TE.swapTree(e.player, "tide") : null;
       if (a.minion && X.rankOf(e, "cold_chorus") > 0) {
         const pr = P("cold_chorus");
-        if (a.phys > 0) { a.cold = (a.cold || 0) + a.phys; a.phys = 0; }
-        if (target.slowT > 0) {
+        const chorusEl = callSw ? callSw.to : "cold";
+        if (a.phys > 0 && chorusEl !== "phys") {
+          let moved = a.phys;
+          if (chorusEl === "fire") moved *= 1 + Math.max(0, (e.sheet && e.sheet.fireMult) || 0);
+          a[chorusEl] = (a[chorusEl] || 0) + moved; a.phys = 0;
+        }
+        if (callSw ? TE.hasStatus(e, target, callSw.to) : target.slowT > 0) {
           const k = 1 + (pr.pct || 25) / 100;
           for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= k;
           T.chorusBonusHits = (T.chorusBonusHits || 0) + 1;
         }
-        target.slowT = Math.max(target.slowT || 0, pr.chillSec || 2);
+        if (!callSw) target.slowT = Math.max(target.slowT || 0, pr.chillSec || 2);
+        else if (callSw.from === "cold") {
+          if (callSw.to === "poison") {
+            /* The converted hit already adds a poison stack. Do not add a second one. */
+            if (!(a.poison > 1)) TE.applyStatus(e, target, callSw, pr.chillSec || 2);
+          } else TE.applyStatus(e, target, callSw, pr.chillSec || 2);
+        }
       }
-      if (target._abFrozenT > 0 && X.rankOf(e, "glassmere_heart") > 0) {
+      if ((tideSw ? TE.hasStatus(e, target, tideSw.to) : target._abFrozenT > 0) && X.rankOf(e, "glassmere_heart") > 0) {
         const k = 1 + (window.ABUltToggle ? ABUltToggle.val("glassmere_heart", "pct", P("glassmere_heart").pct || 30) : (P("glassmere_heart").pct || 30)) / 100;
         for (const el of ["phys", "fire", "cold", "light", "poison"]) if (a[el]) a[el] *= k;
         T.frozenHits = (T.frozenHits || 0) + 1;
@@ -537,13 +552,19 @@
         const n = (marks.get(m) || 0) + 1;
         if (n >= (P("glassmere_heart").marks || 5)) {
           marks.set(m, 0); const sec = (window.ABUltToggle ? ABUltToggle.val("glassmere_heart", "freezeSec", P("glassmere_heart").freezeSec || 2) : (P("glassmere_heart").freezeSec || 2));
-          X.still(m, sec); m._abFrozenT = sec;
+          const gs = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "tide") : null;
+          if (!gs) { X.still(m, sec); m._abFrozenT = sec; }
+          else {
+            ABTreeElem.applyStatus(e, m, gs, sec, false);
+            if (gs.to !== "phys") ABTreeElem.mark(e, m, gs.to, sec);
+          }
           e.effects.push({ type: "ring", x: m.x, y: m.y, radius: (m.radius || 0.3) + 0.3, t: 0.4, max: 0.4, color: "#d7f4ff" });
           T.freezes = (T.freezes || 0) + 1;
         } else marks.set(m, n);
       }
-      if (X.rankOf(e, "deep_cold") > 0 && !m.boss && m.slowT > 0 && m.hp > 0 && m.hp < (m.maxHp || 1) * (P("deep_cold").execPct || 15) / 100 && !/^shatter/.test(ev.tag || "")) {
-        X.hit(e, m, "cold", Math.max(m.maxHp || 0, m.hp * 4), "shatter");
+      const tideHit = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "tide") : null;
+      if (X.rankOf(e, "deep_cold") > 0 && !m.boss && (tideHit ? ABTreeElem.hasStatus(e, m, tideHit.to) : m.slowT > 0) && m.hp > 0 && m.hp < (m.maxHp || 1) * (P("deep_cold").execPct || 15) / 100 && !/^shatter/.test(ev.tag || "")) {
+        X.hit(e, m, "cold", Math.max(m.maxHp || 0, m.hp * 4), "shatter", tideHit ? { skill: "deep_cold" } : undefined);
         H().particles(e, m.x, m.y, "#e8f8ff", 10, "cold");
         T.shatters = (T.shatters || 0) + 1;
       }
@@ -553,7 +574,8 @@
         if (am && !(am._abCleaveCd > 0)) {
           am._abCleaveCd = 0.65;
           const cleaveDmg = ((am.dmgMin || 10) + (am.dmgMax || 15)) * 0.35;
-          X.burst(e, m.x, m.y, am._abCleaveR || 1.8, "cold", cleaveDmg, "amalgam_cleave", "#9ee8ff");
+          const csw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "call") : null;
+          X.burst(e, m.x, m.y, am._abCleaveR || 1.8, "cold", cleaveDmg, "amalgam_cleave", "#9ee8ff", csw ? { skill: "whistle" } : undefined);
         }
       }
     },
@@ -635,7 +657,7 @@
           if (f._abSlamT <= 0 && !freeze) {
             const pr = P("mere_colossus"); f._abSlamT = pr.slamEvery || 2.5;
             const amt = X.withMul(f._abMul || 1, () => H().cold(e, pr.cold, f._abRank || 1));
-            X.burst(e, f.x, f.y, pr.slamRadius || 2.2, "cold", amt, "colossus", "#9fd4ea", { canCrit: true });
+            X.burst(e, f.x, f.y, pr.slamRadius || 2.2, "cold", amt, "colossus", "#9fd4ea", root.ABTreeElem && ABTreeElem.swapTree && ABTreeElem.swapSkill(e.player, "mere_colossus") ? { canCrit: true, skill: "mere_colossus" } : { canCrit: true });
             H().particles(e, f.x, f.y, "#d7f4ff", 12, "cold");
             if (root.ABSummonFx) root.ABSummonFx.onColossusSlam(e, f, pr.slamRadius || 2.2);
             T.colossusSlams = (T.colossusSlams || 0) + 1;

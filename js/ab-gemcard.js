@@ -72,7 +72,9 @@
         label = fill(label, { slots: names.length > 1 ? names.slice(0, -1).join(", ") + " or " + names[names.length - 1] : names[0] });
       } else if (!canSock[row.slot]) return;
       var ls = lines(mods); if (!ls.length) return;
-      h.push('<div class="gc-row"><span class="gc-slot">' + esc(label) + '</span><span class="gc-val">' + esc(ls.join(", ")) + "</span></div>");
+      ls.forEach(function (line, li) {
+        h.push('<div class="gc-row"><span class="gc-slot">' + (li ? "" : esc(label)) + '</span><span class="gc-val">' + esc(line) + "</span></div>");
+      });
     });
     h.push(noteLines());
     if (t.scaleNote) h.push('<div class="gc-note">' + esc(fill(t.scaleNote, { lvl: anchorIlvl() })) + "</div>");
@@ -107,7 +109,7 @@
           slots: w.slots.map(slotName).join(" or ") });
         var gm = wordMods(w);
         h.push('<div class="gc-word"><strong class="rar-runeword">' + esc(w.name) + '</strong> <span class="gc-order">' + esc(order) + "</span>" +
-          (gm ? ' <span class="gc-gives">' + esc(fill(t.gives || "gives {mods}", { mods: gm })) + "</span>" : "") + "</div>");
+          (gm ? ' <span class="gc-gives">' + lines((w.mods || {})).map(function (line, li) { return '<span style="display:block">' + esc(li ? line : fill(t.gives || "gives {mods}", { mods: line })) + "</span>"; }).join("") + "</span>" : "") + "</div>");
       });
     }
     h.push(noteLines());

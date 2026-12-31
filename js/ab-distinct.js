@@ -61,7 +61,55 @@
       var v = c[Math.min(s, c.length - 1)]; return v > 0 ? v : 1;
     } catch (e) { return 1; }
   }
+  // v95i: Forge rank steps apply to the strength of unique effects and capstones, never to costs or trigger requirements.
+  var RANK447_KEYS = ["pct","pct2","maxPct","healPct","manaPct","wardPct","splashPct","bonusPct","takenPct","lessPct","leechPct","openPct","dmgPct","maxHitPct","clearPct","critDmg","dmgPerStack","reducePct","execPct","elitePct","bossPct","bossDmgPct","soloPct","absorbPct","retalPct","lonePct","seamPct","focusPct","doublePct","servantPct","burstPct","stackPct","reflectPct","carryPct","chainAdd","shieldPct","damage","heal","absorb","mana","amount","move","ias","fcr","perServant","storePct","keepPct","ms","as","moveCap"];
+  var RANK447_FALLBACK = ["chill","dur","radius","cdCut","range","soloWidth"];
   function scaled(spec, item, stageMul) {
+    var o = scaledBase447(spec, item, stageMul);
+    if (!item || !on() || !item.uniqueId) return o;
+    var id = item.uniqueId;
+    // Awaken bonuses keep their own item-specific values.
+    if (stageMul != null || (spec !== effDef(id) && spec !== capDef(id))) return o;
+    var C0 = ((D().power || {}).crafting) || {}, F = (C0.rankUpFamily || {}).effectMul || {};
+    var tier = root.ABPower && ABPower.tierOf ? ABPower.tierOf(item) : item.tier;
+    var fe = +F[tier] || 1;
+    if (fe <= 1) return o;
+    var ashen = !!(item.ashen || isAshenId(id));
+    if (!ashen && !item.forgeRank) return o;
+    var keys = RANK447_KEYS.filter(function (k) { return typeof o[k] === "number" && o[k] > 0; });
+    if (!keys.length) {
+      for (var j = 0; j < RANK447_FALLBACK.length; j++) {
+        var fk = RANK447_FALLBACK[j];
+        if (typeof o[fk] === "number" && o[fk] > 0) { keys = [fk]; break; }
+      }
+    }
+    var prep = ((C0.uniqueDrops || {}).ashen || {}).premium || 1;
+    var def = ashen ? defOf(id) : null;
+    var original = null;
+    if (ashen && def && def.ashenOf) {
+      original = spec === capDef(id) ? capDef(def.ashenOf) : effDef(def.ashenOf);
+    }
+    keys.forEach(function (k) {
+      var v = o[k], mul = fe, y;
+      if (ashen) {
+        // Existing Ashen percentages already include the Ashen family premium.
+        var af = (pctCfg().familyMul || {}).ashen || 1.2;
+        mul = PCT_KEYS.indexOf(k) >= 0 && !(k === "healPct" && spec.fixedHealPct != null) ? Math.max(1, fe * prep / af) : fe;
+      }
+      y = v * mul;
+      if (ashen && original && original.mech === spec.mech && PCT_KEYS.indexOf(k) >= 0 && typeof original[k] === "number" && original[k] > 0) {
+        var om = ilvlBlend(item.ilvl), cap = pctCfg().maxPct || 250;
+        var ov = spec === capDef(id) && original.fixedHealPct != null && k === "healPct" ? original.fixedHealPct : Math.min(cap, r1(original[k] * om));
+        if (k === "healPct" && original.fixedHealPct != null) ov = original.fixedHealPct;
+        y = Math.max(y, ov * fe);
+      }
+      if ((k === "reducePct" || k === "lessPct" || k === "keepPct") && v <= 100) y = Math.min(100, y);
+      var places = Math.abs(y) < 5 ? 100 : 10;
+      o[k] = Math.round(y * places) / places;
+    });
+    return o;
+  }
+  function scaledBase447(spec, item, stageMul) {
     var o = {}, fam = item && (item.ashen || isAshenId(item.uniqueId)) ? ((pctCfg().familyMul || {}).ashen || 1.2) : 1;
     var m = ilvlBlend(item && item.ilvl) * fam * (stageMul || 1) * (stageMul ? stageGrow(item) : 1), cap = pctCfg().maxPct || 250;
     for (var k in spec) {
@@ -1238,6 +1286,7 @@
     if (n.cond === "surrounded" && o.needFoes == null) o.needFoes = n.count || 3;
     o.element = elemName(n.element);
     if (root.ABRework && ABRework.fillTokens) ABRework.fillTokens(o, n, s, item);
+    if (n.mech === "r448_aw_splash") o.splashLife = Math.round(maxLife(s) * n.splashPct / 100);
     /* r389: singular only for exactly 1; fractions and other counts take the plural. */
     if (n.mech === "r389") {
       text = String(text || "").replace(/\{(\w+)\}\s+(poison stacks?|Brine Catch(?:es)?|tiles?|hits?|foes?)/g, function (mm, k, noun) {
@@ -1271,6 +1320,7 @@
     var d = item && item.uniqueId ? capDef(item.uniqueId) : null; if (!d || item.identified === false || isMythical(item)) return "";
     var c = ((D().affixPools || {}).uniqueCard) || {}; if (c.enabled === false) return "";
     var at = Object.assign({}, item, { tier: "mythical" });
+    if (!item.ashen && !isAshenId(item.uniqueId) && c.previewForged !== false) at.forgeRank = item.forgeRank || { from: item.tier || "fabled" };
     var n = scaled(d, at);
     return '<div class="unique-sig capstone is-locked dx-cap-locked" data-capstone-locked="1" data-dx-cap="' + esc(item.uniqueId) + '"><span class="unique-sig-lock">' + esc(c.lockedHead || "Capstone \u00b7 locked until Mythical") +
       '</span> <b class="unique-sig-lockname">' + esc(d.name) + "</b> " + esc(fillText(d.text, n, S(), at)) +
@@ -1334,6 +1384,7 @@
         ensureTypes();
         var d = capDef(item.uniqueId), typ = E.typeDef("dxcap_" + item.uniqueId) || { id: "dxcap_" + item.uniqueId, name: d.name, text: d.text };
         var at = Object.assign({}, item, { tier: "mythical" });
+        if (!item.ashen && !isAshenId(item.uniqueId) && uc.previewForged !== false) at.forgeRank = item.forgeRank || { from: item.tier || "fabled" };
         return { type: typ, nums: scaled(d, at), spec: { type: typ.id, name: d.name }, capstone: true, locked: true, distinct: true };
       }
       return lc0 ? lc0.apply(this, arguments) : null;

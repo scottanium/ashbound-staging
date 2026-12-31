@@ -66,6 +66,12 @@
     if (u.whiteash == null) u.whiteash = false;
     return u;
   }
+  function unlockAfterFinal(p) {
+    if (!p) return;
+    var u = refreshUnlocks(p), c = curOf(p);
+    if (c === "normal") u.kindled = true;
+    else if (c === "kindled") u.whiteash = true;
+  }
   function unlocked(p, id) {
     if (id === "normal") return true;
     var u = refreshUnlocks(p) || {};
@@ -120,5 +126,5 @@
   }
 
   root.ABDiffCamp = { DIFFS: DIFFS, fresh: fresh, capture: capture, apply: apply, ensureMap: ensureMap, migrateSave: migrateSave,
-    syncForSave: syncForSave, refreshUnlocks: refreshUnlocks, unlocked: unlocked, switchTo: switchTo, curOf: curOf };
+    syncForSave: syncForSave, refreshUnlocks: refreshUnlocks, unlockAfterFinal: unlockAfterFinal, unlocked: unlocked, switchTo: switchTo, curOf: curOf };
 })(typeof window !== "undefined" ? window : self);

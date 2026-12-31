@@ -286,7 +286,7 @@
     var sizes = D().charmSizes || [], size = sizes.filter(function (x) { return x.id === it.charmSize; })[0] || sizes[0] || { id: "small", scale: 1 };
     // v94c N-CharmNoFocus (Scott t2042u): flat +Focus (mana) never rolls on new charms, same rule as the v94a retired gear affixes.
     var pool = basePool().filter(function (a) { return (!root.ABTree || !ABTree.itemModsEligible || ABTree.itemModsEligible(Object.assign({}, it, { ilvl: ilvl }), a.mods)); }); if (!pool.length) return it;
-    var legal = dropRarities(), rar = (wantRar && legal.indexOf(wantRar) >= 0) ? wantRar : (pickW(rarityWeights(ilvl, rank), rng) || "magic");
+    var legal = dropRarities(), rar = (wantRar && legal.indexOf(wantRar) >= 0) ? wantRar : (pickW(rarityWeights(root.abPlayerDropCtx ? root.abPlayerDropCtx.gate : ilvl, rank), rng) || "magic");
     var L = r.lines || {}, base = ((D().charmCounts || {})[size.id]) || 1;
     var n = Math.min(base + (((L.bonus || {})[rar]) | 0), ((L.cap || {})[size.id]) || (base + 2));
     var T = r.tiers || {}, top = topTier(ilvl), ow = T.offsetWeights || [1], fo = (T.floorOffset || {})[rar];

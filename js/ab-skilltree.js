@@ -263,6 +263,8 @@
     const sk = {};
     for (const id of (cls && cls.skills) || []) sk[id] = 0;
     for (const t of slotTrees(p)) { const pts = p.tree.pts[t.id] || 0; for (const n of allNodes(t)) sk[n.skill] = nodeRank(n, pts); }
+    /* r443 N-HymnGeneratorFirst: a save written before The Swell moved to Hymn's 1-point node keeps The Slow Ring it had learned (points follow the skill). */
+    if (p.tree.hymnKeepHush && (p.tree.pts.hymn || 0) >= 1 && !(sk.hush > 0)) sk.hush = nodeRank({ skill: "hush", at: 1 }, p.tree.pts.hymn || 0);
     p.skills = sk;
     // Bar slots 1-4 are for actives only; an ultimate lives on its own HUD button (ultOf), so it never sits here.
     if (Array.isArray(p.bar)) p.bar = p.bar.map((id) => { if (id && typeof id === "object") id = id.id || id.skill || id.skillId; /* r351: old saves with object bar slots keep their skill */ return (typeof id === "string" && id && sk[id] > 0 && !isUltId(id) ? id : null); });
@@ -384,6 +386,7 @@
       sheet.shieldDown = { armorPct: sd.armorPct || 0, noBlock: !!sd.noBlock, remaining: sd.remaining };
     }
     for (const k of kitsOf(p)) if (k.postSheet) k.postSheet(p, sheet);
+    if (root.ABPoison && root.ABPoison.htSheet) root.ABPoison.htSheet(p, sheet);
     return sheet;
   }
 
@@ -911,7 +914,12 @@
     const cur = m._sigs[t.id] && m._sigs[t.id].t > 0 ? m._sigs[t.id].n : 0;
     const n = Math.min(max, cur + (add || 1));
     m._sigs[t.id] = { n, t: (g.sec || 6) + b.sec, tree: t.id };
-    if (g.slow) m.slowT = Math.max(m.slowT || 0, Math.min(1, g.sec || 1));
+    const msw = g.slow && root.ABTreeElem && ABTreeElem.swapOfTree ? ABTreeElem.swapOfTree(p, t) : null;
+    if (msw && msw.from === "cold") {
+      if (msw.to === "poison" || msw.to === "phys") ABTreeElem.mark(e, m, msw.to, g.sec || 6);
+      if (msw.to === "phys") ABTreeElem.applyStatus(e, m, msw, Math.min(1, g.sec || 1));
+      else if (msw.to !== "poison") ABTreeElem.applyStatus(e, m, msw, Math.min(1, g.sec || 1));
+    } else if (g.slow) m.slowT = Math.max(m.slowT || 0, Math.min(1, g.sec || 1));
     api.sigMarks = (api.sigMarks || 0) + 1;
     return n;
   }
@@ -951,9 +959,17 @@
       const s = m._sigs[id]; if (!(s.t > 0)) continue; const t = treeDef(id); if (!sigOf(t)) continue;
       const b = sigBoost(p, t).burst; if (!b) continue;
       const amt = (m.maxHp || m.hp || 50) * (b.pct || 15) / 100 * Math.min(1, 0.5 + 0.25 * s.n);
-      if (root.ABR423Q && ABR423Q.enabled()) root.ABR423Q.burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false }); /* r423: queued, runs within the frame budget */
+      const bsw = root.ABTreeElem && ABTreeElem.swapOfTree ? ABTreeElem.swapOfTree(p, t) : null;
+      const bel = bsw && bsw.from === (b.el || "fire") ? bsw.to : (b.el || "fire");
+      let bamt = amt;
+      if (bel !== (b.el || "fire")) {
+        const fm = 1 + Math.max(0, (e.sheet && e.sheet.fireMult) || 0);
+        if ((b.el || "fire") === "fire") bamt /= fm;
+        if (bel === "fire") bamt *= fm;
+      }
+      if (root.ABR423Q && ABR423Q.enabled()) root.ABR423Q.burst(e, m.x, m.y, b.radius || 1.8, bel, bamt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false }); /* r423: queued, runs within the frame budget */
       else {
-        burst(e, m.x, m.y, b.radius || 1.8, b.el || "fire", amt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false });
+        burst(e, m.x, m.y, b.radius || 1.8, bel, bamt, "sigburst", (sigOf(t).color || "#ffb067"), { skill: null, canLeech: false });
         api.sigBursts = (api.sigBursts || 0) + 1;
       }
     }
@@ -962,7 +978,13 @@
   function sigTick(e, dt) {
     for (const m of (e.world && e.world.monsters) || []) {
       if (!m._sigs) continue;
-      for (const id of Object.keys(m._sigs)) { const s = m._sigs[id]; s.t -= dt; if (s.t <= 0) delete m._sigs[id]; else { const g = sigOf(treeDef(id)); if (g && g.slow) m.slowT = Math.max(m.slowT || 0, 0.2); } }
+      for (const id of Object.keys(m._sigs)) { const s = m._sigs[id]; s.t -= dt; if (s.t <= 0) delete m._sigs[id]; else {
+          const g = sigOf(treeDef(id));
+          const sw = g && g.slow && root.ABTreeElem && ABTreeElem.swapOfTree ? ABTreeElem.swapOfTree(e.player, treeDef(id)) : null;
+          if (sw && sw.from === "cold") {
+            if (sw.to === "fire" || sw.to === "light") ABTreeElem.mark(e, m, sw.to, 0.2);
+          } else if (g && g.slow) m.slowT = Math.max(m.slowT || 0, 0.2);
+        } }
       if (!Object.keys(m._sigs).length) m._sigs = null;
     }
   }
@@ -1001,6 +1023,7 @@
   function tick(e, dt, freeze) {
     if (coreOn()) coreWrap();
     if (root.ABPoison && e && e.world && !freeze) ABPoison.tick(e, dt); /* TTPC-295 unified poison stacks age for every class */
+    if (root.ABTreeElem && ABTreeElem.statusTick && e && e.world && !freeze) ABTreeElem.statusTick(e, dt);
     const p = e.player; if (!p) return;
     if (p.progress && p.progress.treeNotice === "pending" && e.mode === "play") {
       p.progress.treeNotice = "shown"; strCls = p.classId;
@@ -1042,7 +1065,12 @@
         const rwPoolTick = () => { for (const m of e.world.monsters) {
           if (m.dead || Math.hypot(m.x - q.x, m.y - q.y) > q.r + (m.radius || 0.3)) continue;
           hit(e, m, q.el, q.dmg, q.tag, q.skill ? { skill: q.skill, canLeech: false, _r389Cast: q._r389Cast || 0 } : { canLeech: false });
-          if (q.slow) m.slowT = Math.max(m.slowT || 0, q.slow);
+          const psw = q.slow && q.el === "cold" && q.skill && root.ABTreeElem && ABTreeElem.swapSkill ? ABTreeElem.swapSkill(e.player, q.skill) : null;
+          if (psw && psw.from === "cold") {
+            /* The pool hit above applies the new element's normal status. */
+            if (psw.to === "fire" || psw.to === "light" || psw.to === "cold") ABTreeElem.mark(e, m, psw.to, q.slow);
+            else if (psw.to === "phys") ABTreeElem.applyStatus(e, m, psw, q.slow);
+          } else if (q.slow) m.slowT = Math.max(m.slowT || 0, q.slow);
           api.poolTicks = (api.poolTicks || 0) + 1;
         } };
         if (root.ABRework && ABRework.runAction) ABRework.runAction(e, null, rwPoolTick, { id: q.skill }, q._rwAction); else rwPoolTick();
@@ -1068,7 +1096,15 @@
     derive(p);
     return true;
   }
-  function migrateSave(dto) { if (dto && dto.player && !migratePlayer(dto.player)) normalizePicks(dto.player); return dto; }
+  /* r443: detect a pre-swap Hymn save by its saved skill ranks (written by the old derive): The Slow Ring learned while The Swell was not.
+     Runs before ranks are re-derived. Idempotent: the flag is saved with the tree. */
+  function hymnFollowSkill(p) {
+    if (!p || !p.tree || !p.tree.pts || p.classId !== "bell_chanter" || p.tree.hymnOrder === 443) return;
+    const pts = p.tree.pts.hymn || 0, sk = p.skills || {};
+    if (pts >= 1 && pts < 5 && (sk.hush || 0) > 0 && !((sk.swell || 0) > 0)) p.tree.hymnKeepHush = true;
+    p.tree.hymnOrder = 443;
+  }
+  function migrateSave(dto) { if (dto && dto.player) { try { hymnFollowSkill(dto.player); } catch (x) {} } if (dto && dto.player && !migratePlayer(dto.player)) normalizePicks(dto.player); return dto; }
 
   // ---- actions ------------------------------------------------------------
   function treeDetailCfg() { return (treeUi().treeDetail) || ((root.ASHBOUND_DATA && root.ASHBOUND_DATA.skillTreeUi) || {}).treeDetail || {}; }
@@ -1210,8 +1246,9 @@
   function nodeHtml(e, t, n, pts, nx, tab, pos) {
     const d = skillDef(n.skill) || { name: n.skill, type: "", id: n.skill };
     const gearRank = (e.sheet && e.sheet.ranks && e.sheet.ranks[n.skill]) || 0;
-    const unlocked = pts >= n.at || (gearRank > 0 && !gearBlocked(e.player, n.skill)), isNext = nx && nx.at === n.at;
-    const rank = unlocked ? gearRank : 0, base = pts >= n.at ? nodeRank(n, pts) : 0;
+    const keptHush = n.skill === "hush" && !!(e.player.tree && e.player.tree.hymnKeepHush) && ((e.player.skills && e.player.skills.hush) || 0) > 0;
+    const unlocked = pts >= n.at || keptHush || (gearRank > 0 && !gearBlocked(e.player, n.skill)), isNext = nx && nx.at === n.at;
+    const rank = unlocked ? gearRank : 0, base = pts >= n.at ? nodeRank(n, pts) : keptHush ? ((e.player.skills && e.player.skills.hush) || 0) : 0;
     const shown = unlocked ? (rank || base) : 0;
     const st = unlocked ? "unlocked" : isNext ? "next" : "locked";
     const ico = skillIco(d);
@@ -1396,15 +1433,18 @@
       return `<section class="tt-col ${x.id === tab ? "is-on" : ""} ${ult ? "has-ult" : ""}" data-tree="${x.id}">
         ${hdrHtml(p, x, xp, tab, ult, U)}
         ${cpHtml(e, def, xp)}
-        <div class="tt-board"><div class="tt-spine"><svg class="tt-lines" aria-hidden="true"></svg><div class="tt-nodes">${nodes}</div></div></div>
+        <div class="tt-board" data-keep="tt-board-${x.id}"><div class="tt-spine"><svg class="tt-lines" aria-hidden="true"></svg><div class="tt-nodes">${nodes}</div></div></div>
       </section>`;
     }
 
     const pips = []; for (let i = (bd.from || 41); i <= (bd.to || 50); i++) pips.push(`<span class="tt-pip ${pts >= i ? "on" : ""}" title="${i}"></span>`);
     const fill = Math.min(100, pts / treeMax() * 100);
     const ticks = t.nodes.map((n) => `<span class="tt-tick ${pts >= n.at ? "on" : ""} ${n.ultimate ? "ult" : ""}" style="left:${n.at / treeMax() * 100}%"></span>`).join("");
+    const bookExtra = root.ABSpellBooks && ABSpellBooks.extra ? ABSpellBooks.extra(p) : (p.tree.books && p.tree.books.extra);
+    const shownTrees = trees.filter((x, i) => i < 3 || (bookExtra && bookExtra.tree === x.id));
+    const hasBookTree = !!(bookExtra && shownTrees.some((x) => x.id === bookExtra.tree));
     const forestHtml = forest
-      ? `<div class="tt-forest">${trees.map(colHtml).join("")}</div>${!e.__pv && root.ABSpellBooks && ABSpellBooks.slotHtml ? ABSpellBooks.slotHtml(p) : ""}`
+      ? `<div class="tt-forest${hasBookTree ? " has-spellbook" : ""}" data-keep="tt-forest">${shownTrees.map(colHtml).join("")}</div>`
       : colHtml(t);
 
     return `<p class="tt-bonus" id="tt-bonus"><span class="muted">${esc(str("bonusTitle"))}:</span> ${bonusLine(t, pts)}</p>
@@ -1505,9 +1545,103 @@
     }
     if (d && root.ABSkillNum) { try { for (const xl of root.ABSkillNum.lines(d, Math.max(1, rank || 1), lines || [])) if ((lines || []).indexOf(xl) < 0) lines.push(xl); } catch (x) {} } /* r392: live numbers the hand-written tree text leaves out */
     if (d && d.classPassive) lines = cpLines(d, rank, lines || []);
+    if (d && root.ABPoison && root.ABPoison.htTips) { const he = root.ASHBOUND && root.ASHBOUND.state; if (he && he.player && he.sheet) lines = root.ABPoison.htTips(he, d, rank, lines || []); }
     try { const pe = root.ASHBOUND && root.ASHBOUND.state; if (root.ABPoison && pe && pe.player) for (const pl of ABPoison.tipLines(pe, d, rank)) if (lines.indexOf(pl) < 0) lines.push(pl); } catch (x) {} /* TTPC-295 poison stack lines */
-    return r415TipLines(d, rank, snareTipLines(d, rank, (lines || []).filter(Boolean).map(sigTokens)));
+    return r441Lines(d, rank, r415TipLines(d, rank, snareTipLines(d, rank, (lines || []).filter(Boolean).map(sigTokens))));
   }
+  // r441: readable final numbers and descriptions shared by the skill pane and next-rank preview.
+  function r441Lines(d, rank, lines) {
+    if (!d) return lines;
+    const S0 = root.ASHBOUND && root.ASHBOUND.state, p = S0 && S0.player;
+    const r = Math.max(1, rank || 1), pr = d.params || {};
+    const n = v => String(Math.round((+v || 0) * 100) / 100);
+    const range = (lo, hi) => n(lo) === n(hi) ? n(lo) : n(lo) + "–" + n(hi);
+    const cur = id => (S0 && S0.sheet && S0.sheet.ranks && S0.sheet.ranks[id]) || 0;
+    // A related passive that is not learned yet is shown at rank 1 and labelled as such.
+    const related = id => { const q = skillDef(id), k = cur(id); return { d: q, pr: (q && q.params && q.params.perRank) || {}, r: k || 1, label: (q && q.name || id) + (k ? " (rank " + k + ")" : " (rank 1)") }; };
+    const flat = (v, k) => Array.isArray(v) ? range(v[0] * k, v[1] * k) : n(v * k);
+    let out = (lines || []).slice();
+
+    if (d.behavior === "passive" && pr.perRank && Array.isArray(pr.perRank.poisonDamage) && pr.perRank.thorns != null) {
+      const v = pr.perRank.poisonDamage;
+      out = out.map(l => typeof l === "string" && /^Each rank adds \+.* thorns and .* poison damage\.$/.test(l)
+        ? "Each rank adds +" + n(pr.perRank.thorns) + " thorns and +" + range(v[0], v[1]) + " poison damage." : l);
+      out = out.filter((l, i) => out.indexOf(l) === i);
+    }
+
+    const replacements = [
+      [/^Kindle increases all of your fire damage, including this skill\.$/, () => { const q=related("kindle"); return q.label + ": +" + n(q.pr.fireDamagePercent*q.r) + "% to all fire damage, including this skill."; }],
+      [/^Kindle (?:also increases the fire damage on this sweep|increases the fire damage of this coal too|increases this burst the same way it increases your other fire damage|increases this fire too)\.$/, () => { const q=related("kindle"); return q.label + ": +" + n(q.pr.fireDamagePercent*q.r) + "% fire damage, including this skill."; }],
+      [/^Second Voice increases minion damage and how many can be out at once\.$/, () => { const q=related("second_voice"); return q.label + ": +" + n(q.pr.minionDamagePercent*q.r) + "% servant damage, +" + n(q.pr.maxMinions) + " servant cap per rank."; }],
+      [/^Second Voice increases its damage too\.$/, () => { const q=related("second_voice"); return q.label + ": +" + n(q.pr.minionDamagePercent*q.r) + "% servant damage."; }],
+      [/^Undertow adds cold damage to the bolt and to Chorus\.$/, () => { const q=related("undertow"); return q.label + ": +" + flat(q.pr.coldDamage,q.r) + " cold damage to the bolt and to Chorus."; }],
+      [/^Deep Rot and Long Bite increase the poison this sets off\.$/, () => { const a=related("deep_rot"),b=related("long_bite"); return a.label + ": +" + flat(a.pr.poisonDamage,a.r) + " poison damage. " + b.label + ": +" + flat(b.pr.poisonDamage,b.r) + " poison damage."; }],
+      [/^Deep Rot adds poison damage\.$/, () => { const q=related("deep_rot"); return q.label + ": +" + flat(q.pr.poisonDamage,q.r) + " poison damage."; }],
+      [/^Deep Rot increases the poison in the cloud\.$/, () => { const q=related("deep_rot"); return q.label + ": +" + flat(q.pr.poisonDamage,q.r) + " poison damage to the cloud."; }],
+      [/^Quick Wrist makes the swing faster\.$/, () => { const q=related("quick_wrist"); return q.label + ": +" + n(q.pr.attackSpeed*q.r) + "% attack speed."; }],
+      [/^Keen Edge (?:makes it more likely to crit and hit|can crit this skill|can crit the spin|can crit it)\.$/, () => { const q=related("keen_edge"); return q.label + ": +" + n(q.pr.critChance*q.r) + "% crit chance, +" + n(q.pr.attackRating*q.r) + " attack rating."; }],
+      [/^Long Bite makes the poison last longer\.$/, () => { const q=related("long_bite"), note=(q.d.notes||[]).find(l=>/seconds to poison duration/.test(l))||"", m=note.match(/([\d.]+) seconds to poison duration/); if(!m)throw Error("no duration"); return q.label + ": +" + n((+m[1])*q.r) + "s poison duration."; }],
+      [/^Blood Price steals life from (?:the damage it deals|it)\.$/, () => { const q=related("blood_price"); return q.label + ": " + n(q.pr.lifeLeech*q.r) + "% life steal."; }],
+    ];
+    out = out.map(l => {
+      if (typeof l !== "string") return l;
+      // Only full sentences are replaced; preserve any surrounding sentences.
+      return l.split(/(?<=\.)\s+(?=[A-Z])/).map(sentence => {
+        for (const [re, fn] of replacements) if (re.test(sentence)) {
+          try { const v=fn(); if (!/NaN|undefined/.test(v)) return v; } catch (e) {}
+        }
+        return sentence;
+      }).join(" ");
+    });
+
+    if (d.id === "ash_detonation") {
+      out = out.map(l => typeof l === "string" && /^The burst deals \d/.test(l) ? l.replace("The burst deals", "When a marked foe dies, a separate burst deals") : l);
+    }
+    // Show early references as well as learned ones.
+    const estimate = (id, k) => {
+      const q=skillDef(id); if (!q || !S0 || !root.ABHitEst || !root.ABHitEst.parts) return null;
+      try { const z=root.ABHitEst.parts(S0,q,k); return z && Array.isArray(z.total) && z.total[1]>0 ? range(Math.round(z.total[0]),Math.round(z.total[1])) : null; } catch(e) {return null;}
+    };
+    out=out.map(l=>{
+      if(typeof l!=="string")return l;
+      if(/^When Ash Ward breaks or runs out, it bursts like Cinder Bloom once Cinder Bloom is learned\.$/.test(l)){
+        const v=estimate("cinder_bloom",1);
+        if(v)return "When Ash Ward breaks or runs out, it bursts like Cinder Bloom for " + v + " fire (Cinder Bloom rank 1; requires Cinder Bloom).";
+      }
+      return l;
+    });
+    if(out.some(l=>typeof l==="string" && /uses Salt Cut's damage/i.test(l)) && !out.some(l=>typeof l==="string" && /^Salt Cut damage \d/.test(l))){
+      const v=estimate("salt_cut",cur("salt_cut")||1);
+      if(v)out.push("Salt Cut damage " + v + " (rank " + (cur("salt_cut")||1) + ").");
+    }
+    if (d.id === "barbed_coat" && S0 && S0.player && root.ABPoison && root.ABPoison.barbedTip) {
+      const bt = root.ABPoison.htTips ? null : root.ABPoison.barbedTip(S0, d, r);
+      if (bt) {
+        out = out.filter(l => typeof l !== "string" || !/^Each rank adds .* thorns and .*$/.test(l));
+        const bi = out.indexOf(d.about);
+        if (bi >= 0) out[bi] = bt; else out.unshift(bt);
+      }
+    }
+    out=out.map(l=>typeof l==="string" ? l.replace(/\b(?:For a while you are the furnace\.)/, pr.duration || d.id==="avatar_of_the_kiln" ? "You become the furnace." : "For a while you are the furnace.").replace(/\b1 extra foes\b/g,"1 extra foe") : l);
+    return out;
+  }
+
+  function r441SigLine(e, d, t, node, previous) {
+    if (!t || !t.sig) return previous;
+    const g = t.sig, pr = d.params || {}, p = e.player, b = sigBoost(p, t);
+    const applies = !pr.sigConsume && !pr.sigDetonate && (node.signature || pr.sigApply > 0 || pr.sigOnCast);
+    if (!applies && !pr.sigBoost && !previous) return previous;
+    const n = v => String(Math.round((+v || 0) * 100) / 100);
+    const max = (g.max || 3) + b.stacks, sec = (g.sec || 6) + b.sec;
+    let damage = g.pctOther != null
+      ? "+" + n(g.pct) + "% damage per stack for " + t.name + " abilities, +" + n(g.pctOther) + "% for other damage"
+      : "+" + n((g.pct || 0) + b.pct) + "% damage from you per stack";
+    let txt = g.name + ": " + damage + " (up to " + n(max) + " stacks), lasts " + n(sec) + "s.";
+    if (g.leech) txt += " Heals you for " + n(g.leech) + "% of damage dealt per stack.";
+    if (g.mana) txt += " Restores " + n(g.mana) + " Focus per hit per stack.";
+    return txt;
+  }
+
   // r415: live shard damage, delay, radius and wave size for the reworked Tide skills.
   function r415TipLines(d, rank, lines) {
     if (!d || (d.id !== "ice_lance" && d.id !== "tide_ring")) return lines;
@@ -1558,7 +1692,8 @@
       if (hitText !== null) return hitText;
       const parts = root.ABHitEst && root.ABHitEst.parts ? root.ABHitEst.parts(e, src, r) : null;
       if (!parts) return null;
-      const unified = !!(root.ABPoison && root.ABPoison.on(e) && src.params && src.params.poison);
+      const unified = !!(root.ABPoison && root.ABPoison.on(e) && src.params && src.params.poison); 
+      const swappedAway = !!(parts && parts._r429 && parts._r429.from === "poison");
       let lo = 0, hi = 0; const kinds = [];
       for (const el of ["phys", "fire", "cold", "light", "poison", "holy", "magic"]) {
         const v = parts[el]; if (!Array.isArray(v) || !(v[1] > 0)) continue;
@@ -1567,7 +1702,7 @@
       }
       const names = { phys: "physical", fire: "fire", cold: "cold", light: "lightning", poison: "poison", holy: "holy", magic: "magic" };
       const type = kinds.length === 1 ? names[kinds[0]] + " damage" : "direct damage";
-      hitText = range(lo, hi) + " " + type + (unified ? " plus poison" : "");
+      hitText = range(lo, hi) + " " + type + (unified && !swappedAway ? " plus poison" : "");
       return hitText;
     };
     const baseR = Array.isArray(pr.radius) ? pr.radius[0] : (+pr.radius || 1);
@@ -1595,6 +1730,11 @@
       if (Array.isArray(v)) parts.push("+" + Math.round(v[0] * r) + "–" + Math.round(v[1] * r) + " " + lb[0]);
       else parts.push("+" + (Math.round(v * r * 10) / 10) + (lb[1] || "") + " " + lb[0]); }
     if (!parts.length) return lines;
+    if (d.id === "low_chord" && Array.isArray(pr.lightningDamage)) {
+      const v = pr.lightningDamage;
+      const dup = "Rank " + r + ": +" + Math.round(v[0] * r) + "–" + Math.round(v[1] * r) + " lightning damage.";
+      lines = lines.filter(l => l !== dup);
+    }
     const drop = cpCfg().dropPerRankLine || "^Each rank adds", re = new RegExp(drop);
     const out = lines.filter((l) => !(typeof l === "string" && re.test(l)));
     const line = (str("cpTotal") || "Rank {rank}: {parts}.").replace("{rank}", String(r)).replace("{parts}", parts.join(", "));
@@ -1618,6 +1758,13 @@
   function detailHtml(e) {
     if (!e.__pv) { const V = pvView(e); if (V) { const h = detailHtml(V), a = h.indexOf('<div class="tt-head tt-toolbar">'), hm = /<div class="detail-head[^"]*">/.exec(h), b = hm ? hm.index : -1; return a >= 0 && b > a ? h.slice(0, a) + pvBanner(V.__pv).replace('<div class="detail-head">', hm[0]) + h.slice(b + hm[0].length) : h; } }
     const p = e.player, id = e.ui.skillId, d = skillDef(id), t = treeOfSkill(p, id); strCls = p.classId;
+    if (!d && t && root.ABBooks && root.ABBooks.displaySkill) {
+      const bd = root.ABBooks.displaySkill(id), bn = allNodes(t).find((n) => n.skill === id);
+      if (bd && bn) {
+        // Retired book skills remain readable without registering or enabling them.
+        return legacySwapHtml(e, Object.assign({ id: id }, bd), t, '<div class="detail" id="detail"><div class="detail-head"><strong>' + esc(bd.name) + '</strong></div><div class="detail-scroll"><p class="sk-desc">' + esc(fillParams(bd, bd.about || "", 1)) + '</p><p class="sk-note">' + esc(root.ABBooks.displayText(bd)) + '</p></div></div>', 1, 1);
+      }
+    }
     if (!d || !t) return "";
     const node = allNodes(t).find((n) => n.skill === id), pts = p.tree.pts[t.id] || 0;
     if (e.ui.treeDetail && (!e.ui.treeDetail.on || e.ui.treeDetail.skill !== id)) e.ui.treeDetail = null; // v90e: selecting another skill closes the tree window
@@ -1642,7 +1789,7 @@
     const gTag = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, shown, p) : null; // v89a: generator / spender + Focus
     const gTagNext = root.ABGen && root.ABGen.headTag ? root.ABGen.headTag(d, Math.max(1, nextRank), p) : null;
     const cdOf = (r) => { const v = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; if (!(d.type === "active" && v)) return null; const cdr = Math.min(75, Math.max(0, (e && e.sheet && e.sheet.cdr) || 0)); return Math.round(v * (1 - cdr / 100) * 10) / 10; };
-    const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";
+    const sigLine = r441SigLine(e, d, t, node, node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "");
     const ultLine = node.ultimate ? ((ultKind(node) !== "active" && root.ABUltToggle && root.ABUltToggle.tipLine(node.skill)) || str(ultKind(node) === "active" ? "ultButton" : "ultPassive")) : "";
     // v90e: points until the next rank (rank = round(points / 2), capped at 40 points and the skill's max rank)
     let nextIn = 0, hasNext = false;
@@ -1687,6 +1834,19 @@
   }
   // The pre-v90e pane, kept behind data/skilltree-ui.json tip.enabled = false.
   function legacyDetail(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines0, nextLines, toolbar) {
+    const h = legacyDetailBase(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines0, nextLines, toolbar);
+    return legacySwapHtml(e, d, t, h, rank, shown);
+  }
+  function legacySwapHtml(e, d, t, h, rank, shown) {
+    const sw = root.ABTreeElem && root.ABTreeElem.swapOfTree(e.player, t);
+    if (!sw || !h) return h;
+    const box = document.createElement("div"); box.innerHTML = h;
+    const inner = box.querySelector(".detail-scroll");
+    if (!inner) return h;
+    inner.innerHTML = root.ABTreeElem.swappedHtml(inner.innerHTML, { e: e, d: d, p: e.player, rank: rank, shown: shown, nextRank: 0 }, sw);
+    return box.innerHTML;
+  }
+  function legacyDetailBase(e, d, t, node, pts, unlocked, rank, shown, scaleLines, paceBlock, curLines0, nextLines, toolbar) {
     const p = e.player, curLines = curLines0.slice();
     if (root.ABGen && root.ABGen.lines) for (const gl of root.ABGen.lines(d, shown, p)) curLines.unshift(gl);
     const nextRank = unlocked ? rank + 1 : 1;
@@ -1695,7 +1855,7 @@
     const cdv0 = root.ABGen && root.ABGen.on && root.ABGen.on() ? (root.ABGen.isGen(d.id) ? 0 : root.ABGen.baseCd(d)) : d.cooldown; const cdv = cdv0 ? Math.round(cdv0 * (1 - Math.min(75, Math.max(0, (e && e.sheet && e.sheet.cdr) || 0)) / 100) * 10) / 10 : 0;
     const cd = d.type === "active" && cdv ? ` \u00b7 ${cdv}s` : "";
     const head = unlocked ? str("detailUnlocked", { rank, pts, tree: t.name }) : str("detailLocked", { at: node.at, tree: t.name });
-    const sigLine = node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "";
+    const sigLine = r441SigLine(e, d, t, node, node.signature && t.sig ? str(t.sig.pctOther != null ? "sigLineSplit" : "sigLine", { name: t.sig.name, pct: t.sig.pct, other: t.sig.pctOther, tree: t.name, max: t.sig.max || 3 }) : "");
     const ultLine = node.ultimate ? str(ultKind(node) === "active" ? "ultButton" : "ultPassive") : "";
     const dmg = damagePct(t, pts), ar = areaPct(t, pts), bm = bandMul(pts);
     if (unlocked && (dmg || ar || bm > 1)) curLines.push(`${str("bonusTitle")}: +${dmg}% damage` + (ar ? `, +${ar}% area` : "") + (bm > 1 ? `, \u00d7${fmtMul(bm)} from 41\u201350` : "") + (pts >= ultAt() ? " (rank and area stop at 40)" : ""));
@@ -1883,7 +2043,7 @@
       const wc = root.ABWard && pr.absorbPct ? root.ABWard.calc(d2, rank, sh) : null;
       const shield = wc ? wc.amount : (H.J ? H.J(pr.absorb, rank) : (pr.absorb && pr.absorb[0] || 14)) + (sh.ene || 0) * (pr.absorbPerEnergy || 0);
       const resist = ((pr.perRank && pr.perRank.fireResist) || 0) * rank;
-      addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, mods: resist ? { fireResist: resist } : {} });
+      addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 8, absorb: shield, absorbMax: shield, mods: resist ? { fres: resist } : {} });
       e.toasts.push({ text: d2.name + " " + Math.round(shield), t: 1.4, kind: "good" });
       e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.4, max: 0.4, color: "#ffb36b" });
       if (H.recalc) H.recalc();
@@ -1929,6 +2089,15 @@
       },
       preDamage(e, target, a) {
         if (a.fire > 0 || (e.sheet && e.sheet._elemConv && e.sheet._elemConv.to === "fire" && a[e.sheet._elemConv.from] > 0)) target._abBurnAt = clock;
+        const emberSw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "ember") : null;
+        if (emberSw) {
+          const es = emberSw.to, ed = skillDef("ash_detonation");
+          const windowSec = (ed && ed.params && ed.params.burnWindow) || 2.5;
+          if (a[es] > 0 && !a._r442Tick && a.kind !== "dot" && a.kind !== "thorns") {
+            /* All damage converted from this tree, plus any other damage of its new element, enables Ash Detonation. */
+            target._r442Ash = { el: es, at: clock, sec: windowSec };
+          }
+        }
         if (a.kind === "attack" && rankOf(e, "forgebreaker") > 0) {
           const fp = skillDef("forgebreaker").params;
           fbCount += 1;
@@ -1959,7 +2128,7 @@
         if (ev.kind === "attack" && hasBuff(e.player, "avatar_of_the_kiln")) {
           const pr = skillDef("avatar_of_the_kiln").params, t = ev.target, amt = ev.amount * (pr.splashPct || 35) / 100 / (coreOn() && ev.crit ? ((e.sheet && e.sheet.critMult) || 1) : 1);
           if (!t || amt < 1) return;
-          for (const m of near(e, t.x, t.y, pr.splashRadius || 1.6, t)) H.apply(e, m, { fire: amt, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "splash" });
+          for (const m of near(e, t.x, t.y, pr.splashRadius || 1.6, t)) H.apply(e, m, root.ABTreeElem && ABTreeElem.swapSkill && ABTreeElem.swapSkill(e.player, "avatar_of_the_kiln") ? { fire: amt, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "splash", skill: "avatar_of_the_kiln" } : { fire: amt, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "splash" });
           api.splashes = (api.splashes || 0) + 1;
           H.particles(e, t.x, t.y, "#ffa04a", 4, "fire");
         }
@@ -1981,12 +2150,17 @@
       onKilled(ev, e) {
         const t = ev.target, r = rankOf(e, "ash_detonation"); if (r <= 0) return;
         const pr = skillDef("ash_detonation").params;
-        if (t._abBurnAt == null || clock - t._abBurnAt > (pr.burnWindow || 2.5) || deathTokens < 1) return;
+        const ashSw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(e.player, "ember") : null;
+        if (ashSw) {
+          const ash = t._r442Ash, el = ashSw.to;
+          const recent = ash && ash.el === el && clock - ash.at <= (pr.burnWindow || 2.5);
+          if (!(recent || ABTreeElem.hasStatus(e, t, el)) || deathTokens < 1) return;
+        } else if (t._abBurnAt == null || clock - t._abBurnAt > (pr.burnWindow || 2.5) || deathTokens < 1) return;
         deathTokens -= 1;
         const mul = skillMul(e.player, "ash_detonation").mul;
         const stacks = sigStacks(t, "ember"), consume = (pr.sigConsume || 0) * stacks;
         const dmg = (t.maxHp || 30) * (pr.deathPctMaxHp || 12) / 100 * mul * (1 + consume / 100), rad = pr.deathRadius || 1.5;
-        for (const m of near(e, t.x, t.y, rad, t)) H.apply(e, m, { fire: dmg, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "detonation" });
+        for (const m of near(e, t.x, t.y, rad, t)) H.apply(e, m, ashSw ? { [ashSw.from]: dmg, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "detonation", skill: "ash_detonation" } : { fire: dmg, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "detonation" });
         e.effects.push({ type: "ring", x: t.x, y: t.y, radius: rad, t: 0.3, max: 0.3, color: "#ff8a3d" });
         H.particles(e, t.x, t.y, "#ff8a3d", 8, "fire");
         api.detonations = (api.detonations || 0) + 1;
