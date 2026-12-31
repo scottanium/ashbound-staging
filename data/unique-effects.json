@@ -500,7 +500,7 @@
       "id": "cw_close_vein",
       "name": "Close the Vein",
       "trigger": "classCapstone",
-      "text": "Kills heal {healPct}% of max life and take {cdCutSec}s off your skill cooldowns."
+      "text": "Kills heal {healPct}% of max life and take {cdCutSec}s off your skill cooldowns, on kill."
     },
     {
       "id": "cw_kept_hum",
@@ -640,8 +640,8 @@
         "damage"
       ],
       "flash": "#a6e0ff",
-      "text": "Every {every}th hit chains {damage} {element} to {chains} foes, -{cdCut}s cds & +{manaGain} Focus.",
-      "textPct": "Every {every}th hit chains {pct}% ({damage} {element}) to {chains} foes, -{cdCut}s cds & +{manaGain} Focus."
+      "text": "Every {every}th attack chains {damage} {element} to {chains} foes, -{cdCut}s cds & +{manaGain} Focus, once per attack.",
+      "textPct": "Every {every}th attack chains {pct}% ({damage} {element}) to {chains} foes, -{cdCut}s cds & +{manaGain} Focus, once per attack."
     },
     {
       "id": "ashen_freeze_attackers",
@@ -698,7 +698,7 @@
         "duration"
       ],
       "flash": "#ffbe6b",
-      "text": "Kills grant +{move}% move, +{ias}% attack & +{fcr}% cast speed for {duration}s and cut cooldowns {cdCut}s."
+      "text": "Kills grant +{move}% move, +{ias}% attack & +{fcr}% cast speed for {duration}s and cut cooldowns {cdCut}s, on kill."
     },
     {
       "id": "ashen_crit_ignite",
@@ -861,7 +861,7 @@
         "duration"
       ],
       "flash": "#7ef2c8",
-      "text": "Kills cut cooldowns {cdCut}s & grant +{ias}% atk, +{fcr}% cast, +{move}% move ({duration}s)."
+      "text": "Kills cut cooldowns {cdCut}s & grant +{ias}% atk, +{fcr}% cast, +{move}% move ({duration}s), on kill."
     },
     {
       "id": "rw_minion_frenzy",

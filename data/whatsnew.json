@@ -6,6 +6,122 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+        "v95b": {
+            "title": "What's new in v95b",
+            "intro": "The Cinder Warden's Iron Call hits bosses harder.",
+            "changes": [
+                "Iron Call deals +150% damage to bosses.",
+                "For 5s after Anvil Bash spends Answered stacks, Iron Call deals +350% damage to bosses instead."
+            ]
+        },
+        "v95a": {
+            "title": "What's new in v95a",
+            "intro": "The Cinder Warden gets a boss tool, and Kindled Act 4 monsters hit as hard as before.",
+            "changes": [
+                "Anvil Bash gains Answered Steel. Each boss wind-up you dodge gives 1 Answered stack, up to 3, for 6s.",
+                "Anvil Bash spends every Answered stack: +220% damage to bosses per stack.",
+                "Kindled Act 4 regular monsters deal their previous damage again. Kindled Acts 1-3 and Kindled Mael are unchanged."
+            ]
+        },
+    "v94z": {
+        "title": "What's new in v94z",
+        "intro": "Parting Cut targets the strongest nearby enemy.",
+        "changes": [
+            "Salt Reaver's Parting Cut targets bosses before elites and normal enemies. Among enemies of the same rank, it picks the one with the most life remaining."
+        ]
+    },
+    "v94y": {
+        "title": "What's new in v94y",
+        "intro": "Monsters are tougher when you move up to Kindled or White Ash, and several bosses now last longer.",
+        "changes": [
+            "Kindled Act 1 monsters have 15% more life and deal 30% more damage.",
+            "Kindled Acts 2, 3 and 4 monsters deal 35% more damage; their life is unchanged. Kindled Mael is unchanged.",
+            "White Ash monsters have more life: 3 times as much in Act 1, with a smaller increase in later acts. White Ash Act 1 monsters deal 45% more damage.",
+            "Boss life is higher: Kindled Veyra about 49%, Kindled Morra 50%, Kindled Sallow 60%, and White Ash Veyra about 181%."
+        ]
+    },
+    "v94x": {
+        "title": "What's new in v94x",
+        "intro": "The last unique gloves, rings and belts that shared an effect or Mythical capstone with other uniques now each have their own, along with Row Walkers, Herd Treads, Rowwalker Greaves and Kiln Tyrant's Collar.",
+        "changes": [
+            "Unique gloves, rings and belts that used the same effect or Mythical capstone as other uniques now each have their own, built around the item's name.",
+            "Examples: Tidewrack Band leaves tidewrack on a foe and chills it for 1.5s; hitting a foe that already carries tidewrack bursts it for 24% of the hit as cold damage. The Rimebound Grip binds rime on hits against chilled foes, up to 4 binds, and dodging releases them for 18% of your last hit as cold damage per bind. Kiln Tyrant's Collar marks elites and bosses you hit, and answers for 40% of your last hit as lightning damage when a marked foe strikes you.",
+            "Row Walkers lay snare rows behind you as you move. Herd Treads gather the herd while you move and send it at the nearest foe when you stop. Rowwalker Greaves build stride while you move and spend it on the first hit after you stop.",
+            "Prismstitch Grips and The Temper Sash keep their damage conversion, which never loses damage, and each gains its own extra effect.",
+            "No two uniques in any slot share a base effect, Mythical capstone or Awaken ladder. Hearthbrand and the distinct amulets and boots are unchanged.",
+            "Includes everything in v94w. Existing saved heroes still work."
+        ]
+    },
+    "v94w": {
+        "title": "What's new in v94w",
+        "intro": "Unique helms, body armor, offhands and weapons that shared an effect, a Mythical capstone or an Awaken ladder with other uniques now each have their own.",
+        "changes": [
+            "Unique helms, body armor, offhands and weapons that used the same effect as other uniques now each have their own effect, built around the item's name. Ashen versions keep their base item's new effect and add to it.",
+            "Examples: Last Watch Plate remembers the last blow you took and returns 60% of it as cold damage to the attacker when you dodge. Kiln Oath sends its cracks back to the foe you hit before when you hit a different foe, for 45% of the hit as fire damage. Glass Cap forms a salt ring around you when you are struck.",
+            "Cooldown refunds on these items keep their current values: Second Thread still takes 0.1s off cooldowns on kill.",
+            "Mythical capstones on these slots are distinct too. Examples: Last Watch Plate's Held Line: after a dodge returns the remembered blow, you take 12% less damage for 3s. Kiln Door's Barred Door: when the door slams, you take 10% less damage for 3s. Silt Shroud's Silt Bank: when you are struck while the silt hangs, foes within 2.6 tiles take 40% of your last hit as cold damage.",
+            "Awaken bonuses on Spire Widow, Last Watch Plate, Kiln Door, Rime Spindle, Reed String, Heart Nail, Kiln Crozier, Orchard Knife and Cinder Folio now extend that item's own effect instead of sharing a generic bonus.",
+            "Beetle Mail says how much less damage the closed shell gives: 15%.",
+            "Includes everything in v94v. Existing saved heroes still work."
+        ]
+    },
+    "v94v": {
+        "title": "What's new in v94v",
+        "intro": "Awakened items now show the bonus that awakening adds to each stat.",
+        "changes": [
+            "Awakened items show each stat's base value, followed by the amount awakening adds in green brackets, e.g. Damage 636–1273 [+350–699].",
+            "Comparing items shows one difference per stat based on the items' current stats, including awakening.",
+            "Includes the cooldown refund changes from v94u and the boss wind-up changes from v94t.",
+            "Existing saved heroes still work."
+        ]
+    },
+    "v94u": {
+      "title": "What's new in v94u",
+      "intro": "Effects that take seconds off your cooldowns are weaker, and they now say when they trigger.",
+      "changes": [
+        "Flat cooldown refunds come in three kinds. On kill takes 0.1s off your cooldowns. Once per attack takes 0.02s, and only once for that attack, even if it hits many foes. On hit takes 0.002s for each foe hit.",
+        "Every nth hit, stack and chance refunds are scaled from those amounts. Item text names the trigger: on kill, once per attack, or on hit.",
+        "One piece gives a small boost. Stacking several pieces of the same kind is what brings cooldowns back quickly. There is no internal cooldown, and attack speed and crit still help.",
+        "Boss wind-up attacks come less often and hit harder, as in v94t.",
+        "Existing saved heroes still work."
+      ]
+    },
+   "v94t": {
+    "title": "What's new in v94t",
+    "intro": "Boss wind-up attacks come less often, but each one hits much harder.",
+    "changes": [
+     "Each boss attack with a warning on the ground has its own cooldown of 8 to 12 seconds. A boss waits at least 5.5 seconds before starting another one.",
+     "Boss wind-up attacks hit much harder, so dodge them. Between them, bosses keep moving and use their regular attacks.",
+     "After your resists and armor, one boss wind-up attack takes at most 85% of your life on Normal and 92% on Kindled and White Ash. Ignoring another attack or fighting while wounded can still kill you.",
+     "Use a rare Ember at the Forge, on the Tree Element tab, to change a skill tree to Fire, Cold, Lightning, Poison or Physical. Each change uses 1 Ember of the new element.",
+     "Spellbooks drop very rarely in White Ash and in Rifts of tier 20 or higher. Read one to learn a fourth skill tree from another class. You can learn only one, and Lye can make you forget it for gold.",
+     "Existing saved heroes still work."
+    ]
+   },
+   "v94s": {
+    "title": "What's new in v94s",
+    "intro": "Change the element of your skill trees and learn a tree from another class.",
+    "changes": [
+     "Use a rare Ember at the Forge, on the Tree Element tab, to change a skill tree to Fire, Cold, Lightning, Poison or Physical. Each change uses 1 Ember of the new element.",
+     "Spellbooks drop very rarely in White Ash and in Rifts of tier 20 or higher. Read one to learn a fourth skill tree from another class. You can learn only one, and Lye can make you forget it for gold.",
+     "Existing saved heroes still work."
+    ]
+   },
+   "v94r": {
+    "title": "What's new in v94r",
+    "intro": "Nine amulets and boots have new unique effects, each different from the others.",
+    "changes": [
+     "Mere Pearl opens a cold mirror pool under the first foe hit by a Focus skill. The pool damages foes once and destroys enemy projectiles.",
+     "Unbanked Loop strikes the nearest foe with lightning when a skill finishes recharging in combat.",
+     "Banked Coal keeps a coal that absorbs part of a heavy enemy hit. Dodging restores the coal.",
+     "Stillbell strings lightning between the first foe hit by a Focus skill and the farthest other foe nearby.",
+     "Bitterheart Torc binds two foes. Later hits on one deal direct poison damage to the other, without adding poison stacks.",
+     "Chorus Cord sends lightning to your servants, or one line through your target if you have none.",
+     "Black Glass Pendant leaves a cold mirror where you crit. The mirror shatters a moment later. Its cold damage can no longer be swapped at the Forge.",
+     "Salt March raises salt ridges as you move in combat. Ashen Brinestitch March also joins nearby ridges with brine seams.",
+     "Unique and Awaken effects that deal a share of your hit no longer apply your damage bonuses twice, and their printed numbers were raised so gear stays about as strong."
+    ]
+   },
    "v94q": {
     "title": "What's new in v94q",
     "intro": "Batch: tougher Kindled and White Ash, and class balance for the Cinder Warden.",

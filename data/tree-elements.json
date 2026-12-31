@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "about": "r429 skill tree element swaps (Scott t2433u-t2436u). js/ab-treeelem.js. A tree set to another element literally becomes that element: its own skill damage of its native element is dealt as the new element, so the new element's % damage and resistance apply. Not damage conversion. Each change consumes 1 ember of the target element at the Forge, Tree Element tab, including going back to the original element. State: player.tree.elem = { treeId: element }, missing = native.",
+  "materials": {
+    "fire": { "id": "kiln_ember", "name": "Kiln Ember" },
+    "cold": { "id": "rime_ember", "name": "Rime Ember" },
+    "light": { "id": "storm_ember", "name": "Storm Ember" },
+    "poison": { "id": "gall_ember", "name": "Gall Ember" },
+    "phys": { "id": "whet_ember", "name": "Whetstone Ember" }
+  },
+  "labels": { "phys": "Physical", "fire": "Fire", "cold": "Cold", "light": "Lightning", "poison": "Poison" },
+  "drops": {
+    "about": "On a kill one roll decides if an element ember drops, then one of the 5 elements is picked evenly. diffMul multiplies by difficulty, riftMul inside Rifts. Monster level must be at least minMlvl.",
+    "minMlvl": 12,
+    "chance": { "normal": 0.0015, "champion": 0.005, "elite": 0.01, "boss": 0.04 },
+    "diffMul": { "normal": 1, "kindled": 1.5, "whiteash": 2 },
+    "riftMul": 2
+  }
+}

@@ -72,9 +72,10 @@
    "approach": true,
    "pick": "strongest",
    "pickTiles": 5,
+   "currentLife": true,
    "forceAim": true,
    "ignoreHeldStick": true,
-   "about": "r383 (Scott Dec 28 t2365u): Parting Cut picks the strongest living foe within 5 tiles (boss > elite > normal, then highest max life, then nearest), walks to it even if a weaker foe is in reach, and the cut lands on it (forceAim: aim assist cannot swap it). A drag-locked foe still wins. It starts even if the stick was held on the press; a dodge, or a fresh stick push after that hold is released, cancels."
+   "about": "r383 (Scott Dec 28 t2365u): Parting Cut picks the strongest living foe within 5 tiles (boss > elite > normal, then highest current life (r438), then nearest), walks to it even if a weaker foe is in reach, and the cut lands on it (forceAim: aim assist cannot swap it). A drag-locked foe still wins. It starts even if the stick was held on the press; a dodge, or a fresh stick push after that hold is released, cancels."
   }
  },
  "facesLock": [

@@ -308,23 +308,25 @@
       },
       "telegraph": {
         "normal": {
-          "sallow": 2.6,
-          "mael": 1.0,
-          "side": 1.8
+          "veyra": 2.0,
+          "morra": 2.0,
+          "sallow": 7.8,
+          "mael": 2.0,
+          "side": 3.6
         },
         "kindled": {
-          "veyra": 2.2,
-          "morra": 1.9,
-          "sallow": 4.8,
-          "mael": 2.1,
-          "side": 1.2
+          "veyra": 6.6,
+          "morra": 3.0,
+          "sallow": 14.4,
+          "mael": 4.8,
+          "side": 2.4
         },
         "whiteash": {
-          "veyra": 3.1,
-          "morra": 1.4,
-          "sallow": 5.2,
-          "mael": 2.1,
-          "side": 1.2
+          "veyra": 7.4,
+          "morra": 2.2,
+          "sallow": 15.6,
+          "mael": 4.2,
+          "side": 2.4
         }
       }
     },
@@ -346,7 +348,8 @@
         "elemMul": 1.35,
         "element": "cold"
       }
-    }
+    },
+    "r433Telegraph": "r433 N-BossTelegraphRework (Scott Dec 30 t2455u/t2456u): boss wind-up attacks come less often (own cooldown 8-12 s, 5.5 s minimum between telegraphs, see bossPhases.encounter.telegraphPacing) and hit about 2x harder. Telegraph multipliers doubled from r424 ({\"normal\": {\"sallow\": 2.6, \"mael\": 1.0, \"side\": 1.8}, \"kindled\": {\"veyra\": 2.2, \"morra\": 1.9, \"sallow\": 4.8, \"mael\": 2.1, \"side\": 1.2}, \"whiteash\": {\"veyra\": 3.1, \"morra\": 1.4, \"sallow\": 5.2, \"mael\": 2.1, \"side\": 1.2}}); Normal Veyra/Morra telegraphs now use their own 2.0 (melee stays 1). The cap in bossTelegraphCap keeps one hit below a full-health hero's life. Round 2 of 2 (last): Sallow x1.5 on all difficulties (his poison hits landed low), Kindled Veyra 6.6, Kindled Mael 4.8, White Ash Veyra 7.4; Kindled Morra 3.0 and White Ash Morra 2.2 (were landing above 92%)."
   },
   "earlyGame": {
     "about": "r398 (correction pass on r374b/40d39493): campaign-only monster life, damage and Attack Rating ramp keyed ONLY to campaign progress X (data/overlevel-xp.json: Normal 2-25, Kindled 26-40, White Ash 41-50), never hero level. Eases in from X=3 (first zone forgiving), holds strong across Normal A2-A4 (no cliff at X=21-25), and bridges the Kindled Act 1-3 mlvl reset inside curve[] so Normal A4 and Kindled A1-A3 stay at least as demanding as A2-A3. Tapers to 0 at X=40 so White Ash and Ember Rifts (including T100) are 100% untouched. Boss multipliers stay 1.0 (storyBossMul 1.0, bossMul 1.0) so r360/r382 boss tuning is never double-applied.",
@@ -371,7 +374,7 @@
         ],
         [
           3,
-          0
+          0.0
         ],
         [
           7,
@@ -383,7 +386,7 @@
         ],
         [
           15,
-          1
+          1.0
         ],
         [
           20,
@@ -407,15 +410,19 @@
         ],
         [
           26,
-          16.0
+          18.45
         ],
         [
           27,
-          20.0
+          23.05
         ],
         [
           28,
-          19.0
+          21.9
+        ],
+        [
+          29,
+          14.0
         ],
         [
           30,
@@ -443,23 +450,23 @@
         ],
         [
           41,
-          5.0
+          15.667
         ],
         [
           42,
-          7.33
+          22.657
         ],
         [
           44,
-          5.67
+          15.275
         ],
         [
           46,
-          3.33
+          6.993
         ],
         [
           48,
-          1.33
+          1.995
         ],
         [
           50,
@@ -482,7 +489,7 @@
         ],
         [
           3,
-          0
+          0.0
         ],
         [
           7,
@@ -490,11 +497,11 @@
         ],
         [
           10,
-          1
+          1.0
         ],
         [
           21,
-          1
+          1.0
         ],
         [
           23,
@@ -510,51 +517,59 @@
         ],
         [
           26,
-          7.56
+          10.495
         ],
         [
           28,
-          6.31
+          8.87
         ],
         [
           31,
-          4.93
+          7.433
         ],
         [
           34,
-          4.06
+          6.259
+        ],
+        [
+          36,
+          4.189
         ],
         [
           37,
           1.76
         ],
         [
+          39.0,
+          0.5867
+        ],
+        [
           40,
-          0
+          0.0
         ],
         [
           40.5,
-          0
+          0.5
         ],
         [
           41,
-          3.78
+          6.481
         ],
         [
           42,
-          3.78
+          6.481
         ],
         [
           44,
-          2.0
+          3.267
         ],
         [
           46,
-          1.33
+          1.685
         ],
         [
           48,
-          0.67
+          0.815
         ],
         [
           50,
@@ -634,7 +649,8 @@
         ]
       ]
     },
-    "r424Note": "r424 round 1 (Dec 30): White Ash bridge points X41-50 on life and damage curves; Kindled X26-38 lifted. Round 2 (last tuning round): White Ash A1-A2 life raised so pack TTK reaches the 80%/120% handoff for both classes, tapering through A3-A4; White Ash A1 damage up for the Warden standing-damage handoff; Kindled A1 life up for the Reaver Normal A4 -> Kindled A1 handoff; overshot boss telegraphs pulled back."
+    "r424Note": "r424 round 1 (Dec 30): White Ash bridge points X41-50 on life and damage curves; Kindled X26-38 lifted. Round 2 (last tuning round): White Ash A1-A2 life raised so pack TTK reaches the 80%/120% handoff for both classes, tapering through A3-A4; White Ash A1 damage up for the Warden standing-damage handoff; Kindled A1 life up for the Reaver Normal A4 -> Kindled A1 handoff; overshot boss telegraphs pulled back.",
+    "r437Note": "r437 final (not a tuning round): Kindled A2, A3 and A4 monster life restored to v94x; White Ash Veyra boss life back to round 1 (9.0). Kindled A1 is a deliberate handoff spike; the A2-A4 ramp is left rough after two tuning rounds. White Ash A1 life x3.0 and damage x1.45 from v94x kept."
   },
   "riftFairness": {
     "about": "r394 fairness pass: inside Rifts only. softKnee compresses the damage a hero actually takes (after DR, resists, block, class reduction and ward absorption) from dodgeable telegraphs with a smooth tanh knee, never a flat cap: below kneePctLife of max life nothing changes, above it the taken share bends toward asymPctLife. burstGroup: death bursts (Corpse, Volatile, Ember, Frost Death) that land on the hero within windowSec of each other count once, the strongest.",
@@ -689,13 +705,13 @@
       "mael": 1
     },
     "kindled": {
-      "veyra": 3.5,
-      "morra": 2.4,
-      "sallow": 2.0,
+      "veyra": 5.2,
+      "morra": 3.6,
+      "sallow": 3.2,
       "mael": 1
     },
     "whiteash": {
-      "veyra": 3.2,
+      "veyra": 9.0,
       "morra": 3.6,
       "sallow": 2.5,
       "mael": 1
@@ -703,12 +719,13 @@
     "r424Adjust": "r424 phase 2 follow-up (Dec 30): boss life multipliers set from estimated kill times so the Reaver/Warden average lands near 25-45 s. Mael stays 1."
   },
   "bossTelegraphCap": {
-    "about": "r424 (Dec 30): cap on one story-boss telegraph hit as a share of the hero's max life, so a careless player dies to a second hit or adds, not instantly. Applied to the telegraph packet before mitigation.",
+    "about": "r424/r433 (Dec 30): cap on one campaign-boss telegraph hit as a share of the hero's max life. Resists and armor reduce the hit first; the cap then limits the final damage taken to 85% on Normal and 92% on Kindled and White Ash. Never applies in Rifts.",
     "enabled": true,
     "capPct": {
-      "normal": 0.5,
-      "kindled": 0.6,
-      "whiteash": 0.6
-    }
+      "normal": 0.85,
+      "kindled": 0.92,
+      "whiteash": 0.92
+    },
+    "allBosses": true
   }
 }

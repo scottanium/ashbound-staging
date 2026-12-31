@@ -1546,7 +1546,7 @@
     "scaleVia": [
       "weapon"
     ],
-    "about": "Runs to the strongest foe within 5 tiles and lands a heavier cut on it.",
+    "about": "Runs up to 5 tiles to the strongest nearby enemy and lands a heavier cut on it.",
     "notes": [
       "Uses the same crit and life steal as the short cut, but with more of the blade.",
       "This spends every Salted stack, dealing +12% damage per stack."

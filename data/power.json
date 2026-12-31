@@ -1513,7 +1513,27 @@
       },
       "mythic_ember": {
         "name": "Mythic Ember",
-        "about": "Salvaged exclusively from Mythical items. Required to upgrade a Fabled item to Mythical."
+        "about": "Salvaged exclusively from Mythical items. Required to upgrade a Fabled item to Mythical.",
+      "kiln_ember": {
+        "name": "Kiln Ember",
+        "about": "Rare Forge material. At the Forge, Tree Element, it changes one skill tree to Fire. Going back to a tree's original element uses that element's ember."
+      },
+      "rime_ember": {
+        "name": "Rime Ember",
+        "about": "Rare Forge material. At the Forge, Tree Element, it changes one skill tree to Cold. Going back to a tree's original element uses that element's ember."
+      },
+      "storm_ember": {
+        "name": "Storm Ember",
+        "about": "Rare Forge material. At the Forge, Tree Element, it changes one skill tree to Lightning. Going back to a tree's original element uses that element's ember."
+      },
+      "gall_ember": {
+        "name": "Gall Ember",
+        "about": "Rare Forge material. At the Forge, Tree Element, it changes one skill tree to Poison. Going back to a tree's original element uses that element's ember."
+      },
+      "whet_ember": {
+        "name": "Whetstone Ember",
+        "about": "Rare Forge material. At the Forge, Tree Element, it changes one skill tree to Physical. Going back to a tree's original element uses that element's ember."
+      }
       }
     },
     "matOrder": [
@@ -2286,7 +2306,7 @@
       "glasspath": {
         "name": "Quicksilver",
         "type": "rw_kill_surge",
-        "cdCut": 0.6,
+        "cdCut": 0.1,
         "ias": 10,
         "fcr": 10,
         "move": 12,
@@ -2363,7 +2383,7 @@
       "maelbank": {
         "name": "Surge Reset",
         "type": "rw_kill_surge",
-        "cdCut": 1,
+        "cdCut": 0.1,
         "ias": 14,
         "fcr": 14,
         "move": 14,
@@ -2421,7 +2441,7 @@
       "longstride": {
         "name": "Longstride",
         "type": "rw_kill_surge",
-        "cdCut": 0.5,
+        "cdCut": 0.1,
         "ias": 8,
         "fcr": 8,
         "move": 14,
@@ -2512,7 +2532,8 @@
         "chance": 35,
         "targets": 4,
         "radius": 4.5,
-        "cdCut": 0.4,
+        "cdCut": 0.06,
+        "cdrOnce": true,
         "cd": 1,
         "pct": 55
       },
@@ -2660,7 +2681,7 @@
       "stalker_shroud": {
         "name": "Stalker Rush",
         "type": "rw_kill_surge",
-        "cdCut": 0.9,
+        "cdCut": 0.1,
         "ias": 16,
         "fcr": 10,
         "move": 16,
@@ -2689,7 +2710,7 @@
       "crimson_cadence": {
         "name": "Crimson Cadence",
         "type": "rw_kill_surge",
-        "cdCut": 0.7,
+        "cdCut": 0.1,
         "ias": 16,
         "fcr": 10,
         "move": 14,
@@ -2765,7 +2786,8 @@
         "radius": 4.4,
         "element": "lightning",
         "cd": 0.9,
-        "cdCut": 0.5,
+        "cdCut": 0.06,
+        "cdrOnce": true,
         "pct": 55
       },
       "pyre_vestment": {
@@ -2992,7 +3014,7 @@
       "sky_mantle": {
         "name": "Sky Mantle",
         "type": "rw_kill_surge",
-        "cdCut": 0.7,
+        "cdCut": 0.1,
         "ias": 14,
         "fcr": 14,
         "move": 14,
@@ -3016,7 +3038,8 @@
         "radius": 4.5,
         "element": "lightning",
         "cd": 0.85,
-        "cdCut": 0.4,
+        "cdCut": 0.06,
+        "cdrOnce": true,
         "pct": 55
       },
       "stormguard_plate": {
@@ -3037,7 +3060,7 @@
       "tempest_shroud": {
         "name": "Tempest Shroud",
         "type": "rw_kill_surge",
-        "cdCut": 1,
+        "cdCut": 0.1,
         "ias": 18,
         "fcr": 18,
         "move": 18,

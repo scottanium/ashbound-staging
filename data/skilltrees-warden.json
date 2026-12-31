@@ -701,7 +701,9 @@
       ],
       "about": "You strike steel on steel. Fire bursts around you and Challenges nearby foes.",
       "notes": [
-        "{sig.name} lasts {sig.sec}s: foes are slowed {num.slowPct}% and each stack heals you {sig.leech}% of your damage to them."
+        "{sig.name} lasts {sig.sec}s: foes are slowed {num.slowPct}% and each stack heals you {sig.leech}% of your damage to them.",
+        "+{r440.bossPct}% damage to bosses.",
+        "For {r440.sec}s after Anvil Bash spends Answered stacks, this deals +{r440.temperedPct}% damage to bosses instead."
       ],
       "params": {
         "radius": [
@@ -714,7 +716,12 @@
           2.4,
           3.0
         ],
-        "sigApply": 1
+        "sigApply": 1,
+        "r440": {
+          "bossPct": 150,
+          "temperedPct": 350,
+          "sec": 5
+        }
       },
       "kotoPolish": true,
       "v84n": "new",
@@ -748,7 +755,8 @@
       "about": "A heavy shield blow that spends every Challenged stack on the foe.",
       "notes": [
         "+15% damage per Challenged stack spent.",
-        "Afterward: Shield Down, -10% armor per stack spent (-40% at 4 stacks) and no block for 3s."
+        "Afterward: Shield Down, -10% armor per stack spent (-40% at 4 stacks) and no block for 3s.",
+        "Each boss wind-up you dodge gives 1 Answered stack, up to {r439.maxStacks}, for {r439.sec}s. Anvil Bash spends them: +{r439.pctPerStack}% damage to bosses per stack."
       ],
       "params": {
         "arc": 1.2,
@@ -766,7 +774,12 @@
         "sigConsume": 15,
         "shieldDownSec": 3,
         "shieldDownArmorPctPerStack": 10,
-        "shieldDownNoBlock": true
+        "shieldDownNoBlock": true,
+        "r439": {
+          "pctPerStack": 220,
+          "maxStacks": 3,
+          "sec": 6
+        }
       },
       "kotoPolish": true,
       "v84n": "new",

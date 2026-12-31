@@ -731,7 +731,7 @@
         "type": "cw_close_vein",
         "name": "Close the Vein",
         "healPct": 3,
-        "cdCutSec": 0.5
+        "cdCutSec": 0.1
       },
       "powerTrimV90c": 1.394
     },

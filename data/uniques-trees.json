@@ -147,6 +147,8 @@
     },
     {
       "id": "black_glass_pendant",
+      "elemLocked": true,
+      "elemFrom": "cold",
       "name": "Black Glass Pendant",
       "baseId": "cord_amulet",
       "qlvl": 26,

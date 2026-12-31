@@ -72,7 +72,8 @@
           "dashDistance": 4.2,
           "shake": 0.22,
           "name": "Dash-Cleave",
-          "minRangeAbout": "r420: was 1.6, so Dash-Cleave never fired while the hero stood in melee and Veyra waited on Wildfire Slam alone (gaps up to 14 s)."
+          "minRangeAbout": "r420: was 1.6, so Dash-Cleave never fired while the hero stood in melee and Veyra waited on Wildfire Slam alone (gaps up to 14 s).",
+          "teleCd": 8.5
         },
         "wildfireSlam": {
           "type": "circle",
@@ -84,7 +85,8 @@
           "dmgMul": 1.35,
           "element": "fire",
           "shake": 0.26,
-          "name": "Wildfire Slam"
+          "name": "Wildfire Slam",
+          "teleCd": 9.5
         },
         "emberBloom": {
           "type": "ring",
@@ -109,7 +111,8 @@
           "dmgMul": 1.3,
           "element": "fire",
           "shake": 0.24,
-          "name": "Ember Bloom"
+          "name": "Ember Bloom",
+          "teleCd": 11
         }
       }
     },
@@ -177,7 +180,8 @@
           "element": "cold",
           "slow": 1.4,
           "shake": 0.2,
-          "name": "Tidal Wave"
+          "name": "Tidal Wave",
+          "teleCd": 8.5
         },
         "brineGeyser": {
           "type": "circle",
@@ -190,7 +194,8 @@
           "element": "cold",
           "slow": 1.2,
           "shake": 0.18,
-          "name": "Brine Geyser"
+          "name": "Brine Geyser",
+          "teleCd": 9.5
         },
         "surgeCross": {
           "type": "cross",
@@ -202,7 +207,8 @@
           "dmgMul": 2.0,
           "element": "cold",
           "shake": 0.25,
-          "name": "Surge Cross"
+          "name": "Surge Cross",
+          "teleCd": 11
         }
       }
     },
@@ -272,7 +278,8 @@
           "dmgMul": 1.15,
           "element": "poison",
           "shake": 0.22,
-          "name": "Resonance Ring"
+          "name": "Resonance Ring",
+          "teleCd": 8.5
         },
         "gildedVolley": {
           "type": "volley",
@@ -285,7 +292,8 @@
           "dmgMul": 0.8,
           "element": "light",
           "color": "#ffe05c",
-          "name": "Gilded Volley"
+          "name": "Gilded Volley",
+          "teleCd": 9.5
         },
         "harmonicDome": {
           "type": "ring",
@@ -298,7 +306,8 @@
           "dmgMul": 1.2,
           "element": "poison",
           "shake": 0.3,
-          "name": "Harmonic Dome"
+          "name": "Harmonic Dome",
+          "teleCd": 12
         }
       }
     },
@@ -411,7 +420,8 @@
           "dmgMul": 1.22,
           "element": "fire",
           "shake": 0.22,
-          "name": "Sovereign Slash"
+          "name": "Sovereign Slash",
+          "teleCd": 8
         },
         "crimsonSlam": {
           "type": "circle",
@@ -423,7 +433,8 @@
           "element": "fire",
           "shake": 0.26,
           "name": "Crimson Slam",
-          "cdP2": 4.4
+          "cdP2": 4.4,
+          "teleCd": 9
         },
         "ascendantRing": {
           "type": "ring",
@@ -435,7 +446,8 @@
           "dmgMul": 1.25,
           "element": "fire",
           "shake": 0.26,
-          "name": "Ascendant Ring"
+          "name": "Ascendant Ring",
+          "teleCd": 10
         },
         "orbVolley": {
           "type": "volley",
@@ -447,7 +459,8 @@
           "dmgMul": 0.8,
           "element": "fire",
           "color": "#d45eff",
-          "name": "Orb Volley"
+          "name": "Orb Volley",
+          "teleCd": 11
         },
         "colossalFistSlam": {
           "type": "colossalSlam",
@@ -456,7 +469,8 @@
           "dmgMul": 1.35,
           "element": "fire",
           "shake": 0.36,
-          "name": "Colossal Fist Slam"
+          "name": "Colossal Fist Slam",
+          "teleCd": 10
         },
         "meteorBarrage": {
           "type": "meteorBarrage",
@@ -472,7 +486,8 @@
             "255,46,84"
           ],
           "shake": 0.22,
-          "name": "Meteor Barrage"
+          "name": "Meteor Barrage",
+          "teleCd": 12
         },
         "radiantSweep": {
           "type": "sweep",
@@ -486,7 +501,8 @@
           "dmgMul": 0.82,
           "element": "fire",
           "shake": 0.28,
-          "name": "Radiant Sweep"
+          "name": "Radiant Sweep",
+          "teleCd": 12
         }
       }
     }
@@ -500,6 +516,17 @@
     "followUp": 1.1,
     "strafe": 0.62,
     "strafeRange": 3.4,
-    "volleyRework": true
+    "volleyRework": true,
+    "telegraphPacing": {
+      "about": "r433 N-BossTelegraphRework (Scott Dec 30 t2455u/t2456u: 'put some cooldowns on the boss attacks that have wind up indicators but drastically increase their damage', 'I don't want bosses spamming one shot abilities'). enabled: each wind-up attack uses its own teleCd (seconds) instead of cdP1/cdP2 x cdMul, the boss waits at least gap seconds after starting any wind-up (phase bursts and multi-piece patterns included) and until its last piece has landed before the next one, and followUp no longer shortens cooldowns. Between wind-ups the boss walks to you and uses its regular melee swing (melee: true). enabled:false = r420 behaviour.",
+      "enabled": true,
+      "gap": 5.5,
+      "colossalGap": 5.5,
+      "melee": true,
+      "chase": true,
+      "slamCd": 9,
+      "breathCd": 10,
+      "sideAbout": "Named campaign bosses without a phase script (engine Heavy Slam / Flame Breath): slamCd / breathCd seconds and the same gap between the two."
+    }
   }
 }
