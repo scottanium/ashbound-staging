@@ -1944,8 +1944,13 @@
       "forgedPickOf": 4,
       "budgetMul": 1,
       "effectMul": {
-        "mythical": 1.2
-      },
+          "elite": 1.06,
+          "epic": 1.12,
+          "legendary": 1.2,
+          "fabled": 1.3,
+          "mythical": 1.4
+        },
+        "fixedStepPct": 8,
       "strings": {
         "title": "Rank Up",
         "button": "Rank Up",

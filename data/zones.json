@@ -91,6 +91,7 @@
     "sealedToast": "The way is sealed. Defeat {boss} first.",
     "roadTo": "Road to {zone}",
     "riftOut": "Back to {zone}",
+    "nextDifficulty": "Enter {difficulty}: {zone}",
     "wpUse": "Use the waypoint",
     "wpFound": "Waypoint found: {zone}.",
     "wpTitle": "Waypoints",

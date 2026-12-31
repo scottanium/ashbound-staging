@@ -6,6 +6,95 @@
  "lookAtFeelLab": "Feel for",
  "changesTitle": "Changes",
  "versions": {
+  "v95k": {
+   "title": "What's new in v95k",
+   "intro": "Poison now hits harder at low stack counts.",
+   "changes": [
+    "A single poison stack deals 124% more damage. The bonus decreases as stacks build, and damage at 30 stacks is unchanged.",
+    "Needle, Spit, Miasma and Gall Pool add 1 extra stack while the foe has fewer than 10 stacks.",
+    "Includes the three alchemist uniques and all earlier changes from v95j."
+   ]
+  },
+  "v95j": {
+   "title": "What's new in v95j",
+   "intro": "Three new alchemist uniques support life, thorns and Poison healing.",
+   "changes": [
+    "Distiller's Patchcoat (body armor) smashes a flask when you lose life, poisoning nearby enemies and healing you.",
+    "Bandolier of Steeping Bile (belt) returns Poison thorns based on your max life. This belt can be Awakened.",
+    "Lid of the Healing Still (shield) heals you from your Poison damage over time.",
+    "All three drop from the normal unique pool and have their own Awaken stages."
+   ]
+  },
+  "v95i": {
+   "title": "What's new in v95i",
+   "intro": "Each Rank Up now makes unique and set items noticeably stronger.",
+   "changes": [
+    "Ranking up a unique or set item raises its effect and fixed stats at every rank, even when its item level prevents new stat lines.",
+    "Mythical capstones are stronger on ranked-up uniques, and Ashen uniques remain at least as strong as their originals.",
+    "The Forge and item cards show the before and after numbers for the next Rank Up.",
+    "Previously ranked-up items get the new numbers when you load your save."
+   ]
+  },
+  "v95h": {
+   "title": "What's new in v95h",
+   "intro": "Defeating Mael now opens a portal into the next difficulty, and dropped items match your level.",
+   "changes": [
+    "After defeating Mael, the final exit takes you to Hearthveil in the next difficulty: Normal to Kindled, and Kindled to White Ash.",
+    "Items drop at your hero's level, so their level requirement matches your current level.",
+    "Caves, secret doors and return entrances now sit beside walkways or in side areas."
+   ]
+  },
+  "v95g": {
+   "title": "What's new in v95g",
+   "intro": "The Briar Stalker's Hide tree now plays as an alchemist who brews healing and poison potions.",
+   "changes": [
+    "Elixir of Vitality (formerly Soft Step) trades 2% Defense for 6% max life per rank, up to -50% Defense and +150% max life at rank 25. You feed on your own brew: your poison damage over time heals you, with diminishing healing above 10% of max life per second.",
+    "Toxic Salve (formerly Barbed Coat) retaliates with thorns and poison based on your max life and the life an enemy hit took. Every 10% of max life lost, splash a poison flask on nearby enemies.",
+    "Numbing Vapors (formerly The First Blow) reduces damage taken while poisoned enemies are nearby. Every 20% of max life lost, quaff a healing draught.",
+    "Ironbark Tincture (formerly Antidote) keeps its ward and cleanse, and now pulls and taunts enemies and heals you for nearby poisoned enemies. Every 15% of max life lost, quaff a fortifying tincture that taunts nearby enemies and briefly reduces damage taken.",
+    "Existing Hide points are kept.",
+    "The first time each hero defeats an act boss on a difficulty, that boss guarantees one set item and one unique. Repeat kills give only normal random drops. White Ash Mael still guarantees his class-suited Mythical unique on every kill, and gives a set item on the first kill only."
+   ]
+  },
+  "v95f": {
+   "title": "What's new in v95f",
+   "intro": "Every act boss now always drops one set item and one unique.",
+   "changes": [
+    "Veyra, Morra, Sallow and Mael guarantee one set item and one unique every time you defeat them, on Normal, Kindled and White Ash. Their usual random drops stay.",
+    "White Ash Mael still guarantees his Mythical unique suited to your class, along with a set item.",
+    "These items use the normal rarity chances for your progress through the game."
+   ]
+  },
+  "v95e": {
+   "title": "What's new in v95e",
+   "intro": "Hymn starts with its generator, and Three Tolls picks its target for you.",
+   "changes": [
+    "Hymn's first skill is now The Swell, its Focus generator. The Slow Ring unlocks at 5 points. A save from before this order keeps The Slow Ring it had learned.",
+    "Low Chord now gives +0.8% max life, +1.2% lightning damage and +2–3 lightning damage per rank, up to +20% max life, +30% lightning damage and +50–75 lightning damage at rank 25.",
+    "Three Tolls locks onto the strongest foe in range in any direction: a boss first, then an elite, then the foe with the most life. A foe you lock by dragging still comes first.",
+    "Overtone is chain lightning, Counterpoint strikes and then echoes 0.6 s later, and Peal strikes every Ringing foe in range.",
+    "Barbed Coat now poisons enemies that hit you, following Hide's element. Its poison no longer adds to your own hits."
+   ]
+  },
+        "v95d": {
+            "title": "What's new in v95d",
+            "intro": "Element-swapped trees now change all of their passives and status effects.",
+            "changes": [
+                "When you change a skill tree's element, its damage bonuses, resistances, triggers and status effects change with it.",
+                "Ash Ward now gives the resistance shown in its tooltip.",
+                "The Skills panel no longer shows an empty spellbook row. If you learn a tree from a spellbook, swipe sideways to see all four trees."
+            ]
+        },
+        "v95c": {
+            "title": "What's new in v95c",
+            "intro": "Skill and item tooltips are clearer.",
+            "changes": [
+                "Skill tooltips show the actual bonuses and durations of their marks and related passives.",
+                "Set bonuses, gems, runewords and books show one stat per line.",
+                "Spellbooks and item effects no longer show missing words or numbers.",
+                "Skills in an element-swapped tree describe the tree's current element."
+            ]
+        },
         "v95b": {
             "title": "What's new in v95b",
             "intro": "The Cinder Warden's Iron Call hits bosses harder.",

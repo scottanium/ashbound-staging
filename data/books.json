@@ -295,7 +295,7 @@
         "name": "Tinder",
         "type": "passive",
         "behavior": "passive",
-        "about": "Your fire catches faster.",
+        "about": "The first spark of the Pyre.",
         "notes": [
           "+1% damage per rank."
         ],

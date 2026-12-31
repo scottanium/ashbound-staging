@@ -1126,6 +1126,15 @@
     },
     "ashen_briarhook_board": {
       "0": "assets/awaken/briarhook_board-awake-0.webp"
+    },
+    "distillers_patchcoat": {
+      "0": "assets/awaken/beetle_mail-awake-0.png"
+    },
+    "steeping_bile_bandolier": {
+      "0": "assets/awaken/root_belt-awake-0.png"
+    },
+    "healing_still_lid": {
+      "0": "assets/awaken/briarhook_board-awake-0.webp"
     }
   },
   "ashenUseOriginal": false,

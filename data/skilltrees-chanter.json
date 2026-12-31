@@ -260,7 +260,7 @@
       "scaleVia": [
         "skillMul"
       ],
-      "about": "Locks onto a foe in range and strikes it three times with lightning, splashing nearby foes. If it dies, remaining strikes move to another foe.",
+      "about": "Locks onto the strongest foe in range, in any direction (boss, then elite, then the one with the most life), and strikes it three times with lightning, splashing nearby foes. If it dies, remaining strikes move to another foe.",
       "notes": [
         "This spends every Ringing stack, dealing +10% damage per stack."
       ],

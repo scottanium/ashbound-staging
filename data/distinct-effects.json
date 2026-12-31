@@ -616,7 +616,7 @@
     },
     "emberglass_buckler": {
       "name": "Glass Reflection",
-      "text": "Your hits store {storePct}% of the hit as a reflection, up to {maxPct}% of your last hit. When you are struck, the reflection is thrown at the attacker ({damage} lightning damage per stored hit).",
+      "text": "Your hits store {storePct}% of the hit as a reflection, up to {maxPct}% of your last hit. When you are struck, the attacker takes 100% of the stored amount as lightning damage.",
       "trigger": "hit",
       "mech": "r435_stored_reflection",
       "element": "lightning",
@@ -1345,7 +1345,7 @@
     },
     "ashen_emberglass_buckler": {
       "name": "Kilnglass Reflection",
-      "text": "Your hits store {storePct}% of the hit as a reflection, up to {maxPct}% of your last hit. When you are struck, the reflection is thrown at the attacker ({damage} lightning damage per stored hit).",
+      "text": "Your hits store {storePct}% of the hit as a reflection, up to {maxPct}% of your last hit. When you are struck, the attacker takes 100% of the stored amount as lightning damage.",
       "trigger": "hit",
       "mech": "r435_stored_reflection",
       "element": "lightning",
@@ -2361,6 +2361,35 @@
       "radius": 2.6,
       "dmgPct": 22,
       "chill": 2
+    },
+    "distillers_patchcoat": {
+      "name": "Mending Splash",
+      "text": "Every {lossPct}% of max life lost, smash a flask: enemies within {radius} tiles take {pct}% of your max life as Poison damage ({lifeAmt}), and you heal for {healPct}% of your max life ({healAmt}).",
+      "trigger": "passive",
+      "mech": "r448_mending_splash",
+      "of": "life",
+      "lossPct": 8,
+      "radius": 3,
+      "pct": 30,
+      "healPct": 1.5,
+      "flash": "#b6e35a"
+    },
+    "steeping_bile_bandolier": {
+      "name": "Blood into Bile",
+      "text": "When an enemy strikes you, it takes Poison thorns damage equal to {pct}% of your max life ({lifeAmt}).",
+      "trigger": "passive",
+      "mech": "r448_blood_bile",
+      "of": "life",
+      "pct": 20,
+      "flash": "#b6e35a"
+    },
+    "healing_still_lid": {
+      "name": "Recovered Distillate",
+      "text": "Your Poison damage over time heals you for {leechPct}% of the damage dealt.",
+      "trigger": "passive",
+      "mech": "r448_distillate",
+      "leechPct": 4,
+      "flash": "#b6e35a"
     }
   },
   "awaken": {
@@ -9262,7 +9291,7 @@
       },
       "s5": {
         "name": "Blood-Snap",
-        "text": "Executing a foe arms Blood-Snap for {buffSec}s: your next Focus-costing skill costs 0 Focus and deals +{nextPct}% damage with every hit.",
+        "text": "Executing a foe arms Blood-Snap for {buffSec}s: your next Focus-costing skill saves 100% of its Focus cost and deals +{nextPct}% damage with every hit.",
         "mech": "rw_jaw_s5",
         "buffSec": 4,
         "nextPct": 30
@@ -9290,7 +9319,7 @@
       },
       "s5": {
         "name": "Blood-Snap",
-        "text": "Executing a foe arms Blood-Snap for {buffSec}s: your next Focus-costing skill costs 0 Focus and deals +{nextPct}% damage with every hit.",
+        "text": "Executing a foe arms Blood-Snap for {buffSec}s: your next Focus-costing skill saves 100% of its Focus cost and deals +{nextPct}% damage with every hit.",
         "mech": "rw_jaw_s5",
         "buffSec": 4,
         "nextPct": 30
@@ -10148,6 +10177,96 @@
         "radius": 2.6,
         "chill": 2,
         "cond": "skill"
+      }
+    },
+    "distillers_patchcoat": {
+      "family": "guard",
+      "about": "r448 Distiller's Patchcoat",
+      "s1": {
+        "name": "Wider Shatter",
+        "text": "Mending Splash reaches {radiusAdd} tiles farther.",
+        "mech": "r448_aw_wide",
+        "radiusAdd": 1.5
+      },
+      "s2": {
+        "name": "Emergency Draught",
+        "text": "While below {below}% life, Mending Splash heals an additional {healPct}% of max life ({healAmt}).",
+        "mech": "r448_aw_emergency",
+        "below": 50,
+        "healPct": 1.5
+      },
+      "s3": {
+        "name": "Boiling Over",
+        "text": "Mending Splash smashes a flask every {lossPct}% of max life lost.",
+        "mech": "r448_aw_boil",
+        "lossPct": 6
+      },
+      "s5": {
+        "name": "Crowd Tonic",
+        "text": "Mending Splash heals an additional {healPct}% of max life for each enemy hit, up to {maxFoes} enemies.",
+        "mech": "r448_aw_crowd",
+        "healPct": 0.5,
+        "maxFoes": 4
+      }
+    },
+    "steeping_bile_bandolier": {
+      "family": "offense",
+      "about": "r448 Bandolier of Steeping Bile",
+      "s1": {
+        "name": "Splattered Bile",
+        "text": "Blood into Bile also deals {splashPct}% of your max life ({splashLife}) as Poison thorns damage to other enemies within {radius} tiles.",
+        "mech": "r448_aw_splash",
+        "splashPct": 2,
+        "radius": 2
+      },
+      "s2": {
+        "name": "Bitter Marrow",
+        "text": "Against poisoned enemies, Blood into Bile deals an additional {pct}% of your max life as Poison damage ({lifeAmt}).",
+        "mech": "r448_aw_marrow",
+        "of": "life",
+        "pct": 2
+      },
+      "s3": {
+        "name": "Rendered Pain",
+        "text": "Blood into Bile deals additional Poison damage equal to {pct}% of the life lost to that strike.",
+        "mech": "r448_aw_pain",
+        "pct": 40
+      },
+      "s5": {
+        "name": "Alembic Overflow",
+        "text": "When Blood into Bile strikes an elite or boss, you heal for {healPct}% of your max life ({healAmt}).",
+        "mech": "r448_aw_overflow",
+        "healPct": 1
+      }
+    },
+    "healing_still_lid": {
+      "family": "guard",
+      "about": "r448 Lid of the Healing Still",
+      "s1": {
+        "name": "Close Fumes",
+        "text": "Poison damage over time to enemies within {radius} tiles heals you for an additional {leechPct}% of that damage.",
+        "mech": "r448_aw_close",
+        "radius": 2.5,
+        "leechPct": 2
+      },
+      "s2": {
+        "name": "Strong Solvent",
+        "text": "Poison damage over time to elites and bosses heals you for an additional {leechPct}% of that damage.",
+        "mech": "r448_aw_solvent",
+        "leechPct": 2
+      },
+      "s3": {
+        "name": "Bark and Bottle",
+        "text": "Casting Ironbark Tincture heals you for {healPct}% of your max life ({healAmt}).",
+        "mech": "r448_aw_bark",
+        "healPct": 3
+      },
+      "s5": {
+        "name": "Sealed Remedy",
+        "text": "While below {below}% life, Recovered Distillate heals you for an additional {leechPct}% of your Poison damage over time.",
+        "mech": "r448_aw_seal",
+        "below": 35,
+        "leechPct": 4
       }
     }
   },

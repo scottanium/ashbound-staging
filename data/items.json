@@ -12,7 +12,7 @@
     "spentLabel": "Spent",
     "need": "Needs {need} Temper ({left} left).",
     "none": "No Temper left.",
-    "help": "How much more working this piece can take. Each craft spends some. At 0 it is Spent and those crafts can't run. Rank Up costs no Temper and adds Temper when it succeeds.",
+    "help": "How much more working this piece can take. Each craft spends some. At 0 it is Spent and those crafts can't run. A successful Rank Up adds Temper.",
     "base": {
       "common": 28,
       "magic": 32,

@@ -291,7 +291,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "For {duration} seconds, dashes cost nothing and recharge in {dashCd} s, and each dash lands a full-circle cut using Salt Cut's damage. Dashes and their landing cuts deal {dashDmgLessPct}% less damage while active.",
+      "about": "For {duration} seconds, dashes refund 100% of their Focus and recharge in {dashCd} s, and each dash lands a full-circle cut using Salt Cut's damage. Dashes and their landing cuts deal {dashDmgLessPct}% less damage while active.",
       "notes": [
         "Also +{frw}% move speed while it lasts."
       ],
@@ -708,7 +708,7 @@
       ],
       "cooldown": 3,
       "behavior": "dash",
-      "about": "Leap onto the nearest enemy within {leap.tiles} tiles and strike it on landing, cutting foes around you and leaving {sigApply} Salted stacks. With no enemy in reach it does nothing and costs nothing.",
+      "about": "Leap onto the nearest enemy within {leap.tiles} tiles and strike it on landing, cutting foes around you and leaving {sigApply} Salted stacks. With no enemy in reach, the skill does not trigger.",
       "notes": [
         "Brief invulnerability ({leap.iframeSec} s) at takeoff.",
         "Counts as a dash for The Unstill, Afterblow and dash gear."

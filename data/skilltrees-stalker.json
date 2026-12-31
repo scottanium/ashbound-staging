@@ -142,7 +142,7 @@
     {
       "id": "hide",
       "name": "Hide",
-      "about": "Not being there when the blow lands, and striking first.",
+      "about": "Brew healing and poison potions: trade Defense for life, coat yourself in toxic salve, and feed on your own brew.",
       "between": {
         "damagePct": 4,
         "stats": {
@@ -452,7 +452,7 @@
     },
     {
       "id": "ambusher",
-      "name": "The First Blow",
+      "name": "Numbing Vapors",
       "branch": "hide",
       "type": "passive",
       "icon": "eye",
@@ -464,15 +464,19 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "The first blow is the one that counts. You deal +60% damage, including poison, to foes at full life.",
-      "notes": [
-        "Quarry takes +2% more damage from you per stack."
-      ],
+      "about": "Healing draughts and numbing vapors keep the alchemist standing among poisoned foes.",
+      "notes": [],
       "params": {
-        "pct": 60,
-        "fullAt": 0.98,
-        "sigBoost": {
-          "pct": 2
+        "radius": 4,
+        "maxFoes": 5,
+        "reducePerFoe": [
+          3,
+          0.1
+        ],
+        "surge": {
+          "lossPct": 20,
+          "healPct": 12,
+          "sec": 3
         }
       },
       "kotoPolish": true

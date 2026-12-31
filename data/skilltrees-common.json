@@ -139,6 +139,14 @@
         "life",
         ""
       ],
+      "lifePct": [
+        "max life",
+        "%"
+      ],
+      "lightningDamagePercent": [
+        "lightning damage",
+        "%"
+      ],
       "manaRegen": [
         "Focus per second",
         ""

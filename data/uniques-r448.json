@@ -1,0 +1,179 @@
+{
+ "about": "r448: poison-tank alchemist uniques. Mechanics: js/ab-r448.js.",
+ "uniques": [
+  {
+   "id": "distillers_patchcoat",
+   "name": "Distiller's Patchcoat",
+   "baseId": "wander_wrap",
+   "qlvl": 8,
+   "baseRarity": "epic",
+   "elemTheme": "poison",
+   "lockedFlatElem": "poison",
+   "elemLocked": true,
+   "elemFrom": "poison",
+   "mods": {
+    "life": 40,
+    "lifePct": 8,
+    "vitality": 8,
+    "thorns": 12,
+    "poisonDamagePercent": 30,
+    "poisonDamage": [
+     4,
+     8
+    ]
+   },
+   "ranges": {
+    "life": [
+     34,
+     46
+    ],
+    "lifePct": [
+     7,
+     9
+    ],
+    "vitality": [
+     7,
+     9
+    ],
+    "thorns": [
+     10,
+     14
+    ],
+    "poisonDamagePercent": [
+     26,
+     35
+    ],
+    "poisonDamage": [
+     [
+      3,
+      5
+     ],
+     [
+      7,
+      9
+     ]
+    ]
+   },
+   "flavor": "Every stain on this coat was a dose meant for someone. Most of them helped.",
+   "effect": {
+    "type": "dx_distillers_patchcoat"
+   }
+  },
+  {
+   "id": "steeping_bile_bandolier",
+   "name": "Bandolier of Steeping Bile",
+   "baseId": "rope_belt",
+   "qlvl": 10,
+   "baseRarity": "epic",
+   "elemTheme": "poison",
+   "lockedFlatElem": "poison",
+   "elemLocked": true,
+   "elemFrom": "poison",
+   "mods": {
+    "life": 30,
+    "vitality": 6,
+    "thorns": 10,
+    "poisonDamagePercent": 25,
+    "poisonDamage": [
+     4,
+     9
+    ],
+    "lifePct": 4
+   },
+   "ranges": {
+    "life": [
+     26,
+     35
+    ],
+    "vitality": [
+     5,
+     7
+    ],
+    "thorns": [
+     9,
+     12
+    ],
+    "poisonDamagePercent": [
+     21,
+     29
+    ],
+    "poisonDamage": [
+     [
+      3,
+      5
+     ],
+     [
+      8,
+      10
+     ]
+    ],
+    "lifePct": [
+     3,
+     5
+    ]
+   },
+   "flavor": "Shake it twice and stand well back. The alchemist never does.",
+   "effect": {
+    "type": "dx_steeping_bile_bandolier"
+   }
+  },
+  {
+   "id": "healing_still_lid",
+   "name": "Lid of the Healing Still",
+   "baseId": "wicker_shield",
+   "qlvl": 12,
+   "baseRarity": "epic",
+   "elemTheme": "poison",
+   "lockedFlatElem": "poison",
+   "elemLocked": true,
+   "elemFrom": "poison",
+   "mods": {
+    "life": 28,
+    "thorns": 16,
+    "poisonDamagePercent": 28,
+    "poisonDamage": [
+     3,
+     7
+    ],
+    "poisonResist": 15,
+    "lifePct": 4
+   },
+   "ranges": {
+    "life": [
+     24,
+     32
+    ],
+    "thorns": [
+     14,
+     18
+    ],
+    "poisonDamagePercent": [
+     24,
+     32
+    ],
+    "poisonDamage": [
+     [
+      2,
+      4
+     ],
+     [
+      6,
+      8
+     ]
+    ],
+    "poisonResist": [
+     13,
+     17
+    ],
+    "lifePct": [
+     3,
+     5
+    ]
+   },
+   "flavor": "The still brews poison by day and medicine by night. Lift the lid only for medicine.",
+   "effect": {
+    "type": "dx_healing_still_lid"
+   }
+  }
+ ]
+}

@@ -1283,7 +1283,7 @@
   },
   {
     "id": "soft_step",
-    "name": "Soft Step",
+    "name": "Elixir of Vitality",
     "branch": "hide",
     "type": "passive",
     "reqLevel": 1,
@@ -1294,20 +1294,26 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You move faster and gain Defense.",
+    "about": "The alchemist trades protective plating for a potent vitality elixir and feeds on their own brew.",
     "notes": [],
     "params": {
-      "perRank": {
-        "moveSpeed": 1,
-        "defense": 3
-      }
+      "trade": {
+        "defensePerRank": 2,
+        "lifePerRank": 6
+      },
+      "poisonHeal": [
+        5,
+        0.25
+      ],
+      "healSoftCapPct": 10,
+      "healExcessPct": 25
     },
     "classPassive": true,
     "v92v": "Class passive of its tree (v92v, as v92u): owned from the first point, rank = points / 2, up to 25 at 50 points."
   },
   {
     "id": "antidote",
-    "name": "Antidote",
+    "name": "Ironbark Tincture",
     "branch": "hide",
     "type": "active",
     "reqLevel": 4,
@@ -1327,7 +1333,7 @@
     "scaleVia": [
       "maxLife"
     ],
-    "about": "A bitter sip. It absorbs the next hits and clears poison from you.",
+    "about": "Quaff a bitter tonic that absorbs the next hits and clears poison from you.",
     "notes": [
       "Lasts {duration}s or until the shield breaks, with +{perRank.poisonResist@now}% Poison Resist."
     ],
@@ -1345,12 +1351,31 @@
         9,
         18
       ],
-      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum."
+      "absorbAbout": "r386: absorbPct = % of max life at [rank 1, rank 20]; past 20 it grows at a quarter of that rate. absorb keeps the previous flat values as an early-game minimum.",
+      "hidePull": {
+        "radius": 6,
+        "stop": 1,
+        "healPct": [
+          1,
+          0.1
+        ],
+        "maxFoes": 5,
+        "tauntSec": 4
+      },
+      "pulse": {
+        "lossPct": 15,
+        "radius": 6,
+        "sec": 3,
+        "reducePct": [
+          10,
+          0.5
+        ]
+      }
     }
   },
   {
     "id": "barbed_coat",
-    "name": "Barbed Coat",
+    "name": "Toxic Salve",
     "branch": "hide",
     "type": "passive",
     "reqLevel": 6,
@@ -1361,21 +1386,45 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "Enemies that hit you take thorns and poison damage.",
+    "about": "A caustic coating that damages and poisons enemies that hit you.",
     "notes": [
-      "Each rank adds +{perRank.thorns} thorns and +{perRank.poisonDamage} poison damage.",
       "Quarry lasts {sigBoost.sec} seconds longer."
     ],
     "params": {
       "perRank": {
-        "thorns": 1,
-        "poisonDamage": [
-          1,
-          1
-        ]
+        "thorns": 1
       },
+      "retaliationPoison": [
+        1,
+        1
+      ],
       "sigBoost": {
         "sec": 3
+      },
+      "lifeThornsPct": [
+        3,
+        1
+      ],
+      "takenThornsPct": [
+        50,
+        5
+      ],
+      "lifePoisonPct": [
+        3,
+        0.7
+      ],
+      "takenPoisonPct": [
+        20,
+        2
+      ],
+      "burst": {
+        "lossPct": 10,
+        "radius": 4,
+        "lifePct": [
+          8,
+          1
+        ],
+        "stacks": 2
       }
     },
     "kotoPolish": true
@@ -2124,13 +2173,14 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "You gain life, and your lightning hits deal extra lightning damage.",
+    "about": "You gain max life, and your lightning damage is increased.",
     "notes": [
-      "Each rank adds +{perRank.life} life and +{perRank.lightningDamage} lightning damage to every lightning hit you land."
+      "Each rank adds +{perRank.lifePct}% max life, +{perRank.lightningDamagePercent}% lightning damage, and +{perRank.lightningDamage} lightning damage."
     ],
     "params": {
       "perRank": {
-        "life": 5,
+        "lifePct": 0.8,
+        "lightningDamagePercent": 1.2,
         "lightningDamage": [
           2,
           3
@@ -2138,7 +2188,8 @@
       }
     },
     "classPassive": true,
-    "v92v": "Class passive of its tree (v92v, as v92u): owned from the first point, rank = points / 2, up to 25 at 50 points."
+    "v92v": "Class passive of its tree (v92v, as v92u): owned from the first point, rank = points / 2, up to 25 at 50 points.",
+    "r443": "Low Chord review, final tuning round 2: +0.8% max life, +1.2% lightning damage and +2-3 lightning damage per rank (+20% max life, +30% lightning damage and +50-75 lightning damage at rank 25). Flat life removed."
   },
   {
     "id": "held_note",
