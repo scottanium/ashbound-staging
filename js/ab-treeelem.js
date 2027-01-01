@@ -563,7 +563,7 @@
           /^(?:Each stack|1 stack): .*poison damage per second.*$/i.test(q) ||
           /^Total poison damage per second by stacks:/i.test(q) ||
           (/^\+\d+ extra stack per application while the foe has fewer than/.test(q)) ||
-          /^Each stack\/s(?: at 30\+ stacks)?:/i.test(q) ||
+          /^Each stack\/s(?: at \d+\+ stacks)?:/i.test(q) ||
           (/^Venom ranks [\d.]+\.$/.test(q) && /Each stack\/s/.test(text)) ||
           (/^Cannot crit\.$/.test(q) && /Each stack\/s/.test(text)) ||
           ((d && d.type === "active") && /^(?:Shred: )?poisoned foes lose .*poison resist/i.test(q));
@@ -864,7 +864,7 @@
       } else if (poisonSkill && PP.rampLine(d)) {
         var physNote = root.document.createElement("p");
         physNote.className = "sk-note t2";
-        physNote.textContent = "Includes +" + PP.config().lowStack.rampStacks + " extra stack.";
+        physNote.textContent = PP.config().lowStack ? ("Includes +" + PP.config().lowStack.rampStacks + " extra stack.") : "";
         (box.querySelector(".sk-notes") || box).appendChild(physNote);
       }
       if (to !== "phys") {

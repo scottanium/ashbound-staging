@@ -64,11 +64,28 @@
     return (bp && bp[id]) || null;
   }
 
+  function totalPhases(entOrId) {
+    var cfg = cfgFor(entOrId);
+    return (cfg && cfg.phases && cfg.phases.length) ? cfg.phases.length : 1;
+  }
+
+  function perPhaseHpMul(entOrId) {
+    var cfg = cfgFor(entOrId);
+    if (!cfg || !cfg.fullBarPhases) return 1;
+    var m = cfg.perPhaseHpMul;
+    return (typeof m === "number" && m > 0) ? m : 1;
+  }
+
   function phaseOf(ent) {
-    if (root.ABBossFx && root.ABBossFx.phaseOf) return root.ABBossFx.phaseOf(ent);
-    if (!ent || !ent.maxHp) return 1;
-    var pct = Math.max(0, Math.min(1, (ent.hp || 0) / Math.max(1, ent.maxHp)));
+    if (!ent) return 1;
     var cfg = cfgFor(ent);
+    if (cfg && cfg.fullBarPhases && cfg.phases && cfg.phases.length) {
+      var cur = ent.bossPhase || 1;
+      return Math.max(1, Math.min(cfg.phases.length, cur));
+    }
+    if (root.ABBossFx && root.ABBossFx.phaseOf) return root.ABBossFx.phaseOf(ent);
+    if (!ent.maxHp) return 1;
+    var pct = Math.max(0, Math.min(1, (ent.hp || 0) / Math.max(1, ent.maxHp)));
     if (cfg && cfg.phases) {
       for (var i = cfg.phases.length - 1; i >= 0; i--) {
         if (i === 0) return cfg.phases[0].phase || 1;
@@ -76,6 +93,58 @@
       }
     }
     return 1;
+  }
+
+  function phaseObjOf(ent) {
+    var cfg = cfgFor(ent);
+    if (!cfg || !cfg.phases) return null;
+    var ph = phaseOf(ent);
+    return cfg.phases.find(function (p) { return p.phase === ph; }) || cfg.phases[0] || null;
+  }
+
+  function cleanseAll(ent) {
+    if (!ent) return;
+    ent._abPs = null;
+    ent.poison = null;
+    ent._abSpit = 0;
+    ent.slowT = 0;
+    ent.hexT = 0;
+    ent.stunT = 0;
+    ent.chillT = 0;
+    ent.freezeT = 0;
+    ent._abFrozenT = 0;
+    ent._r442Bleed = null;
+    ent.bleed = null;
+    ent.burn = null;
+    ent._abBurn = null;
+    ent._abShock = 0;
+    ent.shred = 0;
+    ent._fbT = 0;
+    ent._fbMul = 1;
+    ent._abMarks = 0;
+    ent.marks = 0;
+    ent.tauntT = 0;
+    ent._htTaunt = 0;
+    ent._abCurse = null;
+    ent._abVuln = 0;
+    STATS.phaseCleanses = (STATS.phaseCleanses || 0) + 1;
+  }
+
+  function cancelBossHazards(st, ent) {
+    if (!ent) return;
+    ent.telegraph = null;
+    ent.swing = 0;
+    if (st && Array.isArray(st.telegraphs)) {
+      for (var i = st.telegraphs.length - 1; i >= 0; i--) {
+        if (st.telegraphs[i] && st.telegraphs[i].src === ent) st.telegraphs.splice(i, 1);
+      }
+    }
+    for (var j = pendingSpawns.length - 1; j >= 0; j--) {
+      if (pendingSpawns[j] && pendingSpawns[j].boss === ent) pendingSpawns.splice(j, 1);
+    }
+    for (var k = activeSweeps.length - 1; k >= 0; k--) {
+      if (activeSweeps[k] && activeSweeps[k].boss === ent) activeSweeps.splice(k, 1);
+    }
   }
 
   function baseDmg(ent, mul) {
@@ -86,7 +155,10 @@
 
   function dmgPacket(ent, mul, element) {
     var tr = ent && ent.bossTeleRatio > 0 ? ent.bossTeleRatio : 1; /* r382: separate telegraph multiplier (spawned dmg carries the melee one) */
-    var amt = baseDmg(ent, tr !== 1 ? (mul || 1) * tr : mul);
+    var pObj = phaseObjOf(ent);
+    var pm = (pObj && typeof pObj.dmgMul === "number" && pObj.dmgMul > 0) ? pObj.dmgMul : 1;
+    var effMul = (mul || 1) * pm * (tr !== 1 ? tr : 1);
+    var amt = baseDmg(ent, effMul);
     var pk = {};
     if (element === "fire") { pk.fire = Math.round(amt * 0.72); pk.phys = Math.round(amt * 0.28); }
     else if (element === "cold") { pk.cold = Math.round(amt * 0.72); pk.phys = Math.round(amt * 0.28); }
@@ -574,9 +646,42 @@
   }
 
 
-  // ---- TTPC-293 N-Act1BossVeyraTuningAndPhases: phase-transition HP gate ----
-  function gateCfg() { var b = root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases; return (b && b.phaseGate) || { enabled: true, sec: 1.25 }; }
-  function gateActive(ent) { return !!(ent && ent._pgT > 0); }
+  // ---- r461 N-BossPhases (Scott t2494u): full-bar multi-phase transforms + legacy HP gate ----
+  function gateCfg() { var b = root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases; return (b && b.phaseGate) || { enabled: true, mode: "fullBar", sec: 2.0, transformSec: 2.0 }; }
+  function gateActive(ent) { return !!(ent && (ent._pgT > 0 || ent._phaseTrans)); }
+  function isTransforming(ent) { return !!(ent && ent._phaseTrans && ent._pgT > 0); }
+
+  function startTransform(st, ent, cfg, nextPhase) {
+    var g = gateCfg();
+    var dur = Math.max(0.2, +(g.transformSec || g.sec) || 2.0);
+    ent._pgT = dur;
+    ent._pgPhase = nextPhase;
+    ent._phaseTrans = { dur: dur, t: dur, nextPhase: nextPhase, sparkCd: 0 };
+    cleanseAll(ent);
+    cancelBossHazards(st, ent);
+    STATS.phaseGates = (STATS.phaseGates || 0) + 1;
+    var pObj = (cfg && cfg.phases) ? cfg.phases.find(function (p) { return p.phase === nextPhase; }) : null;
+    if (st && pObj && pObj.banner) showBanner(st, pObj.banner, pObj.sublabel || "", cfg);
+    if (st) addShake(st, pObj && pObj.colossal ? 0.45 : 0.28);
+    if (st && root.ABBossFx && root.ABBossFx.themeFor) {
+      var th = root.ABBossFx.themeFor(ent);
+      try {
+        if (root.ABBossFx.triggerShockwave) root.ABBossFx.triggerShockwave(st, ent.x, ent.y, 4.4, 0.85, th, 3, true);
+        if (root.ABBossFx.spawnSparks) root.ABBossFx.spawnSparks(st, ent.x, ent.y, 18, th, 1.35);
+      } catch (e) {}
+    }
+  }
+
+  function tryPhaseTransform(st, ent) {
+    if (!ent || ent.dead || ent.riftSig) return false;
+    var cfg = cfgFor(ent);
+    if (!cfg || !cfg.fullBarPhases || !cfg.phases || cfg.phases.length < 2) return false;
+    var cur = phaseOf(ent);
+    if (cur >= cfg.phases.length) return false;
+    if (!ent._phaseTrans) startTransform(st || (root.ASHBOUND && root.ASHBOUND.state), ent, cfg, cur + 1);
+    ent.hp = Math.max(1, ent.hp || 1);
+    return true;
+  }
   function takenMul(ent) {
     if (!ent || !ent.boss) return 1;
     var cfg = cfgFor(ent); if (!cfg || !cfg.phases) return 1;
@@ -586,11 +691,19 @@
     return Math.max(0.4, Math.min(1, 1 - dr));
   }
   /* called from index.html D() before HP is subtracted. Returns the damage allowed this hit. */
-  function gateDamage(ent, dmg) {
+  function gateDamage(ent, dmg, st) {
     var g = gateCfg();
-    if (!ent || g.enabled === false || !(dmg > 0) || ent.dead) return dmg;
+    if (!ent || g.enabled === false || !(dmg > 0) || ent.dead || ent.riftSig) return dmg;
     var cfg = cfgFor(ent); if (!cfg || !cfg.phases || cfg.phases.length < 2 || !(ent.maxHp > 0)) return dmg;
-    if (ent._pgT > 0) return 0;
+    if (ent._pgT > 0 || ent._phaseTrans) return 0;
+    if (cfg.fullBarPhases) {
+      var cur = phaseOf(ent);
+      if (cur < cfg.phases.length && (ent.hp || 0) - dmg <= 0) {
+        startTransform(st || (root.ASHBOUND && root.ASHBOUND.state), ent, cfg, cur + 1);
+        return Math.max(0, (ent.hp || 0) - 1);
+      }
+      return dmg;
+    }
     var done = ent._pgDone || (ent._pgDone = {});
     var hp = ent.hp || 0;
     /* TTPC-296: phase thresholds + optional extraGates (Mael 50%), checked from the highest HP fraction down */
@@ -637,7 +750,8 @@
       // Boss reset/healed in testkit
       bs.phase = curPhase;
       ent.bossPhase = curPhase;
-      if (curPhase < 3 && ent.colossal) {
+      var curPObjReset = cfg.phases.find(function (p) { return p.phase === curPhase; });
+      if (!(curPObjReset && curPObjReset.colossal) && ent.colossal) {
         ent.colossal = false;
         ent.radius = bs.baseRadius;
       }
@@ -741,7 +855,8 @@
         ent.facing = Math.atan2(st.player.y - ent.y, st.player.x - ent.x);
         var lo = ent.dmgMin || 10, hi = ent.dmgMax || lo;
         var roll = host.randRange ? host.randRange(lo, hi) : lo + Math.random() * (hi - lo);
-        host.meleeHit(st, ent, st.player, { phys: roll * (ent.enraged ? 1.2 : 1), kind: "attack", source: "monster", sourceRef: ent, canMiss: true, canBlock: true, attackRating: ent.attack, attackName: "Melee" });
+        var pMeleeMul = (pObj && typeof pObj.dmgMul === "number" && pObj.dmgMul > 0) ? pObj.dmgMul : 1;
+        host.meleeHit(st, ent, st.player, { phys: roll * pMeleeMul * (ent.enraged ? 1.2 : 1), kind: "attack", source: "monster", sourceRef: ent, canMiss: true, canBlock: true, attackRating: ent.attack, attackName: "Melee" });
         bs.meleeCd = 1 / Math.max(0.3, ent.aps || 0.8);
         STATS.meleeSwings++;
       }
@@ -763,8 +878,10 @@
         var cd = (bs.phase >= 2 && ab.cdP2) ? ab.cdP2 : (ab.cdP1 || ab.cdP2 || 5.0);
         var encS = encCfg();
         if (encS && encS.cdMul > 0) cd *= encS.cdMul;
-        if (pc && ab.teleCd > 0) cd = ab.teleCd;
-        if (pc) markTele(ent, pc.gap || 5.5);
+        var pCdMul = (pObj && typeof pObj.cdMul === "number" && pObj.cdMul > 0) ? pObj.cdMul : 1;
+        var pGapMul = (pObj && typeof pObj.gapMul === "number" && pObj.gapMul > 0) ? pObj.gapMul : 1;
+        if (pc && ab.teleCd > 0) cd = ab.teleCd * pCdMul;
+        if (pc) markTele(ent, Math.max(4.0, (pc.gap || 5.5) * pGapMul));
         bs.cds[key] = cd;
         bs.lastFired = key;
         // Brief global stagger so attacks don't overlap unfairly on the same frame
@@ -883,9 +1000,39 @@
   }
   function tickWorld(st, dt) {
     if (!st || !st.world) return;
-    /* TTPC-293: phase-gate shield timer runs here, because the boss AI tick is skipped while the boss is mid-telegraph. */
+    /* r461: phase-transform timer, smooth full-heal refill, ailment cleanse & phase entry. */
     var mons = st.world.monsters || [];
-    for (var gi = 0; gi < mons.length; gi++) { var gm = mons[gi]; if (gm && gm._pgT > 0) gm._pgT = Math.max(0, gm._pgT - dt); if (gm && gm._tgGap > 0) gm._tgGap = Math.max(0, gm._tgGap - dt); }
+    for (var gi = 0; gi < mons.length; gi++) {
+      var gm = mons[gi];
+      if (!gm || gm.dead) continue;
+      if (gm._tgGap > 0) gm._tgGap = Math.max(0, gm._tgGap - dt);
+      if (gm._pgT > 0) {
+        gm._pgT = Math.max(0, gm._pgT - dt);
+        if (gm._phaseTrans) {
+          var tr = gm._phaseTrans;
+          tr.t = gm._pgT;
+          cleanseAll(gm);
+          var frac = 1 - (gm._pgT / Math.max(0.01, tr.dur));
+          gm.hp = Math.max(1, Math.min(gm.maxHp || 1, Math.round(1 + ((gm.maxHp || 1) - 1) * frac)));
+          tr.sparkCd = (tr.sparkCd || 0) - dt;
+          if (tr.sparkCd <= 0 && root.ABBossFx && root.ABBossFx.spawnSparks && root.ABBossFx.themeFor) {
+            tr.sparkCd = 0.25;
+            try { root.ABBossFx.spawnSparks(st, gm.x, gm.y, 6, root.ABBossFx.themeFor(gm), 1.1); } catch (e) {}
+          }
+          if (gm._pgT <= 0) {
+            var nextPh = tr.nextPhase;
+            gm._phaseTrans = null;
+            gm.hp = gm.maxHp;
+            cleanseAll(gm);
+            var cfgT = cfgFor(gm);
+            if (cfgT) {
+              var bsT = ensureState(gm, cfgT);
+              enterPhase(st, gm, cfgT, bsT, nextPh);
+            }
+          }
+        }
+      }
+    }
 
     // 1. Staggered spawns (ember-bloom rings, meteor-crater barrage)
     for (var i = pendingSpawns.length - 1; i >= 0; i--) {
@@ -1182,6 +1329,33 @@
     if (!st || !st.world) return;
     var time = st.time || (performance.now() / 1000);
 
+    // 0. Invulnerable transform shield ring (r461: clear readable cue using existing palette/canvas FX)
+    var monsO = st.world.monsters || [];
+    for (var ti = 0; ti < monsO.length; ti++) {
+      var tm = monsO[ti];
+      if (!tm || tm.dead || !(tm._pgT > 0) || !tm._phaseTrans) continue;
+      var tCfg = cfgFor(tm);
+      var tPal = (tCfg && tCfg.palette) || {};
+      var tRgb = tPal.primary || "255,168,64";
+      var tHot = tPal.hot || "255,244,180";
+      var tp = g(tm.x, tm.y);
+      var pulse = 1 + 0.10 * Math.sin(time * 16);
+      var rPx = Math.max(18, ((tm.radius || 1.0) + 0.55) * s * pulse);
+      ctx.save();
+      var grad = ctx.createRadialGradient(tp.x, tp.y, rPx * 0.25, tp.x, tp.y, rPx * 1.2);
+      grad.addColorStop(0, "rgba(" + tHot + ",0.28)");
+      grad.addColorStop(0.7, "rgba(" + tRgb + ",0.36)");
+      grad.addColorStop(1, "rgba(" + tRgb + ",0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, rPx * 1.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(" + tHot + ",0.92)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 5]);
+      ctx.lineDashOffset = -time * 42;
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, rPx, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
     // 1. Active Sweeping Radiant Breath Beams
     for (var i = 0; i < activeSweeps.length; i++) {
       var sw = activeSweeps[i];
@@ -1303,6 +1477,11 @@
     phaseOf: phaseOf,
     gateDamage: gateDamage,
     gateActive: gateActive,
+    isTransforming: isTransforming,
+    totalPhases: totalPhases,
+    perPhaseHpMul: perPhaseHpMul,
+    cleanseAll: cleanseAll,
+    tryPhaseTransform: tryPhaseTransform,
     takenMul: takenMul,
     monsterRooted: monsterRooted,
     rootMonstersBegin: rootMonstersBegin,

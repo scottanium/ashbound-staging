@@ -204,7 +204,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
     if (!hostile(m)) return;
     const pk = poisonK == null ? k : poisonK;
     const a = { skill: id, phys: (dmg.phys || 0) * k, fire: (dmg.fire || 0) * k, cold: (dmg.cold || 0) * k, light: (dmg.light || 0) * k,
-      poison: (dmg.poison || 0) * pk, _native: dmg._native || null, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: true };
+      poison: (dmg.poison || 0) * pk, _poisonMul: pk > 1 ? pk : 1, _native: dmg._native || null, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: true };
     if (dmg._rwAction) a._rwAction = dmg._rwAction;
     if (dmg._r389Cast) a._r389Cast = dmg._r389Cast;
     const run = () => H().apply(e, m, a);
@@ -332,11 +332,56 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
     T.r414Rows = (T.r414Rows || 0) + 1;
   }
 
-  // Spring Jaw multiplies poison only, as it does for ordinary traps.
+  // r460 (Scott t2491u): Spring Jaw yanks enemies within pullRadius (~3 tiles) into each snare,
+  // roots them for rootSec (~1.5s), detonates with the poison multiplier, and re-arms sprung snares.
+  function yankAndRoot(e, cx, cy, pullR, rootSec) {
+    let pulled = 0;
+    const w0 = e && e.world;
+    if (!w0) return 0;
+    const solid = H() && H().solid;
+    for (const m of (w0.monsters || [])) {
+      if (!hostile(m)) continue;
+      const d = Math.hypot(m.x - cx, m.y - cy);
+      if (d <= pullR + (m.radius || 0.3)) {
+        const ang = Math.atan2(m.y - cy, m.x - cx);
+        const keep = Math.min(d, 0.35);
+        const nx = cx + Math.cos(ang) * keep, ny = cy + Math.sin(ang) * keep;
+        if (!solid || !solid(w0, nx, ny, m.radius || 0.28)) { m.x = nx; m.y = ny; m.path = null; }
+        m.rootT = Math.max(m.rootT || 0, rootSec);
+        pulled++;
+      }
+    }
+    if (e.effects) e.effects.push({ type: "ring", x: cx, y: cy, radius: pullR, t: 0.3, max: 0.3, color: "#9dce6a" });
+    T.r414SpringYanks = (T.r414SpringYanks || 0) + pulled;
+    return pulled;
+  }
   function r414SpringJaw(e, d2, rank) {
-    const k = H().J(d2.params.poisonMul || [1, 0], rank) || 1;
-    for (const w of wires.slice()) if (w.world === e.world && w.life > 0 && !w.snapped) { w.arm = 0; snapWire(e, w, k, null, true); }
-    for (const b of beds.slice()) if (b.world === e.world && b.life > 0) { lashBed(e, b, k, true); } /* the sprung bed keeps lashing */
+    const pr = (d2 && d2.params) || {};
+    const k = H().J(pr.poisonMul || [3, 0.2], rank) || 3;
+    const pullR = pr.pullRadius || 3;
+    const rootSec = pr.rootSec || 1.5;
+    const rearmSec = pr.rearmSec || 0.45;
+    for (const w of wires.slice()) {
+      if (w.world === e.world && w.life > 0 && !w.snapped) {
+        yankAndRoot(e, w.x, w.y, pullR, rootSec);
+        w.arm = 0;
+        snapWire(e, w, k, null, true);
+        /* Re-arm sprung tripwire instead of consuming it */
+        w.snapped = false;
+        w.arm = rearmSec;
+        w.life = Math.max(8, P("hair_trigger").minLife || 8);
+        w.prev = new Map();
+        T.r414Rearms = (T.r414Rearms || 0) + 1;
+      }
+    }
+    for (const b of beds.slice()) {
+      if (b.world === e.world && b.life > 0) {
+        yankAndRoot(e, b.x, b.y, pullR, rootSec);
+        lashBed(e, b, k, true);
+        b.life = Math.max(b.life, (b.dur || 6) * 0.6);
+        b.next = Math.max(b.next, rearmSec);
+      }
+    }
   }
   function activeCount(e) {
     if (!e || !e.world) return 0;

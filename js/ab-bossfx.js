@@ -186,6 +186,9 @@
     var id = ent.defId || ent.bossId || "";
     var bp = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases && root.ASHBOUND_DATA.bossPhases.bosses) && root.ASHBOUND_DATA.bossPhases.bosses[id];
     if (bp && Array.isArray(bp.phases) && bp.phases.length) {
+      if (bp.fullBarPhases) {
+        return Math.max(1, Math.min(bp.phases.length, ent.bossPhase || 1));
+      }
       // Phases ordered 1..N with descending minHpPct (e.g. [0.70, 0.40, 0.0] or [0.50, 0.0])
       for (var i = bp.phases.length - 1; i >= 0; i--) {
         if (i === 0) return bp.phases[0].phase || 1;
@@ -221,8 +224,8 @@
 
     // 1) Soft dark-fantasy ground wash so rune lines pop on bright OR dark tiles
     var bg = x.createRadialGradient(cx, cy, R * 0.18, cx, cy, R * 1.15);
-    bg.addColorStop(0, "rgba(" + theme.deep + "," + (phase === 3 ? 0.42 : phase === 2 ? 0.32 : 0.22) + ")");
-    bg.addColorStop(0.68, "rgba(" + theme.primary + "," + (phase === 3 ? 0.22 : phase === 2 ? 0.15 : 0.09) + ")");
+    bg.addColorStop(0, "rgba(" + theme.deep + "," + (phase >= 3 ? 0.42 : phase === 2 ? 0.32 : 0.22) + ")");
+    bg.addColorStop(0.68, "rgba(" + theme.primary + "," + (phase >= 3 ? 0.22 : phase === 2 ? 0.15 : 0.09) + ")");
     bg.addColorStop(1, "rgba(" + theme.primary + ",0)");
     x.fillStyle = bg;
     x.beginPath();
@@ -231,22 +234,22 @@
 
     // 2) Outer soot underline for crisp contrast
     x.strokeStyle = "rgba(10,5,4,0.68)";
-    x.lineWidth = phase === 3 ? 7 : 5.5;
+    x.lineWidth = phase >= 3 ? 7 : 5.5;
     x.beginPath();
     x.arc(cx, cy, R * 0.92, 0, Math.PI * 2);
     x.stroke();
 
     // 3) Outer glowing elemental ring
-    x.strokeStyle = "rgba(" + theme.primary + "," + (phase === 3 ? 0.92 : phase === 2 ? 0.78 : 0.56) + ")";
-    x.lineWidth = phase === 3 ? 3.4 : phase === 2 ? 2.6 : 2.0;
+    x.strokeStyle = "rgba(" + theme.primary + "," + (phase >= 3 ? 0.92 : phase === 2 ? 0.78 : 0.56) + ")";
+    x.lineWidth = phase >= 3 ? 3.4 : phase === 2 ? 2.6 : 2.0;
     x.beginPath();
     x.arc(cx, cy, R * 0.92, 0, Math.PI * 2);
     x.stroke();
 
     // 4) Inner rune ring + painted glyph ticks
     var innerR = R * 0.72;
-    x.strokeStyle = "rgba(" + theme.hot + "," + (phase === 3 ? 0.65 : phase === 2 ? 0.48 : 0.30) + ")";
-    x.lineWidth = phase === 3 ? 2.0 : 1.4;
+    x.strokeStyle = "rgba(" + theme.hot + "," + (phase >= 3 ? 0.65 : phase === 2 ? 0.48 : 0.30) + ")";
+    x.lineWidth = phase >= 3 ? 2.0 : 1.4;
     x.setLineDash(phase === 1 ? [10, 8] : phase === 2 ? [14, 6] : [18, 4]);
     x.beginPath();
     x.arc(cx, cy, innerR, 0, Math.PI * 2);
@@ -254,14 +257,14 @@
     x.setLineDash([]);
 
     // 5) Geometric rune ticks & arcane sigil nodes between inner and outer rings
-    var ticks = phase === 3 ? 16 : phase === 2 ? 12 : 8;
+    var ticks = phase >= 3 ? 16 : phase === 2 ? 12 : 8;
     for (var i = 0; i < ticks; i++) {
       var a = (i / ticks) * Math.PI * 2;
       var ca = Math.cos(a), sa = Math.sin(a);
       var major = (i % 2 === 0);
       x.strokeStyle = major
-        ? "rgba(" + theme.hot + "," + (phase === 3 ? 0.88 : phase === 2 ? 0.68 : 0.48) + ")"
-        : "rgba(" + theme.primary + "," + (phase === 3 ? 0.72 : 0.48) + ")";
+        ? "rgba(" + theme.hot + "," + (phase >= 3 ? 0.88 : phase === 2 ? 0.68 : 0.48) + ")"
+        : "rgba(" + theme.primary + "," + (phase >= 3 ? 0.72 : 0.48) + ")";
       x.lineWidth = major ? 2.4 : 1.5;
       x.beginPath();
       x.moveTo(cx + ca * (innerR + 2), cy + sa * (innerR + 2));
@@ -272,17 +275,17 @@
       if (major) {
         var rm = (innerR + R * 0.91) * 0.5;
         var dx = cx + ca * rm, dy = cy + sa * rm;
-        x.fillStyle = "rgba(" + theme.hot + "," + (phase === 3 ? 0.92 : 0.66) + ")";
+        x.fillStyle = "rgba(" + theme.hot + "," + (phase >= 3 ? 0.92 : 0.66) + ")";
         x.beginPath();
-        x.arc(dx, dy, phase === 3 ? 3.4 : 2.5, 0, Math.PI * 2);
+        x.arc(dx, dy, phase >= 3 ? 3.4 : 2.5, 0, Math.PI * 2);
         x.fill();
       }
     }
 
     // 6) Phase 2 & 3 inner sigil geometry (inscribed star/octagon)
     if (phase >= 2) {
-      var pts = phase === 3 ? 8 : 6;
-      x.strokeStyle = "rgba(" + theme.primary + "," + (phase === 3 ? 0.52 : 0.32) + ")";
+      var pts = phase >= 3 ? 8 : 6;
+      x.strokeStyle = "rgba(" + theme.primary + "," + (phase >= 3 ? 0.52 : 0.32) + ")";
       x.lineWidth = 1.6;
       x.beginPath();
       for (var p = 0; p <= pts; p++) {
@@ -399,13 +402,13 @@
       S.phaseShifts++;
       S.activePhases[ent.defId || ent.uid || "boss"] = cur;
       var th = themeFor(ent);
-      triggerShockwave(st, ent.x, ent.y, cur === 3 ? 3.4 : 2.6, 0.72, th, cur === 3 ? 3 : 2, false);
-      spawnSparks(st, ent.x, ent.y, lowFx() ? 8 : (cur === 3 ? 24 : 16), th, 1.4);
+      triggerShockwave(st, ent.x, ent.y, cur >= 3 ? 3.4 : 2.6, 0.72, th, cur >= 3 ? 3 : 2, false);
+      spawnSparks(st, ent.x, ent.y, lowFx() ? 8 : (cur >= 3 ? 24 : 16), th, 1.4);
       if (!lowFx()) {
         edgePulse.t0 = now;
-        edgePulse.dur = cur === 3 ? 0.95 : 0.7;
+        edgePulse.dur = cur >= 3 ? 0.95 : 0.7;
         edgePulse.rgb = th.primary;
-        edgePulse.peak = cur === 3 ? 0.30 : 0.22;
+        edgePulse.peak = cur >= 3 ? 0.30 : 0.22;
       }
     } else if (cur < rec.phase) {
       // Boss healed / reset
@@ -488,7 +491,7 @@
       ctx.translate(0, 4);
       ctx.scale(1, auraH / auraW);
       ctx.rotate(now * (0.18 + phase * 0.12) * (ent.riftSig === "shade" ? -1 : 1));
-      ctx.globalAlpha = (phase === 3 ? 0.94 : phase === 2 ? 0.84 : 0.72);
+      ctx.globalAlpha = (phase >= 3 ? 0.94 : phase === 2 ? 0.84 : 0.72);
       ctx.drawImage(auraCv, -auraW / 2, -auraW / 2, auraW, auraW);
       ctx.restore();
 
@@ -496,8 +499,8 @@
       var haloR = sizePx * (0.64 + phase * 0.06);
       var haloY = -sizePx * 0.42;
       var hg = ctx.createRadialGradient(0, haloY, haloR * 0.15, 0, haloY, haloR);
-      hg.addColorStop(0, "rgba(" + th.hot + "," + (phase === 3 ? 0.30 : phase === 2 ? 0.22 : 0.14) + ")");
-      hg.addColorStop(0.55, "rgba(" + th.primary + "," + (phase === 3 ? 0.22 : phase === 2 ? 0.15 : 0.08) + ")");
+      hg.addColorStop(0, "rgba(" + th.hot + "," + (phase >= 3 ? 0.30 : phase === 2 ? 0.22 : 0.14) + ")");
+      hg.addColorStop(0.55, "rgba(" + th.primary + "," + (phase >= 3 ? 0.22 : phase === 2 ? 0.15 : 0.08) + ")");
       hg.addColorStop(1, "rgba(" + th.primary + ",0)");
       ctx.fillStyle = hg;
       ctx.beginPath();
@@ -516,7 +519,7 @@
     var now = (st && st.time) || (performance.now() / 1000);
     var th = themeFor(ent);
     var phase = phaseOf(ent);
-    var count = low ? (phase >= 2 ? 3 : 0) : (phase === 3 ? 12 : phase === 2 ? 8 : 4);
+    var count = low ? (phase >= 2 ? 3 : 0) : (phase >= 3 ? 12 : phase === 2 ? 8 : 4);
     if (count <= 0) { S.overDraws++; return; }
 
     ctx.save();
@@ -529,8 +532,8 @@
       var ang = now * (0.9 + phase * 0.35) + i * (Math.PI * 2 / count);
       var px = Math.cos(ang) * spread * (0.55 + 0.45 * (1 - ph * 0.5));
       var py = 4 - ph * height + Math.sin(ang * 1.6) * 6;
-      var al = Math.sin(ph * Math.PI) * (phase === 3 ? 0.92 : 0.75);
-      var r = (1.5 + (i % 3) * 0.75) * (phase === 3 ? 1.2 : 1.0);
+      var al = Math.sin(ph * Math.PI) * (phase >= 3 ? 0.92 : 0.75);
+      var r = (1.5 + (i % 3) * 0.75) * (phase >= 3 ? 1.2 : 1.0);
       ctx.globalAlpha = al;
       ctx.fillStyle = (i % 2 === 0) ? ("rgb(" + th.hot + ")") : ("rgb(" + th.primary + ")");
       ctx.beginPath();
@@ -1171,27 +1174,59 @@
     var bp = (root.ASHBOUND_DATA && root.ASHBOUND_DATA.bossPhases && root.ASHBOUND_DATA.bossPhases.bosses) && root.ASHBOUND_DATA.bossPhases.bosses[id];
     var totalPhases = (bp && bp.phases && bp.phases.length) ? bp.phases.length : (id === "veyra" || id === "morra" || id === "sallow" ? 2 : 3);
     var pObj = (bp && bp.phases) ? bp.phases.find(function (p) { return p.phase === ph; }) : null;
+    var isTrans = !!(ent._phaseTrans && ent._pgT > 0);
     barEl.dataset.phase = String(ph);
     barEl.dataset.phases = String(totalPhases);
     barEl.dataset.theme = th.name;
+    barEl.dataset.transforming = isTrans ? "1" : "0";
     barEl.style.borderColor = th.rim;
-    fillEl.style.background = "linear-gradient(90deg, " + th.barA + " 0%, " + th.barB + " 100%)";
+    fillEl.style.background = isTrans
+      ? "linear-gradient(90deg, rgba(" + th.primary + ",0.65) 0%, rgba(" + th.hot + ",0.95) 100%)"
+      : "linear-gradient(90deg, " + th.barA + " 0%, " + th.barB + " 100%)";
 
-    // Update phase badge (#boss-phase) cleanly without cluttering phone HUD
+    // Update phase badge (#boss-phase) + phase pips (#boss-pips) cleanly without cluttering phone HUD
     var badge = barEl.querySelector("#boss-phase");
     if (badge) {
-      var label = pObj ? (pObj.label + (pObj.sublabel ? " · " + pObj.sublabel : "")) : ("Phase " + ph + "/" + totalPhases);
+      var label = isTrans
+        ? ("Transforming · Phase " + ent._phaseTrans.nextPhase + "/" + totalPhases)
+        : (pObj ? (pObj.label + (pObj.sublabel ? " · " + pObj.sublabel : "")) : ("Phase " + ph + "/" + totalPhases));
       if (badge.textContent !== label) badge.textContent = label;
       badge.style.color = th.rim;
       badge.style.borderColor = "rgba(" + th.primary + ",0.55)";
     }
+    var head = barEl.querySelector(".boss-head");
+    if (head && totalPhases > 1) {
+      var pipsEl = head.querySelector("#boss-pips");
+      if (!pipsEl) {
+        pipsEl = document.createElement("span");
+        pipsEl.id = "boss-pips";
+        if (badge) head.insertBefore(pipsEl, badge); else head.appendChild(pipsEl);
+      }
+      var pipKey = id + "|" + totalPhases + "|" + ph + "|" + (isTrans ? 1 : 0);
+      if (pipsEl.dataset.pipKey !== pipKey) {
+        pipsEl.dataset.pipKey = pipKey;
+        pipsEl.innerHTML = "";
+        var curShow = isTrans ? ent._phaseTrans.nextPhase : ph;
+        for (var pi = 1; pi <= totalPhases; pi++) {
+          var dot = document.createElement("i");
+          dot.className = "boss-pip" + (pi >= curShow ? " live" : " spent") + (pi === curShow ? " cur" : "");
+          if (pi >= curShow) {
+            dot.style.background = pi === curShow ? th.barB : th.barA;
+            dot.style.borderColor = th.rim;
+          }
+          pipsEl.appendChild(dot);
+        }
+      }
+    }
 
-    // Sync phase-tick markers on track when boss changes
+    // Sync phase-tick markers on track when boss changes (none for fullBarPhases since each phase is a full bar)
     var track = barEl.querySelector(".track");
     if (track && track.dataset.bossId !== id) {
       track.dataset.bossId = id;
       var ticks = [];
-      if (bp && bp.phases && bp.phases.length > 1) {
+      if (bp && bp.fullBarPhases) {
+        ticks = [];
+      } else if (bp && bp.phases && bp.phases.length > 1) {
         for (var i = 0; i < bp.phases.length - 1; i++) {
           ticks.push(Math.round((bp.phases[i].minHpPct || 0.5) * 100));
         }

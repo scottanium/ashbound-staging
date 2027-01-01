@@ -132,10 +132,10 @@
     return num(L.rampStacks, 0);
   }
   function lowLine(e, el, d) {
-    var L = C().lowStack;
-    if (!L) return "";
     var per = partsFor(e, el).dps;
-    var vals = [1, 5, 10, num(L.end, 30)].map(function (n) {
+    var c = C(), mx = capFor(e, el);
+    var marks = [1, 100, mx];
+    var vals = marks.map(function (n) {
       return n + (n === 1 ? " stack " : " stacks ") + fmt(per * n * lowMul(n, el));
     });
     return "Total " + ({poison:"poison",fire:"fire",cold:"cold",light:"lightning"}[el] || el) + " damage per second by stacks: " + vals.join(", ") + " (before enemy resist).";
@@ -149,28 +149,134 @@
   function stackDps(e) { return parts(e).dps; }
   function durationFor(e, skillId, el) {
     var own = venomElem(e) === (el || "poison");
-    var c = C(), d = num(c.baseDuration, 5.5) + (own ? treeRank(e, "long_bite") : 0) * 0.22; /* TTPC-307: 3 s -> 5.5 s (data baseDuration) */
+    var c = C(), d = num(c.baseDuration, 5.5) + (own ? treeRank(e, "long_bite") : 0) * 0.22;
     var sd = skillId && def(skillId), r = skillId ? Math.max(1, treeRank(e, skillId)) : 1;
     if (sd && sd.params && sd.params.poisonDur) d += sd.params.poisonDur * (r - 1);
     d += Math.max(0, ((e.sheet || {}).poisonDur || 0));
     return d;
   }
   function duration(e, skillId) { return durationFor(e, skillId, "poison"); }
-  function capFor(e, el) { var c = C(), n = num(c.cap, 30); if (isStalker(e) && venomElem(e) === (el || "poison")) n += treeRank(e, "full_sacs") * num(c.fullSacsCapPerRank, 0.5) | 0; return Math.max(1, n); }
-  function cap(e) { return capFor(e, "poison"); }
-  // stacks one application adds
-  function stacksFor(e, a) {
-    var c = C(), id = a && (a.skill || null);
-    if (a && a._poisonStacks > 0) return a._poisonStacks;
-    if (!id) return num(c.weaponStacks, 1); // weapon hit / basic attack with poison
-    var sd = def(id), r = Math.max(1, treeRank(e, id));
-    if (sd && sd.params && sd.params.poisonStacks) { var ps = sd.params.poisonStacks; return Math.max(1, Math.floor(ps[0] + (r - 1) * (ps[1] || 0))); }
-    return 1;
+  function capFor(e, el) {
+    var c = C(), n = num(c.cap, 500);
+    if (isStalker(e) && venomElem(e) === (el || "poison")) n += treeRank(e, "full_sacs") * num(c.fullSacsCapPerRank, 5) | 0;
+    return Math.max(1, n);
   }
-  // resist shred: % poison resistance removed from the foe
+  function cap(e) { return capFor(e, "poison"); }
+
+  function extraStackChance(e) {
+    var c = C(), sh = (e && e.sheet) || {};
+    var pct = Math.max(0, num(sh.poisonExtraStackChance, 0));
+    if (isStalker(e)) {
+      pct += treeRank(e, "deep_rot") * num(c.deepRotExtraStackChancePerRank, 2);
+      pct += treeRank(e, "barbs") * num(c.barbsExtraStackChancePerRank, 3);
+    }
+    return pct;
+  }
+  function rollExtraStacks(e, a) {
+    if (!a || a._barbed || a.source === "world" || a._poisonStacks > 0) return 0;
+    var pct = extraStackChance(e);
+    if (!(pct > 0)) return 0;
+    var whole = Math.floor(pct / 100);
+    var rem = pct - whole * 100;
+    return whole + (rem > 0 && Math.random() * 100 < rem ? 1 : 0);
+  }
+
+  function stalkerSustainPct(e) {
+    var sc = C().stalkerSustain || {};
+    if (sc.enabled === false || !isStalker(e)) return 0;
+    if (htRank(e, "soft_step") > 0) return 0; // Separate from Hide tank's poison heal
+    if (!(treeRank(e, "deep_rot") > 0 || treeRank(e, "wider_net") > 0)) return 0;
+    return Math.max(0, num(sc.pctPerStack, 0.05));
+  }
+  function stalkerSustainHeal(e, a, n) {
+    if (!(n > 0) || !a || a._barbed || a.source === "world") return 0;
+    var pct = stalkerSustainPct(e);
+    if (!(pct > 0)) return 0;
+    var p = e && e.player, life = (e && e.sheet && e.sheet.life) || 0;
+    if (!p || p.dead || !(p.hp > 0) || !(life > 0)) return 0;
+    var raw = life * (pct / 100) * n;
+    var before = p.hp;
+    p.hp = Math.min(life, before + raw);
+    var got = Math.max(0, p.hp - before);
+    if (got > 0) root.ABPoison.stats.sustainHealed = (root.ABPoison.stats.sustainHealed || 0) + got;
+    return got;
+  }
+
+  // stacks one application adds (before random extra-stack chance & Blighted debuff)
+  function stacksFor(e, a) {
+    var c = C(), id = a && (a.skill || null), base = 1;
+    if (a && a._poisonStacks > 0) {
+      base = a._poisonStacks;
+    } else if (!id) {
+      base = num(c.weaponStacks, 3);
+    } else {
+      var sd = def(id), r = Math.max(1, treeRank(e, id));
+      if (sd && sd.params && sd.params.poisonStacks) {
+        var ps = sd.params.poisonStacks;
+        base = Math.max(1, Math.floor(ps[0] + (r - 1) * (ps[1] || 0)));
+      } else {
+        base = num(c.weaponStacks, 3);
+      }
+    }
+    if (a && !a._barbed && a.source !== "world" && !(a._poisonStacks > 0)) {
+      var addGear = Math.max(0, Math.floor(num((e && e.sheet && e.sheet.poisonStacksAdd), 0)));
+      base += addGear;
+    }
+    if (a && a._poisonMul > 0 && a._poisonMul !== 1) {
+      base = Math.max(1, Math.round(base * a._poisonMul));
+    }
+    return Math.max(1, base);
+  }
+
+  function aggCount(list) {
+    if (!list) return 0;
+    if (list._agg) return list.n || 0;
+    return list.length || 0;
+  }
+  function getAgg(m) {
+    if (!m || !m._abPs) return null;
+    if (m._abPs._agg) return m._abPs;
+    /* Legacy array shim (if an external test pushes a raw array onto m._abPs) */
+    var arr = m._abPs, b = 0, refSum = 0, tmax = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var s = arr[i]; if (!s) continue;
+      if (s.barbed) { b++; refSum += s.r445Ref || 0; }
+      if (s.t > tmax) tmax = s.t;
+    }
+    var ag = { _agg: 1, n: arr.length, length: arr.length, barbed: b, r445RefSum: refSum, t: tmax || 5.5 };
+    m._abPs = ag;
+    return ag;
+  }
+  function makeAgg(n, barbed, refSum, t) {
+    n = Math.max(0, Math.floor(n));
+    barbed = Math.max(0, Math.min(n, Math.floor(barbed || 0)));
+    var ag = {
+      _agg: 1, n: n, length: n, barbed: barbed,
+      r445RefSum: barbed > 0 ? Math.max(0, refSum || 0) : 0,
+      t: Math.max(0, t || 0),
+      every: function (fn) { return this.n === 0 ? true : !!fn({ t: this.t, barbed: this.barbed > 0 ? 1 : 0 }, 0, this); },
+      map: function (fn) { var out = []; for (var i = 0; i < this.n; i++) out.push(fn({ t: this.t }, i, this)); return out; }
+    };
+    Object.defineProperty(ag, "0", { get: function () { return this.n > 0 ? { t: this.t } : undefined; }, enumerable: false });
+    return ag;
+  }
+  function capAgg(ag, mx) {
+    mx = safeCap(mx);
+    if (!ag || !(ag.n > mx)) return;
+    if (ag.barbed > 0) {
+      var ratio = mx / ag.n;
+      var newB = Math.min(mx, Math.round(ag.barbed * ratio));
+      ag.r445RefSum = ag.barbed > 0 ? ag.r445RefSum * (newB / ag.barbed) : 0;
+      ag.barbed = newB;
+    }
+    ag.n = mx;
+    ag.length = mx;
+  }
+
+  // resist shred: % poison resistance removed from the foe (0.3%/stack, cap 60 at 200 stacks)
   function shredFor(e, m, el, list) {
     el = el || "poison";
-    var c = C(), n = (list || (m && m._abPs) || []).length, s = n * num(c.shredPerStack, 1);
+    var c = C(), n = aggCount(list || (m && m._abPs)), s = n * num(c.shredPerStack, 0.3);
     if (isStalker(e) && venomElem(e) === el) {
       s += treeRank(e, "virulence") * num(c.nextHostShredPerRank, 0.5);
       if (treeRank(e, "thousandfold_venom") > 0) s += num(c.eightfoldShred, 10) + num(c.eightfoldShredPerRank, 0.5) * (treeRank(e, "thousandfold_venom") - 1);
@@ -186,14 +292,15 @@
   }
   function tickIv(e) { return isStalker(e) && venomElem(e) === "poison" && treeRank(e, "thousandfold_venom") > 0 ? num(C().eightfoldTick, 0.3) : 0.5; }
 
-  /* r450 N-PoisonFreeze: safe stack caps and counts, and a trim that removes the stacks closest to
-     expiring in one pass (same stacks removed as the old repeated-scan loop, ties drop the earlier stack first). */
+  /* r450 N-PoisonFreeze: safe stack caps and counts. */
   var STACK_HARD_MAX = 10000;
   function safeCap(mx) { mx = Math.floor(+mx); return isFinite(mx) && mx >= 1 ? mx : 1; }
   function safeN(n) { n = +n; if (!isFinite(n)) return n > 0 ? STACK_HARD_MAX : 0; return Math.min(n, STACK_HARD_MAX); }
   function trimStacks(list, mx) {
     mx = safeCap(mx);
-    if (!list || !(list.length > mx)) return;
+    if (!list) return;
+    if (list._agg) { capAgg(list, mx); return; }
+    if (!(list.length > mx)) return;
     if (list.length - mx === 1 || list.length <= 64) {
       var guard = 0;
       while (list.length > mx && guard++ < STACK_HARD_MAX * 2) {
@@ -203,7 +310,7 @@
     }
     var idx = [];
     for (var i = 0; i < list.length; i++) idx.push(i);
-    idx.sort(function (a, b) { var d = list[a].t - list[b].t; if (d < 0) return -1; if (d > 0) return 1; if (d !== d) { /* NaN timers: fall back to order */ } return a - b; });
+    idx.sort(function (a, b) { var d = list[a].t - list[b].t; if (d < 0) return -1; if (d > 0) return 1; return a - b; });
     var drop = {};
     for (var j = 0; j < list.length - mx; j++) drop[idx[j]] = 1;
     var keep = [];
@@ -212,57 +319,86 @@
     for (var y = 0; y < keep.length; y++) list.push(keep[y]);
   }
   function refresh(e, m) {
-    var list = m._abPs || [];
-    if (!list.length) { m._abPs = null; if (m.poison && m.poison.stacks) m.poison = null; return; }
-    var low = lowMul(list.length, "poison");
-    var per = stackDps(e) * low * resistMul(e, m) * ((e.player && e.player.hexT > 0) ? 0.85 : 1);
-    var sum = 0, tmax = 0;
-    for (var i = 0; i < list.length; i++) {
-      list[i].dps = list[i].barbed ? (barbedDps(e, "poison") + (list[i].r445Ref || 0)) * resistMul(e, m) * ((e.player && e.player.hexT > 0) ? 0.85 : 1) : per;
-      sum += list[i].dps; tmax = Math.max(tmax, list[i].t);
+    var ag = getAgg(m);
+    if (!ag || !(ag.n > 0) || !(ag.t > 0)) { m._abPs = null; if (m.poison && m.poison.stacks) m.poison = null; return; }
+    var low = lowMul(ag.n, "poison");
+    var rm = resistMul(e, m) * ((e.player && e.player.hexT > 0) ? 0.85 : 1);
+    var per = stackDps(e) * low * rm;
+    var offN = Math.max(0, ag.n - ag.barbed);
+    var sum = offN * per;
+    if (ag.barbed > 0) {
+      sum += (ag.barbed * barbedDps(e, "poison") + ag.r445RefSum) * rm;
     }
     var old = m.poison && m.poison.t > 0 ? m.poison : null;
     var iv = tickIv(e);
-    m.poison = { dps: sum, t: tmax, tick: old && old.tick > 0 ? Math.min(old.tick, iv) : Math.min(0.4, iv), iv: iv, stacks: list.length, per: per };
+    m.poison = { dps: sum, t: ag.t, tick: old && old.tick > 0 ? Math.min(old.tick, iv) : Math.min(0.4, iv), iv: iv, stacks: ag.n, per: per };
     m._abPsOwner = e;
   }
+  function spitExtraStacks(e) {
+    var sc = spitCfg(), base = Math.max(0, num(sc.extraStacks, 3));
+    var perR = num(sc.extraStacksPerRank, 0.15);
+    var r = e ? Math.max(1, treeRank(e, "spit")) : 1;
+    return base + Math.floor((r - 1) * perR);
+  }
   function add(e, m, a, legacyDps, legacyDur) {
+    if (m && m.boss && root.ABBossPhases && root.ABBossPhases.gateActive && root.ABBossPhases.gateActive(m)) return;
     if (!m || m.dead) return;
-    var list = m._abPs || (m._abPs = []);
+    var ag = getAgg(m);
+    if (!ag) { ag = makeAgg(0, 0, 0, 0); m._abPs = ag; }
     if (a && a.skill === "spit" && a.source !== "world") { spitApply(m); m._r442Spit = null; }
     var n = stacksFor(e, a), dur = duration(e, a && a.skill), mx = safeCap(cap(e));
-    /* TTPC-318: a Blighted foe takes extraStacks more poison stacks from every application */
-    n += rampExtra(a, list.length);
-    if (spitOn(m) && (!m._r442Spit || m._r442Spit === "poison")) { n += Math.max(0, num(spitCfg().extraStacks, 1)); root.ABPoison.stats.spitBonus += Math.max(0, num(spitCfg().extraStacks, 1)); }
+    n += rampExtra(a, ag.n);
+    n += rollExtraStacks(e, a);
+    if (spitOn(m) && (!m._r442Spit || m._r442Spit === "poison")) {
+      var ex = spitExtraStacks(e);
+      n += ex;
+      root.ABPoison.stats.spitBonus += ex;
+    }
     n = safeN(n);
-    /* r451 (Scott t2528u): every new stack refreshes the timer on all existing stacks on that enemy. */
-    if (n > 0) { for (var ri = 0; ri < list.length; ri++) if (list[ri].t < dur) list[ri].t = dur; }
-    for (var i = 0; i < n; i++) list.push(a && a._barbed ? { t: dur, barbed: 1, r445Ref: a._r445Ref || 0 } : { t: dur });
-    trimStacks(list, mx); // over the cap: the stacks closest to expiring go
+    if (n > 0) {
+      /* r451/r460 (Scott t2528u): every new stack refreshes the shared timer on all existing stacks. */
+      if (ag.t < dur) ag.t = dur;
+      ag.n += n;
+      ag.length = ag.n;
+      if (a && a._barbed) {
+        ag.barbed += n;
+        ag.r445RefSum += n * (a._r445Ref || 0);
+      }
+    }
+    capAgg(ag, mx);
     refresh(e, m);
-    root.ABPoison.stats.applied += n; root.ABPoison.stats.maxStacks = Math.max(root.ABPoison.stats.maxStacks, list.length);
+    if (n > 0) stalkerSustainHeal(e, a, n);
+    root.ABPoison.stats.applied += n;
+    root.ABPoison.stats.maxStacks = Math.max(root.ABPoison.stats.maxStacks, ag.n);
   }
   function copyStacks(e, from, to, extra) {
-    var src = (from && from._abPs) || []; if (!src.length || !to || to.dead) return 0;
-    var list = to._abPs || (to._abPs = []), mx = safeCap(cap(e));
-    src.forEach(function (s) { list.push(s.barbed ? { t: s.t + (extra || 0), barbed: 1, r445Ref: s.r445Ref || 0 } : { t: s.t + (extra || 0) }); });
-    trimStacks(list, mx);
+    if (to && to.boss && root.ABBossPhases && root.ABBossPhases.gateActive && root.ABBossPhases.gateActive(to)) return;
+    var src = getAgg(from); if (!src || !(src.n > 0) || !to || to.dead) return 0;
+    var dst = getAgg(to); if (!dst) { dst = makeAgg(0, 0, 0, 0); to._abPs = dst; }
+    var mx = safeCap(cap(e)), nt = src.t + (extra || 0);
+    if (dst.t < nt) dst.t = nt;
+    dst.n += src.n;
+    dst.length = dst.n;
+    dst.barbed += src.barbed;
+    dst.r445RefSum += src.r445RefSum;
+    capAgg(dst, mx);
     refresh(e, to);
-    return src.length;
+    return src.n;
   }
   // ---- TTPC-318 Spit: Blighted debuff (data/poison-stacks.json spitDebuff) ----
   function spitCfg() { return C().spitDebuff || {}; }
   function spitEnabled() { return C().enabled !== false && spitCfg().enabled !== false; }
   function spitOn(m) { return !!(spitEnabled() && m && m._abSpit > 0); }
   function spitApply(m) {
+    if (m && m.boss && root.ABBossPhases && root.ABBossPhases.gateActive && root.ABBossPhases.gateActive(m)) return;
     if (!spitEnabled() || !m || m.dead) return false;
     m._abSpit = num(spitCfg().duration, 6); root.ABPoison.stats.spitApplied++;
     return true;
   }
-  var spitSpreading = typeof WeakSet === "function" ? new WeakSet() : null;
+  var guardStats = { spreadBlocked: 0, lostDepthBlocked: 0 };
+  var spitSpreading = typeof Set !== "undefined" ? new Set() : null;
   function spitSpread(e, t) {
     if (!spitOn(t) || !e || !e.world) return 0;
-    /* r450: a foe's Blight spreads once per death; never re-spread the same corpse from inside its own spread. */
     if (spitSpreading && spitSpreading.has(t)) { guardStats.spreadBlocked++; return 0; }
     if (spitSpreading) spitSpreading.add(t);
     try { return spitSpreadInner(e, t); } finally { if (spitSpreading) spitSpreading.delete(t); }
@@ -271,16 +407,24 @@
     if (!spitOn(t) || !e || !e.world) return 0;
     if (t._r442Spit && t._r442Spit !== "poison") { t._abSpit = 0; t._r442Spit = null; return 0; }
     var c = spitCfg(), R = num(c.spreadRadius, 3.8), share = num(c.spreadStackShare, 0.5);
-    var src = (t._abPs || []).slice(), give = src.length ? Math.max(1, Math.round(src.length * share)) : 0, n = 0;
+    var src = getAgg(t);
+    var srcN = src ? src.n : 0;
+    var give = srcN ? safeN(Math.max(1, Math.round(srcN * share))) : 0, n = 0;
+    var giveB = (srcN && src.barbed > 0) ? Math.min(give, Math.round(src.barbed * (give / srcN))) : 0;
+    var giveRef = (src && src.barbed > 0 && giveB > 0) ? src.r445RefSum * (giveB / src.barbed) : 0;
+    var mx = safeCap(cap(e));
     for (var i = 0; i < e.world.monsters.length; i++) {
       var m = e.world.monsters[i]; if (!m || m.dead || m === t || m.friendly) continue;
       if (Math.hypot(m.x - t.x, m.y - t.y) > R) continue;
       m._abSpit = num(c.duration, 6);
       if (give) {
-        var list = m._abPs || (m._abPs = []), mx = safeCap(cap(e));
-        give = safeN(give);
-        for (var k = 0; k < give; k++) list.push(src[k % src.length].barbed ? { t: src[k % src.length].t, barbed: 1, r445Ref: src[k % src.length].r445Ref || 0 } : { t: src[k % src.length].t });
-        trimStacks(list, mx);
+        var dst = getAgg(m); if (!dst) { dst = makeAgg(0, 0, 0, 0); m._abPs = dst; }
+        if (dst.t < src.t) dst.t = src.t;
+        dst.n += give;
+        dst.length = dst.n;
+        dst.barbed += giveB;
+        dst.r445RefSum += giveRef;
+        capAgg(dst, mx);
         refresh(e, m);
       }
       n++;
@@ -310,8 +454,9 @@
       if (m._abSpit > 0) { if (m.dead) m._abSpit = 0; else { m._abSpit -= dt; if (m._abSpit <= 0) m._abSpit = 0; } }
       if (!m._abPs) continue;
       if (m.dead) { m._abPs = null; continue; }
-      for (var j = 0; j < m._abPs.length; j++) m._abPs[j].t -= dt;
-      m._abPs = m._abPs.filter(function (s) { return s.t > 0; });
+      var ag = getAgg(m);
+      ag.t -= dt;
+      if (ag.t <= 0) { m._abPs = null; if (m.poison && m.poison.stacks) m.poison = null; continue; }
       refresh(e, m);
     }
   }
@@ -372,21 +517,33 @@
       if (P.perStackBonus > 0) fx.push("per-stack x" + fmt(1 + P.perStackBonus));
       if (P.vitBonus > 0) fx.push("Vitality x" + fmt(1 + P.vitBonus));
       if (P.selfBonus > 0) fx.push("Bitter Brew x" + fmt(1 + P.selfBonus));
-      out.push("Each stack/s at 30+ stacks: " + fmt(P.base) + " base + " + fmt(P.flat) + " flat poison" + (fx.length ? ", " + fx.join(", ") : "") + ". Venom ranks " + P.venomRanks + ". Cannot crit.");
+      var ec = extraStackChance(e);
+      if (ec > 0) out.push("+" + fmt(ec) + "% chance for an extra poison stack per application.");
+      out.push("Each stack/s: " + fmt(P.base) + " base + " + fmt(P.flat) + " flat poison" + (fx.length ? ", " + fx.join(", ") : "") + ". Venom ranks " + P.venomRanks + ". Cannot crit.");
     }
     if (id === "spit" && spitEnabled()) {
-      var sc = spitCfg(), ex = Math.max(0, num(sc.extraStacks, 1));
+      var sc = spitCfg(), ex = spitExtraStacks(e);
       out.push((sc.name || "Blighted") + " for " + fmt(num(sc.duration, 6)) + "s: every poison hit on this foe adds " + ex + " extra stack" + (ex === 1 ? "" : "s") + ".");
       out.push("When a " + (sc.name || "Blighted") + " foe dies, the " + (sc.name || "Blighted").replace(/ed$/, "") + " spreads to foes within " + fmt(num(sc.spreadRadius, 3.8)) + " tiles with " + Math.round(num(sc.spreadStackShare, 0.5) * 100) + "% of its poison stacks.");
     }
     if (id === "needle") { var b = bouncesFor(r); out.push("Bounces to " + b + " more foe" + (b === 1 ? "" : "s") + " nearby, unpoisoned foes first (+1 bounce every 6 ranks)."); }
-    if (id === "needle" || id === "spit" || id === "miasma" || id === "gall_shot") out.push("Poisoned foes lose " + fmt(num(C().shredPerStack, 1)) + "% Poison Resistance per stack" + (isStalker(e) && treeRank(e, "virulence") ? " plus " + fmt(treeRank(e, "virulence") * num(C().nextHostShredPerRank, 0.5)) + "% from The Next Host" : "") + ".");
+    if (id === "needle" || id === "spit" || id === "miasma" || id === "gall_shot") out.push("Poisoned foes lose " + fmt(num(C().shredPerStack, 0.3)) + "% Poison Resistance per stack (up to " + fmt(num(C().shredCap, 60)) + "%)" + (isStalker(e) && treeRank(e, "virulence") ? " plus " + fmt(treeRank(e, "virulence") * num(C().nextHostShredPerRank, 0.5)) + "% from The Next Host" : "") + ".");
     if (id === "virulence") out.push("Shred: poisoned foes lose " + fmt(treeRank(e, "virulence") * num(C().nextHostShredPerRank, 0.5)) + "% Poison Resistance (rank " + treeRank(e, "virulence") + ").");
     var ve = venomElem(e);
     var vi = ve === "poison" ? tickIv(e) : (isStalker(e) && treeRank(e, "thousandfold_venom") > 0 ? num(C().eightfoldTick, 0.3) : 0.5);
     if (id === "full_sacs") out.push("Each stack deals +" + fmt(treeRank(e, "full_sacs") * num(C().fullSacsPctPerRank, 2)) + "% damage. Stack cap " + capFor(e, ve) + ".");
     if (id === "thousandfold_venom") { var tr = treeRank(e, "thousandfold_venom"); out.push("Each stack deals +" + fmt(num(C().eightfoldPct, 25) + num(C().eightfoldPctPerRank, 1.5) * Math.max(0, tr - 1)) + "% damage and ticks every " + fmt(vi) + "s. Poisoned foes lose " + fmt(num(C().eightfoldShred, 10) + num(C().eightfoldShredPerRank, 0.5) * Math.max(0, tr - 1)) + "% Poison Resistance. Every poison source stacks up to " + capFor(e, ve) + " stacks without it."); }
     if (id === "long_bite") out.push("Poison lasts " + fmt(durationFor(e, null, ve)) + "s.");
+    if (id === "deep_rot") {
+      out.push("+" + fmt(treeRank(e, "deep_rot") * num(C().deepRotExtraStackChancePerRank, 2)) + "% chance for an extra poison stack per application.");
+      var spPct = num((C().stalkerSustain || {}).pctPerStack, 0.05), sLife = (e.sheet && e.sheet.life) || 0;
+      if (spPct > 0 && !(htRank(e, "soft_step") > 0)) out.push("Heals " + fmt(sLife * spPct / 100) + " life (" + spPct + "% of max life) per poison stack you apply.");
+    }
+    if (id === "wider_net") {
+      var wnPct = num((C().stalkerSustain || {}).pctPerStack, 0.05), wLife = (e.sheet && e.sheet.life) || 0;
+      if (wnPct > 0 && !(htRank(e, "soft_step") > 0)) out.push("Heals " + fmt(wLife * wnPct / 100) + " life (" + wnPct + "% of max life) per poison stack you apply.");
+    }
+    if (id === "barbs") out.push("+" + fmt(treeRank(e, "barbs") * num(C().barbsExtraStackChancePerRank, 3)) + "% chance for an extra poison stack per application.");
     return out;
   }
 
@@ -447,7 +604,7 @@
       var n = htEnemyStacks(e, foes[i]);
       if (n > 0) { affected++; stacks += n; }
     }
-    var counted = Math.min(30, stacks);
+    var counted = Math.min(100, stacks);
     var single = foes.length === 1 && affected === 1;
     var rawPct = counted * (perStackPct || 0) * (single ? (singleMul || 2.5) : 1);
     var pct = capPct > 0 ? Math.min(capPct, rawPct) : rawPct;
@@ -900,7 +1057,7 @@
 
   root.ABPoison = { guardStats: guardStats, trimStacks: trimStacks, safeCap: safeCap, safeN: safeN, lowMul: lowMul, rampExtra: rampExtra, lowLine: lowLine, rampLine: rampLine, mainStatInfo: mainStatInfo, htThorns: htThorns, htHitStacks: htHitStacks, htBurstStacks: htBurstStacks, htStackHealInfo: htStackHealInfo, htSelfStacks: htSelfStacks, htSelfPoisonBonus: htSelfPoisonBonus, htSelfThornsMul: htSelfThornsMul, htSelfReduce: htSelfReduce, htQuaffBrew: htQuaffBrew, htCastDraught: htCastDraught, htClubHit: htClubHit, htCheatDeath: htCheatDeath, htTaunt: htTaunt, htFoes: htFoes, htHeal: htHeal, htSoftHeal: htSoftHeal, htRing: htRing, htRetalKind: htRetalKind, htApply: htApply, htLost: htLost, htReduce: htReduce, htCast: htCast, htDodgePct: htDodgePct, htSheet: htSheet, htTips: htTips, htGenerated: htGenerated, htDot: htDot, htIsTaunted: htIsTaunted, htAffected: htAffected, htStats: htStats, barbedRank: barbedRank, barbedElem: barbedElem, barbedDps: barbedDps, barbedTip: barbedTip, venomElem: venomElem, partsFor: partsFor, durationFor: durationFor, capFor: capFor, shredFor: shredFor, config: C, on: on, add: add, tick: tick, frame: frame, bounce: bounce, bouncesFor: bouncesFor, parts: parts, stackDps: stackDps, duration: duration, cap: cap,
     stacksFor: stacksFor, shredOf: shredOf, copyStacks: copyStacks, refresh: refresh, tipLines: tipLines, venomRanks: venomRanks,
-    stacks: function (m) { return ((m && m._abPs) || []).length; },
+    stacks: function (m) { return aggCount(m && m._abPs); }, extraStackChance: extraStackChance, spitExtraStacks: spitExtraStacks, stalkerSustainPct: stalkerSustainPct,
     spitOn: spitOn, spitApply: spitApply, spitSpread: spitSpread, spitCfg: spitCfg,
-    unifiedSkill: function (d) { return !!(d && d.params && d.params.poison && C().enabled !== false); }, stats: { applied: 0, maxStacks: 0, bounces: 0, spitApplied: 0, spitBonus: 0, spitSpreads: 0 } };
+    unifiedSkill: function (d) { return !!(d && d.params && d.params.poison && C().enabled !== false); }, stats: { applied: 0, maxStacks: 0, bounces: 0, spitApplied: 0, spitBonus: 0, spitSpreads: 0, sustainHealed: 0 } };
 })(typeof window !== "undefined" ? window : self);
