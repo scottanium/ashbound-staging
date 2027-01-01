@@ -817,7 +817,19 @@
     if (pl.walkTo && pl.walkTo.monsterUid === m.uid) pl.walkTo = null;
   }
 
+  function restorePicker() {
+    if (root.ABRiftPick && ABRiftPick.track) ABRiftPick.track("dummy", {
+      read: function () { return { mode: prefs.mode, tier: prefs.tier, level: prefs.level, touched: !!prefs.touched }; },
+      write: function (v) {
+        if (!v) return;
+        prefs.mode = v.mode === "tier" ? "tier" : "tink";
+        prefs.tier = clampTier(v.tier); prefs.level = clampLevel(v.level); prefs.touched = !!v.touched;
+        var m = current(); if (m) applyProfile(m, activeProfile());
+      }
+    });
+  }
   function tick() {
+    restorePicker();
     trackMana();
     var w = state() && state().world, m;
     if (w && w.kind === "town") {

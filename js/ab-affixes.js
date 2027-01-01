@@ -28,10 +28,24 @@
   }
   /* drop variant of pick: same weighted pick, times the hero class's affix-group lean */
   function pickDrop(list, it, rng) { dropPick = true; try { return pick(list, it, rng); } finally { dropPick = false; } }
+  /* r458: new rolls on poison-themed uniques and sets skip stats that do nothing for poison.
+     Existing additional affixes on saved items are left as the player has them. */
+  var POISON_ITEMS = {"briar_tooth":1,"sallow_crown":1,"orchard_knife":1,"row_walkers":1,"needle_wrap":1,"slagheart_torc":1,"orchard_crown":1,"marsh_thorn":1,"dusk_knife":1,"rowmother":1,"gallbriar_dirk":1,"ashen_gallbriar_dirk":1,"briarhook_board":1,"ashen_briarhook_board":1,"thornroot_torc":1,"ashen_thornroot_torc":1,"distillers_patchcoat":1,"steeping_bile_bandolier":1,"healing_still_lid":1,"ashen_briar_tooth":1,"ashen_sallow_crown":1,"ashen_orchard_knife":1,"ashen_row_walkers":1,"ashen_needle_wrap":1,"ashen_slagheart_torc":1,"ashen_mirecoil_signet":1,"ashen_blightbloom_band":1,"ashen_blightcarapace":1,"ashen_briarstep_greaves":1,"ashen_venomthorn_pendant":1,"briar_hood":1,"briar_wrap":1,"briar_fang":1,"briar_band":1,"briar_gloves":1,"briar_boots":1,"briar_belt":1};
+  var POISON_DEAD = /^(critChance|critDamage|enhancedDamage|physicalDamagePercent|physDamagePercent|weaponDamagePercent|meleeDamagePercent|rangedDamagePercent|attackRating)$/;
+  function poisonDeadAffix(d, it) {
+    if (!d.mods || (!it.uniqueId && !it.setItemId && !it.setId)) return false;
+    var hit = false;
+    for (var k in d.mods) if (POISON_DEAD.test(k)) { hit = true; break; }
+    if (!hit) return false;
+    if (POISON_ITEMS[it.uniqueId || it.setItemId] || (!it.uniqueId && it.setId === "briar_three")) return true;
+    var th = root.ABForge && ABForge.itemSwapTheme && ABForge.itemSwapTheme(it);
+    return !!(th && th.theme === "poison");
+  }
   /* v94a: may this affix row roll on this item? slot/kind match, not retired (flat +Focus), and not excluded
      for this item kind (physical-attack lines on Wands, Staves, Foci). Every roll path calls this. */
   function allowed(d, it) {
     if (!d || !it) return false;
+    if (poisonDeadAffix(d, it)) return false;
     var R = P().rules || {};
     if (R.enabled !== false && d.retired) return false;
     if (d.mods && d.mods.skills && root.ABTree && ABTree.itemModsEligible && !ABTree.itemModsEligible(it, d.mods)) return false; /* r395 */
@@ -350,7 +364,7 @@
         group: d.group || d.id
       };
       if (dupe) row.echo = true;
-      if (root.ABPower && ABPower.rollAffix) ABPower.rollAffix(row, rng);
+      if (root.ABPower && ABPower.rollAffix) ABPower.rollAffix(row, rng, it);
       if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(it, row, rng);
       it.affixes.push(row);
       it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);

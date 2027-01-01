@@ -323,10 +323,14 @@
     return '<p class="sk-rank ' + (ctx.unlocked ? "is-on" : "is-locked") + '">' + esc(rankLine) + "</p>" +
       (ctx.paceBlock || "") +
       (desc ? '<p class="sk-desc">' + esc(desc) + "</p>" : "") +
+      /* r453 (Scott t2562u): the whole description reads top to bottom before the number boxes. Notes (including lines later
+         reworks appended) and the tree mark line used to sit below the chips. The notes box is always present so lines that
+         element swaps add to it later also land above the numbers. */
+      (notesHtml ? '<div class="sk-notes sk-notes-top">' + notesHtml + "</div>" : '<div class="sk-notes sk-notes-top"></div>') +
+      (ctx.sigLine ? '<p class="sk-sig">' + esc(ctx.sigLine) + "</p>" : "") +
       hitHtml(ctx.hit) +
       (chips ? '<div class="sk-chips">' + chips + "</div>" : "") +
-      (ctx.sigLine ? '<p class="sk-sig">' + esc(ctx.sigLine) + "</p>" : "") +
-      (notesHtml ? '<div class="sk-notes">' + notesHtml + "</div>" : "") + up + ult;
+      up + ult;
   }
 
   // The Add-to-chain row from js/ab-genspend.js, folded into a compact button at the right of the head (same data-act, full text kept in aria-label).

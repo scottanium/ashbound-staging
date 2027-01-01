@@ -131,6 +131,7 @@
   function putBackNow(box, st) {
     for (var k in st.map) {
       var el = find(box, k), m = st.map[k]; if (!el || !owns(k, m)) continue;
+      if (el.classList && el.classList.contains("rift-scroll") && root.ABRiftPick && ABRiftPick.restoreScroll) { ABRiftPick.restoreScroll(el); continue; }
       var max = Math.max(0, el.scrollHeight - el.clientHeight);
       /* r401: a list that got shorter (an item was salvaged near the bottom) can no longer reach the saved place.
          Stay at its new bottom instead of leaving the rebuilt list at the top. Only an empty / not yet laid out box waits. */
@@ -298,6 +299,7 @@
       var s = shot.snaps[i];
       var el = find(panel, s.key);
       if (!el) continue;
+      if (el.classList && el.classList.contains("rift-scroll") && root.ABRiftPick && ABRiftPick.restoreScroll) { ABRiftPick.restoreScroll(el); continue; }
       var max = Math.max(0, el.scrollHeight - el.clientHeight);
       if (s.top > 2 && max < s.top - 2 && max <= 2) continue; /* r401: not laid out yet; a shorter list goes to its bottom */
       /* v94m (r401 follow-up): on slow frames (WebKit) a delayed pass could land after the player had already scrolled
@@ -353,6 +355,16 @@
     if (!shot) return;
     observe(panel);
     var st = store(rootId(panel));
+    var rp = panel && panel.querySelector && panel.querySelector(".rift-scroll");
+    if (rp && root.ABRiftPick && ABRiftPick.restoreScroll) {
+      ABRiftPick.restoreScroll(rp);
+      var fixRift = function () { if (rp.isConnected) ABRiftPick.restoreScroll(rp); };
+      if (root.requestAnimationFrame) root.requestAnimationFrame(function () {
+        fixRift();
+        root.requestAnimationFrame(function () { fixRift(); root.requestAnimationFrame(fixRift); });
+      });
+      if (root.setTimeout) root.setTimeout(fixRift, 60);
+    }
     if (shot.fresh) { if (panel) panel.scrollTop = 0; return; }
     for (var k in st.map) {
       if (!owns(k, st.map[k])) continue;

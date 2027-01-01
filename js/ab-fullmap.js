@@ -89,6 +89,7 @@
     var g = cv.getContext("2d");
     if (!ok) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#0b0908"; g.fillRect(0, 0, cv.width, cv.height); }
     drawExits(g, w, st.player, env, dpr, !!(MM && MM.on() && env));
+    if (ok && MM.redrawSideOverlay) MM.redrawSideOverlay();
   }
   /* project world -> overlay canvas exactly like ABMinimap full mode (fit whole zone, same iso turn) */
   function proj(w, env, dpr, painted) {

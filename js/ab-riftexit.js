@@ -704,6 +704,7 @@
     var ex = w.props.find(function (q) { return q && q.uid === "rift-out"; });
     if (ex) ex.bornMs = nowMs();
     if (k.run && k.run.levels) { var li = k.run.levels.indexOf(w); if (li >= 0) k.run.cur = li; }
+    if (root.ABRiftPick && ABRiftPick.started) ABRiftPick.started(k.tier || w.riftTier);
     s.ui.panel = null;
     if (s.camera) s.camera.snap = true;
     try { if (root.ASHBOUND.riftRestoreFriends) ASHBOUND.riftRestoreFriends(); } catch (e) { stats.friendsErr = String(e); }

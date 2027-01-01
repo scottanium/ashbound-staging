@@ -136,6 +136,9 @@
     var tier = root.ABPower && ABPower.tierOf ? ABPower.tierOf(item) : (item.tier || "epic");
     var rpBag = (((root.ABPower && ABPower.cfg && ABPower.cfg()) || {}).rarityPower) || {};
     var rp = rpBag[tier]; if (rp == null) rp = 1;
+    /* v95r changes dropped stat lines only; signature effects keep their previous strength. */
+    var td456 = ((((root.ABPower && ABPower.cfg && ABPower.cfg()) || {}).rarityTierDrops || {}).legacy || {});
+    if (Object.prototype.hasOwnProperty.call(td456, tier)) rp = td456[tier];
     var rm = rarityMul(item) || 1;
     var gap = rp / rm;
     if (cfg.neverNerf !== false && gap < 1) gap = 1;

@@ -97,7 +97,15 @@
     var pl = g.player, tm = timing(periodFor(g), T);
     if (target && target.x != null && target.y != null) pl.facing = Math.atan2(target.y - pl.y, target.x - pl.x);
     pend = { fn: fn, g: g, t: target, kind: kind, at: C + tm.w, t0: C, pl: pl };
-    var S = st(pl); S.atk = { t0: C, w: tm.w, s: tm.s, r: tm.r, ranged: ranged, seq: seqFor(pl), trail: !ranged && T.trail && T.trail.on !== false, fired: null };
+    var S = st(pl); S.skillVisual = false;
+    pl.fxPose = null;
+    /* Keep the existing damage windup. The visual follow-through fills the remaining attack cycle. */
+    var basicDur = actionTiming(pl, ranged ? "basic_ranged" : "basic");
+    if (basicDur && basicDur.sec > tm.w) {
+      var remain = basicDur.sec - tm.w, oldRemain = tm.s + tm.r;
+      tm = { w: tm.w, s: remain * tm.s / oldRemain, r: remain * tm.r / oldRemain };
+    }
+    S.atk = { t0: C, w: tm.w, s: tm.s, r: tm.r, ranged: ranged, seq: seqFor(pl), trail: !ranged && T.trail && T.trail.on !== false, fired: null };
     stats.defers++; stats.lastReq = C;
     commitStart(pl, ranged ? "basic_ranged" : "basic", ranged ? "projectile" : "melee");
     return true;
@@ -207,6 +215,7 @@
   }
   function rootCancel(pl) { if (RC && pl) RC.delete(pl); }
   function rootInfo(pl) { var r = RC && pl && RC.get(pl); if (!r || C >= r.until) return null; return { id: r.id, sec: r.sec, left: r.until - C, frac: (C - r.t0) / r.sec }; }
+  var START_TIMING = typeof WeakMap !== "undefined" ? new WeakMap() : null;
   function commitStart(pl, id, behavior) {
     castRootStart(pl, id, behavior);   /* TTPC-296 */
     if (pl) {
@@ -223,6 +232,10 @@
     }   /* v93q1 attack plant: a new attack re-arms the plant after a dodge */
     rootStart(pl, id);
     if (behavior === "dash" || csIsMove(id, behavior)) { castStopCancel(pl, "dash"); HOLD_OFF = true; } else castStopStart(pl, id, behavior);   /* v94c N-GeneratorCastStop; v94d dead-stop: movement skills end the stop and the held plant */
+    if (START_TIMING && pl && id !== "basic" && id !== "basic_ranged" && isPlayer(pl)) {
+      var started = actionTiming(pl, id, behavior, 1);
+      if (started) START_TIMING.set(pl, { id: id, clock: C, t: started });
+    }
     var A = L().attackCommit; if (!A || A.on === false || !CM || !pl) return;
     var ex = A.exempt || []; if (id && ex.indexOf(id) >= 0) return;
     var v = A.perSkill && id != null ? A.perSkill[id] : null;
@@ -390,7 +403,7 @@
   }
   /* TTPC-295 N-SkillTagCoreStatMismatch: Briar Stalker Venom / Snare skills cast and lay at Attack Speed (D2 Trapsin style), not Faster Cast Rate. */
   function iasSpellId(id, def) {
-    try { var g = game(); if (!g || !g.player || g.player.classId !== "briar_stalker") return false; def = def || csDef(id); return !!def && !def.usesWeapon && (def.branch === "venom" || def.branch === "snare"); } catch (e) { return false; }
+    try { var g = game(); if (!g || !g.player || g.player.classId !== "briar_stalker") return false; def = def || csDef(id); return !!def && !def.usesWeapon && (def.branch === "venom" || def.branch === "snare" || def.branch === "hide"); } catch (e) { return false; }
   }
   function iasFactor(sh) {
     sh = sh || {};
@@ -525,6 +538,48 @@
     return { active: left > 0, left: +left.toFixed(4), id: r ? r.id : null, spell: r ? r.spell : null, sec: r ? +r.sec.toFixed(4) : null,
       stats: JSON.parse(JSON.stringify(csStats)), cfg: L().castStop || null };
   }
+  /* N-AnimMatchAttackSpeed: visual-only duration. Skills end with the same committed window
+     that already controls their movement; no movement, damage or repeat timer is changed here. */
+  function actionTiming(pl, id, behavior, baseDur) {
+    var g = game(); if (!g || !pl || g.player !== pl) return null;
+    var basic = id === "basic" || id === "basic_ranged";
+    var def = basic ? null : csDef(id);
+    behavior = behavior || (def && def.behavior);
+    var spell = csSpell(id, def), sh = g.sheet || {};
+    var factor = spell ? 1 + Math.max(0, +sh.fcr || 0) / 100 : iasFactor(sh);
+    if (!(factor > 0.05)) factor = 0.05;
+    var A = csCfg() || L().castStop || {}, DS = dsCfg() || (L().deadStop) || {};
+    var gen = basic || csIsGen(id, A);
+    var sec, source;
+    if (basic) {
+      sec = periodFor(g); source = "attack period"; factor = iasFactor(sh);
+    } else if (csIsMove(id, behavior)) {
+      var leap = root.ABSaltLeap && root.ABSaltLeap.active ? root.ABSaltLeap.active() : null;
+      if (leap && id === "salt_spray" && leap.dur > 0) { sec = Math.max(0.001, leap.dur * (1 - (leap.k || 0))); source = "leap"; }
+      else { sec = (baseDur || 0.32) / factor; source = "mobile skill"; }
+    } else if (commitSecOf(id) > 0 && rootInfo(pl) && rootInfo(pl).id === id) {
+      sec = rootInfo(pl).sec; source = "heavy skill";
+    } else {
+      var d = gen || !dsCfg() ? csDuration(pl, id, spell, A) : csSkillDuration(pl, id, spell, DS);
+      sec = d.sec; factor = d.factor; source = gen ? "generator action" : "skill action";
+    }
+    return { sec: sec, factor: factor, spell: spell, source: source, clock: C };
+  }
+  function skillVisualStart(pl, id, behavior, baseDur) {
+    var t = actionTiming(pl, id, behavior, baseDur); if (!t || !on()) return null;
+    var start = START_TIMING && pl && START_TIMING.get(pl);
+    if (start && start.id === id && start.clock === C && t.source !== "leap") {
+      t = start.t;
+      if (t.source === "mobile skill") t = { sec: (baseDur || 0.32) / t.factor, factor: t.factor, spell: t.spell, source: t.source, clock: C };
+    }
+    if (START_TIMING && pl) START_TIMING.delete(pl);
+    var S = st(pl);
+    /* A previous completed basic strike must not reappear after this skill ends.
+       Pending basic damage keeps its existing timing and cancellation rules. */
+    if (S.atk && !(pend && pend.pl === pl)) S.atk = null;
+    S.skillVisual = true;
+    return t;
+  }
   function castStopDurationFor(id) {
     var A = csCfg() || L().castStop || {}; var g = game();
     var def = (id === "basic" || id === "basic_ranged") ? null : csDef(id), spell = csSpell(id, def);
@@ -562,8 +617,11 @@
     var fl = ent.flash || 0; if (fl > S.flash + 0.005) { S.hitAt = C; var gp0 = game(), pp0 = gp0 && gp0.player; if (pp0 && !pl) { S.hx = ent.x - pp0.x; S.hy = ent.y - pp0.y; } }
     S.flash = fl;
     var speed = (mot && mot.speed) || 0, name, phase = null, loop = false, seq = null, xf = null;
+    if (pl && S.skillVisual && !R.fx && mode === "strike" && !S.atk) {
+      mode = ent.dead ? "death" : ent.flash > 0 ? "hit" : (root.ABFeel && ABFeel.gaitFromSpeed ? ABFeel.gaitFromSpeed(ent, speed) : (ent.gait || "idle"));
+    }
     var a = pl ? S.atk : null, ael = a ? C - a.t0 : 0;
-    if (a && ael > a.w + a.s + a.r) { S.atk = a = null; }
+    if (a && (ael > a.w + a.s + a.r || ael >= a.w + a.s + a.r - 1e-9)) { S.atk = a = null; }
     if (mode === "death") {
       name = "death"; phase = Math.min(0.999, (ent.deathT || 0) / (X.death.dur || 0.57));
     } else if (R.fx) {
@@ -887,7 +945,7 @@
     groundShadow: groundShadow, drawDust: drawDust, dustCount: function () { return DUST.length; },
     cfg: cfg, on: on, pose: pose, tick: tick, defer: defer, fireNow: fireNow, cancel: cancel, pending: function () { return pend ? { at: pend.at, t0: pend.t0, kind: pend.kind } : null; },
     timing: function (aps, ranged) { var c = cfg(); return timing(root.ABFeel ? ABFeel.attackPeriod(aps) : 1 / aps, ranged ? c.ranged : c.melee); },
-    heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, castStopStart: castStopStart, castStopCancel: castStopCancel, castStopLeft: castStopLeft, castRootStart: castRootStart, castRootTick: castRootTick, castRootInfo: castRootInfo, castStopHolds: castStopHolds, deadStopInfo: deadStopInfo, castStopInfo: castStopInfo, castStopDurationFor: castStopDurationFor, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
+    actionTiming: actionTiming, skillVisualStart: skillVisualStart, heading: heading, holdDir: holdDir, commitStart: commitStart, rooted: rooted, rootCancel: rootCancel, rootInfo: rootInfo, commitSecOf: commitSecOf, commitMul: commitMul, commitCancel: commitCancel, castStopStart: castStopStart, castStopCancel: castStopCancel, castStopLeft: castStopLeft, castRootStart: castRootStart, castRootTick: castRootTick, castRootInfo: castRootInfo, castStopHolds: castStopHolds, deadStopInfo: deadStopInfo, castStopInfo: castStopInfo, castStopDurationFor: castStopDurationFor, recoverWindow: recoverWindow, recoverCancel: recoverCancel, recoverStats: function () { return JSON.parse(JSON.stringify(rstats)); }, facingLocked: facingLocked, smoothDt: smoothDt, bobOf: bobOf, xform: xform, partner: partner, atlasFrame: atlasFrame, trail: trail, peek: peek, now: function () { return C; },
     stats: function () { var o = {}; for (var k in stats) o[k] = stats[k]; o.clock = C; o.pending = !!pend; return o; },
     reload: function () { CK = null; CV = null; return cfg(); }
   };

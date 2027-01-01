@@ -432,6 +432,7 @@
     return '<button type="button" class="btn st-tog' + (on ? " primary" : "") + '" data-st="' + esc(key) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + (on ? " ✓" : "") + "</button>";
   }
   function html() {
+    root.ABRiftPick && ABRiftPick.trackFields && ABRiftPick.trackFields("station", S, ["cls", "sub", "level", "paragon", "tier", "roll", "awaken", "maxUp", "dest", "slot", "setPick"]);
     if (!kitOn()) return '<p class="small">' + esc(T("off")) + "</p>";
     var p = player();
     if (!p) return '<p class="small">Start a hero first.</p>';

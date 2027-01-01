@@ -120,11 +120,15 @@
     }
     if (whole > 0) addPoison(s, t, whole);
   }
-  function deal(s, t, el, amt) {
+  function deal(s, t, el, amt, scalePoison) {
     if (!t || t.dead || !(amt > 0) || !root.ABEffects || !ABEffects.applyHit) return;
     var pk = { kind: "effect", source: "player", canMiss: false, canCrit: false, canLeech: false, tag: "r389" };
     /* match the card: non-fire elements are divided by their % so the dealt amount equals the printed amount (as js/ab-distinct.js deal) */
-    var sh = sheet(s), em = el === "cold" ? (sh.coldMult || 0) : (el === "light" ? (sh.lightMult || 0) : 0);
+    var sh = sheet(s), em = el === "cold" ? (sh.coldMult || 0) : (el === "light" ? (sh.lightMult || 0) : (el === "poison" ? (sh.poisonMult || 0) : 0));
+    if (el === "poison") {
+      pk._directPoison = true;
+      if (scalePoison) amt *= 1 + Math.max(0, em);
+    }
     var raw = em > 0 ? amt / (1 + em) : amt, pm = procMul(s);
     pk[el] = pm > 0 ? raw / pm : raw; /* procs are multiplied by procMul, so divide it out: dealt = printed */
     ABEffects.applyHit(s, t, pk);
@@ -237,7 +241,7 @@
     if (gb && !t._r389GallProc) {
       var gp = ev.r389 ? ev.r389.gall : gallBonus(gb, poisonStacks(t));
       var gall = amt * gp / 100;
-      if (gall > 0 && !t.dead) { t._r389GallProc = true; try { deal(s, t, "phys", gall); } finally { t._r389GallProc = false; } }
+      if (gall > 0 && !t.dead) { t._r389GallProc = true; try { deal(s, t, "poison", gall); } finally { t._r389GallProc = false; } }
       addHitPoison(s, t, gb.n.stacks || 1);
     }
     /* Reedglass: hero hit marks for Ashen servant bonus; capstone Focus */
@@ -309,12 +313,12 @@
     if (!(st > 0) && !(t.poison && t.poison.stacks > 0)) return;
     var burst = weaponHit(s) * procMul(s) * (w.n.burstPct || 60) / 100;
     var list = near(s, t, w.n.radius || 2.2, t);
-    list.forEach(function (m) { deal(s, m, "phys", burst); if (w.ashen && w.n.deathStacks) addPoison(s, m, w.n.deathStacks); });
+    list.forEach(function (m) { deal(s, m, "poison", burst); if (w.ashen && w.n.deathStacks) addPoison(s, m, w.n.deathStacks); });
     if (w.cap) {
       buffIas(s, "r389_gallbriar", "Gall Bloom", w.cap.ias || 12, w.cap.dur || 4);
       var nx = nearest(s, t, w.cap.radius || 5, t);
       if (nx) {
-        deal(s, nx, "phys", weaponHit(s) * procMul(s) * (w.cap.pct || 80) / 100);
+        deal(s, nx, "poison", weaponHit(s) * procMul(s) * (w.cap.pct || 80) / 100);
         if (w.ashen && st > 0) addPoison(s, nx, Math.min(st, 10));
       }
     }

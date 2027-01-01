@@ -40,7 +40,8 @@
   function forgedRarity(it, raw) {
     var fam = ((((D().power || {}).crafting) || {}).rankUpFamily) || {}, rp = ((D().power || {}).rarityPower) || {};
     if (fam.blendForged === false) return raw;
-    var from = rp[(it.forgeRank && it.forgeRank.from) || (it.tierRoll && it.tierRoll.from) || ""]; if (from == null) from = 1;
+    var fromTier = (it.forgeRank && it.forgeRank.from) || (it.tierRoll && it.tierRoll.from) || "";
+    var from = root.ABPower && ABPower.tierValue ? ABPower.tierValue(it, fromTier) : rp[fromTier]; if (from == null) from = 1;
     var blended = raw <= 1 ? raw : 1 + (raw - 1) * blend(it.ilvl);
     return Math.max(Math.min(from, raw), blended);
   }
@@ -59,7 +60,19 @@
     return s;
   }
   function ilvlForStage(stage) { var rows = unlockRows(); for (var i = 0; i < rows.length; i++) if (rows[i][1] >= stage) return rows[i][0]; return null; }
-  function capStage(it, s) { return Math.min(s, maxStageForIlvl(it && it.ilvl)); }
+  /* r455 (Scott t2507u): the same thresholds now depend on the hero's level. */
+  var heroCtx = null;
+  function heroLevel(it) {
+    var p = heroCtx || (root.ASHBOUND && root.ASHBOUND.state && root.ASHBOUND.state.player);
+    if (p && p.level != null && Number.isFinite(+p.level)) return Math.max(1, Math.floor(+p.level));
+    return (it && it.ilvl) || 1; /* data previews without a loaded hero */
+  }
+  function levelStage(it) { return maxStageForIlvl(heroLevel(it)); }
+  function withHero(p, fn) {
+    var prev = heroCtx; heroCtx = p || prev;
+    try { return fn(); } finally { heroCtx = prev; }
+  }
+  function capStage(it, s) { return Math.min(s, levelStage(it)); }
   /* ---------- system shares ---------- */
   var SYS = ["affixesSlotsImbue", "hone", "enchant", "setBinding", "gems", "runewords"];
   function shares() { var s = (B() || {}).systemShares || {}, o = {}; SYS.forEach(function (k) { o[k] = typeof s[k] === "number" ? s[k] : Infinity; }); o.combinedCap = typeof s.combinedCap === "number" ? s.combinedCap : Infinity; return o; }
@@ -229,7 +242,7 @@
     }
     return changed;
   }
-  root.ABBudget = { on: on, blend: blend, effRarity: effRarity, maxStageForIlvl: maxStageForIlvl, ilvlForStage: ilvlForStage, capStage: capStage,
+  root.ABBudget = { heroLevel: heroLevel, levelStage: levelStage, withHero: withHero, on: on, blend: blend, effRarity: effRarity, maxStageForIlvl: maxStageForIlvl, ilvlForStage: ilvlForStage, capStage: capStage,
     shares: shares, share: share, family: family, SYSTEMS: SYS, enforced: enforced, meter: meter, sysMul: sysMul, honeRoom: honeRoom, fixItem: fixItem,
     tierCap: tierCap };
 })(typeof window !== "undefined" ? window : self);

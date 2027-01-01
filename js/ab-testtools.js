@@ -34,6 +34,7 @@
   }
   function kitOn() { return !!(self.ABTestKit && ABTestKit.on && ABTestKit.on()); }
   function render() {
+    self.ABRiftPick && ABRiftPick.trackFields && ABRiftPick.trackFields("tools", S, ["kind", "base", "rarity", "spawnRarity", "ilvl", "sockets", "unique", "set", "word", "rune", "gem", "flask", "charm", "count", "mythCount", "lvl", "pts", "gold", "zone"]);
     if (!kitOn()) return '<p class="small">The test kit is off.</p>';
     var o = B.o, p = o.player, h = [];
     if (!p) return '<p class="small">Start a hero first.</p>';

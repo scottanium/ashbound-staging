@@ -13,12 +13,22 @@
     for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
     return null;
   }
+  function minimum(lo, hi, f) {
+    if (!(f > 0) || typeof lo !== "number" || typeof hi !== "number" || hi <= lo) return lo;
+    var v = lo + (hi - lo) * f;
+    if (Math.floor(lo) === lo && Math.floor(hi) === hi) return Math.min(hi, Math.ceil(v - 1e-9));
+    return Math.min(hi, Math.ceil(v * 10 - 1e-9) / 10);
+  }
   function pick(lo, hi, rng) {
     var r = (rng || Math.random)();
     if (Math.floor(lo) === lo && Math.floor(hi) === hi) return lo + Math.floor(r * (hi - lo + 1));
     return Math.round((lo + r * (hi - lo)) * 10) / 10;
   }
-  function roll(def, rng) {
+  function roll(def, rng, floor) {
+    if (floor > 0) {
+      var src = rng || Math.random;
+      rng = function () { return floor + (1 - floor) * src(); };
+    }
     if (!def || !def.ranges || cfg().enabled === false) return null;
     var out = {}, any = false;
     for (var k in def.ranges) {
@@ -28,10 +38,38 @@
         var a = pick(r[0][0], r[0][1], rng), b = pick(r[1][0], r[1][1], rng);
         if (a > b) { var t = a; a = b; b = t; }
         out[k] = [a, b];
-      } else out[k] = pick(r[0], r[1], rng);
+        if (floor > 0) out[k] = lift(out[k], r, floor);
+      } else {
+        out[k] = pick(r[0], r[1], rng);
+        if (floor > 0) out[k] = lift(out[k], r, floor);
+      }
       any = true;
     }
     return any ? out : null;
+  }
+  function lift(v, r, f) {
+    if (Array.isArray(v) && Array.isArray(r[0])) return v.map(function (x, i) { return typeof x === "number" && r[i] ? Math.max(x, minimum(r[i][0], r[i][1], f)) : x; });
+    return typeof v === "number" ? Math.max(v, minimum(r[0], r[1], f)) : v;
+  }
+  function floorItem(item, f) {
+    if (!item || !item.uniqueRoll || (item.uniqueRollFloor || 0) >= f) return;
+    var d = defOf(item); if (!d || !d.ranges) return;
+    var prev = item.uniqueRollFloor || 0, out = Object.assign({}, item.uniqueRoll);
+    function remap(v, r) {
+      if (typeof v !== "number" || !Array.isArray(r) || !(r[1] > r[0])) return v;
+      var x = Math.max(0, Math.min(1, (v - r[0]) / (r[1] - r[0])));
+      x = prev < 1 ? Math.max(0, (x - prev) / (1 - prev)) : 0;
+      var n = r[0] + (r[1] - r[0]) * (f + (1 - f) * x);
+      n = Number.isInteger(r[0]) && Number.isInteger(r[1]) ? Math.round(n) : Math.round(n * 10) / 10;
+      return Math.min(r[1], Math.max(v, minimum(r[0], r[1], f), n));
+    }
+    for (var k in out) {
+      var r = d.ranges[k], v = out[k]; if (!Array.isArray(r)) continue;
+      if (Array.isArray(v) && Array.isArray(r[0])) out[k] = v.map(function (x, i) { return remap(x, r[i]); });
+      else out[k] = remap(v, r);
+    }
+    item.uniqueRoll = out; item.uniqueRollFloor = f;
+    if (root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(item);
   }
   /* the unscaled stats of this copy: def.mods with its rolls laid over */
   function base(item, mods) {
@@ -102,5 +140,5 @@
       ".detail .u-perfect{margin-left:4px;color:" + (c.perfectColor || "#ffd27a") + " !important;font-size:.9em;text-shadow:0 0 6px " + (c.perfectGlow || "rgba(255,190,80,.8)") + "}";
     (root.document.head || root.document.documentElement).appendChild(s);
   }
-  root.ABURoll = { roll: roll, base: base, scaled: scaled, fmt: fmt, mark: mark, isPerfect: isPerfect, defOf: defOf, cfg: cfg };
+  root.ABURoll = { floorItem: floorItem, roll: roll, base: base, scaled: scaled, fmt: fmt, mark: mark, isPerfect: isPerfect, defOf: defOf, cfg: cfg };
 })(typeof window !== "undefined" ? window : self);

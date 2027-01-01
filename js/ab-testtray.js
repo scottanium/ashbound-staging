@@ -282,6 +282,10 @@
     return { A: A, mons: mons, bosses: bosses, packs: packs, tiers: tiers };
   }
   function pageSpawns() {
+    if (root.ABRiftPick && ABRiftPick.track) ABRiftPick.track("traySpawns", {
+      read: function () { return M.ar || null; },
+      write: function (v) { M.ar = v || null; }
+    });
     var L = arenaLists(), h = [], a = M.ar || (M.ar = { tier: "zone", monster: L.A.defaultMonster || (L.mons[0] && L.mons[0][0]) || "", pack: L.A.defaultPack || 3, boss: (L.bosses[0] && L.bosses[0][0]) || "" });
     h.push('<div class="tm-row">' + sel('data-ar="tier"', L.tiers, a.tier, "Rift tier") + sel('data-ar="pack"', L.packs, a.pack, "Pack size") + "</div>");
     h.push('<div class="tm-row">' + sel('data-ar="monster"', L.mons, a.monster, "Monster") + btn("spawn", "Spawn pack", "", "primary") + "</div>");
@@ -578,6 +582,7 @@
   }
   function paint(force) {
     loadState();
+    if (root.ABRiftPick && ABRiftPick.trackFields) ABRiftPick.trackFields("trayPages", M, ["cat", "page", "preset", "slot"]);
     css();
     if (!want()) {
       parkDummy();

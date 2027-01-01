@@ -51,13 +51,100 @@
     p.facing = f0;
     T.fangs = (T.fangs || 0) + n;
   }
+  const hidePuddles = [], hideCauldrons = [];
+  function hideVal(v, r) { return Array.isArray(v) ? (v[0] || 0) + Math.max(0, (r || 1) - 1) * (v[1] || 0) : (+v || 0); }
+  function hideColor(e) {
+    const el = root.ABPoison && ABPoison.barbedElem ? ABPoison.barbedElem(e) : "poison";
+    return { poison: "#9dce6a", fire: "#f28c45", cold: "#7cc9f2", light: "#f2dc6d", phys: "#d9756c" }[el] || "#9dce6a";
+  }
+  function hideSlam(e, d2, rank) {
+    const p = e.player, pr = d2.params || {}, r = rank || X.rankOf(e, "pounce") || 1;
+    const rad = pr.radius || 4.5, stop = pr.stop || 1.1, col = hideColor(e);
+    const Pz = root.ABPoison, foes = Pz && Pz.htFoes ? Pz.htFoes(e, rad) : [];
+    const sh = e.sheet || {}, w = sh.weapon || {};
+    const wAvg = ((w.min || 6) + (w.max || 10)) / 2;
+    const hitDmg = wAvg * hideVal(pr.physMult, r) * (1 + (sh.edmg || 0) / 100) + (sh.life || 0) * hideVal(pr.lifeDmgPct, r) / 100;
+    const stN = Math.max(1, Math.floor(hideVal(pr.poisonStacks, r)));
+    for (const m of foes) {
+      if (Pz && Pz.htTaunt) Pz.htTaunt(e, m, pr.tauntSec || 4);
+      const dx = p.x - m.x, dy = p.y - m.y, dist = Math.hypot(dx, dy);
+      if (!m.boss && m.rank !== "boss" && dist > stop && H().knock) {
+        const step = dist - stop;
+        H().knock(e.world, m, dx / dist * step, dy / dist * step);
+      }
+      if (H().apply && hitDmg > 0) H().apply(e, m, { phys: hitDmg, kind: "attack", skill: "pounce", source: "player", canMiss: false, canCrit: false, canLeech: false });
+      if (pr.sigApply) X.markFoe(e, m, "hide", pr.sigApply);
+      if (!m.dead && m.hp > 0 && Pz && Pz.htApply) Pz.htApply(e, m, stN, 0);
+    }
+    hidePuddles.push({ x: p.x, y: p.y, radius: pr.puddleRadius || 3.5, life: pr.puddleDur || 5, tick: pr.puddleTick || 1.0, acc: 0, stacks: Math.max(1, Math.floor(hideVal(pr.puddleStacks, r))) });
+    if (hidePuddles.length > 6) hidePuddles.shift();
+    e.effects.push({ type: "ring", x: p.x, y: p.y, radius: rad, t: 0.45, max: 0.45, color: col });
+    H().particles(e, p.x, p.y, col, 16, "poison");
+    T.slamCasts = (T.slamCasts || 0) + 1;
+  }
+  function hideDraught(e, d2, rank) {
+    const p = e.player, col = hideColor(e);
+    if (root.ABPoison && ABPoison.htCastDraught) ABPoison.htCastDraught(e, rank || X.rankOf(e, "vanish") || 1);
+    H().particles(e, p.x, p.y, col, 14, "poison");
+    T.draughtCasts = (T.draughtCasts || 0) + 1;
+  }
+  function hideBrew(e, d2, rank) {
+    const p = e.player, col = hideColor(e);
+    if (root.ABPoison && ABPoison.htQuaffBrew) ABPoison.htQuaffBrew(e, rank || X.rankOf(e, "from_the_dark") || 1);
+    H().particles(e, p.x, p.y, col, 12, "poison");
+    T.brewCasts = (T.brewCasts || 0) + 1;
+  }
   function veil(e, d2, rank) {
-    const p = e.player, pr = d2.params;
-    X.addBuff(p, { id: d2.id, name: d2.name, remaining: pr.duration || 5, mods: { frw: pr.frw || 40 } });
-    if (!(window.ABTtpc && ABTtpc.noVanish && ABTtpc.noVanish(e))) p.iframes = Math.max(p.iframes || 0, pr.duration || 5); /* v88x: Rowmother blocks vanish-style untargetable */
-    H().particles(e, p.x, p.y, "#6f7fa8", 16, "poison");
-    e.effects.push({ type: "ring", x: p.x, y: p.y, radius: 1.2, t: 0.5, max: 0.5, color: "#6f7fa8" });
+    const p = e.player, pr = d2.params || {}, r = rank || X.rankOf(e, "twilight_veil") || 1, col = hideColor(e);
+    const dur = pr.duration || 10, rad = pr.radius || 4.5, tick = pr.tick || 1.0;
+    X.addBuff(p, { id: d2.id, name: d2.name, remaining: dur, mods: {} });
+    hideCauldrons.length = 0;
+    hideCauldrons.push({ x: p.x, y: p.y, radius: rad, stop: pr.stop || 0.9, life: dur, tick: tick, acc: tick, rank: r, healPct: hideVal(pr.healPct, r), thornsPct: hideVal(pr.thornsPct, r), stacks: Math.max(1, Math.floor(hideVal(pr.poisonStacks, r))), tauntSec: pr.tauntSec || 2.5 });
+    H().particles(e, p.x, p.y, col, 20, "poison");
+    e.effects.push({ type: "ring", x: p.x, y: p.y, radius: rad, t: 0.6, max: 0.6, color: col });
     T.veilCasts = (T.veilCasts || 0) + 1;
+  }
+  function hideTick(e, dt) {
+    const Pz = root.ABPoison, p = e && e.player;
+    if (!Pz || !p || p.dead || !(p.hp > 0)) return;
+    const col = hideColor(e);
+    for (let i = hidePuddles.length - 1; i >= 0; i--) {
+      const pd = hidePuddles[i];
+      pd.life -= dt;
+      pd.acc += dt;
+      if (pd.acc >= pd.tick - 1e-9) {
+        pd.acc -= pd.tick;
+        const foes = Pz.htFoes(e, pd.radius, pd.x, pd.y);
+        for (const m of foes) Pz.htApply(e, m, pd.stacks, 0);
+        e.effects.push({ type: "ring", x: pd.x, y: pd.y, radius: pd.radius, t: 0.3, max: 0.3, color: col });
+      }
+      if (pd.life <= 0) hidePuddles.splice(i, 1);
+    }
+    for (let i = hideCauldrons.length - 1; i >= 0; i--) {
+      const c = hideCauldrons[i];
+      c.life -= dt;
+      c.acc += dt;
+      if (c.acc >= c.tick - 1e-9) {
+        c.acc -= c.tick;
+        const life = (e.sheet && e.sheet.life) || 0;
+        if (c.healPct > 0 && life > 0) Pz.htSoftHeal(e, life * c.healPct / 100);
+        const foes = Pz.htFoes(e, c.radius, c.x, c.y);
+        const thDmg = Pz.htThorns(e, 0) * c.thornsPct / 100;
+        for (const m of foes) {
+          Pz.htTaunt(e, m, c.tauntSec);
+          const dx = c.x - m.x, dy = c.y - m.y, dist = Math.hypot(dx, dy);
+          if (!m.boss && m.rank !== "boss" && dist > c.stop && H().knock) {
+            const step = Math.min(dist - c.stop, 1.8);
+            H().knock(e.world, m, dx / dist * step, dy / dist * step);
+          }
+          if (H().apply && thDmg > 0) H().apply(e, m, { phys: thDmg, kind: "thorns", source: "player", canMiss: false, canCrit: false, canLeech: false });
+          if (!m.dead && m.hp > 0) Pz.htApply(e, m, c.stacks, 0);
+        }
+        e.effects.push({ type: "ring", x: c.x, y: c.y, radius: c.radius, t: 0.4, max: 0.4, color: col });
+        H().particles(e, c.x, c.y, col, 10, "poison");
+      }
+      if (c.life <= 0) hideCauldrons.splice(i, 1);
+    }
   }
   // Which armed trap is this hit from? Traps hit with exactly their stored phys/poison and no tag.
   function trapOf(e, a) {
@@ -152,7 +239,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
   function tripwire(e, d2, rank) {
     const p = e.player, pr = d2.params, s = placeSpot(e, pr.range || 7);
     const mine = wires.filter((w) => w.world === e.world), max = limit(e, pr.max, rank, 3);
-    while (mine.length >= max) { const old = mine.shift(); wires.splice(wires.indexOf(old), 1); }
+    while (mine.length >= max && mine.length > 0) { const old = mine.shift(); wires.splice(wires.indexOf(old), 1); } /* r450: never spin on an empty list */
     const d = roll(e, d2, rank);
     const dx = s.x - p.x, dy = s.y - p.y;
     if (Math.hypot(dx, dy) > 1e-6) p.facing = Math.atan2(dy, dx);
@@ -185,7 +272,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
   function brambleBed(e, d2, rank) {
     const p = e.player, pr = d2.params, s = placeSpot(e, pr.range || 7);
     const mine = beds.filter((b) => b.world === e.world), max = limit(e, pr.max, rank, 2);
-    while (mine.length >= max) { const old = mine.shift(); beds.splice(beds.indexOf(old), 1); }
+    while (mine.length >= max && mine.length > 0) { const old = mine.shift(); beds.splice(beds.indexOf(old), 1); } /* r450: never spin on an empty list */
     const d = roll(e, d2, rank), r = radiusOf(e, pr.radius != null ? pr.radius : 1.8, rank);
     beds.push(Object.assign({}, d, { world: e.world, x: s.x, y: s.y, r, life: pr.duration || 6, dur: pr.duration || 6, next: pr.arm == null ? 0.45 : pr.arm, every: pr.every || 0.75,
       slow: pr.slowSec || 1.0, rearms: 0, sprung: 1, lashPct: pr.lashPct == null ? 30 : pr.lashPct, born: 0, ang: Math.atan2(s.y - p.y, s.x - p.x) }));
@@ -291,35 +378,26 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
       }
     }
   }
-  T.r414 = { wires, beds, bursts, activeCount };
+  T.r414 = { wires, beds, bursts, activeCount, hidePuddles, hideCauldrons };
 
   T.kit(CLS, {
-    buffs: ["twilight_veil", "garden_of_thorns"],
-    behaviors: { tree_seed_scatter: shortRow, tree_tripwire: tripwire, tree_bramble_bed: brambleBed, tree_garden: garden, tree_fang_volley: fangVolley, tree_veil: veil },
+    buffs: ["twilight_veil", "garden_of_thorns", "vanish", "self_poison", "last_briar"],
+    behaviors: { tree_seed_scatter: shortRow, tree_tripwire: tripwire, tree_bramble_bed: brambleBed, tree_garden: garden, tree_fang_volley: fangVolley, tree_veil: veil, tree_hide_slam: hideSlam, tree_hide_draught: hideDraught, tree_hide_brew: hideBrew },
     afterCast(e, def, d2, t, rank) {
       if (def.id === "antidote" && root.ABPoison && ABPoison.htCast) ABPoison.htCast(e, "antidote", rank);
       if (def.id === "spring_jaw") r414SpringJaw(e, d2 || def, rank || X.rankOf(e, "spring_jaw") || 1);
-      if (def.id === "vanish" && !(window.ABTtpc && ABTtpc.noVanish && ABTtpc.noVanish(e))) { e.player.iframes = Math.max(e.player.iframes || 0, P("vanish").iframes || 1.2); T.vanishes = (T.vanishes || 0) + 1; }
+      if (def.id === "mark_quarry" && root.ABPoison && ABPoison.htClubHit) {
+        const hits = e.player._htClubHits || 0;
+        e.player._htClubHits = 0;
+        if (hits > 0) ABPoison.htClubHit(e, hits, rank || X.rankOf(e, "mark_quarry") || 1);
+      }
     },
     preDamage(e, m, a) {
       const p = e.player, trap = trapOf(e, a);
       if (trap) { trap._abFired = true; if (trap._abLife == null) trap._abLife = trap.life; T.trapHits = (T.trapHits || 0) + 1; }
       if (a.kind === "dot") return;
-      if (P("ambusher").pct > 0 && X.rankOf(e, "ambusher") > 0 && m.hp >= (m.maxHp || 1) * (P("ambusher").fullAt || 0.98) && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) { /* v88x: Rowmother blocks first-strike-from-hide */
-        mulAll(a, 1 + (P("ambusher").pct || 60) / 100); T.ambushes = (T.ambushes || 0) + 1;
-      }
-      if (!trap && a.kind !== "thorns" && X.hasBuff(p, "twilight_veil") && !(window.ABTtpc && ABTtpc.noHideStrike && ABTtpc.noHideStrike(e))) {
-        const pr = P("twilight_veil"), r = X.rankOf(e, "twilight_veil") || 1;
-        mulAll(a, pr.mult || 3);
-        const hideSw = root.ABTreeElem && ABTreeElem.swapTree ? ABTreeElem.swapTree(p, "hide") : null;
-        if (hideSw && hideSw.from === "poison") {
-          ABTreeElem.extraStatus(e, m, hideSw.to, { source: "player", skill: "twilight_veil" });
-        } else a.poison = (a.poison || 0) + H().poison(e, pr.poison, r);
-        a.canMiss = false;
-        p.buffs = p.buffs.filter((b) => b.id !== "twilight_veil");
-        p.iframes = Math.min(p.iframes || 0, 0.3);
-        e.effects.push({ type: "ring", x: m.x, y: m.y, radius: 1, t: 0.4, max: 0.4, color: "#6f7fa8" });
-        T.veilBreaks = (T.veilBreaks || 0) + 1; T.veilPoison = a.poison; T.veilBrokeBy = (a.kind || "") + "/" + (a.tag || "");
+      if (a.skill === "mark_quarry" && a.source === "player" && m && !m.friendly) {
+        p._htClubHits = (p._htClubHits || 0) + 1;
       }
       // Thousandfold Venom: every dose is its own stack (same math the game uses for one dose).
       if (!(window.ABPoison && ABPoison.on(e)) && X.rankOf(e, "thousandfold_venom") > 0 && a.poison > 0) {
@@ -358,6 +436,7 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
     tick(e, dt) {
       const p = e.player, w = e.world; if (!w) return;
       r414Tick(e, dt);
+      hideTick(e, dt);
       // Fired traps: Hair Trigger re-arms once; Garden of Thorns re-arms every time while it lasts.
       const now = w.traps || [], gardenOn = X.hasBuff(p, "garden_of_thorns"), hair = X.rankOf(e, "hair_trigger") > 0;
       for (const q of prevTraps) {
@@ -385,6 +464,6 @@ function venMax() { const d = P("thousandfold_venom").maxStacks || 8; return Mat
         T.venomDps = sum;
       }
     },
-    clear() { prevTraps = []; wires.length = 0; beds.length = 0; bursts.length = 0; r414Seq++; }
+    clear() { prevTraps = []; wires.length = 0; beds.length = 0; bursts.length = 0; hidePuddles.length = 0; hideCauldrons.length = 0; r414Seq++; }
   });
 })(typeof window !== "undefined" ? window : self);

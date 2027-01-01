@@ -395,10 +395,20 @@
     return null;
   }
 
+  /* r455: a new quest-reward unique takes the hero's level at turn-in. Class weapons retain their fixed item level 80. */
+  function levelQuestItem(state, item) {
+    var l = state && state.player && state.player.level;
+    if (!item || !(item.uniqueId || item.rarity === "unique") || l == null || !Number.isFinite(+l) || +l < 1) return;
+    l = Math.floor(+l);
+    if (root.abFinishPlayerDrop) root.abFinishPlayerDrop(item, { level: l, gate: l });
+    else if (!item.classWeapon) item.ilvl = l;
+  }
   function giveItem(state, item, helpers, q) {
     if (!item || !state || !state.player) return;
     item.identified = true;
+    levelQuestItem(state, item);
     if (root.ABPower && ABPower.capDropItem) ABPower.capDropItem(item, null, state, { curveDrop: true, quest: true, questZone: q && q.zone, questId: q && q.reward && !q.rewards ? q.id : null }); /* TTPC-294 difficulty ceiling (named-unique quest rewards too) */
+    levelQuestItem(state, item);
     var placed = helpers.putInv ? helpers.putInv(state.player.inventory, item) : false;
     if (!placed && helpers.dropGround) helpers.dropGround(state, state.player.x, state.player.y, item);
   }
@@ -415,7 +425,8 @@
 
     /* Legacy 4 merchant side quests: guaranteed named unique */
     if (q.reward && !q.rewards) {
-      var uItem = helpers.makeUnique ? helpers.makeUnique(q.reward) : null;
+      var makeReward = function () { return helpers.makeUnique ? helpers.makeUnique(q.reward) : null; };
+      var uItem = helpers.withPlayerDrops && p.level ? helpers.withPlayerDrops(p.level, makeReward, state) : makeReward();
       if (uItem) {
         giveItem(state, uItem, helpers, q);
         if (state.sfx) state.sfx.push("unique");
@@ -648,28 +659,41 @@
     return null;
   }
 
-  /* TTPC-318 N-SeparateSideQuestIndicatorAndMainQuestPointerFix: the side quest the separate teal side pointer should guide.
-     Order: an accepted side quest for this zone (hunting, or done -> leave toward town), then in town a side quest ready to turn in. */
+  /* TTPC-318 / r457: the side quest the separate teal side pointer should guide, in every zone.
+     Local unfinished objective first, then a turn-in in this town, then a finished quest in its objective zone,
+     otherwise the active side quest whose current destination is the shortest route away. */
   function pointerSide(p, world) {
     if (!p || !p.progress || !world) return null;
-    var sides = p.progress.sides || {}, qs = quests(), i, q, st;
+    var sides = p.progress.sides || {}, qs = quests(), active = [], i, q, st;
     for (i = 0; i < qs.length; i++) {
-      q = qs[i]; if (!q || q.zone !== world.id) continue;
-      st = sides[q.id]; if (!st || st.step !== 1) continue;
-      return { id: q.id, q: q, kind: "side", step: 1, done: st.kills || 0, need: q.need || 1, ready: (st.kills || 0) >= (q.need || 1),
+      q = qs[i]; if (!q) continue;
+      st = sides[q.id]; if (!st || st.paid || Number(st.step) !== 1) continue;
+      var town = q.town || NPC_TOWN[q.npc] || null;
+      var ready = Number(st.kills || 0) >= (q.need || 1);
+      var e = { id: q.id, q: q, kind: "side", step: 1, done: Number(st.kills || 0), need: q.need || 1, ready: ready,
         named: q.kind === "named", targetName: q.targetName || null, npc: q.npc, npcName: q.npcName || NPC_NAMES[q.npc] || q.npc,
-        town: q.town || NPC_TOWN[q.npc] || null, name: q.name };
+        town: town, name: q.name, destination: ready ? town : q.zone };
+      if (ready && world.id === town) e.inTown = true;
+      active.push(e);
     }
-    if (world.kind === "town") {
-      for (i = 0; i < qs.length; i++) {
-        q = qs[i]; if (!q) continue;
-        if ((q.town || NPC_TOWN[q.npc]) !== world.id) continue;
-        st = sides[q.id]; if (!st || st.step !== 1 || (st.kills || 0) < (q.need || 1)) continue;
-        return { id: q.id, q: q, kind: "side", step: 1, done: st.kills || 0, need: q.need || 1, ready: true, named: q.kind === "named",
-          npc: q.npc, npcName: q.npcName || NPC_NAMES[q.npc] || q.npc, town: world.id, name: q.name, inTown: true };
-      }
+    if (!active.length) return null;
+    var local;
+    if (world.kind !== "rift") {
+      local = active.find(function (e) { return !e.ready && e.destination === world.id; });
+      if (local) return local;
+      local = active.find(function (e) { return e.inTown; });
+      if (local) return local;
+      local = active.find(function (e) { return e.ready && e.q.zone === world.id; });
+      if (local) return local;
     }
-    return null;
+    if (active.length === 1) return active[0];
+    var routes = root.ABZones && root.ABZones.sideRoutes ? root.ABZones.sideRoutes() : {};
+    var best = active[0], bestCost = routes[best.destination] ? routes[best.destination].cost : Infinity;
+    for (i = 1; i < active.length; i++) {
+      var rr = routes[active[i].destination], cost = rr ? rr.cost : Infinity;
+      if (cost < bestCost) { best = active[i]; bestCost = cost; }
+    }
+    return best;
   }
 
   function rewardPreview(q, diff) {

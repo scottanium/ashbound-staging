@@ -45,7 +45,7 @@
   }
   function heldOf(it) { try { return ABAwaken.held ? ABAwaken.held(it) : ((it.awaken && it.awaken.stage) || 0); } catch (e) { return 0; } }
   function activeOf(it) { try { return ABAwaken.active ? ABAwaken.active(it) : ((it.awaken && it.awaken.stage) || 0); } catch (e) { return 0; } }
-  function maxOf(it) { try { return ABAwaken.maxStage ? ABAwaken.maxStage(it) : 5; } catch (e) { return 5; } }
+  function maxOf(it) { try { return ABAwaken.rarityMax ? ABAwaken.rarityMax(it) : ABAwaken.maxStage ? ABAwaken.maxStage(it) : 5; } catch (e) { return 5; } }
   function soulOf(it) { try { return SS() && SS().soul ? SS().soul(it) : (it.awaken && it.awaken.soul) || null; } catch (e) { return null; } }
   function isDx(it) { try { return !!(it && it.uniqueId && DX() && DX().awDef && DX().awDef(it.uniqueId)); } catch (e) { return false; } }
   function isMimic(it) {
@@ -62,11 +62,30 @@
       return t.content;
     } catch (e) { return null; }
   }
-  function progressOf(it) {
-    var orig = originalLine(it), d = orig && orig.querySelector(".aw-ichor");
-    return d ? d.textContent.trim() : "";
+  function fmt(n) { return Math.round(Number(n) || 0).toLocaleString("en-US"); }
+  function stageRequirement(it, n) {
+    var hero = root.ABBudget && ABBudget.heroLevel ? ABBudget.heroLevel(it) : 1;
+    var lv = root.ABBudget && ABBudget.on && ABBudget.on() ? ABBudget.ilvlForStage(n) : null;
+    return lv != null && hero < lv ? lv : null;
   }
-
+  function requirementText(it, n) {
+    var names = C().stageNames || [], name = names[n] || ("Stage " + n), lv = stageRequirement(it, n), need = ABAwaken.need(n);
+    var ichor = isFinite(need) ? fmt(need) + " Ichor" : "";
+    if (lv != null) return name + " unlocks at hero level " + lv + (ichor ? " and needs " + ichor : "") + ".";
+    return ichor ? name + " needs " + ichor + "." : "";
+  }
+  function progressOf(it) {
+    if (!canAwakenCard(it)) {
+      return it.awaken && it.awaken.asleep ? "This item is asleep." : "Only an identified weapon, body armor, helm or shield of Elite rank or better can awaken.";
+    }
+    var a = it.awaken || {}, st = a.stage || 0, m = maxOf(it), n = st + 1, names = C().stageNames || [];
+    if (st >= m) return "Fully awake for its rank.";
+    var need = ABAwaken.need(n), lv = stageRequirement(it, n), name = names[n] || ("Stage " + n);
+    var progress = "Ichor " + fmt(Math.floor(a.ichor || 0)) + (isFinite(need) ? " / " + fmt(need) : "") + ".";
+    if (lv != null) return name + " unlocks at hero level " + lv + ". " + progress;
+    if ((a.ichor || 0) >= need) return name + " awakens automatically. " + progress;
+    return name + ": " + progress;
+  }
   /* ---------- card ---------- */
   function pipHtml(card, it) {
     var orig = originalLine(it);
@@ -209,7 +228,8 @@
       o += '<div class="abac-row' + (unlocked ? " on" : " off") + (cur ? " cur" : "") + '" data-aba-stage="' + r.n + '" data-aba-state="' + (unlocked ? "unlocked" : "locked") + '"' + (cur ? ' data-aba-cur="1"' : "") + '>' +
         '<span class="abac-n">' + r.n + '</span><div class="abac-body"><div class="abac-h">Stage ' + r.n + (r.name ? " \u00b7 " + esc(r.name) : "") +
         '<span class="abac-state">' + (cur ? "Current \u00b7 " : "") + (unlocked ? "Unlocked" : heldBack ? "Held back" : "Locked") + "</span></div>" +
-        '<div class="abac-t">' + esc(r.line) + (r.stat ? ' <b class="abac-st">' + esc(r.stat) + "</b>" : "") + "</div></div></div>";
+        '<div class="abac-t">' + esc(r.line) + (r.stat ? ' <b class="abac-st">' + esc(r.stat) + "</b>" : "") + "</div>" +
+        (!unlocked && canAwakenCard(it) ? '<div class="abac-t" data-aba-req="' + r.n + '">' + esc(requirementText(it, r.n)) + "</div>" : "") + "</div></div>";
     });
     if (wide) o += "</div>";
     if (m >= 5 || rows.some(function (r) { return r.n === 5; })) {
@@ -227,8 +247,8 @@
     var progress = progressOf(it);
     if (progress) {
       var ph = '<div class="abac-progress" data-aba-progress="1">' + esc(progress) + "</div>";
-      if (o.indexOf('<div class="abac-choice"') >= 0) o = o.slice(0, -6) + ph + "</div>";
-      else o += ph;
+      var at = o.indexOf('<div class="abac-list');
+      o = at >= 0 ? o.slice(0, at) + ph + o.slice(at) : o + ph;
     }
     o += "</div></div>";
     return o;
@@ -263,7 +283,10 @@
       }
     }
   }
-  function open(uid) { V.open = true; V.uid = uid; V.top = 0; renderPanel(true); }
+  function open(uid) {
+    var s = S(), p = s && s.player;
+    if (p && W() && ABAwaken.syncPlayer && ABAwaken.syncPlayer(p) && root.ASHBOUND.recalc) root.ASHBOUND.recalc();
+    V.open = true; V.uid = uid; V.top = 0; renderPanel(true); }
   function close() { V.open = false; var el = panelEl(); if (el) el.remove(); }
 
   function onClick(ev) {
@@ -332,7 +355,7 @@
       "html.ua-ready :is(#panel,body) .detail.item-pop[data-aba-split] .detail-scroll .u-range{color:#cbbba4!important}",
       "html.ua-ready :is(#panel,body) .detail.item-pop[data-aba-split] .detail-scroll .abs-lines{row-gap:0!important}",
       "html.ua-ready :is(#panel,body) .detail.item-pop[data-aba-split] .detail-scroll > .rw-block{display:block;margin:0!important}",
-      "#ab-awaken-panel .abac-progress{margin-top:5px;padding-top:4px;border-top:1px solid rgba(200,150,80,.3);color:#ffe2a8}",
+      "#ab-awaken-panel .abac-progress{margin:4px 0 5px;padding:0 6px;flex:0 0 auto;color:#ffe2a8}",
       "html.ua-ready :is(#panel,body) .detail.item-pop[data-aba-compact] .detail-scroll .unique-sig{max-width:100%!important;padding-left:2px!important;padding-right:2px!important}",
       "html.ua-ready :is(#panel,body) .detail.item-pop[data-aba-compact] .detail-scroll .unique-sig > .unique-sig-name{display:inline!important}",
       "html.ua-ready :is(#panel,body) .detail.item-pop[data-aba-compact] .detail-scroll .unique-sig:not([data-aba-s5='soul']):not([data-soul]) > .unique-sig-name::after{content:':'}",

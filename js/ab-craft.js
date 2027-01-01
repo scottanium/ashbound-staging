@@ -476,6 +476,98 @@
         if (def.flavor != null) item.flavor = def.flavor;
       }
     }
+    /* r451 (Scott t2531u): migrate saved Dusk Knives off old crit/ED assassin mods onto poison tank mods. */
+    if (isUnique(item) && item.uniqueId === "dusk_knife" && item.fixedMods && (item.fixedMods.enhancedDamage != null || item.fixedMods.critChance != null) && item.fixedMods.poisonDamagePercent == null) {
+      const def = uniqueDef("dusk_knife");
+      if (def && def.mods) {
+        item.fixedMods = JSON.parse(JSON.stringify(def.mods));
+        item.elemTheme = "poison"; item.lockedFlatElem = "poison"; item.elemLocked = true; item.elemFrom = "poison";
+        if (item.damageSwaps) delete item.damageSwaps;
+      }
+    }
+    /* r458 (Scott t2531u): same load-time correction as Dusk Knife, keeping this copy's rolls, Forge lifts and rolled affixes. */
+    {
+      const p458 = isUnique(item) ? item.uniqueId : isSet(item) ? item.setItemId : null;
+      const changed458 = ["briar_tooth", "ashen_briar_tooth", "orchard_knife", "ashen_orchard_knife", "rowmother", "gallbriar_dirk", "ashen_gallbriar_dirk"];
+      const isSet458 = !isUnique(item) && isSet(item) && p458 === "briar_fang";
+      const needle458 = isUnique(item) && (p458 === "needle_wrap" || p458 === "ashen_needle_wrap");
+      const changed458Item = (isUnique(item) && changed458.indexOf(p458) >= 0) || isSet458;
+      if ((changed458Item || needle458 || (isUnique(item) && p458 === "dusk_knife")) && item.fixedMods) {
+        const def458 = isSet458 ? setItemDef(p458) : uniqueDef(p458);
+        const fm = item.fixedMods;
+        const duskLegacy = p458 === "dusk_knife" && fm.poisonDamagePercent == null && typeof fm.elementalDamagePercent === "number";
+        const old458 = changed458Item && (fm.enhancedDamage != null || fm.critChance != null || fm.critDamage != null);
+        if (def458 && def458.mods && (old458 || duskLegacy)) {
+          const from = duskLegacy ? "elementalDamagePercent" : "enhancedDamage";
+          const to = "poisonDamagePercent";
+          const clone = function (v) { return JSON.parse(JSON.stringify(v)); };
+          const transfer = function (bag, fallback) {
+            if (!bag || typeof bag !== "object") return;
+            const out = {};
+            let placed = false;
+            let source = bag[from];
+            if (source == null) for (const k of ["critChance", "critDamage"]) if (!duskLegacy && bag[k] != null) { source = fallback; break; }
+            for (const k of Object.keys(bag)) {
+              const dead = k === from || (!duskLegacy && (k === "critChance" || k === "critDamage"));
+              if (dead) {
+                if (!placed) {
+                  placed = true;
+                  if (bag[to] != null) out[to] = bag[to];
+                  else if (source != null) out[to] = clone(source);
+                }
+              } else if (k === to && placed) {
+                out[to] = bag[k];
+              } else out[k] = bag[k];
+            }
+            for (const k of Object.keys(bag)) delete bag[k];
+            Object.assign(bag, out);
+          };
+          if (!isSet458 && !duskLegacy) {
+            if (item.uniqueRoll) {
+              transfer(item.uniqueRoll, def458.mods.poisonDamagePercent);
+            }
+            transfer(item.lineFloor);
+            item.fixedMods = clone(def458.mods);
+            scaleUnique(item);
+          } else {
+            transfer(item.fixedMods, isSet458 ? def458.mods.poisonDamagePercent : def458.mods.poisonDamagePercent);
+            transfer(item.uniqueRoll, def458.mods.poisonDamagePercent);
+            transfer(item.lineFloor);
+          }
+        }
+        if (def458 && item.poisonFitV !== 1) {
+          item.elemTheme = "poison"; item.elemLocked = true; item.elemFrom = "poison";
+          if (def458.lockedFlatElem === "poison" || (def458.mods && def458.mods.poisonDamage != null)) {
+            item.lockedFlatElem = "poison";
+            /* Fixed themed poison returns to poison; player-rolled affixes and their swaps stay as chosen. */
+            const swaps = item.damageSwaps && Array.isArray(item.damageSwaps.fixed) ? item.damageSwaps.fixed : null;
+            if (swaps) {
+              const removed = swaps.filter(function (r) { return r && r.sourceKey === "poisonDamage"; });
+              removed.forEach(function (r) {
+                if (r.currentKey !== "poisonDamage") delete item.fixedMods[r.currentKey];
+                item.fixedMods.poisonDamage = JSON.parse(JSON.stringify(r.source || def458.mods.poisonDamage));
+              });
+              if (removed.length) {
+                item.damageSwaps.fixed = swaps.filter(function (r) { return !r || r.sourceKey !== "poisonDamage"; });
+                if (!item.damageSwaps.fixed.length) delete item.damageSwaps.fixed;
+                if (!Object.keys(item.damageSwaps).length) delete item.damageSwaps;
+                if (isUnique(item)) scaleUnique(item);
+              }
+            }
+            if (item.fixedMods.poisonDamage == null) {
+              let oldElem = null;
+              for (const k of ["fireDamage", "coldDamage", "lightningDamage", "physicalDamage"]) if (item.fixedMods[k] != null) { oldElem = k; break; }
+              if (oldElem) {
+                delete item.fixedMods[oldElem];
+                item.fixedMods.poisonDamage = JSON.parse(JSON.stringify(def458.mods.poisonDamage));
+                if (isUnique(item)) scaleUnique(item);
+              }
+            }
+          }
+          item.poisonFitV = 1;
+        }
+      }
+    }
     if (item.enchantLevel == null) item.enchantLevel = 0;
     if (item.itemLevel == null) item.itemLevel = 0;
     if (item.consumeLevel == null) item.consumeLevel = 0;

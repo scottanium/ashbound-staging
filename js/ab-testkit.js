@@ -1094,6 +1094,7 @@
   }
 
   function toolsHtml() {
+    root.ABRiftPick && ABRiftPick.trackFields && ABRiftPick.trackFields("vendor", V, ["q", "cat", "slot", "rarity", "ilvl", "exact", "pick", "listTop", "awaken", "awakenLevel"]);
     if (!on()) return "";
     var p = player();
     if (!p) return "";
@@ -1563,6 +1564,7 @@
   }
 
   function vendorHtml() {
+    root.ABRiftPick && ABRiftPick.trackFields && ABRiftPick.trackFields("vendor", V, ["q", "cat", "slot", "rarity", "ilvl", "exact", "pick", "listTop", "awaken", "awakenLevel"]);
     if (!on()) return '<p class="small">The test kit is off.</p>';
     var p = player();
     if (!p) return '<p class="small">Start a hero first.</p>';
@@ -2136,6 +2138,7 @@
     return (((D().power || {}).endgame || {}).riftTiers) || 32;
   }
   function currentTier() {
+    root.ABRiftPick && ABRiftPick.trackFields && ABRiftPick.trackFields("arena", AState, ["monster", "pack", "boss", "rank", "tier"]);
     var A = arenaCfg() || {};
     if (AState.tier == null || AState.tier === "") AState.tier = String(A.defaultTier != null ? A.defaultTier : 8);
     return AState.tier;
@@ -3097,4 +3100,31 @@
     return prevAct ? prevAct(e, t) : false;
   };
   TK.finishAllSides = finishAll;
+  /* r457: advance or finish one side quest by killing only the enemies that count for it. */
+  TK.killSideQuest = function (id, count) {
+    var A = root.ASHBOUND, o = A ? A.state : null;
+    if (!on() || !o || !o.player || !o.world || !root.ABCampaign) return 0;
+    var q = ABCampaign.quests().find(function (x) { return x.id === id; });
+    var st = q && o.player.progress.sides && o.player.progress.sides[id];
+    if (!q || !st || st.step !== 1 || o.world.id !== q.zone) return 0;
+    var limit = count == null ? Infinity : count, n = 0;
+    var list = (o.world.monsters || []).slice();
+    if (q.kind === "named") list.sort(function (a, b) { return (b && b.name === q.targetName ? 1 : 0) - (a && a.name === q.targetName ? 1 : 0); });
+    for (var i = 0; i < list.length && n < limit && st.kills < (q.need || 1); i++) {
+      var m = list[i];
+      if (!m || m.dead || m.friendly || m.summoner || !m.xp || m.dummy) continue;
+      if (q.kind === "named" && m.name !== q.targetName && m.packId !== "named") continue;
+      A.dealDamage(o, m, { phys: 1e12, kind: "spell", source: "player", canMiss: false, canCrit: false, canLeech: false });
+      n++;
+    }
+    return n;
+  };
+  TK.killSideBoss = function () {
+    var A = root.ASHBOUND, o = A ? A.state : null;
+    if (!on() || !o || !o.world) return;
+    (o.world.monsters || []).slice().forEach(function (m) {
+      if (m && m.boss && !m.dead) A.dealDamage(o, m, { phys: 1e12, kind: "spell", source: "player", canMiss: false });
+    });
+  };
+
 })(self);

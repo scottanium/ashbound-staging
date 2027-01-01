@@ -175,6 +175,13 @@
     a[el || "phys"] = amt;
     return a;
   }
+  /* r458: Rowmother bites and thorns deal their full amount as poison. */
+  function rowmotherPacket(e, amt) {
+    var pm = Math.max(0, (e.sheet && e.sheet.poisonMult) || 0);
+    var a = procPacket("poison", amt / (1 + pm), "rowmother");
+    a._directPoison = true;
+    return a;
+  }
   function ring(e, x, y, r, color) {
     if (e && e.effects) e.effects.push({ type: "ring", x: x, y: y, radius: r, t: 0.3, max: 0.3, color: color || "#fff6e0" });
   }
@@ -700,7 +707,7 @@
     if (w.rowmother && !minion) {
       var rc = T("rowmother"), rp = pctOf(w.rowmother, "rowmother", rc.bitePct || 70);
       if (S.bites.length < (rc.maxBites || 40)) S.bites.push({ t: rc.delaySec || 1.2, target: t, dmg: amt * rp / 100 });
-      S.pools.push({ x: t.x, y: t.y, r: rc.groundRadius || 1.1, t: rc.groundSec || 3, tick: rc.groundEvery || 0.5, every: rc.groundEvery || 0.5, dmg: amt * (rc.groundTickPct || 15) / 100, el: "phys", color: "#7fa050", tag: "rowmother" });
+      S.pools.push({ x: t.x, y: t.y, r: rc.groundRadius || 1.1, t: rc.groundSec || 3, tick: rc.groundEvery || 0.5, every: rc.groundEvery || 0.5, dmg: amt * (rc.groundTickPct || 15) / 100, el: "poison", color: "#7fa050", tag: "rowmother" });
     }
     // Mereheart: player hit -> servant echo; servant hit -> player echo
     if (w.mereheart) {
@@ -903,7 +910,7 @@
     // rowmother bites
     for (i = S.bites.length - 1; i >= 0; i--) {
       var b = S.bites[i]; b.t -= dt;
-      if (b.t <= 0) { S.bites.splice(i, 1); if (b.target && !b.target.dead) { deal(e, b.target, procPacket("phys", b.dmg, "rowmother")) /* poison would become a DoT in D(); the bite is one burst */; ring(e, b.target.x, b.target.y, 0.8, "#9dce6a"); stats.bites++;
+      if (b.t <= 0) { S.bites.splice(i, 1); if (b.target && !b.target.dead) { deal(e, b.target, rowmotherPacket(e, b.dmg)) /* direct poison: the bite is one burst */; ring(e, b.target.x, b.target.y, 0.8, "#9dce6a"); stats.bites++;
           var bh = cwCap(p, "rowmother"); /* v90d Bramble Hold */
           if (bh && !b.target.dead) { var sn = bh.snareSec || 2; b.target._cwSnareT = sn; b.target.slowT = Math.max(b.target.slowT || 0, sn); stats.snares++; } } }
     }
@@ -913,7 +920,7 @@
       if (g.tick <= 0) {
         g.tick += g.every;
         var list = near(e, g.x, g.y, g.r);
-        for (var k = 0; k < list.length; k++) deal(e, list[k], procPacket(g.el, g.dmg, g.tag));
+        for (var k = 0; k < list.length; k++) deal(e, list[k], g.tag === "rowmother" ? rowmotherPacket(e, g.dmg) : procPacket(g.el, g.dmg, g.tag));
         ring(e, g.x, g.y, g.r, g.color);
       }
       if (g.t <= 0) S.pools.splice(i, 1);

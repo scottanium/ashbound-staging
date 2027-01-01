@@ -44,13 +44,22 @@
     return Math.max(0, before - Math.max(0, m.hp));
   }
   function owns(id) { return id === A || id === B || id === C; }
+  /* r450 N-PoisonFreeze: Mending Splash damage can make a Thorned enemy hit you back, which can splash again.
+     Limit only that re-entry within one damage event; separate hits are never limited (no cooldown). */
+  var lostDepth = 0;
   function lost(s, amount) {
+    if (lostDepth >= 6) { stats.guardBlocked = (stats.guardBlocked || 0) + 1; return; }
+    lostDepth++;
+    try { lostInner(s, amount); } finally { lostDepth--; }
+  }
+  function lostInner(s, amount) {
     if (!live(s) || !(amount > 0) || !any(s.player)) return;
     var w = worn(s.player, A); if (!w) return;
     var p = s.player, L = s.sheet.life || 0; if (!(L > 0)) return;
     var threshold = w.a.s3 ? w.a.s3.lossPct : w.n.lossPct;
     var ac = (p._r448Loss || 0) + amount / L * 100;
-    while (ac + 1e-9 >= threshold && live(s)) {
+    var splashGuard = 0;
+    while (threshold > 0 && ac + 1e-9 >= threshold && live(s) && splashGuard++ < 1000) {
       ac = Math.max(0, ac - threshold);
       L = s.sheet.life || L;
       var radius = w.n.radius + (w.a.s1 ? w.a.s1.radiusAdd : 0);

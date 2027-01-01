@@ -520,10 +520,12 @@
     return M[k] ? k : null;
   }
 
+  var overlaySideRedraw = null;
   function draw(canvas, env) {
     var C = cfg(); if (!C || !env || !env.world) return false;
     if (!env.overlay) lastEnv = env;
     var t0 = now();
+    if (env.overlay) overlaySideRedraw = null;
     try { drawInner(canvas, env, C); } catch (err) { stat.errors++; stat.lastError = String(err && err.message || err); return false; }
     var ms = now() - t0; stat.draws++; stat.lastMs = ms; stat.avgMs += (ms - stat.avgMs) * 0.05;
     return true;
@@ -628,8 +630,16 @@
     }
     // TTPC-318: side quest target in teal (diamond on the map, or a rim arrow), separate from the gold main quest star
     var sqt = root.ABQuestUi && ABQuestUi.sideTarget && sidePointerOn() ? ABQuestUi.sideTarget() : null;
+    var drawnSide = null, drawnMain = qt && isFinite(qt.x) && isFinite(qt.y) ? { x: qt.x, y: qt.y, kind: qt.kind } : null;
     if (sqt && isFinite(sqt.x) && isFinite(sqt.y)) {
       var SC = sidePointerCfg(), sxp = toScreen(sqt.x, sqt.y), sins = ((C.quest && C.quest.edgeInset) || 7) * px, ssz = ((C.quest && C.quest.size) || 5) * px * 0.8;
+      if (drawnMain) {
+        var mp = toScreen(qt.x, qt.y);
+        if (Math.abs(mp[0] - sxp[0]) < 10 * px && Math.abs(mp[1] - sxp[1]) < 10 * px) {
+          sxp[0] += sxp[0] + 12 * px < mapW - sins ? 12 * px : -12 * px;
+          if (sxp[0] <= sins) sxp[0] = Math.min(mapW - sins - 1, mp[0] + 12 * px);
+        }
+      }
       g.save(); g.lineJoin = "round"; g.lineWidth = 1.5 * px; g.strokeStyle = SC.stroke || "#0b2f33"; g.fillStyle = SC.color || "#6fe3e0";
       if (sxp[0] > sins && sxp[0] < mapW - sins && sxp[1] > sins && sxp[1] < H - sins) {
         g.translate(sxp[0], sxp[1]); g.beginPath(); g.moveTo(0, -ssz); g.lineTo(ssz * 0.8, 0); g.lineTo(0, ssz); g.lineTo(-ssz * 0.8, 0); g.closePath();
@@ -640,7 +650,45 @@
         g.beginPath(); g.moveTo(0, -1); g.lineTo(0.9, 0.8); g.lineTo(0, 0.35); g.lineTo(-0.9, 0.8); g.closePath(); g.lineWidth = 1.5 * px / ssz;
       }
       g.stroke(); g.fill(); g.restore(); used.sideQuest = 1;
+      if (env.overlay) {
+        /* r457: the full map paints its exit icons last; redraw the same teal marker above them */
+        var savedX = sxp[0], savedY = sxp[1];
+        overlaySideRedraw = function () {
+          var inside = savedX > sins && savedX < mapW - sins && savedY > sins && savedY < H - sins;
+          var x = savedX, y = savedY, angle = 0;
+          if (!inside) {
+            angle = Math.atan2(savedY - cy, savedX - cx);
+            var dx = Math.cos(angle), dy = Math.sin(angle);
+            var kx = dx ? (dx > 0 ? mapW - sins - cx : sins - cx) / dx : 1e9;
+            var ky = dy ? (dy > 0 ? H - sins - cy : sins - cy) / dy : 1e9;
+            var kk = Math.min(kx, ky); x = cx + dx * kk; y = cy + dy * kk;
+          } else {
+            var exit = exitsOnFull(savedX, savedY);
+            if (exit) y += y - 22 * px > sins + ssz ? -22 * px : 36 * px;
+          }
+          g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.translate(x, y);
+          g.lineJoin = "round"; g.strokeStyle = SC.stroke || "#0b2f33"; g.fillStyle = SC.color || "#6fe3e0";
+          g.beginPath();
+          if (inside) {
+            g.lineWidth = 1.5 * px;
+            g.moveTo(0, -ssz); g.lineTo(ssz * .8, 0); g.lineTo(0, ssz); g.lineTo(-ssz * .8, 0);
+          } else {
+            g.rotate(angle + Math.PI / 2); g.scale(ssz, ssz); g.lineWidth = 1.5 * px / ssz;
+            g.moveTo(0, -1); g.lineTo(.9, .8); g.lineTo(0, .35); g.lineTo(-.9, .8);
+          }
+          g.closePath(); g.stroke(); g.fill(); g.restore();
+        };
+        function exitsOnFull(x0, y0) {
+          return (world.props || []).some(function (e) {
+            if (!e || !(e.kind === "exit" || e.kind === "gate")) return false;
+            var ep = toScreen(e.x, e.y);
+            return Math.abs(ep[0] - x0) < 14 * px && Math.abs(ep[1] - y0) < 24 * px;
+          });
+        }
+      }
+      drawnSide = { x: sqt.x, y: sqt.y, kind: sqt.kind, questId: sqt.questId, destination: sqt.destination, ready: !!sqt.ready };
     }
+    pendingSide = drawnSide; pendingMain = drawnMain;
     // you: soft light, ring, and an arrowhead that points where you face
     var P = C.player, pp0 = toScreen(pl.x, pl.y);
     var fa = pl.facing || 0, fdx = Math.cos(fa), fdy = Math.sin(fa);
@@ -666,10 +714,12 @@
     iconCtx = null;
     finishStats(full, fit, used, s, dpr, W, H, fx, fy, pp0, legendW);
   }
+  var pendingSide = null, pendingMain = null;
   function finishStats(full, fit, used, s, dpr, W, H, fx, fy, pp0, legendW) {
     var rec = full ? (stat.full = stat.full || {}) : stat;
     rec.mode = full ? "full" : (fit ? "fit" : "follow"); rec.markers = used; rec.s = s / dpr; rec.dpr = dpr; rec.w = W; rec.h = H; rec.focus = [fx, fy];
     rec.player = pp0.map(function (v) { return v / dpr; }); rec.legend = !!legendW;
+    rec.sideTarget = pendingSide || null; rec.mainTarget = pendingMain || null;
   }
 
   function drawLegend(g, x0, W, H, dpr, C, used) {
@@ -712,5 +762,5 @@
     return true;
   }
 
-  root.ABMinimap = { on: on, draw: draw, sizeFull: sizeFull, debug: function () { return stat; }, cfg: cfg, reset: function () { miniLayer.world = null; overlayLayer.world = null; frameCache = {}; }, matrix: matrix, fitScale: fitScale, revealAll: revealAll, env: function () { return lastEnv ? { world: lastEnv.world, player: lastEnv.player, T: lastEnv.T, pal: lastEnv.pal, iso: lastEnv.iso } : null; } };
+  root.ABMinimap = { redrawSideOverlay: function () { if (overlaySideRedraw) overlaySideRedraw(); }, on: on, draw: draw, sizeFull: sizeFull, debug: function () { return stat; }, cfg: cfg, reset: function () { miniLayer.world = null; overlayLayer.world = null; frameCache = {}; }, matrix: matrix, fitScale: fitScale, revealAll: revealAll, env: function () { return lastEnv ? { world: lastEnv.world, player: lastEnv.player, T: lastEnv.T, pal: lastEnv.pal, iso: lastEnv.iso } : null; } };
 })(typeof window !== "undefined" ? window : this);

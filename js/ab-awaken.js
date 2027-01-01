@@ -67,7 +67,7 @@
   /* v84w: rarityMax = the rank's cap (power.json maxStageByRarity); maxStage also applies the item level cap (js/ab-budget.js).
      Ichor keeps filling to the rank's cap, so nothing earned is lost when the item level is the limit. */
   function maxStage(item) { var m = rarityMax(item); return root.ABBudget ? ABBudget.capStage(item, m) : m; }
-  function ilvlBlocks(item, s) { return !!(root.ABBudget && s <= rarityMax(item) && s > ABBudget.maxStageForIlvl(item && item.ilvl)); }
+  function ilvlBlocks(item, s) { return !!(root.ABBudget && s <= rarityMax(item) && s > ABBudget.levelStage(item)); }
   function rarityMax(item) {
     if (!on() || !mainSlot(item)) return 0;
     if (item.awaken && item.awaken.asleep) return 0;
@@ -105,7 +105,7 @@
   function canAwaken(p, item) {
     if (!eligible(item)) return { ok: false, reason: "Only a weapon, body armor, helm or shield of Elite rank or better can awaken." };
     var a = ensure(item), s = (a.stage || 0) + 1;
-    if (ilvlBlocks(item, s)) { var nl = ABBudget.ilvlForStage(s); return { ok: false, reason: ((C().stageNames || [])[s] || "That stage") + " needs item level " + nl + " (this is " + (item.ilvl || 1) + ").", ilvl: nl }; }
+    if (ilvlBlocks(item, s)) { var nl = ABBudget.ilvlForStage(s); return { ok: false, reason: ((C().stageNames || [])[s] || "That stage") + " unlocks at hero level " + nl + ".", ilvl: nl }; }
     if (s > maxStage(item)) return { ok: false, reason: "Fully awake for its rank." };
     if ((a.ichor || 0) < need(s)) return { ok: false, reason: "Needs " + fmt(need(s)) + " Ichor (has " + fmt(a.ichor || 0) + "). Wear it and kill." };
     return { ok: true, stage: s, cost: {} };
@@ -251,6 +251,11 @@
   /* Runs before the character sheet is built, so a raised rank or item level awakens the item in the same recalculation.
      Never calls recalc itself. */
   function syncPlayer(p) {
+    if (!p || !on()) return false;
+    if (root.ABBudget && ABBudget.withHero) return ABBudget.withHero(p, function () { return syncPlayer0(p); });
+    return syncPlayer0(p);
+  }
+  function syncPlayer0(p) {
     if (!p || !on()) return false;
     var changes = [], mats = false;
     eachOwned(p, function (it) {
@@ -577,10 +582,17 @@
     if (pl.state.world && pl.state.world.kind === "town") return;   /* v88e: nothing hungers in town */
     lastCombat = pl.state.time || 0;
   }
+  var seenPlayer = null, seenLevel = null;
   function tick(dt, s) {
     if (!on() || !s || !s.player || s.mode !== "play") return;
     flushNotice(s);
-    var p = s.player, h = C().hunger || {}, inTown = !!(s.world && s.world.kind === "town"), fight = inCombat() && !inTown, mf = mimicFight(s), changed = false;
+    var p = s.player;
+    var levelChanged = false;
+    if (seenPlayer !== p || seenLevel !== p.level) {
+      seenPlayer = p; seenLevel = p.level;
+      levelChanged = syncPlayer(p);
+    }
+    var h = C().hunger || {}, inTown = !!(s.world && s.world.kind === "town"), fight = inCombat() && !inTown, mf = mimicFight(s), changed = false;
     worn(p).forEach(function (it) {
       var a = it.awaken; if (!a) return;
       var hs = held(it);
@@ -595,7 +607,7 @@
       } else if (a.starved) { a.starved = false; changed = true; }
       if (active(it) >= 5 && !(root.ABDistinct && ABDistinct.replacesStage5 && ABDistinct.replacesStage5(it))) mimic(s, it, dt, mf); /* TTPC-308: item-specific Stage 5 */
     });
-    if (changed) recalc();
+    if (changed || levelChanged) recalc();
     hud(s);
   }
   function mimic(s, it, dt, fight) { /* v94b N-MimicRework: archetype & slot-aware Stage 5 signature */
@@ -715,7 +727,7 @@
     return ctext("toGo", { n: fmt(x.togo), stage: x.stage, name: x.name }, fmt(x.togo) + " Ichor to Stage " + x.stage);
   }
   function segs(item) {
-    var a = ensure(item), s = a.stage || 0, m = maxStage(item), names = C().stageNames || [], o = "";
+    var a = ensure(item), s = a.stage || 0, m = rarityMax(item), names = C().stageNames || [], o = "";
     for (var i = 1; i <= m; i++) {
       var lo = need(i - 1) || 0, hi = need(i), f = i <= s ? 1 : Math.max(0, Math.min(1, ((a.ichor || 0) - lo) / Math.max(1, hi - lo)));
       var cls = i <= s ? "full" : (i === s + 1 && ready(item) ? "rdy" : (f > 0 ? "fill" : ""));
@@ -723,14 +735,14 @@
     }
     return '<div class="aw-segs" aria-label="' + esc(ctext("stages", {}, "Stages")) + '">' + o + "</div>";
   }
-  function pips(item) { var m = maxStage(item), s = stage(item), h = held(item), out = ""; for (var i = 1; i <= m; i++) out += i <= h ? "\u25cf" : (i <= s ? "\u25d0" : "\u25cb"); return out; }
+  function pips(item) { var m = rarityMax(item), s = stage(item), h = held(item), out = ""; for (var i = 1; i <= m; i++) out += i <= h ? "\u25cf" : (i <= s ? "\u25d0" : "\u25cb"); return out; }
   function block(item) {
     if (!on() || !eligible(item)) return "";
     css();
     var a = ensure(item), s = a.stage || 0, m = maxStage(item), names = C().stageNames || [], lines = C().stageLines || [], h = C().hunger || {};
     var o = '<div class="aw-block" data-aw-uid="' + esc(item.uid) + '"><div class="aw-h">' + esc(names[held(item)] || "") + ' <span class="aw-pips">' + pips(item) + "</span>" +
-      (held(item) < s ? ' <span class="aw-l">(held back from ' + esc(names[s]) + (ilvlBlocks(item, s) ? ", item level " + ABBudget.ilvlForStage(s) : "") + ")</span>" : "") + "</div>";
-    if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 ' + (ilvlBlocks(item, 1) ? "Wakes at item level " + ABBudget.ilvlForStage(1) : nextLine(item)) + "</span></div></div>"; // dormant: one line, keeps the compare card short
+      (held(item) < s ? ' <span class="aw-l">(held back from ' + esc(names[s]) + (ilvlBlocks(item, s) ? ", hero level " + ABBudget.ilvlForStage(s) : "") + ")</span>" : "") + "</div>";
+    if (s === 0 && !ready(item)) return o.replace('<div class="aw-block"', '<div class="aw-block dorm"').replace(/<\/div>$/, "") + ' <span class="aw-l">\u00b7 ' + (ilvlBlocks(item, 1) ? "Stirring unlocks at hero level " + ABBudget.ilvlForStage(1) : nextLine(item)) + "</span></div></div>"; // dormant: one line, keeps the compare card short
     if (s < m) { var nl = nextLine(item); o += '<div class="aw-l' + (ready(item) ? " aw-rdy" : "") + '">' + esc(nl) + "</div>" + segs(item); }
     if (held(item) >= (h.fromStage || 3)) o += '<div class="aw-l">' + (a.starved ? "Starved: it bites and fights a stage lower" : "Hunger " + Math.round(a.hunger == null ? 100 : a.hunger)) + '</div><div class="aw-bar hu"><i style="width:' + Math.round(a.hunger == null ? 100 : a.hunger) + '%"></i></div>';
     for (var i = 1; i <= Math.min(held(item), lines.length - 1); i++) if (lines[i]) { var dxL = root.ABDistinct && ABDistinct.blockLine ? ABDistinct.blockLine(item, i) : null; if (dxL != null) { o += '<div class="aw-l">✦ ' + esc(dxL) + "</div>"; continue; } var rs = rewardStat(item, i); o += '<div class="aw-l">\u2726 ' + esc(lines[i]) + (i === 2 ? " (" + esc((C().themeNames || {})[theme(item)] || "") + ")" : "") + (rs ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: rs }, "\u2192 " + rs)) + "</b>" : "") + "</div>"; }
@@ -770,7 +782,7 @@
         return base + badge(item); }; }
   }
   function pipRow(item) {
-    var m = maxStage(item), s = stage(item), h = held(item), out = "", i;
+    var m = rarityMax(item), s = stage(item), h = held(item), out = "", i;
     for (i = 1; i <= m; i++) {
       var cls = i <= h ? "on" : (i <= s ? "half" : "off");
       out += '<i class="aw-pip ' + cls + '" aria-hidden="true"></i>';
@@ -790,7 +802,7 @@
     else if (ready(item)) detail = ctext("cardReady", tok, "awakening automatically");
     else if (ilvlBlocks(item, s + 1) && root.ABBudget && ABBudget.ilvlForStage) {
       tok.ilvl = String(ABBudget.ilvlForStage(s + 1));
-      detail = ctext("cardIlvl", tok, "needs item level " + tok.ilvl);
+      detail = ctext("cardIlvl", tok, "needs hero level " + tok.ilvl);
     } else {
       tok.n = fmt(Math.max(0, Math.ceil(need(s + 1) - (a.ichor || 0))));
       detail = ctext("cardLine", tok, tok.n + " Ichor to Stage " + tok.stage);
@@ -818,7 +830,7 @@
     if (st.uid) list.sort(function (a, b) { return (b.it.uid === st.uid) - (a.it.uid === st.uid); });
     return '<div class="mut" style="margin-bottom:6px">' + esc(ctext("help", {}, "Wear an item to feed it Ichor from kills. When the bar fills, it awakens automatically.")) + '</div>' + list.map(function (row) {
       var it = row.it, a = ensure(it), s0 = a.stage || 0, m = maxStage(it);
-      var nxt = s0 < m ? '<div class="' + (ready(it) ? "ok" : "") + '"><b>' + esc(nextLine(it, true)) + '</b></div>' + segs(it) + '<div class="mut">Ichor ' + fmt(a.ichor || 0) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> needs item level " + ABBudget.ilvlForStage(s0 + 1) + " (this is " + (it.ilvl || 1) + "). Ichor " + fmt(a.ichor || 0) + " / " + fmt(need(s0 + 1)) + " kept.</div>" : '<div class="ok">' + esc(ctext("full", {}, "Fully awake for its rank")) + ".</div>");
+      var nxt = s0 < m ? '<div class="' + (ready(it) ? "ok" : "") + '"><b>' + esc(nextLine(it, true)) + '</b></div>' + segs(it) + '<div class="mut">Ichor ' + fmt(a.ichor || 0) + "</div>" : (ilvlBlocks(it, s0 + 1) ? '<div class="mut">Next: <b>' + esc(names[s0 + 1]) + "</b> unlocks at hero level " + ABBudget.ilvlForStage(s0 + 1) + ". Ichor " + fmt(a.ichor || 0) + " / " + fmt(need(s0 + 1)) + " kept.</div>" : '<div class="ok">' + esc(ctext("full", {}, "Fully awake for its rank")) + ".</div>");
       nxt += '<div class="aw-rw"><div class="mut">' + esc(ctext("rewardHead", {}, "What each stage gives on this item")) + "</div>" + rewardRows(it, m).map(function (r) {
         return '<div class="aw-l' + (r.n <= s0 ? " ok" : "") + '">' + esc(ctext("rewardRow", { n: r.n, name: r.name, line: r.line }, "Stage " + r.n + " \u00b7 " + r.name + ": " + r.line)) + (r.stat ? ' <b class="aw-st">' + esc(ctext("rewardStat", { stat: r.stat }, "\u2192 " + r.stat)) + "</b>" : "") + "</div>"; }).join("") + "</div>";
       var btns =
@@ -893,6 +905,11 @@
     Object.keys(bag).forEach(function (k) { if (bag[k] && typeof bag[k] === "object") repairSavedItem(bag[k]); });
   }
   function repairPlayer(p, world) {
+    if (!p) return p;
+    if (root.ABBudget && ABBudget.withHero) return ABBudget.withHero(p, function () { return repairPlayer0(p, world); });
+    return repairPlayer0(p, world);
+  }
+  function repairPlayer0(p, world) {
     if (!p) return p;
     walkRepair(p.equipment);
     walkRepair(p.inventory);
@@ -1003,7 +1020,7 @@
       (sh.items || []).forEach(migrateItem);
       (sh.tabs || []).forEach(function (t) { (t && t.items || []).forEach(migrateItem); });
       return sh;
-    }, rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
+    }, rarityMax: rarityMax, rewardStat: rewardStat, rewardRows: rewardRows, on: on, eligible: eligible, maxStage: maxStage, ensure: ensure, stage: stage, held: held, active: active, need: need, ready: ready, gate: gate, testMax: testMax, cardLine: cardLine,
     canAwaken: canAwaken, awaken: awaken, suppress: suppress, sleep: sleep, bagExtra: bagExtra, cardFold: cardFold, mimicNow: mimicNow, mimicVariant: mimicVariant, mimicStats: mimicStats, onKill: onKill, tick: tick, inCombat: inCombat,
     markCombat: function (t) { lastCombat = t == null ? nowT() : t; }, mimicFight: mimicFight, mimicFired: function () { return mimicFired; }, mimicNow: mimicNow, mimicTimer: function () { return mimicT; }, theme: theme, block: block, badge: badge, artPath: artPath, artStage: artStage, wallet: wallet, count: count, canPay: canPay, pay: pay,
     addMat: addMat, matName: matName, costText: costText, walletText: walletText, migrateSave: migrateSave, migratePlayer: migratePlayer, repairSavedItem: repairSavedItem, repairPlayer: repairPlayer, placeReturned: placeReturned, icon: icon, findItem: findItem, wrapArt: wrapArt, groundCanvas: groundCanvas, groundCache: function () { return gCache; } };

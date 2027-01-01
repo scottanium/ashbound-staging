@@ -250,7 +250,7 @@
   install();
   var tries = 0, timer = setInterval(function () { install(); if (++tries > 60) clearInterval(timer); }, 250);
 
-  root.ABSaltLeap = { cfg: cfg, active: function () { return L ? { uid: L.uid, k: L.k || 0, pb: L.pb } : null; }, lift: lift,
+  root.ABSaltLeap = { cfg: cfg, active: function () { return L ? { uid: L.uid, k: L.k || 0, pb: L.pb, dur: L.dur } : null; }, lift: lift,
     pick: function () { var s = S(); var t = s && pick(s.player, null, +cfg().tiles || 5); return t ? { uid: t.m.uid, spot: t.spot, locked: !!t.locked } : null; },
     stats: function () { return JSON.parse(JSON.stringify(stats)); }, log: function () { return log.slice(); } };
 })(typeof window !== "undefined" ? window : globalThis);

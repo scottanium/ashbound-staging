@@ -949,7 +949,148 @@
     };
   })();
 
+  // r457: shortest usable route from the current zone to every campaign zone.
+  // Read-only: recomputed from live state so quest, zone, save and difficulty changes show immediately.
+  var sideRouteCache = null, sideRouteKey = null, sideRouteWorld = null, sideRoutePlayer = null;
+  function sideRoutesCached() {
+    var st = S(), w = st && st.world, pl = st && st.player;
+    if (!w || !pl) return {};
+    var pr = pl.progress || {}, parts = [w.id, w.kind, pr.difficulty, !!pl.tp, list().length];
+    var ws = pr.wps || pr.waypoints || {}, bs = pr.bosses || {};
+    for (var k in ws) if (ws[k]) parts.push("w" + k);
+    for (var b in bs) if (bs[b]) parts.push("b" + b);
+    parts.push(!!pr.bossDefeated, !!aliveBoss(w), (w.monsters || []).some(function (m) { return m && m.boss && m.dead; }));
+    if (pl.tp) parts.push(pl.tp.zone, pl.tp.town);
+    if (w.exit) parts.push(w.exit.x, w.exit.y);
+    (w.props || []).forEach(function (p) {
+      if (p && (p.kind === "entry" || p.kind === "gate" || p.kind === "exit" || p.kind === "waypoint" || p.kind === "tportal"))
+        parts.push(p.uid, p.kind, p.to, p.town, p.side, p.bossGate, p.x, p.y);
+    });
+    var key = JSON.stringify(parts);
+    if (sideRouteCache && sideRouteKey === key && sideRouteWorld === w && sideRoutePlayer === pl) {
+      for (var id in sideRouteCache) {
+        var route = sideRouteCache[id], prop = route.prop;
+        if (prop && prop.uid && (w.props || []).indexOf(prop) < 0) {
+          var current = (w.props || []).find(function (q) { return q && q.uid === prop.uid && q.kind === prop.kind; });
+          if (current) route.prop = current;
+        }
+      }
+      return sideRouteCache;
+    }
+    sideRouteCache = sideRoutes();
+    sideRouteKey = key; sideRouteWorld = w; sideRoutePlayer = pl;
+    return sideRouteCache;
+  }
+  function sideRoutes() {
+    var st = S(), w = st && st.world, pl = st && st.player;
+    if (!w || !pl) return {};
+    var pr = pl.progress || {}, known = pr.wps;
+    if (!known || typeof known !== "object") {
+      known = {}; var reached = pr.waypoints || {};
+      for (var k in reached) if (reached[k] && isWpZone(k)) known[k] = true;
+      known.hearthveil = true;
+    }
+    var L = list().filter(function (z) { return z && (z.id !== groundsId() || w.id === groundsId()); });
+    var byId = {}; L.forEach(function (z) { byId[z.id] = z; });
+    var ground = groundsId();
+
+    function sealed(id) {
+      var z = byId[id]; if (!z || z.kind !== "boss") return false;
+      /* A previously defeated boss may respawn. Keep the same route as the previous zone showed;
+         sideRoute() then points to the living boss if it blocks that exit. */
+      if (w.id === id && w.kind !== "rift" && !aliveBoss(w) &&
+          (w.monsters || []).some(function (m) { return m && m.boss && m.dead; })) return false;
+      var bs = pr.bosses || {};
+      return !(bs[z.boss] || (z.boss === "veyra" && pr.bossDefeated));
+    }
+
+    function usable(p) { return p && isFinite(p.x) && isFinite(p.y); }
+    function run(allowSealed) {
+      var dist = {}, done = {}, first = {}, queue;
+      var start = w.kind === "rift" ? "__rift" : w.id;
+      dist[start] = 0;
+      function edges(id, initial) {
+        var out = [];
+        function add(to, cost, prop, type, blocked) {
+          if (!to || to === id || !byId[to]) return;
+          if (blocked && !allowSealed) return;
+          if (initial && !usable(prop)) return;
+          out.push({ to: to, cost: cost + (blocked ? 100 : 0), prop: prop, type: type || "door", blocked: !!blocked });
+        }
+        if (initial && w.kind === "rift") {
+          var rx = (w.props || []).find(function (p) { return p && p.uid === "rift-out"; }) ||
+                   (w.props || []).find(function (p) { return p && p.kind === "exit"; });
+          if (rx) add(riftReturn(actTown(w.act || 4)), 10, rx, "door");
+          return out;
+        }
+        var z = byId[id]; if (!z) return out;
+        if (initial) {
+          var props = w.props || [], hasForward = false;
+          props.forEach(function (p) {
+            if (!p) return;
+            if (p.kind === "entry" || p.kind === "gate" || p.kind === "exit") {
+              var d = doorTarget(p);
+              if (d && !d.difficulty) {
+                if (p.kind !== "entry") hasForward = true;
+                add(d.to, 10, p, "door", p.kind !== "entry" && (d.boss || z.kind === "boss") && sealed(id));
+              }
+            }
+          });
+          if (!hasForward && usable(w.exit) && !nextDifficulty(w) && z.kind !== "town")
+            add(nextOf(id), 10, { kind: "exit", name: "Far Arch", x: w.exit.x, y: w.exit.y }, "door", sealed(id));
+          props.forEach(function (p) {
+            if (!p || p.kind !== "tportal" || p.side === "cast") return;
+            var tp = pl.tp;
+            if (p.side === "field") add(tp && tp.zone === w.id ? tp.town : p.town, 11, p, "portal");
+            else if (p.side === "town" && tp) add(tp.zone, 11, p, "portal");
+          });
+          var wp = props.find(function (p) { return p && p.kind === "waypoint"; });
+          if (wp) L.forEach(function (q) { if (q.id !== ground && isWpZone(q.id) && known[q.id]) add(q.id, 15, wp, "waypoint"); });
+          return out;
+        }
+        var nz = nextOf(id);
+        var changesDifficulty = id === "first_kiln" && root.ABDiffCamp && root.ABDiffCamp.DIFFS.indexOf(root.ABDiffCamp.curOf(pl)) < root.ABDiffCamp.DIFFS.length - 1;
+        if (id === ground) add("hearthveil", 10, null);
+        else if (!changesDifficulty) add(nz, 10, null, "door", sealed(id));
+        if (z.kind !== "town" && id !== ground) add(prevOf(id), 10, null);
+        if (pl.tp) {
+          if (pl.tp.zone === id) add(pl.tp.town, 11, null, "portal");
+          if (pl.tp.town === id) add(pl.tp.zone, 11, null, "portal");
+        }
+        if (isWpZone(id)) L.forEach(function (q) { if (q.id !== ground && isWpZone(q.id) && known[q.id]) add(q.id, 15, null, "waypoint"); });
+        return out;
+      }
+      while (true) {
+        var cur = null;
+        for (var id in dist) if (!done[id] && (cur === null || dist[id] < dist[cur])) cur = id;
+        if (cur === null) break;
+        done[cur] = true;
+        var initial = cur === start;
+        edges(cur, initial).forEach(function (e) {
+          var nd = dist[cur] + e.cost;
+          if (done[e.to] || (dist[e.to] != null && dist[e.to] <= nd)) return;
+          dist[e.to] = nd;
+          first[e.to] = initial ? e : first[cur];
+        });
+      }
+      var res = {};
+      for (var key in first) {
+        var f = first[key];
+        if (f) res[key] = { prop: f.prop, next: f.to, destination: key, cost: dist[key], type: f.type, blocked: f.blocked };
+      }
+      return res;
+    }
+    var result = run(false);
+    var missing = L.some(function (z) { return z.id !== w.id && !result[z.id] && z.id !== ground; });
+    if (missing && !(w.kind === "rift" && !Object.keys(result).length)) {
+      var fallback = run(true);
+      for (var id2 in fallback) if (!result[id2]) result[id2] = fallback[id2];
+    }
+    return result;
+  }
+
   root.ABZones = {
+    sideRoutes: sideRoutesCached,
     attach: attach, onWorld: onWorld, interact: interact, label: label,
     prevOf: prevOf, nextOf: nextOf, text: T, cfg: cfg,
     tick: tick, draw: draw, castPortal: castPortal, portalDone: portalDone, ensure: ensure, decorate: decorate, migrateSave: migrateSave, panelHtml: panelHtml, wpTravel: wpTravel, isZone: function (id) { return !!zone(id); }, discover: discover, found: found, isWpZone: isWpZone,

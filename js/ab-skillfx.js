@@ -847,7 +847,21 @@
   function post(e, sk, rank, k) {
     if (!k || !on()) return;
     try {
-      var def = skillDef(sk.id); if (!def) return;
+      var def = skillDef(sk.id);
+      if (!def) {
+        /* Coal Lance previously used the legacy swing timer. Reuse the existing strike pose,
+           synchronized to the same action window, without changing that gameplay timer. */
+        if (sk.id === "coal_lance" && e.player.swingT > 0) {
+          var lp = e.player;
+          setPose(lp, "strike", lp.facing || 0);
+          var lt = w.ABAnim && w.ABAnim.skillVisualStart ? w.ABAnim.skillVisualStart(lp, sk.id, sk.behavior, lp.fxPose ? lp.fxPose.dur : 0.22) : null;
+          if (lt && lp.fxPose && lt.sec > 0) {
+            var lf = lp.fxPose;
+            lf.baseDur = lf.dur; lf.dur = lt.sec; lf.skill = sk.id; lf.animClock = lt.clock; lf.source = lt.source; lf.rate = lf.baseDur / lf.dur;
+          }
+        }
+        return;
+      }
       stats.casts++; CUR = sk.id;
       var fxSc = (sk && sk._fxScale) || 1; /* v90j3: free Cinder Bloom (Drowned Furnace) is 1.5x */
       var prevSc = FXSCALE; FXSCALE = fxSc;
@@ -855,6 +869,12 @@
       var np = e.projectiles || [];
       for (var i = k.n; i < np.length; i++) { var b = np[i]; if (b && b.owner === "player" && !b.fx) { b.fx = sk.id; b._tr = []; if (b.damage) b.damage.fx = sk.id; } }
       setPose(pl, def.pose, face);
+      var timing = w.ABAnim && w.ABAnim.skillVisualStart ? w.ABAnim.skillVisualStart(pl, sk.id, sk.behavior, pl.fxPose ? pl.fxPose.dur : 0.32) : null;
+      if (timing && pl.fxPose && timing.sec > 0) {
+        var fp = pl.fxPose, scale = timing.sec / fp.dur;
+        fp.baseDur = fp.dur; fp.dur = timing.sec; fp.skill = sk.id; fp.animClock = timing.clock; fp.source = timing.source; fp.rate = scale > 0 ? 1 / scale : 1;
+        if (PF) { PF.t0 = now + (PF.t0 - now) * scale; PF.t1 = now + (PF.t1 - now) * scale; PF.ramp *= scale; }
+      }
       var aim = null;
       var shapes = def.shapes || [], AS0 = artSkill(sk.id);
       if (def.v90oShapes && plateOff(sk.id)) shapes = def.v90oShapes; /* v90p: plates.<id>.enabled false -> the v90o cast shapes */ if (AS0 && AS0.add) shapes = shapes.concat(AS0.add);
@@ -905,9 +925,13 @@
     return 1 - (1 - f.a) * Math.max(0, Math.min(1, k));
   }
   function realHas(anim) { return !!(w.abRealOn && w.abRealOn() && w.abRealHas && w.abRealHas(anim)); }
+  function poseProgress(f) {
+    if (f.animClock != null && w.ABAnim && w.ABAnim.now) return (w.ABAnim.now() - f.animClock) / f.dur;
+    return (now - f.t0) / f.dur;
+  }
   function pose(ent, R) {
     var f = ent && ent.fxPose; if (!f || !on() || ent.dead) return R;
-    var p = (now - f.t0) / f.dur; if (p < 0 || p >= 1) { if (p >= 1) ent.fxPose = null; return R; }
+    var p = poseProgress(f); if (p < 0 || p >= 1) { if (p >= 1) ent.fxPose = null; return R; }
     var anim = realHas(f.anim) ? f.anim : f.fb, n = (w.abRealFrames && w.abRealFrames(anim)) || 4;
     if (anim === "strike") n = 4;
     var fr = f.loops ? Math.floor(p * n * f.loops) % n : Math.min(n - 1, Math.floor(p * n));
@@ -940,7 +964,7 @@
   }
   function heroLift(s) {
     var pl = w.ASHBOUND && w.ASHBOUND.state && w.ASHBOUND.state.player, f = pl && pl.fxPose; if (!f || !f.hop || !on()) return 0;
-    var p = (now - f.t0) / f.dur; if (p < 0 || p >= 1) return 0;
+    var p = poseProgress(f); if (p < 0 || p >= 1) return 0;
     return -Math.sin(Math.min(1, p / 0.7) * Math.PI) * f.hop * s;
   }
 

@@ -432,7 +432,7 @@
     var o = state();
     var play = o && o.mode === "play" && o.player && o.world && !o.ui.panel && !o.ui.talk;
     var a = play ? (tgt || target(quest)) : null;
-    if (!a) { el.classList.add("hidden"); lastDebug = { mode: "hidden" }; return; }
+    if (!a) { el.classList.add("hidden"); lastDebug = { mode: "hidden" }; separateSideArrow(); return; }
     var pl = o.player, vw = o.view.w, vh = o.view.h;
     var route = pathInfo(pl, a);
     var hereR = (cfg().hereTiles) || 1.2;
@@ -529,6 +529,7 @@
       layer: { zIndex: layerCfg().zIndex, pointerEvents: layerCfg().pointerEvents },
       showLabel: showLabel()
     };
+    separateSideArrow();
   }
 
   function glow(ctx, world, project, tile) {
@@ -607,39 +608,54 @@
     if (n && pickHere) n = pickHere(arr, n, o.world);
     return n ? { id: n.id, name: n.name, quest: n, need: n.need, kind: "main" } : null;
   }
-  function townExit(w) {
-    var props = (w && w.props) || [];
-    for (var i = 0; i < props.length; i++) if (props[i].kind === "exit" || props[i].kind === "gate") return props[i];
-    return w && w.exit ? { kind: "exit", name: "Town Gate", x: w.exit.x, y: w.exit.y } : null;
-  }
   function sideEntry() {
     var o = state(); if (!o || !o.player || !o.world || sideCfg().enabled === false) return null;
-    if (o.world.kind === "rift") return null;
     return root.ABCampaign && ABCampaign.pointerSide ? ABCampaign.pointerSide(o.player, o.world) : null;
   }
+  function sideValid(p) { return p && typeof p.x === "number" && typeof p.y === "number" && isFinite(p.x) && isFinite(p.y); }
+  function sideRoute(sq, w, pl) {
+    var routes = root.ABZones && root.ABZones.sideRoutes ? root.ABZones.sideRoutes() : {};
+    var r = routes[sq.destination];
+    if (!r || !sideValid(r.prop)) return null;
+    var pr = r.prop;
+    var bossBlocks = r.blocked || (w.kind === "boss" && pr.kind === "exit" && (w.monsters || []).some(function (m) { return m && m.boss && !m.dead; }));
+    if (bossBlocks) {
+      var boss = (w.monsters || []).find(function (m) { return m && m.boss && !m.dead && sideValid(m); });
+      if (boss) return { x: boss.x, y: boss.y, name: boss.name, kind: "boss", side: true, ready: sq.ready };
+    }
+    return { x: pr.x, y: pr.y, name: sq.ready ? "Return to " + sq.npcName : zoneName(sq.destination),
+      kind: pr.kind, prop: pr, side: true, ready: sq.ready, via: r.next };
+  }
+  /* r457: an accepted side quest shows its teal guide at once. The exploration delay still applies to the gold main pointer. */
   function sideTarget() {
     var o = state(); if (!o || !o.world || !o.player) return null;
-    if (held(o.world)) return null;
     var sq = sideEntry(); if (!sq) return null;
-    var w = o.world, pl = o.player, ms, i, best = null, bd = Infinity, m;
+    var t = sideResolve(sq, o.world, o.player);
+    if (t) { t.questId = sq.id; t.destination = sq.destination; }
+    return t;
+  }
+  function sideResolve(sq, w, pl) {
+    var ms, i, best = null, bd = Infinity, m;
     if (sq.inTown) {
       var props = w.props || [];
-      for (i = 0; i < props.length; i++) if (props[i].kind === "npc" && props[i].uid === sq.npc) return { x: props[i].x, y: props[i].y, name: sq.npcName, kind: "npc", side: true, ready: true };
-      return null;
+      var npc = props.find(function (p) { return sideValid(p) && p.kind === "npc" && p.uid === sq.npc; }) ||
+                props.find(function (p) { return sideValid(p) && p.kind === "npc" && p.name === sq.npcName; });
+      return npc ? { x: npc.x, y: npc.y, name: sq.npcName, kind: "npc", side: true, ready: true } : null;
     }
-    if (sq.ready) {
-      /* objective done: stop pointing at remaining quest foes; guide back out toward town */
-      var tx = townExit(w);
-      return tx ? { x: tx.x, y: tx.y, name: "Return to " + sq.npcName, kind: tx.kind, prop: tx, side: true, ready: true } : null;
-    }
-    ms = (w.monsters || []).filter(function (s) { return s && !s.dead && !s.friendly; });
+    if (sq.ready || w.kind === "rift" || w.id !== sq.destination) return sideRoute(sq, w, pl);
+    /* only enemies whose death advances this quest (ABCampaign.onKill) */
+    ms = (w.monsters || []).filter(function (s) { return sideValid(s) && !s.dead && !s.friendly && !s.summoner && !!s.xp; });
+    var label = sq.named && sq.targetName ? sq.targetName : sq.name;
     if (sq.named && sq.targetName) {
-      var named = ms.filter(function (s) { return s.name === sq.targetName || s.packId === "named"; });
-      if (named.length) ms = named;
+      var exact = ms.filter(function (s) { return s.name === sq.targetName; });
+      ms = exact.length ? exact : ms.filter(function (s) { return s.packId === "named"; });
     }
     for (i = 0; i < ms.length; i++) { m = ms[i]; var d = hypot(m.x, m.y, pl.x, pl.y); if (d < bd) { bd = d; best = m; } }
-    if (best) return { x: best.x, y: best.y, name: sq.named && sq.targetName ? sq.targetName : sq.name, kind: "monster", side: true };
-    return null;
+    if (best) return { x: best.x, y: best.y, name: label, kind: "monster", side: true };
+    /* nothing left here that counts: lead out of the zone */
+    var out = sideRoute({ ready: true, destination: sq.town, npcName: sq.npcName }, w, pl);
+    if (out) { out.name = label; out.ready = false; }
+    return out;
   }
   var sideDebug = null;
   function ensureSideDom() {
@@ -708,15 +724,28 @@
     else if (edge === "right") shift = "translate(-100%,-50%)";
     else if (edge === "top") shift = "translate(-50%,0)";
     else if (edge === "bottom") shift = "translate(-50%,-100%)";
-    /* if the teal pointer lands on the gold one, stack it just above / beside it so both stay readable */
-    var main = document.getElementById("obj-arrow");
-    if (main && !main.classList.contains("hidden")) {
-      var mx = parseFloat(main.style.left), my = parseFloat(main.style.top);
-      if (isFinite(mx) && isFinite(my) && Math.abs(mx - px) < 70 && Math.abs(my - py) < 26) py = my - 28;
-    }
     el.style.left = px + "px"; el.style.top = py + "px"; el.style.transform = shift;
     el.classList.remove("hidden");
-    sideDebug = { mode: mode, label: label, target: { x: a.x, y: a.y, name: a.name, kind: a.kind, ready: !!a.ready }, arrow: { x: px, y: py } };
+    sideDebug = { mode: mode, label: label, target: { x: a.x, y: a.y, name: a.name, kind: a.kind, ready: !!a.ready, questId: a.questId, destination: a.destination }, arrow: { x: px, y: py }, base: { x: px, y: py } };
+    separateSideArrow();
+  }
+  /* if the teal pointer lands on the gold one, stack it just above / below it so both stay readable */
+  function separateSideArrow() {
+    var el = document.getElementById("obj-arrow-side"), main = document.getElementById("obj-arrow");
+    if (!el || !sideDebug || !sideDebug.base || el.classList.contains("hidden")) return;
+    var px = sideDebug.base.x, py = sideDebug.base.y;
+    if (main && !main.classList.contains("hidden")) {
+      var mx = parseFloat(main.style.left), my = parseFloat(main.style.top);
+      if (isFinite(mx) && isFinite(my) && Math.abs(mx - px) < 70 && Math.abs(my - py) < 26) {
+        var o = state(), vh = (o && o.view && o.view.h) || 390;
+        var up = my - 32, down = my + 32;
+        if (el.getAttribute("data-edge") === "top") py = down;
+        else if (el.getAttribute("data-edge") === "bottom") py = up;
+        else py = up >= 60 ? up : Math.min(vh - 40, down);
+      }
+    }
+    el.style.top = py + "px";
+    sideDebug.arrow.y = py;
   }
   function sideGlow(ctx, project, tile) {
     try {

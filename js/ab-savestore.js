@@ -133,7 +133,7 @@
     db = d; connClosed = false;
     try {
       d.onversionchange = function () { try { d.close(); } catch (e) {} if (db === d) { db = null; connClosed = true; scheduleReopen(); } };
-      d.onclose = function () { if (db === d) { db = null; connClosed = true; stats.connClosed = (stats.connClosed || 0) + 1; scheduleReopen(); } };
+      d.onclose = function () { if (db === d) { db = null; inflight = {}; connClosed = true; stats.connClosed = (stats.connClosed || 0) + 1; scheduleReopen(); } };
     } catch (e) {}
   }
   function scheduleReopen() {
@@ -176,21 +176,35 @@
       tx.onerror = function () { reject(tx.error); }; tx.onabort = function () { reject(tx.error); };
     });
   }
+  /* r450 N-PoisonFreeze: every kill asks for a save, and each save opened its own IndexedDB write transaction.
+     When kills come faster than IndexedDB commits (poison builds killing whole packs), hundreds of write
+     transactions pile up, each holding a full serialized save (which includes ground loot), until the tab runs
+     out of memory and the game freezes. Now only one write per key is in flight; newer saves replace the queued
+     value and the newest one is written as soon as the in-flight write finishes. Nothing is dropped: the last
+     save always lands. */
+  var inflight = {};            // key -> value of the write transaction currently running
   function dbPut(k, v, fromQueue) {
     queue[k] = v; if (!fromQueue) stats.queuedWrites++;
     if (!db) { if (mode === "idb") { if (connClosed || !reopening) scheduleReopen(); } return; }
+    if (inflight.hasOwnProperty(k) && !fromQueue) { stats.coalesced = (stats.coalesced || 0) + 1; return; }
+    if (inflight.hasOwnProperty(k) && fromQueue && inflight[k] === v) return;
     try {
       var tx = db.transaction(cfg().storeName, "readwrite"), st = tx.objectStore(cfg().storeName);
       if (v == null) st.delete(k); else st.put(v, k);
       sent[k] = v;
+      inflight[k] = v;
+      var settled = false;
       tx.oncomplete = function () {
         stats.idbWrites++;
+        if (!settled) { settled = true; if (inflight[k] === v) delete inflight[k]; }
         if (sent[k] === v) delete sent[k];
         if (queue[k] === v) delete queue[k];
         if (v != null) durable(k, v);
+        if (db && queue.hasOwnProperty(k) && !inflight.hasOwnProperty(k)) dbPut(k, queue[k], true);
       };
       tx.onerror = tx.onabort = function () {
         stats.idbErrors++; stats.lastError = String((tx.error && tx.error.name) || "idb write");
+        if (!settled) { settled = true; if (inflight[k] === v) delete inflight[k]; }
         if (sent[k] === v) delete sent[k];
         idbWriteFailed(k);
       };
@@ -575,7 +589,7 @@
   function flushReady() { var q = readyQ; readyQ = []; q.forEach(function (fn) { try { fn(); } catch (e) { setTimeout(function () { throw e; }, 0); } }); }
 
   root.ABSaveStore = {
-    boot: boot, whenReady: whenReady, active: active, isSaveKey: isSaveKey, getItem: getItem, setItem: setItem, removeItem: removeItem,
+    boot: boot, waitingForLate: function () { return !!lateIdb; }, whenReady: whenReady, active: active, isSaveKey: isSaveKey, getItem: getItem, setItem: setItem, removeItem: removeItem,
     heroSlots: heroSlots, legacyImportSlots: legacyImportSlots,
     mode: function () { return mode; }, flush: flush, failing: function () { return failing; }, statusText: statusText,
     health: function () { return { mode: mode, failing: failing, lastDurableAt: lastDurableAt, queued: Object.keys(queue).length, unconfirmed: Object.keys(unconfirmed).length, dbOpen: !!db, lateIdb: lateIdb }; },

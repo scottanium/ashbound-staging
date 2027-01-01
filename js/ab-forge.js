@@ -91,7 +91,7 @@
   function defOf(a) { var p = pools(); return p.pre.concat(p.suf).find(function (x) { return x.id === a.id; }) || null; }
   function fits(it, d) { if (root.ABAffix && ABAffix.allowed) return ABAffix.allowed(d, it); /* v94a: retired flat +Focus and physical lines excluded on caster weapons / foci */ return d.slots && (d.slots.indexOf(it.slot) >= 0 || d.slots.indexOf(it.kind) >= 0); }
   function tierFor(d) { return d.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(d.level || 1) : 1); }
-  function mkAffix(d, isPre, keepRoll) { var a = { id: d.id, name: d.name, mods: d.mods, prefix: isPre, level: d.level || 1, tier: tierFor(d) }; if (keepRoll > 0 && root.ABPower && ABPower.scaleRolled) { a.roll = keepRoll; a.mods = ABPower.scaleRolled(d.mods, keepRoll); return a; } return root.ABPower && ABPower.rollAffix ? ABPower.rollAffix(a) : a; } // v86: new affixes roll their value (data/items.json affixRoll)
+  function mkAffix(d, isPre, keepRoll, item) { var a = { id: d.id, name: d.name, mods: d.mods, prefix: isPre, level: d.level || 1, tier: tierFor(d) }; if (keepRoll > 0 && root.ABPower && ABPower.scaleRolled) { a.roll = keepRoll; a.mods = ABPower.scaleRolled(d.mods, keepRoll); return a; } return root.ABPower && ABPower.rollAffix ? ABPower.rollAffix(a, null, item) : a; } // v86: new affixes roll their value (data/items.json affixRoll)
   function groupsUsed(it, except) { var u = {}; (it.affixes || []).forEach(function (a, i) { if (i === except) return; var d = defOf(a); u[(d && d.group) || a.group || a.id] = 1; }); return u; }
   function affixSlots(it) { return (root.ABAffix && ABAffix.affixSlotsUsed) ? ABAffix.affixSlotsUsed(it) : (it.affixes || []).length; }
   function isEchoItem(it) { if (!it) return false; if (it.allowDupes) return true; var ud = isUniq(it) ? uDef(it) : null; return !!(ud && ud.allowDupes); }
@@ -315,7 +315,7 @@
     var c = canReforge(p, it, idx); if (!c.ok) return c;
     var l = reforgePool(it, idx), d = l[Math.floor(rng()() * l.length)], old = it.affixes[idx], na = null;
     /* v94c N-RemoveFamLineBudgetCap (Scott t2055u/t2057u): Uniques / Set pieces reforge like normal gear: one roll at full normal affix values, no famCap re-roll loop or trimming. */
-    var rep = na || mkAffix(d, old.prefix); if (old.doubleSlot) { rep.doubleSlot = true; rep.slotCost = old.slotCost || 2; rep.doubleSlotMul = old.doubleSlotMul || 1.85; rep.doubleSlotTag = old.doubleSlotTag || "2\u00d7"; if (root.ABAffix && ABAffix.scaleHeavyMods) rep.mods = ABAffix.scaleHeavyMods(d.mods, rep.doubleSlotMul, rep.roll || 1); } W().pay(p, c.cost); spendTemper(it, "reforge"); it.affixes[idx] = (root.ABTree && ABTree.freshSkillAffix ? ABTree.freshSkillAffix(it, rep) : rep); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
+    var rep = na || mkAffix(d, old.prefix, 0, it); if (old.doubleSlot) { rep.doubleSlot = true; rep.slotCost = old.slotCost || 2; rep.doubleSlotMul = old.doubleSlotMul || 1.85; rep.doubleSlotTag = old.doubleSlotTag || "2\u00d7"; if (root.ABAffix && ABAffix.scaleHeavyMods) rep.mods = ABAffix.scaleHeavyMods(d.mods, rep.doubleSlotMul, rep.roll || 1); } W().pay(p, c.cost); spendTemper(it, "reforge"); it.affixes[idx] = (root.ABTree && ABTree.freshSkillAffix ? ABTree.freshSkillAffix(it, rep) : rep); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
     addXp(p, (C().reforge || {}).xp || 3); recalc();
     return { ok: true, toast: old.name + " became " + d.name + "." };
   }
@@ -338,7 +338,7 @@
     var aw = ((D().power || {}).awaken || {}), slots = aw.slots || [];
     if (slots.length && slots.indexOf(it.slot) < 0 && slots.indexOf(it.kind) < 0) return 0;
     var byR = (aw.maxStageByRarity || {})[it.rarity] || 0;
-    var byL = root.ABBudget && ABBudget.maxStageForIlvl ? ABBudget.maxStageForIlvl(it.ilvl || 1) : 99;
+    var byL = root.ABBudget && ABBudget.maxStageForIlvl ? ABBudget.levelStage(it) : 99;
     return Math.min(byR, byL);
   }
   function rankPreview(it) {
@@ -406,7 +406,7 @@
   function imbue(p, it) {
     var c = canImbue(p, it); if (!c.ok) return c;
     var pk = imbuePick(it), d = pk.list[Math.floor(rng()() * pk.list.length)];
-    W().pay(p, c.cost); spendTemper(it, "imbue"); var imbued = mkAffix(d, pk.pre); it.affixes.push((root.ABTree && ABTree.freshSkillAffix ? ABTree.freshSkillAffix(it, imbued) : imbued)); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
+    W().pay(p, c.cost); spendTemper(it, "imbue"); var imbued = mkAffix(d, pk.pre, 0, it); it.affixes.push((root.ABTree && ABTree.freshSkillAffix ? ABTree.freshSkillAffix(it, imbued) : imbued)); it.reqLevel = Math.max(it.reqLevel || 1, d.level || 1);
     addXp(p, (C().imbue || {}).xp || 6); recalc();
     return { ok: true, toast: "Imbued: " + d.name + "." };
   }
@@ -469,7 +469,14 @@
   }
   function avgV(v) { if (Array.isArray(v)) { var s = 0, n = 0; v.forEach(function (x) { if (typeof x === "number") { s += x; n++; } }); return n ? s / n : 0; } return typeof v === "number" ? v : 0; }
   /* best pool line for stat k at this item level, scaled as a normal item of rank r (falls back to any slot) */
+  function poisonFit458(it) {
+    if (!it) return false;
+    var id = it.uniqueId || it.setItemId;
+    return ["briar_tooth", "ashen_briar_tooth", "orchard_knife", "ashen_orchard_knife", "rowmother", "gallbriar_dirk", "ashen_gallbriar_dirk", "briar_fang"].indexOf(id) >= 0;
+  }
   function poolRef(it, k, r) {
+    /* r458: keep the Forge reference of the replaced Enhanced Damage line. */
+    if (k === "poisonDamagePercent" && poisonFit458(it)) k = "enhancedDamage";
     var all = pools().pre.concat(pools().suf), best = 0, any = 0, ref = { rarity: r, tier: r, ilvl: it.ilvl || 1, slot: it.slot, kind: it.kind };
     all.forEach(function (a) {
       if (!a.mods || a.mods[k] == null || (a.level || 1) > (it.ilvl || 1)) return;
@@ -489,6 +496,7 @@
   function lineRoll(it, k, r) {
     var R = ((UD().lineLift || {}).roll || {})[r]; if (!R || !isUniq(it)) return 1;
     var lo = R[0], hi = R[1] == null ? 1 : R[1]; if (!(lo > 0) || lo >= hi) return lo > 0 ? lo : 1;
+    if (k === "poisonDamagePercent" && poisonFit458(it)) k = "enhancedDamage";
     return lo + (hi - lo) * hash01(String(it.uid || ((it.uniqueId || "") + ":" + (it.ilvl || 0))) + "|" + k);
   }
   /* v88g (Scott t1040u): fill lines on uniques (famAddLines) and rolled set lines (js/ab-lootpick.js rollSetAffixes) lean toward the item's
@@ -894,6 +902,7 @@
     ashenFill(it, rg);
     if (liftLines(it) && root.ABCraft && ABCraft.scaleUnique) ABCraft.scaleUnique(it);
     naturalFill(it, rg);
+    if (it.rarityTierV && root.ABPower && ABPower.applyDropFloors) ABPower.applyDropFloors(it, false);
     if (root.ABLeData && ABLeData.restampFamTemper) ABLeData.restampFamTemper(it);
     return it;
   }
@@ -976,7 +985,7 @@
   }
   function reroll(p, it, key) {
     var c = canReroll(p, it, key); if (!c.ok) return c;
-    var d = uDef(it), one = ABURoll.roll({ ranges: (function () { var o = {}; o[key] = d.ranges[key]; return o; })() }, rng());
+    var d = uDef(it), one = ABURoll.roll({ ranges: (function () { var o = {}; o[key] = d.ranges[key]; return o; })() }, rng(), root.ABPower && ABPower.rollFloor ? ABPower.rollFloor(it) : 0);
     if (!one) return { ok: false, reason: "Ranges are off." };
     W().pay(p, c.cost); spendTemper(it, "uniqueReroll");
     if (!it.uniqueRoll) { it.uniqueRoll = {}; rangeKeys(it).forEach(function (k) { if (d.mods && d.mods[k] != null) it.uniqueRoll[k] = JSON.parse(JSON.stringify(d.mods[k])); }); }
@@ -1417,7 +1426,7 @@
   }
 
   /* v94b N-SwapElement (Scott Dec 21): swap flat elemental damage between Fire/Cold/Lightning/Poison on non-themed items;
-     blocked on elementally themed uniques/sets (elemLocked or single-element % mod).
+     r454 (Scott Dec 31): on elementally themed uniques/sets only fixed lines of the item's own theme element are blocked; rolled lines always swap.
      r387 N-SwapElementPhysical (Scott Dec 28): Physical is the fifth choice, both ways. Conversion is in data/forge.json swapDamage. */
   var SWAP_ELEMS = [
     { key: "fireDamage", label: "Fire", grp: "fire", color: "#ff9a62" },
@@ -1451,6 +1460,66 @@
       }
     }
     return false;
+  }
+  /* The theme comes from the item definition, never from the element a rolled line currently shows. */
+  function themeOfDef(d) {
+    if (!d) return null;
+    var valid = ["fire", "cold", "lightning", "poison"];
+    var tags = [d.lockedFlatElem, d.elemTheme, d.elemFrom];
+    for (var i = 0; i < tags.length; i++) if (valid.indexOf(tags[i]) >= 0) return tags[i];
+    for (var j = 0; j < valid.length; j++) if (d.mods && d.mods[valid[j] + "DamagePercent"] != null) return valid[j];
+    return null;
+  }
+  function themeDefs(it) {
+    var u = isUniq(it) ? uDef(it) || (D().uniques || []).find(function (x) { return x.id === it.uniqueId; }) || null : null;
+    var si = !u && isSet(it) ? (D().setItems || []).find(function (x) { return x.id === it.setItemId; }) || null : null;
+    var sid = si ? si.setId || it.setId : it.setId;
+    var sb = !u && isSet(it) ? (D().setBonuses || {})[sid] || null : null;
+    return { u: u, si: si, sb: sb, sid: sid, def: u || si };
+  }
+  function hasTheme(d) {
+    if (!d) return false;
+    if (d.elemLocked) return true;
+    if (d.mods && SINGLE_ELEM_PCT.some(function (k) { return d.mods[k] != null; })) return true;
+    return !!(Array.isArray(d.bonuses) && d.bonuses.some(function (b) {
+      return b && b.mods && SINGLE_ELEM_PCT.some(function (k) { return b.mods[k] != null; });
+    }));
+  }
+  function itemSwapTheme(it) {
+    if (!it) return null;
+    var t = themeDefs(it), d = t.def;
+    /* Canonical definitions decide whether a unique or set piece is themed; old saved copies need no migration. */
+    if (!d) {
+      if (t.sb && hasTheme(t.sb)) { /* Fall through to the set's theme. */ }
+      else if ((isUniq(it) || isSet(it)) && hasTheme(it)) return { def: null, theme: themeOfDef(it) };
+      else return null;
+    } else if (!hasTheme(d) && !hasTheme(t.sb)) return null;
+
+    var theme = (hasTheme(d) ? themeOfDef(d) : null) || themeOfDef(t.sb);
+    if (!theme && t.sb) {
+      var counts = {};
+      function add(e) { if (["fire", "cold", "lightning", "poison"].indexOf(e) >= 0) counts[e] = (counts[e] || 0) + 1; }
+      (t.sb.bonuses || []).forEach(function (b) {
+        if (!b) return;
+        if (b.effect) add(b.effect.element);
+        ["fire", "cold", "lightning", "poison"].forEach(function (e) {
+          if (b.mods && (b.mods[e + "Damage"] != null || b.mods[e + "DamagePercent"] != null)) add(e);
+        });
+      });
+      (D().setItems || []).forEach(function (x) {
+        if (x.setId !== t.sid) return;
+        add(themeOfDef(x));
+        ["fire", "cold", "lightning", "poison"].forEach(function (e) { if (x.mods && Array.isArray(x.mods[e + "Damage"])) add(e); });
+      });
+      var best = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+      if (best.length && (best.length === 1 || counts[best[0]] > counts[best[1]])) theme = best[0];
+    }
+    if (!theme) theme = themeOfDef(d);
+    if (!theme && d && d.mods) {
+      var own = ["fire", "cold", "lightning", "poison"].filter(function (e) { return Array.isArray(d.mods[e + "Damage"]); });
+      if (own.length === 1) theme = own[0];
+    }
+    return { def: d, theme: theme };
   }
   var swapPick = null;
   function swCopy(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
@@ -1511,7 +1580,36 @@
   function flatElemInfo(it, line) {
     var all = swapLines(it);
     if (line != null && line !== "") return all.find(function (x) { return swLine(x) === line; }) || null;
-    return all[0] || null;
+    return all.find(function (x) { return !isSwapLineLocked(it, x); }) || all[0] || null;
+  }
+  function isSwapLineLocked(it, info) {
+    if (!it || !info) return false;
+    var a = info.where === "affix" && it.affixes ? it.affixes[info.idx] : null;
+    if (info.where === "affix" && !(a && (a.fixed || a.implicit))) return false;
+    var t = itemSwapTheme(it);
+    if (!t) return false;
+    var rec = swRecord(it, info), original = rec && rec.sourceKey ? rec.sourceKey : info.key;
+    if (!rec && t.theme) {
+      var base = null;
+      if (info.where === "fixed" && t.def) base = t.def.mods || null;
+      if (info.where === "implicit") {
+        var b = (D().itemBases || []);
+        if (!Array.isArray(b)) b = Object.keys(b).map(function (k) { return Object.assign({ id: k }, b[k]); });
+        var bd = b.find(function (x) { return x && x.id === it.baseId; });
+        if (bd && bd.implicit && typeof bd.implicit === "object") base = bd.implicit;
+      }
+      /* Element-to-element swaps of fixed lines may not leave a swap record. Recover the original line from the definition. */
+      if (base && base[info.key] == null) {
+        var bag = info.where === "affix" ? a.mods : it[swField(info.where)];
+        var missing = SWAP_ELEMS.map(function (e) { return e.key; }).filter(function (k) {
+          return Array.isArray(base[k]) && (!bag || bag[k] == null);
+        });
+        if (missing.length === 1) original = missing[0];
+      }
+    }
+    if (!t.theme) return true;
+    if (original !== t.theme + "Damage") return false;
+    return true;
   }
   function swapCost() { return (C().reforge && C().reforge.cost) || { gold: 40, ember_dust: 2 }; }
   function swDuplicate(it, info, targetKey) {
@@ -1528,7 +1626,12 @@
   function canSwapElement(p, it, targetKey, line) {
     var info = flatElemInfo(it, line);
     if (!info) return { ok: false, reason: line ? "That damage line is no longer available to swap." : "Item has no flat damage line to swap." };
-    if (isElemLocked(it)) return { ok: false, locked: true, reason: "Theme-locked elemental item: damage type cannot be swapped." };
+    if (isSwapLineLocked(it, info)) {
+      var fixedEl = SWAP_ELEMS.find(function (e) { return e.key === info.key; });
+      var theme = itemSwapTheme(it);
+      var themeEl = theme && theme.theme ? SWAP_ELEMS.find(function (e) { return e.key === theme.theme + "Damage"; }) : fixedEl;
+      return { ok: false, locked: true, reason: "Theme-locked fixed " + (themeEl ? themeEl.label + " " : "") + "damage cannot be swapped." };
+    }
     var target = SWAP_ELEMS.find(function (e) { return e.key === targetKey; });
     if (targetKey && !target) return { ok: false, reason: "Unknown damage type." };
     if (targetKey && targetKey === info.key) return { ok: false, reason: "Already " + target.label + " damage." };
@@ -1737,16 +1840,33 @@
   function swapElemCardHtml(p, it) {
     var lines = swapLines(it), info = lines[0] || null;
     if (!info) return "";
+    info = lines.find(function (x) { return !isSwapLineLocked(it, x); }) || info;
     if (swapPick && swapPick.uid === it.uid) {
       var picked = lines.find(function (x) { return swLine(x) === swapPick.line; });
       if (picked) info = picked;
     }
+    var line = swLine(info), reasons = [], lineLocked = isSwapLineLocked(it, info);
     var cur = SWAP_ELEMS.find(function (e) { return e.key === info.key; });
-    if (isElemLocked(it)) {
-      info = lines[0]; cur = SWAP_ELEMS.find(function (e) { return e.key === info.key; });
-      return '<div class="card" data-swap-elem="locked"><div class="t"><b>Swap Element</b> <span class="mut" style="color:#ff9a8a">Theme-locked</span><div class="mut">Elementally themed item — flat ' + esc(cur ? cur.label : "") + ' damage cannot be swapped.</div></div></div>';
+    var choose = "";
+    if (lines.length > 1) {
+      choose = '<div class="swap-lines" role="group" aria-label="Damage line to swap"><span class="mut">Line:</span>' + lines.map(function (x) {
+        var onLine = swLine(x) === line;
+        return '<button type="button" class="btn2' + (onLine ? " pri" : "") + '" data-bench-act="swapline" data-line="' + esc(swLine(x)) + '" aria-pressed="' + (onLine ? "true" : "false") + '">' + esc(swLineText(x, it)) + "</button>";
+      }).join("") + "</div>";
     }
-    var line = swLine(info), reasons = [];
+    if (root.document && !document.getElementById("ab-swap-damage-style")) {
+      var st = document.createElement("style"); st.id = "ab-swap-damage-style";
+      st.textContent = '#ab-bench [data-swap-elem="open"]>.t{flex:1 1 auto;min-width:0}' +
+        '#ab-bench .swap-targets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px;width:100%}' +
+        '#ab-bench .swap-targets .btn2{min-width:0!important;width:100%;box-sizing:border-box;padding:2px 1px!important;font-size:12px;letter-spacing:0;white-space:nowrap;min-height:30px}' +
+        '#ab-bench .swap-targets .btn2[aria-pressed=true]{opacity:1!important;filter:none!important;color:#fff0cf!important;box-shadow:inset 0 0 0 2px #e8bf70,inset 0 0 12px rgba(232,170,70,.45)!important;background-color:#65421f!important}' +
+        '#ab-bench .swap-lines{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}#ab-bench .swap-lines .btn2{min-width:0;min-height:26px;padding:2px 7px;font-size:11px}';
+      document.head.appendChild(st);
+    }
+    if (lineLocked) {
+      var lockTheme = itemSwapTheme(it), lockEl = lockTheme && lockTheme.theme ? SWAP_ELEMS.find(function (e) { return e.key === lockTheme.theme + "Damage"; }) : cur;
+      return '<div class="card" data-swap-elem="locked" style="flex:1 1 100%;width:100%;box-sizing:border-box;min-width:0;max-width:100%"><div class="t"><b>Swap Element</b> <span class="mut" style="color:#ff9a8a">Theme-locked</span>' + choose + '<div class="mut">Fixed ' + esc(lockEl ? lockEl.label + " " : "") + 'damage cannot be swapped.</div></div></div>';
+    }
     var btns = SWAP_ELEMS.map(function (e) {
       var active = e.key === info.key;
       var ck = active ? { ok: false } : canSwapElement(p, it, e.key, line);
@@ -1765,22 +1885,6 @@
       return '<button type="button" class="btn2' + (active ? " pri" : "") + '" data-bench-act="swapelem" data-el="' + e.key + '" data-line="' + esc(line) + '"' +
         (ck.reason || preview ? ' title="' + esc(ck.reason || preview) + '"' : "") + (active || !ck.ok ? " disabled" : "") + ' aria-pressed="' + (active ? "true" : "false") + '" style="' + (active ? "border-color:" + e.color + ";" : "") + '">' + esc(e.label) + "</button>";
     }).join(" ");
-    var choose = "";
-    if (lines.length > 1) {
-      choose = '<div class="swap-lines" role="group" aria-label="Damage line to swap"><span class="mut">Line:</span>' + lines.map(function (x) {
-        var onLine = swLine(x) === line;
-        return '<button type="button" class="btn2' + (onLine ? " pri" : "") + '" data-bench-act="swapline" data-line="' + esc(swLine(x)) + '" aria-pressed="' + (onLine ? "true" : "false") + '">' + esc(swLineText(x, it)) + "</button>";
-      }).join("") + "</div>";
-    }
-    if (root.document && !document.getElementById("ab-swap-damage-style")) {
-      var st = document.createElement("style"); st.id = "ab-swap-damage-style";
-      st.textContent = '#ab-bench [data-swap-elem="open"]>.t{flex:1 1 auto;min-width:0}' +
-        '#ab-bench .swap-targets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px;width:100%}' +
-        '#ab-bench .swap-targets .btn2{min-width:0!important;width:100%;box-sizing:border-box;padding:2px 1px!important;font-size:12px;letter-spacing:0;white-space:nowrap;min-height:30px}' +
-        '#ab-bench .swap-targets .btn2[aria-pressed=true]{opacity:1!important;filter:none!important;color:#fff0cf!important;box-shadow:inset 0 0 0 2px #e8bf70,inset 0 0 12px rgba(232,170,70,.45)!important;background-color:#65421f!important}' +
-        '#ab-bench .swap-lines{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}#ab-bench .swap-lines .btn2{min-width:0;min-height:26px;padding:2px 7px;font-size:11px}';
-      document.head.appendChild(st);
-    }
     return '<div class="card" data-swap-elem="open" style="flex:1 1 100%;width:100%;box-sizing:border-box;min-width:0;max-width:100%"><div class="t"><b>Swap Element</b> <span class="mut">Now ' + esc(cur ? cur.label : "") + ' damage · ' + costHtml(p, swapCost()) + '</span>' + choose +
       '<div class="fbtns swap-targets" style="margin-top:4px">' + btns + "</div>" +
       (reasons.length ? '<div class="mut swap-reason">' + esc(reasons.join(" ")) + "</div>" : "") + "</div></div>";
@@ -2557,7 +2661,7 @@
     honeTarget: honeTarget, canHone: canHone, hone: hone, honeChance: honeChance, honeStep: honeStep, canReforge: canReforge, reforge: reforge, imbueMax: imbueMax, canImbue: canImbue, imbue: imbue,
     themeGroups: themeGroups, themeSplit: themeSplit, themeChoose: themeChoose, lineRoll: lineRoll, nextRank: nextRank, rankCost: rankCost, famNext: famNext, famCost: famCost, famPreview: famPreview, famLineGoal: famLineGoal, lineFloors: lineFloors, poolRef: poolRef, fixedLineCount: fixedLineCount, famScore: famScore, famBudget: famBudget, lineQ: lineQ, canRankUp: canRankUp, rankUp: rankUp, rankPreview: rankPreview, imbueCapNote: imbueCapNote, addRankTemper: addRankTemper, baseMaxSockets: baseMaxSockets, maxSockets: maxSockets, isJewel: isJewel, affixForgeable: affixForgeable, famCap: famCap, famScore: famScore, canPunch: canPunch, punch: punch, canSeal: canSeal, seal: seal,
     rankTipHtml: rankTipHtml447, famBaseMods: famBaseMods, famApplyRank: famApplyRank, capstoneDrop: capstoneDrop, liftLines: liftLines, uniqueDrop: uniqueDrop, naturalFill: naturalFill, isCapstoneId: isCapstoneId, ashenFill: ashenFill, setLift: setLift, capstoneLoad: capstoneLoad,
-    rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, isElemLocked: isElemLocked, flatElemInfo: flatElemInfo, canSwapElement: canSwapElement, swapElement: swapElement, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, salvageBelow: salvageBelow, salvageCharms: salvageCharms, previewBelow: previewBelow, previewCharms: previewCharms, ranksBelow: ranksBelow, getBelow: getBelow, setBelow: setBelow, protectWhy: protectWhy, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
+    rangeKeys: rangeKeys, canReroll: canReroll, reroll: reroll, isElemLocked: isElemLocked, isSwapLineLocked: isSwapLineLocked, itemSwapTheme: itemSwapTheme, flatElemInfo: flatElemInfo, canSwapElement: canSwapElement, swapElement: swapElement, salvageYield: salvageYield, canSalvage: canSalvage, salvage: salvage, salvageMany: salvageMany, salvageBelow: salvageBelow, salvageCharms: salvageCharms, previewBelow: previewBelow, previewCharms: previewCharms, ranksBelow: ranksBelow, getBelow: getBelow, setBelow: setBelow, protectWhy: protectWhy, wornUids: wornUids, protectedUids: protectedUids, isProtected: isProtected,
     canRerollCharm: canRerollCharm, rerollCharm: rerollCharm, charmRerollCost: charmRerollCost, charmLines: charmLines,
     canReforgeCharmLine: canReforgeCharmLine, reforgeCharmLine: reforgeCharmLine, charmLineCost: charmLineCost, charmFreeAvailable: charmFreeAvailable, charmFreeOn: charmFreeOn, setCharmFree: setCharmFree,
     temperOn: temperOn, isKept: isKept, salvageRows: salvageRows, select: function (uid) { sel = uid; }, pickList: list, pickFilter: function (g, r) { if (g != null) pf.g = g; if (r != null) pf.r = r; return { g: pf.g, r: pf.r }; }, onKill: onKill, _rng: null };

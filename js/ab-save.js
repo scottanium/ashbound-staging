@@ -75,6 +75,8 @@
   }
 
   function toDTO(state) {
+    if (root.ABRiftPick && root.ABRiftPick.syncOthers && state && root.ASHBOUND && state === root.ASHBOUND.state) root.ABRiftPick.syncOthers();
+    if (root.ABLeFilter && root.ABLeFilter.forSave && state) root.ABLeFilter.forSave(state);
     // v94a per-difficulty campaign: copy the live campaign state into its difficulty slot (js/ab-diffcamp.js)
     if (typeof root.ABDiffCamp !== "undefined" && root.ABDiffCamp.syncForSave && state) root.ABDiffCamp.syncForSave(state.player);
     return {

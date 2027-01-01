@@ -84,7 +84,7 @@
     if (it.runeword && !(it.elderWord || (root.ABRunes && ABRunes.isElder(it.runeword)))) rm = Math.min(rm, aw.runewordMaxStage != null ? aw.runewordMaxStage : 3);
     if (s >= rm) return null;
     var nx = s + 1, ilvl = 0;
-    if (root.ABBudget && nx > ABBudget.maxStageForIlvl(it.ilvl) && ABBudget.ilvlForStage) ilvl = ABBudget.ilvlForStage(nx);
+    if (root.ABBudget && nx > ABBudget.levelStage(it) && ABBudget.ilvlForStage) ilvl = ABBudget.ilvlForStage(nx);
     var a = it.awaken || {}, ichor = Math.max(0, Math.ceil((A.need(nx) || 0) - (a.ichor || 0)));
     return { id: "awaken", next: nx, max: rm, stage: s, ilvl: ilvl, ichor: isFinite(ichor) ? ichor : 0, ready: A.ready(it), clvl: (aw.craftLevelForStage || [])[nx] || 0 };
   }
@@ -140,7 +140,7 @@
       var a = u.ready ? (X.awakenReady || "Awakens automatically to stage {stage}.") : (X.awaken || "Awakens automatically to stage {stage}. Wear it and kill for {ichor} more Ichor.");
       w.ichor = u.ichor;
       a = fill(a, w);
-      if (u.ilvl) a += " " + fill(X.awakenIlvl || "Needs item level {n}.", { n: u.ilvl });
+      if (u.ilvl) a += " " + fill(X.awakenIlvl || "Needs hero level {n}.", { n: u.ilvl });
       else if (u.clvl && F() && F().craftLevel(player()) < u.clvl) a += " " + fill(X.craftLevel || "Needs crafting level {n}.", { n: u.clvl });
       return a;
     }

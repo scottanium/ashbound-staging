@@ -27,11 +27,23 @@
     return Math.max(0, +s || 0);
   }
   function scaleLean(w, s) { w = +w; return w >= 1 ? 1 + (w - 1) * s : Math.max(0.25, 1 - (1 - w) * s); /* off-class leans shrink but never below 0.25, so off-class finds keep dropping */ }
+  function mainTreeOf(p) {
+    var pts = p && p.tree && p.tree.pts;
+    if (!pts || typeof pts !== "object") return null;
+    var best = null, bestV = 0;
+    for (var id in pts) {
+      var v = +pts[id] || 0;
+      if (v > bestV || (v === bestV && v > 0 && id === "hide")) { best = id; bestV = v; }
+    }
+    return bestV > 0 ? best : null;
+  }
   function classKindW(kind) {
     var c = cfg().classLean; if (!c || c.enabled === false) return 1;
     var s = leanStrength(); if (!(s > 0)) return 1;
     var p = player(), row = p && c.byClass && c.byClass[p.classId], k = row && row.kinds;
-    var w = k ? k[kind] : null, out = w == null ? 1 : scaleLean(w, s);
+    var mt = mainTreeOf(p), tk = mt && row && row.treeKinds && row.treeKinds[mt];
+    var w = (tk && tk[kind] != null) ? tk[kind] : (k ? k[kind] : null);
+    var out = w == null ? 1 : scaleLean(w, s);
     /* r385: additional Rift-only multiplier, so raising Rift shields leaves campaign unchanged. */
     var rk = inRift() && row && row.riftKinds ? row.riftKinds[kind] : null;
     return rk != null ? out * Math.max(0.25, +rk || 1) : out;
@@ -382,7 +394,8 @@
       var mine = owners.indexOf(cls) >= 0;
       var hasMine = false;
       for (var st2 in sc) if (mods[st2] != null && (sc[st2] || []).indexOf(cls) >= 0) hasMine = true;
-      if (!mine && !hasMine) w *= uc.offStat != null ? uc.offStat : 0.7;
+      var hideTankShield = cls === "briar_stalker" && mainTreeOf(pl) === "hide" && uniqueKind(u) === "shield" && stat === "strength";
+      if (!mine && !hasMine && !hideTankShield) w *= uc.offStat != null ? uc.offStat : 0.7;
     }
     w = scaleLean(w, s);
     var fl = uc.floor != null ? uc.floor : 0.2;

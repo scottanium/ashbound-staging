@@ -99,18 +99,46 @@
       if (it.capstone && it.capstone.element === "fire") it.capstone = Object.assign({}, it.capstone, { element: el });
     }
   }
+  /* r458: poison-themed fixed lines retain their +% Poison Damage, including Dusk Knife. */
+  var R458_POISON = { dusk_knife: 1, briar_tooth: 1, ashen_briar_tooth: 1, orchard_knife: 1, ashen_orchard_knife: 1, rowmother: 1, gallbriar_dirk: 1, ashen_gallbriar_dirk: 1 };
+  function keepPoison458(it) {
+    if (!it) return false;
+    if (it.uniqueId) return !!R458_POISON[it.uniqueId];
+    return !!(it.setItemId === "briar_fang");
+  }
   function fixItem(it) {
     try { r404Fix(it); } catch (eR404) {}
     /* r448: these themed alchemist uniques keep their locked +% Poison Damage. */
     if (it && root.ABR448 && ABR448.owns(it.uniqueId)) return false;
     var c = C(), d = newDef(); if (!c || c.enabled === false || !d || !it || typeof it !== "object") return false;
     var changed = false, firstElemAff = null, ent = defEntry(it);
-    if (convertBag(it.fixedMods, ent)) changed = true;
+    var keep458 = keepPoison458(it);
+    if (keep458 && root.ABCraft && ABCraft.migrateItem && it.poisonFitV !== 1) {
+      ABCraft.migrateItem(it);
+      changed = true;
+    }
+    function convertFixed458(bag) {
+      if (!keep458 || !bag || typeof bag !== "object" || bag.poisonDamagePercent == null) return convertBag(bag, ent);
+      var keep = bag.poisonDamagePercent;
+      var pos = Object.keys(bag);
+      delete bag.poisonDamagePercent;
+      var did = convertBag(bag, null);
+      var out = {};
+      pos.forEach(function (k) {
+        if (k === "poisonDamagePercent") out[k] = keep;
+        else if (bag[k] != null) out[k] = bag[k];
+      });
+      Object.keys(bag).forEach(function (k) { if (!(k in out)) out[k] = bag[k]; delete bag[k]; });
+      Object.keys(bag).forEach(function (k) { delete bag[k]; });
+      Object.assign(bag, out);
+      return did;
+    }
+    if (convertFixed458(it.fixedMods)) changed = true;
     if (convertBag(it.implicit, ent)) changed = true;
     if (convertBag(it.rwMods, ent)) changed = true;
-    if (convertBag(it.uniqueRoll, ent)) changed = true;
+    if (convertFixed458(it.uniqueRoll)) changed = true;
     if (it.lineFloor && typeof it.lineFloor === "object") { /* Forge rank-up floors are keyed by stat */
-      var sk = singleKeys();
+      var sk = singleKeys().filter(function (k) { return !(keep458 && k === "poisonDamagePercent"); });
       for (var q = 0; q < sk.length; q++) if (typeof it.lineFloor[sk[q]] === "number") { if (it.lineFloor.elementalDamagePercent == null) it.lineFloor.elementalDamagePercent = it.lineFloor[sk[q]]; delete it.lineFloor[sk[q]]; changed = true; }
     } /* r403 Part D: v84o unique rolls are laid over def.mods by key; an unconverted roll key would be dropped and the def value used */
     var dropIdx = [];

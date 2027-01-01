@@ -140,7 +140,7 @@
     return '<button type="button" class="' + esc(cls || "btn slim") + ' bench-gated" data-bench-gated="' + esc(tab) + '"' + u + ' disabled title="' + esc(gateText(tab)) + '">' + esc(gateText(tab)) + "</button>";
   }
   function leave() { tabs.forEach(function (t) { if (t.onClose) try { t.onClose(); } catch (e) {} }); }
-  function open(tab, opts) { if (!st.open) leave(); st.open = true; st.tab = tab || st.tab || (sorted()[0] && sorted()[0].id); st.uid = opts && opts.uid || null; st.station = opts && opts.station || null; var s = S(); if (s && s.ui) { s.ui.selected = null; } render(); }
+  function open(tab, opts) { if (!st.open) leave(); st.open = true; st.tab = tab || st.tab || (sorted()[0] && sorted()[0].id); st.uid = opts && opts.uid || null; st.station = opts && opts.station || null; var s = S(); if (s && s.ui) { s.ui.selected = null; } render(); if (root.ASHBOUND_ORIENTATION) root.ASHBOUND_ORIENTATION.refresh(); }
   function close() { leave(); st.open = false; render(); var s = S(); if (s && s.ui) s.ui.rev++; }
   /* the bench NPC panel and item popups get buttons with data-bench-open="tab" [data-uid] */
   if (root.document) document.addEventListener("click", function (ev) {

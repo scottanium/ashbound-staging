@@ -769,8 +769,12 @@
         var nb = root.document.createElement("b");
         nb.textContent = "Hits for ~" + fmtRange(parts[to]) + " " + CHIP[to].toLowerCase() + " damage";
         nh.appendChild(nb);
-        var desc = box.querySelector(".sk-desc");
-        if (desc) desc.after(nh); else box.appendChild(nh);
+        /* r453 (Scott t2562u): the hit headline is a number box, so it goes after the whole description (notes and mark line). */
+        var chipsBox = box.querySelector(".sk-chips"), notesBox = box.querySelector(".sk-notes"), sigBox = box.querySelector(".sk-sig"), desc = box.querySelector(".sk-desc");
+        if (chipsBox) chipsBox.before(nh);
+        else if (sigBox) sigBox.after(nh);
+        else if (notesBox) notesBox.after(nh);
+        else if (desc) desc.after(nh); else box.appendChild(nh);
       }
       if (!box.querySelector('.sk-chip[data-k="' + CHIP[to] + '"]')) {
         var holder2 = box.querySelector(".sk-chips");
@@ -808,7 +812,7 @@
 
     // Poison skills carry their per-stack damage into the new element's status.
     var poisonSkill = from === "poison" && d && root.ABPoison && ABPoison.on(e) &&
-      ((d.params && d.params.poison) || ["spring_jaw","fang_volley","seed_scatter","garden_of_thorns","twilight_veil"].indexOf(d.id) >= 0);
+      ((d.params && d.params.poison) || ["spring_jaw","fang_volley","seed_scatter","garden_of_thorns","twilight_veil","mark_quarry","pounce"].indexOf(d.id) >= 0);
     if (poisonSkill) {
       var PP = ABPoison, plr = ctx.p || e.player;
       var countId = d.id === "fang_volley" ? "needle" : (d.id === "seed_scatter" || d.id === "garden_of_thorns") ? "thorn_snare" : d.id;
@@ -1094,7 +1098,11 @@
     else H.apply(e, m, pk);
   }
   function trim(list, mx) {
-    while (list.length > mx) {
+    /* r450 N-PoisonFreeze: same result as the old loop, guarded and one-pass for long lists. */
+    if (root.ABPoison && ABPoison.trimStacks) { ABPoison.trimStacks(list, mx); return; }
+    mx = Math.floor(+mx); if (!(isFinite(mx) && mx >= 1)) mx = 1;
+    var guard = 0;
+    while (list.length > mx && guard++ < 20000) {
       var k = 0; for (var q = 1; q < list.length; q++) if (list[q].t < list[k].t) k = q;
       list.splice(k, 1);
     }
@@ -1120,6 +1128,8 @@
       var total = 0;
       m._r442Stacks = m._r442Stacks || {};
       var prev = m._r442Stacks.phys;
+      n = P.safeN ? P.safeN(n) : n; /* r450 N-PoisonFreeze: finite, bounded stack count */
+      if (!(n > 0)) n = 0;
       m._r442Stacks.phys = []; for (var j = 0; j < n; j++) m._r442Stacks.phys.push({ t: dur });
       total = stackDmg(e, m, "phys") * n * dur * (a && a._barbed ? 1 : P.lowMul(n, "phys"));
       m._r442Stacks.phys = prev || null;
@@ -1129,6 +1139,9 @@
     }
     m._r442Stacks = m._r442Stacks || {};
     var list = m._r442Stacks[el] || (m._r442Stacks[el] = []);
+    n = P.safeN ? P.safeN(n) : n;
+    /* r451 (Scott t2528u): refresh timer on all existing swapped-element stacks. */
+    if (n > 0) { for (var ri = 0; ri < list.length; ri++) if (list[ri].t < dur) list[ri].t = dur; }
     for (var i = 0; i < n; i++) list.push(a && a._barbed ? { t: dur, barbed: 1, r445Ref: a._r445Ref || 0 } : { t: dur });
     trim(list, P.capFor(e, el));
     m._r442Ticks = m._r442Ticks || {};
@@ -1426,7 +1439,8 @@
     var v = d && d.params && d.params.takenPoisonPct;
     var r = P.barbedRank(e);
     var pct = Array.isArray(v) ? v[0] + Math.max(0, r - 1) * v[1] : (+v || 0);
-    P.htApply(e, m, 1, e.player.classId === "briar_stalker" ? Math.max(0, taken || 0) * pct / 100 : 0);
+    var hitSt = P.htHitStacks ? P.htHitStacks(e, r) : 3;
+    P.htApply(e, m, hitSt, e.player.classId === "briar_stalker" ? Math.max(0, taken || 0) * pct / 100 : 0);
   }
 
   /* ---------- element-named passives follow the tree swap ---------- */

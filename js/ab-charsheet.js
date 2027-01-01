@@ -222,6 +222,7 @@
     txt += r.unit || "";
     var cap = r.cap; if (r.capTune && ((data().tune || {}).damageModel === "core") && (data().tune || {})[r.capTune] != null) cap = (data().tune || {})[r.capTune] * (r.capK || 1); /* v90w: core caps (crit damage) */
     if (cap != null && v >= cap - 1e-6) txt += " (" + esc((labels().text || {}).cap || "cap") + ")";
+    if (r.metric === "block" && sheet && sheet.noBlockDodge) txt += " (converted)";
     return txt;
   }
 
@@ -324,7 +325,8 @@
           txt = Math.round(100 * hv) + "%";
           /* v93y TTPC-71: same line shows the real Dodge (miss) chance = 100% - chance to be hit; Dodge cap from data/combat.json hitCurve.floor */
           var hc = ((data().combat || {}).hitCurve) || {}, dcap = Math.round(100 * (1 - (hc.floor == null ? 0.2 : +hc.floor))), dv = Math.round(100 * (1 - hv));
-          rows.push('<div class="stat-line small" data-dodge="1"><span>' + esc(name) + "</span><strong>" + txt + ' <span class="muted">\u00b7</span> ' + esc(r.dodgeLabel || "Dodge") + " " + dv + "%" + (dv >= dcap ? " (cap)" : "") + "</strong></div>");
+          var conv = !!(t && t.noBlockDodge);
+          rows.push('<div class="stat-line small" data-dodge="1"><span>' + esc(name) + "</span><strong>" + (conv ? "100%" : txt) + ' <span class="muted">\u00b7</span> ' + esc(r.dodgeLabel || "Dodge") + " " + dv + "%" + (conv ? " (converted)" : (dv >= dcap ? " (cap)" : "")) + "</strong></div>");
         });
         continue;
       }

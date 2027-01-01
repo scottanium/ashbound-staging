@@ -134,17 +134,24 @@
     if (t && !t.dead && root.ABPoison && ABPoison.on(s)) ABPoison.add(s, t, { source: "player", kind: "effect" }, 0, 3);
   }
   /* ---------- Needle Wrap stitch snap helper ---------- */
+  /* r458: deliver the whole stored Stitch as direct poison damage. */
+  function needlePoison(s, t, amount, tag) {
+    if (!t || t.dead || !(amount > 0) || !root.ABEffects || !ABEffects.applyHit) return 0;
+    var pm = (s.sheet && s.sheet.poisonMult) || 0;
+    return ABEffects.applyHit(s, t, { kind: "effect", source: "player", canMiss: false, canCrit: false, canLeech: false,
+      tag: tag || "distinct", _rwExact: true, _rwOwn: true, _directPoison: true, poison: amount / (1 + pm) }) ;
+  }
   function snapStitch(s, p, m, list, w, st, fallbackTarget) {
     var h = H(); if (!h || !st || !(st.stored > 0)) return;
     var tgt = (st.target && !st.target.dead) ? st.target : fallbackTarget;
     if (!tgt || tgt.dead) return;
     var s3 = findMech(list, "rw_needle_s3");
     var dmg = st.stored;
-    exact(s, tgt, "phys", dmg, w.d.name || "Stitch");
+    needlePoison(s, tgt, dmg, w.d.name || "Stitch");
     addPoison(s, tgt);
     if (w.n.splashRadius) {
       h.near(s, tgt.x, tgt.y, w.n.splashRadius, tgt).forEach(function (q) {
-        exact(s, q, "phys", dmg * 0.75, w.d.name || "Stitch");
+        needlePoison(s, q, dmg * 0.75, w.d.name || "Stitch");
         addPoison(s, q);
       });
     }
@@ -294,8 +301,8 @@
       if (!cur || cur.target.dead) return;
       cur.stored = Math.min(capDmg, cur.stored + ev.amount * (recPct / 100));
       bump("needle:record");
-      if (s5 && ev.crit && !secondary && cur.stored > 0) {
-        exact(s, t, "phys", cur.stored * ((s5.n.critPull || 35) / 100), s5.d.name || "Needle Pull");
+      if (s5 && poisoned(t) && !secondary && cur.stored > 0) {
+        needlePoison(s, t, cur.stored * ((s5.n.critPull || 35) / 100), s5.d.name || "Needle Pull");
         bump("needle:s5pull");
       }
     });

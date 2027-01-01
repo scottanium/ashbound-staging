@@ -51,7 +51,19 @@
     return Math.max(mn, Math.pow(g, (ilvl || 1) - a));
   }
   /* v84w: the premium above 1.0 blends in with item level (js/ab-budget.js, data/power-budget.json base.rarityBlend) */
-  function rarityPowerRaw(item) { var r = (cfg() || {}).rarityPower || {}, v = r[tierOf(item)]; return v != null ? v : 1; }
+  /* v95r: new items carry rarityTierV; older saved items keep the rarity power they had when they dropped. */
+  function tierValue(item, t) {
+    var c = cfg() || {}, r = c.rarityPower || {}, td = c.rarityTierDrops;
+    if (td && !(item && item.rarityTierV) && td.legacy && Object.prototype.hasOwnProperty.call(td.legacy, t)) return td.legacy[t];
+    return r[t];
+  }
+  function rarityPowerRaw(item) { var v = tierValue(item, tierOf(item)); return v != null ? v : 1; }
+  function markRarityTier(item) { if (item && (cfg() || {}).rarityTierDrops) item.rarityTierV = 1; return item; }
+  function rollFloor(item) {
+    if (!item || !item.rarityTierV || !on()) return 0;
+    var f = (((cfg() || {}).rarityTierDrops || {}).rollFloor || {})[tierOf(item)];
+    return f > 0 ? Math.min(1, f) : 0;
+  }
   function rarityPower(item) { var v = rarityPowerRaw(item); return root.ABBudget ? ABBudget.effRarity(item, v) : v; }
   function utilityMul(item) { var r = (cfg() || {}).utilityMul || {}, v = r[tierOf(item)]; return v != null ? v : 1; }
   function isUnique(item) { return !!(item && (item.uniqueId || item.rarity === "unique")); }
@@ -424,6 +436,7 @@
     var result = capDropItem0(it, mlvl, ctx, opts);
     if (root.ABTree && ABTree.finishSkillRolls) ABTree.finishSkillRolls(it);
     if (dc && root.abFinishPlayerDrop) root.abFinishPlayerDrop(it, dc);
+    if (it && it.rarityTierV) applyDropFloors(it, true);
     return result;
   }
   function capDropItem0(it, mlvl, ctx, opts) {
@@ -725,9 +738,19 @@
     var v = rank === "boss" ? b.boss : b.pack;
     return v > 0 ? v : 1;
   }
+  function riftLateBossDmgMul(T, kind, rank) {
+    if (kind !== "dmg" || rank !== "boss") return 1;
+    var c = eg().riftLateBossDmg;
+    if (!c || c.enabled === false) return 1;
+    var t = Math.max(1, Math.round(T || 1)), a = c.fromTier || 71, b = c.toTier || 100;
+    if (t < a) return 1;
+    var m0 = c.mulAtFrom > 0 ? c.mulAtFrom : 1, m1 = c.mulAtTo > 0 ? c.mulAtTo : m0;
+    if (t >= b || b <= a) return m1;
+    return m0 + (m1 - m0) * (t - a) / (b - a);
+  }
   function riftMul(T, kind, rank) {
     var rBump = riftDmgBumpMul(kind, rank);
-    var base = riftMulShipped(T, kind, rank) * rBump;
+    var base = riftMulShipped(T, kind, rank) * rBump * riftLateBossDmgMul(T, kind, rank);
     var c = riftLowCfg(); if (!on() || !c) return base;
     var join = c.joinTier || 50, t = Math.max(1, Math.round(T || 1));
     if (t >= join) return base;
@@ -807,14 +830,93 @@
     }
     return o;
   }
-  function rollAffix(row, rng) {
+  function affixFloorRoll(f) { var c = rollCfg(); return Math.round((c.min + (c.max - c.min) * f) * 1000) / 1000; }
+  function rollAffix(row, rng, item) {
     var c = rollCfg();
     if (!row || !c.on || row.roll != null) return row;
     rng = rng || Math.random;
-    var r = Math.round((c.min + (c.max - c.min) * rng()) * 1000) / 1000;
+    var x = rng(), f = rollFloor(item);
+    if (f > 0) { x = f + (1 - f) * x; row.rollFloor = f; }
+    var r = Math.round((c.min + (c.max - c.min) * x) * 1000) / 1000;
+    if (f > 0) r = Math.max(r, affixFloorRoll(f));
     row.roll = r;
     row.mods = scaleRolled(row.mods, r);
+    if (f > 0) ensureAffixFloor(row, f);
     return row;
+  }
+  function affixDef(row) {
+    var d = D(), lists = [d.prefixes || [], d.suffixes || []];
+    for (var i = 0; i < lists.length; i++) for (var j = 0; j < lists[i].length; j++) if (lists[i][j].id === row.id) return lists[i][j];
+    return null;
+  }
+  /* Rounding small integer lines can land below the floor; raise only those new lines to the first whole value at or above it. */
+  function ensureAffixFloor(row, f) {
+    if (!row || !row.mods || row.honeMul || row.doubleSlotMul || row.lift || row.echo) return;
+    var d = affixDef(row); if (!d || !d.mods) return;
+    var c = rollCfg(), mn = affixFloorRoll(f);
+    function fix(v, top) {
+      if (typeof v !== 'number' || typeof top !== 'number' || !(top > 0)) return v;
+      var low = scaleRolled({ x: top }, c.min).x;
+      if (!(top > low)) return v;
+      var want = low + (top - low) * f;
+      if (v + 1e-9 >= want) return v;
+      var n = Math.round(top) === top ? Math.ceil(want - 1e-9) : Math.ceil(want * 10 - 1e-9) / 10;
+      return Math.min(top, n);
+    }
+    var o = null;
+    for (var k in row.mods) {
+      if (k === 'skills' || k === 'treeSkills' || k === 'allSkills') continue;
+      var v = row.mods[k], top = d.mods[k], n = v;
+      if (Array.isArray(v) && Array.isArray(top)) n = v.map(function (x, i) { return fix(x, top[i]); });
+      else n = fix(v, top);
+      if (JSON.stringify(n) !== JSON.stringify(v)) {
+        if (!o) o = Object.assign({}, row.mods);
+        o[k] = n;
+      }
+    }
+    if (o) row.mods = o;
+  }
+  /* Called once the generated item has its final starting rank. Normal Elite/Epic items first roll their lines as Rare. */
+  function applyDropFloors(item, finalPass) {
+    if (!item || !item.rarityTierV || !on()) return item;
+    if (finalPass && item.rarityFloorDone) return item;
+    var f = rollFloor(item), c = rollCfg();
+    if (f > 0) {
+      (item.affixes || []).forEach(function (a) {
+        if (!a || a.fixed || a.roll == null || a.honeMul || a.doubleSlotMul || a.lift || a.echo) return;
+        if ((a.rollFloor || 0) >= f) return;
+        var prev = a.rollFloor || 0, d = affixDef(a);
+        if (!d || !d.mods || c.max <= c.min) return;
+        /* Only plain generated rolls are remapped; custom test-kit or transformed lines stay as made. */
+        if (JSON.stringify(a.mods) !== JSON.stringify(scaleRolled(d.mods, a.roll))) {
+          var plain = scaleRolled(d.mods, a.roll), e = { id: a.id, mods: JSON.parse(JSON.stringify(plain)) };
+          if (prev) ensureAffixFloor(e, prev);
+          if (JSON.stringify(a.mods) !== JSON.stringify(e.mods)) return;
+        }
+        var x = Math.max(0, Math.min(1, (a.roll - c.min) / (c.max - c.min)));
+        x = prev < 1 ? Math.max(0, (x - prev) / (1 - prev)) : 0;
+        var y = f + (1 - f) * x;
+        a.roll = Math.max(affixFloorRoll(f), Math.round((c.min + (c.max - c.min) * y) * 1000) / 1000);
+        a.mods = scaleRolled(d.mods, a.roll);
+        a.rollFloor = f;
+        ensureAffixFloor(a, f);
+      });
+      if (item.uniqueRoll && root.ABURoll && ABURoll.floorItem) ABURoll.floorItem(item, f);
+      var bases = D().itemBases || D().bases || [];
+      var b = bases.find(function (z) { return z && z.id === item.baseId; });
+      if (b && Array.isArray(b.defense) && typeof item.defense === 'number' && item.defense >= b.defense[0] && item.defense <= b.defense[1] && (item.baseRollFloor || 0) < f) {
+        var lo = b.defense[0], hi = b.defense[1], bp = item.baseRollFloor || 0;
+        if (hi > lo) {
+          var bx = (item.defense - lo) / (hi - lo);
+          bx = bp < 1 ? Math.max(0, (bx - bp) / (1 - bp)) : 0;
+          var want = lo + (hi - lo) * (f + (1 - f) * bx);
+          item.defense = Math.min(hi, Number.isInteger(item.defense) ? Math.ceil(want - 1e-9) : want);
+        }
+        item.baseRollFloor = f;
+      }
+    }
+    if (finalPass) item.rarityFloorDone = 1;
+    return item;
   }
   /* v86: the multiplier a hone recompute must use so the roll is kept */
   function affixMul(a) { return ((a && a.honeMul) || 1) * ((a && a.roll) || 1) * ((a && a.doubleSlotMul) || 1); }
@@ -845,7 +947,7 @@
       if (!picked) break;
       used[picked.group] = 1;
       var row = { id: picked.id, name: picked.name, mods: picked.mods, prefix: isPre, level: picked.level || 1, tier: picked.tier || (root.ABLeData && ABLeData.tierForLevel ? ABLeData.tierForLevel(picked.level) : 1) };
-      rollAffix(row, rng);
+      rollAffix(row, rng, item);
       if (root.ABTree && ABTree.freshSkillAffix) ABTree.freshSkillAffix(item, row, rng);
       item.affixes.push(row); added.push(row);
       item.reqLevel = Math.max(item.reqLevel || 1, picked.level || 1);
@@ -862,7 +964,7 @@
     addAffixes(item, want - item.affixes.length, rng);
     return item;
   }
-  root.ABPower = { riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
+  root.ABPower = { tierValue: tierValue, markRarityTier: markRarityTier, rollFloor: rollFloor, applyDropFloors: applyDropFloors, riftBossLifeMul: riftBossLifeMul, riftDmgPast: riftDmgPast, riftUnlockAll: riftUnlockAll, riftOpenMax: riftOpenMax, riftFastTiers: riftFastTiers, on: on, cfg: cfg, levelPower: levelPower, rarityPower: rarityPower, rarityPowerRaw: rarityPowerRaw, utilityMul: utilityMul, budget: budget, activeStage: activeStage,
     ashenScaleDivisor: ashenScaleDivisor, twoHandMul: twoHandMul, stagePower: stagePower, stagePowerAt: stagePowerAt, stageCurve: stageCurve, itemMul: itemMul, attrMul: attrMul, vitalMul: vitalMul, actOf: actOf, mythicalAllowed: mythicalAllowed, scaleMods: scaleMods, socketMods: socketMods, num: num, tip: tip, withTip: withTip, effectMul: effectMul,
     monHp: monHp, monDmg: monDmg, dropTable: dropTable, gradeOpen: gradeOpen, dropAdj: dropAdj, campaignProgress: campaignProgress, evalCurve: evalCurve, eliteLocked: eliteLocked, epicLocked: epicLocked, epicDowngrade: epicDowngrade, epicGateList: epicGateList, dropCeiling: dropCeiling, capDropItem: capDropItem, capDropList: capDropList, skillDropLevel: skillDropLevel, riftTiers: riftTiers, riftMul: riftMul, riftMulShipped: riftMulShipped, riftMul0: riftMul0, riftCurveOn: riftCurveOn, riftExtraMul: riftExtraMul, riftMlvl: riftMlvl, diffMul: diffMul, fillAffixes: fillAffixes, addAffixes: addAffixes, rollAffix: rollAffix, scaleRolled: scaleRolled, affixMul: affixMul, rollCfg: rollCfg, rankAffixCap: rankAffixCap, ilvlAffixCap: ilvlAffixCap, affixCap: affixCap, affixCapByIlvl: affixCapByIlvl, tierOf: tierOf, _reset: function () { sets = null; } };
 })(typeof window !== "undefined" ? window : self);

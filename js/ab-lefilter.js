@@ -19,24 +19,110 @@
   var boundP = null, boundSlot = null, lastSnap = null, migrated = false;
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   function snapOf(s) { var o = { v: 1 }; PKEYS.forEach(function (k) { if (s[k] !== undefined) o[k] = clone(s[k]); }); return JSON.stringify(o); }
+  var frozen = null;
+  function validPrefs(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function baseline(s) {
+    var o = JSON.parse(snapOf(s || frozen || {}));
+    o.v = 2; o.fromAccount = true;
+    return o;
+  }
+  function copyPrefs(lp) {
+    var o = clone(lp); o.v = 2; delete o.fromAccount; return o;
+  }
   function syncHero() {
     var S = root.ASHBOUND && ASHBOUND.state; if (!S || !S.settings || !S.player) return;
     if (S.mode === "title" || S.mode === "create") return;
     var p = S.player, s = S.settings;
     if (p !== boundP || S.slot !== boundSlot) {
+      /* keep any last change made by the character being left */
+      if (boundP && lastSnap != null) {
+        var before = snapOf(s);
+        if (before !== lastSnap) boundP.lootPrefs = copyPrefs(JSON.parse(before));
+      }
+      var first = !boundP;
       boundP = p; boundSlot = S.slot;
       var lp = p.lootPrefs;
-      if (lp && typeof lp === "object" && !Array.isArray(lp)) {
+      if (validPrefs(lp)) {
         PKEYS.forEach(function (k) { if (lp[k] !== undefined) s[k] = clone(lp[k]); else delete s[k]; });
+        p.lootPrefs = copyPrefs(lp);
       } else {
-        p.lootPrefs = JSON.parse(snapOf(s)); p.lootPrefs.fromAccount = true; migrated = true;
+        /* r452: every legacy character starts from the same snapshot taken before any character changed its filter */
+        var source = (!first && createdPlayers.indexOf(p) >= 0) ? s : (frozen || s);
+        p.lootPrefs = baseline(source);
+        PKEYS.forEach(function (k) { if (p.lootPrefs[k] !== undefined) s[k] = clone(p.lootPrefs[k]); else delete s[k]; });
+        p.lootPrefs = copyPrefs(p.lootPrefs);
+        p.lootPrefs.fromAccount = true;
+        migrated = true;
       }
+      if (S.ui) { S.ui.leFEdit = null; S.ui.leFDraft = null; }
       lastSnap = snapOf(s); bump();
-      if (migrated) { migrated = false; try { if (root.ASHBOUND.save) setTimeout(function () { try { ASHBOUND.save(); } catch (e) {} }, 0); } catch (e) {} }
+      if (migrated) { migrated = false; try { if (root.ASHBOUND && ASHBOUND.save) setTimeout(function () { try { ASHBOUND.save(); } catch (e) {} }, 0); } catch (e) {} }
       return;
     }
     var n = snapOf(s);
-    if (n !== lastSnap) { lastSnap = n; p.lootPrefs = JSON.parse(n); }
+    if (n !== lastSnap || !validPrefs(p.lootPrefs)) { lastSnap = n; p.lootPrefs = copyPrefs(JSON.parse(n)); bump(); }
+  }
+  var createdPlayers = [];
+  /* A new hero starts with an independent copy of the filter last used on this device. */
+  function created(p) {
+    if (!p) return;
+    createdPlayers = [p];
+    var h = H(), S = (root.ASHBOUND && ASHBOUND.state) || (h && h.o);
+    if (S && S.settings) {
+      /* called as the new hero is installed, before anything else syncs to it */
+      if (boundP && boundP !== p && lastSnap != null) {
+        var before = snapOf(S.settings);
+        if (before !== lastSnap) boundP.lootPrefs = copyPrefs(JSON.parse(before));
+      }
+      p.lootPrefs = copyPrefs(JSON.parse(snapOf(S.settings)));
+    }
+  }
+  function forSave(state) {
+    var S = root.ASHBOUND && ASHBOUND.state;
+    if (S && state === S) syncHero();
+    else if (!S && state && state.player && state.settings && H() && H().o === state) {
+      /* boot: ASHBOUND is assigned just after the first title load */
+    }
+  }
+  var MIGKEY = "ashbound.lootfilter.migration.v2";
+  function migrateAll(store, settings, keys) {
+    if (!store) return;
+    try {
+      var raw = store.getItem(MIGKEY), m = raw ? JSON.parse(raw) : null;
+      if (m && validPrefs(m.filter)) frozen = clone(m.filter);
+      else {
+        frozen = JSON.parse(snapOf(settings || {}));
+        m = { v: 2, filter: clone(frozen), done: false };
+        store.setItem(MIGKEY, JSON.stringify(m));
+      }
+    } catch (e) {
+      try { console.warn("loot filter migration could not record its starting filter", e); } catch (_) {}
+      if (!frozen) return;
+    }
+    if (root.ABSaveStore && ABSaveStore.waitingForLate && ABSaveStore.waitingForLate()) return;
+    var failed = false;
+    (keys || []).forEach(function (k) {
+      try {
+        var txt = store.getItem(k); if (!txt) return;
+        var d = JSON.parse(txt);
+        if (!d || !d.player || typeof d.player !== "object" || Array.isArray(d.player)) return;
+        if (!(root.ABSave && root.ABSave.supported ? root.ABSave.supported(d.v) : d.v === 9)) return;
+        var S = root.ASHBOUND && ASHBOUND.state;
+        if (S && S.player && S.mode !== "title" && S.mode !== "create" && k === "ashbound.save." + S.slot) return;
+        if (validPrefs(d.player.lootPrefs)) return;
+        d.player.lootPrefs = baseline(frozen || settings);
+        store.setItem(k, JSON.stringify(d)); /* savedAt is preserved, so the Continue order stays the same */
+      } catch (e) {
+        failed = true;
+        try { console.warn("loot filter migration deferred for " + k, e); } catch (_) {}
+      }
+    });
+    try {
+      var cur = store.getItem(MIGKEY);
+      var done = JSON.parse(cur || "null") || { v: 2, filter: clone(frozen) };
+      done.done = !failed;
+      if (cur !== JSON.stringify(done)) store.setItem(MIGKEY, JSON.stringify(done));
+    } catch (e) {}
   }
   function heroPrefs() { syncHero(); var S = root.ASHBOUND && ASHBOUND.state; return S && S.player ? S.player.lootPrefs || null : null; }
   function cfg() { var s = st(); if (!s) return null; if (!s.leFilter || !Array.isArray(s.leFilter.rules)) s.leFilter = { on: true, rules: [] }; return s.leFilter; }
@@ -230,7 +316,7 @@
     });
   }
   // settings live in their own store (the game's xe()); host exposes it as saveSettings when present
-  function persist(h) { bump(); try { if (h.xe) h.xe(h.o.settings); } catch (e) {} try { syncHero(); if (h.ne && h.o && h.o.player && h.o.slot != null) h.ne(); } catch (e) {} }
+  function persist(h) { bump(); try { if (boundP && H() && H().o.player === boundP && H().o.slot === boundSlot) syncHero(); } catch (e) {} try { if (h.xe) h.xe(h.o.settings); } catch (e) {} try { syncHero(); if (h.ne && h.o && h.o.player && h.o.slot != null) h.ne(); } catch (e) {} }
   function css() {
     if (!root.document || root.document.getElementById("ab-lefilter-style")) return;
     var s = root.document.createElement("style"); s.id = "ab-lefilter-style";
@@ -312,5 +398,5 @@
   /* v94a: a matching Hide rule hides the drop itself (any condition), not only Unique / Ashen / Class weapon kinds */
   function ruleHides(it) { if (!it || it.rarity === "gold") return false; var v = verdict(it); return !!(v && v.act === "hide"); }
   function kindHides(it) { var ak = D().ashenKind || {}; if (ak.hideHidesDrop === false) return false; var v = verdict(it); return !!(v && v.act === "hide" && v.cond && (v.cond.family === "ashen" || v.cond.family === "unique" || v.cond.family === "classWeapon")); }
-  root.ABLeFilter = { ruleHides: ruleHides, syncHero: syncHero, heroPrefs: heroPrefs, kindHides: kindHides, isAshen: isAshen, isClassWeapon: isClassWeapon, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
+  root.ABLeFilter = { migrateAll: migrateAll, forSave: forSave, created: created, ruleHides: ruleHides, syncHero: syncHero, heroPrefs: heroPrefs, kindHides: kindHides, isAshen: isAshen, isClassWeapon: isClassWeapon, verdict: verdict, color: color, big: big, match: match, bump: bump, button: button, sheet: sheet, summary: summary, install: install };
 })(typeof window !== "undefined" ? window : globalThis);
