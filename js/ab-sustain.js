@@ -103,7 +103,7 @@
   /* Item cards: abModLines (index.html Io) makes the stat lines. Append the note after a Life Stolen per Hit line. */
   /* mods = one affix's mods; base = the original line builder (index.html Io). */
   var HEAL_MOD_KEYS = ["lifeLeech", "lifeRegen", "lifeOnKill"];
-  function r2(v) { return Math.round(v * 100) / 100; }
+  function r2(v) { var x = Math.round(v * 100) / 100; return (v > 0 && x === 0) ? Math.round(v * 10000) / 10000 : x; } /* r466: tiny cut heals keep decimals, never 0 */
   function scaleHealMods(mods) {
     var m = nonFlaskHealMult();
     if (!mods || m === 1 || typeof mods !== "object") return mods;

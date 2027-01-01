@@ -1483,7 +1483,7 @@
       if (v == null && k.indexOf(".") < 0 && typeof d[k] === "number") v = d[k]; /* v91w: top-level skill fields such as commitSec */ if (v == null) return m;
       if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
       if (typeof v !== "number") return m;
-      if (/^(healPercent|rallyHealPct)$/.test(k) && root.ABSustain && ABSustain.nonFlaskHealMult) v = Math.round(v * ABSustain.nonFlaskHealMult() * 100) / 100; /* r463 N-GlobalHealCut */
+      if (/^(healPercent|rallyHealPct)$/.test(k) && root.ABSustain && ABSustain.nonFlaskHealMult) { v = v * ABSustain.nonFlaskHealMult(); var _v466 = Math.round(v * 100) / 100; v = (v > 0 && _v466 === 0) ? Math.round(v * 10000) / 10000 : _v466; } /* r463 N-GlobalHealCut; r466 tiny values keep decimals */
       if (pc) v *= 100;
       const r1 = Math.round(v * 10) / 10; return String(Math.abs(v - r1) > 1e-9 ? Math.round(v * 100) / 100 : r1); /* v91w: a value like 0.75 keeps its hundredths */
     }).replace(/\{shieldNow\}/g, () => { /* v90p: live shield of a life-paid skill = life paid (lifePct% of current life) x shieldMul */

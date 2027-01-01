@@ -118,17 +118,50 @@
     if (cfg().ruleWins !== false && F.verdict) { var r = F.verdict(it); if (r && r.act && r.act !== "hide") return false; }
     return true;
   }
+  /* r468 (Scott Jan 1 t2598u): 'Uniques & Sets only' (data/pickup.json ground.uniquesSetsOnly). */
+  function uscfg() { var c = cfg(); return (c && c.uniquesSetsOnly && c.uniquesSetsOnly.enabled !== false) ? c.uniquesSetsOnly : null; }
+  function uniquesSetsOnly() { var k = uscfg(); if (!k) return false; return settings()[k.setting || "groundUniquesSets"] === true; }
+  function setUniquesSetsOnly(v, s) {
+    var k = uscfg(); if (!k) return null; s = s || settings();
+    var on = v === true || v === "1" || v === 1 || v === "on" || v === "only";
+    s[k.setting || "groundUniquesSets"] = on;
+    return { uniquesSetsOnly: on, toast: on ? (k.toastOn || "Showing only uniques and sets.") : (k.toastOff || "Showing drops by the rows above.") };
+  }
+  function isAshenItem(it) {
+    if (!it) return false;
+    if (it.ashen) return true;
+    var F = root.ABLeFilter; if (F && F.isAshen) { try { return !!F.isAshen(it); } catch (e) {} }
+    return typeof it.uniqueId === "string" && it.uniqueId.indexOf("ashen_") === 0;
+  }
+  function isClassItem(it) {
+    if (!it) return false;
+    if (it.classWeapon || it.superUnique) return true;
+    var F = root.ABLeFilter; if (F && F.isClassWeapon) { try { return !!F.isClassWeapon(it); } catch (e) {} }
+    return false;
+  }
+  function usOnlyHides(it) {
+    if (!uniquesSetsOnly() || !it) return false;
+    var r = it.rarity;
+    if (r === "rune" || r === "gem") return false;
+    if (it.quest || it.questItem || r === "quest") return false;
+    if (it.uniqueId || r === "unique" || it.setId || it.setItemId || r === "set") return false;
+    if (isAshenItem(it) || isClassItem(it)) return false;
+    return true;
+  }
   function hidden(it) {
     if (it && it.item) it = it.item;
     /* v94a: any Loot Filter 'Hide' rule (top rule wins) hides the drop itself, not just its name: no icon, label, tap, Pick up / E, door guard */
     if (it && it.rarity !== "gold" && root.ABLeFilter && ABLeFilter.ruleHides && ABLeFilter.ruleHides(it)) return true;
     if (it && root.ABLeFilter && ABLeFilter.kindHides && ABLeFilter.kindHides(it)) return true; /* v88a: Loot Filter 'Hide' on Kind Unique / Ashen unique */
     if (it && uniqueKindHidden(it)) return true;
+    if (it && usOnlyHides(it)) return true; /* r468 */
     if (it && it.charm && ccfg()) return charmHidden(it);
     var m = mode(); if (!m || !it || !(m.hide || []).length) return false;
     if (cfg().gearOnly !== false && !isGear(it)) return false;
     if (spared(it)) return false;
     if (m.hide.indexOf(rankOf(it)) < 0) return false;
+    /* r468 (Scott Jan 1 t2603u): Ashens always show on the ground regardless of the Show-and-up minimum. */
+    if (isAshenItem(it)) return false;
     if (cfg().ruleWins !== false && root.ABLeFilter && ABLeFilter.verdict) { var v = ABLeFilter.verdict(it); if (v && v.act && v.act !== "hide") return false; } /* a matching Loot Filter rule (show/recolor/big) still shows it */
     return true;
   }
@@ -227,5 +260,5 @@
     });
     return moved;
   }
-  root.ABGround = { place: place, fixLoots: fixLoots, cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, uniqueKindCfg: ukcfg, uniqueKindOpts: uniqueKindOpts, uniqueKindMode: uniqueKindMode, setUniqueKind: setUniqueKind, uniqueKindLabel: uniqueKindLabel, uniqueKindHidden: uniqueKindHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
+  root.ABGround = { usOnlyCfg: uscfg, uniquesSetsOnly: uniquesSetsOnly, setUniquesSetsOnly: setUniquesSetsOnly, isAshenItem: isAshenItem, place: place, fixLoots: fixLoots, cfg: cfg, mode: mode, modeId: modeId, minCfg: mcfg, ladder: ladder, minRank: minRank, setMin: setMin, rankName: rankName, hidden: hidden, charmCfg: ccfg, charmOpts: charmOpts, charmMode: charmMode, setCharms: setCharms, charmLabel: charmLabel, charmHidden: charmHidden, uniqueKindCfg: ukcfg, uniqueKindOpts: uniqueKindOpts, uniqueKindMode: uniqueKindMode, setUniqueKind: setUniqueKind, uniqueKindLabel: uniqueKindLabel, uniqueKindHidden: uniqueKindHidden, dim: dim, vis: vis, hiddenCount: hiddenCount, beamFrom: beamFrom, button: button, cycle: cycle, isGear: isGear };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -271,6 +271,8 @@
      triggering hit's core stat, pool and payoffs, so it is marked _derived and coreFinal strips the payoff bucket
      instead of multiplying by core stat x pool again. Weapon-hit procs (which include procMul) are unchanged. */
   function dealH(s, t, el, amt, tag) { return deal(s, t, el, amt, tag, "derived"); }
+  var splashDepth = 0; /* r467 N-PoisonPackStacking */
+  function asSplash(fn) { splashDepth++; try { return fn(); } finally { splashDepth--; } }
   function deal(s, t, el, amt, tag, exact) {
     if (!t || t.dead || !(amt > 0) || !root.ABEffects || !ABEffects.applyHit) return 0;
     el = el || "fire";
@@ -279,6 +281,7 @@
     if (exact === "derived") pk._derived = true;
     else if (exact) { pk._rwExact = true; pk._rwOwn = true; }
     pk[el === "lightning" ? "light" : el] = raw;
+    if (splashDepth > 0) pk._r467Splash = 1; /* r467 N-PoisonPackStacking: splash damage never applies poison stacks */
     ABEffects.applyHit(s, t, pk);
     return amt;
   }
@@ -482,8 +485,8 @@
     if (n.buffSec && n.mech !== "kill" && n.mech !== "hit_buff") { var mods = {}; if (n.move) mods.frw = n.move; if (n.ias) mods.ias = n.ias; if (n.fcr) mods.fcr = n.fcr; buff(s, "dx-b-" + id, name, n.buffSec, mods); }
     if (n.freeze && t) chill(t, n.freeze);
   }
-  function splashAround(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { deal(s, m, el, amt, tag); }); }
-  function splashH(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { dealH(s, m, el, amt, tag); }); }
+  function splashAround(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { asSplash(function () { deal(s, m, el, amt, tag); }); }); }
+  function splashH(s, t, r, el, amt, tag) { near(s, t.x, t.y, r, t).forEach(function (m) { asSplash(function () { dealH(s, m, el, amt, tag); }); }); }
 
   /* run one mechanic for event ev of kind "hit" | "kill" | "hurt" */
   /* r406: Crown of Twin Oaths. Holding two runewords is its main effect. */
@@ -527,7 +530,7 @@
         var targets = [t].concat(near(s, t.x, t.y, n.radius || 2.5, t).sort(function (a, b) { return dist(a, t) - dist(b, t); }));
         targets = targets.slice(0, n.count || 2);
         base = hitBase(ev, s) * (n.pct || 0) / 100;
-        targets.forEach(function (q) { dealH(s, q, n.element || "lightning", base, name); });
+        targets.forEach(function (q) { if (q === t) dealH(s, q, n.element || "lightning", base, name); else asSplash(function () { dealH(s, q, n.element || "lightning", base, name); }); });
         flash(s, t.x, t.y, d.flash || "#8fd8ff", n.radius || 2.5); bump(id); return;
       }
       case "chance_burst":
@@ -544,7 +547,7 @@
         base = hitBase(ev, s) * (n.pct || 0) / 100;
         if (n.onTarget !== false) dealH(s, t, el, base, name);
         if (n.chains) {
-          near(s, t.x, t.y, n.radius || 4, t).sort(function (x, y) { return dist(x, t) - dist(y, t); }).slice(0, n.chains).forEach(function (q) { dealH(s, q, el, base, name); });
+          near(s, t.x, t.y, n.radius || 4, t).sort(function (x, y) { return dist(x, t) - dist(y, t); }).slice(0, n.chains).forEach(function (q) { asSplash(function () { dealH(s, q, el, base, name); }); });
         } else if (n.radius) splashH(s, t, n.radius, el, base, name);
         if (n.chill) { chill(t, n.chill); if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { chill(q, n.chill); }); }
         rider2(s, n, t, id, name);
@@ -632,7 +635,7 @@
         if (n.pct) {
           base = weaponHit(s) * procMul(s) * n.pct / 100;
           if (src && src !== p && !src.dead && src.hp != null) deal(s, src, el, base, name);
-          if (n.radius) near(s, p.x, p.y, n.radius, src).forEach(function (q) { deal(s, q, el, base, name); if (n.chill) chill(q, n.chill); });
+          if (n.radius) near(s, p.x, p.y, n.radius, src).forEach(function (q) { asSplash(function () { deal(s, q, el, base, name); }); if (n.chill) chill(q, n.chill); });
           flash(s, p.x, p.y, d.flash, n.radius || 1.5);
         } else if (n.chill) { if (src && src !== p) chill(src, n.chill); if (n.radius) near(s, p.x, p.y, n.radius, null).forEach(function (q) { chill(q, n.chill); }); }
         if (n.wardPct || n.below != null && n.shieldPct) ward(s, "dx-w-" + id, name, maxLife(s) * (n.wardPct || n.shieldPct) / 100, n.dur || 4, maxLife(s) * (n.wardPct || n.shieldPct) / 100);
@@ -730,7 +733,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         m[id + "pr"] = 0;
         base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
-        near(s, p.x, p.y, n.radius || 3.6, null).forEach(function (q) { deal(s, q, n.element || "cold", base, name); });
+        near(s, p.x, p.y, n.radius || 3.6, null).forEach(function (q) { asSplash(function () { deal(s, q, n.element || "cold", base, name); }); });
         if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 12) / 100);
         flash(s, p.x, p.y, d.flash, n.radius || 3.6); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -815,7 +818,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         base = hitBase(ev, s) * (n.pct || 0) / 100;
         dealH(s, t, "cold", base / 2, name); dealH(s, t, "light", base / 2, name);
-        if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { dealH(s, q, "cold", base / 2, name); dealH(s, q, "light", base / 2, name); if (n.chill) chill(q, n.chill); });
+        if (n.radius) near(s, t.x, t.y, n.radius, t).forEach(function (q) { asSplash(function () { dealH(s, q, "cold", base / 2, name); }); asSplash(function () { dealH(s, q, "light", base / 2, name); }); if (n.chill) chill(q, n.chill); });
         if (n.chill) chill(t, n.chill);
         flash(s, t.x, t.y, d.flash, n.radius); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
@@ -845,7 +848,7 @@
         dealH(s, t, n.element || "light", base, name);
         if (n.chill) chill(t, n.chill);
         var others = near(s, t.x, t.y, n.radius || 4.2, t).slice(0, n.chains || 3);
-        others.forEach(function (q) { dealH(s, q, n.element || "light", base, name); if (n.chill) chill(q, n.chill); });
+        others.forEach(function (q) { asSplash(function () { dealH(s, q, n.element || "light", base, name); }); if (n.chill) chill(q, n.chill); });
         flash(s, t.x, t.y, d.flash, n.radius || 4.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -1044,7 +1047,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         if (n.wardPct) ward(s, "dx-w-" + id, name, maxLife(s) * n.wardPct / 100, n.dur || 4, maxLife(s) * (n.maxPct || 16) / 100);
         base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
-        near(s, p.x, p.y, n.radius || 3.2, null).forEach(function (q) { deal(s, q, "cold", base, name); if (n.chill) chill(q, n.chill); });
+        near(s, p.x, p.y, n.radius || 3.2, null).forEach(function (q) { asSplash(function () { deal(s, q, "cold", base, name); }); if (n.chill) chill(q, n.chill); });
         flash(s, p.x, p.y, d.flash, n.radius || 3.2); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -1052,7 +1055,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         m[id + "halo"] = tm + (n.dur || 4.5);
         base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
-        near(s, p.x, p.y, n.radius || 3.0, null).forEach(function (q) { deal(s, q, "fire", base, name); });
+        near(s, p.x, p.y, n.radius || 3.0, null).forEach(function (q) { asSplash(function () { deal(s, q, "fire", base, name); }); });
         flash(s, p.x, p.y, d.flash, n.radius || 3.0); bump(id); if (w.key === "cap") logCapFire(w, "cap");
         return;
       }
@@ -1150,7 +1153,7 @@
         /* The roll has already carried the hero away by the next tick, so the burst covers both where the dodge began and where it landed. */
         var seen = [], ox = m.dxDodgeX == null ? p.x : m.dxDodgeX, oy = m.dxDodgeY == null ? p.y : m.dxDodgeY;
         near(s, ox, oy, n.radius || 2.5, null).concat(near(s, p.x, p.y, n.radius || 2.5, null)).forEach(function (q) { if (seen.indexOf(q) < 0) seen.push(q); });
-        seen.forEach(function (q) { deal(s, q, n.element || "phys", base, name); });
+        seen.forEach(function (q) { asSplash(function () { deal(s, q, n.element || "phys", base, name); }); });
         if (n.move && n.buffSec) buff(s, "dx-b-" + id, name, n.buffSec, { frw: n.move });
         flash(s, p.x, p.y, w.d.flash, n.radius || 2.5); bump(id);
       } else if (n.mech === "dodge_reward") {
@@ -1163,7 +1166,7 @@
         if (n.cooldown && cd(id, s, n.cooldown)) return;
         var sbase = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
         var sx = m.dxDodgeX == null ? p.x : m.dxDodgeX, sy = m.dxDodgeY == null ? p.y : m.dxDodgeY;
-        near(s, sx, sy, n.radius || 2.8, null).forEach(function (q) { deal(s, q, "poison", sbase, name); });
+        near(s, sx, sy, n.radius || 2.8, null).forEach(function (q) { asSplash(function () { deal(s, q, "poison", sbase, name); }); });
         if (n.healPct) heal(s, maxLife(s) * n.healPct / 100);
       if (n.buffSec) buff(s, "dx-b-" + id, w.d.name, n.buffSec, { frw: n.move || 0, ias: n.ias || 0 });
         flash(s, sx, sy, w.d.flash, n.radius || 2.8); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -1224,7 +1227,7 @@
         mm[id + "p"] = 0;
         var base = weaponHit(s) * procMul(s) * (n.pct || 0) / 100;
         if (n.targets) { list.sort(function (a, b) { return dist(a, p) - dist(b, p); }); list = list.slice(0, n.targets); }
-        if (n.pct) list.forEach(function (q) { deal(s, q, n.element || "fire", base, w.d.name); if (n.chill) chill(q, n.chill); });
+        if (n.pct) list.forEach(function (q) { asSplash(function () { deal(s, q, n.element || "fire", base, w.d.name); }); if (n.chill) chill(q, n.chill); });
         else if (n.chill) list.forEach(function (q) { chill(q, n.chill); });
         rider(s, { healPct: n.healPct, manaPct: n.manaPct, cdCut: n.cdCut, wardPct: n.wardPct, dur: n.dur, maxPct: n.maxPct }, null, id, w.d.name);
         flash(s, p.x, p.y, w.d.flash, n.radius || 4); bump(id); if (w.key === "cap") logCapFire(w, "cap");
@@ -1250,7 +1253,7 @@
   function healShown(n) {
     var m = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1);
     if (!n || m === 1) return n;
-    var o = Object.assign({}, n), r2 = function (v) { return Math.round(v * m * 100) / 100; };
+    var o = Object.assign({}, n), r2 = function (v) { var x = Math.round(v * m * 100) / 100; return (v > 0 && x === 0) ? Math.round(v * m * 10000) / 10000 : x; }; /* r466 */
     ["healPct", "fixedHealPct", "heal", "leechPct", "healCapPct"].forEach(function (k) { if (typeof o[k] === "number") o[k] = r2(o[k]); });
     if (o.mech === "leech" && o.to !== "mana" && typeof o.pct === "number") o.pct = r2(o.pct);
     return o;

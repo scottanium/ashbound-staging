@@ -499,7 +499,7 @@
   function healShownNums(nums) {
     var m = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1);
     if (!nums || m === 1) return nums;
-    var o = null, r2 = function (v) { return Math.round(v * m * 100) / 100; };
+    var o = null, r2 = function (v) { var x = Math.round(v * m * 100) / 100; return (v > 0 && x === 0) ? Math.round(v * m * 10000) / 10000 : x; }; /* r466 */
     ["heal", "healPct", "healCapPct", "fixedHealPct", "leechPct"].forEach(function (k) {
       if (typeof nums[k] === "number") { if (!o) o = Object.assign({}, nums); o[k] = r2(nums[k]); }
     });
@@ -691,6 +691,18 @@
     if (p && Math.hypot((x || 0) - (p.x || 0), (y || 0) - (p.y || 0)) < 0.2) p.flash = Math.max(p.flash || 0, 0.22);
   }
 
+  /* r467 N-PoisonPackStacking: splash / secondary proc damage never applies poison stacks. */
+  function applySplash(state, target, packet) {
+    if (packet) packet._r467Splash = 1;
+    else packet = { _r467Splash: 1 };
+    return applyHit(state, target, packet);
+  }
+  /* r467 N-PoisonPackStacking: splash / secondary proc damage never applies poison stacks. */
+  function applySplash(state, target, packet) {
+    packet = packet || {};
+    packet._r467Splash = 1;
+    return applyHit(state, target, packet);
+  }
   function applyHit(state, target, packet) {
     if (!hook.apply || !target || target.dead) return null;
     packet = packet || {};
@@ -801,7 +813,7 @@
       if (target) { applyHit(state, target, pkt); hits++; }
       if (nums.radius) {
         near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius, target).forEach(function (m) {
-          applyHit(state, m, elemPacket(nums.element || "fire", dmg));
+          applySplash(state, m, elemPacket(nums.element || "fire", dmg));
           hits++;
         });
       }
@@ -819,7 +831,7 @@
       near(state, target.x, target.y, nums.radius || 1.6, target).forEach(function (m) {
         var pkt = elemPacket(nums.element || "fire", dmg2);
         pkt.kind = "explode";
-        applyHit(state, m, pkt);
+        applySplash(state, m, pkt);
         n2++;
       });
       rec = note(item, typ, nums, { hits: n2, amount: dmg2, capstone: fx.capstone });
@@ -852,7 +864,7 @@
         near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 2.2, target)
           .slice(0, nums.chains).forEach(function (m) { chain.push(m); });
       }
-      chain.forEach(function (m) { applyHit(state, m, elemPacket(nums.element || "light", d3)); });
+      chain.forEach(function (m) { (m === target ? applyHit : applySplash)(state, m, elemPacket(nums.element || "light", d3)); });
       rec = note(item, typ, nums, { hits: chain.length, amount: d3, capstone: fx.capstone });
       flash(state, typ, target ? target.x : player.x, target ? target.y : player.y);
       return rec;
@@ -875,7 +887,7 @@
       if (src2) { applyHit(state, src2, elemPacket(nums.element || "phys", d4)); n4++; }
       var ox = src2 ? src2.x : (player && player.x), oy = src2 ? src2.y : (player && player.y);
       near(state, ox, oy, nums.radius || 1.3, src2).forEach(function (m) {
-        applyHit(state, m, elemPacket(nums.element || "phys", d4));
+        applySplash(state, m, elemPacket(nums.element || "phys", d4));
         n4++;
       });
       rec = note(item, typ, nums, { hits: n4, amount: d4, capstone: fx.capstone });
@@ -1005,7 +1017,7 @@
       if (target) { applyHit(state, target, elemPacket(nums.element || "fire", dA)); hitsA++; }
       if (nums.radius) {
         near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius, target).forEach(function (m) {
-          applyHit(state, m, elemPacket(nums.element || "fire", dA));
+          applySplash(state, m, elemPacket(nums.element || "fire", dA));
           hitsA++;
         });
       }
@@ -1025,7 +1037,7 @@
       near(state, target.x, target.y, nums.radius || 1.8, target).forEach(function (m) {
         var pktKE = elemPacket(nums.element || "fire", dKE);
         pktKE.kind = "explode";
-        applyHit(state, m, pktKE);
+        applySplash(state, m, pktKE);
         chill(m, nums.chillSec || 2);
         nKE++;
       });
@@ -1078,7 +1090,7 @@
         near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 2.4, target)
           .slice(0, nums.chains).forEach(function (m) { chainA.push(m); });
       }
-      chainA.forEach(function (m) { applyHit(state, m, elemPacket(nums.element || "light", dNS)); });
+      chainA.forEach(function (m) { (m === target ? applyHit : applySplash)(state, m, elemPacket(nums.element || "light", dNS)); });
       var cutNS = shaveCooldowns(player, nums.cdCut || 0.6);
       var manaNS = manaHero(state, nums.manaGain || 6);
       rec = note(item, typ, nums, { hits: chainA.length, amount: dNS, cdCut: cutNS, mana: manaNS, capstone: fx.capstone });
@@ -1095,7 +1107,7 @@
         if (srcFA && dFA > 0) { applyHit(state, srcFA, elemPacket("cold", dFA)); nFA++; }
         var fxX = srcFA ? srcFA.x : (player && player.x || 0), fxY = srcFA ? srcFA.y : (player && player.y || 0);
         near(state, fxX, fxY, nums.radius || 1.8, srcFA).forEach(function (m) {
-          if (dFA > 0) applyHit(state, m, elemPacket("cold", dFA));
+          if (dFA > 0) applySplash(state, m, elemPacket("cold", dFA));
           chill(m, nums.duration || 2);
           nFA++;
         });
@@ -1115,7 +1127,7 @@
       if (srcTN) { applyHit(state, srcTN, elemPacket(nums.element || "phys", dTN)); nTN++; }
       var oxTN = srcTN ? srcTN.x : (player && player.x), oyTN = srcTN ? srcTN.y : (player && player.y);
       near(state, oxTN, oyTN, nums.radius || 1.5, srcTN).forEach(function (m) {
-        applyHit(state, m, elemPacket(nums.element || "phys", dTN));
+        applySplash(state, m, elemPacket(nums.element || "phys", dTN));
         nTN++;
       });
       var cutTN = shaveCooldowns(player, nums.cdCut || 0.5);
@@ -1178,7 +1190,7 @@
       var spCI = dCI * (nums.splashPct || 60) / 100;
       if (spCI > 0) {
         near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 1.8, target).forEach(function (m) {
-          applyHit(state, m, elemPacket("fire", spCI));
+          applySplash(state, m, elemPacket("fire", spCI));
           hitsCI++;
         });
       }
@@ -1227,7 +1239,7 @@
         if (dFH > 0) {
           applyHit(state, target, elemPacket("cold", dFH)); hitsFH++;
           near(state, target.x, target.y, nums.radius || 1.8, target).forEach(function (m) {
-            applyHit(state, m, elemPacket("cold", dFH));
+            applySplash(state, m, elemPacket("cold", dFH));
             chill(m, nums.duration || 2.5);
             hitsFH++;
           });
@@ -1272,7 +1284,7 @@
         pulseDmg = weaponHit(state) * (nums.pulsePct || 45) / 100;
         if (pulseDmg > 0 && player) {
           near(state, player.x, player.y, nums.radius || 2.2, null).forEach(function (m) {
-            applyHit(state, m, elemPacket(nums.element || "fire", pulseDmg));
+            applySplash(state, m, elemPacket(nums.element || "fire", pulseDmg));
             pulseHits++;
           });
           if (pulseHits > 0) flash(state, typ, player.x, player.y);
@@ -1337,7 +1349,7 @@
       var hitsSR = 0;
       if (target && dSR > 0) { applyHit(state, target, elemPacket("fire", dSR)); hitsSR++; }
       near(state, target ? target.x : player.x, target ? target.y : player.y, nums.radius || 1.8, target).forEach(function (m) {
-        if (dSR > 0) applyHit(state, m, elemPacket("fire", dSR));
+        if (dSR > 0) applySplash(state, m, elemPacket("fire", dSR));
         hitsSR++;
       });
       rec = note(item, typ, nums, { hits: hitsSR, amount: dSR, capstone: fx.capstone });
@@ -1384,7 +1396,7 @@
         if (nums.pct != null) lastDerived = true;
         var pkC = elemPacket(cpEl, (nums.pct != null && cpEl !== "fire") ? Math.max(1, Math.round(cpRaw / (1 + rwElemMult(shCP, cpEl)))) : cpRaw); /* r332: pct path mirrors rw_echo */
         pkC.tag = (fx.spec && fx.spec.name) || typ.name;
-        applyHit(state, m, pkC);
+        (m === target ? applyHit : applySplash)(state, m, pkC);
       });
       var cutCP = 0;
       if (nums.cdCut) {
@@ -1456,7 +1468,7 @@
         near(state, cx, cy, nums.radius || 2.8, target).forEach(function (m) {
           if (nums.pct != null) lastDerived = true;
           var pkW = elemPacket(wsEl, (nums.pct != null && wsEl !== "fire") ? Math.max(1, Math.round(wsRaw / (1 + rwElemMult(shWS, wsEl)))) : wsRaw); pkW.tag = (fx.spec && fx.spec.name) || typ.name;
-          applyHit(state, m, pkW); wHits++;
+          applySplash(state, m, pkW); wHits++;
         });
       }
       rec = note(item, typ, nums, { absorb: nextAbs, hits: wHits, capstone: fx.capstone });

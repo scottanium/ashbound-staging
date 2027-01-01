@@ -15,7 +15,7 @@
      when the active hero changes (load, new hero, import, reload) its lootPrefs are copied into state.settings; afterwards any
      change to those keys in state.settings is copied back into the hero (saved with the hero). A hero without lootPrefs (old
      saves) takes the account settings once, so nobody loses their setup. SAVE_VERSION stays 9; account settings are never deleted. */
-  var PKEYS = ["lootFilter", "lootLabels", "groundFilter", "groundMin", "groundCharms", "groundUniqueKind", "leFilter"];
+  var PKEYS = ["lootFilter", "lootLabels", "groundFilter", "groundMin", "groundCharms", "groundUniqueKind", "groundUniquesSets", "leFilter"];
   var boundP = null, boundSlot = null, lastSnap = null, migrated = false;
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   function snapOf(s) { var o = { v: 1 }; PKEYS.forEach(function (k) { if (s[k] !== undefined) o[k] = clone(s[k]); }); return JSON.stringify(o); }
@@ -235,7 +235,7 @@
         '<button type="button" class="le-fdel" data-act="le-filter-del" data-i="' + i + '" aria-label="Delete">\u00d7</button></div>';
     }).join("");
     return '<div class="le-fsheet" role="dialog" aria-label="' + esc(d.title || "Loot Filter") + '"><div class="le-fin"><div class="le-fhead"><b>' + esc(d.title || "Loot Filter") + "</b><span>Saved for this character</span></div>" +
-      '<div class="le-fsub">What shows on the ground</div>' + minRow() + charmRow() + uniqueKindRow() + namesRow() +
+      '<div class="le-fsub">What shows on the ground</div>' + minRow() + usOnlyRow() + charmRow() + uniqueKindRow() + namesRow() +
       '<div class="le-fsub le-fruleshead"><span>Custom rules <i>(top rule wins)</i></span><button type="button" class="btn slim le-btn le-fmaster" data-act="le-filter-onoff" aria-pressed="' + !!f.on + '">Custom rules: ' + (f.on ? "on" : "off") + '</button></div>' +
       '<div class="le-frules' + (f.on ? "" : " is-off") + '">' + (rows || '<p class="le-fnone">' + esc(d.empty || "No rules yet.") + "</p>") + "</div>" +
       '<div class="le-fbtns"><span class="le-fgap"></span>' +
@@ -264,6 +264,15 @@
     return '<div class="le-frow le-fcharms" data-ground-charms="' + esc(cur) + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Charms") + '</span><div class="le-fchips">' + ch + "</div></div>" +
       '<p class="le-fcharmhelp">' + esc(shortHelp("charms", k.rowHelp)) + "</p>";
   }
+  // r468 (Scott t2598u): 'Show [Everything] [Uniques & Sets only]' (data/pickup.json ground.uniquesSetsOnly)
+  function usOnlyRow() {
+    var G = root.ABGround, k = G && G.usOnlyCfg && G.usOnlyCfg(); if (!k) return "";
+    var cur = G.uniquesSetsOnly() ? "only" : "all";
+    var opts = [["all", k.allLabel || "Everything"], ["only", k.onlyLabel || "Uniques & Sets only"]];
+    var ch = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" class="le-fchip le-fuschip' + (on ? " is-on" : "") + '" data-act="le-filter-usonly" data-val="' + o[0] + '" aria-pressed="' + on + '">' + esc(o[1]) + "</button>"; }).join("");
+    return '<div class="le-frow le-fusonly" data-ground-usonly="' + cur + '" title="' + esc(k.rowHelp || "") + '"><span class="le-flab">' + esc(k.rowLabel || "Show") + '</span><div class="le-fchips">' + ch + "</div></div>" +
+      '<p class="le-fushelp">' + esc(k.rowHelp || "") + "</p>";
+  }
   // v88m: 'Uniques [Show all] [Ashen only] [Class weapons only]' (data/pickup.json ground.uniqueKind)
   function uniqueKindRow() {
     var G = root.ABGround, k = G && G.uniqueKindCfg && G.uniqueKindCfg(); if (!k) return "";
@@ -280,6 +289,7 @@
     A("le-filter-open", function (h) { cfg(); h.o.ui.leFilter = true; h.o.ui.leFEdit = null; return { save: false }; });
     A("le-filter-min", function (h, d) { var G = root.ABGround; var r = G && G.setMin ? G.setMin(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-charms", function (h, d) { var G = root.ABGround; var r = G && G.setCharms ? G.setCharms(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
+    A("le-filter-usonly", function (h, d) { var G = root.ABGround; var r = G && G.setUniquesSetsOnly ? G.setUniquesSetsOnly(d.val === "only", h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-uniquekind", function (h, d) { var G = root.ABGround; var r = G && G.setUniqueKind ? G.setUniqueKind(d.val, h.o.settings) : null; if (!r) return { save: false }; persist(h); var o = saveSettings(h); o.toast = r.toast; return o; });
     A("le-filter-names", function (h, d) { if (d.val === "always" || d.val === "rare" || d.val === "tap") h.o.settings.lootLabels = d.val; persist(h); return saveSettings(h); });
     A("le-filter-close", function (h) { h.o.ui.leFilter = false; h.o.ui.leFEdit = null; persist(h); return { save: false }; });

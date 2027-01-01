@@ -377,10 +377,16 @@
     var dst = getAgg(to); if (!dst) { dst = makeAgg(0, 0, 0, 0); to._abPs = dst; }
     var mx = safeCap(cap(e)), nt = src.t + (extra || 0);
     if (dst.t < nt) dst.t = nt;
-    dst.n += src.n;
+    /* r467 N-PoisonPackStacking: a spread raises the neighbour up to the dead foe's stacks (bounded copy),
+       never adds the full count on top, so deaths in a pack cannot compound stacks past what was applied. */
+    var before = dst.n, addN = Math.max(0, src.n - dst.n);
+    dst.n = before + addN;
     dst.length = dst.n;
-    dst.barbed += src.barbed;
-    dst.r445RefSum += src.r445RefSum;
+    if (addN > 0 && src.n > 0) {
+      var wantB = Math.round(src.barbed * (dst.n / src.n));
+      if (wantB > dst.barbed) { dst.r445RefSum += src.barbed > 0 ? src.r445RefSum * ((wantB - dst.barbed) / src.barbed) : 0; dst.barbed = Math.min(dst.n, wantB); }
+    }
+    if (!(dst.barbed > 0)) dst.r445RefSum = 0;
     capAgg(dst, mx);
     refresh(e, to);
     return src.n;
@@ -420,10 +426,13 @@
       if (give) {
         var dst = getAgg(m); if (!dst) { dst = makeAgg(0, 0, 0, 0); m._abPs = dst; }
         if (dst.t < src.t) dst.t = src.t;
-        dst.n += give;
-        dst.length = dst.n;
-        dst.barbed += giveB;
-        dst.r445RefSum += giveRef;
+        /* r467 N-PoisonPackStacking: Blight spread adds its share only up to the dying foe's stack count (bounded, never compounds). */
+        var g2 = Math.max(0, Math.min(give, srcN - dst.n));
+        if (g2 > 0) {
+          dst.n += g2;
+          dst.length = dst.n;
+          if (give > 0) { dst.barbed = Math.min(dst.n, dst.barbed + giveB * (g2 / give)); dst.r445RefSum += giveRef * (g2 / give); }
+        }
         capAgg(dst, mx);
         refresh(e, m);
       }

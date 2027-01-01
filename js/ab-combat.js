@@ -541,6 +541,33 @@
     root.requestAnimationFrame(loop);
   }
 
+
+  /* r466 N-TankStillOvertuned (Scott t2592u): wind-up buff, data/combat.json windupBuff. Scales a telegraph once,
+     in place, so the drawn warning and the hit test (both read the same fields) grow together. */
+  var WU_AREA_KEYS = ["radius", "innerRadius", "outerRadius", "len", "width", "range"];
+  var WU_DMG_KEYS = ["phys", "fire", "cold", "light", "lightning", "poison"];
+  function windupCfg() { var c = sect("windupBuff"); return c && c.enabled !== false ? c : null; }
+  function windupScale(t) {
+    if (!t || t._r466wu || t.type === "hold" || t.cdHold) return t;
+    var c = windupCfg(); if (!c) return t;
+    t._r466wu = true;
+    var a = c.areaMul > 0 ? c.areaMul : 1, d = c.damageMul > 0 ? c.damageMul : 1;
+    for (var i = 0; i < WU_AREA_KEYS.length; i++) { var k = WU_AREA_KEYS[i]; if (typeof t[k] === "number") t[k] = t[k] * a; }
+    var pk = t.damage;
+    if (pk && typeof pk === "object") for (var j = 0; j < WU_DMG_KEYS.length; j++) { var q = WU_DMG_KEYS[j]; if (typeof pk[q] === "number") pk[q] = pk[q] * d; }
+    if (t.packet && typeof t.packet === "object" && t.packet !== pk) for (var j2 = 0; j2 < WU_DMG_KEYS.length; j2++) { var q2 = WU_DMG_KEYS[j2]; if (typeof t.packet[q2] === "number") t.packet[q2] = t.packet[q2] * d; }
+    return t;
+  }
+  function windupScan(st) {
+    try {
+      if (!st || !windupCfg()) return;
+      var list = st.telegraphs, i;
+      if (Array.isArray(list)) for (i = 0; i < list.length; i++) windupScale(list[i]);
+      var ms = st.world && st.world.monsters;
+      if (Array.isArray(ms)) for (i = 0; i < ms.length; i++) { var m = ms[i]; if (m && m.telegraph) windupScale(m.telegraph); }
+    } catch (e) {}
+  }
+  function windupMul(which) { var c = windupCfg(); if (!c) return 1; var v = which === "area" ? c.areaMul : c.damageMul; return v > 0 ? v : 1; }
   root.ABCombat = {
     stats: stats,
     dodge: tryDodge,
@@ -549,7 +576,10 @@
     button: function () { return btn; },
     buttonAnchor: function () { return btnAnchor; },
     drawGround: drawGround,
-    replacesEmber: replacesEmber
+    replacesEmber: replacesEmber,
+    windupScale: windupScale,
+    windupScan: windupScan,
+    windupMul: windupMul
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })(typeof window !== "undefined" ? window : self);

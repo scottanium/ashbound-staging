@@ -204,7 +204,7 @@
     try {
       var st = ev && ev.state, m = ev && ev.target; if (!st || !m || !has(m, "frost_death")) return;
       var F = md("frost_death");
-      RINGS.push({ x: m.x, y: m.y, t: Math.max(1.3, F.telegraph || 1.3), max: Math.max(1.3, F.telegraph || 1.3), r: F.radius || 2.7, m: m, world: st.world, burst: 0 });
+      RINGS.push({ x: m.x, y: m.y, t: Math.max(1.3, F.telegraph || 1.3), max: Math.max(1.3, F.telegraph || 1.3), r: (F.radius || 2.7) * (root.ABCombat && ABCombat.windupMul ? ABCombat.windupMul("area") : 1), m: m, world: st.world, burst: 0 }); /* r466 wind-up area */
       stats.frostRings++;
     } catch (e) { stats.errors++; }
   }
@@ -245,7 +245,7 @@
         if (R.t <= 0) {
           R.burst = 0.45; stats.frostBursts++;
           if (Math.hypot(p.x - R.x, p.y - R.y) <= R.r + (p.radius || 0.34) * 0.5) {
-            var fd = modDamage(st, w, R.m, "frost_death");
+            var fd = modDamage(st, w, R.m, "frost_death") * (root.ABCombat && ABCombat.windupMul ? ABCombat.windupMul("damage") : 1); /* r466 wind-up damage */
             var fg = hurt(st, R.m, "frost_death", { cold: fd, kind: "spell" });
             if (fg > 0) { stats.frostHits++; stats.frostDmg += fg; var ch = md("frost_death").chillSec || 1.6; p.slowT = Math.max(p.slowT || 0, ch); }
           }

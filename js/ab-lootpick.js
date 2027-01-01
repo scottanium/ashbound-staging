@@ -11,6 +11,13 @@
   function bases() { return D().itemBases || []; }
   function baseOf(id) { var b = bases(); for (var i = 0; i < b.length; i++) if (b[i].id === id) return b[i]; return null; }
   function kindW(kind) { var w = (cfg().kindWeights || {})[kind]; return (w == null ? 1 : w) * classKindW(kind); }
+  /* r468 (Scott Jan 1 t2601u): unique rings felt under-represented (two ring slots). uniqueKindWeights overrides kindWeights
+     for UNIQUE picks only (ring 1.5); normal gear and set pieces keep kindWeights. */
+  function uniqueKindW(kind) {
+    var u = cfg().uniqueKindWeights, w = u && u[kind] != null ? +u[kind] : null;
+    if (w == null || !(w >= 0)) return kindW(kind);
+    return w * classKindW(kind);
+  }
   /* v94a gentle class-leaning smart loot (data/lootpick.json classLean): kind weight x the hero class's lean. */
   /* v94a TTPC-251 (Scott t1918u): campaign drops lean harder toward the hero's class (+50% class-specific share);
      Rift drops have no class lean at all (free-farm for any class / alt). data/lootpick.json classLean.campaignStrength / riftStrength.
@@ -186,7 +193,7 @@
         w *= uniqueClassW(u, p);
         best = Math.max(best, w);
       }
-      tot += Math.max(0, kindW(gk.kinds[i])) * Math.min(1, best);
+      tot += Math.max(0, uniqueKindW(gk.kinds[i])) * Math.min(1, best);
     }
     return tot;
   }
@@ -214,7 +221,7 @@
       var wf = function (k, list) {
         var best = 0;
         for (var i = 0; i < list.length; i++) best = Math.max(best, defW(list[i]));
-        return kindW(k) * Math.min(1, best);
+        return uniqueKindW(k) * Math.min(1, best);
       };
       return redistributed(original, uniqueKind, gk, wf);
     }
@@ -464,10 +471,49 @@
     var fl = uc.floor != null ? uc.floor : 0.2;
     return Math.max(fl, w);
   }
+  /* r468 bug (Scott Jan 1 t2603u): uniquesFound used to grow when a unique was ROLLED (drop, Mael reward, Rift guardian
+     reward, Ashen-thinning replacement), so drops hidden by the ground filter counted as found and lowered the 'favor unfound'
+     weight. unique.foundOn 'obtain' (default): the roll-time calls below do nothing, and a unique counts as found only when it
+     enters the hero's bag, stash, cube or equipment (noteObtained, hooked on the grid insert in index.html). Each item counts
+     once (item.uqFoundNoted). unique.foundOn 'roll' restores the old roll-time counting. */
+  function foundOnObtain() { var uc = cfg().unique || {}; return uc.foundOn !== "roll"; }
   function noteFound(def, who) {
+    if (foundOnObtain()) return;
     if (!def || cfg().unique && cfg().unique.trackFound === false) return;
     var bag = foundBag(who || player());
     if (bag) bag[def.id] = (bag[def.id] || 0) + 1;
+  }
+  function isUniqueItem(it) { return !!(it && typeof it === "object" && it.uniqueId && (it.rarity === "unique" || it.uniqueId)); }
+  /* grid = the grid the item was just put into. Only the hero's own storage counts (not shops, mercs' gear moves count once). */
+  function noteObtained(grid, it, who) {
+    if (!foundOnObtain() || !isUniqueItem(it) || it.uqFoundNoted) return false;
+    var uc = cfg().unique || {}; if (uc.trackFound === false) return false;
+    var p = who || player(); if (!p) return false;
+    if (grid) {
+      var own = grid === p.inventory || grid === p.stash || grid === p.cube || grid === p.charms;
+      if (!own && p.stashTabs && Array.isArray(p.stashTabs.tabs) && p.stashTabs.tabs.indexOf(grid) >= 0) own = true;
+      if (!own) return false;
+    }
+    it.uqFoundNoted = 1;
+    var bag = foundBag(p);
+    if (bag) bag[it.uniqueId] = (bag[it.uniqueId] || 0) + 1;
+    return true;
+  }
+  /* r468: optional one-time rebuild of uniquesFound from the uniques the hero actually owns (bag, stash, cube, equipment,
+     mercs). NOT run automatically: Scott has not decided whether to reset existing found counts. To offer it later, call
+     ABLootPick.rebuildFoundFromOwned(saveDto) once and set player.uniquesFoundRebuilt = 1. Ground loot is not counted. */
+  function rebuildFoundFromOwned(dto) {
+    if (!dto || !dto.player) return null;
+    var bag = {}, t = dto.player;
+    var lists = [t.inventory && t.inventory.items, t.stash && t.stash.items, t.cube && t.cube.items, t.belt];
+    if (t.stashTabs && Array.isArray(t.stashTabs.tabs)) t.stashTabs.tabs.forEach(function (tab) { if (tab !== t.stash) lists.push(tab && tab.items); });
+    var mark = function (it) { if (isUniqueItem(it)) { bag[it.uniqueId] = (bag[it.uniqueId] || 0) + 1; it.uqFoundNoted = 1; } };
+    lists.forEach(function (l) { (l || []).forEach(mark); });
+    Object.keys(t.equipment || {}).forEach(function (k) { mark(t.equipment[k]); });
+    Object.keys((t.hireling && t.hireling.equipment) || {}).forEach(function (k) { mark(t.hireling.equipment[k]); });
+    (t.companions || []).forEach(function (c) { Object.keys((c && c.equipment) || {}).forEach(function (k) { mark(c.equipment[k]); }); });
+    t.uniquesFound = bag;
+    return bag;
   }
   function pickSet(e, rng, pool) {
     if (!on() || !pool || !pool.length) return null;
@@ -578,11 +624,24 @@
       rollSetAffixes(it, seeded(hash((it.uid || "") + "|" + (it.setItemId || "") + "|" + (it.ilvl || 1))));
     }
   }
+  function stampOwnedNoted(dto) {
+    var t = dto && dto.player; if (!t) return;
+    var lists = [t.inventory && t.inventory.items, t.stash && t.stash.items, t.cube && t.cube.items, t.belt];
+    if (t.stashTabs && Array.isArray(t.stashTabs.tabs)) t.stashTabs.tabs.forEach(function (tab) { if (tab !== t.stash) lists.push(tab && tab.items); });
+    var mark = function (it) { if (isUniqueItem(it)) it.uqFoundNoted = 1; };
+    lists.forEach(function (l) { (l || []).forEach(mark); });
+    Object.keys(t.equipment || {}).forEach(function (k) { mark(t.equipment[k]); });
+    Object.keys((t.hireling && t.hireling.equipment) || {}).forEach(function (k) { mark(t.hireling.equipment[k]); });
+    (t.companions || []).forEach(function (c) { Object.keys((c && c.equipment) || {}).forEach(function (k) { mark(c.equipment[k]); }); });
+  }
   function migrateSave(dto) {
     if (!dto || !dto.player || !on()) return dto;
     var had = dto.player.uniquesFound && typeof dto.player.uniquesFound === "object";
     var found = had ? null : (dto.player.uniquesFound = {});
     if (root.ABLeData && ABLeData.eachItem) ABLeData.eachItem(dto, function (it) { fixItem(it, found); });
+    /* r468: uniques the hero already owns were counted before (or are being seeded now); moving them between bag and stash
+       must not count them again. Ground loot is not stamped, so picking it up counts it. Existing counts are not reset. */
+    if (foundOnObtain()) stampOwnedNoted(dto);
     /* r389: an older save already has uniquesFound, but uniques that arrived outside the picker (Rift guardian rewards before
        r385, Ashen-thinning replacements) were never recorded. Anything the hero owns now counts as found. */
     if (had && (cfg().unique || {}).topUpOwned !== false && root.ABLeData && ABLeData.eachItem) {
@@ -597,6 +656,6 @@
     if (Array.isArray(s.tabs)) s.tabs.forEach(function (t) { (t && t.items || []).forEach(function (it) { fixItem(it, null); }); });
     return s;
   }
-  root.ABLootPick = { cfg: cfg, disabledKinds: disabledKinds, kindDisabled: kindDisabled, gearDisabled: gearDisabled, available: available, rewardUniqueId: rewardUniqueId, startingBase: startingBase, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: function (mlvl) { var c = riftGuarCfg(); return c.allUniques !== false && rewardCfg().enabled !== false ? riftAllRewardPool(mlvl) : riftGuaranteedPool(mlvl); }, classSuited: classSuited, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
+  root.ABLootPick = { cfg: cfg, disabledKinds: disabledKinds, kindDisabled: kindDisabled, gearDisabled: gearDisabled, available: available, rewardUniqueId: rewardUniqueId, startingBase: startingBase, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, noteObtained: noteObtained, rebuildFoundFromOwned: rebuildFoundFromOwned, foundOnObtain: foundOnObtain, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: function (mlvl) { var c = riftGuarCfg(); return c.allUniques !== false && rewardCfg().enabled !== false ? riftAllRewardPool(mlvl) : riftGuaranteedPool(mlvl); }, classSuited: classSuited, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
     inRift: inRift, leanStrength: leanStrength, rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
 })(typeof window !== "undefined" ? window : globalThis);

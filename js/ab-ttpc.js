@@ -488,7 +488,24 @@
   function pityKey() { return pityCfg().saveKey || "classWeaponPity"; }
   function pityGet(p) { var k = pityKey(); return (p && p.progress && +p.progress[k]) || 0; }
   function pitySet(p, n) { if (!p) return; p.progress = p.progress || {}; p.progress[pityKey()] = Math.max(0, n | 0); }
-  function pityEligible(src, tier) { var c = pityCfg(); return c.enabled !== false && src === "riftBoss" && (tier || 0) >= (c.eligibleMinTier || 32); }
+  /* r468 (Scott Jan 1 t2596u): class weapons start at Rift rules.classWeapon.drop.riftMinTier (70). */
+  function cwRiftMinTier() { var d = cwRules().drop || {}; return d.riftMinTier > 0 ? +d.riftMinTier : 0; }
+  /* r468 high-Rift Ashen curve (rules.ashenDrop.riftHighCurve). */
+  function ashenHighCfg() { return (R().ashenDrop || {}).riftHighCurve || null; }
+  function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function ashenKeepRift(keep, src, tier) {
+    var c = ashenHighCfg();
+    if (!c || c.enabled === false || (src !== "riftBoss" && src !== "riftMob")) return keep;
+    var from = c.ashenFromTier == null ? 50 : +c.ashenFromTier, to = c.toTier == null ? 100 : +c.toTier, T = tier || 0;
+    if (T < from) return 0;
+    /* the old keep is a stepped table (T50 / T70 / T90 for guardians); start from its Rift-50 value so the climb has no steps */
+    var k0 = sourceValue(((R().ashenDrop || {}).sources), src, from, "keep");
+    keep = k0 == null ? (keep == null ? 1 : keep) : k0;
+    var mul = c.ashenMulAt100 == null ? 3 : +c.ashenMulAt100;
+    var f = to > from ? (T - from) / (to - from) : 1;
+    return Math.min(1, keep * (1 + (mul - 1) * smooth01(f)));
+  }
+  function pityEligible(src, tier) { var c = pityCfg(); return c.enabled !== false && src === "riftBoss" && (tier || 0) >= Math.max(c.eligibleMinTier || 32, cwRiftMinTier()); }
   /* chance for this eligible kill given the counter AFTER counting it */
   function pityChance(base, n) {
     var c = pityCfg(), s = c.rampStartKills || 1500, g = c.guaranteeKills || 3000;
@@ -511,7 +528,7 @@
     var a = R().ashenDrop || {};
     if (a.enabled === false || a.appendedThin === false) return list;
     var src = sourceOf(e, m), tier = tierOfKill(e, m);
-    var keep = sourceValue(a.sources, src, tier, "keep");
+    var keep = ashenKeepRift(sourceValue(a.sources, src, tier, "keep"), src, tier);
     for (var i = 0; i < list.length; i++) {
       var it = list[i];
       if (!it || thinSeen.has(it)) continue;
@@ -546,6 +563,7 @@
       }
     } else {
       var base = sourceValue((c.drop || {}).sources, src, tier, "chance") || 0;
+      if ((src === "riftBoss" || src === "riftMob") && cwRiftMinTier() && (tier || 0) < cwRiftMinTier()) base = 0; /* r468 */
       var elig = pityEligible(src, tier), p = e && e.player, n = pityGet(p), chance = base, pc = pityCfg();
       if (elig) { n += 1; chance = pityChance(base, n); }
       var forced = elig && n >= (pc.guaranteeKills || 3000);
@@ -569,7 +587,7 @@
     // Ashen thinning
     var a = R().ashenDrop || {};
     if (a.enabled !== false) {
-      var keep = sourceValue(a.sources, src, tier, "keep");
+      var keep = ashenKeepRift(sourceValue(a.sources, src, tier, "keep"), src, tier);
       if (keep != null && keep < 1) {
         for (i = 0; i < list.length; i++) {
           it = list[i];

@@ -439,6 +439,33 @@
     if (it && it.rarityTierV) applyDropFloors(it, true);
     return result;
   }
+  /* r468 high-Rift rarity climb (data/lootpick.json riftHighCurve). Only real drops (curveDrop), only in a Rift above fromTier. */
+  function riftHighLift(it, ctx) {
+    var c = ((root.ASHBOUND_DATA || {}).lootPick || {}).riftHighCurve;
+    if (!c || c.enabled === false || !it || it.charm || it.riftHighLift) return it;
+    if (!it.slot && !isUSItem(it)) return it;
+    if (it.classWeapon || it.ashen) return it;
+    ctx = ctx || (root.ASHBOUND && root.ASHBOUND.state) || null;
+    var w = ctx && ctx.world; if (!w || !(w.kind === "rift" || w.id === "rift" || w.riftRun)) return it;
+    var T = +w.riftTier || 0, from = c.fromTier == null ? 50 : +c.fromTier, to = c.toTier == null ? 100 : +c.toTier;
+    if (!(T > from)) return it;
+    var diff = (ctx.player && ctx.player.progress && ctx.player.progress.difficulty) || "normal";
+    if (diff !== "whiteash") return it;
+    var us = isUSItem(it), g = us ? (it.tier || "epic") : ((it.tier && CAPR.indexOf(it.tier) >= 0) ? it.tier : it.rarity);
+    var gi = CAPR.indexOf(g); if (gi < 0 || gi >= CAPR.indexOf("fabled")) return it;
+    it.riftHighLift = 1;
+    var t = Math.max(0, Math.min(1, (T - from) / Math.max(1, to - from))), sm = t * t * (3 - 2 * t);
+    var up = (c.upgradeAt100 == null ? 0.9 : +c.upgradeAt100) * sm;
+    if (!(Math.random() < up)) return it;
+    var myth = Math.random() < (c.mythShare == null ? 0.4 : +c.mythShare) && mythicalAllowed(ctx, { rift: true });
+    var to2 = myth ? "mythical" : "fabled";
+    try {
+      if (root.ABForge && ABForge.famApplyRank) ABForge.famApplyRank(it, to2, null, Math.random, { drop: true });
+      else if (us) it.tier = to2; else { it.rarity = to2; it.tier = to2; }
+      it.riftHighLift = 2;
+    } catch (e) {}
+    return it;
+  }
   function capDropItem0(it, mlvl, ctx, opts) {
     if (!it || typeof it !== "object" || it.charm) return it;
     if (!it.slot && !isUSItem(it)) return it;
@@ -490,6 +517,7 @@
         noteRarityDrop(it, ctx, co);
       }
     }
+    if (opts && opts.curveDrop) riftHighLift(it, ctx);
     normalReqClamp(it, ctx);
     return it;
   }

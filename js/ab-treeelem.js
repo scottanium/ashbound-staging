@@ -1361,7 +1361,8 @@
           if (el !== "phys" && give) {
             m._r442Stacks = m._r442Stacks || {};
             var list = m._r442Stacks[el] || (m._r442Stacks[el] = []);
-            for (var k = 0; k < give; k++) list.push({ t: src[k % src.length].t });
+            var g2 = Math.max(0, Math.min(give, src.length - list.length)); /* r467 N-PoisonPackStacking: bounded spread, never compounds */
+            for (var k = 0; k < g2; k++) list.push({ t: src[k % src.length].t });
             trim(list, ABPoison.capFor(e, el));
             mark(e, m, el, c.duration || 6);
           }

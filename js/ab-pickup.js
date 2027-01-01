@@ -123,6 +123,29 @@
   }
   function stopDist() { return on() ? (sub("tap").stopDist || 0.65) : 0.65; }
 
-  root.ABPickup = { cfg: cfg, on: on, persist: persist, beamBig: beamBig, near: near, labelKeep: labelKeep, frame: frame, icon: icon, label: label,
+  /* r468 (Scott Jan 1 t2599u): picking up one rune picks up every other rune on the ground in the visible screen area.
+     A rune counts as on screen when its drawn icon/name box (recorded last frame) overlaps the canvas; if nothing was drawn
+     yet, its ground position projected with screenOf is used. Hidden runes are skipped. Returns the other rune loots. */
+  function runeAllCfg() { var c = cfg(); return (c && c.runePickupAll) || {}; }
+  function screenRunes(loot, screenOf, view) {
+    var s = st(), rc = runeAllCfg();
+    if (!on() || rc.enabled === false || !s || !s.world || !loot || !loot.item || loot.item.rarity !== "rune") return [];
+    var W = view && view.w || 0, H = view && view.h || 0, out = [];
+    (s.world.loots || []).forEach(function (l) {
+      if (!l || l === loot || l.uid === loot.uid || !l.item || l.item.rarity !== "rune") return;
+      if (root.ABGround && ABGround.hidden && ABGround.hidden(l.item)) return;
+      var onScreen = false, e = cur[l.uid || (l.item && l.item.uid)];
+      if (e && e.r.length && W && H) {
+        onScreen = e.r.some(function (r) { return r.x + r.w >= 0 && r.x <= W && r.y + r.h >= 0 && r.y <= H; });
+      } else if (screenOf) {
+        var q = screenOf(l.x, l.y);
+        onScreen = !W || !H || (q && q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H);
+      }
+      if (onScreen) out.push(l);
+    });
+    return out;
+  }
+
+  root.ABPickup = { screenRunes: screenRunes, cfg: cfg, on: on, persist: persist, beamBig: beamBig, near: near, labelKeep: labelKeep, frame: frame, icon: icon, label: label,
     tap: tap, view: inView, reach: reach, lootFirst: lootFirst, nearLoot: nearLoot, guardDoor: guardDoor, nag: nag, filterBlocks: filterBlocks, stuck: stuck, stopDist: stopDist, rankIdx: rankIdx };
 })(typeof window !== "undefined" ? window : globalThis);
