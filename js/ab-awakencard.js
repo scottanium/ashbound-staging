@@ -174,7 +174,7 @@
   function refit(card) {
     /* always re-lay out: the fit pass shrinks text to fit, and once shrunk a shorter card no longer overflows,
        so the shrink would stick. A full layout clears the shrink and re-picks size from the new content. */
-    try { if (root.ABItemBox && ABItemBox.layout) ABItemBox.layout(); } catch (e) {}
+    try { if (root.ABItemBox && ABItemBox.refreshReadable && ABItemBox.refreshReadable()) return; if (root.ABItemBox && ABItemBox.layout) ABItemBox.layout(); } catch (e) {}
   }
   var preparing = false;
   function prepare() {
@@ -421,7 +421,7 @@
     if (bases.length) {
       var widths = bases.map(function (e) { set(e, 0, 2, ys[0], "max-content"); return e.getBoundingClientRect().width; });
       var total = widths.reduce(function (a, b) { return a + b; }, 0);
-      if (total + bases.length <= col) {
+      if (total + bases.length <= col && !card.hasAttribute("data-ib-readable")) {
         var x = 2 + (col - total) / 2, bh = 0;
         bases.forEach(function (e, i) {
           set(e, 0, x, ys[0], widths[i] + 1); x += widths[i];

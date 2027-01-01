@@ -187,6 +187,7 @@
   function heal(s, amt) {
     if (!(amt > 0)) return 0;
     if (root.ABSustain && ABSustain.applyLife) return ABSustain.applyLife(s, amt, { kind: "heal" });
+    amt = amt * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut fallback */
     var p = s.player, before = p.hp || 0; p.hp = Math.min(maxLife(s), before + amt); return p.hp - before;
   }
   function mana(s, amt) {
@@ -676,7 +677,7 @@
       red += n.pct || 0; bump(w.id + (w._isCap ? ":cap" : ":guard")); if (w._isCap) logCapFire(w, "cap");
     });
     red = Math.min(100, red);
-    if (red > 0) p.hp = Math.min(maxLife(s), (p.hp || 0) + amt * red / 100);
+    if (red > 0) p.hp = Math.min(maxLife(s), (p.hp || 0) + amt * red / 100 * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); /* r463 N-GlobalHealCut */
     if (root.ABRework && ABRework.onHurtReduce) ABRework.onHurtReduce(ev);
   }
 
@@ -1245,7 +1246,17 @@
   }
 
   /* ---------- card text ---------- */
+  /* r463 N-GlobalHealCut: card text shows the multiplied heal (combat applies the same multiplier in ABSustain.applyLife). */
+  function healShown(n) {
+    var m = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1);
+    if (!n || m === 1) return n;
+    var o = Object.assign({}, n), r2 = function (v) { return Math.round(v * m * 100) / 100; };
+    ["healPct", "fixedHealPct", "heal", "leechPct", "healCapPct"].forEach(function (k) { if (typeof o[k] === "number") o[k] = r2(o[k]); });
+    if (o.mech === "leech" && o.to !== "mana" && typeof o.pct === "number") o.pct = r2(o.pct);
+    return o;
+  }
   function fillText(text, n, s, item) {
+    n = healShown(n);
     var o = Object.assign({}, n), T = root.ABTree;
     var ref = T && T.procRefHit && s && s.player ? T.procRefHit(s) : null;
     var refAvg = ref && ref.avg > 0 ? ref.avg : weaponHit(s) * (T && T.basicHitMul && s && s.player ? T.basicHitMul(s) : 1);

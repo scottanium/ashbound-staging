@@ -75,6 +75,13 @@
     return String(u.panel || "") + "|" + (u.panel === "gear" || u.panel === "journal" || u.panel === "vendor" || !u.panel ? tb : "") + "|" + (u.leFilter ? "lf" : "");
   }
   function selUid() { var A = root.ASHBOUND, u = A && A.state && A.state.ui; return (u && u.selected && u.selected.uid) || ""; }
+  /* r462: selection changes before the panel redraws. The existing DOM still belongs to the item last restored.
+     Record the item when each new render is restored, and use that owner for the next capture. */
+  var rendered = typeof WeakMap === "function" ? new WeakMap() : null;
+  function renderedSel(panel) {
+    if (rendered && panel && rendered.has(panel)) return rendered.get(panel);
+    return selUid();
+  }
   function owns(k, m) { return k.indexOf("detail-scroll") < 0 || (m.sel || "") === selUid(); }
   function panelEl() { return root.document && root.document.getElementById("panel"); }
 
@@ -263,7 +270,9 @@
     for (var j = 0; j < nodes.length; j++) {
       var el = nodes[j];
       if (!isScrollable(el)) continue;
-      snaps.push({ key: keyFor(el, panel), top: el.scrollTop || 0, left: el.scrollLeft || 0 });
+      var snap = { key: keyFor(el, panel), top: el.scrollTop || 0, left: el.scrollLeft || 0 };
+      if (snap.key.indexOf("detail-scroll") >= 0) snap.sel = renderedSel(panel);
+      snaps.push(snap);
     }
     return { page: page, snaps: snaps };
   }
@@ -297,6 +306,8 @@
     if (!panel || !shot.snaps) return;
     for (var i = 0; i < shot.snaps.length; i++) {
       var s = shot.snaps[i];
+      /* r462: a delayed restore belongs only to the item that was open when it was captured. */
+      if (s.sel !== undefined && s.sel !== selUid()) continue;
       var el = find(panel, s.key);
       if (!el) continue;
       if (el.classList && el.classList.contains("rift-scroll") && root.ABRiftPick && ABRiftPick.restoreScroll) { ABRiftPick.restoreScroll(el); continue; }
@@ -354,6 +365,7 @@
     bind();
     if (!shot) return;
     observe(panel);
+    if (rendered && panel && panel.id === "panel") rendered.set(panel, selUid());
     var st = store(rootId(panel));
     var rp = panel && panel.querySelector && panel.querySelector(".rift-scroll");
     if (rp && root.ABRiftPick && ABRiftPick.restoreScroll) {
@@ -371,12 +383,21 @@
       var hit = false;
       for (var q = 0; q < shot.snaps.length; q++) {
         if (shot.snaps[q].key === k) {
+          if (k.indexOf("detail-scroll") >= 0 && shot.snaps[q].sel !== undefined && shot.snaps[q].sel !== selUid()) {
+            shot.snaps[q].sel = st.map[k].sel || "";
+            shot.snaps[q].top = st.map[k].top;
+            shot.snaps[q].left = st.map[k].left;
+          }
           hit = true;
           if (!shot.snaps[q].top && st.map[k].top) shot.snaps[q].top = st.map[k].top;
           if (!shot.snaps[q].left && st.map[k].left) shot.snaps[q].left = st.map[k].left;
         }
       }
-      if (!hit) shot.snaps.push({ key: k, top: st.map[k].top, left: st.map[k].left });
+      if (!hit) {
+        var added = { key: k, top: st.map[k].top, left: st.map[k].left };
+        if (k.indexOf("detail-scroll") >= 0) added.sel = st.map[k].sel || "";
+        shot.snaps.push(added);
+      }
     }
     applying++;
     apply(panel, shot);

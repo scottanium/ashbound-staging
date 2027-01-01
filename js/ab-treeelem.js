@@ -1246,7 +1246,7 @@
     var p = e.player; if (!p) return;
     if (t._r442Bleed && t._r442Bleed.t > 0 && a.kind !== "dot") {
       var bg = bleedDef(), heal = ((vals.phys || 0) + (vals.fire || 0) + (vals.cold || 0) + (vals.light || 0)) * (bg.leech || 0) / 100 * t._r442Bleed.n;
-      if (heal > 0 && e.sheet) p.hp = Math.min(e.sheet.life, (p.hp || 0) + heal);
+      if (heal > 0 && e.sheet) p.hp = Math.min(e.sheet.life, (p.hp || 0) + heal * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1));
     }
     var sw = elemMap(p) ? packetSwap(e, a) : null;
     if (!elemMap(p)) return;

@@ -31,6 +31,7 @@
   }
   function heal(s, amt) {
     if (!live(s) || !(amt > 0)) return 0;
+    amt = amt * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */
     var p = s.player, before = p.hp;
     p.hp = Math.max(before, Math.min(s.sheet.life || before, before + amt));
     return p.hp - before;

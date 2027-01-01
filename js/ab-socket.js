@@ -406,6 +406,7 @@
   function refit(card) {
     if (GT().refit === false || !card || !root.ABItemBox || !ABItemBox.layout) return;
     var sc = card.querySelector(".detail-scroll") || card;
+    if (ABItemBox.refreshReadable && ABItemBox.refreshReadable()) return;
     if (sc.scrollHeight > sc.clientHeight) { try { if (ABItemBox.fitActive) ABItemBox.fitActive(); ABItemBox.layout(); } catch (e) {} }
   }
   function schedule() { if (pend) return; pend = requestAnimationFrame(function () { pend = 0; try { decorate(); cubeDecorate(); } catch (e) { if (root.console) console.warn("ab-socket", e); } }); }

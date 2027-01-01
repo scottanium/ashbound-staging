@@ -1,7 +1,7 @@
 /* v84q Awaken / Suppress / Hunger (power-notes/DESIGN.md 2b). Numbers: data/power.json "awaken"; art: data/awaken-art.json.
    item.awaken = {stage, active (null = follows stage; lower = Suppressed), ichor, hunger, starved, asleep}
    - Main slots only (weapon, armor, helm, offhand). Max stage by rarity (Elite/Epic 1, Legendary 2, Fabled 3, Mythical 5);
-     runeword items cap at runewordMaxStage (3). Item Power reads the active stage (js/ab-power.js).
+     runeword items use max(rarity stages, runewordMaxStage (3)). Item Power reads the active stage (js/ab-power.js).
    - Ichor: worn items earn it from kills; reaching the next threshold awakens the item automatically, with no material, gold or
      crafting-level cost. Crafting materials sit in player.craftMats (no bag space).
    - Hunger from stage 3: drains in combat, fills on kills; at 0 the item is Starved (bites 1% max life/s, never lethal,
@@ -72,7 +72,8 @@
     if (!on() || !mainSlot(item)) return 0;
     if (item.awaken && item.awaken.asleep) return 0;
     var m = (C().maxStageByRarity || {})[tierOf(item)] || 0;
-    if (item.runeword && !item.twinRuneword && item.uniqueId !== "ashen_twinrune_crown" && !(item.elderWord || (root.ABRunes && ABRunes.isElder(item.runeword)))) m = Math.min(m, C().runewordMaxStage != null ? C().runewordMaxStage : 3);
+    /* r462: a runeword never lowers the base rarity stages. Lower ranks, including normal bases, get the runeword cap. */
+    if (item.runeword) m = Math.max(m, C().runewordMaxStage != null ? C().runewordMaxStage : 3);
     return m;
   }
   function eligible(item) { return rarityMax(item) > 0; }

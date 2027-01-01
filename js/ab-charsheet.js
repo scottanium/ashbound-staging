@@ -230,11 +230,15 @@
   function derivedLine(r, t, t2, T) {
     var f = api.met && api.met[r.metric];
     if (!f) return "";
-    var v = f(t), now = fmtVal(r, v, t);
+    var v = f(t);
+    /* r463 N-GlobalHealCut: show the real (multiplied) life steal / regen / life per kill. */
+    var hm463 = (r.metric === "leech" || r.metric === "lifeRegen" || r.metric === "lifeOnKill") && root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1;
+    if (hm463 !== 1 && typeof v === "number") v = v * hm463;
+    var now = fmtVal(r, v, t);
     if (now == null) return "";
     var cls = "stat-line small", body = "<span>" + esc(r.label) + "</span><strong>" + now + "</strong>";
     if (t2) {
-      var v2 = f(t2), next = fmtVal(r, v2, t2);
+      var v2 = f(t2); if (hm463 !== 1 && typeof v2 === "number") v2 = v2 * hm463; var next = fmtVal(r, v2, t2);
       if (next != null && next !== now) {
         cls += " cs-preview";
         body = "<span>" + esc(r.label) + "</span><strong>" + now + " " + esc((T.previewArrow || "\u2192")) + " " + next + "</strong>";

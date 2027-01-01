@@ -81,7 +81,8 @@
     var s = A.stage(it) || 0;
     var aw = (D().power || {}).awaken || {}, tier = root.ABPower ? ABPower.tierOf(it) : (it.tier || it.rarity);
     var rm = (aw.maxStageByRarity || {})[tier] || 0;
-    if (it.runeword && !(it.elderWord || (root.ABRunes && ABRunes.isElder(it.runeword)))) rm = Math.min(rm, aw.runewordMaxStage != null ? aw.runewordMaxStage : 3);
+    if (A.rarityMax) rm = A.rarityMax(it);
+    else if (it.runeword) rm = Math.max(rm, aw.runewordMaxStage != null ? aw.runewordMaxStage : 3);
     if (s >= rm) return null;
     var nx = s + 1, ilvl = 0;
     if (root.ABBudget && nx > ABBudget.levelStage(it) && ABBudget.ilvlForStage) ilvl = ABBudget.ilvlForStage(nx);
@@ -197,6 +198,7 @@
   }
   function refit(card) {
     if (!card || !root.ABItemBox || !ABItemBox.layout) return;
+    if (ABItemBox.refreshReadable && ABItemBox.refreshReadable()) return;
     var sc = card.querySelector(".detail-scroll") || card;
     if (sc.scrollHeight > sc.clientHeight + 1) { try { ABItemBox.layout(); } catch (e) {} }
   }

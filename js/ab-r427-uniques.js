@@ -263,7 +263,7 @@
     if (ev.amount < ml * (w.n.thresholdPct || 10) / 100) return;
     var prevent = Math.min(ev.amount, ml * (w.n.absorbPct || 15) / 100);
     x.coals--;
-    p.hp = Math.min(ml, (p.hp || 0) + prevent);
+    p.hp = Math.min(ml, (p.hp || 0) + prevent * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); /* r463 N-GlobalHealCut */
     bump("coal:spend");
     var att = ev.sourceRef || (src && typeof src === "object" ? src : null);
     var dmg = recent(s, { t: t }) * (w.n.retalPct || 80) / 100;

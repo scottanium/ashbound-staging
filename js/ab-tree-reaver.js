@@ -165,7 +165,7 @@
     n = Math.min(n, pr.maxHeals || 5);
     if (n > 0 && e.sheet) {
       const amt = e.sheet.life * (pr.healPctPerHit || 3) / 100 * n;
-      if (root.ABSustain && root.ABSustain.applyLife) root.ABSustain.applyLife(e, amt, { kind: "heal" }); else p.hp = Math.min(e.sheet.life, p.hp + amt);
+      if (root.ABSustain && root.ABSustain.applyLife) root.ABSustain.applyLife(e, amt, { kind: "heal" }); else p.hp = Math.min(e.sheet.life, p.hp + amt * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1));
     }
     T.bloodHeals = (T.bloodHeals || 0) + n;
   }

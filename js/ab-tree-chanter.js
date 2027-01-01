@@ -529,14 +529,14 @@
       if (hb && hb.holdPct > 0) {
         const slowed = !!(src && src !== p && !src.friendly && ((src.slowT || 0) > 0 || X.isStill(src)));
         const back = left * Math.min(90, slowed ? hb.holdSlowPct : hb.holdPct) / 100;
-        p.hp += back; left -= back; T.ironHeld = (T.ironHeld || 0) + back;
+        back = back * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */ p.hp += back; left -= back; T.ironHeld = (T.ironHeld || 0) + back;
         const k = !src ? "hurtNoSrc" : slowed ? "hurtSlowed" : "hurtNotSlowed"; T[k] = (T[k] || 0) + ev.amount;
       } else T.hurtNoHold = (T.hurtNoHold || 0) + ev.amount;
       const r = X.rankOf(e, "mana_skin"); if (r <= 0 || !(left > 0)) return;
       const pct = X.rankOf(e, "bell_that_holds") > 0 ? (window.ABUltToggle ? ABUltToggle.val("bell_that_holds", "skinPct", P("bell_that_holds").skinPct || 50) : (P("bell_that_holds").skinPct || 50)) : (P("mana_skin").pct || 25);
       const per = P("mana_skin").manaPerLife || 1, want = left * pct / 100, take = Math.min(want, p.mana / per);
       if (take <= 0) return;
-      p.mana -= take * per; p.hp += take; T.skinPaid = (T.skinPaid || 0) + take;
+      p.mana -= take * per; p.hp += take * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */ T.skinPaid = (T.skinPaid || 0) + take;
     },
     tick(e, dt, freeze) {
       const p = e.player;

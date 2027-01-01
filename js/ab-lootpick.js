@@ -17,7 +17,7 @@
      Only WHICH item is picked changes; how many items drop is decided elsewhere and is untouched. */
   function inRift() {
     var st = root.ASHBOUND && root.ASHBOUND.state, w = st && st.world;
-    if (w && (w.kind === "rift" || w.id === "rift")) return true;
+    if (w && (w.kind === "rift" || w.id === "rift" || w.riftRun)) return true;
     if (st && st.mode === "dead" && st.ui && st.ui.deathRift) return true;
     return false;
   }
@@ -268,8 +268,15 @@
      non-Ashen def whose rewardClasses names the class (dedicated uniques from r389). Never an Ashen or a class weapon. */
   function rewardCfg() { return cfg().mythicalReward || {}; }
   function defById(id) { var U = D().uniques || []; for (var i = 0; i < U.length; i++) if (U[i] && U[i].id === id) return U[i]; return null; }
+  /* r464 N-UniqueRepeats: shared duplicate weights (data/lootpick.json unique). Unfound = 1. */
+  function rewardDupeW(u, found) {
+    var uc = cfg().unique || {}, n = found[u.id] || 0;
+    var dw = uc.dupeWeight != null ? +uc.dupeWeight : 0.15, dx = uc.dupeWeightPerExtra != null ? +uc.dupeWeightPerExtra : 0.5;
+    return n > 0 ? Math.max(Number.MIN_VALUE, dw * Math.pow(dx, n - 1)) : 1;
+  }
+  function isAshenDef(u) { return !!(u && (u.ashen || u.ashenOnly || u.ashenOf)); }
   function rewardOk(u) {
-    if (!u || u.ashen || u.classWeapon || u.disabled || u.noDrop || gearDisabled(u)) return false;
+    if (!u || isAshenDef(u) || u.classWeapon || u.disabled || u.noDrop || u.retired || gearDisabled(u)) return false;
     if (root.ABTtpc && root.ABTtpc.poolBlock && root.ABTtpc.poolBlock(u)) return false;
     return true;
   }
@@ -284,7 +291,40 @@
       if (!u || u.ashen || !Array.isArray(u.rewardClasses)) return;
       if (!cls || u.rewardClasses.indexOf(cls) >= 0) add(u);
     });
+    /* r464: White Ash Mael, every Mythical-capable unique this class can use well. Any regular unique is raised to Mythical as a reward. */
+    if (cls && c.suited && c.suited.enabled !== false && c.suited.byClass && c.suited.byClass[cls]) {
+      (D().uniques || []).forEach(function (u) { if (u && !u.legacy && classSuited(u, cls)) add(u); });
+    }
     return out;
+  }
+  function classSuited(u, cls) {
+    if (!rewardOk(u)) return false;
+    var sc = rewardCfg().suited || {}, kinds = (sc.byClass || {})[cls];
+    if (!kinds) return false;
+    var b = baseOf(u.baseId); if (!b) return false;
+    var kind = b.kind;
+    if ((sc.sharedKinds || []).indexOf(kind) < 0 && kinds.indexOf(kind) < 0) return false;
+    var defs = [u, b];
+    for (var i = 0; i < defs.length; i++) {
+      var x = defs[i];
+      if (x.classId && x.classId !== cls) return false;
+      if (Array.isArray(x.classes) && x.classes.length && x.classes.indexOf(cls) < 0) return false;
+    }
+    if (Array.isArray(u.rewardClasses) && u.rewardClasses.length) return u.rewardClasses.indexOf(cls) >= 0;
+    var mods = u.mods || {}, sk = mods.skills, owned = false, known = false;
+    if (sk && typeof sk === "object") Object.keys(sk).forEach(function (sid) {
+      var oc = skillOwner(sid); if (!oc) return;
+      known = true; if (oc === cls) owned = true;
+    });
+    if (known) return owned;
+    var stats = (((cfg().classLean || {}).uniqueClass || {}).statClass) || {};
+    var hasStat = false;
+    for (var st in stats) {
+      if (mods[st] == null) continue;
+      hasStat = true;
+      if ((stats[st] || []).indexOf(cls) >= 0) return true;
+    }
+    return !hasStat;
   }
   /* strong duplicate protection: while the class still has reward uniques this hero has never found, pick only among those. */
   function pickMythicalReward(cls, allowRiftOnly, rng, who) {
@@ -300,15 +340,37 @@
     return weighted(rng, list, function (u) {
       var w = Array.isArray(u.rewardClasses) ? ded : 1;
       var n = found[u.id] || 0;
-      if (!fresh.length && n > 1) w *= Math.pow(0.5, n - 1);
+      if (!fresh.length && n > 0) {
+        if (c.suited && c.suited.enabled !== false) w *= rewardDupeW(u, found);
+        else if (n > 1) w *= Math.pow(0.5, n - 1);
+      }
       return w;
     });
+  }
+  /* r464 N-UniqueRepeats (Scott Jan 1): Rift guardian guaranteed unique comes from every droppable regular unique,
+     regardless of the hero's class. The earned rarity is applied afterwards by the existing drop / mark path. Never Ashen.
+     Class weapons keep their own rare drop rolls. */
+  function riftAllRewardPool(mlvl) {
+    var lvl = Math.max(1, mlvl | 0), out = [], seen = {}, ids = riftGuarCfg().riftOnlyIds || [];
+    (D().uniques || []).forEach(function (u) {
+      if (!rewardOk(u) || u.legacy || seen[u.id] || !baseOf(u.baseId)) return;
+      /* Rift-only uniques were always included in the guardian pool; keep that exception. */
+      if ((u.qlvl || 0) > lvl && ids.indexOf(u.id) < 0) return;
+      seen[u.id] = true; out.push(u);
+    });
+    return available(out);
   }
   function pickRiftGuaranteed(mlvl, rng, who) {
     var c = riftGuarCfg();
     if (c.enabled === false || !on()) return null;
     rng = rng || Math.random;
     var lvl = Math.max(1, mlvl | 0);
+    if (c.allUniques !== false && rewardCfg().enabled !== false) {
+      var everyone = riftAllRewardPool(lvl), who2 = who || player(), bag = (who2 && who2.uniquesFound) || {};
+      if (!everyone.length) everyone = available((D().uniques || []).filter(function (u) { return rewardOk(u) && !u.legacy && baseOf(u.baseId); }));
+      if (!everyone.length) return null;
+      return weighted(rng, everyone, function (u) { return rewardDupeW(u, bag); });
+    }
     if (ceilingMythical() && rewardCfg().enabled !== false) {
       return pickMythicalReward(classOf(who), true, rng, who);
     }
@@ -331,7 +393,8 @@
     it.riftGuaranteed = true;
     promoteRewardMythical(it); /* r391 */
     if (ceilingMythical() && rewardCfg().enabled !== false && root.ABElemConv && ABElemConv.rollReward) {
-      ABElemConv.rollReward(it, classOf(), Math.random);
+      if (riftGuarCfg().allUniques !== false && ABElemConv.rollOn) ABElemConv.rollOn(it, defById(it.uniqueId));
+      else ABElemConv.rollReward(it, classOf(), Math.random);
     }
     if (ceilingMythical() && it.uniqueId && it.tier === "mythical") it.riftGuaranteedMythical = true;
     return it;
@@ -534,6 +597,6 @@
     if (Array.isArray(s.tabs)) s.tabs.forEach(function (t) { (t && t.items || []).forEach(function (it) { fixItem(it, null); }); });
     return s;
   }
-  root.ABLootPick = { cfg: cfg, disabledKinds: disabledKinds, kindDisabled: kindDisabled, gearDisabled: gearDisabled, available: available, rewardUniqueId: rewardUniqueId, startingBase: startingBase, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: riftGuaranteedPool, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
+  root.ABLootPick = { cfg: cfg, disabledKinds: disabledKinds, kindDisabled: kindDisabled, gearDisabled: gearDisabled, available: available, rewardUniqueId: rewardUniqueId, startingBase: startingBase, on: on, pickBase: pickBase, pickUnique: pickUnique, noteFound: noteFound, pickRiftGuaranteed: pickRiftGuaranteed, riftGuaranteedPool: function (mlvl) { var c = riftGuarCfg(); return c.allUniques !== false && rewardCfg().enabled !== false ? riftAllRewardPool(mlvl) : riftGuaranteedPool(mlvl); }, classSuited: classSuited, riftMythicalPool: riftMythicalPool, uniqueClassW: uniqueClassW, markRiftGuaranteed: markRiftGuaranteed, noteRiftGuaranteed: noteRiftGuaranteed, mythicalRewardPool: mythicalRewardPool, pickMythicalReward: pickMythicalReward, promoteRewardMythical: promoteRewardMythical, skillOwner: skillOwner, pickSet: pickSet,
     inRift: inRift, leanStrength: leanStrength, rollSetAffixes: rollSetAffixes, rollSetTier: rollSetTier, topGradeOdds: topGradeOdds, migrateSave: migrateSave, migrateShared: migrateShared };
 })(typeof window !== "undefined" ? window : globalThis);

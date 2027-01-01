@@ -210,7 +210,12 @@
         var sc0 = box.querySelector(".detail-scroll");
         if (sc0 && sc0.scrollHeight > sc0.clientHeight) {
           var sig = gemFitSig(box, sc0);
-          if (gemFitTried.get(box) !== sig) { gemFitTried.set(box, sig); refit(box); }
+          if (gemFitTried.get(box) !== sig) {
+            gemFitTried.set(box, sig);
+            /* r462: overflow is expected on readable cards. Update their content without another full fit. */
+            if (box.hasAttribute("data-ib-readable") && root.ABItemBox && ABItemBox.refreshReadable && ABItemBox.refreshReadable()) return;
+            refit(box);
+          }
         }
       } catch (e) { if (root.console) console.warn("gemcard", e); }
     });

@@ -194,7 +194,7 @@
     if (!(pct > 0)) return 0;
     var p = e && e.player, life = (e && e.sheet && e.sheet.life) || 0;
     if (!p || p.dead || !(p.hp > 0) || !(life > 0)) return 0;
-    var raw = life * (pct / 100) * n;
+    var raw = life * (pct / 100) * n * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */
     var before = p.hp;
     p.hp = Math.min(life, before + raw);
     var got = Math.max(0, p.hp - before);
@@ -498,6 +498,7 @@
 
   // ---- tooltip lines (real numbers from the same functions the combat uses) ----
   function fmt(v) { return v >= 100 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toString(); }
+  function fmtH(v) { var t = fmt(v); if (v > 0 && Number(t) === 0) t = (Math.round(v * 10000) / 10000).toString(); return t; } /* r463: a cut heal must never display as 0 */
   function tipLines(e, d, rank) {
     if (!e || !d || !on(e)) return [];
     var out = [], id = d.id, pr = d.params || {}, r = Math.max(1, rank || 1), venomSkill = d.branch === "venom" || d.branch === "snare";
@@ -536,12 +537,14 @@
     if (id === "long_bite") out.push("Poison lasts " + fmt(durationFor(e, null, ve)) + "s.");
     if (id === "deep_rot") {
       out.push("+" + fmt(treeRank(e, "deep_rot") * num(C().deepRotExtraStackChancePerRank, 2)) + "% chance for an extra poison stack per application.");
+      var hmS = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */
       var spPct = num((C().stalkerSustain || {}).pctPerStack, 0.05), sLife = (e.sheet && e.sheet.life) || 0;
-      if (spPct > 0 && !(htRank(e, "soft_step") > 0)) out.push("Heals " + fmt(sLife * spPct / 100) + " life (" + spPct + "% of max life) per poison stack you apply.");
+      if (spPct > 0 && !(htRank(e, "soft_step") > 0)) out.push("Heals " + fmtH(sLife * spPct * hmS / 100) + " life (" + fmtH(spPct * hmS) + "% of max life) per poison stack you apply.");
     }
     if (id === "wider_net") {
+      var hmS = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */
       var wnPct = num((C().stalkerSustain || {}).pctPerStack, 0.05), wLife = (e.sheet && e.sheet.life) || 0;
-      if (wnPct > 0 && !(htRank(e, "soft_step") > 0)) out.push("Heals " + fmt(wLife * wnPct / 100) + " life (" + wnPct + "% of max life) per poison stack you apply.");
+      if (wnPct > 0 && !(htRank(e, "soft_step") > 0)) out.push("Heals " + fmtH(wLife * wnPct * hmS / 100) + " life (" + fmtH(wnPct * hmS) + "% of max life) per poison stack you apply.");
     }
     if (id === "barbs") out.push("+" + fmt(treeRank(e, "barbs") * num(C().barbsExtraStackChancePerRank, 3)) + "% chance for an extra poison stack per application.");
     return out;
@@ -616,18 +619,24 @@
     var sp = e && e.player && e.player._htSelfPoison;
     return (sp && sp.t > 0 && sp.stacks > 0) ? sp.stacks : 0;
   }
-  function htSelfPoisonBonus(e) {
+  /* r463 (Scott t2589u): no stack cap, but buffs count at most bonusStackCap stacks so unlimited stacks cannot snowball. */
+  function htSelfBonusStacks(e) {
     var n = htSelfStacks(e); if (!(n > 0)) return 0;
+    var cap = num(htP("from_the_dark").bonusStackCap, 10);
+    return cap > 0 ? Math.min(n, cap) : n;
+  }
+  function htSelfPoisonBonus(e) {
+    var n = htSelfBonusStacks(e); if (!(n > 0)) return 0;
     var r = htRank(e, "from_the_dark"); if (!(r > 0)) return 0;
     return n * htV(htP("from_the_dark").poisonPctPerStack, r) / 100;
   }
   function htSelfThornsMul(e) {
-    var n = htSelfStacks(e); if (!(n > 0)) return 1;
+    var n = htSelfBonusStacks(e); if (!(n > 0)) return 1;
     var r = htRank(e, "from_the_dark"); if (!(r > 0)) return 1;
     return 1 + n * htV(htP("from_the_dark").thornsPctPerStack, r) / 100;
   }
   function htSelfReduce(e) {
-    var n = htSelfStacks(e); if (!(n > 0)) return 0;
+    var n = htSelfBonusStacks(e); if (!(n > 0)) return 0;
     var r = htRank(e, "from_the_dark"); if (!(r > 0)) return 0;
     return n * htV(htP("from_the_dark").reducePctPerStack, r);
   }
@@ -642,10 +651,21 @@
   function htQuaffBrew(e, rank) {
     if (!htOn(e)) return 0;
     var p = e.player, pr = htP("from_the_dark");
-    var addN = num(pr.addStacks, 3), maxN = num(pr.maxStacks, 10), dur = num(pr.duration, 8);
-    var cur = htSelfStacks(e);
-    var next = Math.min(maxN, cur + addN);
-    p._htSelfPoison = { stacks: next, t: dur, max: maxN };
+    var addN = num(pr.addStacks, 3), dur = num(pr.duration, 8);
+    var gate = num(pr.gainGateSec, 0.5), perWin = num(pr.maxGainPerSec, 2), win = num(pr.gainWindowSec, 1);
+    var now = htNow(e), cur = htSelfStacks(e);
+    var sp0 = p._htSelfPoison || {};
+    /* r463 (Scott t2589u): no stack cap. Stack gain has a gate (gainGateSec) and a rate limit (maxGainPerSec per gainWindowSec).
+       A quaff blocked by the gate or the rate adds no stacks but still refreshes the duration. */
+    var log = (sp0.gains || []).filter(function (g) { return now - g.t < win - 1e-9; });
+    var gained = log.reduce(function (a, g) { return a + g.n; }, 0);
+    var add = addN;
+    if (sp0.lastGain != null && now - sp0.lastGain < gate - 1e-9) add = 0;
+    if (perWin > 0) add = Math.min(add, Math.max(0, perWin - gained));
+    add = Math.max(0, Math.floor(add));
+    var next = cur + add;
+    if (add > 0) { log.push({ t: now, n: add }); }
+    p._htSelfPoison = { stacks: next, t: dur, gains: log, lastGain: add > 0 ? now : sp0.lastGain };
     htSyncSelfBuff(e);
     htStats.brewCasts++;
     htRing(e, 1.6);
@@ -704,6 +724,7 @@
   function htHeal(e, amount) {
     var p = e && e.player;
     if (!p || p.dead || !(p.hp > 0) || !(amount > 0)) return 0;
+    amount = amount * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut: every Hide heal passes here */
     var before = p.hp;
     p.hp = Math.max(before, Math.min((e.sheet && e.sheet.life) || before, before + amount));
     htStats.healed += p.hp - before;
@@ -873,15 +894,21 @@
     var sp = p._htSelfPoison;
     if (sp && sp.t > 0 && sp.stacks > 0) {
       var step = Math.min(dt, sp.t);
-      var drainPct = num(htP("from_the_dark").drainPctPerStack, 0.75);
+      var brewP = htP("from_the_dark");
+      var drainPct = num(brewP.drainPctPerStack, 0.75);
+      var floor = (e.sheet.life || 0) * num(brewP.drainFloorPct, 5) / 100; /* r463 (Scott t2588u): self-drain stops at 5% of max life */
       var drain = (e.sheet.life || 0) * drainPct / 100 * sp.stacks * step;
-      if (drain > 0 && p.hp > 1) {
+      if (drain > 0 && p.hp > floor) {
         var before = p.hp;
-        p.hp = Math.max(1, p.hp - drain);
+        p.hp = Math.max(floor, p.hp - drain);
         htStats.selfDrain += before - p.hp;
       }
-      sp.t -= step;
-      if (sp.t <= 1e-9) p._htSelfPoison = null;
+      /* r463 (Scott t2589u): at the floor, clear all stacks and every Bitter Brew bonus. */
+      if (p.hp <= floor + 1e-6) { p._htSelfPoison = null; htStats.brewFloorClears = (htStats.brewFloorClears || 0) + 1; sp = null; }
+      if (sp) {
+        sp.t -= step;
+        if (sp.t <= 1e-9) p._htSelfPoison = null;
+      }
       htSyncSelfBuff(e);
     }
     /* r451 (Scott t2524u): Toxic Aura on Numbing Vapors (ambusher). */
@@ -959,6 +986,7 @@
     var N = { poison: ["poison", "poisoned", "poison"], fire: ["fire", "burning", "burn"], cold: ["cold", "chilled", "chill"],
       light: ["lightning", "shocked", "shock"], phys: ["physical", "Bleeding", "Bleed"] }[el];
     var f = function (v) { return String(Math.round((+v || 0) * 100) / 100); };
+    var hm = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut: show real heal numbers */
     var life = sh.life || 0, cur = htRank(e, id), out = [];
     if (id === "soft_step") {
       var perPct = num(pr.convertLifePerPct, 2), basePer = num(pr.baseLifePerRank, 2);
@@ -971,16 +999,16 @@
       out.push("You can never block or dodge. Every 1% Block and Dodge grants +" + f(perPct) + "% max life (Block " + f(cv.blockPct) + "% and Dodge " + f(cv.dodgePct) + "% → +" + f(convPct) + "% max life).");
       out.push("Rank " + r + ": +" + f(basePct) + "% base max life (total +" + f(totPct) + "% max life, +" + f(Math.round(baseLife * totPct / 100)) + ").");
       if (vp > 0) out.push("Vitality empowers your " + N[0] + ": +" + f(vp) + "% " + N[0] + " tick damage per Vitality (+" + f(vitNow * vp) + "% now).");
-      out.push("Feed on your own brew: your " + N[0] + " damage over time heals you for " + f(htV(pr.poisonHeal, r)) + "% of the damage dealt.");
-      if (num(pr.healExcessPct, 0) > 0) out.push("Healing from this and Ironbark Tincture above " + f(pr.healSoftCapPct) + "% of max life (" + f(Math.round(life * pr.healSoftCapPct / 100)) + ") per second is reduced to " + f(pr.healExcessPct) + "%.");
-      else out.push("Healing from Elixir of Vitality, Ironbark Tincture, Numbing Vapors and Plague Cauldron together cannot exceed " + f(pr.healSoftCapPct) + "% of max life (" + f(Math.round(life * pr.healSoftCapPct / 100)) + ") per second."); /* r453: plain wording; excess is discarded (r451) */
+      out.push("Feed on your own brew: your " + N[0] + " damage over time heals you for " + f(htV(pr.poisonHeal, r) * hm) + "% of the damage dealt.");
+      if (num(pr.healExcessPct, 0) > 0) out.push("Healing from this and Ironbark Tincture above " + f(pr.healSoftCapPct * hm) + "% of max life (" + f(Math.round(life * pr.healSoftCapPct * hm / 100)) + ") per second is reduced to " + f(pr.healExcessPct) + "%.");
+      else out.push("Healing from Elixir of Vitality, Ironbark Tincture, Numbing Vapors and Plague Cauldron together cannot exceed " + f(pr.healSoftCapPct * hm) + "% of max life (" + f(Math.round(life * pr.healSoftCapPct * hm / 100)) + ") per second."); /* r453: plain wording; excess is discarded (r451) */
       return out;
     }
     if (id === "mark_quarry") {
       var pm = htV(pr.physMult, r) * 100, stN = Math.max(1, Math.floor(htV(pr.poisonStacks, r)));
       var hh = htV(pr.hitHealPct, r), shP = htV(pr.stackHealPct, r);
       out.push("Frontal melee cleave (" + f(pr.range) + " tiles): deals " + f(pm) + "% weapon damage, marks Quarry, and applies " + stN + " " + N[2] + " stacks.");
-      out.push("Heals " + f(hh) + "% of max life (" + f(Math.round(life * hh / 100)) + ") per enemy hit (up to " + f(pr.hitHealMaxFoes) + "), plus " + f(shP) + "% (" + f(Math.round(life * shP / 100)) + ") per " + N[2] + " stack within " + f(pr.stackHealRadius) + " tiles (up to " + f(pr.stackHealCapPct) + "%).");
+      out.push("Heals " + f(hh * hm) + "% of max life (" + f(Math.round(life * hh * hm / 100)) + ") per enemy hit (up to " + f(pr.hitHealMaxFoes) + "), plus " + f(shP * hm) + "% (" + f(Math.round(life * shP * hm / 100)) + ") per " + N[2] + " stack within " + f(pr.stackHealRadius) + " tiles (up to " + f(pr.stackHealCapPct * hm) + "%).");
       out.push("Stack heal is " + f(pr.stackHealSingleMul) + "x stronger when only 1 enemy is nearby.");
       return out;
     }
@@ -993,8 +1021,8 @@
     }
     if (id === "vanish") {
       var hp2 = htV(pr.healPct, r), shP2 = htV(pr.stackHealPct, r), red = htV(pr.reducePct, r);
-      out.push("Heals " + f(hp2) + "% of max life (" + f(Math.round(life * hp2 / 100)) + ") over " + f(pr.duration) + "s.");
-      out.push("Bonus heal: +" + f(shP2) + "% of max life (" + f(Math.round(life * shP2 / 100)) + ") per " + N[2] + " stack within " + f(pr.stackHealRadius) + " tiles (up to +" + f(pr.stackHealCapPct) + "%), " + f(pr.stackHealSingleMul) + "x stronger against 1 enemy.");
+      out.push("Heals " + f(hp2 * hm) + "% of max life (" + f(Math.round(life * hp2 * hm / 100)) + ") over " + f(pr.duration) + "s.");
+      out.push("Bonus heal: +" + f(shP2 * hm) + "% of max life (" + f(Math.round(life * shP2 * hm / 100)) + ") per " + N[2] + " stack within " + f(pr.stackHealRadius) + " tiles (up to +" + f(pr.stackHealCapPct * hm) + "%), " + f(pr.stackHealSingleMul) + "x stronger against 1 enemy.");
       out.push("While active, take " + f(red) + "% less damage (boss wind-ups are not reduced).");
       return out;
     }
@@ -1012,7 +1040,7 @@
         out.push("The salve applies " + hs + " " + N[2] + " stacks for " + f(sec) + "s, each dealing " + f(Math.round(y * 10) / 10) + " " + N[0] + " damage per second (including " + f(lp2) + "% of max life per second), plus " + f(tp) + "% of the life that hit took from you per second.");
       }
       var b = pr.burst, bp = htV(b.lifePct, r);
-      out.push("Every " + f(b.lossPct) + "% of max life lost: splash a " + N[0] + " flask. Enemies within " + f(b.radius) + " tiles take " + f(Math.round(life * bp / 100)) + " thorns damage (" + f(bp) + "% of max life) and receive " + bs + " " + N[2] + " stacks.");
+      out.push("Every " + f(b.lossPct) + "% of max life lost: splash a " + N[0] + " flask. Enemies within " + f(b.radius) + " tiles take " + f(Math.round(life * bp / 100)) + " thorns damage (" + f(bp) + "% of max life) and receive " + bs + " " + N[2] + (Number(bs) === 1 ? " stack." : " stacks.")); /* r463: 1 stack reads singular */
       out.push("Quarry lasts " + f(pr.sigBoost.sec) + " seconds longer.");
       return out;
     }
@@ -1021,36 +1049,38 @@
       var auTh = htV(au.thornsPct || [25, 1.5], r), auHeal = htV(au.stackHealPct || [0.08, 0.005], r);
       out.push("Numbing vapors: take " + f(per) + "% less damage for each " + N[1] + " enemy within " + f(pr.radius) + " tiles, up to " + f(pr.maxFoes) + " enemies (" + f(per * pr.maxFoes) + "%). Boss wind-ups are not reduced.");
       out.push("Toxic aura: every " + f(au.tick || 1) + "s, enemies within " + f(au.radius || 3.2) + " tiles take " + f(auTh) + "% of your thorns damage (" + f(Math.round(htThorns(e, 0) * auTh / 100)) + ") and gain " + f(au.stacks || 1) + " " + N[2] + " stack.");
-      out.push("Each aura pulse heals " + f(auHeal) + "% of max life (" + f(Math.round(life * auHeal / 100)) + ") per nearby " + N[2] + " stack (" + f(au.stackHealSingleMul || 2.5) + "x vs 1 enemy, up to " + f(au.stackHealCapPct || 6) + "%).");
-      out.push("Every " + f(pr.surge.lossPct) + "% of max life lost: recover " + f(pr.surge.healPct) + "% of max life (" + f(Math.round(life * pr.surge.healPct / 100)) + ") over " + f(pr.surge.sec) + "s.");
+      out.push("Each aura pulse heals " + f(auHeal * hm) + "% of max life (" + f(Math.round(life * auHeal * hm / 100)) + ") per nearby " + N[2] + " stack (" + f(au.stackHealSingleMul || 2.5) + "x vs 1 enemy, up to " + f((au.stackHealCapPct || 6) * hm) + "%).");
+      out.push("Every " + f(pr.surge.lossPct) + "% of max life lost: recover " + f(pr.surge.healPct * hm) + "% of max life (" + f(Math.round(life * pr.surge.healPct * hm / 100)) + ") over " + f(pr.surge.sec) + "s.");
       return out;
     }
     if (id === "from_the_dark") {
       var thP = htV(pr.thornsPctPerStack, r), poP = htV(pr.poisonPctPerStack, r), rdP = htV(pr.reducePctPerStack, r);
       var drP = num(pr.drainPctPerStack, 0.75);
-      out.push("Quaff toxic brew to gain " + f(pr.addStacks) + " self-poison stacks (up to " + f(pr.maxStacks) + ") for " + f(pr.duration) + "s, refreshing all self-stacks.");
-      out.push("Per self-stack: +" + f(thP) + "% thorns, +" + f(poP) + "% " + N[0] + " tick damage, and +" + f(rdP) + "% damage reduction.");
-      out.push("Self-drain: loses " + f(drP) + "% of max life (" + f(Math.round(life * drP / 100)) + ") per second per stack (" + f(drP * pr.maxStacks) + "%/s at " + f(pr.maxStacks) + " stacks). Cannot kill you outright.");
+      var bCap = num(pr.bonusStackCap, 10);
+      out.push("Quaff toxic brew to gain " + f(pr.addStacks) + " self-poison stacks for " + f(pr.duration) + "s, refreshing all self-stacks. No stack cap.");
+      out.push("You can gain at most " + f(num(pr.maxGainPerSec, 2)) + " self-poison stacks per " + f(num(pr.gainWindowSec, 1)) + "s, and not twice within " + f(num(pr.gainGateSec, 0.5)) + "s.");
+      out.push("Per self-stack: +" + f(thP) + "% thorns, +" + f(poP) + "% " + N[0] + " tick damage, and +" + f(rdP) + "% damage reduction. Bonuses count up to " + f(bCap) + " stacks (+" + f(thP * bCap) + "% thorns, +" + f(poP * bCap) + "% " + N[0] + " tick damage, +" + f(rdP * bCap) + "% damage reduction).");
+      out.push("Self-drain: loses " + f(drP) + "% of max life (" + f(Math.round(life * drP / 100)) + ") per second per stack. Self-drain stops at " + f(num(pr.drainFloorPct, 5)) + "% of max life (" + f(Math.round(life * num(pr.drainFloorPct, 5) / 100)) + "), and then all self-poison stacks and their bonuses are cleared.");
       return out;
     }
     if (id === "last_briar") {
       var surv = num(pr.survivePct, 12), hotP = htV(pr.hotPct || [24, 1.2], r), hotS = num(pr.hotSec, 4);
       var cd = Math.max(30, htV(pr.cooldown || [75, -1], r));
       out.push("A killing blow instead leaves you at " + f(surv) + "% of max life (" + f(Math.round(life * surv / 100)) + ") with " + f(pr.iframes || 1.2) + "s of protection.");
-      out.push("Restores " + f(hotP) + "% of max life (" + f(Math.round(life * hotP / 100)) + ") over " + f(hotS) + "s. Skill cooldown: " + f(cd) + "s.");
+      out.push("Restores " + f(hotP * hm) + "% of max life (" + f(Math.round(life * hotP * hm / 100)) + ") over " + f(hotS) + "s. Skill cooldown: " + f(cd) + "s.");
       return out;
     }
     if (id === "twilight_veil") {
       var hp3 = htV(pr.healPct, r), th3 = htV(pr.thornsPct, r), st3 = Math.max(1, Math.floor(htV(pr.poisonStacks, r)));
       out.push("Set down a bubbling cauldron for " + f(pr.duration) + "s (" + f(pr.radius) + "-tile radius). Pulses every " + f(pr.tick) + "s.");
-      out.push("Each pulse heals you for " + f(hp3) + "% of max life (" + f(Math.round(life * hp3 / 100)) + "), deals " + f(th3) + "% of your thorns damage (" + f(Math.round(htThorns(e, 0) * th3 / 100)) + "), and applies " + st3 + " " + N[2] + " stacks.");
+      out.push("Each pulse heals you for " + f(hp3 * hm) + "% of max life (" + f(Math.round(life * hp3 * hm / 100)) + "), deals " + f(th3) + "% of your thorns damage (" + f(Math.round(htThorns(e, 0) * th3 / 100)) + "), and applies " + st3 + " " + N[2] + " stacks.");
       out.push("Pulls non-boss enemies toward the cauldron and taunts all enemies in range for " + f(pr.tauntSec) + "s.");
       return out;
     }
     var a = pr.hidePull, p = pr.pulse, hp = htV(a.healPct, r);
     return (lines || []).concat([
       "Release a pungent vapor that pulls non-boss enemies within " + f(a.radius) + " tiles to you and taunts all enemies in that area for " + f(a.tauntSec) + "s.",
-      "The tonic heals " + f(hp) + "% of max life (" + f(Math.round(life * hp / 100)) + ") for each " + N[1] + " enemy in that area, up to " + f(a.maxFoes) + " enemies.",
+      "The tonic heals " + f(hp * hm) + "% of max life (" + f(Math.round(life * hp * hm / 100)) + ") for each " + N[1] + " enemy in that area, up to " + f(a.maxFoes) + " enemies.",
       "Every " + f(p.lossPct) + "% of max life lost: quaff a fortifying tincture. Its pulse taunts enemies within " + f(p.radius) + " tiles, and you take " + f(htV(p.reducePct, r)) + "% less damage for " + f(p.sec) + "s. Boss wind-ups are not reduced."
     ]);
   }

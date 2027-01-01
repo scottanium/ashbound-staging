@@ -495,7 +495,18 @@
     }
     return "fire";
   }
+  /* r463 N-GlobalHealCut: unique / runeword / capstone card text shows the multiplied heal. */
+  function healShownNums(nums) {
+    var m = (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1);
+    if (!nums || m === 1) return nums;
+    var o = null, r2 = function (v) { return Math.round(v * m * 100) / 100; };
+    ["heal", "healPct", "healCapPct", "fixedHealPct", "leechPct"].forEach(function (k) {
+      if (typeof nums[k] === "number") { if (!o) o = Object.assign({}, nums); o[k] = r2(nums[k]); }
+    });
+    return o || nums;
+  }
   function shownNums(nums, item) {
+    nums = healShownNums(nums);
     if (nums && (nums._type === "haste_on_kill" || nums._type === "ashen_haste_on_kill")) { if (item) { var fw = fxWorld(item); nums = Object.assign({}, nums, { _worn: !!(fw.worn || fw.virtual) }); } return hasteShown(nums); }
     var T = root.ABTree, st = shownState();
     if (nums && (nums._type === "rw_echo" || nums._type === "rw_chain_pulse" || nums._type === "rw_minion_frenzy" || nums._type === "rw_ward_strike")) {
@@ -720,6 +731,7 @@
     if (root.ABSustain && ABSustain.applyLife) return ABSustain.applyLife(state, amount, { kind: kind || "heal" });
     var p = state && state.player, sh = state && state.sheet;
     if (!p || !amount) return 0;
+    amount = amount * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */
     var cap = sh && sh.life || p.hp;
     var before = p.hp || 0;
     p.hp = Math.min(cap, before + amount);

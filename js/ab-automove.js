@@ -134,7 +134,7 @@
     /* walking: stop a little INSIDE the reach so the attack lands with room to spare; already standing in reach: stay (no start/stop flicker at the edge) */
     if (inReach(s, cur) && (!walking || dist(p, cur) <= reachInfo(s).reach + (cur.radius || 0) - inside)) {
       if (walking) p.walkTo = null;
-      A.walk = null; p.targetId = cur.uid; p.focusAttack = true; A.ownFocus = true; A.best = 0; return;
+      A.walk = null; p.targetId = cur.uid; p.focusAttack = true; A.ownFocus = true; root.ABGen && ABGen.markChase && ABGen.markChase(p); A.best = 0; return;
     }
     /* stall guard: no progress toward the foe for stall.sec (wall, prop, packed crowd) -> ignore it a while, try another */
     var d = dist(p, cur), S = CFG.stall || {};
@@ -143,7 +143,7 @@
       stats.stalls++; A.ignore[cur.uid] = A.clock + (S.ignoreSec || 3); release(s, "stall"); return;
     }
     if (!A.walk || A.walk.monsterUid !== cur.uid) { A.walk = { x: cur.x, y: cur.y, monsterUid: cur.uid, _auto: true }; p.walkTo = A.walk; }
-    p.targetId = cur.uid; p.focusAttack = true; A.ownFocus = true;
+    p.targetId = cur.uid; p.focusAttack = true; A.ownFocus = true; root.ABGen && ABGen.markChase && ABGen.markChase(p);
   }
   /* index.html's attack step calls this instead of the old "chase a visible foe within 7.5 tiles": returns the foe being auto-walked to
      (so the step does not also swing at thin air), or null (attack in place). Only used when the setting is on. */

@@ -469,7 +469,7 @@
     var s2Senn = findMech(list, "rw_senns_s2");
     if (s2Senn && m.sennUntil > tm && s2Senn.n.drPct > 0) {
       var saved = amt * (s2Senn.n.drPct / 100);
-      p.hp = Math.min(h.maxLife(s), (p.hp || 0) + saved);
+      p.hp = Math.min(h.maxLife(s), (p.hp || 0) + saved * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); /* r463 N-GlobalHealCut */
       amt = Math.max(0, amt - saved);
       bump("senn:s2dr");
     }
@@ -1388,7 +1388,7 @@
     var absorbed = costRate > 0 ? Math.min(want, spendable / costRate) : want;
     if (!(absorbed > 0)) return;
     p.mana = Math.max(0, p.mana - absorbed * costRate);
-    p.hp = Math.min(life, p.hp + absorbed);
+    p.hp = Math.min(life, p.hp + absorbed * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); /* r463 N-GlobalHealCut */
     /* Twin Roots twist: the absorbed damage is also stored and returns as life over dur seconds. */
     c.roots = Math.min(life * 0.3, (c.roots || 0) + absorbed);
     c.rootsEnd = now(s) + (w.n.dur || 2);
@@ -1728,7 +1728,7 @@
     var enemy = !!(src && typeof src === "object" && src !== p && !src.friendly && !src.minionId);
     if (!cap || !findMech(list, "rw_marsh_lantern") || !(m.c4.lantern > 0) || !enemy) return;
     var h = H();
-    p.hp = Math.min(h.maxLife(s), p.hp + ev.amount * Math.min(60, cap.n.pct || 0) / 100);
+    p.hp = Math.min(h.maxLife(s), p.hp + ev.amount * Math.min(60, cap.n.pct || 0) / 100 * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); /* r463 N-GlobalHealCut */
     if (h.logCapFire) h.logCapFire(cap, "cap");
   }
   /* ===================== end r376d ===================== */

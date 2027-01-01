@@ -262,7 +262,7 @@
       return dmgTot ? rangeVal(dmgTot[0] * pct / 100, dmgTot[1] * pct / 100) : (pct + "% damage");
     }).replace(/\{([A-Za-z][A-Za-z0-9]*)\.([A-Za-z0-9_.]+?)(@now)?\}/g /* r422: namespaces may carry digits */, function (m, ns, path, now) {
       var v;
-      if (ns === "sig") { v = path === "maxWith" ? (sg.max || 3) + ((pr.sigBoost && pr.sigBoost.stacks) || 0) : sg[path]; }
+      if (ns === "sig") { v = path === "maxWith" ? (sg.max || 3) + ((pr.sigBoost && pr.sigBoost.stacks) || 0) : sg[path]; if (path === "leech" && typeof v === "number" && root.ABSustain && ABSustain.nonFlaskHealMult) v = Math.round(v * ABSustain.nonFlaskHealMult() * 100) / 100; }
       else if (ns === "num") v = (C().numbers || {})[path];
       else if (ns === "up") { var all = ((D().skillTreesByClass || {})[ctx.p && ctx.p.classId] || {}).upgrades || {}; v = tokPath(all[d.id] || {}, path); }
       else v = tokPath(pr[ns], path);
@@ -271,6 +271,7 @@
       var v = pr[k]; if (v == null) return m;
       if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
       if (typeof v !== "number") return m;
+      if (/^(healPercent|rallyHealPct)$/.test(k) && root.ABSustain && ABSustain.nonFlaskHealMult) v = v * ABSustain.nonFlaskHealMult(); /* r463 N-GlobalHealCut */
       return String(Math.round((pc ? v * 100 : v) * 10) / 10);
     });
   }

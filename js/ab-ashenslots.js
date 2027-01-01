@@ -160,7 +160,7 @@
       var red = Math.min(cap, w.pct * n);
       if (red > 0) { refund += amt * red / 100; bump("many_hands"); }
     }
-    if (refund > 0) p.hp = Math.min(sh.life || Infinity, (p.hp || 0) + Math.min(refund, amt));
+    if (refund > 0) p.hp = Math.min(sh.life || Infinity, (p.hp || 0) + Math.min(refund, amt) * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); /* r463 N-GlobalHealCut */
   }
 
   function onBlock(ev) {

@@ -798,6 +798,7 @@
     recalc(); return { ok: true, toast: "Lye gives you two runes and a knife. " + (f.track || "") };
   }
   function onWord(p, it) {
+    if (root.ABAwaken && ABAwaken.syncPlayer && p && it && it.awaken) ABAwaken.syncPlayer(p);
     p.progress = p.progress || {};
     var q = p.progress.rwFirst, s = S();
     if (q !== "done") { p.progress.rwFirst = "done"; var g = (fw() || {}).rewardGold || 0; if (g) p.gold = (p.gold || 0) + g; if (s) s.toasts.push({ text: "First runeword! " + (g ? "+" + g + " gold. " : "") + ((fw() || {}).done || ""), t: 4, kind: "good" }); }
@@ -826,8 +827,8 @@
   function bossRunes(rng, mlvl) {
     var d = C().drop || {}, SD = (((D().difficulty || {}).drops) || {}).socketables || {};
     var n = SD.bossRunes != null ? SD.bossRunes : (d.bossRunes || 1), out = [], base = runes().filter(function (r) { return r.tier <= (d.bossMaxTier || 6); });
-    for (var i = 0; i < n; i++) out.push(pick(rng, base, mlvl).id);
-    if ((mlvl || 0) >= (d.bossElderFromMlvl || 99) && rng() < (SD.bossElderChance != null ? SD.bossElderChance : (d.bossElderChance || 0))) out.push(pick(rng, runes().filter(function (r) { return r.elder; }), mlvl).id);
+    for (var i = 0; i < n; i++) { var br = pick(rng, base, mlvl); if (br && br.id) out.push(br.id); }
+    if ((mlvl || 0) >= (d.bossElderFromMlvl || 99) && rng() < (SD.bossElderChance != null ? SD.bossElderChance : (d.bossElderChance || 0))) { var er = pick(rng, runes().filter(function (r) { return r.elder; }), mlvl); if (er && er.id) out.push(er.id); }
     return out;
   }
   function dropChance() { return (C().drop || {}).normal || 0.04; }
@@ -1040,7 +1041,7 @@
       else scroll.appendChild(old);
     } else if (socks && socks.nextSibling !== old) socks.parentNode.insertBefore(old, socks.nextSibling);
     if (old.getAttribute("data-rw-sig") !== html) { old.innerHTML = html; old.setAttribute("data-rw-sig", html); old.setAttribute("data-rw-word", wids.join("+"));
-      try { if (root.ABItemBox && ABItemBox.fitActive) { var sc = scroll; if (sc.scrollHeight > sc.clientHeight) { ABItemBox.fitActive(); if (ABItemBox.layout) ABItemBox.layout(); } } } catch (e) {} }
+      try { if (root.ABItemBox && ABItemBox.fitActive) { var sc = scroll; if (ABItemBox.refreshReadable && ABItemBox.refreshReadable()) return; if (sc.scrollHeight > sc.clientHeight) { ABItemBox.fitActive(); if (ABItemBox.layout) ABItemBox.layout(); } } } catch (e) {} }
   }
   var blockCssDone = false;
   function blockCss() {

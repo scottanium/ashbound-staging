@@ -74,7 +74,7 @@
     var p = s.player; if (!p || !(pct > 0)) return;
     var ml = maxLife(s), amt = ml * pct / 100;
     if (root.ABSustain && ABSustain.applyLife) ABSustain.applyLife(s, amt, { kind: "heal" });
-    else p.hp = Math.min(ml, (p.hp || 0) + amt);
+    else p.hp = Math.min(ml, (p.hp || 0) + amt * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1));
     stats.heals++;
   }
   function mana(s, pct) {

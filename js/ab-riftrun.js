@@ -171,7 +171,7 @@
       var o = orbs[i]; o.age += dt;
       var d = Math.hypot(o.x - p.x, o.y - p.y), pull = num(L.orbPull, 1.4);
       if (d < pull && d > 0.05) { var sp = Math.min(d, dt * 7); o.x += (p.x - o.x) / d * sp; o.y += (p.y - o.y) / d * sp; }
-      if (d < 0.5) { var life = (s.sheet && s.sheet.life) || p.hp; if (!p.dead) { p.hp = Math.min(life, p.hp + life * num(L.orbHeal, 0.18)); run.orbs++; s.sfx.push("potion"); } orbs.splice(i, 1); continue; }
+      if (d < 0.5) { var life = (s.sheet && s.sheet.life) || p.hp; if (!p.dead) { p.hp = Math.min(life, p.hp + life * num(L.orbHeal, 0.18) * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); run.orbs++; s.sfx.push("potion"); } orbs.splice(i, 1); continue; }
       if (o.age > num(L.orbLife, 45)) orbs.splice(i, 1);
     }
     /* guardian */

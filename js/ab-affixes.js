@@ -15,7 +15,7 @@
     var pl = e.player, sh = e.sheet; if (!(pl.hp > 0)) return;
     if (!e.world || (e.world.monsters || []).indexOf(t) < 0) return; /* monsters only: not friends, summons or the hero */
     var lk = sh.lifeOnKill || 0, mk = sh.manaOnKill || 0;
-    if (lk > 0) { if (root.ABSustain && ABSustain.applyLife) ABSustain.applyLife(e, lk, { kind: "kill", target: t }); else pl.hp = Math.min(sh.life, pl.hp + lk); }
+    if (lk > 0) { if (root.ABSustain && ABSustain.applyLife) ABSustain.applyLife(e, lk, { kind: "kill", target: t }); else pl.hp = Math.min(sh.life, pl.hp + lk * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); }
     if (mk > 0) pl.mana = Math.min(sh.mana, (pl.mana || 0) + (root.ABGen && ABGen.give ? ABGen.give(e, mk, "kill") : mk));
   }
   function slotClass(it) { var c = P().slotClass || {}; return c[it && it.slot] || c[it && it.kind] || "armor"; }
@@ -61,7 +61,7 @@
     /* v94a TTPC-251: same campaign boost / Rift free-farm as the gear-kind lean (js/ab-lootpick.js leanStrength). */
     var s = 1;
     if (root.ABLootPick && ABLootPick.leanStrength) s = ABLootPick.leanStrength();
-    else { var w0 = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.world; if (w0 && (w0.kind === "rift" || w0.id === "rift")) s = c.riftStrength != null ? +c.riftStrength : 1; else s = c.campaignStrength != null ? +c.campaignStrength : 1; }
+    else { var w0 = root.ASHBOUND && ASHBOUND.state && ASHBOUND.state.world; if (w0 && (w0.kind === "rift" || w0.id === "rift" || w0.riftRun)) s = c.riftStrength != null ? +c.riftStrength : 1; else s = c.campaignStrength != null ? +c.campaignStrength : 1; }
     if (!(s > 0)) return 1;
     var p = hero(), row = p && c.byClass && c.byClass[p.classId]; var g = row && row.affixGroups;
     var w = g ? g[d.group] : null; if (w == null) return 1; w = +w;

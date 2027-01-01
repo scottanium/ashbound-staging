@@ -129,6 +129,7 @@
   function maxLife(e) { return (e && e.sheet && e.sheet.life) || (e && e.player && e.player.hp) || 0; }
   function heal(e, amt, color) {
     var p = e.player, L = maxLife(e); if (!(amt > 0) || !p || p.hp <= 0) return 0;
+    amt = amt * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1); /* r463 N-GlobalHealCut */
     var got = Math.max(0, Math.min(L, p.hp + amt) - p.hp); p.hp += got;
     if (got >= 1) floats(e, p.x, p.y, "+" + Math.round(got), color || "#9ddea0");
     return got;
@@ -754,7 +755,7 @@
     var p = e.player, w = W(p), amt = ev.amount || 0;
     if (!(amt > 0)) return;
     var now = e.time || 0, src = ev.source || null;
-    var refund = 0;
+    var refund = 0, deferredShare = 0; /* r463 */
 
     // Firstblow Targe: first hit of a fight does nothing, returned as a slam
     if (w.firstblow_targe) {
@@ -812,7 +813,7 @@
     if (w.deferred_coil) {
       var dc = T("deferred_coil"), share = (amt - refund) * (dc.sharePct || 30) / 100;
       if (share > 0) {
-        refund += share;
+        refund += share; deferredShare += share;
         S.deferred.push({ left: share, perSec: share / (dc.overSec || 4) });
         stats.deferred++;
       }
@@ -831,7 +832,9 @@
 
     if (refund > 0) {
       var life2 = (e.sheet && e.sheet.life) || Infinity;
-      p.hp = Math.min(life2, p.hp + refund);
+      /* r463 N-GlobalHealCut: permanent refunds x nonFlaskHealMult; Deferred Coil postponement unchanged (paid back later). */
+      var applied = deferredShare + (refund - deferredShare) * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1);
+      p.hp = Math.min(life2, p.hp + applied);
     }
 
     // Class weapon Cost (v89e): you take X% more damage. The extra comes off life right here, before the death check that follows

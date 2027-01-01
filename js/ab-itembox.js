@@ -990,6 +990,9 @@
         el.style.height = h + "px"; el.style.maxHeight = h + "px";
       }
       var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.75, 4.5]; /* v94b r224: heavy cards (awake + locked Mythical capstone + 2-3 filled sockets) keep shrinking past 7px */
+      var readable = el.querySelector(".detail-scroll .unique-sig,.detail-scroll .rw-block,.detail-scroll .rar-runeword") ||
+        /^Runeword/.test((el.querySelector(".detail-head .le-kind") || {}).textContent || "");
+      if (readable && !isTwinCard(el)) steps = []; /* r462: readableCard finishes these cards in one pass and lets them scroll */
       for (var si = 0; si < steps.length && !isTwinCard(el) && (sc.scrollHeight - sc.clientHeight) > 0.5; si++) {
         applyShrink(el, steps[si]);
       }
@@ -1128,7 +1131,11 @@
     if (!cmp) {
       var avail = G.availW - G.swMain;
       var lo = Math.min(f.singleMinW || 340, avail), hi = Math.min(f.singleMaxW || 460, avail);
-      for (d = 0; d <= maxL && !pick; d++) { w = minWidth(box, d, lo, hi, ceil, step); if (w) pick = { d: d, w: w }; }
+      if (isReadableCard(box) && natH(box, hi, 0) > ceil + 0.5) {
+          pick = { d: 0, w: hi }; /* r462: long readable cards use full width and scroll */
+        } else {
+          for (d = 0; d <= maxL && !pick; d++) { w = minWidth(box, d, lo, hi, ceil, step); if (w) pick = { d: d, w: w }; }
+        }
       if (!pick) pick = { d: maxL, w: hi };
       setStripSide(box, "right");
       var br = settleCard(box, pick.w, pick.d, ceil);
@@ -1155,7 +1162,17 @@
     var mw = [], cw = [];
     var best = null, dm, dc;
     /* levels are tried lazily: a combination using a level above d scores at least d + 1, so stop as soon as the best found cannot be beaten */
-    for (d = 0; d <= maxL; d++) {
+    var directReadable = !!((isReadableCard(box) && natH(box, mHi, 0) > ceil + 0.5) ||
+      (isReadableCard(cmp) && natH(cmp, cHi, 0) > ceil + 0.5));
+    if (directReadable) {
+      wm = Math.min(mHi, Math.max(mLo, Math.floor(total * (f.pairMainShare != null ? f.pairMainShare : 0.55))));
+      wc = Math.min(cHi, total - wm);
+      if (wc < cLo) { wc = cLo; wm = Math.max(1, total - wc); }
+      dm = dc = 0;
+      best = { dm: 0, dc: 0, score: 0 };
+      mw[0] = wm; cw[0] = wc;
+    }
+    for (d = 0; d <= maxL && !directReadable; d++) {
       mw[d] = minWidth(box, d, mLo, mHi, ceil, step); cw[d] = minWidth(cmp, d, cLo, cHi, ceil, step);
       for (dm = 0; dm <= d; dm++) for (dc = 0; dc <= d; dc++) {
         if (!mw[dm] || !cw[dc] || mw[dm] + cw[dc] > total) continue;
@@ -1696,6 +1713,216 @@
     if (saved > 0) { cardScrollHold++; try { sc.scrollTop = saved; } finally { cardScrollHold--; } }
   }
 
+  var readableRules = new Map(), readableRuleCount = 0;
+  function isReadableCard(el) {
+    if (!el || !el.classList.contains("item-pop") || el.querySelector(".detail-scroll .abs-twin-pairs")) return false;
+    return !!(el.querySelector(".detail-scroll .unique-sig,.detail-scroll .rw-block,.detail-scroll .rar-runeword") ||
+      /^Runeword/.test((el.querySelector(".detail-head .le-kind") || {}).textContent || ""));
+  }
+  /* r462: unique effects and runewords use natural, readable rows; long cards scroll instead of shrinking or overlapping. */
+  function readableCard(el) {
+    if (!el || !el.classList.contains("item-pop") || isTwinCard(el)) return;
+    var sc = el.querySelector(".detail-scroll");
+    var head = el.querySelector(".detail-head");
+    var batch = null;
+    var set = function (n, props) {
+      if (!n) return;
+      if (batch) {
+        var merged = batch.get(n);
+        if (!merged) { merged = {}; batch.set(n, merged); }
+        for (var key in props) merged[key] = props[key];
+        return;
+      }
+      for (var k in props) {
+        if (n.style.getPropertyValue(k) !== props[k] || n.style.getPropertyPriority(k) !== "important")
+          n.style.setProperty(k, props[k], "important");
+      }
+    };
+    var target = sc && (sc.querySelector(".unique-sig,.rw-block,.rar-runeword") ||
+      (head && /^Runeword/.test((head.querySelector(".le-kind") || {}).textContent || "")));
+    if (head) {
+      var kind = head.querySelector(".le-kind");
+      if (kind && /^Runeword/.test(kind.textContent || "")) {
+        set(kind, {"font-size":"11px","line-height":"1.25","white-space":"normal","overflow":"visible",
+          "overflow-wrap":"normal","height":"auto","max-height":"none","text-overflow":"clip"});
+        [].slice.call(kind.querySelectorAll("*")).forEach(function (n) { set(n, {"font-size":"11px","line-height":"1.25"}); });
+      }
+    }
+    if (!target) return;
+    if (!document.getElementById("ab-readable-card-style")) {
+      var st = document.createElement("style");
+      st.id = "ab-readable-card-style";
+      st.textContent = ".detail.item-pop[data-ib-readable] .detail-scroll .le-base + .le-base::before{content:none!important;display:none!important}";
+      document.head.appendChild(st);
+    }
+    var memoKey = cardUidOf(el);
+    var saved = (cardScroll.uid != null && cardScroll.tops[memoKey] != null) ? cardScroll.tops[memoKey] : (sc.scrollTop || 0);
+    if (!el.hasAttribute("data-ib-readable")) el.setAttribute("data-ib-readable", "1");
+    var split = el.hasAttribute("data-aba-split");
+
+    set(el, {"display":"flex","flex-direction":"column"});
+    if (head) {
+      var hasIcon = !!head.querySelector(".detail-ico");
+      set(head, {"height":"auto","max-height":"none","flex":"0 0 auto","overflow":"visible"});
+      if (hasIcon) {
+        set(head, {"grid-template-columns":"44px minmax(0,1fr) minmax(0,1fr)",
+          "grid-template-areas":"'ico name name' 'ico kind kind' 'ico ilvl ilvl'",
+          "row-gap":"1px","min-height":"60px","padding-right":"86px"});
+        set(head.querySelector(".detail-name"), {"grid-area":"name","padding-right":"0"});
+        set(head.querySelector(".le-kind"), {"grid-area":"kind","align-self":"center"});
+        set(head.querySelector(".le-ilvl"), {"grid-area":"ilvl"});
+      }
+      var name = head.querySelector(".detail-name");
+      if (name) {
+        set(name, {"font-size":Math.max(16, parseFloat(name.style.fontSize) || 0).toString()+"px","line-height":"1.2","height":"auto"});
+      }
+      [].slice.call(head.querySelectorAll(".le-ilvl > .small,.le-temper")).forEach(function (n) {
+        set(n, {"font-size":"11px","line-height":"1.25"});
+      });
+      set(head.querySelector(".le-ilvl"), {"height":"auto","flex-wrap":"wrap","justify-content":"center","padding-right":"0"});
+    }
+    set(sc, {"display":"block","flex":"1 1 auto","height":"auto","min-height":"0","max-height":"none",
+      "overflow-x":"hidden","overflow-y":"auto","font-size":"12px","line-height":"1.3",
+      "padding-top":"2px","padding-bottom":"4px","columns":"auto"});
+
+    var rows = ".affix,.le-base,.unique-sig,.le-flavor,.dx-aw,.dx-aw-box,.rw-block,.rw-block-entry,.rw-block-sig,.rw-block-stats,.rw-block-stat,.rar-runeword,.abs-line,.abs-socks,.item-set,.ttpc-cost,.ttpc-bonus,.le-awfold,.ib-dpsline,.le-imp-head";
+    var allNodes = [].slice.call(sc.querySelectorAll("*"));
+    var hiddenNodes = new Set();
+    batch = new Map();
+    /* Read visibility before writing styles to avoid repeated forced layouts. */
+    allNodes.forEach(function (n) {
+      if (n.closest("svg")) return;
+      if (!n.getClientRects().length && getComputedStyle(n).display === "none") hiddenNodes.add(n);
+    });
+    allNodes.forEach(function (n) {
+      if (n.matches(".rw-folded,.abs-hide,.gc-hide")) {
+        set(n, {"display":"none"});
+        return;
+      }
+      if (n.closest("svg") || n.closest(".rw-folded,.abs-hide,.gc-hide")) return;
+      if (hiddenNodes.has(n)) return;
+      if (n.matches(".abs-cell")) {
+        set(n, {"width":"20px","height":"20px"});
+        return;
+      }
+      var hasText = false;
+      for (var c = n.firstChild; c; c = c.nextSibling)
+        if (c.nodeType === 3 && c.textContent.trim()) { hasText = true; break; }
+
+      var row = n.matches(rows) || n.parentNode === sc;
+      if (row && !n.matches(".le-imp-div,.abs-row")) {
+        var props = {"height":"auto","min-height":"0","max-height":"none","flex-shrink":"0",
+          "box-sizing":"border-box","overflow":"visible","text-overflow":"clip","white-space":"normal",
+          "-webkit-line-clamp":"unset"};
+        if (n.matches(".affix")) {
+          props.display = "flex";
+          props["flex-wrap"] = "wrap";
+          props["align-items"] = "center";
+          props["justify-content"] = "center";
+          props["column-gap"] = "4px";
+        }
+        if (n.matches(".le-base,.unique-sig,.le-flavor,.dx-aw,.dx-aw-box,.rw-block,.rw-block-entry,.rw-block-sig,.rw-block-stats,.rw-block-stat,.rar-runeword,.abs-line")) {
+          props.display = "block";
+        }
+        if (n.matches(".affix,.le-base,.rw-block-stat,.abs-line")) {
+          props["padding-top"] = "1px";
+          props["padding-bottom"] = "1px";
+        }
+        if (n.matches(".unique-sig")) {
+          props["margin-top"] = "4px";
+          props["margin-bottom"] = "4px";
+          props["padding-top"] = "2px";
+          props["padding-bottom"] = "2px";
+          props["line-height"] = "1.35";
+          props["font-size"] = "12px";
+        }
+        if (n.matches(".rw-block")) {
+          props["padding-top"] = "3px";
+          props["padding-bottom"] = "3px";
+        }
+        if (n.parentNode === sc && !split) {
+          props.position = "static";
+          props.transform = "none";
+          props.float = "none";
+          props["max-width"] = "100%";
+        }
+        set(n, props);
+      }
+      if (hasText || n.matches(".unique-sig,.unique-sig-name")) {
+        var size = 12;
+        if (n.matches(".u-range,.cmp-d,.cmp-gain-tag,.cmp-lost-tag,.le-flavor,.rw-block-k,.le-imp-head,.dx-aw")) size = 11;
+        if (n.matches(".unique-sig-name,.unique-sig-lockname,.rw-block-nm,.abs-pair-word")) size = 14;
+        set(n, {"font-size":size + "px","line-height":"1.3","white-space":"normal","overflow-wrap":"break-word"});
+      }
+      if (n.matches(".unique-sig-name,.unique-sig-lock")) {
+        set(n, {"display":"block","position":"static","height":"auto","max-height":"none","overflow":"visible",
+          "margin-top":"0","margin-bottom":"1px","transform":"none","font-size":n.matches(".unique-sig-name") ? "14px" : "12px",
+          "line-height":"1.3"});
+      }
+    });
+
+    /* One shared stylesheet replaces dozens of inline declarations on every line. */
+    var readableStyle = document.getElementById("ab-readable-card-style");
+    allNodes.forEach(function (n) {
+      var merged = batch.get(n);
+      if (!merged) {
+        if (hiddenNodes.has(n) && n.hasAttribute("data-ibr")) n.removeAttribute("data-ibr");
+        return;
+      }
+      var keys = Object.keys(merged).sort();
+      var declarations = keys.map(function (k) { return k + ":" + merged[k] + "!important"; }).join(";");
+      if (!readableRules.has(declarations)) {
+        readableRuleCount++;
+        readableRules.set(declarations, String(readableRuleCount));
+        var rule = 'html body :is(#detail,#detail-compare):is(#detail,#detail-compare).detail.item-pop[data-ib-readable] .detail-scroll [data-ibr="' + readableRuleCount + '"]{' + declarations + "}";
+        readableStyle.sheet.insertRule(rule, readableStyle.sheet.cssRules.length);
+      }
+      var id = readableRules.get(declarations);
+      if (n.getAttribute("data-ibr") !== id) n.setAttribute("data-ibr", id);
+      /* Inline declarations take precedence over the stylesheet; remove only conflicting ones. */
+      if (n.hasAttribute("style")) {
+        for (var ri = 0; ri < keys.length; ri++) {
+          var prop = keys[ri];
+          if (n.style.getPropertyValue(prop) &&
+              (n.style.getPropertyValue(prop) !== merged[prop] || n.style.getPropertyPriority(prop) !== "important"))
+            n.style.removeProperty(prop);
+        }
+      }
+    });
+    batch = null;
+
+    [].slice.call(el.children).forEach(function (ch) {
+      if (ch !== sc && !ch.matches(".detail-scroll-hint") && getComputedStyle(ch).position !== "absolute")
+        set(ch, {"flex-shrink":"0"});
+    });
+    if (split && root.ABAwakenCard && ABAwakenCard.arrangeSplit) ABAwakenCard.arrangeSplit(el);
+
+    var safe = (root.ABSafeArea && ABSafeArea.insets && ABSafeArea.insets()) || {};
+    var minY = Math.max(4, (safe.top || 0) + 4), maxY = (root.innerHeight || 0) - Math.max(4, (safe.bottom || 0) + 4);
+    var r = el.getBoundingClientRect();
+    var content = split ? (parseFloat(sc.style.getPropertyValue("--aba-h")) || sc.scrollHeight) : sc.scrollHeight;
+    var extra = Math.max(sc.scrollHeight, content) - sc.clientHeight;
+    if (extra > 1) {
+      var h = Math.min(maxY - minY, Math.ceil(r.height + extra + 2));
+      el.style.height = h + "px";
+      el.style.maxHeight = h + "px";
+    }
+    r = el.getBoundingClientRect();
+    if (r.height > maxY - minY + 1) {
+      el.style.height = (maxY-minY) + "px";
+      el.style.maxHeight = (maxY-minY) + "px";
+      r = el.getBoundingClientRect();
+    }
+    if (r.bottom > maxY + 0.5 || r.top < minY - 0.5) {
+      setPos(el, r.left, Math.max(minY, Math.min(r.top, maxY-r.height)));
+    }
+    if (saved > 0) {
+      cardScrollHold++;
+      try { sc.scrollTop = Math.min(saved, Math.max(0, sc.scrollHeight-sc.clientHeight)); }
+      finally { cardScrollHold--; }
+    }
+  }
+
   function place() {
     cardScrollListen();
     try { cardScrollCaptureLive(); } catch (e) {}
@@ -1707,12 +1934,46 @@
         twinReadable(twinMain);
         twinReadable(root.document.getElementById("detail-compare"));
       }
+      if (root.innerWidth > root.innerHeight) {
+        readableCard(root.document.getElementById("detail"));
+        readableCard(root.document.getElementById("detail-compare"));
+      }
     } finally { cardScrollHold--; }
     cardScrollRestore();
     if (root.requestAnimationFrame) root.requestAnimationFrame(cardScrollRestore);
   }
 
-  root.ABItemBox = { fitActive: fitActive, place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn, rangesOn: rangesOn, setRanges: setRanges };
+  /* Decorators add lines after the first render. Readable cards only need those lines styled and their height updated. */
+  function refreshReadable() {
+    if (!fitActive()) return false;
+    var box = root.document.getElementById("detail"), cmp = root.document.getElementById("detail-compare");
+    if (!box || !box.hasAttribute("data-ib-readable") || !box.hasAttribute("data-ib-fit") || !isReadableCard(box)) return false;
+    if (cmp && (!cmp.hasAttribute("data-ib-readable") || !cmp.hasAttribute("data-ib-fit") || !isReadableCard(cmp))) return false;
+    if (refreshPending) return true;
+    refreshPending = true;
+    /* Coalesce the socket, rune, upgrade and Awaken updates into one pass before paint. */
+    Promise.resolve().then(function () {
+      refreshPending = false;
+      var b = root.document.getElementById("detail"), c = root.document.getElementById("detail-compare");
+      if (!b) return;
+      if (b !== box || c !== cmp || !fitActive()) { place(); return; }
+      cardScrollListen();
+      try { cardScrollCaptureLive(); } catch (e) {}
+      cardScrollHold++;
+      try {
+        pinFooter(b);
+        if (c) pinFooter(c);
+        fitMemo = null;
+        readableCard(b);
+        readableCard(c);
+      } finally { cardScrollHold--; }
+      cardScrollRestore();
+      if (root.requestAnimationFrame) root.requestAnimationFrame(cardScrollRestore);
+    });
+    return true;
+  }
+  var refreshPending = false;
+  root.ABItemBox = { refreshReadable: refreshReadable, fitActive: fitActive, place: schedule, layout: place, cfg: cfg, dropConfirmButton: dropConfirmButton, confirmOn: confirmOn, rangesOn: rangesOn, setRanges: setRanges };
   root.addEventListener("resize", schedule);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

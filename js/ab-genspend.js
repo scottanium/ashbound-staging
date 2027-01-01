@@ -247,6 +247,46 @@
     var rank = (e.sheet.ranks && e.sheet.ranks[lk.id]) || 0; if (rank <= 0) return null;
     return { id: lk.id, reach: reachOf(e, def), melee: def.behavior === "melee", behavior: def.behavior };
   }
+  /* r465: generator approaches started by the big button end when the stick is pushed, like Spit's queued approach (ABTarget.dropPend). */
+  var genChases = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function steering(e) {
+    var f = root.ABFeel && ABFeel.move ? ABFeel.move() : null, dz = (f && f.deadzone) || 0.18;
+    return !!(e && e.input && Math.hypot(e.input.x || 0, e.input.y || 0) > dz);
+  }
+  function markChase(p) { if (genChases && p) genChases.set(p, p.targetId); }
+  function ownsChase(p) { return !!(genChases && p && p.focusAttack && genChases.has(p)); }
+  function clearChase(p) { if (genChases && p) genChases.delete(p); }
+  function cancelChase(e) {
+    var p = e && e.player; if (!p || !p.focusAttack) { clearChase(p); return false; }
+    if (!ownsChase(p) || !steering(e)) return false;
+    var uid = genChases.get(p);
+    p.focusAttack = false;
+    if (p.walkTo && p.walkTo.monsterUid != null && p.walkTo.monsterUid === uid) p.walkTo = null;
+    clearChase(p);
+    return true;
+  }
+  // true when the big button would attack now instead of walking toward a foe
+  function firesInPlace(e) {
+    if (!e || !e.player || !e.world) return false;
+    var p = e.player;
+    var g = reachNow(e);
+    if (!g) return true;
+    var def = H && H.skill(g.id); if (!def) return false;
+    var reach = g.reach, mons = e.world.monsters || [];
+    var LKf = root.ABTarget && ABTarget.lockedFoe ? ABTarget.lockedFoe(e) : null;
+    function hit(m) { return !m.dead && !m.friendly && Math.hypot(m.x - p.x, m.y - p.y) <= reach + (m.radius || 0.3) && (!H.los || H.los(e.world, p, m)); }
+    if (LKf) {
+      if (hit(LKf)) return true;
+      if (steering(e) && (e.input.attack || e.input.attackLatch)) return true;
+      var trap = def.behavior === "trap" || def.behavior === "tree_tripwire" || def.behavior === "tree_bramble_bed";
+      if (trap) return Math.hypot((e.input && e.input.x) || 0, (e.input && e.input.y) || 0) > 0.18 || Math.hypot(LKf.x - p.x, LKf.y - p.y) <= ((ABTarget.cfg().acquireTiles || 7) + (LKf.radius || 0.3));
+      return false;
+    }
+    if (mons.some(hit)) return true;
+    if (steering(e) && (e.input.attack || e.input.attackLatch)) return true;
+    if (g.melee && H.near && H.near(num(G().chaseRange, 7.5))) return false;
+    return !!(e.input.attack || e.input.attackLatch);
+  }
   // called from Ol() once the attack timer is ready. Returns true when the big button is a generator button (handled).
   function strikeStep(e) {
     if (!on() || !H || !e || !e.player || !e.sheet) return false;
@@ -262,11 +302,11 @@
       /* r337: a trap generator (Thorn Snare) drops its snare ON the locked foe (index.html r337 aim), so it places it from where you stand
          while you steer with the stick or the foe is within ABTarget acquireTiles, instead of walking / refusing to place while kiting. */
       var trapPlace = (def.behavior === "trap" || def.behavior === "tree_tripwire" || def.behavior === "tree_bramble_bed") && (Math.hypot((e.input && e.input.x) || 0, (e.input && e.input.y) || 0) > 0.18 || Math.hypot(LKf.x - p.x, LKf.y - p.y) <= ((ABTarget.cfg().acquireTiles || 7) + (LKf.radius || 0.3)));
-      if (!inReach && !trapPlace) { p.targetId = LKf.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: LKf.x, y: LKf.y, monsterUid: LKf.uid }); p.attackTimer = 0.12; e.input.attackLatch = false; return true; }
+      if (!inReach && !trapPlace && !(steering(e) && (e.input.attack || e.input.attackLatch))) { p.targetId = LKf.uid; p.focusAttack = true; markChase(p); p.walkTo || (p.walkTo = { x: LKf.x, y: LKf.y, monsterUid: LKf.uid }); p.attackTimer = 0.12; e.input.attackLatch = false; return true; }
     }
-    if (!inReach && melee) {
+    if (!inReach && melee && !(steering(e) && (e.input.attack || e.input.attackLatch))) {
       var far = H.near ? H.near(num(G().chaseRange, 7.5)) : null;
-      if (far) { p.targetId = far.uid; p.focusAttack = true; p.walkTo || (p.walkTo = { x: far.x, y: far.y, monsterUid: far.uid }); p.attackTimer = 0.18; e.input.attackLatch = false; return true; }
+      if (far) { p.targetId = far.uid; p.focusAttack = true; markChase(p); p.walkTo || (p.walkTo = { x: far.x, y: far.y, monsterUid: far.uid }); p.attackTimer = 0.18; e.input.attackLatch = false; return true; }
     }
     if (!(e.input.attack || e.input.attackLatch) && !inReach) { // tapped foe out of reach: keep walking, do not swing at air
       p.attackTimer = 0.12; return true;
@@ -535,7 +575,7 @@
     on: on, attach: attach, data: D, txt: txt, resName: resName,
     isGen: isGen, allGens: allGens, genOfTree: genOfTree, owned: owned, chain: chain, picked: picked, toggle: toggle, setChain: setChain, next: next,
     give: give, econ: EC, refCost: refCost, cost: cost, baseCd: baseCd, impact: impact, castMul: castMul, castMulAt: castMulAt, castParts: castParts, baseMul: baseMul, gainOf: gainOf, gain: gain, afterCast: afterCast, period: period,
-    strikeStep: strikeStep, reachNow: reachNow, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, leech: leech, barOk: barOk, cleanBar: cleanBar,
+    strikeStep: strikeStep, firesInPlace: firesInPlace, markChase: markChase, ownsChase: ownsChase, clearChase: clearChase, cancelChase: cancelChase, steering: steering, reachNow: reachNow, strikeHit: strikeHit, strikeGainOf: strikeGainOf, tick: tick, postSheet: postSheet, leech: leech, barOk: barOk, cleanBar: cleanBar,
     potMode: potMode, manaPotsOn: manaPotsOn, paint: paint, chainHtml: chainHtml, detailHtml: detailHtml, chainAct: chainAct, css: css, potionKind: potionKind, potionUse: potionUse, headTag: headTag, lines: lines, gainOfRank: gainOfRank, legacyCost: legacyCost,
     _reset: function () { chainIdx = 0; lastGenAt = -1e9; },
     get chainIdx() { return chainIdx; }

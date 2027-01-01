@@ -456,7 +456,7 @@
   /* Beetle Mail: standing still closes the shell (less damage taken); moving opens it. */
   REDUCE.r435_closed_shell = function (s, w, ev) {
     var n = w.n, p = s.player;
-    if (!p.moving) { p.hp = Math.min(maxLife(s), (p.hp || 0) + (ev.amount || 0) * (n.reducePct || 15) / 100); bump("shell"); }
+    if (!p.moving) { p.hp = Math.min(maxLife(s), (p.hp || 0) + (ev.amount || 0) * (n.reducePct || 15) / 100 * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); bump("shell"); }
   };
   /* Silt Shroud: moving stirs silt; while silt hangs, your hits deal extra cold damage. */
   TICK.r435_stirred_silt = function (s, w, dt) { var x = st(s); if (s.player.moving) x.siltT = now(s) + (w.n.dur || 2); };
@@ -834,7 +834,7 @@
   };
   CAPREDUCE.r435_cap_watch = function (s, w, ev) {
     var x = st(s);
-    if (x.lessUntil > now(s)) { s.player.hp = Math.min(maxLife(s), (s.player.hp || 0) + (ev.amount || 0) * (x.lessPct || 12) / 100); bump("cap:watch:less"); }
+    if (x.lessUntil > now(s)) { s.player.hp = Math.min(maxLife(s), (s.player.hp || 0) + (ev.amount || 0) * (x.lessPct || 12) / 100 * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); bump("cap:watch:less"); }
   };
   CAP.r435_cap_wicker = function (s, w, kind) {
     if (kind !== "hurt") return;
@@ -853,7 +853,7 @@
   };
   CAPREDUCE.r435_cap_door = function (s, w, ev) {
     var x = st(s);
-    if (x.lessUntil > now(s) && x.doorLess !== false) { s.player.hp = Math.min(maxLife(s), (s.player.hp || 0) + (ev.amount || 0) * (x.lessPct || 10) / 100); bump("cap:door:less"); }
+    if (x.lessUntil > now(s) && x.doorLess !== false) { s.player.hp = Math.min(maxLife(s), (s.player.hp || 0) + (ev.amount || 0) * (x.lessPct || 10) / 100 * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); bump("cap:door:less"); }
   };
   CAP.r435_cap_beetle = function (s, w, kind, ev) {
     if (kind !== "hurt" || s.player.moving) return;

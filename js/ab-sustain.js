@@ -4,7 +4,7 @@
 
   function rules() {
     return (root.ASHBOUND_DATA && ASHBOUND_DATA.sustain) || {
-      bossHealPerSec: 0.04,
+      bossHealPerSec: 0.01,
       bossLeechMul: 0.5,
       window: 1
     };
@@ -43,13 +43,19 @@
   function capFor(state) {
     var sh = state && state.sheet;
     var life = (sh && sh.life) || (state && state.player && state.player.hp) || 0;
-    return (rules().bossHealPerSec || 0.04) * life;
+    return (rules().bossHealPerSec || 0.01) * life;
   }
 
+  /* r463 N-GlobalHealCut: global multiplier for every non-flask heal (data/sustain.json nonFlaskHealMult). */
+  function nonFlaskHealMult() {
+    var m = rules().nonFlaskHealMult;
+    return (typeof m === "number" && isFinite(m) && m >= 0) ? m : 1;
+  }
+  function scaleHeal(amount) { return (Number(amount) || 0) * nonFlaskHealMult(); }
   function applyLife(state, amount, opts) {
     opts = opts || {};
     lastAllowed = 0;
-    amount = Number(amount) || 0;
+    amount = scaleHeal(amount);
     if (amount <= 0 || !state || !state.player) return 0;
     var p = state.player;
     var sh = state.sheet;
@@ -96,7 +102,23 @@
   }
   /* Item cards: abModLines (index.html Io) makes the stat lines. Append the note after a Life Stolen per Hit line. */
   /* mods = one affix's mods; base = the original line builder (index.html Io). */
+  var HEAL_MOD_KEYS = ["lifeLeech", "lifeRegen", "lifeOnKill"];
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function scaleHealMods(mods) {
+    var m = nonFlaskHealMult();
+    if (!mods || m === 1 || typeof mods !== "object") return mods;
+    var hit = HEAL_MOD_KEYS.some(function (k) { return mods[k] != null; });
+    if (!hit) return mods;
+    var o = Object.assign({}, mods);
+    HEAL_MOD_KEYS.forEach(function (k) {
+      var v = o[k];
+      if (typeof v === "number") o[k] = r2(v * m);
+      else if (Array.isArray(v)) o[k] = v.map(function (x) { return typeof x === "number" ? r2(x * m) : x; });
+    });
+    return o;
+  }
   function modLines(mods, base) {
+    mods = scaleHealMods(mods);
     var out = (base || root.abModLines)(mods);
     try {
       var keys = disp().itemModKeys || ["lifeLeech"];
@@ -114,7 +136,9 @@
     if (typeof root.abModLines !== "function" || root.abModLines.__sustain) return;
     var orig = root.abModLines;
     var w = function (mods) {
-      var out = orig.apply(this, arguments);
+      mods = scaleHealMods(mods);
+      var args = Array.prototype.slice.call(arguments); args[0] = mods;
+      var out = orig.apply(this, args);
       try {
         var keys = disp().itemModKeys || ["lifeLeech"];
         if (!mods || !Array.isArray(out)) return out;
@@ -163,6 +187,9 @@
     rules: rules,
     reset: reset,
     bossCapNote: bossCapNote,
-    modLines: modLines
+    modLines: modLines,
+    nonFlaskHealMult: nonFlaskHealMult,
+    scaleHeal: scaleHeal,
+    scaleHealMods: scaleHealMods
   };
 })(typeof window !== "undefined" ? window : globalThis);

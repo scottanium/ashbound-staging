@@ -949,7 +949,7 @@
     const p = e.player, m = ev.target; if (!m || !m._sigs || !(ev.amount > 0)) return;
     for (const id of Object.keys(m._sigs)) {
       const s = m._sigs[id]; if (!(s.t > 0)) continue; const g = sigOf(treeDef(id)); if (!g) continue;
-      if (g.leech && e.sheet) { const h = ev.amount * g.leech / 100 * s.n; p.hp = Math.min(e.sheet.life, (p.hp || 0) + h); }
+      if (g.leech && e.sheet) { const h = ev.amount * g.leech / 100 * s.n; p.hp = Math.min(e.sheet.life, (p.hp || 0) + h * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)); }
       if (g.mana && e.sheet) p.mana = Math.min(e.sheet.mana, (p.mana || 0) + (root.ABGen && root.ABGen.give ? root.ABGen.give(e, g.mana * s.n, "sigil") : g.mana * s.n));
     }
   }
@@ -1483,6 +1483,7 @@
       if (v == null && k.indexOf(".") < 0 && typeof d[k] === "number") v = d[k]; /* v91w: top-level skill fields such as commitSec */ if (v == null) return m;
       if (Array.isArray(v)) v = (v[0] || 0) + Math.max(0, (rank || 1) - 1) * (v[1] || 0);
       if (typeof v !== "number") return m;
+      if (/^(healPercent|rallyHealPct)$/.test(k) && root.ABSustain && ABSustain.nonFlaskHealMult) v = Math.round(v * ABSustain.nonFlaskHealMult() * 100) / 100; /* r463 N-GlobalHealCut */
       if (pc) v *= 100;
       const r1 = Math.round(v * 10) / 10; return String(Math.abs(v - r1) > 1e-9 ? Math.round(v * 100) / 100 : r1); /* v91w: a value like 0.75 keeps its hundredths */
     }).replace(/\{shieldNow\}/g, () => { /* v90p: live shield of a life-paid skill = life paid (lifePct% of current life) x shieldMul */
@@ -1581,7 +1582,7 @@
       [/^Quick Wrist makes the swing faster\.$/, () => { const q=related("quick_wrist"); return q.label + ": +" + n(q.pr.attackSpeed*q.r) + "% attack speed."; }],
       [/^Keen Edge (?:makes it more likely to crit and hit|can crit this skill|can crit the spin|can crit it)\.$/, () => { const q=related("keen_edge"); return q.label + ": +" + n(q.pr.critChance*q.r) + "% crit chance, +" + n(q.pr.attackRating*q.r) + " attack rating."; }],
       [/^Long Bite makes the poison last longer\.$/, () => { const q=related("long_bite"), note=(q.d.notes||[]).find(l=>/seconds to poison duration/.test(l))||"", m=note.match(/([\d.]+) seconds to poison duration/); if(!m)throw Error("no duration"); return q.label + ": +" + n((+m[1])*q.r) + "s poison duration."; }],
-      [/^Blood Price steals life from (?:the damage it deals|it)\.$/, () => { const q=related("blood_price"); return q.label + ": " + n(q.pr.lifeLeech*q.r) + "% life steal."; }],
+      [/^Blood Price steals life from (?:the damage it deals|it)\.$/, () => { const q=related("blood_price"); return q.label + ": " + n(q.pr.lifeLeech*q.r * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)) + "% life steal."; }],
     ];
     out = out.map(l => {
       if (typeof l !== "string") return l;
@@ -1637,7 +1638,7 @@
       ? "+" + n(g.pct) + "% damage per stack for " + t.name + " abilities, +" + n(g.pctOther) + "% for other damage"
       : "+" + n((g.pct || 0) + b.pct) + "% damage from you per stack";
     let txt = g.name + ": " + damage + " (up to " + n(max) + " stacks), lasts " + n(sec) + "s.";
-    if (g.leech) txt += " Heals you for " + n(g.leech) + "% of damage dealt per stack.";
+    if (g.leech) txt += " Heals you for " + n(g.leech * (root.ABSustain && ABSustain.nonFlaskHealMult ? ABSustain.nonFlaskHealMult() : 1)) + "% of damage dealt per stack.";
     if (g.mana) txt += " Restores " + n(g.mana) + " Focus per hit per stack.";
     return txt;
   }
@@ -1726,7 +1727,8 @@
   function cpLines(d, rank, lines) {
     const pr = (d.params && d.params.perRank) || null, L = cpCfg().labels || {}, r = Math.max(1, rank || 1); if (!pr) return lines;
     const parts = [];
-    for (const k of Object.keys(pr)) { const v = pr[k], lb = L[k]; if (!lb) continue;
+    for (const k of Object.keys(pr)) { let v = pr[k]; const lb = L[k]; if (!lb) continue;
+      if (k === "lifeLeech" && root.ABSustain && ABSustain.nonFlaskHealMult) { const hm = ABSustain.nonFlaskHealMult(); v = Array.isArray(v) ? v.map(x => x * hm) : v * hm; } /* r463 N-GlobalHealCut */
       if (Array.isArray(v)) parts.push("+" + Math.round(v[0] * r) + "–" + Math.round(v[1] * r) + " " + lb[0]);
       else parts.push("+" + (Math.round(v * r * 10) / 10) + (lb[1] || "") + " " + lb[0]); }
     if (!parts.length) return lines;

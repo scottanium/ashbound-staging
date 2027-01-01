@@ -338,6 +338,7 @@
     var aw = ((D().power || {}).awaken || {}), slots = aw.slots || [];
     if (slots.length && slots.indexOf(it.slot) < 0 && slots.indexOf(it.kind) < 0) return 0;
     var byR = (aw.maxStageByRarity || {})[it.rarity] || 0;
+    if (it.runeword) byR = Math.max((aw.maxStageByRarity || {})[root.ABPower ? ABPower.tierOf(it) : (it.tier || it.rarity)] || byR, aw.runewordMaxStage != null ? aw.runewordMaxStage : 3);
     var byL = root.ABBudget && ABBudget.maxStageForIlvl ? ABBudget.levelStage(it) : 99;
     return Math.min(byR, byL);
   }
