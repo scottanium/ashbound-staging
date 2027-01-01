@@ -1,3 +1,5 @@
+// v96d: High-Rift loot curve, Uniques & Sets only filter, rune pickup-all, found-on-pickup (r468, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v96b: Wind-up buff, second heal cut, wards absorb raw damage (r466, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v96a: Generator orb-walking and rune drop fixes (r465, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95z: Wider guaranteed unique rewards and reduced class lean (r464, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95y: Non-flask healing cut 75%, Toxic Salve burst cut, Bitter Brew changes, poison per stack 0.12x (r463, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
