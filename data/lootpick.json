@@ -62,9 +62,9 @@
   "classLean": {
     "about": "v94a gentle class-leaning smart loot. On drops only (js/ab-lootpick.js pickBase / pickUnique / pickSet, and the drop affix pick in js/ab-affixes.js), the hero's class multiplies the weight of gear kinds and affix groups. Values near 1 are light: a lean of 1.6 makes that kind about 1.6x as likely relative to the others, and 0.75 keeps cross-class drops coming. Forge crafts are not leaned. enabled:false = no class lean.",
     "enabled": true,
-    "campaignStrength": 3.4,
-    "riftStrength": 1.5,
-    "strengthAbout": "v94a TTPC-251 (Scott t1918u): outside Rifts (campaign, towns, side areas) each class lean is scaled: weight 1 + (lean - 1) x campaignStrength, so the share of drops that are the hero's class gear kinds rises about 50% over the previous lean. Off-class (below-1) leans shrink the same way but never below 0.25, so off-class finds keep dropping. In a Rift the strength is riftStrength (r385: 1.5, previously 0), a moderate lean toward the hero's class; off-class drops remain. byClass.<class>.riftKinds adds a Rift-only multiplier for a gear kind. Drop counts and rarity gates are unchanged.",
+    "campaignStrength": 0.5,
+    "riftStrength": 0,
+    "strengthAbout": "r464 N-UniqueRepeats (Scott Jan 1): campaign and other non-Rift areas use campaignStrength 0.5, half of each listed lean's deviation from 1 (own-class unique 1.35 -> 1.175, other-class 0.45 -> 0.725). Previous campaign strength was 3.4. Rifts use riftStrength 0: no class lean on gear kinds, uniques, sets or affixes, and no Rift-only riftKinds multiplier. Off-class (below-1) leans never go below 0.25 while a lean is active. Drop counts and rarity gates are unchanged.",
     "byClass": {
       "reed_caller": {
         "kinds": {
@@ -187,9 +187,6 @@
           "ed": 1.15,
           "ene": 0.85,
           "minion": 0.85
-        },
-        "riftKinds": {
-          "shield": 1.18
         }
       }
     },
@@ -226,7 +223,9 @@
       "kilntooth"
     ],
     "capstoneShare": 0.125,
-    "preserveGuaranteed": true
+    "preserveGuaranteed": true,
+    "allUniques": true,
+    "allUniquesAbout": "r464 N-UniqueRepeats: true = the Rift guardian guaranteed unique is picked directly from every droppable non-Ashen unique, with no class lean. Weight is 1 if unfound, otherwise unique.dupeWeight * unique.dupeWeightPerExtra^(found-1). The reward keeps the earned rarity. false = previous behavior."
   },
   "mythicalReward": {
     "about": "r391 N-RegularMythicalReward (Scott t2382u, Dec 28): the guaranteed White Ash Rift guardian reward and the guaranteed White Ash Mael reward are regular (non-Ashen) Mythical uniques from the hero class's explicit list below. Listed uniques that are not already Mythical are raised to Mythical exactly like a capstone drop (js/ab-forge.js famApplyRank, drop:true) at the guardian / Mael item level. Strict class pools; strong duplicate protection (never-found entries first). dedicatedNewUniques lists ids reserved for dedicated reward uniques; any non-Ashen unique def that carries rewardClasses:[class ids] joins those classes' pools automatically with weight dedicatedWeight.",
@@ -298,6 +297,48 @@
         "turn_treads",
         "prism_grips"
       ]
+    },
+    "suited": {
+      "about": "r464 N-UniqueRepeats: White Ash Mael guaranteed Mythical adds every regular unique of the class's weapon and offhand kinds plus sharedKinds, excluding uniques whose skills, main stats or class restrictions belong to other classes. byClass above remains included. Rift guardian rewards do not use this pool.",
+      "enabled": true,
+      "sharedKinds": [
+        "armor",
+        "helm",
+        "gloves",
+        "boots",
+        "belt",
+        "ring",
+        "amulet"
+      ],
+      "byClass": {
+        "cinder_warden": [
+          "mace",
+          "sword",
+          "shield"
+        ],
+        "salt_reaver": [
+          "dagger",
+          "sword",
+          "shield"
+        ],
+        "briar_stalker": [
+          "dagger",
+          "sword",
+          "shield"
+        ],
+        "reed_caller": [
+          "wand",
+          "staff",
+          "focus",
+          "shield"
+        ],
+        "bell_chanter": [
+          "wand",
+          "staff",
+          "focus",
+          "shield"
+        ]
+      }
     }
   }
 }

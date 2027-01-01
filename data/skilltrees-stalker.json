@@ -738,7 +738,12 @@
       "notes": [],
       "params": {
         "addStacks": 3,
-        "maxStacks": 10,
+        "gainGateSec": 0.5,
+        "maxGainPerSec": 2,
+        "gainWindowSec": 1,
+        "drainFloorPct": 5,
+        "bonusStackCap": 10,
+        "bonusCapAbout": "r463 (Scott t2589u): no stack cap. Stacks can be gained at most maxGainPerSec per gainWindowSec, and not twice within gainGateSec. Buffs count at most bonusStackCap stacks, so unlimited stacks cannot snowball. Self-drain stops at drainFloorPct% of max life and then clears all stacks.",
         "duration": 8,
         "thornsPctPerStack": [
           3,
