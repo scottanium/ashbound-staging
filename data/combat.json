@@ -727,5 +727,11 @@
       "whiteash": 0.92
     },
     "allBosses": true
+  },
+  "windupBuff": {
+    "about": "r466 N-TankStillOvertuned (Scott Jan 1 t2592u): every enemy wind-up / telegraphed attack (boss and Rift guardian wind-ups, boss phase attacks and sweeps, monster heavy markers, elite/champion Heavy Strike and Heavy Shot warnings, Corpse, Volatile and Ember death bursts, elite Frost Death) deals damageMul times its damage and covers areaMul times its area (circle radius, ring inner and outer radius, line length and width, cone reach, sweep reach and width). The warning shape is the hit shape, so both grow together. Wind-up times and cooldowns are unchanged. js/ab-combat.js windupScale().",
+    "enabled": true,
+    "damageMul": 1.5,
+    "areaMul": 1.35
   }
 }

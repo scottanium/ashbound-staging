@@ -1,6 +1,6 @@
 {
   "about": "Boss-fight sustain caps only to stop on-hit heals and life steal from fully cancelling incoming damage, so endgame content (rifts, Ashen uniques) can still threaten. On-hit heals (Warm Return and similar) and life steal share a light budget of 4% of max life per second, and life steal is also halved vs a living boss. r107 (owner decision): on-kill healing (unique Taken Breath / life_on_kill and the affix Life per Kill) skips this cap and does not use up its budget. Flasks and life regeneration are not included. There is no Mael-difficulty target: a full Mythical kit is allowed to be very strong.",
-  "bossHealPerSec": 0.01,
+  "bossHealPerSec": 0.005,
   "bossLeechMul": 0.5,
   "window": 1,
   "killSkipsBossCap": true,
@@ -17,6 +17,6 @@
       "life_on_hit"
     ]
   },
-  "nonFlaskHealMult": 0.25,
-  "nonFlaskHealMultAbout": "r463 N-GlobalHealCut (Scott t2582u-t2584u, Jan 1 2027): every heal except flasks is multiplied by this (0.25 = cut by 75%). Applied where life is restored; tooltips and number boxes show the multiplied values. Flasks, level-up/town/respawn refills and absorb wards are not changed. Boss cap bossHealPerSec is already the cut value."
+  "nonFlaskHealMult": 0.125,
+  "nonFlaskHealMultAbout": "r463 N-GlobalHealCut (Scott t2582u-t2584u, Jan 1 2027): every heal except flasks is multiplied by this. r466 (Scott t2592u): cut by another 50%, 0.25 -> 0.125 (an eighth of the original). Applied where life is restored; tooltips and number boxes show the multiplied values. Flasks, level-up/town/respawn refills and absorb wards are not changed. Boss cap bossHealPerSec is already the cut value (0.04 -> 0.01 -> 0.005)."
 }

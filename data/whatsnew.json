@@ -6,51 +6,148 @@
   "lookAtFeelLab": "Feel for",
   "changesTitle": "Changes",
   "versions": {
-      "v96a": {"title": "What's new in v96a", "intro": "Smoother generator attacks and a fix for a rare rune drop crash.", "changes": ["Generator attacks now start with Spit's short cast-stop before you move, then let you walk between shots. Pushing the move stick cancels a generator's automatic approach, just like Spit.", "Fixed a rare crash when an enemy without a monster level dropped a rune.", "Includes v95z (wider unique rewards), v95y (healing and poison changes), v95x (runeword Awaken stages) and earlier."]},
-      "v95z": {"title": "What's new in v95z", "intro": "Guaranteed unique rewards repeat less often.", "changes": ["Rift guardians can give any regular unique of the earned rarity, for any class. Uniques your hero has not found are much more likely. Ashens stay out of guaranteed rewards.", "White Ash Mael's guaranteed Mythical unique now comes from all the weapons, armor and jewelry that suit your class, favoring ones you have not found.", "Campaign drops lean toward your class at 50% strength. Rift drops have no class lean.", "Includes v95y (healing and poison changes), v95x (runeword Awaken stages) and earlier."]},
-      "v95y": {"title": "What's new in v95y", "intro": "Healing outside flasks is weaker, so fights can wear you down.", "changes": ["All healing except flasks is reduced by 75% for every class, including life steal, life on hit or kill, regeneration, skill heals, unique and Awaken heals, and Rift health orbs. Flasks are unchanged.", "Toxic Salve (Barbed Coat) bursts deal less damage and apply 1 poison stack.", "Bitter Brew has no stack cap, but you gain at most 2 self-poison stacks per second. Self-drain stops at 5% of max life, then all self-stacks and their bonuses are cleared. Bonuses count up to 10 stacks.", "Poison damage per stack is lower for every class. 250 stacks now deal what 30 stacks used to.", "Includes v95x (runeword Awaken stages and readable item cards) and earlier."]},
-      "v95x": {"title": "What's new in v95x", "intro": "Runewords keep your item's Awaken stages.", "changes": ["A runeword never lowers an item's Awaken stages. Mythical items with runewords have 5 stages; runewords give lower-rarity items 3 stages.", "Saved items use their banked Ichor automatically when your hero reaches the required level.", "Runeword item cards show the base rarity in the header, such as Runeword · Mythical Unique Dagger.", "Unique and runeword item cards use readable text with each stat on its own line. Scroll long cards to see the rest.", "Includes v95w (boss phases), v95v (500 poison stacks) and earlier."]},
-      "v95u": {"title": "What's new in v95u", "intro": "Hero animations now keep up with attack and cast speed.", "changes": ["Attack, cast and trap-lay animations for all classes speed up with the speed that times the action.", "Thorn Snare and other skills return the hero to idle or movement when the action ends.", "Includes v95t (poison item stats) and earlier."]},
-      "v95t": {
-              "title": "What's new in v95t",
-              "intro": "Poison-themed uniques and sets now support poison builds.",
-              "changes": [
-                      "Briar Tooth, Orchard Knife, Rowmother, Gallbriar Dirk, their Ashen versions and Briar Fang now give Poison Damage instead of Enhanced Damage.",
-                      "Needle Wrap, Pointed Will, Gallbriar Dirk, The Gallbriar Knot and Rowmother now deal their effects as poison damage.",
-                      "Saved copies of these items update when you load your game.",
-                      "Includes v95s (side-quest markers) and earlier."
-              ]
-      },
-          "v95s": {
-        "title": "What's new in v95s",
-        "intro": "Side-quest markers now guide you through every step.",
-        "changes": [
-          "The teal side-quest marker shows as soon as you accept a side quest and points to the exit, door or waypoint toward your objective.",
-          "When the objective is done, it leads back to the NPC who takes the turn-in.",
-          "Includes v95r (stronger Elite and Epic drops) and earlier."
-        ]
-      },
+    "v96d": {
+      "title": "What's new in v96d",
+      "intro": "High Rifts now pay out better loot the higher you climb, plus loot filter and pickup changes.",
+      "lookAt": [
+        {
+          "where": "Rifts 50-100, guardian drops",
+          "feel": "Ashens only from Rift 50, slowly more common up to Rift 100. Drops shift smoothly toward Fabled and Mythical, and at Rift 100 almost every drop is Fabled or Mythical."
+        },
+        {
+          "where": "Rift guardians below Rift 70",
+          "feel": "No class weapons drop before Rift 70."
+        },
+        {
+          "where": "Menu > Loot Filter > Show row under the rarity chips",
+          "feel": "Uniques & Sets only hides other drops but keeps uniques, sets, Ashens, class items, runes and gems. Your choice is saved for this character."
+        },
+        {
+          "where": "Any pile of runes on the ground",
+          "feel": "Picking up one rune picks up every rune on screen. Runes that don't fit stay on the ground."
+        }
+      ],
+      "changes": [
+        "Ashen uniques no longer drop in Rifts below Rift 50. From Rift 50 to Rift 100 the Ashen chance climbs smoothly every tier, and at Rift 100 it is about 3-4x the Rift 50 chance. The campaign is unchanged.",
+        "Class weapons and their bad-luck protection now start at Rift 70 instead of Rift 32.",
+        "From Rift 50 to Rift 100, gear below Fabled is slowly raised toward Fabled or Mythical, a little more each tier. At Rift 100 about 95% of guardian gear drops are Fabled or Mythical (about 54% before). Rift 50 and below are unchanged.",
+        "New Loot Filter option: Uniques & Sets only. It hides every drop that is not a unique or set piece, but still shows Ashens, class items, runes and gems. Saved per character.",
+        "Ashen uniques always show on the ground, whatever the Show-and-up rarity is set to.",
+        "Picking up one rune picks up every other rune on the ground that is on screen. If your bag fills, the rest stay on the ground.",
+        "Unique rings drop about 1.4x as often (ring weight 1.5 for unique picks only).",
+        "A unique now counts as found only when it goes into your bag or stash, not when it drops. Uniques hidden by your ground filter no longer count against the favor-unfound odds. Existing found counts are not reset."
+      ]
+    },
+    "v96c": {
+      "title": "What's new in v96c",
+      "intro": "Poison no longer stacks faster than intended in big packs.",
+      "changes": [
+        "Poison splash and explosion damage from item and Awaken procs, such as Gallbriar Stirs, Briarhook Stirs and kill explosions, no longer adds poison stacks to the foes it splashes onto. The proc damage itself is unchanged, and a proc that hits its own target directly still adds stacks as before.",
+        "The Next Host (Virulence) now spreads a dying foe's poison by raising nearby foes up to that foe's stack count, instead of adding the full count on top. Blight spread from Spit adds its share only up to the dying foe's stack count. Deaths in a pack can no longer pile stacks past what was actually applied.",
+        "Poison ticks still never add stacks. Single-target stacking speed is unchanged.",
+        "Includes v96b (stronger, wider wind-ups, second heal cut, wards absorb raw damage) and earlier."
+      ]
+    },
+    "v96b": {
+      "title": "What's new in v96b",
+      "intro": "Enemy wind-up attacks hit harder and cover more ground, and healing outside flasks is weaker again.",
+      "changes": [
+        "Enemy wind-up attacks deal 50% more damage and cover 35% more area. This includes boss and Rift guardian wind-ups, elite and champion heavy attacks, and warned bursts. The warning shape on the ground matches the new hit area. Wind-up times and cooldowns are unchanged, so they can still be dodged.",
+        "All healing except flasks is halved again, so it is now an eighth of what it was before v95y. This includes life steal, life on hit or kill, regeneration, skill heals, unique and Awaken heals, and Rift health orbs. Flasks are unchanged.",
+        "Wards now absorb damage before your defenses reduce it, like true damage. A ward spends the full incoming hit, and only the part it cannot cover goes through Defense, damage reduction, resistances and block. Misses and dodges still avoid the hit entirely. Ward amounts are unchanged.",
+        "Includes v96a (generator orb-walking and rune drop fix) and earlier."
+      ]
+    },
+    "v96a": {
+      "title": "What's new in v96a",
+      "intro": "Smoother generator attacks and a fix for a rare rune drop crash.",
+      "changes": [
+        "Generator attacks now start with Spit's short cast-stop before you move, then let you walk between shots. Pushing the move stick cancels a generator's automatic approach, just like Spit.",
+        "Fixed a rare crash when an enemy without a monster level dropped a rune.",
+        "Includes v95z (wider unique rewards), v95y (healing and poison changes), v95x (runeword Awaken stages) and earlier."
+      ]
+    },
+    "v95z": {
+      "title": "What's new in v95z",
+      "intro": "Guaranteed unique rewards repeat less often.",
+      "changes": [
+        "Rift guardians can give any regular unique of the earned rarity, for any class. Uniques your hero has not found are much more likely. Ashens stay out of guaranteed rewards.",
+        "White Ash Mael's guaranteed Mythical unique now comes from all the weapons, armor and jewelry that suit your class, favoring ones you have not found.",
+        "Campaign drops lean toward your class at 50% strength. Rift drops have no class lean.",
+        "Includes v95y (healing and poison changes), v95x (runeword Awaken stages) and earlier."
+      ]
+    },
+    "v95y": {
+      "title": "What's new in v95y",
+      "intro": "Healing outside flasks is weaker, so fights can wear you down.",
+      "changes": [
+        "All healing except flasks is reduced by 75% for every class, including life steal, life on hit or kill, regeneration, skill heals, unique and Awaken heals, and Rift health orbs. Flasks are unchanged.",
+        "Toxic Salve (Barbed Coat) bursts deal less damage and apply 1 poison stack.",
+        "Bitter Brew has no stack cap, but you gain at most 2 self-poison stacks per second. Self-drain stops at 5% of max life, then all self-stacks and their bonuses are cleared. Bonuses count up to 10 stacks.",
+        "Poison damage per stack is lower for every class. 250 stacks now deal what 30 stacks used to.",
+        "Includes v95x (runeword Awaken stages and readable item cards) and earlier."
+      ]
+    },
+    "v95x": {
+      "title": "What's new in v95x",
+      "intro": "Runewords keep your item's Awaken stages.",
+      "changes": [
+        "A runeword never lowers an item's Awaken stages. Mythical items with runewords have 5 stages; runewords give lower-rarity items 3 stages.",
+        "Saved items use their banked Ichor automatically when your hero reaches the required level.",
+        "Runeword item cards show the base rarity in the header, such as Runeword · Mythical Unique Dagger.",
+        "Unique and runeword item cards use readable text with each stat on its own line. Scroll long cards to see the rest.",
+        "Includes v95w (boss phases), v95v (500 poison stacks) and earlier."
+      ]
+    },
+    "v95u": {
+      "title": "What's new in v95u",
+      "intro": "Hero animations now keep up with attack and cast speed.",
+      "changes": [
+        "Attack, cast and trap-lay animations for all classes speed up with the speed that times the action.",
+        "Thorn Snare and other skills return the hero to idle or movement when the action ends.",
+        "Includes v95t (poison item stats) and earlier."
+      ]
+    },
+    "v95t": {
+      "title": "What's new in v95t",
+      "intro": "Poison-themed uniques and sets now support poison builds.",
+      "changes": [
+        "Briar Tooth, Orchard Knife, Rowmother, Gallbriar Dirk, their Ashen versions and Briar Fang now give Poison Damage instead of Enhanced Damage.",
+        "Needle Wrap, Pointed Will, Gallbriar Dirk, The Gallbriar Knot and Rowmother now deal their effects as poison damage.",
+        "Saved copies of these items update when you load your game.",
+        "Includes v95s (side-quest markers) and earlier."
+      ]
+    },
+    "v95s": {
+      "title": "What's new in v95s",
+      "intro": "Side-quest markers now guide you through every step.",
+      "changes": [
+        "The teal side-quest marker shows as soon as you accept a side quest and points to the exit, door or waypoint toward your objective.",
+        "When the objective is done, it leads back to the NPC who takes the turn-in.",
+        "Includes v95r (stronger Elite and Epic drops) and earlier."
+      ]
+    },
     "v95r": {
-        "title": "What's new in v95r",
-        "intro": "New Elite and Epic drops are stronger.",
-        "changes": [
-          "New Elite items have 1.1\u00d7 rarity power and new Epic items have 1.2\u00d7. Regular gear gains this bonus gradually from item level 14 to 50.",
-          "Elite stat lines roll at least 30% into their range, and Epic and higher stat lines roll at least 50% into their range.",
-          "Items you already own keep their current stats. Drop rates are unchanged.",
-          "Includes v95q (hero-level Awaken and landscape lock), v95p (Forge theme lock) and earlier."
-        ]
-      },
+      "title": "What's new in v95r",
+      "intro": "New Elite and Epic drops are stronger.",
+      "changes": [
+        "New Elite items have 1.1× rarity power and new Epic items have 1.2×. Regular gear gains this bonus gradually from item level 14 to 50.",
+        "Elite stat lines roll at least 30% into their range, and Epic and higher stat lines roll at least 50% into their range.",
+        "Items you already own keep their current stats. Drop rates are unchanged.",
+        "Includes v95q (hero-level Awaken and landscape lock), v95p (Forge theme lock) and earlier."
+      ]
+    },
     "v95q": {
-        "title": "What's new in v95q",
-        "intro": "Awaken stages now unlock as your hero levels up.",
-        "changes": [
-          "Stirring unlocks at hero level 20, Watching at 30, Hungry at 40, Ravenous at 45 and Awake at 50. Items use their banked Ichor as soon as the hero reaches that level.",
-          "The Awaken popup shows every stage for the item's rarity, the next requirement and Ichor progress.",
-          "New quest-reward uniques have an item level equal to your hero's level when you claim them.",
-          "Every screen, including the Forge, stays in landscape.",
-          "Includes v95p (Forge theme lock), v95o (skill tooltips), v95n (Rift picker memory and per-character loot filters), v95m (Hide alchemist tank rework and tuning) and v95l (poison-tree freeze fix)."
-        ]
-      },
+      "title": "What's new in v95q",
+      "intro": "Awaken stages now unlock as your hero levels up.",
+      "changes": [
+        "Stirring unlocks at hero level 20, Watching at 30, Hungry at 40, Ravenous at 45 and Awake at 50. Items use their banked Ichor as soon as the hero reaches that level.",
+        "The Awaken popup shows every stage for the item's rarity, the next requirement and Ichor progress.",
+        "New quest-reward uniques have an item level equal to your hero's level when you claim them.",
+        "Every screen, including the Forge, stays in landscape.",
+        "Includes v95p (Forge theme lock), v95o (skill tooltips), v95n (Rift picker memory and per-character loot filters), v95m (Hide alchemist tank rework and tuning) and v95l (poison-tree freeze fix)."
+      ]
+    },
     "v95p": {
       "title": "What's new in v95p",
       "intro": "The Forge now locks only the fixed elemental damage that belongs to an item's theme.",

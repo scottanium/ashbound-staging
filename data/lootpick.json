@@ -23,12 +23,18 @@
     "wand": 0.6,
     "focus": 1
   },
+  "uniqueKindWeightsAbout": "r468 (Scott Jan 1 t2601u): kind weights used only when a UNIQUE is picked (js/ab-lootpick.js uniqueKindW). A kind listed here replaces its kindWeights value for uniques only; unlisted kinds keep kindWeights. Ring 1.5 = unique rings about half again as often, for the two ring slots. Normal gear and set pieces are unchanged.",
+  "uniqueKindWeights": {
+    "ring": 1.5
+  },
   "unique": {
     "dupeWeight": 0.15,
     "dupeWeightPerExtra": 0.5,
     "oldGap": 14,
     "oldWeight": 0.5,
-    "trackFound": true
+    "trackFound": true,
+    "foundOn": "obtain",
+    "foundOnAbout": "r468 (Scott Jan 1 t2603u): 'obtain' = a unique counts as found (player.uniquesFound, used by the favor-unfound weighting) only when it enters the hero's bag, stash, cube or equipment, not when it drops. 'roll' = old behaviour (counted when rolled, even if hidden by the ground filter). Existing counts are not reset; ABLootPick.rebuildFoundFromOwned(save) can rebuild them from owned uniques later if Scott wants."
   },
   "setAffixes": {
     "common": 3,
@@ -340,5 +346,13 @@
         ]
       }
     }
+  },
+  "riftHighCurve": {
+    "about": "r468 (Scott Jan 1 t2596u-t2597u): high-Rift rarity climb. In Rifts above fromTier (50) up to toTier (100), each gear drop below Fabled (normal gear, uniques and set pieces, class weapons and Ashens excluded) is raised to Fabled, or to Mythical with chance mythShare, with probability upgrade = upgradeAt100 x smoothstep((T-fromTier)/(toTier-fromTier)). smoothstep (t*t*(3-2t)) rises a little every tier with no jumps or breakpoints, and is 0 at fromTier so Rift 50 and below and the campaign are unchanged. The raise is built like a Forge Rank Up on drop (js/ab-forge.js famApplyRank, drop:true), so the item really is that rank. Target: at Rift 100 almost every gear drop is Fabled or Mythical. js/ab-power.js riftHighLift. enabled:false = old behaviour.",
+    "enabled": true,
+    "fromTier": 50,
+    "toTier": 100,
+    "upgradeAt100": 0.9,
+    "mythShare": 0.4
   }
 }

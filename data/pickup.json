@@ -200,6 +200,17 @@
       "toastAll": "Showing every unique.",
       "toastAshen": "Showing only Ashen uniques.",
       "toastClassWeapon": "Showing only class weapons."
+    },
+    "uniquesSetsOnly": {
+      "about": "r468 (Scott Jan 1 t2598u): Loot Filter option 'Uniques & Sets only'. settings[setting] true = every gear drop that is not a unique or a set piece is hidden on the ground (also charms, books, potions, gold); uniques, sets, Ashens, class weapons, runes, gems and quest items still show. Saved per character (player.lootPrefs via ABLeFilter PKEYS). Works together with the other rows: an item hidden by any row stays hidden.",
+      "enabled": true,
+      "setting": "groundUniquesSets",
+      "rowLabel": "Show",
+      "allLabel": "Everything",
+      "onlyLabel": "Uniques & Sets only",
+      "rowHelp": "Uniques & Sets only hides every other drop on the ground. Ashens, class items, runes and gems still show.",
+      "toastOn": "Showing only uniques, sets, Ashens, class items, runes and gems.",
+      "toastOff": "Showing drops by the rows above."
     }
   },
   "types": {
@@ -578,5 +589,9 @@
       },
       "epicNote": "TTPC-294 N-EpicVsUniqueGroundLabelDistinction: non-unique Epics use a violet label colour and a faint thin violet pill edge, never the gold Unique frame / gold glow."
     }
+  },
+  "runePickupAll": {
+    "about": "r468 (Scott Jan 1 t2599u): picking up one rune also picks up every other rune on the ground inside the visible screen area (js/ab-pickup.js screenRunes, index.html Et). Runes that do not fit in the bag stay on the ground. enabled:false = old behaviour.",
+    "enabled": true
   }
 }

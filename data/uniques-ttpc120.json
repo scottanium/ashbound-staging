@@ -418,7 +418,9 @@
           ],
           "boss": 0,
           "monster": 0
-        }
+        },
+        "riftMinTier": 70,
+        "riftMinTierAbout": "r468 (Scott Jan 1 t2596u): class weapons (the rare per-kill roll and its pity counter) only start at Rift 70. Rift boss kills below 70 never drop one and do not count toward pity. 0 = old behaviour (T32+)."
       },
       "pity": {
         "about": "Bad-luck protection, per character. player.progress.classWeaponPity counts eligible kills (rift bosses of tier eligibleMinTier+). After rampStartKills the chance climbs from the base chance to 1 at guaranteeKills, along t^rampPower (see rampPowerAbout). A pity drop (the guaranteed one at guaranteeKills, pityOwnClassOnly) is always the character's OWN class weapon. Random drops can be any class (rules.drops.ownClassPct bias). Only a drop of the character's own class weapon resets the counter; an off-class class weapon does not reset or reduce it. Future token purchases of the own class weapon call ABTtpc.resetClassWeaponPity(player). Old saves start at 0. SAVE_VERSION stays 9.",
@@ -471,6 +473,13 @@
         ],
         "boss": 0.1,
         "monster": 0.1
+      },
+      "riftHighCurve": {
+        "about": "r468 (Scott Jan 1 t2596u-t2597u, t2603u): in Rifts below tier ashenFromTier (50) no Ashen unique drops at all (every rolled Ashen becomes a plain unique of the same kind, guaranteed rewards included only if listed). From tier 50 to 100 the Ashen keep chance climbs smoothly every tier: keep = the old tier keep x (1 + (ashenMulAt100 - 1) x smoothstep((T-50)/50)), so Rift 100 is about 4x the Rift 50 keep (Scott asked at least 3x; 4 leaves margin because Ashens are rare and samples swing) and there are no jumps. Campaign and non-Rift sources unchanged. enabled:false = old behaviour.",
+        "enabled": true,
+        "ashenFromTier": 50,
+        "ashenMulAt100": 4,
+        "toTier": 100
       }
     }
   },
