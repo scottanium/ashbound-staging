@@ -1074,7 +1074,7 @@
       "duration": 6,
       "every": 0.75,
       "lashPct": 30,
-      "slowSec": 1.0,
+      "slowSec": 1,
       "range": 7
     },
     "kotoPolish": true
@@ -1294,19 +1294,21 @@
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "The alchemist trades protective plating for a potent vitality elixir and feeds on their own brew.",
+    "about": "You can never block or dodge; instead, every 1% of Block and Dodge converts into increased max life, Vitality boosts poison, and your poison heals you.",
     "notes": [],
     "params": {
-      "trade": {
-        "defensePerRank": 2,
-        "lifePerRank": 6
-      },
-      "poisonHeal": [
-        5,
-        0.25
+      "convertLifePerPct": 1.5,
+      "baseLifePerRank": 1,
+      "vitPoisonPerPt": [
+        0.015,
+        0.0015
       ],
-      "healSoftCapPct": 10,
-      "healExcessPct": 25
+      "poisonHeal": [
+        2,
+        0.08
+      ],
+      "healSoftCapPct": 13,
+      "healExcessPct": 0
     },
     "classPassive": true,
     "v92v": "Class passive of its tree (v92v, as v92u): owned from the first point, rank = points / 2, up to 25 at 50 points."
@@ -1402,16 +1404,16 @@
         "sec": 3
       },
       "lifeThornsPct": [
-        3,
-        1
+        0.55,
+        0.1
       ],
       "takenThornsPct": [
         50,
         5
       ],
       "lifePoisonPct": [
-        3,
-        0.7
+        0.25,
+        0.05
       ],
       "takenPoisonPct": [
         20,
@@ -1421,34 +1423,51 @@
         "lossPct": 10,
         "radius": 4,
         "lifePct": [
-          8,
-          1
+          2.5,
+          0.35
         ],
-        "stacks": 2
-      }
+        "stacks": [
+          2,
+          0.05
+        ]
+      },
+      "hitStacks": [
+        2,
+        0.05
+      ]
     },
     "kotoPolish": true
   },
   {
     "id": "last_briar",
-    "name": "Last Briar",
+    "name": "Second Breath",
     "branch": "hide",
     "type": "passive",
     "reqLevel": 12,
-    "maxRank": 1,
+    "maxRank": 20,
     "requires": [],
     "behavior": "last_coal",
     "damageKind": "passive",
     "usesWeapon": false,
     "scaleStats": [],
     "scaleVia": [],
-    "about": "Once per zone, if a hit would kill you, you survive it.",
-    "notes": [
-      "Sets your life to {healPercent}% of max and you cannot be hurt for {num.lastStandSec}s. Resets when you enter a zone."
-    ],
+    "about": "A hidden restorative draught that saves you from a killing blow, leaving you standing and healing you back up over time.",
+    "notes": [],
     "params": {
-      "healPercent": 32
-    }
+      "healPercent": 12,
+      "survivePct": 12,
+      "hotPct": [
+        24,
+        1.2
+      ],
+      "hotSec": 4,
+      "cooldown": [
+        75,
+        -1
+      ],
+      "iframes": 1.2
+    },
+    "cooldown": 75
   },
   {
     "id": "salt_cut",

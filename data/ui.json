@@ -1019,7 +1019,7 @@
       "temperNoN": "{uses} at the {at}.",
       "awaken": "Awakens automatically to stage {stage}. Wear it and kill for {ichor} more Ichor.",
       "awakenReady": "Awakens automatically to stage {stage}.",
-      "awakenIlvl": "Needs item level {n}.",
+      "awakenIlvl": "Needs hero level {n}.",
       "socketFill1": "1 empty socket: tap Socket on this item and pick a gem.",
       "socketFill": "{n} empty sockets: tap Socket on this item and pick a gem.",
       "socketPunch": "Punch a socket at the {at} (spends Temper)."

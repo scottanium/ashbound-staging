@@ -161,6 +161,11 @@
           "poison": 1.15,
           "ene": 0.85,
           "minion": 0.85
+        },
+        "treeKinds": {
+          "hide": {
+            "shield": 1.45
+          }
         }
       },
       "salt_reaver": {

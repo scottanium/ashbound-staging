@@ -1529,7 +1529,7 @@
       "baseId": "ashwood_knife",
       "qlvl": 3,
       "mods": {
-        "enhancedDamage": 28,
+        "poisonDamagePercent": 28,
         "poisonDamage": [
           4,
           9
@@ -1538,7 +1538,7 @@
         "dexterity": 4
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           23,
           33
         ],
@@ -1574,7 +1574,11 @@
         "damage": 22,
         "element": "poison",
         "radius": 1.5
-      }
+      },
+      "elemLocked": true,
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "moth_lamp",
@@ -2395,7 +2399,7 @@
       "baseId": "glass_dirk",
       "qlvl": 19,
       "mods": {
-        "enhancedDamage": 26,
+        "poisonDamagePercent": 26,
         "poisonDamage": [
           6,
           14
@@ -2404,7 +2408,7 @@
         "elementalDamagePercent": 20
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           22,
           30
         ],
@@ -2443,7 +2447,9 @@
       },
       "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage.",
       "elemLocked": true,
-      "elemFrom": "poison"
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "branded_saber",
@@ -3165,7 +3171,11 @@
       "capstone": {
         "type": "life_on_hit",
         "heal": 5
-      }
+      },
+      "elemLocked": true,
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "crouch_tread",
@@ -4193,7 +4203,7 @@
       "setId": "briar_three",
       "qlvl": 10,
       "mods": {
-        "enhancedDamage": 18,
+        "poisonDamagePercent": 18,
         "poisonDamage": [
           3,
           7
@@ -4202,7 +4212,11 @@
       },
       "flavor": "The short tooth of the set. It prefers to be left behind in something living.",
       "baseRarity": "epic",
-      "legacy": true
+      "legacy": true,
+      "elemLocked": true,
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "bell_loop",
@@ -4807,10 +4821,6 @@
         25,
         14
       ],
-      "ashen_gallbriar_dirk": [
-        30,
-        30
-      ],
       "ashen_kindlers_hood": [
         22,
         12
@@ -4822,10 +4832,6 @@
       "ashen_mirecoil_signet": [
         24,
         13
-      ],
-      "ashen_orchard_knife": [
-        30,
-        30
       ],
       "ashen_peal_baton": [
         36,
@@ -5003,10 +5009,6 @@
         26,
         21
       ],
-      "gallbriar_dirk": [
-        22,
-        22
-      ],
       "glacial_edge": [
         44,
         35
@@ -5063,10 +5065,6 @@
         60,
         48
       ],
-      "orchard_knife": [
-        20,
-        20
-      ],
       "peal_baton": [
         26,
         21
@@ -5122,10 +5120,6 @@
       "rot_mask": [
         16,
         13
-      ],
-      "rowmother": [
-        18,
-        18
       ],
       "septic_ward": [
         26,

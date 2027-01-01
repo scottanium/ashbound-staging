@@ -207,34 +207,43 @@
       "baseId": "ashwood_knife",
       "qlvl": 21,
       "mods": {
-        "dexterity": 12,
-        "enhancedDamage": 24,
-        "attackSpeed": 10,
-        "critChance": 5,
+        "vitality": 14,
+        "attackSpeed": 14,
+        "poisonDamagePercent": 36,
+        "poisonDamage": [
+          14,
+          22
+        ],
         "skills": {
           "from_the_dark": 2,
           "mark_quarry": 2
         }
       },
       "ranges": {
-        "dexterity": [
-          10,
-          14
-        ],
-        "enhancedDamage": [
-          20,
-          28
+        "vitality": [
+          12,
+          16
         ],
         "attackSpeed": [
-          8,
-          12
+          12,
+          16
         ],
-        "critChance": [
-          4,
-          6
+        "poisonDamagePercent": [
+          30,
+          42
+        ],
+        "poisonDamage": [
+          [
+            12,
+            18
+          ],
+          [
+            18,
+            26
+          ]
         ]
       },
-      "flavor": "Quiet in the hand, quieter in the dark.",
+      "flavor": "Steeped in bitter gall, sharpened for the long rot.",
       "baseRarity": "legendary",
       "effect": {
         "type": "brand",
@@ -249,7 +258,11 @@
         "element": "poison"
       },
       "trees": true,
-      "kotoPolish": true
+      "kotoPolish": true,
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison",
+      "elemLocked": true,
+      "elemFrom": "poison"
     },
     {
       "id": "tempo_wraps",

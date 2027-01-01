@@ -142,7 +142,7 @@
     {
       "id": "hide",
       "name": "Hide",
-      "about": "Brew healing and poison potions: trade Defense for life, coat yourself in toxic salve, and feed on your own brew.",
+      "about": "Brew healing and poison potions: trade Defense for life, drink your own poison for power, and sustain on nearby stacks.",
       "between": {
         "damagePct": 4,
         "stats": {
@@ -201,7 +201,7 @@
         "sec": 8,
         "color": "#d0b0ff"
       },
-      "sigAbout": "Mark the Quarry picks the kill; Out of Sight gets you there, From the Dark spends the mark in one blow.",
+      "sigAbout": "Alchemist's Club marks your Quarry; Caustic Slam drags packs into your puddles while Bitter Brew and Plague Cauldron fuel your sustain.",
       "classPassive": {
         "skill": "soft_step"
       }
@@ -409,7 +409,7 @@
     },
     {
       "id": "vanish",
-      "name": "Out of Sight",
+      "name": "Mending Draught",
       "branch": "hide",
       "type": "active",
       "icon": "hide",
@@ -420,33 +420,35 @@
         10,
         0.2
       ],
-      "cooldown": 6,
-      "behavior": "dash",
-      "damageKind": "attack",
-      "attackStyle": "melee",
-      "usesWeapon": true,
+      "cooldown": 10,
+      "behavior": "tree_hide_draught",
+      "damageKind": "ward",
+      "usesWeapon": false,
       "scaleStats": [
-        "dexterity"
+        "maxLife"
       ],
       "scaleVia": [
-        "weapon"
+        "maxLife"
       ],
-      "about": "You dash and cannot be hit for 1.2 seconds after it.",
-      "notes": [
-        "This marks foes you dash through as Quarry."
-      ],
+      "about": "Drink a thick alchemical draught that restores life over time, scales with nearby poison stacks, and cuts damage taken.",
+      "notes": [],
       "params": {
-        "distance": [
-          3,
-          0.05
+        "duration": 4,
+        "healPct": [
+          14,
+          0.6
         ],
-        "range": 1.2,
-        "physMult": [
-          0.9,
-          0.03
+        "stackHealRadius": 5,
+        "stackHealPct": [
+          0.35,
+          0.02
         ],
-        "iframes": 1.2,
-        "sigApply": 1
+        "stackHealSingleMul": 2.5,
+        "stackHealCapPct": 30,
+        "reducePct": [
+          15,
+          0.6
+        ]
       },
       "kotoPolish": true
     },
@@ -464,7 +466,7 @@
       "usesWeapon": false,
       "scaleStats": [],
       "scaleVia": [],
-      "about": "Healing draughts and numbing vapors keep the alchemist standing among poisoned foes.",
+      "about": "Numbing vapors reduce damage from poisoned foes, while a toxic aura pulses thorns and poison around you every second.",
       "notes": [],
       "params": {
         "radius": 4,
@@ -477,13 +479,28 @@
           "lossPct": 20,
           "healPct": 12,
           "sec": 3
+        },
+        "aura": {
+          "radius": 3.2,
+          "tick": 1,
+          "thornsPct": [
+            10,
+            0.5
+          ],
+          "stacks": 1,
+          "stackHealPct": [
+            0.08,
+            0.005
+          ],
+          "stackHealSingleMul": 2.5,
+          "stackHealCapPct": 6
         }
       },
       "kotoPolish": true
     },
     {
       "id": "twilight_veil",
-      "name": "Into the Dusk",
+      "name": "Plague Cauldron",
       "ultimate": true,
       "branch": "hide",
       "type": "active",
@@ -495,29 +512,44 @@
         20,
         0
       ],
-      "cooldown": 30,
+      "cooldown": 24,
       "behavior": "tree_veil",
-      "damageKind": "buff",
+      "damageKind": "spell",
       "usesWeapon": false,
       "scaleStats": [
-        "dexterity"
+        "maxLife"
       ],
       "scaleVia": [
-        "skillMul"
+        "maxLife"
       ],
-      "about": "For 5 seconds you cannot be hit and move +40% faster. Your first strike deals 3 times damage plus poison, then ends it.",
+      "about": "Set down a bubbling alchemical cauldron that heals you, poisons nearby enemies, and pulls and taunts them toward it.",
       "notes": [],
       "params": {
-        "duration": 5,
-        "frw": 40,
-        "mult": 3,
+        "duration": 10,
+        "radius": 4.5,
+        "stop": 0.9,
+        "tick": 1,
+        "healPct": [
+          3.5,
+          0.2
+        ],
+        "thornsPct": [
+          18,
+          0.8
+        ],
         "poison": [
-          45.0,
-          75.0,
-          9.0,
-          12.0
-        ]
-      }
+          6,
+          10,
+          1.2,
+          1.6
+        ],
+        "poisonStacks": [
+          1,
+          0.05
+        ],
+        "tauntSec": 2.5
+      },
+      "kotoPolish": true
     },
     {
       "id": "barbs",
@@ -617,50 +649,7 @@
     },
     {
       "id": "mark_quarry",
-      "name": "Mark the Quarry",
-      "branch": "hide",
-      "type": "active",
-      "icon": "thorn",
-      "reqLevel": 1,
-      "maxRank": 20,
-      "requires": [],
-      "behavior": "projectile",
-      "damageKind": "spell",
-      "attackStyle": "ranged",
-      "usesWeapon": false,
-      "scaleStats": [
-        "dexterity"
-      ],
-      "scaleVia": [
-        "skillMul"
-      ],
-      "about": "You throw a marked thorn. The foe it hits becomes your Quarry and takes +7% damage from you per stack (up to 2).",
-      "notes": [
-        "Quarry lasts {sig.sec}s."
-      ],
-      "params": {
-        "speed": 12,
-        "range": 7.5,
-        "radius": 0.14,
-        "poison": [
-          6.0,
-          10.5,
-          1.5,
-          1.95
-        ],
-        "sigApply": 1
-      },
-      "kotoPolish": true,
-      "v84n": "new",
-      "mana": [
-        4,
-        0.15
-      ],
-      "cooldown": 0.6
-    },
-    {
-      "id": "from_the_dark",
-      "name": "From the Dark",
+      "name": "Alchemist's Club",
       "branch": "hide",
       "type": "active",
       "icon": "thorn",
@@ -677,26 +666,91 @@
       "scaleVia": [
         "weapon"
       ],
-      "about": "A single blow from hiding. It spends every Quarry stack on the foe, dealing +25% damage per stack.",
-      "notes": [
-        "+25% damage per Quarry stack spent."
-      ],
+      "about": "Swing a heavy flask-club in a short frontal cleave, coating foes in poison and siphoning life from nearby stacks.",
+      "notes": [],
       "params": {
-        "arc": 1.0,
-        "range": 1.5,
+        "hidePoisonMul": 0.42,
+        "arc": 1.6,
+        "range": 1.9,
         "physMult": [
-          2.55,
-          0.09
+          0.32,
+          0.025
         ],
-        "sigConsume": 25
+        "poison": [
+          4,
+          7,
+          1,
+          1.3
+        ],
+        "poisonStacks": [
+          1,
+          0.05
+        ],
+        "hitHealPct": [
+          1.8,
+          0.12
+        ],
+        "hitHealMaxFoes": 5,
+        "stackHealRadius": 4.5,
+        "stackHealPct": [
+          0.12,
+          0.008
+        ],
+        "stackHealSingleMul": 2.5,
+        "stackHealCapPct": 8,
+        "sigApply": 1
       },
-      "kotoPolish": true,
-      "v84n": "new",
       "mana": [
-        10,
-        0.25
+        0,
+        0
       ],
-      "cooldown": 4
+      "cooldown": 0.5,
+      "kotoPolish": true
+    },
+    {
+      "id": "from_the_dark",
+      "name": "Bitter Brew",
+      "branch": "hide",
+      "type": "active",
+      "icon": "thorn",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.15
+      ],
+      "cooldown": 3,
+      "behavior": "tree_hide_brew",
+      "damageKind": "ward",
+      "usesWeapon": false,
+      "scaleStats": [
+        "maxLife"
+      ],
+      "scaleVia": [
+        "maxLife"
+      ],
+      "about": "Quaff your own poison to gain self-poison stacks. Each stack boosts thorns, poison damage, and damage reduction while draining your life.",
+      "notes": [],
+      "params": {
+        "addStacks": 3,
+        "maxStacks": 10,
+        "duration": 8,
+        "thornsPctPerStack": [
+          3,
+          0.2
+        ],
+        "poisonPctPerStack": [
+          1.0,
+          0.08
+        ],
+        "reducePctPerStack": [
+          1.2,
+          0.08
+        ],
+        "drainPctPerStack": 0.75
+      },
+      "kotoPolish": true
     },
     {
       "id": "gall_shot",
@@ -745,7 +799,7 @@
           4,
           8,
           0.6,
-          1.0
+          1
         ],
         "sigApply": 2,
         "poisonStacks": [
@@ -758,6 +812,19 @@
     },
     {
       "id": "pounce",
+      "name": "Caustic Slam",
+      "branch": "hide",
+      "type": "active",
+      "icon": "dash",
+      "reqLevel": 1,
+      "maxRank": 20,
+      "requires": [],
+      "mana": [
+        8,
+        0.2
+      ],
+      "cooldown": 5,
+      "behavior": "tree_hide_slam",
       "damageKind": "attack",
       "attackStyle": "melee",
       "usesWeapon": true,
@@ -767,36 +834,39 @@
       "scaleVia": [
         "weapon"
       ],
-      "name": "Pounce",
-      "branch": "hide",
-      "type": "active",
-      "icon": "dash",
-      "reqLevel": 1,
-      "maxRank": 20,
-      "requires": [],
-      "mana": [
-        8,
-        0.3
-      ],
-      "cooldown": 3,
-      "behavior": "dash",
-      "about": "Leap at your prey, cutting every foe on the way and marking it as Quarry.",
-      "notes": [
-        "You cannot be hit for {num.dashIframeSec}s while you leap."
-      ],
+      "about": "Slam a caustic flask into the ground, pulling nearby enemies in, taunting them, and leaving a bubbling poison puddle.",
+      "notes": [],
       "params": {
-        "distance": [
-          3.2,
+        "radius": 4.5,
+        "stop": 1.1,
+        "tauntSec": 4,
+        "physMult": [
+          0.9,
+          0.03
+        ],
+        "lifeDmgPct": [
+          1.0,
+          0.08
+        ],
+        "poison": [
+          5,
+          8,
+          1.1,
+          1.4
+        ],
+        "poisonStacks": [
+          1,
           0.05
         ],
-        "range": 1.3,
-        "physMult": [
-          1.3,
-          0.05
+        "puddleRadius": 3.5,
+        "puddleDur": 5,
+        "puddleTick": 1,
+        "puddleStacks": [
+          1,
+          0.02
         ],
         "sigApply": 1
       },
-      "v92v": "Scott t1689u: Hide 5-point active (replaces the Soft Step tile; Soft Step is now the Hide class passive). FX and art from vanish.",
       "kotoPolish": true
     }
   ],

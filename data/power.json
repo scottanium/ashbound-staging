@@ -64,13 +64,19 @@
     "common": 1,
     "magic": 1,
     "rare": 1,
-    "elite": 1,
-    "epic": 1,
+    "elite": 1.1,
+    "epic": 1.2,
     "legendary": 1.8,
     "fabled": 3.5,
     "mythical": 7
   },
-  "rarityPowerNote": "Common..Epic stay 1.0 so Act 1 and early drops are unchanged (the design table had 0.8-0.96; changed so nothing gets weaker).",
+  "rarityPowerNote": "v95r (Scott t2506u): new Elite and Epic items use 1.1 and 1.2 (trimmed in tuning round 2 from 1.15 and 1.3). Normal gear still blends the premium in from item level 14 to 50. Items created before v95r (no item.rarityTierV) keep legacy values.",
+  "rarityTierDrops": {
+    "version": 1,
+    "legacy": { "elite": 1, "epic": 1 },
+    "rollFloor": { "elite": 0.3, "epic": 0.5, "legendary": 0.5, "fabled": 0.5, "mythical": 0.5 },
+    "about": "Only newly created items carry rarityTierV. rollFloor is the lowest share of each rolled line's range: Elite starts 30% into the range, Epic and higher start 50% in. Existing saved items are never marked or rerolled."
+  },
   "utilityMul": {
     "common": 1,
     "magic": 1,
@@ -1193,7 +1199,7 @@
       "cardLine": "{n} Ichor to Stage {stage}",
       "cardReady": "awakening automatically",
       "cardFull": "",
-      "cardIlvl": "needs item level {ilvl}",
+      "cardIlvl": "needs hero level {ilvl}",
       "cardFold": "Awake bonus included: {list}",
       "cardFoldTagBest": "awake +{pct}%",
       "cardFoldTagTheme": "awake {theme}",
@@ -1473,6 +1479,14 @@
       "enabled": true,
       "pack": 1.15,
       "boss": 1
+    },
+    "riftLateBossDmg": {
+      "about": "r451 (Scott t2548u, t2551u): T71+ rift guardians hit harder so a wind-up must be dodged. T1-70 unchanged. Boss damage only. Multiplier ramps from mulAtFrom at fromTier to mulAtTo at toTier.",
+      "enabled": true,
+      "fromTier": 71,
+      "toTier": 100,
+      "mulAtFrom": 1.18,
+      "mulAtTo": 1.45
     }
   },
   "statsNote": "Attributes are utility (not Item Power): they already feed damage, life and crit through the class rates, so scaling them by Item Power would compound.",

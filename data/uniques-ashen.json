@@ -560,7 +560,7 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "enhancedDamage": 56,
+        "poisonDamagePercent": 56,
         "poisonDamage": [
           8,
           18
@@ -569,7 +569,7 @@
         "dexterity": 8
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           46,
           66
         ],
@@ -622,7 +622,11 @@
         "damage": 44,
         "element": "poison",
         "radius": 1.5
-      }
+      },
+      "elemLocked": true,
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "ashen_moth_lamp",
@@ -1785,7 +1789,7 @@
       "qlvl": 50,
       "reqLevel": 50,
       "mods": {
-        "enhancedDamage": 44,
+        "poisonDamagePercent": 44,
         "poisonDamage": [
           10,
           24
@@ -1794,7 +1798,7 @@
         "elementalDamagePercent": 30
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           37,
           51
         ],
@@ -1850,7 +1854,9 @@
       },
       "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage.",
       "elemLocked": true,
-      "elemFrom": "poison"
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "ashen_branded_saber",
@@ -2867,7 +2873,11 @@
       "capstone": {
         "type": "life_on_hit",
         "heal": 8
-      }
+      },
+      "elemLocked": true,
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "ashen_crouch_tread",

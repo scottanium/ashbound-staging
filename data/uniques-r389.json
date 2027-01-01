@@ -68,14 +68,14 @@
       "rewardMythical": true,
       "baseRarity": "fabled",
       "mods": {
-        "enhancedDamage": 60,
+        "poisonDamagePercent": 60,
         "dexterity": 16,
         "attackSpeed": 12,
         "life": 30,
         "elementalDamagePercent": 22
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           50,
           70
         ],
@@ -104,7 +104,8 @@
         "type": "dxcap_gallbriar_dirk"
       },
       "elemLocked": true,
-      "elemFrom": "poison"
+      "elemFrom": "poison",
+      "elemTheme": "poison"
     },
     {
       "id": "reedglass_lens",
@@ -337,14 +338,14 @@
       "craftable": false,
       "cubable": false,
       "mods": {
-        "enhancedDamage": 82,
+        "poisonDamagePercent": 82,
         "dexterity": 22,
         "attackSpeed": 16,
         "life": 40,
         "elementalDamagePercent": 30
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           70,
           94
         ],
@@ -373,7 +374,8 @@
         "type": "dxcap_ashen_gallbriar_dirk"
       },
       "elemLocked": true,
-      "elemFrom": "poison"
+      "elemFrom": "poison",
+      "elemTheme": "poison"
     },
     {
       "id": "ashen_reedglass_lens",

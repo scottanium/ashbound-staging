@@ -466,7 +466,7 @@
     {
       "id": "rowmother",
       "name": "Rowmother",
-      "text": "Your hits leave a bite on the foe. It bursts {delaySec}s later for {pct}% of the hit. Hits also leave thorns that bite for {groundSec}s. Dashes leave briars for {briarSec}s that slow foes {briarSlowPct}%."
+      "text": "Your hits leave a bite on the foe. It bursts {delaySec}s later for {pct}% of the hit as poison damage. Hits also leave thorns that deal poison damage for {groundSec}s. Dashes leave briars for {briarSec}s that slow foes {briarSlowPct}%."
     },
     {
       "id": "unspent_cut",

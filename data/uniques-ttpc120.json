@@ -622,7 +622,7 @@
       "riftOnly": true,
       "powerBudgetExempt": true,
       "mods": {
-        "enhancedDamage": 40,
+        "poisonDamagePercent": 40,
         "poisonDamage": [
           8,
           18
@@ -632,7 +632,7 @@
         "elementalDamagePercent": 18
       },
       "ranges": {
-        "enhancedDamage": [
+        "poisonDamagePercent": [
           34,
           46
         ],
@@ -681,7 +681,9 @@
       "powerTrimV90c": 1.12,
       "critRemoved": "TTPC-318 N-AuditPoisonUniquesForDeadCritLines (Scott t2247u/t2256u): Chance to Crit is a dead line for non-crit Venom poison builds; replaced by +% Poison Damage.",
       "elemLocked": true,
-      "elemFrom": "poison"
+      "elemFrom": "poison",
+      "elemTheme": "poison",
+      "lockedFlatElem": "poison"
     },
     {
       "id": "unspent_cut",
