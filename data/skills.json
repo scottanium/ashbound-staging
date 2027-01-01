@@ -977,7 +977,11 @@
         1.2,
         1.68
       ],
-      "sigApply": 1
+      "sigApply": 1,
+      "poisonStacks": [
+        2,
+        0.08
+      ]
     },
     "kotoPolish": true
   },
@@ -1075,7 +1079,11 @@
       "every": 0.75,
       "lashPct": 30,
       "slowSec": 1,
-      "range": 7
+      "range": 7,
+      "poisonStacks": [
+        1,
+        0.05
+      ]
     },
     "kotoPolish": true
   },
@@ -1107,16 +1115,19 @@
     "scaleVia": [
       "skillMul"
     ],
-    "about": "Set off every snare you have in the ground at once.",
+    "about": "Every active snare yanks foes within 3 tiles into it, roots them for 1.5s, detonates for multiplied poison stacks, and re-arms.",
     "notes": [
-      "Each snare's poison hits for ×{poisonMul}.",
-      "Deep Rot and Long Bite increase the poison this sets off."
+      "Each snare yanks foes within {pullRadius} tiles into it and roots them for {rootSec}s.",
+      "Detonated snares apply ×{poisonMul} poison stacks and re-arm instead of being consumed."
     ],
     "params": {
       "poisonMul": [
         3,
         0.2
-      ]
+      ],
+      "pullRadius": 3,
+      "rootSec": 1.5,
+      "rearmSec": 0.45
     }
   },
   {
@@ -1159,8 +1170,8 @@
       ],
       "sigApply": 1,
       "poisonStacks": [
-        1,
-        0.05
+        3,
+        0.2
       ]
     },
     "kotoPolish": true
@@ -1243,8 +1254,8 @@
       ],
       "sigApply": 1,
       "poisonStacks": [
-        2,
-        0.15
+        6,
+        0.4
       ],
       "poisonDur": 0.05
     },
@@ -1397,8 +1408,8 @@
         "thorns": 1
       },
       "retaliationPoison": [
-        1,
-        1
+        0.3,
+        0.3
       ],
       "sigBoost": {
         "sec": 3
@@ -1412,12 +1423,12 @@
         5
       ],
       "lifePoisonPct": [
-        0.25,
-        0.05
+        0.075,
+        0.015
       ],
       "takenPoisonPct": [
-        20,
-        2
+        6,
+        0.6
       ],
       "burst": {
         "lossPct": 10,
@@ -2560,7 +2571,11 @@
       "sigApply": 2,
       "length": 4.4,
       "thick": 0.55,
-      "range": 7
+      "range": 7,
+      "poisonStacks": [
+        2,
+        0.08
+      ]
     },
     "icon": "trap",
     "v92v": "Scott t1689u: Snare 5-point active (replaces the Wider Net tile; Wider Net is now the Snare class passive). FX and art from tripwire.",
@@ -2611,8 +2626,8 @@
       ],
       "sigApply": 2,
       "poisonStacks": [
-        2,
-        0.1
+        5,
+        0.3
       ],
       "poisonDur": 0.05
     },

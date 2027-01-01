@@ -365,13 +365,13 @@
     },
     "dusk_knife": {
       "name": "Dusk Bite",
-      "text": "Your hits slip a venomous blade into the foe. When that foe next strikes you, it bursts for {dmgPct}% of the hit ({damage} poison damage) and applies 2 poison stacks.",
+      "text": "Your hits slip a venomous blade into the foe. When that foe next strikes you, it bursts for {dmgPct}% of the hit ({damage} poison damage) and applies 6 poison stacks.",
       "trigger": "hit",
       "mech": "r435_dusk_slip",
       "element": "poison",
       "flash": "#6ee05a",
       "dmgPct": 45,
-      "extraStacks": 2
+      "extraStacks": 6
     },
     "mere_pearl": {
       "name": "Mirror Mere",

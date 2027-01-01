@@ -1,24 +1,24 @@
 {
   "enabled": true,
-  "about": "TTPC-295 (Scott t2171u-t2174u): unified per-stack poison. stackDps = (base + flat poison) x (1 + Dex core) x (1 + poison %) x (1 + Venom tree bonus) x per-stack bonuses, then foe poison resist after shred. base = baseDps + perLevel x (level - 1) + perVenomRank x total Venom skill ranks. TTPC-307 (Scott t2205u/t2208u, Dec 23): stacks last baseDuration 5.5 s (was 3 s) so Needle can ramp on bosses; per-stack DPS raised for early/mid game (baseDps 3.5 -> 7, perLevel 0.7 -> 1.3, flatShare 0.055 -> 0.08). Poison ticks stay non-crit (t2207u).",
-  "baseDps": 7.5,
-  "perLevel": 1.3,
-  "perVenomRank": 0.07,
-  "flatShare": 0.08,
+  "about": "r460 (Scott t2493u): 500-stack linear poison rework. Cap 500 (every class/source), strictly linear per stack, 100 stacks = old 30 stacks (0.30x per-stack base). Shred 0.3%/stack (cap 60% at 200 stacks). Stacks refresh each other; O(1) aggregate math. Stack rate (+N stacks, +% extra stack chance) is the main scaling axis. Poison scales with each class's own main stat and cannot crit.",
+  "baseDps": 2.25,
+  "perLevel": 0.39,
+  "perVenomRank": 0.021,
+  "flatShare": 0.024,
   "treeFlatShare": 0.03,
   "deepRotPctPerRank": 0.3,
   "fullSacsPctPerRank": 0.45,
-  "fullSacsCapPerRank": 0.5,
+  "fullSacsCapPerRank": 5,
   "eightfoldPct": 8,
   "eightfoldPctPerRank": 0.4,
   "eightfoldTick": 0.3,
   "eightfoldShred": 10,
   "eightfoldShredPerRank": 0.5,
   "nextHostShredPerRank": 0.5,
-  "shredPerStack": 1,
+  "shredPerStack": 0.3,
   "shredCap": 60,
-  "cap": 30,
-  "weaponStacks": 1,
+  "cap": 500,
+  "weaponStacks": 3,
   "needleBounce": {
     "base": 1,
     "everyRanks": 6,
@@ -30,22 +30,17 @@
     "about": "TTPC-318 N-StalkerSpitSkillIdentityAndScaling (Scott t2233u-t2234u): Spit gives Briar Stalker a setup / spread job next to Needle. A Spit hit Blights the foe for duration seconds. While Blighted, every poison application on that foe (any skill, trap or weapon hit) adds extraStacks more stacks (still capped by the stack cap). When a Blighted foe dies (any killing blow, poison ticks included), the Blight spreads to foes within spreadRadius tiles along with spreadStackShare of its remaining poison stacks (at least 1), and the Blight on those foes lasts duration seconds again.",
     "name": "Blighted",
     "duration": 6,
-    "extraStacks": 1,
+    "extraStacks": 3,
     "spreadRadius": 3.8,
-    "spreadStackShare": 0.5
+    "spreadStackShare": 0.5,
+    "extraStacksPerRank": 0.15
   },
-  "lowStack": {
-    "end": 30,
-    "weight": 0.65,
-    "power": 3,
-    "rampSkills": [
-      "needle",
-      "spit",
-      "miasma",
-      "gall_shot"
-    ],
-    "rampBelow": 10,
-    "rampStacks": 1
-  },
-  "lowStackAbout": "r449: below 30 stacks, effective stacks = (1-weight)*n + weight*30*(1-(1-n/30)^power). At 30 or more stacks damage is unchanged. Named poison skills add rampStacks while the foe has fewer than rampBelow stacks. Shown on skill tooltips."
+  "lowStack": null,
+  "deepRotExtraStackChancePerRank": 2,
+  "barbsExtraStackChancePerRank": 1.5,
+  "stalkerSustain": {
+    "enabled": true,
+    "pctPerStack": 0.05,
+    "about": "r460 (Scott t2492u): Venom and Snare Briar Stalkers heal pctPerStack% of max life per offensive poison stack applied, with no internal cooldown. Separate from the Hide tank's Elixir of Vitality poison heal."
+  }
 }

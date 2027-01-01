@@ -4003,10 +4003,10 @@
         "mult": 2.3,
         "rollMin": 0.85,
         "rollMax": 1,
-        "tag": "2\u00d7",
+        "tag": "2×",
         "extraSlots": 1
       },
-      "flavor": "Two plates fused in brine and ash\u2014half a wall worn on the ribs."
+      "flavor": "Two plates fused in brine and ash—half a wall worn on the ribs."
     },
     {
       "id": "slagheart_torc",
@@ -4039,7 +4039,7 @@
         "mult": 2.35,
         "rollMin": 0.85,
         "rollMax": 1,
-        "tag": "2\u00d7",
+        "tag": "2×",
         "extraSlots": 1
       },
       "flavor": "A heavy collar stained with marsh venom; one vow cut twice as deep."
@@ -4072,7 +4072,7 @@
         "mult": 2.35,
         "rollMin": 0.85,
         "rollMax": 1,
-        "tag": "2\u00d7"
+        "tag": "2×"
       },
       "allowDupes": {
         "enabled": true,
@@ -4767,7 +4767,7 @@
       "poisonDamagePercent"
     ],
     "singleElemTrim": 0.8,
-    "singleElemTrimPoison": 1.0,
+    "singleElemTrimPoison": 1,
     "singleElemDefMap": {
       "adder_coil": [
         40,
@@ -5282,7 +5282,9 @@
     "physicalDamageReduction": "physDR",
     "lifeOnKill": "lifeOnKill",
     "manaOnKill": "manaOnKill",
-    "elementalPenetration": "elemPen"
+    "elementalPenetration": "elemPen",
+    "poisonStacksAdd": "poisonStacksAdd",
+    "poisonExtraStackChance": "poisonExtraStackChance"
   },
   "rangeIds": {
     "fireDamage": [
@@ -6818,6 +6820,42 @@
       },
       "added": "r385",
       "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "seeping",
+      "name": "Seeping",
+      "group": "pstack",
+      "level": 6,
+      "tier": 3,
+      "slots": [
+        "weapon",
+        "offhand",
+        "gloves",
+        "amulet"
+      ],
+      "mods": {
+        "poisonStacksAdd": 1
+      },
+      "weight": 0.7,
+      "added": "v95v"
+    },
+    {
+      "id": "plague_bearing",
+      "name": "Plague-Bearing",
+      "group": "pstack",
+      "level": 22,
+      "tier": 6,
+      "slots": [
+        "weapon",
+        "offhand",
+        "gloves",
+        "amulet"
+      ],
+      "mods": {
+        "poisonStacksAdd": 2
+      },
+      "weight": 0.6,
+      "added": "v95v"
     }
   ],
   "charmSizes": [
@@ -7575,6 +7613,45 @@
       },
       "added": "r385",
       "note": "r385 N-SaltReaverShieldDrops (Scott t2370u, Dec 28): shields and foci shared the offhand affix pool, so shields could roll caster lines but never Dexterity, Strength, attack speed, crit damage or leech. Shield-only line, modest values."
+    },
+    {
+      "id": "of_venoms",
+      "name": "of Venoms",
+      "group": "pstackc",
+      "level": 4,
+      "tier": 2,
+      "slots": [
+        "weapon",
+        "offhand",
+        "gloves",
+        "amulet",
+        "ring",
+        "helm"
+      ],
+      "mods": {
+        "poisonExtraStackChance": 15
+      },
+      "weight": 0.7,
+      "added": "v95v"
+    },
+    {
+      "id": "of_the_hive",
+      "name": "of the Hive",
+      "group": "pstackc",
+      "level": 18,
+      "tier": 5,
+      "slots": [
+        "weapon",
+        "offhand",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "mods": {
+        "poisonExtraStackChance": 30
+      },
+      "weight": 0.6,
+      "added": "v95v"
     }
   ],
   "affixPools": {
@@ -7588,7 +7665,7 @@
       "blockMax": 42
     },
     "modText": {
-      "physicalDamage": "Adds {a}\u2013{b} Physical Damage",
+      "physicalDamage": "Adds {a}–{b} Physical Damage",
       "elementalDamagePercent": "+{v}% Elemental Damage",
       "coldDamagePercent": "+{v}% Cold Damage",
       "lightningDamagePercent": "+{v}% Lightning Damage",
@@ -7745,7 +7822,7 @@
       "label": "Unique: fixed stats",
       "count": "{n} lines: {s} stats + effect",
       "countNoFx": "{n} lines",
-      "lockedHead": "\ud83d\udd12 Capstone at Mythical:",
+      "lockedHead": "🔒 Capstone at Mythical:",
       "lockedColor": "#9b8f78",
       "lockedHint": "Rank up to Mythical at the Forge to wake it.",
       "hintColor": "#ffcf96",

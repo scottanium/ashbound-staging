@@ -1,10 +1,12 @@
 {
   "phaseGate": {
     "enabled": true,
-    "sec": 1.25,
-    "about": "TTPC-293 N-Act1BossVeyraTuningAndPhases (Scott t2143u): a hit that would carry an act boss across a phase threshold (Veyra/Morra/Sallow 50%, Mael 70%/40%) stops at that threshold and the boss is shielded for sec seconds, so burst damage cannot skip a phase. One gate per threshold per fight. TTPC-296: a boss may add extraGates (HP fractions, e.g. Mael 50%) that shield the same way without changing the phase."
+    "mode": "fullBar",
+    "sec": 2,
+    "transformSec": 2,
+    "about": "r461 N-BossPhases (Scott Dec 31 t2494u): Act 1-3 bosses have 3 full-bar phases and Act 4 Mael has 4 full-bar phases on every difficulty. Reaching 0 life in a non-final phase triggers a 2.0s invulnerable, harmless transform that cleanses all ailments (including 500-stack poison) and heals to full before entering the stronger next phase. Drops, quest credit, first-kill guarantees and on-kill effects fire only on the final phase."
   },
-  "version": 1,
+  "version": 2,
   "bosses": {
     "veyra": {
       "id": "veyra",
@@ -27,11 +29,14 @@
       "phases": [
         {
           "phase": 1,
-          "minHpPct": 0.5,
-          "label": "Phase 1/2",
+          "minHpPct": 0,
+          "label": "Phase 1/3",
           "sublabel": "Wildfire",
           "banner": null,
           "moveMul": 1,
+          "dmgMul": 1,
+          "gapMul": 1,
+          "cdMul": 1,
           "attacks": [
             "dashCleave",
             "wildfireSlam"
@@ -40,17 +45,38 @@
         {
           "phase": 2,
           "minHpPct": 0,
-          "label": "Phase 2/2",
+          "label": "Phase 2/3",
           "sublabel": "Ember Bloom",
           "banner": "VEYRA IGNITES — EMBER BLOOM",
-          "toast": "Veyra erupts in emerald wildfire! Watch for the safe gaps in her bloom rings!",
-          "moveMul": 1.12,
+          "toast": "Veyra sheds the ash and erupts in wildfire! Watch for the safe gaps in her bloom rings!",
+          "moveMul": 1.08,
+          "dmgMul": 1.12,
+          "gapMul": 0.9,
+          "cdMul": 0.92,
           "summonOnce": {
             "id": "kiln_imp",
             "count": 2,
             "toast": "Emerald kiln imps burst from the floor!"
           },
           "attacks": [
+            "emberBloom",
+            "dashCleave",
+            "wildfireSlam"
+          ]
+        },
+        {
+          "phase": 3,
+          "minHpPct": 0,
+          "label": "Phase 3/3",
+          "sublabel": "Kiln Cataclysm",
+          "banner": "VEYRA UNLEASHED — KILN CATACLYSM",
+          "toast": "Veyra enters her final form! Dodge her triple cataclysm rings!",
+          "moveMul": 1.16,
+          "dmgMul": 1.24,
+          "gapMul": 0.82,
+          "cdMul": 0.85,
+          "attacks": [
+            "cataclysmBloom",
             "emberBloom",
             "dashCleave",
             "wildfireSlam"
@@ -113,8 +139,44 @@
           "shake": 0.24,
           "name": "Ember Bloom",
           "teleCd": 11
+        },
+        "cataclysmBloom": {
+          "type": "ring",
+          "rings": [
+            {
+              "innerRadius": 1.2,
+              "outerRadius": 3,
+              "delay": 0,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            },
+            {
+              "innerRadius": 2.7,
+              "outerRadius": 4.6,
+              "delay": 0.75,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            },
+            {
+              "innerRadius": 4.2,
+              "outerRadius": 6.1,
+              "delay": 1.5,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            }
+          ],
+          "cdP1": 6,
+          "cdP2": 5.4,
+          "maxRange": 11.5,
+          "dmgMul": 1.45,
+          "element": "fire",
+          "shake": 0.28,
+          "name": "Kiln Cataclysm",
+          "teleCd": 11.5
         }
-      }
+      },
+      "fullBarPhases": true,
+      "perPhaseHpMul": 0.5
     },
     "morra": {
       "id": "morra",
@@ -137,11 +199,14 @@
       "phases": [
         {
           "phase": 1,
-          "minHpPct": 0.5,
-          "label": "Phase 1/2",
+          "minHpPct": 0,
+          "label": "Phase 1/3",
           "sublabel": "High Tide",
           "banner": null,
           "moveMul": 1,
+          "dmgMul": 1,
+          "gapMul": 1,
+          "cdMul": 1,
           "attacks": [
             "tidalWave",
             "brineGeyser"
@@ -150,17 +215,38 @@
         {
           "phase": 2,
           "minHpPct": 0,
-          "label": "Phase 2/2",
+          "label": "Phase 2/3",
           "sublabel": "Riptide Surge",
-          "banner": "MORRA CALLS THE SURGE",
-          "toast": "Morra floods the chamber! Step between the intersecting surge lines!",
-          "moveMul": 1.1,
+          "banner": "MORRA SURGES — RIPTIDE CROSS",
+          "toast": "Morra calls the riptide! Slip between her intersecting surge lanes!",
+          "moveMul": 1.08,
+          "dmgMul": 1.12,
+          "gapMul": 0.9,
+          "cdMul": 0.92,
           "summonOnce": {
             "id": "glass_minnow",
             "count": 2,
             "toast": "Electric glass minnows dart through the tide!"
           },
           "attacks": [
+            "surgeCross",
+            "tidalWave",
+            "brineGeyser"
+          ]
+        },
+        {
+          "phase": 3,
+          "minHpPct": 0,
+          "label": "Phase 3/3",
+          "sublabel": "Abyssal Maelstrom",
+          "banner": "MORRA ASCENDS — ABYSSAL MAELSTROM",
+          "toast": "Morra unleashes the deep tide! Dodge her crashing abyssal rings!",
+          "moveMul": 1.15,
+          "dmgMul": 1.24,
+          "gapMul": 0.82,
+          "cdMul": 0.85,
+          "attacks": [
+            "abyssalMaelstrom",
             "surgeCross",
             "tidalWave",
             "brineGeyser"
@@ -176,7 +262,7 @@
           "cdP1": 4.6,
           "cdP2": 4.3,
           "maxRange": 6.2,
-          "dmgMul": 2.0,
+          "dmgMul": 2,
           "element": "cold",
           "slow": 1.4,
           "shake": 0.2,
@@ -204,13 +290,42 @@
           "windup": 1.25,
           "cdP2": 5,
           "maxRange": 10,
-          "dmgMul": 2.0,
+          "dmgMul": 2,
           "element": "cold",
           "shake": 0.25,
           "name": "Surge Cross",
           "teleCd": 11
+        },
+        "abyssalMaelstrom": {
+          "type": "ring",
+          "rings": [
+            {
+              "innerRadius": 1.4,
+              "outerRadius": 3.4,
+              "delay": 0,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            },
+            {
+              "innerRadius": 3.1,
+              "outerRadius": 5.3,
+              "delay": 0.8,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            }
+          ],
+          "cdP1": 5.8,
+          "cdP2": 5.2,
+          "maxRange": 11.5,
+          "dmgMul": 2.15,
+          "element": "cold",
+          "shake": 0.28,
+          "name": "Abyssal Maelstrom",
+          "teleCd": 11.5
         }
-      }
+      },
+      "fullBarPhases": true,
+      "perPhaseHpMul": 0.5
     },
     "sallow": {
       "id": "sallow",
@@ -233,11 +348,14 @@
       "phases": [
         {
           "phase": 1,
-          "minHpPct": 0.5,
-          "label": "Phase 1/2",
+          "minHpPct": 0,
+          "label": "Phase 1/3",
           "sublabel": "Chime Toll",
           "banner": null,
           "moveMul": 1,
+          "dmgMul": 1,
+          "gapMul": 1,
+          "cdMul": 1,
           "attacks": [
             "resonanceRing",
             "gildedVolley"
@@ -246,11 +364,14 @@
         {
           "phase": 2,
           "minHpPct": 0,
-          "label": "Phase 2/2",
+          "label": "Phase 2/3",
           "sublabel": "Harmonic Chorus",
-          "banner": "SALLOW RINGS THE CHORUS",
-          "toast": "Sallow raises his orbiting chimes! Step inside the golden Safe Dome during pulses!",
-          "moveMul": 1.08,
+          "banner": "SALLOW RESONATES — HARMONIC CHORUS",
+          "toast": "Sallow tolls the gilded chorus! Stand inside the safe sanctuary when the dome rings!",
+          "moveMul": 1.07,
+          "dmgMul": 1.12,
+          "gapMul": 0.9,
+          "cdMul": 0.92,
           "orbitChimes": {
             "count": 3,
             "radius": 2.35,
@@ -260,6 +381,32 @@
             "dmgMul": 0.55
           },
           "attacks": [
+            "harmonicDome",
+            "resonanceRing",
+            "gildedVolley"
+          ]
+        },
+        {
+          "phase": 3,
+          "minHpPct": 0,
+          "label": "Phase 3/3",
+          "sublabel": "Shattered Spire",
+          "banner": "SALLOW AWAKENS — SHATTERED SPIRE",
+          "toast": "Sallow rings the final knell! Slip through the shattered chime rings!",
+          "moveMul": 1.14,
+          "dmgMul": 1.24,
+          "gapMul": 0.82,
+          "cdMul": 0.85,
+          "orbitChimes": {
+            "count": 3,
+            "radius": 2.35,
+            "speed": 1.65,
+            "hitRadius": 0.55,
+            "hitCd": 0.85,
+            "dmgMul": 0.55
+          },
+          "attacks": [
+            "shatteredSpire",
             "harmonicDome",
             "resonanceRing",
             "gildedVolley"
@@ -308,13 +455,39 @@
           "shake": 0.3,
           "name": "Harmonic Dome",
           "teleCd": 12
+        },
+        "shatteredSpire": {
+          "type": "ring",
+          "rings": [
+            {
+              "innerRadius": 1.5,
+              "outerRadius": 3.6,
+              "delay": 0,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            },
+            {
+              "innerRadius": 3.3,
+              "outerRadius": 5.6,
+              "delay": 0.8,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            }
+          ],
+          "cdP1": 6,
+          "cdP2": 5.4,
+          "maxRange": 11.5,
+          "dmgMul": 1.35,
+          "element": "light",
+          "shake": 0.28,
+          "name": "Shattered Spire",
+          "teleCd": 11.5
         }
-      }
+      },
+      "fullBarPhases": true,
+      "perPhaseHpMul": 0.5
     },
     "mael": {
-      "extraGates": [
-        0.5
-      ],
       "extraGatesAbout": "TTPC-296 N-AllActBossHPPoolAudit (Scott t2175u): Mael also gets a 50% HP shield gate (phaseGate.sec = 1.25 s) between his 70% and 40% phase thresholds, so Phase 2 always plays out and cannot be burst past.",
       "id": "mael",
       "title": "Mael the Unbanked",
@@ -336,11 +509,14 @@
       "phases": [
         {
           "phase": 1,
-          "minHpPct": 0.7,
-          "label": "Phase 1/3",
+          "minHpPct": 0,
+          "label": "Phase 1/4",
           "sublabel": "Sovereign",
           "banner": null,
           "moveMul": 1,
+          "dmgMul": 1,
+          "gapMul": 1,
+          "cdMul": 1,
           "escortHpPct": 0.85,
           "summonOnce": {
             "id": "kiln_drake",
@@ -350,44 +526,54 @@
           "attacks": [
             "sovereignSlash",
             "crimsonSlam"
-          ],
-          "damageReduction": 0
+          ]
         },
         {
           "phase": 2,
-          "minHpPct": 0.4,
-          "label": "Phase 2/3",
+          "minHpPct": 0,
+          "label": "Phase 2/4",
           "sublabel": "Ascendant",
           "banner": "MAEL ASCENDS — AMETHYST & GOLD",
           "toast": "Mael draws the amethyst kiln-fire into his crown!",
-          "moveMul": 1.12,
+          "moveMul": 1.08,
+          "dmgMul": 1.1,
+          "gapMul": 0.92,
+          "cdMul": 0.92,
+          "summonOnce": {
+            "id": "kiln_drake",
+            "count": 2,
+            "toast": "Amethyst kiln drakes answer Mael's ascension!"
+          },
           "attacks": [
             "ascendantRing",
             "orbVolley",
             "crimsonSlam",
             "sovereignSlash"
-          ],
-          "damageReduction": 0.18,
-          "phasePurge": true,
-          "keepPoisonFrac": 0.35,
-          "phaseBurst": {
-            "radius": 4.4,
-            "windup": 1.25,
-            "dmgMul": 0.9,
-            "element": "fire",
-            "shake": 0.32,
-            "name": "Ascendant Nova"
-          },
-          "summonOnce": {
-            "id": "kiln_drake",
-            "count": 2,
-            "toast": "Amethyst kiln drakes answer Mael's ascension!"
-          }
+          ]
         },
         {
           "phase": 3,
           "minHpPct": 0,
-          "label": "Phase 3/3",
+          "label": "Phase 3/4",
+          "sublabel": "Unbanked Fury",
+          "banner": "MAEL IGNITES — UNBANKED FURY",
+          "toast": "Mael's furnace breaks open! Dodge his blazing furnace rings!",
+          "moveMul": 1.15,
+          "dmgMul": 1.2,
+          "gapMul": 0.84,
+          "cdMul": 0.86,
+          "attacks": [
+            "unbankedFury",
+            "ascendantRing",
+            "orbVolley",
+            "crimsonSlam",
+            "sovereignSlash"
+          ]
+        },
+        {
+          "phase": 4,
+          "minHpPct": 0,
+          "label": "Phase 4/4",
           "sublabel": "Colossal Form",
           "banner": "MAEL UNBOUND — COLOSSAL TRUE FORM",
           "toast": "Mael towers above the northern rim! Dodge his colossal fists, meteors, and radiant sweep!",
@@ -397,15 +583,14 @@
             "y": 4.2
           },
           "colossalRadius": 1.9,
-          "cycleCd": 2.35,
+          "cycleCd": 2.2,
+          "dmgMul": 1.3,
+          "gapMul": 0.82,
           "attacks": [
             "colossalFistSlam",
             "meteorBarrage",
             "radiantSweep"
-          ],
-          "damageReduction": 0.25,
-          "phasePurge": true,
-          "keepPoisonFrac": 0.35
+          ]
         }
       ],
       "abilities": {
@@ -503,8 +688,37 @@
           "shake": 0.28,
           "name": "Radiant Sweep",
           "teleCd": 12
+        },
+        "unbankedFury": {
+          "type": "ring",
+          "rings": [
+            {
+              "innerRadius": 1.4,
+              "outerRadius": 3.5,
+              "delay": 0,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            },
+            {
+              "innerRadius": 3.2,
+              "outerRadius": 5.4,
+              "delay": 0.78,
+              "windup": 1.25,
+              "gapWidth": 1.28
+            }
+          ],
+          "cdP1": 5.4,
+          "cdP2": 4.8,
+          "maxRange": 11.5,
+          "dmgMul": 1.35,
+          "element": "fire",
+          "shake": 0.3,
+          "name": "Unbanked Fury",
+          "teleCd": 11
         }
-      }
+      },
+      "fullBarPhases": true,
+      "perPhaseHpMul": 0.42
     }
   },
   "encounter": {

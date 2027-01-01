@@ -283,7 +283,11 @@
           1.68
         ],
         "sigApply": 1,
-        "noTargetDist": 4.3
+        "noTargetDist": 4.3,
+        "poisonStacks": [
+          2,
+          0.08
+        ]
       }
     },
     {
@@ -440,8 +444,8 @@
         ],
         "stackHealRadius": 5,
         "stackHealPct": [
-          0.35,
-          0.02
+          0.105,
+          0.006
         ],
         "stackHealSingleMul": 2.5,
         "stackHealCapPct": 30,
@@ -489,8 +493,8 @@
           ],
           "stacks": 1,
           "stackHealPct": [
-            0.08,
-            0.005
+            0.024,
+            0.0015
           ],
           "stackHealSingleMul": 2.5,
           "stackHealCapPct": 6
@@ -693,8 +697,8 @@
         "hitHealMaxFoes": 5,
         "stackHealRadius": 4.5,
         "stackHealPct": [
-          0.12,
-          0.008
+          0.036,
+          0.0024
         ],
         "stackHealSingleMul": 2.5,
         "stackHealCapPct": 8,
@@ -741,7 +745,7 @@
           0.2
         ],
         "poisonPctPerStack": [
-          1.0,
+          1,
           0.08
         ],
         "reducePctPerStack": [
@@ -803,8 +807,8 @@
         ],
         "sigApply": 2,
         "poisonStacks": [
-          2,
-          0.1
+          6,
+          0.35
         ]
       },
       "v92v": "Scott t1689u: Venom 5-point active (replaces the Deep Rot tile; Deep Rot is now the Venom class passive). FX and art from bramble_bed.",
@@ -845,7 +849,7 @@
           0.03
         ],
         "lifeDmgPct": [
-          1.0,
+          1,
           0.08
         ],
         "poison": [
