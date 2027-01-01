@@ -1,3 +1,7 @@
+// v96a: Generator orb-walking and rune drop fixes (r465, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95z: Wider guaranteed unique rewards and reduced class lean (r464, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95y: Non-flask healing cut 75%, Toxic Salve burst cut, Bitter Brew changes, poison per stack 0.12x (r463, Jan 1). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
+// v95x: Runeword Awaken stages and readable item cards (r462, Dec 31). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95u: Hero animations follow action timing (r459, Dec 31). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95t: Poison-themed items use poison stats (r458, Dec 31). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
 // v95s: Fixed side-quest markers (r457, Dec 31). Cache name follows config VERSION. SAVE_VERSION 9; testKit on.
